@@ -164,6 +164,8 @@ TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content idles = *nanommo::ReadContent(NANOMMO_CONTENT);
   idles.rig.clear_idles();
   idles.rig.clear_idle();
+  idles.rig.mutable_walk()->clear_armed();
+  idles.rig.mutable_run()->clear_armed();
   idles.monsters.bodies.at("skeleton").clear_idles();
   idles.monsters.rigs.at("horse").clear_idles();
   EXPECT_EQ(nanommo::ClientHash(idles), hash);

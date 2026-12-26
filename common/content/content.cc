@@ -729,10 +729,16 @@ uint64_t ClientHash(const Content& content) {
   figures::Figures figures = content.figures;
   figures.clear_presets();
   Add(hash, figures);
-  // Clear the idles, which don't affect the simulation.
+  // Clear the idles and the armed moves, which don't affect the simulation.
   const auto add_rig = [&hash](rig::Rig rig) {
     rig.clear_idle();
     rig.clear_idles();
+    if (rig.has_walk()) {
+      rig.mutable_walk()->clear_armed();
+    }
+    if (rig.has_run()) {
+      rig.mutable_run()->clear_armed();
+    }
     Add(hash, rig);
   };
   add_rig(content.rig);
