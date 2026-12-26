@@ -1195,8 +1195,8 @@ std::optional<std::string> ChatWindow::BuildField(const Box& place, bool bare,
   const float shown = !bare || typing_[0] != '\0' ? 1.0f
                       : TouchScreen()             ? 0.5f
                                                   : 0.0f;
-  const TextBoxLook look{.ground = Faded(looks::kPeat, 0.9f * shown),
-                         .edge = Faded(looks::kDust, 0.6f * shown),
+  const TextBoxLook look{.ground = Faded(looks::kPeat, shown),
+                         .edge = Faded(looks::kDust, shown),
                          .padding = 8.0f};
   const float margin = Ui(10.0f);
   ImGui::SetCursorScreenPos(
