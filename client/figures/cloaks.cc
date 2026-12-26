@@ -60,6 +60,9 @@ constexpr float kLeap = 60.0f;
 // Radians. Lift in a gale, and in still air.
 constexpr float kLifted = 1.15f;
 constexpr float kHanging = 0.05f;
+// Radians. Lift and ripple around one who treads water.
+constexpr float kBuoyant = 0.3f;
+constexpr float kDrifts = 0.12f;
 // m/s of air for 63% of kLifted.
 constexpr float kLifts = 4.5f;
 // m/s of air, past a gallop, over which the lift goes to kStraight.
@@ -546,10 +549,12 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
   const Vector3 body = Vector3Normalize(torso.hips - torso.neck);
   const Vector3 hangs = Vector3Normalize(
       Vector3Lerp(body, {0.0f, -1.0f, 0.0f}, SmoothStep(0.3f, 0.9f, -body.y)));
-  // Level on the water, behind the swimmer.
+  // Level on the water, behind the swimmer, whose shoulders turn with the arms.
   const float floats = torso.floats;
-  const Vector3 astern =
-      Vector3Normalize(Vector3CrossProduct({0.0f, 1.0f, 0.0f}, side));
+  const Vector3 astern = Vector3Normalize(
+      Vector3Lerp(Vector3CrossProduct({0.0f, 1.0f, 0.0f}, side),
+                  Vector3Normalize({body.x, 0.0f, body.z}),
+                  SmoothStep(0.3f, 0.6f, std::hypot(body.x, body.z))));
   const Vector3 down = Vector3Normalize(Vector3Lerp(hangs, astern, floats));
 
   const bool slung = torso.slung[0] || torso.slung[1];
@@ -560,7 +565,8 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
   const float give = (1.0f - 0.3f * stiffness_) * (slung ? 0.6f : 1.0f);
   // A dash is over before the springs of a run would lift the cloth.
   const float storm = SmoothStep(kStorm.x, kStorm.y, back);
-  lift_.Follow(std::lerp(kHanging + kLifted * give * gale, kStraight, storm),
+  const float hanging = std::lerp(kHanging, kBuoyant, torso.treads);
+  lift_.Follow(std::lerp(hanging + kLifted * give * gale, kStraight, storm),
                std::lerp(7.0f, 26.0f, storm), std::lerp(0.8f, 1.0f, storm),
                seconds);
   trail_.Follow(lift_.at, std::lerp(6.0f, 30.0f, storm),
@@ -570,7 +576,8 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
                  -kMostSway, kMostSway),
       5.5f, 0.5f, seconds);
   phase_ = std::fmod(phase_ + (2.2f + 6.0f * gale) * seconds, 2.0f * PI);
-  const float ripple = std::lerp(kStillRipple, kRipple * give, gale);
+  const float ripple = std::lerp(std::lerp(kStillRipple, kDrifts, torso.treads),
+                                 kRipple * give, gale);
 
   points_.resize(kPoints);
   const float step =
@@ -718,6 +725,7 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     cloak.position = figure->position;
     cloak.yaw = figure->yaw;
     Torso torso = characters.TorsoOf(*figure);
+    float dry = 1.0f;
     if (const auto mount = mounts.find(Who(*figure)); mount != mounts.end()) {
       torso.mount = mount->second;
     }
@@ -725,8 +733,11 @@ void Cloaks::Update(const std::vector<Figure>& figures,
       // Meters of a dive that pull it under.
       constexpr float kPulled = 0.4f;
       torso.surface = figure->position.y + figure->depth;
-      torso.floats = figure->afloat *
+      const float share = StrokeOf(*figure).share;
+      torso.floats = figure->afloat * share *
                      std::clamp(1.0f + figure->elevation / kPulled, 0.0f, 1.0f);
+      torso.treads = figure->afloat * (1.0f - share);
+      dry = 1.0f - figure->afloat;
     }
     const items::Look& look = looks_.at(cloak.item);
     moving.push_back(
@@ -734,7 +745,7 @@ void Cloaks::Update(const std::vector<Figure>& figures,
          .look = &look,
          .torso = std::move(torso),
          .color = look.dyed() ? ColorOf(*figure) : GetColor(look.tint()),
-         .air = wind - moved / passed,
+         .air = wind * dry - moved / passed,
          .turn = turned / passed});
   }
   const auto move = [&](int i) {

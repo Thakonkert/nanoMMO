@@ -142,6 +142,30 @@ TEST(Cloth, StaysBehindAnArmThatSwings) {
   }
 }
 
+TEST(Cloth, HangsLooseAroundOneWhoTreadsWater) {
+  nanommo::Torso torso = Standing({{{0, 1, 0}, {0, 1.48f, 0}, 0.155f}});
+  const float dry = Hung(torso, {}).back().z;
+  torso.surface = 1.4f;
+  torso.treads = 1.0f;
+  const std::vector<Vector3> points = Hung(torso, {});
+  EXPECT_LT(points.back().y, 0.7f);
+  EXPECT_LT(points.back().z, dry - 0.1f);
+}
+
+TEST(Cloth, LiesLevelAlongASwimmerWhoseShouldersTurn) {
+  nanommo::Torso torso{.left = {0.13f, 1.0f, 0.1f},
+                       .right = {-0.13f, 1.0f, -0.1f},
+                       .neck = {0, 1.0f, 0},
+                       .hips = {0, 0.95f, -0.48f},
+                       .surface = 1.0f,
+                       .floats = 1.0f};
+  const std::vector<Vector3> points = Hung(torso, {});
+  const Vector3 end = points[points.size() - 1 - nanommo::Cloth::kAcross / 2];
+  EXPECT_NEAR(end.x, 0.0f, 0.15f);
+  EXPECT_LT(end.z, -0.8f);
+  EXPECT_NEAR(end.y, torso.surface, 0.12f);
+}
+
 TEST(Cloth, LiesOverTheBackOfAMount) {
   const nanommo::Limb back{{0, 0.65f, -0.8f}, {0, 0.65f, 0.4f}, 0.3f};
   nanommo::Torso rider = Standing({});

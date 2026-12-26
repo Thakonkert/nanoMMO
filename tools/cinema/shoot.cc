@@ -353,7 +353,7 @@ float Scene::HeightOf(const Figure& figure) const {
   }
   return lobby_ && lobby_->Inside(figure.position.x, figure.position.z)
              ? lobby_->floor()
-             : terrain_.Height(at);
+             : terrain_.Rest(at);
 }
 
 std::vector<Figure> Scene::Figures() {
