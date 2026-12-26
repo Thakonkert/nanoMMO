@@ -144,7 +144,7 @@ void Cursor::Forget() {
     }
   }
 #endif
-  made_ = {};
+  made_.fill({});
   shown_.reset();
 }
 

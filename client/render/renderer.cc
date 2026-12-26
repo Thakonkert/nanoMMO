@@ -407,6 +407,7 @@ void Renderer::Reshade(const Content& content) {
   const bool gated = !knots_->all().empty();
   knots_ = std::make_unique<Knots>();
   std::vector<std::pair<Terrain, int>> lands;
+  lands.reserve(scenes_.size());
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
     lands.emplace_back(scene->terrain(), scene->land());
   }
