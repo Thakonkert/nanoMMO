@@ -15,6 +15,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/shadows.h"
+#include "client/render/targets.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/ground.h"
 #include "common/terrain/noise.h"
@@ -436,10 +437,8 @@ void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   const Vector3 right = Vector3Normalize(Vector3CrossProduct(ahead, camera.up));
   Set("right", &right, SHADER_UNIFORM_VEC3);
-  const int height = rlGetActiveFramebuffer() != 0 ? rlGetFramebufferHeight()
-                                                   : GetRenderHeight();
   const float pixel = 2.0f * std::tan(0.5f * camera.fovy * DEG2RAD) /
-                      static_cast<float>(std::max(height, 1));
+                      static_cast<float>(std::max(TargetHeight(), 1));
   Set("pixel", &pixel, SHADER_UNIFORM_FLOAT);
   Set("clock", &clock_, SHADER_UNIFORM_FLOAT);
   const Vector3 wind{way_.x, way_.y, force_};

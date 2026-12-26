@@ -126,6 +126,8 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
 | The frame | Our loop, waiting for the display in `EndDrawing` | Our loop, waiting for `requestAnimationFrame` in `Window::EndFrame` ([Frames](#frames)) |
 | The login request | On a second thread | A WebSocket that `MainLoopQueue` polls once a frame, which keeps the screen moving during a request |
+| The settings | `settings.txtpb` in the folder of the user | The same file, kept in `localStorage` between visits by `client/platform/page_storage.h` |
+| The graphics picked at first | From the name of the GPU | Medium, or lower by the name of the GPU, the memory and the cores that the browser tells ([Quality](art-styles.md#quality)) |
 | Files | Beside the program | Fonts, translations and models preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
@@ -152,7 +154,7 @@ main() ── App::Frame() ◄─────────────┘
 ```
 
 `RefreshPicker` (`client/platform/frame_clock.h`) takes the refreshes that come closest to the frame
-rate, 60 a second, which spaces the frames evenly on displays from 50 to
+rate in the settings, 60 or 30 a second, which spaces the frames evenly on displays from 50 to
 240 Hz. A hidden tab gets a frame once a second, which keeps its connection alive.
 
 Asyncify makes a function that can wait larger and slower, since it has to save and restore its
@@ -175,6 +177,10 @@ watch.
 - Creatures, pets, mounts and hairstyles are built when they're first seen, and the loop of a weather
   sound when it's first heard.
 
+`CrashedLastTime()` (`client/platform/page_storage.h`) leaves a mark in `localStorage` while the page
+is in sight, and takes it away as the page closes. A visit that finds the mark opens the graphics on
+the login screen and starts with lower ones.
+
 ## When something goes wrong
 
 | You see | Why | Do |
@@ -182,6 +188,7 @@ watch.
 | `This build runs protoc from NANOMMO_HOST_PROTOC` | `build-protoc` has no `protoc` yet | Build the `protoc` preset first |
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
 | `unreachable` or `invalid state` in the console after a change | A wait behind a call through a pointer, which `-sASYNCIFY_IGNORE_INDIRECT` leaves out | Poll the work with `MainLoopQueue::Start` ([Frames](#frames)) |
+| The browser ran out of graphics memory | It took the WebGL context back | Reload the page, which starts with lower graphics |
 | `invalid version directive` for a shader | A shader loaded without `LoadGlsl` | Load it through `LoadGlsl` |
 | The page doesn't load the client's files | It was opened as a file | Serve the folder, as above |
 | `couldn't reach the gateway` on the login screen | The gateway is down, or the address is wrong | `docker compose up -d gateway`, and check the Server field |

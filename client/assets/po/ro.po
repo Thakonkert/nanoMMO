@@ -10,6 +10,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
 
+#: client/app/app.cc
+msgid "Graphics turned down"
+msgstr "Grafica a fost redusă"
+
 #: client/app/hud.cc
 msgid "Quest complete"
 msgstr "Misiune încheiată"
@@ -773,6 +777,43 @@ msgstr "Grup și breaslă"
 msgid "Settings"
 msgstr "Setări"
 
+#: client/ui/graphics_rows.cc
+msgid "Quality"
+msgstr "Calitate"
+
+#: client/ui/graphics_rows.cc
+msgid "Low"
+msgstr "Scăzută"
+
+#: client/ui/graphics_rows.cc
+msgid "Medium"
+msgstr "Medie"
+
+#: client/ui/graphics_rows.cc
+msgid "High"
+msgstr "Ridicată"
+
+#: client/ui/graphics_rows.cc
+msgid "Resolution"
+msgstr "Rezoluție"
+
+#: client/ui/graphics_rows.cc
+msgid "Frame rate"
+msgstr "Cadre pe secundă"
+
+#. Frames per second.
+#: client/ui/graphics_rows.cc
+msgid "$0 fps"
+msgstr "$0 fps"
+
+#: client/ui/graphics_rows.cc
+msgid "These stay as you chose them."
+msgstr "Rămân așa cum au fost alese."
+
+#: client/ui/graphics_rows.cc
+msgid "Picked for this device. They go down when the game runs slowly, until you choose."
+msgstr "Alese pentru acest dispozitiv. Scad când jocul merge greu, până la o alegere manuală."
+
 #: client/ui/guild_window.cc
 msgid "Leader"
 msgstr "Lider"
@@ -1119,9 +1160,17 @@ msgstr "Cont existent"
 msgid "New account"
 msgstr "Cont nou"
 
+#: client/ui/login_screen.cc client/ui/settings_page.cc
+msgid "Graphics"
+msgstr "Grafică"
+
 #: client/ui/login_screen.cc
 msgid "Play offline"
 msgstr "Joc offline"
+
+#: client/ui/login_screen.cc
+msgid "The game stopped last time, as happens when the browser runs out of memory. Lower graphics use less."
+msgstr "Jocul s-a oprit data trecută, cum se întâmplă când browserul rămâne fără memorie. O grafică mai scăzută consumă mai puțină."
 
 #: client/ui/login_screen.cc
 msgid "Another authority"
@@ -2040,22 +2089,6 @@ msgid "You"
 msgstr "Propriul personaj"
 
 #: client/ui/settings_page.cc
-msgid "Low"
-msgstr "Scăzută"
-
-#: client/ui/settings_page.cc
-msgid "Medium"
-msgstr "Medie"
-
-#: client/ui/settings_page.cc
-msgid "High"
-msgstr "Ridicată"
-
-#: client/ui/settings_page.cc
-msgid "Quality"
-msgstr "Calitate"
-
-#: client/ui/settings_page.cc
 msgid "Screen shake"
 msgstr "Tremurul imaginii"
 
@@ -2066,10 +2099,6 @@ msgstr "Interfață"
 #: client/ui/settings_page.cc
 msgid "Sound"
 msgstr "Sunet"
-
-#: client/ui/settings_page.cc
-msgid "Graphics"
-msgstr "Grafică"
 
 #: client/ui/settings_page.cc
 msgid "Keys"

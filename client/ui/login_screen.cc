@@ -29,6 +29,7 @@
 #include "client/platform/device.h"
 #include "client/render/login_scene.h"
 #include "client/render/scene.h"
+#include "client/ui/graphics_rows.h"
 #include "client/ui/logo.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
@@ -745,6 +746,8 @@ void LoginScreen::GoBack() {
     case Step::kAccount:
       if (server_open_) {
         server_open_ = false;
+      } else if (graphics_open_) {
+        graphics_open_ = false;
       } else if (registering_) {
         registering_ = false;
         error_.clear();
@@ -1035,6 +1038,11 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   if (server_hint_ && links.Add("##server-link", Tr("Server"))) {
     server_open_ = !server_open_;
     opened = server_open_;
+    graphics_open_ = graphics_open_ && !server_open_;
+  }
+  if (graphics_ != nullptr && links.Add("##graphics", Tr("Graphics"))) {
+    graphics_open_ = !graphics_open_;
+    server_open_ = server_open_ && !graphics_open_;
   }
   if (links.Add("##offline", Tr("Play offline"))) {
     offline_ = true;
@@ -1053,6 +1061,9 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
     }
   }
   BuildError(About::kServer, 0.0f);
+  if (graphics_ != nullptr && graphics_open_) {
+    BuildGraphics();
+  }
 
   if (!pressed && !entered && !addressed && !(named && password_[0] != '\0')) {
     return std::nullopt;
@@ -1070,6 +1081,25 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   password_.fill('\0');
   error_.clear();
   return request;
+}
+
+void LoginScreen::BuildGraphics() {
+  Space(8.0f);
+  for (const GraphicsRow& row : GraphicsRows(*graphics_)) {
+    auto chosen = static_cast<uint32_t>(row.chosen);
+    Stepper(row.name, row.choices, &chosen);
+    ChooseGraphics(*graphics_, row, static_cast<int>(chosen));
+  }
+  Space(6.0f);
+  Line(GetFonts().text, kSmall, kAsh,
+       crashed_ ? Tr("The game stopped last time, as happens when the "
+                     "browser runs out of memory. Lower graphics use less.")
+                : GraphicsNote(*graphics_));
+}
+
+void LoginScreen::ShowCrashed() {
+  crashed_ = true;
+  graphics_open_ = true;
 }
 
 void LoginScreen::BuildQuestion() {

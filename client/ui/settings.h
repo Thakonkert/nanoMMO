@@ -67,7 +67,8 @@ struct Settings {
 
 std::string SettingsPath();
 
-/// Missing fields get their defaults, and so does a missing file.
+/// Missing fields get their defaults, and so does a missing file. The graphics
+/// are By::kNobody's without a quality.
 absl::StatusOr<Settings> LoadSettings(const std::string& path);
 
 /// Writes a temporary file and renames it, which makes the update atomic.

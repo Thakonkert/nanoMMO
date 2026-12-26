@@ -26,9 +26,11 @@
 #include "client/platform/args.h"
 #include "client/platform/double_tap.h"
 #include "client/platform/input.h"
+#include "client/platform/page_storage.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"
 #include "client/render/cursor.h"
+#include "client/render/graphics.h"
 #include "client/render/loading.h"
 #include "client/render/login_scene.h"
 #include "client/render/postprocess.h"
@@ -121,6 +123,13 @@ class App {
   // True while the login UI is visible, also as the loading screen fades in.
   bool LoggingIn() const;
   void MoveLogin();
+  // The town behind the login takes as much as the game itself. Without it on
+  // low graphics and after a crash, until there are characters to stand in it.
+  bool ShowsLoginScene() const;
+  // Picks the graphics for this machine, unless the player has.
+  void PickGraphics();
+  // Lowers the client's own pick while frames are slow.
+  void EaseGraphics();
   // Builds the terrain and its models, unless they're of this seed and land
   // already. Blocks for tenths of a second.
   const Terrain& Settle(uint32_t seed, int land);
@@ -206,6 +215,9 @@ class App {
   Settings settings_;
   Settings saved_;
   std::optional<std::string> language_;
+  // The page's last visit.
+  const bool crashed_ = CrashedLastTime();
+  SlowFrames slow_frames_;
   Sounds sounds_;
   Gui gui_;
   Input input_;

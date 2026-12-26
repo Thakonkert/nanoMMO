@@ -4,6 +4,7 @@
 #include <raylib.h>
 #include <rlgl.h>
 
+#include "client/render/targets.h"
 #include "client/ui/looks/parts.h"
 #include "common/terrain/terrain.h"
 
@@ -22,7 +23,7 @@ Woodblock::Woodblock(Place middle, float half, float pixels_a_meter, bool solid)
       scale_(pixels_a_meter),
       list_(ImGui::GetDrawListSharedData()) {
   const int size = static_cast<int>(2.0f * half * scale_);
-  sheet_ = LoadRenderTexture(size, size);
+  sheet_ = LoadPicture(size, size);
   BeginTextureMode(sheet_);
   ClearBackground(GetColor(solid ? 0xE5D6B5FF : 0xE5D6B500));
   rlDisableBackfaceCulling();

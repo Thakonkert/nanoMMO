@@ -1,27 +1,116 @@
 #include "client/render/graphics.h"
 
+#include <algorithm>
+#include <cctype>
+#include <optional>
+#include <string>
+#include <string_view>
+
 namespace nanommo {
 
-Drawing DrawingOf(Quality quality) {
-  switch (quality) {
-    case Quality::kLow:
-      return {.bloom = false,
-              .shadows = false,
-              .light_shafts = false,
-              .soft_light = false,
-              .reflections = false,
-              .grass = GrassDetail::kLow,
-              .sight = 180.0f};
-    case Quality::kMedium:
-      return {.light_shafts = false,
-              .soft_light = false,
-              .reflections = false,
-              .grass = GrassDetail::kLow,
-              .sight = 240.0f};
-    case Quality::kHigh:
-      break;
+namespace {
+
+// Of a GPU's name, in lower case.
+constexpr std::string_view kSoftware[] = {"swiftshader", "llvmpipe", "softpipe",
+                                          "software", "basic render"};
+constexpr std::string_view kSmall[] = {
+    "v3d",           "vc4",           "videocore",     "mali-4",
+    "mali-t",        "mali-g31",      "mali-g51",      "mali-g52",
+    "adreno (tm) 3", "adreno (tm) 4", "adreno (tm) 5", "powervr"};
+constexpr std::string_view kIntegrated[] = {"intel", "radeon(tm) graphics",
+                                            "radeon graphics"};
+
+// Among the integrated.
+constexpr std::string_view kFaster[] = {"arc(tm)", "intel arc"};
+
+template <typename Names>
+bool HasOne(std::string_view gpu, const Names& names) {
+  return std::ranges::any_of(names, [gpu](std::string_view name) {
+    return gpu.find(name) != std::string_view::npos;
+  });
+}
+
+}  // namespace
+
+Drawing DrawingOf(const GraphicsSettings& graphics) {
+  Drawing drawing;
+  if (graphics.quality != Quality::kHigh) {
+    drawing.light_shafts = false;
+    drawing.soft_light = false;
+    drawing.reflections = false;
+    drawing.grass = GrassDetail::kLow;
+    drawing.sight = 240.0f;
   }
-  return {};
+  if (graphics.quality == Quality::kLow) {
+    drawing.bloom = false;
+    drawing.shadows = false;
+    drawing.sight = 180.0f;
+  }
+  drawing.resolution = graphics.resolution;
+  return drawing;
+}
+
+GraphicsSettings GraphicsFor(const Machine& machine) {
+  std::string gpu = machine.gpu;
+  std::ranges::transform(gpu, gpu.begin(), [](unsigned char letter) {
+    return static_cast<char>(std::tolower(letter));
+  });
+  GraphicsSettings graphics{.by = GraphicsSettings::By::kClient};
+  if (HasOne(gpu, kSoftware)) {
+    graphics.quality = Quality::kLow;
+    graphics.resolution = 0.5f;
+    graphics.frame_rate = 30;
+  } else if (HasOne(gpu, kSmall)) {
+    graphics.quality = Quality::kLow;
+    graphics.resolution = 0.6f;
+    graphics.frame_rate = 30;
+  } else if (machine.page && ((machine.memory > 0.0f && machine.memory <= 4) ||
+                              (machine.cores > 0 && machine.cores <= 2))) {
+    graphics.quality = Quality::kLow;
+    graphics.resolution = 0.8f;
+  } else if (machine.page || machine.touch ||
+             (HasOne(gpu, kIntegrated) && !HasOne(gpu, kFaster))) {
+    graphics.quality = Quality::kMedium;
+  }
+  return graphics;
+}
+
+std::optional<GraphicsSettings> Lower(const GraphicsSettings& graphics) {
+  GraphicsSettings lower = graphics;
+  if (graphics.quality != Quality::kLow) {
+    lower.quality =
+        graphics.quality == Quality::kHigh ? Quality::kMedium : Quality::kLow;
+  } else if (graphics.resolution > 0.75f) {
+    lower.resolution = 0.7f;
+  } else if (graphics.resolution > 0.55f) {
+    lower.resolution = 0.5f;
+  } else if (graphics.frame_rate > 30) {
+    lower.frame_rate = 30;
+  } else {
+    return std::nullopt;
+  }
+  return lower;
+}
+
+bool SlowFrames::Take(float seconds, int frame_rate) {
+  // Seconds.
+  constexpr float kPause = 0.5f;
+  constexpr float kStretch = 6.0f;
+  // Of the frame rate.
+  constexpr float kSlow = 0.7f;
+  if (seconds > kPause) {
+    Restart();
+    return false;
+  }
+  passed_ += seconds;
+  ++frames_;
+  if (passed_ < kStretch) {
+    return false;
+  }
+  const bool slow = static_cast<float>(frames_) / passed_ <
+                    kSlow * static_cast<float>(frame_rate);
+  Restart();
+  return slow;
 }
 
 }  // namespace nanommo

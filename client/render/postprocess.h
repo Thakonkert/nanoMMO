@@ -11,9 +11,6 @@
 
 namespace nanommo {
 
-/// RGBA16F render target. `sampled` attaches the depth as a texture.
-RenderTexture2D LoadFrame(int width, int height, bool sampled = false);
-
 /// Post-processing from the HDR scene to the screen.
 ///
 /// ```
@@ -35,7 +32,8 @@ RenderTexture2D LoadFrame(int width, int height, bool sampled = false);
 ///   picture_ RGBA8 ---> fxaa.frag ---> screen, or the target of DrawOnto()
 /// ```
 ///
-/// Without FXAA, combine.frag draws to the screen directly.
+/// Without FXAA, combine.frag draws to the screen directly at the full
+/// resolution, and a lower one goes through picture_ all the same.
 class PostProcess {
  public:
   PostProcess();
@@ -46,6 +44,7 @@ class PostProcess {
 
   void Reshade();
 
+  /// At the drawing's resolution of the window, which Draw() scales up.
   void Begin(const Drawing& drawing);
   /// Size in pixels.
   void Begin(const Drawing& drawing, int width, int height);

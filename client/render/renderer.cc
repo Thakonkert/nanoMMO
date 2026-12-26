@@ -26,6 +26,7 @@
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
+#include "client/render/targets.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/far_land.h"
 #include "client/scenery/gate.h"
@@ -1934,7 +1935,7 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
                    SHADER_UNIFORM_VEC3);
   }
   for (const Shader& shader : FrameShaders()) {
-    wires_.Shade(shader, GetRenderHeight());
+    wires_.Shade(shader, TargetHeight());
     ShadeStyle(shader, frame.atmosphere, camera_, clock_);
   }
   CastLights(frame);
