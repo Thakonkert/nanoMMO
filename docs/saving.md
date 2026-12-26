@@ -10,6 +10,8 @@ without saving. Writing each change to MySQL as a statement instead
 pushes the tick past its 50 ms at around 50 players, since a save then takes two round trips, prepare
 and run, plus a commit that waits for the disk.
 
+<!-- diagram: saving -->
+
 | Field | Holds |
 |---|---|
 | `world`, `player` | The world and the player's id |

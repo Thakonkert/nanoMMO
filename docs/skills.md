@@ -85,6 +85,8 @@ and the cooldown in the skills file.
 
 ## Using a skill
 
+<!-- diagram: skill -->
+
 - The client sends the id of a skill in `Input` once, as its key goes down. The world keeps it until
   the player is free, which starts a skill asked for during another as that one ends.
 - A skill starts if the player knows it and its cooldown is over, and is dropped otherwise.
