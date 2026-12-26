@@ -17,6 +17,8 @@ uniform mat4 finishBack;
 uniform vec4 finishLine;
 // In meters, where a line has thinned to a third.
 uniform float finishReach;
+// Where the fog begins and where it is full, in meters.
+uniform vec2 finishFog;
 // The colors' strength, where 1 leaves them alone.
 uniform float finishSaturation;
 // A print's key ink, and how much of it a line takes.
@@ -105,6 +107,9 @@ vec3 Finished(vec3 color, vec2 at, float mark) {
   float grey = dot(graded, vec3(0.299, 0.587, 0.114));
   graded = max(mix(vec3(grey), graded, finishSaturation), 0.0);
   float gone = 1.0 - smoothstep(finishReach, 2.0 * finishReach, away);
+  // Lines on what the fog takes would leave a drawing on blank paper.
+  gone *= 1.0 - smoothstep(0.05, 0.5, (away - finishFog.x) /
+                                          max(finishFog.y - finishFog.x, 1.0));
   float drawn = finishLine.x * gone * smoothstep(0.55, 0.75, mark);
   if (drawn > 0.0) {
     // Wider up close, and a drawn line swells and thins along its way.

@@ -108,4 +108,12 @@ Look LookOf(int land) {
           .belts = BeltsOf(land)};
 }
 
+Atmosphere Nearer(Atmosphere atmosphere, float sight) {
+  if (atmosphere.fog_far > sight) {
+    atmosphere.fog_near *= sight / atmosphere.fog_far;
+    atmosphere.fog_far = sight;
+  }
+  return atmosphere;
+}
+
 }  // namespace nanommo

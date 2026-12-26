@@ -302,9 +302,29 @@ in `print.glsl`), the deep color along its middle, a line of foam at the banks, 
 stream, and the shadows of the trees. Where the ground gets steep, which `fallen` measures, and where a fall
 lands, the water turns to the foam of the falls. The streams on the floating islands are drawn the same way.
 
+### The view from afar
+
+The fog of a clear day in the Meadows starts at 80 m and is full at 360 m, which keeps the colors of the town
+and the woods from one side of the land to the other. At night it runs from 60 to 300 m, and in the Ashlands by
+day from 60 to 280 m. Mist closes the view at 90 m and rain at 62% of the clear day's distance. What lies past
+the end of the fog isn't drawn, and land further than 125 m is drawn from `FarLand`, whose meshes have a quarter
+of the triangles.
+
+![Kindlewick at dusk from 150 m away, with a fog that is full at 140 m in the upper picture and at 330 m in the lower one](screens/distance.webp)
+
+A longer view takes more time per frame. Medium and Low quality bring the fog nearer, with its end at
+240 and 180 m at most ([Quality](art-styles.md#quality)). These are medians of 90 frames of 1,920 by 1,080
+pixels on an Apple M4 Pro, in three runs with another copy of the game open. A frame here includes the copy of the
+picture back to the CPU, which the game doesn't make.
+
+| View in the Meadows by day | Fog full at 150 m | At 230 m | At 360 m | At 360 m without `FarLand` |
+|---|---|---|---|---|
+| From the ground towards the town | 8.2 ms, 144 draw calls | 9.4 ms, 208 | 10.5 ms, 254 | 11.1 ms, 356 |
+| From the northern wood | 9.1 ms, 193 draw calls | 10.8 ms, 252 | 11.6 ms, 288 | 12.6 ms, 386 |
+| From the northern shore | 8.5 ms, 173 draw calls | 10.3 ms, 250 | 11.3 ms, 302 | 12.8 ms, 402 |
+
 ### The view from above
 
-The fog hides a land from 90 to 170 m on, since the ground has too much detail to draw it whole.
 `AloftAt` (`client/scenery/far_land.h`) turns the height of the camera over the ground into a share
 from 0 at 14 m to 1 at 55 m, and the frame changes with it. A hill counts as ground up to 10 m, which
 keeps the fog steady for a camera that flies over the land.

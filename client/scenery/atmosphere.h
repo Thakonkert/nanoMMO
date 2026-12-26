@@ -44,6 +44,8 @@ struct Atmosphere {
   float cloudiness = 0.5f;
   /// How far a ceiling of cloud has closed over the sky, from 0 to 1.
   float overcast = 0.0f;
+  /// How far fog hides the sky low over the horizon, from 0 to 1.
+  float veil = 0.0f;
   float stars = 0.0f;
   /// On the clouds from below, by a low sun or by lava.
   std::array<float, 3> under = {};
@@ -85,6 +87,9 @@ struct Atmosphere {
   float vibrance = 0.0f;
   float contrast = 0.0f;
 };
+
+/// With a fog that is full by `sight` meters, and nearer in step with it.
+Atmosphere Nearer(Atmosphere atmosphere, float sight);
 
 /// A light such as a campfire's, with its reach in meters.
 struct PointLight {

@@ -202,7 +202,7 @@ TEST(World, RefusesBiomesThatDontAddUp) {
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_biomes(0)->mutable_night()->set_fog_far(1.0f);
             }),
-            "the meadows biome's night sky has fog from 25 to 1 m, which needs "
+            "the meadows biome's night sky has fog from 60 to 1 m, which needs "
             "to go out from 0 or more");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_biomes(0)->mutable_chord()->RemoveLast();

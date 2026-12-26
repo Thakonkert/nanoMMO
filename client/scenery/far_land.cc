@@ -159,9 +159,15 @@ float AloftAt(float height) {
   return t * t * (3.0f - 2.0f * t);
 }
 
+Vector2 FogAloft(Vector2 fog, float aloft) {
+  return {fog.x * (1.0f + 1.7f * aloft), fog.y * (1.0f + 4.0f * aloft)};
+}
+
 Atmosphere AirAloft(Atmosphere atmosphere, float aloft) {
-  atmosphere.fog_near *= 1.0f + 1.7f * aloft;
-  atmosphere.fog_far *= 1.0f + 4.0f * aloft;
+  const Vector2 fog =
+      FogAloft({atmosphere.fog_near, atmosphere.fog_far}, aloft);
+  atmosphere.fog_near = fog.x;
+  atmosphere.fog_far = fog.y;
   atmosphere.haze *= 1.0f - 0.75f * aloft;
   return atmosphere;
 }

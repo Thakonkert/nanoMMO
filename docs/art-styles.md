@@ -35,11 +35,11 @@ The graphics part of the Settings tab has one choice for how much is drawn, whic
 (`client/render/graphics.h`) turns into the parts below. High is the default, and Medium is the default on
 phones and in the browser. The window for nerds turns single parts off, for a comparison of what they cost.
 
-| Quality | Bloom and shadows | Grass | Light shafts, soft light and reflections |
-|---|---|---|---|
-| Low | Off, with a dark disc under a figure | Fewer blades, over a shorter distance | Off |
-| Medium | On | Fewer blades, over a shorter distance | Off |
-| High | On | Full | On |
+| Quality | Bloom and shadows | Grass | Light shafts, soft light and reflections | The fog is full by |
+|---|---|---|---|---|
+| Low | Off, with a dark disc under a figure | Fewer blades, over a shorter distance | Off | 180 m |
+| Medium | On | Fewer blades, over a shorter distance | Off | 240 m |
+| High | On | Full | On | The distance that the biome sets |
 
 ![The graphics part of the Settings tab, with the quality and the strength of the screen shake](screens/settings.webp)
 
@@ -111,7 +111,8 @@ mesh.
   takes none.
 - A line is a dark of the color under it with more color to it, 1.1 pixels wide on a frame 1,080
   high and up to 1.7 times that up close. It swells and thins along its way by a noise in the
-  world, thins to 40% by 45 m and is gone by 90 m, which leaves far trees and clouds bare.
+  world, thins to 40% by 45 m and is gone by 90 m, which leaves far trees and clouds bare. In mist and
+  rain it goes with the fog, and none is left once the fog hides half of a thing.
 - The frame's alpha says what a pixel is. Grass and undergrowth write 0.25 and take no lines, for
   which they're drawn without blending. A crown of leaves writes 0.96, and the water at most 0.9
   blended over its bed, and both take lines where one thing ends before another and none at their

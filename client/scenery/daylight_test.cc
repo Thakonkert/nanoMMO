@@ -90,6 +90,40 @@ TEST(Daylight, GreysAndDarkensTheSkyInTheRain) {
   EXPECT_EQ(gone.sky, dry.sky);
 }
 
+// The share of what's `away` meters off that the fog hides.
+float Fogged(const nanommo::Atmosphere& a, float away) {
+  return std::clamp((away - a.fog_near) / (a.fog_far - a.fog_near), 0.0f, 1.0f);
+}
+
+TEST(Daylight, ShowsWhatIsFarOffAtAllHoursOfAClearDay) {
+  for (const int land : {kMeadowsLand, kAshlandsLand}) {
+    for (const float day : {0.0f, 0.25f, 0.5f, 0.75f}) {
+      EXPECT_LT(Fogged(nanommo::AtmosphereUnder(land, At(day), {}), 120.0f),
+                0.4f)
+          << land << " at " << day;
+    }
+  }
+}
+
+TEST(Daylight, HidesWhatIsFarOffAndTheLowSkyInTheMist) {
+  const nanommo::Atmosphere clear =
+      nanommo::AtmosphereUnder(kMeadowsLand, At(0.5f), {});
+  const nanommo::Atmosphere mist = nanommo::AtmosphereUnder(
+      kMeadowsLand, At(0.5f, nanommo::protocol::WEATHER_MIST, 1.0f), {});
+  EXPECT_FLOAT_EQ(clear.veil, 0.0f);
+  EXPECT_FLOAT_EQ(mist.veil, 1.0f);
+  EXPECT_LT(Fogged(mist, 20.0f), 0.3f);
+  EXPECT_FLOAT_EQ(Fogged(mist, 100.0f), 1.0f);
+}
+
+TEST(Daylight, BringsTheFogNearerForAShorterSight) {
+  const nanommo::Atmosphere far = {.fog_near = 80.0f, .fog_far = 360.0f};
+  const nanommo::Atmosphere near = nanommo::Nearer(far, 180.0f);
+  EXPECT_FLOAT_EQ(near.fog_near, 40.0f);
+  EXPECT_FLOAT_EQ(near.fog_far, 180.0f);
+  EXPECT_FLOAT_EQ(nanommo::Nearer(far, 500.0f).fog_far, 360.0f);
+}
+
 TEST(Daylight, KeepsARainyNightLightEnoughToSeeIn) {
   const auto light = [](float day, float strength) {
     const nanommo::Atmosphere a = nanommo::AtmosphereUnder(

@@ -16,13 +16,16 @@ namespace nanommo {
 /// meters. 0 at the height of a player on the ground.
 float AloftAt(float height);
 
+/// Where a fog starts and is full in the view from above, in meters.
+Vector2 FogAloft(Vector2 fog, float aloft);
+
 /// The atmosphere of the view from above. The fog starts and ends further away
 /// and the haze over the ground thins out.
 Atmosphere AirAloft(Atmosphere atmosphere, float aloft);
 
-/// Meshes of a land for the view from above, with a quarter of the triangles of
-/// its chunks. They have the ground, the leaves on plain trunks and the
-/// boulders. Chunks with buildings aren't in them.
+/// Meshes of a land for what's far off and for the view from above, with a
+/// quarter of the triangles of its chunks. They have the ground, the leaves on
+/// plain trunks and the boulders. Chunks with buildings aren't in them.
 class FarLand {
  public:
   /// Chunks along the side of a sector.

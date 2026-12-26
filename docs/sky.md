@@ -97,7 +97,7 @@ going weather's clouds, fog and light fade into the coming one's over the whole 
 falls from the old one thins out over the first half before the new one starts in the second, which
 keeps rain from turning into snow in a single frame. Rain into a storm, and weather into or out of a
 clear sky, fade straight across, and the wind eases towards the one sent. The atmosphere turns greyer, darker and nearer under rain, darker in a storm, pale and close in mist,
-brown under ash and red under fire, with the clouds out and the sun dimmed. `Weather`
+which also covers the low sky (`veil` in `sky.frag`), brown under ash and red under fire, with the clouds out and the sun dimmed. `Weather`
 (`client/scenery/weather.h`) draws what falls and glows, after the sea.
 
 - Drops, flakes and embers are computed from the clock alone, falling from the top of a box around

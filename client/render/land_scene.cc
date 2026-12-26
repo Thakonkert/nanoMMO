@@ -997,7 +997,7 @@ std::vector<std::pair<float, const Chunk*>> LandScene::DrawFarLand(
   // Meters.
   constexpr float kDetailFar = 125.0f;
   std::vector<bool> coarse(chunks_.size());
-  if (far_land_ && frame.aloft > 0.0f) {
+  if (far_land_) {
     for (const FarLand::Sector& sector : far_land_->sectors()) {
       if (AwayFrom(frame.steady, sector.box) < kDetailFar) {
         continue;

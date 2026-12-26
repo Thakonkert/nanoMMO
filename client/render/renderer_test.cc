@@ -82,7 +82,7 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
   EXPECT_NE(sky, (nanommo::Pixel{30, 144, 255, 255}));
   EXPECT_NE(target.ReadPixel(32, 48), sky);
   EXPECT_GT(renderer.work().draws, 1);
-  EXPECT_LT(renderer.work().draws, 128);
+  EXPECT_LT(renderer.work().draws, 192);
 }
 
 TEST(Renderer, FormsAMountUnderItsRiderAndLeavesItBehind) {
@@ -443,7 +443,7 @@ TEST_F(Above, TheTownIsInSightFromTheHighestIsland) {
   Load(true);
   Draw(from, town);
 
-  EXPECT_GT(Colors(), 3 * fogged);
+  EXPECT_GT(2 * Colors(), 3 * fogged);
 }
 
 TEST_F(Above, FiguresRideAnIslandThatMoves) {

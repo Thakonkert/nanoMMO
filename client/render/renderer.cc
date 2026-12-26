@@ -1300,6 +1300,7 @@ void Renderer::UpdateAtmosphere(float seconds) {
   atmosphere_ =
       sky_ ? AtmosphereUnder(land, blend_.coming(), showing_, blend_.going())
            : LookOf(land).atmosphere;
+  atmosphere_ = Nearer(atmosphere_, sight_);
   atmosphere_.wetness = weather_->wetness();
   // Wall clock, as for the server's days.
   atmosphere_.moon_phase =

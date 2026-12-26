@@ -117,6 +117,8 @@ class PostProcess {
   std::array<float, 3> gain_ = {1.0f, 1.0f, 1.0f};
   /// Ink::kKey, with the print strength of the land in the last component.
   std::array<float, 4> line_ink_ = {};
+  /// Where the fog begins and is full, in meters.
+  Vector2 fog_ = {};
   float vibrance_ = 0.0f;
   float contrast_ = 0.0f;
   float jolt_ = 0.0f;
