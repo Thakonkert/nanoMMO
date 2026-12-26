@@ -287,7 +287,8 @@ height that the server knows stays the same.
   water hide them. They blend by the lesser of two colors (`RL_MIN`), and overlapping limbs keep one tone.
 - A mount levels its back as the water rises and swims from a depth of 0.8 m, which keeps its head and back
   out of the water until its rider gets off at 1.3 m.
-- A cloak lies on the surface behind a swimmer, and streams along the body of a diver.
+- A cloak lies on the surface behind a swimmer, streams along the body of a diver, and hangs down in the water
+  behind a character who stays in place.
 
 #### The view from under the water
 
@@ -405,10 +406,15 @@ that three damped springs bend.
 - Points that would enter a limb move back to its surface, with their neighbors. The room they gain
   shrinks slowly, which keeps the cloth still while an arm swings under it.
 - On a mount the cloth follows the animal's back and hangs over its sides.
-- Behind a swimmer the cloth lies level on the water, by the weight of the swimming pose.
+- Behind a swimmer the cloth lies level on the water, by the weight of the swimming pose (`Torso::floats`), and
+  follows the body where the shoulders turn with the arms.
+- Around a character who treads water the cloth hangs loose, 17 degrees out from the body with a slow ripple
+  (`Torso::treads`). The wind doesn't reach it there.
 - The mesh has 37 by 23 vertices on each face, with folds that deepen toward the hem.
 - A cloak is shaded as a figure (`rimmed` in `world.frag`), which has the woodblock print keep the color
   of its cloth as it keeps the colors of clothes.
+
+![A cloak in the water, before the change in the upper row and hanging loose or following the body in the lower one](screens/cape-water.webp)
 
 ## Moves and fx
 
