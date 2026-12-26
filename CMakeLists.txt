@@ -148,11 +148,12 @@ target_compile_definitions(raylib PRIVATE SUPPORT_GPU_SKINNING=1)
 if(EMSCRIPTEN OR ANDROID)
   target_compile_definitions(raylib PRIVATE FBO_READ_TEXTURE_AS_RGBA)
 endif()
-# raylib adds offsets to null pointers, casts the NaN of a ray that misses, and
-# shifts too far for half floats of zero, a result it multiplies by 0.
+# raylib adds offsets to null pointers, casts the NaN of a ray that misses,
+# shifts too far for half floats of zero, a result it multiplies by 0, and calls
+# GLFW's loader of OpenGL functions through a pointer of another type.
 if(NANOMMO_SANITIZE MATCHES "undefined")
   target_compile_options(raylib PRIVATE
-    -fno-sanitize=pointer-overflow,float-cast-overflow,shift)
+    -fno-sanitize=pointer-overflow,float-cast-overflow,shift,function)
 endif()
 
 FetchContent_Declare(
