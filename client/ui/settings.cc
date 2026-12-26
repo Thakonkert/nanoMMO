@@ -7,8 +7,10 @@
 #endif
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -28,16 +30,22 @@
 
 namespace nanommo {
 
-#ifndef __ANDROID__
 namespace {
 
+#ifndef __ANDROID__
 std::string Environment(const char* name, const std::string& otherwise) {
   const char* value = std::getenv(name);
   return value != nullptr && *value != '\0' ? value : otherwise;
 }
+#endif
+
+template <typename Number, std::size_t kCount>
+Number Nearest(const std::array<Number, kCount>& choices, Number to) {
+  return *std::ranges::min_element(
+      choices, {}, [to](Number choice) { return std::abs(choice - to); });
+}
 
 }  // namespace
-#endif
 
 std::string SettingsPath() {
 #if defined(__ANDROID__)
@@ -86,6 +94,15 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   const settings::Graphics& graphics = file.graphics();
   if (graphics.has_quality() && settings::Quality_IsValid(graphics.quality())) {
     loaded.graphics.quality = static_cast<Quality>(graphics.quality());
+    loaded.graphics.by = graphics.has_picked() && !graphics.picked()
+                             ? GraphicsSettings::By::kClient
+                             : GraphicsSettings::By::kPlayer;
+  }
+  if (graphics.has_resolution() && !std::isnan(graphics.resolution())) {
+    loaded.graphics.resolution = Nearest(kResolutions, graphics.resolution());
+  }
+  if (graphics.has_frame_rate()) {
+    loaded.graphics.frame_rate = Nearest(kFrameRates, graphics.frame_rate());
   }
   if (graphics.has_heavy_blows() && !std::isnan(graphics.heavy_blows())) {
     loaded.graphics.heavy_blows =
@@ -146,8 +163,14 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_sound()->set_music(player.sound.music);
   file.mutable_sound()->set_effects(player.sound.effects);
   file.mutable_sound()->set_muted(player.sound.muted);
-  file.mutable_graphics()->set_quality(
-      static_cast<settings::Quality>(player.graphics.quality));
+  if (player.graphics.by != GraphicsSettings::By::kNobody) {
+    file.mutable_graphics()->set_quality(
+        static_cast<settings::Quality>(player.graphics.quality));
+    file.mutable_graphics()->set_resolution(player.graphics.resolution);
+    file.mutable_graphics()->set_frame_rate(player.graphics.frame_rate);
+    file.mutable_graphics()->set_picked(player.graphics.by ==
+                                        GraphicsSettings::By::kPlayer);
+  }
   file.mutable_graphics()->set_heavy_blows(player.graphics.heavy_blows);
   file.mutable_ui()->set_scale(player.ui.scale);
   file.mutable_ui()->set_minimap(player.ui.minimap);

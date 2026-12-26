@@ -15,6 +15,7 @@
 #include <raymath.h>
 
 #include "client/figures/arts.h"
+#include "client/render/targets.h"
 
 namespace nanommo {
 
@@ -500,7 +501,7 @@ void Fireworks::Draw(const Atmosphere& atmosphere) {
   Atmosphere clear = atmosphere;
   clear.fog_near *= 3.0f;
   clear.fog_far *= 5.0f;
-  strokes_->Draw(clear, static_cast<float>(GetRenderHeight()));
+  strokes_->Draw(clear, static_cast<float>(TargetHeight()));
 }
 
 void Fireworks::Lights(const Terrain& terrain,

@@ -14,6 +14,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/ui/game_menu.h"
+#include "client/ui/graphics_rows.h"
 #include "client/ui/help.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
@@ -238,11 +239,12 @@ void BuildNames(Rows& rows, NameplateSettings& plates) {
 }
 
 void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
-  constexpr std::array<const char*, 3> kQuality = {N_("Low"), N_("Medium"),
-                                                   N_("High")};
-  graphics.quality = static_cast<Quality>(
-      rows.Choose(N_("Quality"), kQuality, static_cast<int>(graphics.quality)));
+  for (const GraphicsRow& row : GraphicsRows(graphics)) {
+    ChooseGraphics(graphics, row,
+                   rows.Choose(row.name, row.choices, row.chosen));
+  }
   rows.Share(N_("Screen shake"), graphics.heavy_blows);
+  rows.Note(GraphicsNote(graphics).c_str());
 }
 
 void BuildKeyRows(ImVec2 at, float wide, bool small) {

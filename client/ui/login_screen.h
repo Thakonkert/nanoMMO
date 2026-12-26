@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "client/figures/animator.h"
+#include "client/render/graphics.h"
 #include "client/render/login_scene.h"
 #include "client/ui/settings.h"
 #include "common/content/figures.pb.h"
@@ -43,6 +44,12 @@ class LoginScreen {
 
   /// The username, world and character to start with.
   void Remember(const ServerSettings& last);
+
+  /// For the options on the account step, which are left out without it.
+  void set_graphics(GraphicsSettings* graphics) { graphics_ = graphics; }
+  /// Opens them, with a line that the last visit crashed.
+  void ShowCrashed();
+  bool graphics_open() const { return graphics_open_; }
 
   std::optional<protocol::LoginRequest> Build();
 
@@ -120,6 +127,7 @@ class LoginScreen {
   using Request = std::optional<protocol::LoginRequest>;
 
   Request BuildAccount();
+  void BuildGraphics();
   void BuildQuestion();
   Request BuildLost();
   Request BuildOutdated();
@@ -181,6 +189,9 @@ class LoginScreen {
   std::optional<std::string> server_hint_;
   std::string server_note_;
   bool server_open_ = false;
+  GraphicsSettings* graphics_ = nullptr;
+  bool graphics_open_ = false;
+  bool crashed_ = false;
   bool offline_ = false;
   bool connecting_ = false;
   bool quiet_ = false;

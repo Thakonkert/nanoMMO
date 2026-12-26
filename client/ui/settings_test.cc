@@ -17,7 +17,11 @@ TEST(Settings, KeepsThemBetweenRuns) {
   const std::string path = TestPath("kept.txtpb");
   const nanommo::Settings settings = {
       .sound = {.master = 0.5f, .music = 0.25f, .muted = true},
-      .graphics = {.quality = nanommo::Quality::kLow, .heavy_blows = 0.5f},
+      .graphics = {.quality = nanommo::Quality::kLow,
+                   .resolution = 0.6f,
+                   .frame_rate = 30,
+                   .by = nanommo::GraphicsSettings::By::kPlayer,
+                   .heavy_blows = 0.5f},
       .ui = {.scale = 1.25f,
              .minimap_turns = true,
              .chat_width = 420.0f,
@@ -84,6 +88,37 @@ TEST(Settings, SkipsTheSwitchesOfAnOlderFile) {
   EXPECT_EQ(loaded->graphics.quality, nanommo::GraphicsSettings().quality);
   EXPECT_EQ(loaded->graphics.heavy_blows, 0.5f);
   EXPECT_TRUE(loaded->ui.nameplates.npcs);
+}
+
+TEST(Settings, KnowsWhoseChoiceTheGraphicsAre) {
+  using By = nanommo::GraphicsSettings::By;
+  const std::string path = TestPath("graphics.txtpb");
+  nanommo::Settings settings;
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  EXPECT_EQ(nanommo::LoadSettings(path)->graphics.by, By::kNobody);
+
+  settings.graphics.quality = nanommo::Quality::kMedium;
+  settings.graphics.by = By::kClient;
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  EXPECT_EQ(nanommo::LoadSettings(path)->graphics, settings.graphics);
+
+  std::ofstream(path) << "graphics { quality: QUALITY_LOW }";
+  EXPECT_EQ(nanommo::LoadSettings(path)->graphics.by, By::kPlayer);
+}
+
+TEST(Settings, TakesTheNearestResolutionAndFrameRate) {
+  const std::string path = TestPath("resolution.txtpb");
+  MakeDirectory(GetDirectoryPath(path.c_str()));
+  std::ofstream(path) << "graphics { resolution: 0.63 frame_rate: 1000 }";
+  absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
+  ASSERT_TRUE(loaded.ok()) << loaded.status();
+  EXPECT_EQ(loaded->graphics.resolution, 0.6f);
+  EXPECT_EQ(loaded->graphics.frame_rate, 60);
+
+  std::ofstream(path) << "graphics { resolution: -3 frame_rate: 0 }";
+  loaded = nanommo::LoadSettings(path);
+  EXPECT_EQ(loaded->graphics.resolution, 0.5f);
+  EXPECT_EQ(loaded->graphics.frame_rate, 30);
 }
 
 TEST(Settings, SkipsALookThatAnOldFileKept) {

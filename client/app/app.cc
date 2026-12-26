@@ -22,8 +22,10 @@
 #include "client/net/viewer.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
+#include "client/platform/machine.h"
 #include "client/platform/text_field.h"
 #include "client/scenery/atmosphere.h"
+#include "client/ui/graphics_rows.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
@@ -32,6 +34,7 @@ namespace nanommo {
 namespace {
 
 Settings LoadedSettings(const std::string& path) {
+  RestoreFile(path);
   absl::StatusOr<Settings> loaded = LoadSettings(path);
   if (!loaded.ok()) {
     std::cerr << "nanommo client: " << loaded.status() << "\n";
@@ -64,6 +67,11 @@ App::App(const Args& args, Content content, uint64_t content_hash,
   if (args_.watch) {
     hot_reload_.emplace(*args_.watch);
   }
+  PickGraphics();
+  login_screen_.set_graphics(&settings_.graphics);
+  if (crashed_) {
+    login_screen_.ShowCrashed();
+  }
   if (settings_.ui.hotbar.empty()) {
     settings_.ui.hotbar =
         hotbar_.FromNine(std::exchange(settings_.ui.hotbar_of_nine, {}));
@@ -74,8 +82,44 @@ App::App(const Args& args, Content content, uint64_t content_hash,
   login_screen_.Remember(settings_.servers);
 }
 
+void App::PickGraphics() {
+  using By = GraphicsSettings::By;
+  GraphicsSettings& graphics = settings_.graphics;
+  if (graphics.by == By::kNobody) {
+    const float heavy_blows = graphics.heavy_blows;
+    graphics = GraphicsFor(ThisMachine());
+    graphics.heavy_blows = heavy_blows;
+  }
+  if (crashed_ && graphics.by == By::kClient) {
+    if (graphics.quality != Quality::kLow) {
+      graphics.quality = Quality::kLow;
+    } else {
+      graphics = Lower(graphics).value_or(graphics);
+    }
+  }
+  std::cout << "nanommo client: graphics " << Summary(graphics) << '\n';
+}
+
+void App::EaseGraphics() {
+  GraphicsSettings& graphics = settings_.graphics;
+  if (graphics.by == GraphicsSettings::By::kPlayer || !IsWindowFocused() ||
+      loading_.covering()) {
+    slow_frames_.Restart();
+    return;
+  }
+  if (!slow_frames_.Take(window_.step(), graphics.frame_rate)) {
+    return;
+  }
+  if (const std::optional<GraphicsSettings> lower = Lower(graphics)) {
+    graphics = *lower;
+    announcements_.Announce(Tr("Graphics turned down"), Summary(graphics),
+                            Announcements::Tone::kReached);
+  }
+}
+
 void App::Frame() {
   now_ = Now();
+  window_.set_rate(settings_.graphics.frame_rate);
   bool board = false;
   if (const Link* connection = session_.connection()) {
     now_.board =
@@ -134,6 +178,7 @@ void App::Frame() {
     UpdateWorld(connection, terrain);
     if (!args_.view) {
       Click(connection, terrain);
+      EaseGraphics();
     }
     // Escape closes a window or nerd_, clears the target or opens the menu.
     if (now_.escape && !args_.view && !Writing() && !windows_.CloseTop()) {
@@ -153,7 +198,7 @@ void App::Frame() {
       photo_ = !photo_;
     }
     if (!Writing() && IsKeyPressed(KEY_N)) {
-      nerd_.Toggle(DrawingOf(settings_.graphics.quality));
+      nerd_.Toggle(DrawingOf(settings_.graphics));
     }
     glass_.Update(window_.step(), nerd_.look(), {now_.here.x, now_.here.z},
                   renderer_.wires());
@@ -199,7 +244,8 @@ void App::MoveLogin() {
   constexpr float kShown = 1.2f;
   constexpr float kLongest = 0.05f;
   // Building the terrain blocks, so the login UI is drawn once first.
-  if (!login_scene_ && login_drawn_ && !session_.entering()) {
+  if (!login_scene_ && login_drawn_ && !session_.entering() &&
+      ShowsLoginScene()) {
     // The land that the player left will do with another seed too.
     const Terrain& terrain =
         Settle(terrain_ && land_ == LoginScene::kLand
@@ -222,12 +268,20 @@ void App::MoveLogin() {
   sounds_.HearLogin(renderer_, *terrain_, land_, login_scene_->here());
 }
 
+bool App::ShowsLoginScene() const {
+  const LoginScreen::Step step = login_screen_.step();
+  const bool characters = step == LoginScreen::Step::kCharacters ||
+                          step == LoginScreen::Step::kCreate;
+  return characters || (!crashed_ && !login_screen_.graphics_open() &&
+                        settings_.graphics.quality != Quality::kLow);
+}
+
 void App::Draw() {
   const double began = GetTime();
   ResetTally();
   if (now_.in_world || login_scene_) {
     const GraphicsSettings& graphics = settings_.graphics;
-    const Drawing drawing = nerd_.Applied(DrawingOf(graphics.quality));
+    const Drawing drawing = nerd_.Applied(DrawingOf(graphics));
     renderer_.set_shadows(drawing.shadows);
     renderer_.set_soft_light(drawing.soft_light);
     renderer_.set_reflections(drawing.reflections);
@@ -380,6 +434,8 @@ void App::KeepSettings() {
           nanommo::SaveSettings(settings_path_, settings_);
       !written.ok()) {
     std::cerr << "nanommo client: " << written << "\n";
+  } else {
+    KeepFile(settings_path_);
   }
   saved_ = settings_;
 }

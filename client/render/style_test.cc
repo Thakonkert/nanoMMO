@@ -130,7 +130,7 @@ class Looks : public testing::Test {
   ~Looks() override { UnloadRenderTexture(target_); }
 
   Frame Draw(nanommo::Quality quality) {
-    const nanommo::Drawing drawing = nanommo::DrawingOf(quality);
+    const nanommo::Drawing drawing = nanommo::DrawingOf({.quality = quality});
     renderer_->set_grass(drawing.grass);
     post_->Begin(drawing, kSide, kSide);
     post_->set_sun(renderer_->camera(), renderer_->atmosphere());

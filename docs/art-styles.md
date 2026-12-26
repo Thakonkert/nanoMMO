@@ -32,9 +32,9 @@ ground, the figures, the grass, the undergrowth, the sea, the sky and the clouds
 
 ## Quality
 
-The graphics part of the Settings tab has one choice for how much is drawn, which `DrawingOf`
-(`client/render/graphics.h`) turns into the parts below. High is the default, and Medium is the default on
-phones and in the browser. The window for nerds turns single parts off, for a comparison of what they cost.
+The graphics part of the Settings tab has a choice for how much is drawn, which `DrawingOf`
+(`client/render/graphics.h`) turns into the parts below. The window for nerds turns single parts off, for a
+comparison of what they cost.
 
 | Quality | Bloom and shadows | Grass | Light shafts, soft light and reflections | The fog is full by |
 |---|---|---|---|---|
@@ -42,7 +42,26 @@ phones and in the browser. The window for nerds turns single parts off, for a co
 | Medium | On | Fewer blades, over a shorter distance | Off | 240 m |
 | High | On | Full | On | The distance that the biome sets |
 
-![The graphics part of the Settings tab, with the quality and the strength of the screen shake](screens/settings.webp)
+![The graphics part of the Settings tab, with the quality, the resolution and the frame rate](screens/settings.webp)
+
+The resolution, from 50% to 100% of the screen, holds for the world alone, with its lines. The
+interface is drawn over it at the full resolution. The frame rate is 60 or 30 a second.
+
+The same choices are behind Graphics on the login screen. Until a player changes one of them, the client goes by
+what it finds out about the machine (`GraphicsFor`).
+
+![The login screen with its Graphics panel open, which has the quality, the resolution and the frame rate](screens/login-graphics.webp)
+
+| The machine | Quality | Resolution | Frames a second |
+|---|---|---|---|
+| Draws in software | Low | 50% | 30 |
+| Has a small GPU, as a Raspberry Pi or an older phone | Low | 60% | 30 |
+| Is a browser on 4 GiB of memory or two cores | Low | 80% | 60 |
+| Is a phone, a browser, or a computer with a GPU inside its CPU | Medium | 100% | 60 |
+| Is another computer | High | 100% | 60 |
+
+`SlowFrames` then turns a pick of the client down by a step when a stretch of six seconds stays under 70% of the
+frame rate, and an announcement tells the player. A choice of the player stays as it is.
 
 ## Light and shade
 

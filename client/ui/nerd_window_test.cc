@@ -86,7 +86,8 @@ TEST(NerdWindow, ClosingItPutsThePictureBack) {
 
 TEST(NerdWindow, ThePlayersOwnSettingsApplyWhileItsClosed) {
   nanommo::NerdWindow window;
-  nanommo::Drawing drawing = nanommo::DrawingOf(nanommo::Quality::kLow);
+  nanommo::Drawing drawing =
+      nanommo::DrawingOf({.quality = nanommo::Quality::kLow});
 
   EXPECT_EQ(window.Applied(drawing), drawing);
   window.Toggle(drawing);

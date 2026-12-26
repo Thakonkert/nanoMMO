@@ -9,6 +9,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/style.h"
+#include "client/render/targets.h"
 #include "client/scenery/far_land.h"
 
 namespace nanommo {
@@ -72,26 +73,6 @@ void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
 
 }  // namespace
 
-RenderTexture2D LoadFrame(int width, int height, bool sampled) {
-  constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16;
-  RenderTexture2D frame{};
-  frame.id = rlLoadFramebuffer();
-  frame.texture = {.id = rlLoadTexture(nullptr, width, height, kFormat, 1),
-                   .width = width,
-                   .height = height,
-                   .mipmaps = 1,
-                   .format = kFormat};
-  frame.depth = {.id = rlLoadTextureDepth(width, height, !sampled),
-                 .width = width,
-                 .height = height};
-  rlFramebufferAttach(frame.id, frame.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
-                      RL_ATTACHMENT_TEXTURE2D, 0);
-  rlFramebufferAttach(
-      frame.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
-      sampled ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0);
-  return frame;
-}
-
 PostProcess::PostProcess()
     : bright_(LoadGlslFiles(nullptr, "bright.frag")),
       spread_(LoadGlslFiles(nullptr, "spread.frag")),
@@ -129,7 +110,12 @@ void PostProcess::Reshade() {
 
 void PostProcess::Begin(const Drawing& drawing) {
   // Pixels, which differ from points on a high-DPI screen.
-  Begin(drawing, GetRenderWidth(), GetRenderHeight());
+  const auto part = [&](int pixels) {
+    return std::max(static_cast<int>(std::lround(static_cast<float>(pixels) *
+                                                 drawing.resolution)),
+                    1);
+  };
+  Begin(drawing, part(GetRenderWidth()), part(GetRenderHeight()));
 }
 
 void PostProcess::Begin(const Drawing& drawing, int width, int height) {
@@ -147,7 +133,7 @@ void PostProcess::Begin(const Drawing& drawing, int width, int height) {
 void PostProcess::Resize(int width, int height) {
   UnloadHeat(heat_);
   UnloadRenderTexture(frame_);
-  frame_ = LoadFrame(width, height, true);
+  frame_ = LoadFrame(width, height, FrameDepth::kTexture);
   // Point filter, since interpolated directions are wrong at the edges.
   heat_ = LoadHeat(frame_);
   SetTextureFilter(heat_.texture, TEXTURE_FILTER_POINT);
@@ -155,10 +141,11 @@ void PostProcess::Resize(int width, int height) {
   SetTextureFilter(frame_.texture, TEXTURE_FILTER_BILINEAR);
   SetTextureWrap(frame_.texture, TEXTURE_WRAP_CLAMP);
   UnloadRenderTexture(picture_);
-  picture_ = LoadRenderTexture(width, height);
+  picture_ = LoadPicture(width, height);
   SetTextureFilter(picture_.texture, TEXTURE_FILTER_BILINEAR);
   UnloadRenderTexture(shafts_);
-  shafts_ = LoadFrame(std::max(width / 4, 1), std::max(height / 4, 1));
+  shafts_ = LoadFrame(std::max(width / 4, 1), std::max(height / 4, 1),
+                      FrameDepth::kNone);
   SetTextureFilter(shafts_.texture, TEXTURE_FILTER_BILINEAR);
   // Clamp, or light at the upper edge would wrap to the lower one.
   SetTextureWrap(shafts_.texture, TEXTURE_WRAP_CLAMP);
@@ -166,7 +153,7 @@ void PostProcess::Resize(int width, int height) {
     width = std::max(width / 2, 1);
     height = std::max(height / 2, 1);
     UnloadRenderTexture(half);
-    half = LoadFrame(width, height);
+    half = LoadFrame(width, height, FrameDepth::kNone);
     SetTextureFilter(half.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureWrap(half.texture, TEXTURE_WRAP_CLAMP);
   }
@@ -266,8 +253,9 @@ void PostProcess::Show(const RenderTexture2D* into) {
     Shafts();
   }
   const bool veiled = into == nullptr && veil_ > 0.0f;
+  const bool scaled = into == nullptr && drawing_.resolution < 1.0f;
   // FXAA needs the final tone-mapped image.
-  if (drawing_.antialias || veiled) {
+  if (drawing_.antialias || veiled || scaled) {
     BeginTextureMode(picture_);
     Combine(static_cast<float>(picture_.texture.width),
             static_cast<float>(picture_.texture.height));
@@ -290,6 +278,8 @@ void PostProcess::Show(const RenderTexture2D* into) {
                    SHADER_UNIFORM_VEC2);
     DrawOver(picture_.texture, width, height);
     EndShaderMode();
+  } else if (scaled) {
+    DrawOver(picture_.texture, width, height);
   } else {
     Combine(width, height);
   }

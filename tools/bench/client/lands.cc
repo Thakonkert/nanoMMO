@@ -269,7 +269,7 @@ void MeasureLands(const Content& content, uint32_t seed, int runs) {
     const GpuBytes land = GpuBytesInUse();
     PostProcess post;
     LookAcross(own, terrain);
-    DrawFrame(own, post, DrawingOf(quality), picture);
+    DrawFrame(own, post, DrawingOf({.quality = quality}), picture);
     const GpuBytes drawn = GpuBytesInUse();
     std::cout << std::format("| {} | {:.1f} | {:.1f} |\n", name,
                              Megabytes(land.sum(), empty.sum()),

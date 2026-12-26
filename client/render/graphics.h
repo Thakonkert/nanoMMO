@@ -1,15 +1,19 @@
 #ifndef NANOMMO_CLIENT_RENDER_GRAPHICS_H_
 #define NANOMMO_CLIENT_RENDER_GRAPHICS_H_
 
+#include <array>
 #include <limits>
+#include <optional>
+
+#include "client/platform/machine.h"
 
 namespace nanommo {
 
 /// Density and draw distance of the grass.
 enum class GrassDetail { kLow, kHigh };
 
-/// What the renderer draws. Quality sets all of it, and the stats for nerds
-/// turn single parts off.
+/// What the renderer draws. Quality sets all of it but the resolution, and the
+/// stats for nerds turn single parts off.
 struct Drawing {
   bool bloom = true;
   bool antialias = true;
@@ -22,28 +26,69 @@ struct Drawing {
   /// Where the fog of a land is full at most, in meters. What's past it isn't
   /// drawn.
   float sight = std::numeric_limits<float>::infinity();
+  /// Of the window along a side, for the world without the interface.
+  float resolution = 1.0f;
 
   bool operator==(const Drawing&) const = default;
 };
 
 enum class Quality { kLow, kMedium, kHigh };
 
-Drawing DrawingOf(Quality quality);
+/// Choices of the settings. The resolution is a share of the window's pixels
+/// along a side, and the frame rate the most frames per second.
+inline constexpr std::array<float, 6> kResolutions = {0.5f, 0.6f, 0.7f,
+                                                      0.8f, 0.9f, 1.0f};
+inline constexpr std::array<int, 2> kFrameRates = {30, 60};
 
-/// Graphics options of the settings window.
+/// Graphics options of the settings tab and of the login screen.
 struct GraphicsSettings {
-  /// Lower default on phones and in the browser.
-#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
-  Quality quality = Quality::kMedium;
-#else
   Quality quality = Quality::kHigh;
-#endif
+  /// Of kResolutions.
+  float resolution = 1.0f;
+  /// Of kFrameRates.
+  int frame_rate = 60;
+
+  /// Who chose the three above. The client's own pick may go lower while it
+  /// plays, see SlowFrames.
+  enum class By { kNobody, kClient, kPlayer };
+  By by = By::kNobody;
 
   /// Strength of the vignette, chromatic aberration and camera shake of heavy
   /// hits, [0, 1].
   float heavy_blows = 1.0f;
 
   bool operator==(const GraphicsSettings&) const = default;
+};
+
+Drawing DrawingOf(const GraphicsSettings& graphics);
+
+/// The client's pick for a machine that nobody has chosen for.
+///
+/// ```
+///   software rendering                 Low      50%   30 fps
+///   small boards, older phones         Low      60%   30 fps
+///   a page with 4 GiB or 2 cores       Low      80%   60 fps
+///   pages, phones, integrated GPUs     Medium  100%   60 fps
+///   the others                         High    100%   60 fps
+/// ```
+GraphicsSettings GraphicsFor(const Machine& machine);
+
+/// One step down, of the quality first, then of the resolution and at last of
+/// the frame rate. nullopt at the lowest.
+std::optional<GraphicsSettings> Lower(const GraphicsSettings& graphics);
+
+/// Finds that a machine can't keep up with its settings.
+class SlowFrames {
+ public:
+  /// Takes a frame and returns true at the end of a stretch that was slow as a
+  /// whole. Single long frames, such as for a land that loads, start it again.
+  bool Take(float seconds, int frame_rate);
+
+  void Restart() { *this = {}; }
+
+ private:
+  float passed_ = 0.0f;
+  int frames_ = 0;
 };
 
 }  // namespace nanommo

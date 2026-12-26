@@ -19,6 +19,13 @@ enum Quality {
 message Graphics {
   optional float heavy_blows = 9;
   optional Quality quality = 14;
+  // Share of the window's pixels along a side that the world is drawn with.
+  optional float resolution = 15;
+  // Frames per second at most.
+  optional int32 frame_rate = 16;
+  // False while quality, resolution and frame_rate are the client's own pick.
+  // Unset in older files, whose quality counts as the player's.
+  optional bool picked = 17;
   // Older files still have a switch per effect.
   reserved 1 to 8, 10 to 13;
   reserved "bloom", "cel_shading", "antialias", "day_night", "weather",

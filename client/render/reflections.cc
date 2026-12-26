@@ -6,7 +6,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/postprocess.h"
+#include "client/render/targets.h"
 
 namespace nanommo {
 
