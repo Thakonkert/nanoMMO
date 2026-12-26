@@ -215,5 +215,5 @@ radii of the body.
 
 Across files, the parts of the body, of hairs, of items and of monster bodies sit on joints of the
 rig, a monster body on the joints of the rig it names. Both files go into the content hash
-([Content](content.md#client-hash)), apart from the `idle` and the `idles`, which change the picture
+([Content](content.md#client-hash)), apart from the `idle`, the `idles` and the `armed` moves, which change the picture
 alone.
