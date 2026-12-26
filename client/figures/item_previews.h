@@ -27,8 +27,8 @@ struct ItemView {
 
 ItemView ViewOf(const items::Item& item);
 
-/// The items' models as prints on paper, each of them made once and kept, in
-/// UiState::prints. Destroy it before the ImGui context.
+/// The items' models as prints on paper, each of them made when it's first
+/// shown and kept, in UiState::prints. Destroy it before the ImGui context.
 class ItemPreviews {
  public:
   explicit ItemPreviews(ItemTable items);
@@ -37,16 +37,16 @@ class ItemPreviews {
   ItemPreviews(const ItemPreviews&) = delete;
   ItemPreviews& operator=(const ItemPreviews&) = delete;
 
-  static constexpr int kPixels = 512;
   /// Of the picture's width or height, whichever the item fills more of.
   static constexpr float kFilled = 0.85f;
 
   /// For content read again, whose previews are made afresh.
   void Reload(ItemTable items);
 
-  /// Makes a few of those that are missing.
+  /// Makes a few of those that Of() was asked for.
   void Render(const Renderer& renderer);
 
+  /// Nothing until a frame after the first call for it.
   static std::optional<Texture2D> Of(uint32_t item);
 
   /// The first that goes there.
@@ -66,8 +66,12 @@ class ItemPreviews {
   RenderTexture2D Print(const Renderer& renderer, const Figure& you,
                         uint32_t id) const;
   void Clear();
+  /// The picture of an item, made if it's missing.
+  Texture2D Make(const Renderer& renderer, const Figure& you, uint32_t id);
 
   ItemTable items_;
+  /// Along a side of a picture. The canvas of a page has a pixel per point.
+  int pixels_;
   Shader shader_;
   RenderTexture2D small_;
   RenderTexture2D model_;

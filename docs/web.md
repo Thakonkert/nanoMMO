@@ -176,6 +176,8 @@ watch.
   as soon as they're on the GPU.
 - Creatures, pets, mounts and hairstyles are built when they're first seen, and the loop of a weather
   sound when it's first heard.
+- The pictures of the items are drawn as a window shows them, at 256 pixels a side in place of 512,
+  and the map is 2048 pixels a side in place of 3072.
 
 `CrashedLastTime()` (`client/platform/page_storage.h`) leaves a mark in `localStorage` while the page
 is in sight, and takes it away as the page closes. A visit that finds the mark opens the graphics on

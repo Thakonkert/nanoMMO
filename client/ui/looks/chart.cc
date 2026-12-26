@@ -37,7 +37,8 @@ namespace nanommo::looks {
 namespace {
 
 constexpr int kMostPixels = 3072;
-constexpr int kMostOnTouch = 2048;
+// On phones and in the browser.
+constexpr int kMostOnSmall = 2048;
 constexpr float kPixelsAMeter = 8.0f;
 
 void CutShore(Woodblock& block, const Terrain& land) {
@@ -287,10 +288,9 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
 RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
                         bool lava) {
   const float half = land.half_size();
+  const int most = TouchScreen() || OnThePage() ? kMostOnSmall : kMostPixels;
   const float scale =
-      std::min(kPixelsAMeter,
-               static_cast<float>(TouchScreen() ? kMostOnTouch : kMostPixels) /
-                   (2.0f * half));
+      std::min(kPixelsAMeter, static_cast<float>(most) / (2.0f * half));
   Woodblock block(land.middle(), half, scale, true);
   CutWater(block, land, lava ? kRed : kInk);
   CutShore(block, land);
