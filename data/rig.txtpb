@@ -992,6 +992,54 @@ walk {
   toe_off: 40
   heel_strike: 18
   arms_back: 2
+  # The weapon comes up across the front.
+  armed {
+    keys {
+      at_ms: 0
+      turns {
+        joint: RIGHT_ARM
+        pitch: 6
+        yaw: 15
+      }
+      turns {
+        joint: RIGHT_FOREARM
+        yaw: 18
+      }
+      turns {
+        joint: RIGHT_HAND
+        pitch: 7
+        yaw: 15
+      }
+    }
+    keys {
+      at_ms: 430
+      turns {
+        joint: RIGHT_ARM
+        yaw: 4
+      }
+      turns {
+        joint: RIGHT_HAND
+        yaw: 10
+      }
+    }
+    keys {
+      at_ms: 860
+      turns {
+        joint: RIGHT_ARM
+        pitch: 6
+        yaw: 15
+      }
+      turns {
+        joint: RIGHT_FOREARM
+        yaw: 18
+      }
+      turns {
+        joint: RIGHT_HAND
+        pitch: 7
+        yaw: 15
+      }
+    }
+  }
 }
 
 run {
@@ -1011,6 +1059,54 @@ run {
   toe_off: 35
   heel_strike: 6
   arms_back: 14
+  # The weapon comes up across the front.
+  armed {
+    keys {
+      at_ms: 0
+      turns {
+        joint: RIGHT_ARM
+        pitch: 10
+        yaw: 15
+      }
+      turns {
+        joint: RIGHT_FOREARM
+        yaw: 16
+      }
+      turns {
+        joint: RIGHT_HAND
+        pitch: 12
+        yaw: 15
+      }
+    }
+    keys {
+      at_ms: 320
+      turns {
+        joint: RIGHT_ARM
+        yaw: 4
+      }
+      turns {
+        joint: RIGHT_HAND
+        yaw: 10
+      }
+    }
+    keys {
+      at_ms: 640
+      turns {
+        joint: RIGHT_ARM
+        pitch: 10
+        yaw: 15
+      }
+      turns {
+        joint: RIGHT_FOREARM
+        yaw: 16
+      }
+      turns {
+        joint: RIGHT_HAND
+        pitch: 12
+        yaw: 15
+      }
+    }
+  }
 }
 
 # Keys can go below the ground, since the figure is kept above it.

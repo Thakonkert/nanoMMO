@@ -225,6 +225,8 @@ class Characters {
     Rear rear;
     Joints joints{};
     Rigging rigging;
+    /// Of the gaits by motion, Gait.armed for the right hand and the left.
+    std::array<std::optional<std::array<RiggedMove, 2>>, 5> armed;
     Idles idles;
     std::optional<Leaps> leaps;
     std::optional<Flight> flight;
@@ -257,6 +259,10 @@ class Characters {
   void PoseAs(const Character& character, const Figure& figure) const;
 
   void PoseBody(const Character& character, const Figure& figure) const;
+
+  /// Adds what a gait does with the weapons in the hands.
+  void PoseArmed(const Character& character, const Figure& figure,
+                 protocol::Motion motion, const Pose& gait, float share) const;
 
   struct Swing;
   static PlayedMove SwingAt(const Swing& swing, const Figure& figure);
