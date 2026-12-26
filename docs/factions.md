@@ -60,7 +60,8 @@ A base is a round court 50 m across, behind a wall with an arch over each of its
 main canyon goes from it to the Eagle in the middle, and one on each side to the boss that it shares
 with the next base. From those bosses, narrow passes lead to the Eagle as well. The walls are too steep to climb,
 and riding, flight and gates are off here, which leaves the canyons as the way for everyone. At a run
-it takes about 40 s from a base to the Eagle.
+it takes about 40 s from a base to the Eagle. The field lies under a blue sun in a dark sky, by day as
+by night, and its floor is of the same volcanic glass as its walls.
 
 Campus Martius opens with its lobbies, which hold the players of each faction in a separate room,
 away from the field and the other factions, while they gather. A herald sends its own sworn

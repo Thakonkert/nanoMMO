@@ -35,6 +35,11 @@ struct CanyonPiece {
 std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
                                        const world::Canyons& canyons);
 
+/// Six-sided plates of the same glass in the floor, which close up at the foot
+/// of the walls and thin out toward the middle. The bases have none.
+std::vector<CanyonPiece> CanyonPlates(const Terrain& terrain,
+                                      const world::Canyons& canyons);
+
 /// Middle and half width of a gap in the wall of a court, in radians clockwise
 /// from north.
 struct Gateway {

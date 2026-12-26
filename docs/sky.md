@@ -130,7 +130,7 @@ which also covers the low sky (`veil` in `sky.frag`), brown under ash and red un
   of the cell, which keeps them fixed as the camera moves.
 - Motes drift in the air round the camera in all weathers, from the biome's `motes` in the
   [world file](world.md#biomes), as pollen in the Meadows, sparks rising off the Ashlands, dust in the
-  Crypt and golden dust over Campus Martius. They fill a box 26 m wide a little ahead of the camera,
+  Crypt and blue sparks over Campus Martius. They fill a box 26 m wide a little ahead of the camera,
   up to 6 m over the ground, placed by a hash of their number and moved by the wind and the clock, and
   they fade in at the box's sides and where they come round at its top and bottom. Each is a round
   additive glow, as bright as its own `glow` and the light it catches (`shine`), which twinkles as it

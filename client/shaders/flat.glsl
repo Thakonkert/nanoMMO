@@ -391,7 +391,8 @@ vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
 // `clear` is the share of the sky that a ceiling of cloud leaves open.
 // The sky in three clear steps, with two banks of cumulus along the horizon,
 // each white where the sun is on it and in one tone of shade elsewhere.
-vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
+vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
+             float clear) {
   float up = smoothstep(0.0, 0.6, max(look.y, 0.0));
   float stepped = 0.4 * smoothstep(0.13, 0.16, up) +
                   0.6 * smoothstep(0.46, 0.5, up);
@@ -418,6 +419,8 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   vec3 bright = min(styleLight * 0.97 +
                         0.12 * smoothstep(0.3, 0.8, StyleLuma(styleLight)),
                     vec3(1.16));
+  // Dim under a dark sky, however strong its sun.
+  bright = min(bright, 2.2 * clouds);
   // One tone of shade, which is the light's turned to lavender.
   vec3 shade = bright * mix(vec3(0.81, 0.84, 0.99),
                             styleShade / max(styleLight, vec3(1e-3)), 0.3);

@@ -259,7 +259,7 @@ void main() {
     vec4 ceiling = Ceiling(look);
     color = mix(color, ceiling.rgb, ceiling.a);
   }
-  color = FlatSky(color, look, horizon, zenith, 1.0 - overcast);
+  color = FlatSky(color, look, horizon, zenith, clouds, 1.0 - overcast);
   color = mix(color, horizon, veil * (1.0 - smoothstep(0.06, 0.6, look.y)));
   if (wires.x + wires.y > 0.0) {
     // The wave reaches the sky as it nears the end of its way.
