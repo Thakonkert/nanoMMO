@@ -128,12 +128,7 @@ The server decides by what the player saw. It keeps a low blow as it lands (`Wor
 arrives from a moment at which its player had that moment on the screen (`Input.seen`), then looks at
 whether they were in the air (`World::Judge`).
 
-```
-  server   blow lands ---- snapshot --+            +-- input --> Judge()
-                                      v            |
-  client                           shows it --- in the air?
-           |<------------- at most 200 ms ------------->|
-```
+<!-- diagram: blow -->
 
 Without such an input within 200 ms (`kMostRewind`) the blow lands, and a later one doesn't take it back.
 

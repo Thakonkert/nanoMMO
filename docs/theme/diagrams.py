@@ -179,7 +179,162 @@ SERVICES = {
     ],
 }
 
-DIAGRAMS = {"client": CLIENT, "servers": SERVERS, "services": SERVICES}
+CODE = "https://github.com/nanoMMO/nanoMMO/blob/main/"
+
+SOUND = {
+    "label": "How a frame turns into sound",
+    "columns": ["Moves", "Fights", "Takes", "Shots", "Speakers"],
+    "gaps": [16, 60, 48, 48],
+    "height": 330,
+    "nodes": [
+        {"id": "footsteps", "col": 0, "y": 90, "title": "Footsteps", "sub": "a step on the ground", "url": CODE + "client/sound/soundscape.h", "group": "heard"},
+        {"id": "leap", "col": 0, "y": 156, "title": "Leap", "sub": "a step on landing", "url": CODE + "client/figures/animator.h", "group": "heard"},
+        {"id": "rush", "col": 0, "y": 222, "title": "Rush", "sub": "air past a dash", "url": CODE + "client/figures/animator.h", "group": "heard"},
+        {"id": "stow", "col": 0, "y": 288, "title": "Stow", "sub": "a weapon's slide", "url": CODE + "client/figures/slings.h", "group": "heard"},
+        {"id": "casts", "col": 1, "y": 90, "title": "Casts", "sub": "a swing or a skill", "page": "sound.md#how-a-fight-sounds", "group": "heard"},
+        {"id": "contacts", "col": 1, "y": 156, "title": "Contacts", "sub": "an impact or a hit", "page": "sound.md#hits-on-hard-materials", "group": "heard"},
+        {"id": "reports", "col": 1, "y": 222, "title": "Reports", "sub": "a liftoff or a boom", "page": "sound.md#fireworks", "group": "heard"},
+        {"id": "takes", "col": 2, "y": 156, "title": "Takes", "sub": "synthesized on demand", "url": CODE + "client/sound/takes.h"},
+        {"id": "shot", "col": 3, "y": 156, "title": "Shot", "sub": "a take, by its place", "url": CODE + "client/sound/mixer.h"},
+        {"id": "mixer", "col": 4, "y": 156, "title": "Mixer", "sub": "28 voices at once", "page": "sound.md#the-mix"},
+        {"id": "callback", "col": 4, "y": 222, "title": "Audio callback", "sub": "of the device", "url": CODE + "client/sound/audio.cc"},
+    ],
+    "groups": [
+        {"id": "heard", "title": "What a frame has to sound", "label": "Of a frame", "page": "sound.md#sound-effects"},
+    ],
+    "tracks": {},
+    "edges": [
+        {"a": "heard", "b": "takes"},
+        {"a": "takes", "b": "shot"},
+        {"a": "shot", "b": "mixer"},
+        {"a": "mixer", "b": "callback", "down": True},
+    ],
+}
+
+VIOLIN = {
+    "label": "How the violin is synthesized",
+    "columns": ["Score", "Player", "Strings", "Body", "Square"],
+    "gaps": [48, 48, 48, 48],
+    "height": 196,
+    "nodes": [
+        {"id": "notes", "col": 0, "y": 72, "title": "Notes", "sub": "of a waltz", "url": CODE + "client/sound/tune.cc"},
+        {"id": "hands", "col": 1, "y": 72, "title": "Hands", "sub": "pitch, force, speed", "url": CODE + "client/sound/bowing.h"},
+        {"id": "strings", "col": 2, "y": 72, "title": "4 strings", "sub": "stick-slip on the bow", "url": CODE + "client/sound/violin.cc"},
+        {"id": "bridge", "col": 2, "y": 150, "title": "Bridge", "sub": "back to all strings", "url": CODE + "client/sound/violin.cc"},
+        {"id": "body", "col": 3, "y": 72, "title": "Body", "sub": "127 resonances", "url": CODE + "client/sound/violin.cc"},
+        {"id": "ratchet", "col": 3, "y": 150, "title": "Ratchet", "sub": "the clockwork's clicks", "url": CODE + "client/sound/violin.cc"},
+        {"id": "echo", "col": 4, "y": 72, "title": "Echo", "sub": "25 reflections, a tail", "url": CODE + "client/sound/violin.cc"},
+        {"id": "loop", "col": 4, "y": 150, "title": "Loop", "sub": "88.69 s long", "page": "sound.md#loops-at-a-place"},
+    ],
+    "groups": [],
+    "tracks": {"echo": (4, 24)},
+    "edges": [
+        {"a": "notes", "b": "hands"},
+        {"a": "hands", "b": "strings"},
+        {"a": "strings", "b": "bridge", "down": True},
+        {"a": "strings", "b": "body"},
+        {"a": "body", "b": "echo"},
+        {"a": "ratchet", "b": "echo", "track": "echo"},
+        {"a": "echo", "b": "loop", "down": True},
+    ],
+}
+
+LUTE = {
+    "label": "How the lute is synthesized",
+    "columns": ["Score", "Player", "Strings", "Body", "Courtyard"],
+    "gaps": [48, 48, 48, 48],
+    "height": 282,
+    "nodes": [
+        {"id": "tune", "col": 0, "y": 102, "title": "Tune", "sub": "in two voices", "url": CODE + "client/sound/tune.cc"},
+        {"id": "plucks", "col": 1, "y": 102, "title": "Plucks", "sub": "the bass 22 ms ahead", "url": CODE + "client/sound/lute.cc"},
+        {"id": "delay", "col": 2, "y": 102, "title": "Delay", "sub": "a period long", "url": CODE + "client/sound/lute.cc", "group": "string"},
+        {"id": "lowpass", "col": 2, "y": 168, "title": "Low pass", "sub": "at 6.5 kHz", "url": CODE + "client/sound/lute.cc", "group": "string"},
+        {"id": "loss", "col": 2, "y": 234, "title": "Loss", "sub": "back into the delay", "url": CODE + "client/sound/lute.cc", "group": "string"},
+        {"id": "body", "col": 3, "y": 102, "title": "Body", "sub": "8 resonances", "url": CODE + "client/sound/lute.cc"},
+        {"id": "echo", "col": 4, "y": 102, "title": "Echo", "sub": "7 reflections", "url": CODE + "client/sound/lute.cc"},
+        {"id": "level", "col": 4, "y": 168, "title": "Level", "sub": "evens out the peaks", "url": CODE + "client/sound/lute.cc"},
+        {"id": "loop", "col": 4, "y": 234, "title": "Loop", "sub": "46.08 s long", "page": "sound.md#loops-at-a-place"},
+    ],
+    "groups": [
+        {"id": "string", "title": "A string, as a loop", "label": "Round and round", "url": CODE + "client/sound/lute.cc"},
+    ],
+    "tracks": {},
+    "edges": [
+        {"a": "tune", "b": "plucks"},
+        {"a": "plucks", "b": "string"},
+        {"a": "delay", "b": "lowpass", "down": True},
+        {"a": "lowpass", "b": "loss", "down": True},
+        {"a": "string", "b": "body"},
+        {"a": "body", "b": "echo"},
+        {"a": "echo", "b": "level", "down": True},
+        {"a": "level", "b": "loop", "down": True},
+    ],
+}
+
+FIREWORKS = {
+    "label": "From the launch of a shell to the frame",
+    "columns": ["Start", "Flight", "Of a frame", "Seen and heard"],
+    "gaps": [56, 76, 56],
+    "height": 304,
+    "nodes": [
+        {"id": "launch", "col": 0, "y": 156, "title": "Launch", "sub": "a Rocket, by its kind", "url": CODE + "client/scenery/fireworks.h"},
+        {"id": "shells", "col": 1, "y": 156, "title": "Shells", "sub": "aged by the game clock", "url": CODE + "client/scenery/fireworks.h"},
+        {"id": "gather", "col": 2, "y": 62, "title": "Gather", "sub": "stars as strokes", "url": CODE + "client/scenery/fireworks.cc"},
+        {"id": "lights", "col": 2, "y": 128, "title": "Lights", "sub": "under bright bursts", "url": CODE + "client/scenery/fireworks.cc"},
+        {"id": "shine", "col": 2, "y": 194, "title": "Shine", "sub": "a flash in the air", "url": CODE + "client/scenery/fireworks.cc"},
+        {"id": "reports", "col": 2, "y": 260, "title": "TakeReports", "sub": "what went off", "url": CODE + "client/scenery/fireworks.cc"},
+        {"id": "frame", "col": 3, "y": 62, "title": "Draw", "sub": "reflections and frame", "page": "frame.md#a-frame-of-the-client"},
+        {"id": "ground", "col": 3, "y": 128, "title": "GlowMap", "sub": "light on the ground", "page": "shaders.md#shaders"},
+        {"id": "sky", "col": 3, "y": 194, "title": "Atmosphere", "sub": "sky, clouds, ambient", "page": "sky.md#the-sky"},
+        {"id": "sound", "col": 3, "y": 260, "title": "Soundboard", "sub": "a liftoff or a boom", "page": "sound.md#fireworks"},
+    ],
+    "groups": [],
+    "tracks": {"gather": (2, 52), "lights": (2, 30), "shine": (2, 30), "reports": (2, 52)},
+    "edges": [
+        {"a": "launch", "b": "shells"},
+        {"a": "shells", "b": "gather", "track": "gather"},
+        {"a": "shells", "b": "lights", "track": "lights"},
+        {"a": "shells", "b": "shine", "track": "shine"},
+        {"a": "shells", "b": "reports", "track": "reports"},
+        {"a": "gather", "b": "frame"},
+        {"a": "lights", "b": "ground"},
+        {"a": "shine", "b": "sky"},
+        {"a": "reports", "b": "sound"},
+    ],
+}
+
+BLADE = {
+    "label": "How the blade of a skeleton finds its target",
+    "columns": ["Server", "Target", "Figure", "Rig", "Pose"],
+    "gaps": [48, 48, 48, 48],
+    "height": 112,
+    "nodes": [
+        {"id": "world", "col": 0, "y": 66, "title": "World", "sub": "the yaw of a monster", "page": "monsters.md"},
+        {"id": "animator", "col": 1, "y": 66, "title": "Animator", "sub": "the player ahead of it", "url": CODE + "client/figures/animator.h"},
+        {"id": "aim", "col": 2, "y": 66, "title": "Figure.aim", "sub": "a point on the ground", "url": CODE + "client/figures/animator.h"},
+        {"id": "characters", "col": 3, "y": 66, "title": "Characters", "sub": "in the rig's frame", "url": CODE + "client/figures/characters.cc"},
+        {"id": "rigging", "col": 4, "y": 66, "title": "Rigging", "sub": "feet, arm, then wrist", "url": CODE + "client/figures/rigged.h"},
+    ],
+    "groups": [],
+    "tracks": {},
+    "edges": [
+        {"a": "world", "b": "animator"},
+        {"a": "animator", "b": "aim"},
+        {"a": "aim", "b": "characters"},
+        {"a": "characters", "b": "rigging"},
+    ],
+}
+
+DIAGRAMS = {
+    "client": CLIENT,
+    "servers": SERVERS,
+    "services": SERVICES,
+    "sound": SOUND,
+    "violin": VIOLIN,
+    "lute": LUTE,
+    "fireworks": FIREWORKS,
+    "blade": BLADE,
+}
 
 # "spread" is the distance between lanes.
 FLOWS = {
@@ -251,14 +406,14 @@ FLOWS = {
         "steps": [
             [{"from": "client", "to": "login", "title": "Name and password", "sub": "over TLS 1.3"}],
             [{"from": "login", "to": "mysql", "title": "SELECT the account", "sub": "with its Argon2id hash"}],
-            [{"from": "login", "to": "redis", "title": "SET session:<hex>", "sub": "30 minutes after the last request"}],
+            [{"from": "login", "to": "redis", "title": "SET session:<hex>", "sub": "for 30 minutes of quiet"}],
             [{"from": "login", "to": "client", "title": "Session", "sub": "characters and worlds"}],
             [{"from": "client", "to": "login", "title": "Session, character", "sub": "in place of the password"}],
             [{"from": "login", "to": "redis", "title": "SET token:<hex>", "sub": "for 30 seconds and one use"}],
             [{"from": "login", "to": "client", "title": "Token", "sub": "and where the world is"}],
-            [{"from": "client", "to": "world", "title": "Hello", "sub": "with the token, over TCP and then UDP"}],
+            [{"from": "client", "to": "world", "title": "Hello", "sub": "with the token, TCP and UDP"}],
             [{"from": "world", "to": "redis", "title": "GETDEL token:<hex>", "sub": "and the lease"}],
-            [{"from": "world", "to": "mysql", "title": "SELECT the character", "sub": "with the newer state in Redis on top"}],
+            [{"from": "world", "to": "mysql", "title": "SELECT the character", "sub": "then its newer state in Redis"}],
             [{"from": "world", "to": "client", "title": "World", "sub": "20 a second, over UDP"}],
         ],
     },
@@ -300,6 +455,22 @@ FLOWS = {
             [{"from": "client", "to": "next", "title": "Hello", "sub": "with the token"}],
             [{"from": "next", "to": "redis", "title": "GETDEL token:<hex>", "sub": "and loads the player"}],
             [{"from": "next", "to": "client", "title": "World", "sub": "and the play goes on"}],
+        ],
+    },
+    "blow": {
+        "label": "How the server decides on a jump over a low blow",
+        "page": "movement.md#jumping-over-a-blow",
+        "spread": 480,
+        "lanes": [
+            {"id": "client", "title": "Your client", "sub": "a moment in the past", "page": "client.md"},
+            {"id": "world", "title": "World server", "sub": "20 ticks a second", "page": "servers.md"},
+        ],
+        "steps": [
+            [{"at": "world", "title": "A low blow lands", "sub": "and waits for your answer"}],
+            [{"from": "world", "to": "client", "title": "World", "sub": "the moment of the blow, over UDP"}],
+            [{"at": "client", "title": "Shows that moment", "sub": "with you in the air, or not"}],
+            [{"from": "client", "to": "world", "title": "Input", "sub": "what you had seen by then, over TCP"}],
+            [{"at": "world", "title": "Judges the jump", "sub": "within 200 ms of the blow"}],
         ],
     },
 }

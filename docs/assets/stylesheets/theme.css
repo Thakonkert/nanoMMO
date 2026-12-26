@@ -1466,7 +1466,7 @@ body {
   fill: var(--docs-diagram-line);
   transition: fill 120ms ease;
 }
-.docs-diagram .step {
+.docs-diagram .step :is(text, .tip, .count) {
   transition: opacity 120ms ease;
 }
 .docs-diagram .step .title {
@@ -1500,8 +1500,12 @@ body {
   font-weight: 700;
   fill: var(--docs-diagram-lit);
 }
-.docs-diagram .lit .step:not(.on) {
+/* The box of a step keeps its lane out of its text as the step fades. */
+.docs-diagram .lit .step:not(.on) :is(text, .tip, .count) {
   opacity: 0.28;
+}
+.docs-diagram .lit .step:not(.on) .face {
+  stroke-opacity: 0.3;
 }
 .docs-diagram .lit .step.on .tip {
   fill: var(--docs-diagram-lit);

@@ -38,12 +38,7 @@ Steps, hits, skills and gates have sounds synthesized in C++, which keeps sound 
 repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits of a frame into shots, and
 `Mixer` (`client/sound/mixer.h`) plays them on 28 voices in the callback of the audio device.
 
-```text
-figures --Casts------> swing or cast sound -+
-figures --Footsteps--> step ----------------+--Takes--> Shot --> Mixer --> audio callback
-figures --Stow-------> slide ---------------+
-contacts ------------> impact or hit sound -+
-```
+<!-- diagram: sound -->
 
 - `client/sound/synth.h` has the building blocks, which are samples at 44,100 a second from -1 to 1, seeded
   noise, a state variable filter (low, band or high pass, sweepable per sample), a sine with a
@@ -290,11 +285,7 @@ stream of the ambience.
 `ViolinSound` (`client/sound/violin.h`) synthesizes the waltz that the violinist in the town square plays, by physical modeling.
 `client/sound/tune.cc` has its notes, whose times the violinist's moves in `data/automatons.txtpb` follow.
 
-```text
-notes --> hands --> 4 strings --> force on the bridge --> body --+--> echo --> loop
-                       ^                |                        |
-                       +---- bridge <---+              ratchet --+
-```
+<!-- diagram: violin -->
 
 | Part | Model |
 |---|---|
@@ -319,11 +310,7 @@ notes --> hands --> 4 strings --> force on the bridge --> body --+--> echo --> l
 `LuteSound` (`client/sound/lute.h`) synthesizes the lullaby that the bard in the castle of Candlemere plays, 24 bars of 6/8 in
 D Dorian. `client/sound/tune.cc` has its notes in two voices, by the eighth that they are plucked at.
 
-```text
-tune --> plucks --> string: +--> delay of a period --> low pass --+--> body --> echo --> level --> loop
-                            |                                     |
-                            +-------------- loss <----------------+
-```
+<!-- diagram: lute -->
 
 | Part | Model |
 |---|---|
