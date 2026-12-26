@@ -303,6 +303,11 @@ from the distance to the closest way or court, `out`.
   (`CanyonColumns` in `client/scenery/canyons.cc`), in the colors `sides` and `tops`, with some short
   ones at the foot of the walls. The alpha 247 marks their faces as glass for `world.frag`, which mirrors
   the sky and the sun in them.
+- The columns go on in the floor as six-sided plates of the same glass (`CanyonPlates`), 2 m across and
+  tilted with the ground. They close up within 1.5 m of the walls and thin out to 30% of the cells by 8 m,
+  which blends the walls into the open ground. The bases have a bare floor.
+- `BesideColumns` paints the ground on top of the rock in the middle between `sides` and `tops`, and the
+  biome's `floor` paints the ways and the courts.
 - `fires` hangs iron bowls of fire on the walls (`FiresOf` in `client/scenery/canyon_fires.cc`), `height`
   meters over the floor and about `apart` meters from each other, on alternating sides of the ways and
   round the courts without an emblem. The flames burn all day, and light the walls and the ground while
@@ -314,6 +319,8 @@ from the distance to the closest way or court, `out`.
 - The follow camera goes back through the rock, up to 8 m from the player (`kThroughRock` in
   `client/render/camera.h`). The columns and the walls of the bases are drawn from the front alone, which
   leaves the player in sight from there. Farther out than that the camera comes in front of the wall.
+
+![A canyon of Campus Martius, with columns of dark glass on both sides and plates of the same glass in the floor between them](screens/canyon-floor.webp)
 
 ## Falls
 

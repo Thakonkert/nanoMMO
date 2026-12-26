@@ -55,6 +55,42 @@ TEST_F(CanyonsTest, StandsItsColumnsOnTheRockOnly) {
   EXPECT_LT(triangles, 120000u);
 }
 
+TEST_F(CanyonsTest, PavesTheFootOfItsWallsWithTheirGlass) {
+  int beside = 0;
+  int amid = 0;
+  std::size_t triangles = 0;
+  for (const nanommo::CanyonPiece& plate :
+       nanommo::CanyonPlates(terrain_, land_.canyons())) {
+    const float away = -terrain_.FromCanyons(plate.at.x, plate.at.z);
+    EXPECT_GE(away, 0.0f);
+    beside += away < 2.0f ? 1 : 0;
+    amid += away > 8.0f && away < 10.0f ? 1 : 0;
+    triangles += plate.faces.size();
+    for (const nanommo::Face& face : plate.faces) {
+      EXPECT_EQ(face.color.a, nanommo::kGlass);
+      for (const Vector3& corner : {face.a, face.b, face.c}) {
+        const float ground = nanommo::UnderColumns(
+            terrain_, corner.x, corner.z, terrain_.Height(corner.x, corner.z));
+        ASSERT_GT(corner.y, ground);
+        if (away > 3.0f) {
+          ASSERT_LT(corner.y, ground + 0.25f);
+        }
+      }
+    }
+    for (const nanommo::world::Canyons::Court& court :
+         land_.canyons().courts()) {
+      if (court.emblem() == nanommo::factions::EMBLEM_NONE) {
+        continue;
+      }
+      EXPECT_GT(std::hypot(plate.at.x - court.x(), plate.at.z - court.z()),
+                court.radius());
+    }
+  }
+  EXPECT_GT(amid, 50);
+  EXPECT_GT(beside, 2 * amid);
+  EXPECT_LT(triangles, 40000u);
+}
+
 TEST_F(CanyonsTest, KeepsItsColumnsUnderTheFloorOfTheLobby) {
   const nanommo::Lobby lobby(nanommo::ReadContent(NANOMMO_CONTENT)->campus,
                              terrain_);

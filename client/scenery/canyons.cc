@@ -58,6 +58,16 @@ Vector2 Middle(const Terrain& terrain, int q, int r) {
   return {x, z};
 }
 
+// Of a column, from its middle.
+std::array<Vector2, 6> Corners(float reach) {
+  std::array<Vector2, 6> corners;
+  for (int k = 0; k < 6; ++k) {
+    const float turn = kTurn * (static_cast<float>(k) - 0.5f) / 6.0f;
+    corners[k] = {reach * std::cos(turn), reach * std::sin(turn)};
+  }
+  return corners;
+}
+
 Column Grown(const Terrain& terrain, const world::Canyons& canyons, Vector2 at,
              float out, uint32_t roll) {
   const float lean = kTurn * Roll(roll, 0, 1);
@@ -409,11 +419,7 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
   pieces.reserve(columns.size());
   const Color sides = ColorOf(canyons.sides());
   const Color tops = ColorOf(canyons.tops());
-  std::array<Vector2, 6> corners;
-  for (int k = 0; k < 6; ++k) {
-    const float turn = kTurn * (static_cast<float>(k) - 0.5f) / 6.0f;
-    corners[k] = {kColumn * std::cos(turn), kColumn * std::sin(turn)};
-  }
+  const std::array<Vector2, 6> corners = Corners(kColumn);
   for (const auto& [cell, column] : columns) {
     const auto [q, r] = cell;
     const Vector2 middle = Middle(terrain, q, r);
@@ -456,6 +462,77 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
   return pieces;
 }
 
+std::vector<CanyonPiece> CanyonPlates(const Terrain& terrain,
+                                      const world::Canyons& canyons) {
+  // Meters from the walls.
+  constexpr float kClosed = 1.5f;
+  constexpr float kThin = 8.0f;
+  // The share of them in the middle.
+  constexpr float kLeft = 0.3f;
+  constexpr float kPlate = 1.02f;
+  constexpr float kOver = 0.03f;
+  std::vector<Circle> built = BuiltOver(terrain, canyons);
+  const std::array<Vector2, 6> corners = Corners(kPlate);
+  const Color sides = ColorOf(canyons.sides());
+  const Color tops = ColorOf(canyons.tops());
+  const float across = kApart * std::numbers::sqrt3_v<float>;
+  const int rows = static_cast<int>(terrain.half_size() / (1.5f * kApart));
+  const int wide = static_cast<int>(terrain.half_size() / across);
+  const auto drawn = [&terrain](float x, float z) {
+    return UnderColumns(terrain, x, z, terrain.Height(x, z));
+  };
+  std::vector<CanyonPiece> plates;
+  for (int r = -rows; r <= rows; ++r) {
+    for (int k = -wide; k <= wide; ++k) {
+      const int q = k - r / 2;
+      const Vector2 at = Middle(terrain, q, r);
+      const float away = -terrain.FromCanyons(at.x, at.y);
+      const uint32_t roll = Hash(terrain.seed() + 5360, q, r);
+      const float thinned =
+          std::clamp((away - kClosed) / (kThin - kClosed), 0.0f, 1.0f);
+      if (away < 0.0f || Roll(roll, 0, 0) > std::lerp(1.0f, kLeft, thinned) ||
+          std::ranges::any_of(built, [&at](const Circle& circle) {
+            return Vector2Distance(at, circle.middle) < circle.radius;
+          })) {
+        continue;
+      }
+      CanyonPiece& plate =
+          plates.emplace_back(CanyonPiece{.at = {at.x, canyons.floor(), at.y}});
+      // As level as the ground under it.
+      const float middle = drawn(at.x, at.y);
+      std::array<float, 6> rises;
+      Vector2 slope{};
+      for (int corner = 0; corner < 6; ++corner) {
+        const Vector2 out = corners[corner];
+        rises[corner] = drawn(at.x + out.x, at.y + out.y) - middle;
+        slope = Vector2Add(
+            slope, Vector2Scale(out, rises[corner] / (3.0f * kPlate * kPlate)));
+      }
+      float lift = 0.0f;
+      for (int corner = 0; corner < 6; ++corner) {
+        lift = std::max(
+            lift, rises[corner] - Vector2DotProduct(slope, corners[corner]));
+      }
+      std::array<Vector3, 6> ring;
+      for (int corner = 0; corner < 6; ++corner) {
+        const Vector2 out = corners[corner];
+        ring[corner] = {at.x + out.x,
+                        middle + Vector2DotProduct(slope, out) + lift + kOver,
+                        at.y + out.y};
+      }
+      const Color color =
+          Glassy(ColorLerp(sides, tops, 0.7f * Roll(roll, 0, 1)),
+                 0.85f + 0.3f * Roll(roll, 0, 2));
+      const Vector3 inside{at.x, middle - 1.0f, at.y};
+      for (int corner = 1; corner + 1 < 6; ++corner) {
+        AddFacing(plate.faces, ring[0], ring[corner], ring[corner + 1], inside,
+                  color);
+      }
+    }
+  }
+  return plates;
+}
+
 float UnderColumns(const Terrain& terrain, float x, float z, float height) {
   // Meters into the rock. The slope begins in front of the columns, and shows
   // in a notch between two of them unless it's behind the second row.
@@ -469,16 +546,13 @@ float UnderColumns(const Terrain& terrain, float x, float z, float height) {
 
 Color BesideColumns(const Terrain& terrain, const world::Canyons& canyons,
                     float x, float z, Color ground) {
-  constexpr float kFade = 4.0f;
-  const float out = terrain.FromCanyons(x, z);
-  if (out <= 0.0f) {
+  if (terrain.FromCanyons(x, z) <= 0.0f) {
     return ground;
   }
-  const float share = std::clamp(1.0f - (out - kDeep) / kFade, 0.0f, 1.0f);
   Color rock =
       ColorLerp(ColorOf(canyons.sides()), ColorOf(canyons.tops()), 0.5f);
   rock.a = ground.a;
-  return ColorLerp(ground, rock, share);
+  return rock;
 }
 
 std::vector<Gateway> GatewaysOf(const Terrain& terrain,
