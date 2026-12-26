@@ -254,7 +254,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
       thick = &build;
     }
   }
-  const std::vector<figures::Part> hair_body = BodyOf(figures, thick);
+  hair_body_ = BodyOf(figures, thick);
   builds_by_id_ = rig.builds_by_id();
   ride_ = rig.ride();
   tread_ = rig.tread();
@@ -273,8 +273,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
     // The body comes first, which the death keeps out of the ground.
     Dress(character, figures,
           BodyOf(figures,
-                 build < rig.builds_size() ? &rig.builds(build) : nullptr),
-          hair_body);
+                 build < rig.builds_size() ? &rig.builds(build) : nullptr));
     character.clips = Bake(rig, character.model, &character.clip_count);
     if (character.clip_count < 4) {
       TraceLog(LOG_WARNING, "the rig doesn't have the legs it needs to move");
@@ -392,8 +391,7 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
 }
 
 void Characters::Dress(Character& character, const figures::Figures& figures,
-                       const std::vector<figures::Part>& body,
-                       const std::vector<figures::Part>& hair_body) {
+                       const std::vector<figures::Part>& body) {
   if (body.empty()) {
     return;
   }
@@ -401,30 +399,32 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
   character.head =
       HeadShape(figures.head(), HeadBallOf(character.model, body, metre));
   nanommo::Dress(character.model, body, metre, 0.0f, character.head);
-  for (int i = 0; i < figures.hairs_size(); ++i) {
-    const figures::Hair& style = figures.hairs(i);
-    if (style.parts().empty() && !style.has_locks()) {
-      continue;
-    }
-    auto made = [&](float most) {
-      Model model = character.model;
-      model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-      model.meshes[0] =
-          style.has_locks()
-              ? GrowHair(character.model, hair_body, style.locks(), metre,
-                         character.head, most)
-              : Parts(character.model, Unfold(style.parts()), metre,
-                      character.head);
-      return model;
-    };
-    Garment hair{.model = made(0.0f)};
-    hair.rear = RearOf(hair.model.meshes[0]);
-    character.hairs[i] = hair;
-    if (style.has_locks()) {
-      character.tucked[i] = made(kTucked);
-    }
-  }
   character.dressed = true;
+}
+
+const Characters::Hair* Characters::HairOf(const Character& character,
+                                           int style, bool tucked) const {
+  if (!character.dressed || style < 0 || style >= figures_.hairs_size()) {
+    return nullptr;
+  }
+  const figures::Hair& look = figures_.hairs(style);
+  if (look.parts().empty() && !look.has_locks()) {
+    return nullptr;
+  }
+  tucked = tucked && look.has_locks();
+  auto& hairs = tucked ? character.tucked : character.hairs;
+  const auto [found, fresh] = hairs.try_emplace(style);
+  Hair& hair = found->second;
+  if (fresh) {
+    const float metre = 1.0f / character.scale;
+    hair.mesh = look.has_locks()
+                    ? GrowHair(character.model, hair_body_, look.locks(), metre,
+                               character.head, tucked ? kTucked : 0.0f)
+                    : Parts(character.model, Unfold(look.parts()), metre,
+                            character.head);
+    hair.rear = RearOf(hair.mesh);
+  }
+  return &hair;
 }
 
 Characters::~Characters() {
@@ -457,13 +457,10 @@ void Characters::Unload(Character& character) {
       MemFree(garment.hood->meshes);
     }
   }
-  for (auto& [i, hair] : character.hairs) {
-    UnloadMesh(hair.model.meshes[0]);
-    MemFree(hair.model.meshes);
-  }
-  for (auto& [i, model] : character.tucked) {
-    UnloadMesh(model.meshes[0]);
-    MemFree(model.meshes);
+  for (const auto* hairs : {&character.hairs, &character.tucked}) {
+    for (const auto& [style, hair] : *hairs) {
+      UnloadMesh(hair.mesh);
+    }
   }
   UnloadModelAnimations(character.clips, character.clip_count);
   UnloadModel(character.model);
@@ -895,13 +892,13 @@ bool Characters::Covered(const Character& character, const Figure& figure,
   });
 }
 
-Rear Characters::RearUnder(const Character& character, const Figure& figure) {
+Rear Characters::RearUnder(const Character& character,
+                           const Figure& figure) const {
   Rear rear = character.rear;
   if (figure.features && !Covered(character, figure, &Garment::covers_hair)) {
-    const auto hair = character.hairs.find(figure.features->hair);
-    if (hair != character.hairs.end()) {
+    if (const Hair* hair = HairOf(character, figure.features->hair)) {
       // It falls over what's on the back.
-      rear.head = std::max(rear.head, hair->second.rear.head);
+      rear.head = std::max(rear.head, hair->rear.head);
     }
   }
   bool cloaked = false;
@@ -1523,15 +1520,11 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
     const Features features =
         figure.features ? *figure.features : FeaturesOf(figures_, figure.id);
     draw(character.model, GetColor(features.skin));
-    const auto hair = character.hairs.find(features.hair);
-    if (hair != character.hairs.end() &&
-        !Covered(character, figure, &Garment::covers_hair)) {
-      const auto tucked = character.tucked.find(features.hair);
-      draw(tucked != character.tucked.end() &&
-                   Covered(character, figure, &Garment::tucks_hair)
-               ? tucked->second
-               : hair->second.model,
-           GetColor(features.hair_color));
+    if (!Covered(character, figure, &Garment::covers_hair)) {
+      const bool tucked = Covered(character, figure, &Garment::tucks_hair);
+      if (const Hair* hair = HairOf(character, features.hair, tucked)) {
+        parts.emplace_back(&hair->mesh, GetColor(features.hair_color));
+      }
     }
   }
   bool body = false;

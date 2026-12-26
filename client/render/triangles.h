@@ -7,6 +7,8 @@
 
 #include <raylib.h>
 
+#include "client/render/paged_list.h"
+
 namespace nanommo {
 
 struct Face {
@@ -87,7 +89,7 @@ class Triangles {
   /// the last triangle that has one.
   void Grain(const std::array<Vector2, 3>& grain);
 
-  int size() const { return static_cast<int>(colors_.size() / 12); }
+  int size() const { return static_cast<int>(faces_.size()); }
 
   std::array<Vector3, 3> Corners(int triangle) const;
 
@@ -113,15 +115,33 @@ class Triangles {
   /// For LoadModelFromMesh(), which takes ownership.
   Mesh Upload() const;
 
+  /// As Upload(), in 36 bytes a corner in place of 52, for a mesh that stays as
+  /// it is. Leaves the positions and colors in RAM.
+  ///
+  /// ```
+  ///   position 12   normal 4, 10 bits each   color 4
+  ///   light and sway 8, half floats          PackRounded 8
+  /// ```
+  Mesh UploadStill() const;
+
  private:
-  std::vector<float> positions_;
-  std::vector<float> normals_;
-  std::vector<unsigned char> colors_;
+  /// In RAM alone.
+  Mesh Copied() const;
+  /// The places on limbs, in a buffer that ends with the last of them.
+  void AddGrain(Mesh* mesh) const;
+
+  struct Facet {
+    std::array<Vector3, 3> corners;
+    std::array<Color, 3> colors;
+  };
+  PagedList<Facet> faces_;
   std::vector<float> extras_;
   /// First vertex of the triangle, and its ball.
-  std::vector<std::pair<int, Ball>> balls_;
-  std::vector<std::pair<int, std::array<Ground, 3>>> grounds_;
-  std::vector<std::pair<int, std::array<Vector2, 3>>> grains_;
+  PagedList<std::pair<int, Ball>> balls_;
+  PagedList<std::pair<int, std::array<Ground, 3>>> grounds_;
+  PagedList<std::pair<int, std::array<Vector2, 3>>> grains_;
+  /// Of the triangles that aren't flat.
+  PagedList<std::pair<int, std::array<Vector3, 3>>> normals_;
 };
 
 }  // namespace nanommo

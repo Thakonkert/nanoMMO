@@ -335,13 +335,9 @@ Renderer::Renderer(const Content& content)
       shadow_map_(std::make_unique<ShadowMap>()),
       reflections_(std::make_unique<Reflections>()),
       glow_map_(std::make_unique<GlowMap>()),
-      world_(content.world),
-      clockwork_(content.automatons),
-      monster_bodies_(content.monsters.bodies),
-      rig_(content.rig),
-      tower_look_(content.campus.tower_look()) {
+      content_(content) {
   UseShaders();
-  Dress(content);
+  Dress();
 }
 
 std::array<Shader, 3> Renderer::LoadCellShaders() {
@@ -374,12 +370,8 @@ void Renderer::Reload(const Content& content) {
   pet_looks_.clear();
   mount_looks_.clear();
   saddled_.clear();
-  world_ = content.world;
-  clockwork_ = content.automatons;
-  monster_bodies_ = content.monsters.bodies;
-  rig_ = content.rig;
-  tower_look_ = content.campus.tower_look();
-  Dress(content);
+  content_ = content;
+  Dress();
 }
 
 void Renderer::Reshade(const Content& content) {
@@ -424,94 +416,102 @@ void Renderer::Reshade(const Content& content) {
   }
 }
 
-void Renderer::Dress(const Content& content) {
-  for (const auto& [id, item] : content.items.by_id) {
+void Renderer::Dress() {
+  for (const auto& [id, item] : content_.items.by_id) {
     characters_->Hold(id, item.look());
     characters_->Wear(id, item.look(), item.equip().slot());
   }
-  for (const auto& [id, skill] : content.skills.by_id) {
+  for (const auto& [id, skill] : content_.skills.by_id) {
     characters_->Learn(id, skill.look());
   }
-  for (const auto& [id, skill] : content.skills.designs) {
+  for (const auto& [id, skill] : content_.skills.designs) {
     characters_->Learn(id, skill.look());
   }
-  for (const auto& [id, emote] : content.emotes) {
+  for (const auto& [id, emote] : content_.emotes) {
     characters_->LearnEmote(emote);
   }
-  // Built per kind, even for a shared body. Towers and spiders have none.
-  for (const auto& [id, kind] : content.monsters.kinds) {
-    const monsters::Look& look = kind.look();
-    const auto body = content.monsters.bodies.find(look.body());
-    if (look.tower() || body == content.monsters.bodies.end()) {
-      continue;
-    }
-    const auto rig = content.monsters.rigs.find(body->second.rig());
-    const rig::Rig& own =
-        rig != content.monsters.rigs.end() ? rig->second : content.rig;
-    auto looks = std::make_unique<Characters>(
-        look.hunch() > 0.0f ? Hunched(own, look.hunch()) : own, body->second,
-        look.height(), character_shader_);
-    // m/s. The players' speed is the default.
-    const monsters::Fight& fight = kind.fight();
-    looks->MoveAt(fight.walk_speed() > 0.0f ? fight.walk_speed()
-                                            : content.rig.walk().speed(),
-                  fight.run_speed() > 0.0f ? fight.run_speed()
-                                           : content.rig.run().speed());
-    items::Weapon weapon;
-    const auto held = content.items.by_id.find(look.holds());
-    if (held != content.items.by_id.end()) {
-      looks->Arm(held->first, held->second.look());
-      weapon = held->second.weapon();
-    }
-    const auto swing = content.skills.by_id.find(look.swing());
-    if (swing != content.skills.by_id.end()) {
-      looks->SwingWith(swing->second, kind.fight(), weapon);
-    }
-    if (!body->second.pieces().empty()) {
-      looks->Loosen(body->second);
-      limbs_.Learn(id, LimbsOf(body->second, *looks),
-                   body->second.falls_apart());
-    }
-    monsters_[id] = std::move(looks);
-  }
-  for (const auto& [id, kind] : content.npcs.kinds) {
-    const npcs::Look& look = kind.look();
-    if (auto looks = LooksOf(content, look.body(), look.height())) {
-      looks->MoveAt(kWalkSpeed, kRunSpeed);
-      npc_looks_[id] = std::move(looks);
+  // Towers and spiders have no body.
+  for (const auto& [id, kind] : content_.monsters.kinds) {
+    if (!kind.look().tower() &&
+        content_.monsters.bodies.contains(kind.look().body())) {
+      monsters_.Add(id, [this, id = id] { return MonsterLooks(id); });
     }
   }
-  for (const auto& [id, item] : content.items.by_id) {
+  for (const auto& [id, kind] : content_.npcs.kinds) {
+    if (content_.monsters.bodies.contains(kind.look().body())) {
+      npc_looks_.Add(id, [this, look = kind.look()] {
+        return LooksOf(look.body(), look.height(), kWalkSpeed, kRunSpeed);
+      });
+    }
+  }
+  for (const auto& [id, item] : content_.items.by_id) {
     const items::Pet& pet = item.look().pet();
-    if (auto looks = LooksOf(content, pet.body(), pet.height(), true)) {
-      looks->MoveAt(kWalkSpeed, kRunSpeed);
-      pet_looks_[id] = std::move(looks);
+    if (content_.monsters.bodies.contains(pet.body())) {
+      pet_looks_.Add(id, [this, pet] {
+        return LooksOf(pet.body(), pet.height(), kWalkSpeed, kRunSpeed, true);
+      });
     }
     const items::Mount& mount = item.mount();
-    if (auto looks = LooksOf(content, mount.body(), mount.height())) {
-      looks->MoveAt(mount.walk(), mount.run());
-      mount_looks_[id] = std::move(looks);
+    if (content_.monsters.bodies.contains(mount.body())) {
+      mount_looks_.Add(id, [this, mount] {
+        return LooksOf(mount.body(), mount.height(), mount.walk(), mount.run());
+      });
     }
   }
   drop_models_ = std::make_unique<DropModels>(
-      content.items, [this](uint32_t item) { return FacesOf(item); },
+      content_.items, [this](uint32_t item) { return FacesOf(item); },
       cube_shader_);
 }
 
-std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
-                                              const std::string& body,
-                                              float height, bool heels) const {
-  const auto found = content.monsters.bodies.find(body);
-  if (found == content.monsters.bodies.end()) {
+const rig::Rig& Renderer::RigOf(const monsters::Body& body) const {
+  const auto rig = content_.monsters.rigs.find(body.rig());
+  return rig != content_.monsters.rigs.end() ? rig->second : content_.rig;
+}
+
+std::unique_ptr<Characters> Renderer::MonsterLooks(uint32_t id) {
+  const monsters::Kind& kind = content_.monsters.kinds.at(id);
+  const monsters::Look& look = kind.look();
+  const monsters::Body& body = content_.monsters.bodies.at(look.body());
+  const rig::Rig& own = RigOf(body);
+  auto looks = std::make_unique<Characters>(
+      look.hunch() > 0.0f ? Hunched(own, look.hunch()) : own, body,
+      look.height(), character_shader_);
+  // m/s. The players' speed is the default.
+  const monsters::Fight& fight = kind.fight();
+  looks->MoveAt(fight.walk_speed() > 0.0f ? fight.walk_speed()
+                                          : content_.rig.walk().speed(),
+                fight.run_speed() > 0.0f ? fight.run_speed()
+                                         : content_.rig.run().speed());
+  items::Weapon weapon;
+  const auto held = content_.items.by_id.find(look.holds());
+  if (held != content_.items.by_id.end()) {
+    looks->Arm(held->first, held->second.look());
+    weapon = held->second.weapon();
+  }
+  const auto swing = content_.skills.by_id.find(look.swing());
+  if (swing != content_.skills.by_id.end()) {
+    looks->SwingWith(swing->second, fight, weapon);
+  }
+  if (!body.pieces().empty()) {
+    looks->Loosen(body);
+    limbs_.Learn(id, LimbsOf(body, *looks), body.falls_apart());
+  }
+  return looks;
+}
+
+std::unique_ptr<Characters> Renderer::LooksOf(const std::string& body,
+                                              float height, float walk,
+                                              float run, bool heels) const {
+  const monsters::Body& own = content_.monsters.bodies.at(body);
+  const rig::Rig& rig = RigOf(own);
+  auto looks = std::make_unique<Characters>(
+      heels ? KeepingUp(rig, height, kWalkSpeed, kRunSpeed) : rig, own, height,
+      character_shader_);
+  if (looks->size() == 0) {
     return nullptr;
   }
-  const auto rig = content.monsters.rigs.find(found->second.rig());
-  const rig::Rig& own =
-      rig != content.monsters.rigs.end() ? rig->second : content.rig;
-  auto looks = std::make_unique<Characters>(
-      heels ? KeepingUp(own, height, kWalkSpeed, kRunSpeed) : own,
-      found->second, height, character_shader_);
-  return looks->size() > 0 ? std::move(looks) : nullptr;
+  looks->MoveAt(walk, run);
+  return looks;
 }
 
 // UnloadModel() keeps the shader, since models can share it.
@@ -556,10 +556,10 @@ std::unique_ptr<LandScene> Renderer::Build(const Terrain& terrain, int land,
                                            bool aloft) const {
   return std::make_unique<LandScene>(
       terrain, land,
-      LandScene::Sources{.world = world_,
-                         .clockwork = clockwork_,
-                         .rig = rig_,
-                         .bodies = monster_bodies_},
+      LandScene::Sources{.world = content_.world,
+                         .clockwork = content_.automatons,
+                         .rig = content_.rig,
+                         .bodies = content_.monsters.bodies},
       cube_shader_, aloft, progress_);
 }
 
@@ -849,11 +849,14 @@ void Renderer::Ride(Figure& rider) {
 
 void Renderer::Seat(Figure& rider, uint32_t item, const Figure& mount,
                     float seated) {
-  const Characters& looks = *mount_looks_.at(item);
-  const Torso back = looks.TorsoOf(mount);
+  const Characters* looks = mount_looks_.Find(item);
+  if (looks == nullptr) {
+    return;
+  }
+  const Torso back = looks->TorsoOf(mount);
   if (seated >= 1.0f) {
-    const float barrel = looks.winged() ? kWingedBarrel : kBarrel;
-    const float below = looks.winged() ? kWingedBelow : kBarrelBelow;
+    const float barrel = looks->winged() ? kWingedBarrel : kBarrel;
+    const float below = looks->winged() ? kWingedBelow : kBarrelBelow;
     const Vector3 lower{0.0f, kBarrel - below - barrel, 0.0f};
     saddles_[Who(rider)] = {back.hips + lower, back.neck + lower, barrel};
   }
@@ -1083,10 +1086,14 @@ void Renderer::AnimateFigures(float seconds) {
   const LandScene* here = Here();
   spiders_.Update(figures_, seconds,
                   here != nullptr ? &here->terrain() : nullptr);
+  // Those that come into view are built here, and the limbs learn of them.
+  for (const Figure& figure : figures_) {
+    LooksFor(figure);
+  }
   limbs_.Update(
       figures_,
       [this](const Figure& figure, int bone) {
-        return monsters_.at(figure.kind)->BoneAt(figure, bone);
+        return monsters_.Find(figure.kind)->BoneAt(figure, bone);
       },
       seconds);
   for (const Limbs::Crumb& crumb : limbs_.crumbled()) {
@@ -1186,7 +1193,8 @@ void Renderer::SendHearts(Pet& pet) {
     return;
   }
   ++pet.hearts;
-  const float height = pet_looks_.at(pet.item)->height();
+  const Characters* looks = pet_looks_.Find(pet.item);
+  const float height = looks != nullptr ? looks->height() : 0.0f;
   weather_->Heart(
       Vector3Add(pet.figure.position, {0.0f, 1.05f * height, 0.0f}));
 }
@@ -2339,12 +2347,10 @@ void Renderer::DrawUnlit(const Figure& figure, const Camera3D& camera,
 
 void Renderer::DrawUnlit(uint32_t item, const Camera3D& camera) const {
   BeginPreview(camera, false);
-  const auto pet = pet_looks_.find(item);
-  if (pet != pet_looks_.end()) {
-    pet->second->Draw(Figure{}, WHITE);
-  } else if (const auto mount = mount_looks_.find(item);
-             mount != mount_looks_.end()) {
-    mount->second->Draw(Figure{}, WHITE);
+  if (const Characters* pet = pet_looks_.Find(item)) {
+    pet->Draw(Figure{}, WHITE);
+  } else if (const Characters* mount = mount_looks_.Find(item)) {
+    mount->Draw(Figure{}, WHITE);
   } else {
     characters_->DrawItem(item);
   }
@@ -2353,13 +2359,11 @@ void Renderer::DrawUnlit(uint32_t item, const Camera3D& camera) const {
 
 const Characters* Renderer::LooksFor(const Figure& figure) const {
   if (figure.monster) {
-    const auto kind = monsters_.find(figure.kind);
-    return kind != monsters_.end() ? kind->second.get() : nullptr;
+    return monsters_.Find(figure.kind);
   }
   if (figure.npc) {
-    const auto kind = npc_looks_.find(figure.kind);
-    if (kind != npc_looks_.end()) {
-      return kind->second.get();
+    if (const Characters* animal = npc_looks_.Find(figure.kind)) {
+      return animal;
     }
   }
   return characters_.get();
@@ -2372,8 +2376,8 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
 
 Characters::ItemFaces Renderer::FacesOf(uint32_t item) const {
   for (const auto* looks : {&pet_looks_, &mount_looks_}) {
-    if (const auto body = looks->find(item); body != looks->end()) {
-      return {.faces = body->second->BodyFaces()};
+    if (const Characters* body = looks->Find(item)) {
+      return {.faces = body->BodyFaces()};
     }
   }
   return characters_->FacesOf(item);
@@ -2467,10 +2471,12 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
                          Instances* cells) const {
   if (figure.tower) {
     const LandScene* land = SceneAt(figure.position.x, figure.position.z);
-    const Color stone = tower_look_.stone() != 0 ? GetColor(tower_look_.stone())
-                        : land != nullptr        ? land->look().rock
-                                                 : LookOf(0).rock;
-    for (const Cube& cube : TowerCubes(figure, stone, tower_look_.cut())) {
+    const Color stone = content_.campus.tower_look().stone() != 0
+                            ? GetColor(content_.campus.tower_look().stone())
+                        : land != nullptr ? land->look().rock
+                                          : LookOf(0).rock;
+    for (const Cube& cube :
+         TowerCubes(figure, stone, content_.campus.tower_look().cut())) {
       AddCube(cube, figure.dissolve, into);
     }
     return;
@@ -2612,13 +2618,14 @@ void Renderer::Gather() const {
     });
   };
   for (const auto& [owner, pet] : pets_) {
-    const auto looks = pet_looks_.find(pet.item);
-    if (looks != pet_looks_.end() && looks->second->size() > 0) {
-      add_pet(*looks->second, pet.figure);
+    if (const Characters* looks = pet_looks_.Find(pet.item)) {
+      add_pet(*looks, pet.figure);
     }
   }
   for (const auto& [item, horse] : mounts_) {
-    add_pet(*mount_looks_.at(item), horse);
+    if (const Characters* looks = mount_looks_.Find(item)) {
+      add_pet(*looks, horse);
+    }
   }
   bodies_drawn_.Send();
   cells_drawn_.Send();

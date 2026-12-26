@@ -526,11 +526,9 @@ class ChunkBuilder {
         Triangles hung;
         Hang(hung, sign, sign.faces, kSignSwing);
         lamplight.Paint(hung);
-        const Mesh mesh = hung.Upload();
+        const auto [model, box] = Loaded(hung, shader);
         chunks[IndexAt(piece.at.x, piece.at.z)].signs.push_back(
-            {.model = ModelWith(mesh, shader),
-             .box = GetMeshBoundingBox(mesh),
-             .room = piece.room});
+            {.model = model, .box = box, .room = piece.room});
       }
     }
     return {.chunks = std::move(chunks), .trunks = std::move(trunks_)};
@@ -692,8 +690,17 @@ class ChunkBuilder {
     return model;
   }
 
+  // On the GPU alone.
+  static std::pair<Model, BoundingBox> Loaded(const Triangles& triangles,
+                                              Shader shader) {
+    Mesh mesh = triangles.UploadStill();
+    const BoundingBox box = GetMeshBoundingBox(mesh);
+    FreeCopies(&mesh);
+    return {ModelWith(mesh, shader), box};
+  }
+
   static Chunk LoadChunk(Square square, Shader shader) {
-    const Mesh mesh = square.land.Upload();
+    const Mesh mesh = square.land.UploadStill();
     Chunk chunk{.model = ModelWith(mesh, shader),
                 .bark = square.bark,
                 .box = GetMeshBoundingBox(mesh),
@@ -703,14 +710,13 @@ class ChunkBuilder {
                 .rocks = std::move(square.rocks),
                 .wall = std::move(square.wall)};
     if (square.marks.size() > 0) {
-      chunk.marks = ModelWith(square.marks.Upload(), shader);
+      chunk.marks = Loaded(square.marks, shader).first;
     }
     if (square.trim.size() > 0) {
-      const Mesh trimming = square.trim.Upload();
-      const BoundingBox box = GetMeshBoundingBox(trimming);
+      const auto [trim, box] = Loaded(square.trim, shader);
       chunk.box = {Vector3Min(chunk.box.min, box.min),
                    Vector3Max(chunk.box.max, box.max)};
-      chunk.trim = ModelWith(trimming, shader);
+      chunk.trim = trim;
       chunk.trims = std::move(square.trims);
     }
     return chunk;
@@ -722,9 +728,9 @@ class ChunkBuilder {
                                  .walls = true,
                                  .end = fine.glass});
     lamplight.Paint(fine.rooms, {.first = fine.glass});
-    const Mesh mesh = fine.rooms.Upload();
-    return {.model = ModelWith(mesh, shader),
-            .box = GetMeshBoundingBox(mesh),
+    const auto [model, box] = Loaded(fine.rooms, shader);
+    return {.model = model,
+            .box = box,
             .stands = std::move(fine.rooms_stand),
             .glass = fine.glass};
   }
@@ -733,10 +739,8 @@ class ChunkBuilder {
                                 std::vector<Chunk::Stand> stands,
                                 const Lamplight& lamplight, Shader shader) {
     lamplight.Paint(triangles);
-    const Mesh mesh = triangles.Upload();
-    return {.model = ModelWith(mesh, shader),
-            .box = GetMeshBoundingBox(mesh),
-            .stands = std::move(stands)};
+    const auto [model, box] = Loaded(triangles, shader);
+    return {.model = model, .box = box, .stands = std::move(stands)};
   }
 
   const Terrain& terrain_;

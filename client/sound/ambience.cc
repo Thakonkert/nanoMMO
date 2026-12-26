@@ -377,22 +377,49 @@ Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water) {
   return h;
 }
 
-Ambience::Ambience(uint32_t seed) : noise_(seed) {
+Ambience::Ambience(uint32_t seed) : noise_(seed), seed_(seed * 31u) {}
+
+Ambience::Loop& Ambience::Made(int bed) {
+  Loop& loop = beds_[bed];
+  if (!loop.left.empty()) {
+    return loop;
+  }
   // The two channels differ, which makes the sound wide.
-  const uint32_t s = seed * 31u;
-  beds_[kRain] = {Rain(s + 1, 420.0f, 0.22f, 0.05f),
-                  Rain(s + 2, 420.0f, 0.22f, 0.05f)};
-  beds_[kDownpour] = {Rain(s + 3, 2600.0f, 0.12f, 0.16f),
-                      Rain(s + 4, 2600.0f, 0.12f, 0.16f)};
-  beds_[kWater] = {OnWater(s + 5), OnWater(s + 6)};
-  beds_[kWind] = {Wind(s + 7), Wind(s + 8)};
-  beds_[kFire] = {Fire(s + 9), Fire(s + 10)};
-  beds_[kLava] = {Lava(s + 11), Lava(s + 12)};
-  beds_[kCrickets] = {Crickets(s + 13), Crickets(s + 14)};
-  beds_[kHum] = {Hum(s + 15), Hum(s + 16)};
+  const uint32_t s = seed_ + 2u * static_cast<uint32_t>(bed);
+  const auto both = [&loop, s](auto&& make) {
+    loop.left = make(s + 1);
+    loop.right = make(s + 2);
+  };
+  switch (bed) {
+    case kRain:
+      both([](uint32_t seed) { return Rain(seed, 420.0f, 0.22f, 0.05f); });
+      break;
+    case kDownpour:
+      both([](uint32_t seed) { return Rain(seed, 2600.0f, 0.12f, 0.16f); });
+      break;
+    case kWater:
+      both(OnWater);
+      break;
+    case kWind:
+      both(Wind);
+      break;
+    case kFire:
+      both(Fire);
+      break;
+    case kLava:
+      both(Lava);
+      break;
+    case kCrickets:
+      both(Crickets);
+      break;
+    default:
+      both(Hum);
+      break;
+  }
+  return loop;
 }
 
-bool Ambience::Recorded(Bed bed, Samples& left, Samples& right) const {
+bool Ambience::Recorded(Bed bed, Samples& left, Samples& right) {
   const std::size_t length = std::min(left.size(), right.size());
   left.resize(length);
   right.resize(length);
@@ -400,7 +427,8 @@ bool Ambience::Recorded(Bed bed, Samples& left, Samples& right) const {
   Fold(left, seam);
   Fold(right, seam);
   // As loud as the loop it replaces, whatever the recording's own loudness.
-  const float made = 0.5f * (Rms(beds_[bed].left) + Rms(beds_[bed].right));
+  const Loop& loop = Made(bed);
+  const float made = 0.5f * (Rms(loop.left) + Rms(loop.right));
   const float recorded = 0.5f * (Rms(left) + Rms(right));
   if (left.empty() || recorded <= 0.0f) {
     return false;
@@ -464,6 +492,11 @@ void Ambience::Fill(std::span<float> left, std::span<float> right,
       0.3f * hearing.crickets, 0.5f * hearing.hum};
   const float glide = 1.0f / (kGlide * kRate);
   const std::size_t frames = std::min(left.size(), right.size());
+  for (int b = 0; b < kBeds; ++b) {
+    if (wanted[b] > 0.0f) {
+      Made(b);
+    }
+  }
   for (std::size_t i = 0; i < frames; ++i) {
     for (int b = 0; b < kBeds; ++b) {
       Loop& bed = beds_[b];

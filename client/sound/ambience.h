@@ -81,10 +81,14 @@ class Ambience {
 
   void Call(const Samples& samples, float gain, float pan, float wait = 0.0f);
 
+  /// The loop of a bed, made when first heard.
+  Loop& Made(int bed);
+
   /// False for an empty recording.
-  bool Recorded(Bed bed, Samples& left, Samples& right) const;
+  bool Recorded(Bed bed, Samples& left, Samples& right);
 
   Noise noise_;
+  uint32_t seed_;
   std::array<Loop, kBeds> beds_;
   std::size_t played_ = 0;
   std::vector<Voice> voices_;

@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
@@ -56,6 +57,9 @@ class Lamplight {
   void Paint(Triangles& triangles) const { Paint(triangles, Painting()); }
 
  private:
+  /// At() by some of the lights.
+  Mood By(std::span<const StillLight> lights, Vector3 at, Vector3 normal,
+          Where where) const;
   bool Full(Vector3 at) const;
   void Fill(const Face& face);
   bool Clear(Vector3 from, Vector3 to) const;
