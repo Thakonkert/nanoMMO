@@ -889,7 +889,7 @@ void LandScene::DrawMirroredDetails(const RenderFrame& frame,
   if (std::ranges::any_of(plunges(), [&](const Plunge& plunge) {
         return mirror.shows_near(plunge.at, kFallReach);
       })) {
-    falls_->Draw(mirror.camera, mirror.atmosphere, frame.clock);
+    falls_->Draw(mirror.atmosphere, frame.clock);
     ++draws;
   }
   if (frame.parts.effects &&
@@ -1313,16 +1313,16 @@ void LandScene::DrawFallingWater(const RenderFrame& frame) const {
   if (!frame.parts.water) {
     return;
   }
+  const AlphaMask mask(true);
   frame.shading.shadows->Shade(falls_->shader(), frame.strength);
-  falls_->Draw(frame.steady, frame.seen, frame.clock);
+  falls_->Draw(frame.seen, frame.clock);
   if (sky_land_) {
-    frame.Count(falls_->DrawSky(frame.steady, AboveLand(frame.seen),
-                                frame.clock, sky_land_->Lifts()),
-                0);
+    frame.Count(
+        falls_->DrawSky(AboveLand(frame.seen), frame.clock, sky_land_->Lifts()),
+        0);
   }
   frame.Count(1, falls_->triangles());
   if (spills_) {
-    const AlphaMask mask(true);
     frame.shading.glow->Shade(spills_->shader());
     spills_->Draw(frame.steady, frame.seen, frame.clock);
     frame.Count(1, spills_->triangles());

@@ -70,6 +70,30 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
 | `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
 
+## How water runs
+
+The river, brooks, streams, falls and fountains are drawn with one kind of stroke, `PrintStrokes` in
+`print.glsl`. It lays bare paper over the two blues of the water (`PrintBands`) in strokes that taper
+at both ends, one to a cell of a grid. `sea.frag` keeps the grid still on the river and the sea, while
+`fall.frag` and `spill.frag` move it by the time the water takes to come to a point (`flow.x`), which
+stretches the strokes where the water speeds up.
+
+A fall is the stream that feeds it at another speed. `Falls` stores the speed of the water with each
+row of its mesh, as `fast` from 0 at 1.2 m/s to 1 at 15 m/s (`FastAt`), and the shader works out how
+many strokes there are and how wide they get from it.
+
+| Water | Speed | `fast` | Strokes |
+|---|---|---|---|
+| A brook on level ground, or the pool of a spring | 0.8 to 1.2 m/s | 0 | Thin, up to 2.6 pixels wide, in 45% of the cells |
+| At the edge of a floating island | 3.2 m/s | 0.14 | Longer, with the first broad ones among them |
+| 5 m down a fall | 9.5 m/s | 0.6 | Broad strokes and a third, paler blue |
+| At the end of a long fall | 15 m/s | 1 | White over most of the width, with slots of blue |
+
+White that lies in the shade is mixed with the blue of the sky. The sides of a fall are ragged by a
+noise that travels down with the water. On lava and ooze the strokes are molten and the rest is
+crust. The falls write 0.96 into the frame's alpha, which gives them an outline and keeps lines off
+the folds inside them.
+
 ## Post-processing
 
 The client draws the world into a render texture and puts it on screen under the GUI, as raylib's
@@ -155,14 +179,10 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   pushes them aside and they drift back, while a passing ring rocks them. The Meadows' lake has them.
 - The stream of a fall ([Falls](island.md#falls)) is a sheet on the hill's top, 12 cm over the ground
   from up to 12 m behind the lip (`Falls`, `client/scenery/falls.h`). The fall is a closed body around
-  the arc of its middle, 0.42 of its width deep, which fills out over the first 1.6 m and spreads into
-  foam over the last 1.3 m.
-- `Strands` in `fall.glsl` gives the ridges and the clumps of water that come down them. `fall.vert`
-  moves the body in and out along its normals by it, and `fall.frag` turns the normal by its slope,
-  shades the furrows and puts strokes of foam on the ridges.
-- The strokes move along the flow by how long the water takes to come to each point, which stretches
-  them as the water speeds down the fall. Lava and ooze glow under plates of crust that the fall tears
-  apart, in the colors of the land's sea.
+  the arc of its middle, 0.42 of its width deep, which fills out over the first 1.6 m, draws together
+  by up to 22% as it speeds up and spreads into foam over the last 2.2 m.
+- `Strands` in `fall.glsl` gives the ridges and the clumps of water that come down them, and `fall.vert`
+  moves the body in and out along its normals by it. The inks follow [how water runs](#how-water-runs).
 - Where a fall's stream goes in, it drops a ring on its pool each 0.3 s, as wading does, and the
   weather draws drops and puffs of mist off water, and sparks off lava and ooze, with the weather
   turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching

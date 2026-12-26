@@ -51,12 +51,11 @@ class Falls {
   Falls& operator=(const Falls&) = delete;
 
   /// Draw them after the sea, whose depth hides what falls under it.
-  void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-            float seconds) const;
+  void Draw(const Atmosphere& atmosphere, float seconds) const;
   /// Streams and falls of the floating islands, raised by `lifts`, one for each
   /// island. Returns the number of draws.
-  int DrawSky(const Camera3D& camera, const Atmosphere& atmosphere,
-              float seconds, std::span<const float> lifts) const;
+  int DrawSky(const Atmosphere& atmosphere, float seconds,
+              std::span<const float> lifts) const;
 
   const std::vector<Plunge>& plunges() const { return plunges_; }
   int triangles() const;
@@ -74,8 +73,7 @@ class Falls {
   // The upper end is `lift` over its place, and the lower end `settled` under
   // that.
   void Draw(const Model& sheet, float lift, float settled,
-            const Camera3D& camera, const Atmosphere& atmosphere,
-            float seconds) const;
+            const Atmosphere& atmosphere, float seconds) const;
 
   Shader shader_;
   std::optional<Model> land_;

@@ -15,7 +15,8 @@ ground, the figures, the grass, the undergrowth, the sea, the sky and the clouds
 | `world.frag` | `StyleFacing`, `FlatSurface`, `FlatFog`, `StyledMark` | The normal to light by, the color of the surface, the fog in layers, and the alpha that marks leaves for the lines |
 | `grass.frag`, which `plants.frag` shares | `StyledGrass`, `StyledLog`, `kGrassMark` | The color of a blade or a plant, the bark of a log over it, and the alpha that keeps the lines off them |
 | `sea.frag` | `FlatWater`, `StyledWaterMark` | The color of the water, and the alpha that keeps folds off its waves |
-| `spill.frag` | `PrintDice` and the inks | The strokes and rings of a fountain's water |
+| `fall.frag` | `PrintBands`, `PrintStrokes` | The water of streams, brooks and falls, with strokes that widen with its speed |
+| `spill.frag` | `PrintStrokes` and the inks | The strokes and rings of a fountain's water |
 | `sky.frag` | `FlatSky` | The steps of the sky and its banks of cumulus |
 | `clouds.frag` | `FlatCloud` | A cloud over the land |
 | `combine.frag` | `Finished` | The lines, the paper and the strength of the colors |
