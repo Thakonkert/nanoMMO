@@ -12,6 +12,7 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 
+#include "common/terrain/lands.h"
 #include "server/world/npcs.h"
 
 namespace nanommo {
@@ -107,8 +108,8 @@ void Go(Npc& npc, const Player* with, std::chrono::nanoseconds time,
 
 /// The corners of a path that ends at a place, or none.
 std::vector<Position> WayBetween(const Position& from, const Position& to,
-                                 const Terrain& terrain, Paths& paths) {
-  std::vector<Position> way = paths.Route(terrain, from, to);
+                                 const WorldGround& ground, Paths& paths) {
+  std::vector<Position> way = paths.Route(ground, from, to);
   if (!way.empty() &&
       (way.back().storey != to.storey ||
        std::hypot(way.back().x - to.x, way.back().z - to.z) > kMissed)) {
@@ -120,8 +121,9 @@ std::vector<Position> WayBetween(const Position& from, const Position& to,
 }  // namespace
 
 absl::StatusOr<std::vector<Corner>> RoundOf(const npcs::Spawn& spawn,
-                                            const Terrain& terrain,
+                                            const WorldGround& ground,
                                             Paths& paths) {
+  const Terrain& terrain = ground.Of(LandNamed(spawn.land()));
   const auto place_at = [&](float x, float z, float yaw) {
     npcs::Spawn moved = spawn;
     moved.set_x(spawn.x() + x);
@@ -140,12 +142,12 @@ absl::StatusOr<std::vector<Corner>> RoundOf(const npcs::Spawn& spawn,
           "the ground isn't walkable at ", place.x, ", ", place.z));
     }
     // Near a wall, the samples of a line can miss it one way alone.
-    if (!paths.Straight(terrain, from, to) &&
-        !paths.Straight(terrain, to, from)) {
-      std::vector<Position> way = WayBetween(from, to, terrain, paths);
+    if (!paths.Straight(ground, from, to) &&
+        !paths.Straight(ground, to, from)) {
+      std::vector<Position> way = WayBetween(from, to, ground, paths);
       if (way.empty()) {
         // A search leaves a place beside a wall that it can't go up to.
-        way = WayBetween(to, from, terrain, paths);
+        way = WayBetween(to, from, ground, paths);
         if (way.empty()) {
           return absl::InvalidArgumentError(
               absl::StrCat("no path goes to ", place.x, ", ", place.z));

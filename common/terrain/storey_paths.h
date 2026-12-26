@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "common/terrain/coordinate.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
@@ -82,7 +83,7 @@ class StoreyPaths {
 };
 
 /// Whether a straight walk ends on the storey of `to`.
-bool StraightWalk(const Terrain& terrain, Position from, Position to);
+bool StraightWalk(const WorldGround& ground, Position from, Position to);
 
 }  // namespace nanommo
 

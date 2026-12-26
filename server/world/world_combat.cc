@@ -79,7 +79,7 @@ void World::UseSkill(uint32_t id, uint32_t skill) {
   if (found == scene_.players().end()) {
     return;
   }
-  if (const absl::Status stands = Stands(scene_.terrain(), found->second);
+  if (const absl::Status stands = Stands(ground(), found->second);
       skill != 0 && !stands.ok()) {
     scene_.Refuse(id, SentenceOf(stands));
     return;
@@ -290,11 +290,10 @@ bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
                      std::chrono::duration<float>(kPushTime);
   const float eased = 1.0f - (1.0f - done) * (1.0f - done);
   Position at = At(monster);
-  const Position to = InsideEdge(
-      scene_.terrain(), monster.pushed_from_x + monster.push_x * eased,
-      monster.pushed_from_z + monster.push_z * eased);
-  Prowl(scene_.terrain(), at, to.x, to.z,
-        DeepestFor(monster, scene_.terrain()));
+  const Position to =
+      ground().Inside(monster.pushed_from_x + monster.push_x * eased,
+                      monster.pushed_from_z + monster.push_z * eased);
+  Hurry(monster, ground(), at, to.x, to.z);
   MoveTo(monster, at);
   return true;
 }
@@ -587,10 +586,10 @@ void World::Ignite(uint32_t id, Player& player, int burn,
 
 void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   const Position at = At(player);
-  if (const SwimRules& liquid = scene_.terrain().shape().liquid;
-      liquid.lava() && scene_.terrain().Depth(at) > 0.0f) {
-    const float share =
-        scene_.terrain().Dives(at) ? liquid.burn_dived : liquid.burn;
+  const Terrain& tile = ground().At(at);
+  if (const SwimRules& liquid = tile.shape().liquid;
+      liquid.lava() && tile.Depth(at) > 0.0f) {
+    const float share = tile.Dives(at) ? liquid.burn_dived : liquid.burn;
     const int burn = std::max(
         static_cast<int>(
             std::lround(share * static_cast<float>(MaxHealthOf(player)))),
@@ -624,24 +623,27 @@ void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
 }
 
 void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
-  const corruption::Ground& ground = blights_.ground();
   const Position at = At(player);
+  const Blights& blights =
+      blights_[ground().IndexAt(at.x.metres(), at.z.metres())];
+  const corruption::Ground& corrupted = blights.ground();
   if (player.invincible || player.motion == Motion::kDead ||
-      ground.hurts() <= 0.0f || at.storey != 0 ||
-      std::ranges::none_of(blights_.patches(), [&at](const Blighted& patch) {
+      corrupted.hurts() <= 0.0f || at.storey != 0 ||
+      std::ranges::none_of(blights.patches(), [&at](const Blighted& patch) {
         return Covers(patch, at.x.metres(), at.z.metres());
       })) {
     player.sickened = std::chrono::nanoseconds::zero();
     return;
   }
-  if (nanommo::InTheAir(scene_.terrain(), at, player.air)) {
+  if (nanommo::InTheAir(ground(), at, player.air)) {
     return;
   }
   player.sickened += time;
-  const std::chrono::milliseconds each(ground.hurts_ms());
+  const std::chrono::milliseconds each(corrupted.hurts_ms());
   if (player.sickened >= each) {
     player.sickened -= each;
-    Suffer(id, player, std::max(Times(MaxHealthOf(player), ground.hurts()), 1),
+    Suffer(id, player,
+           std::max(Times(MaxHealthOf(player), corrupted.hurts()), 1),
            Harm::kCorruption);
   }
 }

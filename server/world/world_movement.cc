@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cmath>
 #include <deque>
+#include <iterator>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -48,8 +49,7 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
   }
   Player& player = found->second;
   if (attack && !player.input_attack && player.motion != Motion::kDead) {
-    if (const absl::Status stands = Stands(scene_.terrain(), player);
-        !stands.ok()) {
+    if (const absl::Status stands = Stands(ground(), player); !stands.ok()) {
       scene_.Refuse(id, SentenceOf(stands));
     }
   }
@@ -78,8 +78,7 @@ void World::Wait(uint32_t id) {
 bool World::InTheAir(uint32_t id) const {
   const auto found = scene_.players().find(id);
   return found != scene_.players().end() && !found->second.air.wings &&
-         nanommo::InTheAir(scene_.terrain(), At(found->second),
-                           found->second.air);
+         nanommo::InTheAir(ground(), At(found->second), found->second.air);
 }
 
 bool World::Dashing(uint32_t id) const {
@@ -102,15 +101,22 @@ void World::WalkTo(uint32_t id, Position to) {
     return;
   }
   Player& player = found->second;
-  const std::vector<Position> way = paths_->Route(
-      scene_.terrain(), At(player), to, Paths::Swims::kYes, blights_.Around());
+  const std::vector<Position> way = WayTo(player, to, Paths::Swims::kYes);
   player.way.assign(way.begin(), way.end());
+}
+
+std::vector<Position> World::WayTo(const Player& player, Position to,
+                                   Paths::Swims swims) {
+  std::vector<Shunned> shunned;
+  for (const Blights& blights : blights_) {
+    std::ranges::move(blights.Around(), std::back_inserter(shunned));
+  }
+  return paths_->Route(ground(), At(player), to, swims, shunned);
 }
 
 bool World::WantsDash(const Player& player) const {
   return player.input_dashes != player.air.dash.presses &&
-         CanDash(scene_.terrain(), At(player), player.air.dash,
-                 player.stats.pace);
+         CanDash(ground(), At(player), player.air.dash, player.stats.pace);
 }
 
 void World::Move(Player& player, std::chrono::nanoseconds time) {
@@ -121,13 +127,13 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
                std::chrono::nanoseconds time) {
   Position at = At(player);
   if (player.waits && (player.air.dash.left > 0.0f ||
-                       nanommo::InTheAir(scene_.terrain(), at, player.air))) {
+                       nanommo::InTheAir(ground(), at, player.air))) {
     return;
   }
-  const bool swims = scene_.terrain().Swims(at);
+  const bool swims = ground().At(at).Swims(at);
   const uint32_t dashed = player.air.dash.count;
   const bool dashing = player.air.dash.left > 0.0f;
-  nanommo::Move(scene_.terrain(), at, player.air,
+  nanommo::Move(ground(), at, player.air,
                 {.x = to_x,
                  .z = to_z,
                  .run = run,
@@ -165,7 +171,7 @@ void World::Drift(Player& player, std::chrono::nanoseconds time) {
   if (player.motion != Motion::kSkill || !player.effect.weapon()) {
     dash.presses = player.input_dashes;
   }
-  if (!scene_.terrain().Swims(at) && !Aloft(at, player.air)) {
+  if (!ground().At(at).Swims(at) && !Aloft(at, player.air)) {
     player.air.presses = player.input_jumps;
     return;
   }
@@ -173,7 +179,7 @@ void World::Drift(Player& player, std::chrono::nanoseconds time) {
     return;
   }
   nanommo::Move(
-      scene_.terrain(), at, player.air,
+      ground(), at, player.air,
       {.jumps = player.input_jumps, .dashes = dash.presses, .may_jump = false},
       std::chrono::duration<float>(time).count(), &scene_.built(),
       player.stats.pace);
@@ -211,12 +217,10 @@ void World::Approach(Player& player, float reach,
     return;
   }
   // Repath at an interval, as the target moves.
-  if (!paths_->Straight(scene_.terrain(), At(player), *to)) {
+  if (!paths_->Straight(ground(), At(player), *to)) {
     player.chase_left -= time;
     if (player.chase_left <= std::chrono::nanoseconds::zero()) {
-      const std::vector<Position> way =
-          paths_->Route(scene_.terrain(), At(player), *to, Paths::Swims::kNo,
-                        blights_.Around());
+      const std::vector<Position> way = WayTo(player, *to, Paths::Swims::kNo);
       player.chase.assign(way.begin(), way.end());
       player.chase_left = kChaseAgain;
     }
@@ -236,8 +240,8 @@ void World::Approach(Player& player, float reach,
      (to->z - player.z) / distance * share, true, time);
   // Stops at the shore, since a swimmer can't use the skill.
   const Position at = At(player);
-  if (scene_.terrain().shape().liquid.lava() ? scene_.terrain().Depth(at) > 0.0f
-                                             : scene_.terrain().Swims(at)) {
+  const Terrain& tile = ground().At(at);
+  if (tile.shape().liquid.lava() ? tile.Depth(at) > 0.0f : tile.Swims(at)) {
     MoveTo(player, from);
     player.motion = Motion::kIdle;
   }
@@ -306,17 +310,18 @@ void World::Stride(Player& player, const skills::Effect& effect) {
       effect, std::chrono::duration<float, std::milli>(player.cast).count());
   Position at = At(player);
   const Position to =
-      InsideEdge(scene_.terrain(), player.cast_x + std::sin(player.yaw) * ahead,
-                 player.cast_z + std::cos(player.yaw) * ahead);
-  Walk(scene_.terrain(), at, to.x, to.z, &scene_.built());
+      ground().Inside(player.cast_x + std::sin(player.yaw) * ahead,
+                      player.cast_z + std::cos(player.yaw) * ahead);
+  Walk(ground(), at, to.x, to.z, &scene_.built());
   MoveTo(player, at);
 }
 
 bool World::CanRide(const Player& player) const {
+  const Terrain& tile = ground().At(At(player));
   return !Lands()[player.land].battle &&
          (player.air.wings ||
-          !scene_.terrain().InTown(player.x.metres(), player.z.metres())) &&
-         !scene_.terrain().Swims(At(player));
+          !tile.InTown(player.x.metres(), player.z.metres())) &&
+         !tile.Swims(At(player));
 }
 
 absl::Status World::Ride(uint32_t id) {
@@ -346,7 +351,7 @@ absl::Status World::Ride(uint32_t id) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't get on in a fight with another player."));
   }
-  if (nanommo::InTheAir(scene_.terrain(), At(player), player.air)) {
+  if (nanommo::InTheAir(ground(), At(player), player.air)) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't get on in the air."));
   }

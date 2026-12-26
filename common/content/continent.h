@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_CONTENT_CONTINENT_H_
 #define NANOMMO_COMMON_CONTENT_CONTINENT_H_
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -29,6 +30,10 @@ world::Land JoinedLandOf(const world::World& world, int land);
 /// ShapeOf() with the necks and seams of the land's tile, for a Terrain around
 /// Tile::middle. The same as ShapeOf() outside of the continent.
 IslandShape JoinedShapeOf(const world::World& world, int land);
+
+/// The terrains of the continent from north to south, for a WorldGround. `seed`
+/// is the world's.
+std::vector<Terrain> JoinedTerrainsOf(const world::World& world, uint32_t seed);
 
 }  // namespace nanommo
 

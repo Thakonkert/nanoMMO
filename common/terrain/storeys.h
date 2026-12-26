@@ -169,7 +169,7 @@ struct Room {
 /// ```
 ///   castle --PlanOf()--+
 ///   bridges, houses ---+--> StoreyPlan, ... --> Storeys --> Terrain::Step()
-///   ...  --------------+                          |   |     Terrain::Meets()
+///   ...  --------------+                          |   | WorldGround::Meets()
 ///                                                 |   +---> StoreyPaths
 ///                                                 +-------> camera, picking
 /// ```

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <optional>
 #include <set>
@@ -303,6 +304,7 @@ IslandShape JoinedShapeOf(const world::World& world, int land) {
     return shape;
   }
   TileJoin& join = shape.join;
+  join.land = tile->land;
   join.middle = tile->middle;
   join.land_seed = world.lands(land).seed();
   for (const NeckOf& mine : NecksOf(world, *tile)) {
@@ -320,6 +322,16 @@ IslandShape JoinedShapeOf(const world::World& world, int land) {
                           .through = InTile(mine.line, *tile)});
   }
   return shape;
+}
+
+std::vector<Terrain> JoinedTerrainsOf(const world::World& world,
+                                      uint32_t seed) {
+  std::vector<Terrain> terrains;
+  for (const Tile& tile : TilesOf(world)) {
+    terrains.emplace_back(seed + world.lands(tile.land).seed(),
+                          JoinedShapeOf(world, tile.land), tile.middle);
+  }
+  return terrains;
 }
 
 }  // namespace nanommo

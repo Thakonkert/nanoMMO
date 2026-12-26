@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common/content/monsters.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/world/id_map.h"
@@ -21,8 +22,8 @@ constexpr std::chrono::milliseconds kLongestRest{6000};
 Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
                   int storey = 0);
 
-/// index is into Lands().
-void SpawnMonsters(World& land, int index, const MonsterTable& table);
+/// `land` is an index into Lands().
+void SpawnMonsters(World& world, int land, const MonsterTable& table);
 
 /// Meters between the centers of two camps, at least.
 constexpr float kCampSpacing = 19.0f;
@@ -33,6 +34,9 @@ constexpr float kHomeFromAGate = 30.0f;
 /// Meters from a home in a camp to the town wall, at least. Past the longest
 /// wander.
 constexpr float kHomeFromTheWall = 15.0f;
+/// Meters from the middle of a camp to a road over a neck, at least. Leaves
+/// about as many camps in a land as it has without its necks.
+constexpr float kHomeFromARoad = 30.0f;
 
 /// Deterministic from the terrain's seed. May return fewer than count.
 std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count);
@@ -43,21 +47,25 @@ std::chrono::nanoseconds RandomRest(std::mt19937& random);
 float RoomOf(const Monster& monster);
 
 /// Depth of the water it hunts in. Without swims, as deep as players can stand,
-/// who can fight there. Lava keeps it out.
+/// who can fight there. Lava keeps it out. `terrain` is the tile of the place.
 float DeepestFor(const Monster& monster, const Terrain& terrain);
+
+/// Prowl() into water as deep as it hunts in there.
+void Hurry(const Monster& monster, const WorldGround& ground, Position& at,
+           Coordinate to_x, Coordinate to_z);
 
 /// Whether the player is in water that the monster can't enter, and out of its
 /// reach.
 bool OutOfReach(const Monster& monster, const Player& player,
-                const Terrain& terrain);
+                const WorldGround& ground);
 
 /// Whether a skill gets to a player over the heads of melee, from up to `reach`
 /// meters away. Those with a `low` stay near the ground.
 bool Shoots(const monsters::Skill& skill, float reach, Position from,
-            Position at, const Terrain& terrain);
+            Position at, const WorldGround& ground);
 
 void Wander(Monster& monster, const IdMap<Player>& players,
-            const std::vector<uint32_t>& around, const Terrain& terrain,
+            const std::vector<uint32_t>& around, const WorldGround& ground,
             std::chrono::nanoseconds time, std::mt19937& random);
 
 /// Meters from home within which a monster goes for whoever hurt it. Counts
@@ -67,11 +75,11 @@ float ChaseOf(const Monster& monster);
 /// Highest threat within the chase, else the nearest in sight and within the
 /// leash, else 0.
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
-              const std::vector<uint32_t>& around, const Terrain& terrain);
+              const std::vector<uint32_t>& around, const WorldGround& ground);
 
 /// One AI step: evade, pick a target, cast, attack or chase.
 void Hunt(Monster& monster, const IdMap<Player>& players,
-          const std::vector<uint32_t>& around, const Terrain& terrain,
+          const std::vector<uint32_t>& around, const WorldGround& ground,
           std::chrono::nanoseconds time, std::mt19937& random,
           Paths* paths = nullptr);
 

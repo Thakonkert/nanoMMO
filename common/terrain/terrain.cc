@@ -940,6 +940,9 @@ void Terrain::Plant() {
       } else if (old && size < giants + tall) {
         scale = sizes.tall_size.smallest + sizes.tall_size.spread * roll(6);
       }
+      if (BySeam(shape_.join.middle.z + z, TrunkReach({.scale = scale}))) {
+        continue;
+      }
       const bool in_wood = wood_reach_ > 0.0f &&
                            std::hypot(x - wood_.x, z - wood_.z) < wood_reach_ &&
                            !shape_.old_wood.wild.empty();
@@ -1042,7 +1045,8 @@ void Terrain::Scatter() {
       } else if (kind < 0.5f) {
         size = 0.6f + 0.55f * big;
       }
-      if (NearATrunk(x, z, kRockHalf * size + kRockRoom)) {
+      if (BySeam(shape_.join.middle.z + z, kRockHalf * size) ||
+          NearATrunk(x, z, kRockHalf * size + kRockRoom)) {
         continue;
       }
       lying.push_back({{.x = x,
@@ -1368,6 +1372,11 @@ bool Terrain::Carry(float x, float z, float level, Room& room) const {
     return passes(Height(x, z) + town.wall_height + kMerlons, false, 0.0f,
                   at.x * way, at.z * way);
   }
+  if (OnADyke(x, z) && Height(x, z) >= kSeaLevel - shape_.wading) {
+    // Off the rock and into the tile.
+    return passes(Height(x, z), false, 0.0f, 0.0f,
+                  z < middle_.z ? 1.0f : -1.0f);
+  }
   return true;
 }
 
@@ -1402,7 +1411,7 @@ std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
     room = *found;
   }
   if (!OnTheGrid(x, z) || !HasGround(x, z) ||
-      (deep ? shape_.liquid.floats <= 0.0f : OnTheCliff(x, z)) ||
+      (deep ? shape_.liquid.floats <= 0.0f : OnACrag(x, z)) ||
       !Carry(x, z, level, room)) {
     return std::nullopt;
   }
@@ -1419,10 +1428,19 @@ float Terrain::FromCanyons(float x, float z) const {
                                 : CutAt(seed_, local_canyons_, Local(x, z)).out;
 }
 
-bool Terrain::OnTheCliff(float x, float z) const {
+bool Terrain::OnACrag(float x, float z) const {
   const float out = FromCrag(x, z);
-  return (out > 0.0f && out < shape_.crag.cliff) || FromCanyons(x, z) > 0.0f ||
-         OnADyke(x, z);
+  return (out > 0.0f && out < shape_.crag.cliff) || FromCanyons(x, z) > 0.0f;
+}
+
+bool Terrain::OnTheCliff(float x, float z) const {
+  return OnACrag(x, z) || OnADyke(x, z);
+}
+
+bool Terrain::BySeam(float z, float within) const {
+  return std::ranges::any_of(shape_.join.seams, [&](const Seam& seam) {
+    return std::abs(z - seam.z) <= within;
+  });
 }
 
 bool Terrain::OnADyke(float x, float z) const {
@@ -1538,35 +1556,6 @@ Position Terrain::Within(Position at) const {
   }
   at.height = Coordinate(std::max(over - kOverhead, 0.0f));
   return at;
-}
-
-bool Terrain::Meets(Position a, Position b) const {
-  a = Within(a);
-  b = Within(b);
-  return !Aloft(a) && !Aloft(b) && std::abs(a.height - b.height) <= kSunk &&
-         Sees(a, b);
-}
-
-bool Terrain::Sees(Position a, Position b) const {
-  if (storeys() == nullptr) {
-    return true;
-  }
-  const float ax = a.x.metres();
-  const float az = a.z.metres();
-  const float bx = b.x.metres();
-  const float bz = b.z.metres();
-  if (!storeys()->Has(ax, az) && !storeys()->Has(bx, bz)) {
-    return true;
-  }
-  const float over = Level(a);
-  const float other = Level(b);
-  if (a.storey != b.storey && std::abs(over - other) > kLevel) {
-    return false;
-  }
-  // Chest height, above a table and below the top of a doorway.
-  constexpr float kChest = 1.3f;
-  return storeys()->Clear({ax, over + kChest, az}, {bx, other + kChest, bz},
-                          0.0f) >= 1.0f;
 }
 
 void Terrain::set_drift(std::vector<float> lifts) {

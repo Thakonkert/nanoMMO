@@ -60,7 +60,7 @@ absl::Status Professions::Craft(uint32_t id, uint32_t recipe) {
   if (player->second.motion == Motion::kDead) {
     return Dead();
   }
-  if (absl::Status stands = Stands(scene_.terrain(), player->second);
+  if (absl::Status stands = Stands(scene_.ground(), player->second);
       !stands.ok()) {
     return stands;
   }
@@ -106,7 +106,7 @@ absl::Status Professions::Cast(uint32_t id, Position at) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't cast while you're using a skill."));
   }
-  if (absl::Status stands = Stands(scene_.terrain(), player); !stands.ok()) {
+  if (absl::Status stands = Stands(scene_.ground(), player); !stands.ok()) {
     return stands;
   }
   if (player.fishing) {
@@ -123,7 +123,7 @@ absl::Status Professions::Cast(uint32_t id, Position at) {
     return Refusal(absl::StatusCode::kOutOfRange,
                    Msg("That's too far to cast."));
   }
-  if (scene_.terrain().Height(at.x.metres(), at.z.metres()) >=
+  if (scene_.ground().At(at).Height(at.x.metres(), at.z.metres()) >=
       Terrain::kSeaLevel) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("There's no water there."));

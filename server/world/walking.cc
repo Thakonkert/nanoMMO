@@ -16,29 +16,28 @@ constexpr float kBody = 0.4f;
 // Meters.
 constexpr float kShortStep = 0.25f;
 
-void Step(const Terrain& terrain, Position& at, Coordinate to_x,
+void Step(const WorldGround& ground, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built, float deepest) {
-  const auto lands = [&terrain, built, deepest](
+  const auto lands = [&ground, built, deepest](
                          Position from, Coordinate x,
                          Coordinate z) -> std::optional<int> {
     if (built != nullptr && Blocks(*built, x.metres(), z.metres())) {
       return std::nullopt;
     }
-    return terrain.Step(from, x, z, deepest);
+    return ground.At(x.metres(), z.metres()).Step(from, x, z, deepest);
   };
   // The bed lifts a diver.
-  const auto put = [&terrain, &at](Coordinate x, Coordinate z, int storey) {
-    at = terrain.Clamped(
-        {.x = x, .z = z, .storey = storey, .height = at.height});
+  const auto put = [&ground, &at](Coordinate x, Coordinate z, int storey) {
+    at = {.x = x, .z = z, .storey = storey, .height = at.height};
+    at = ground.At(at).Clamped(at);
   };
   Slide(at, to_x, to_z, lands, put);
 }
 
-// Share of the fastest swim along one axis, toward the middle of the land,
-// which `at` is from.
-float CurrentAt(const Terrain& terrain, float at) {
-  const SwimRules& liquid = terrain.shape().liquid;
-  const float inside = terrain.edge() - std::abs(at);
+// Share of the fastest swim along one axis, toward the middle of the ground,
+// which `at` is from. `reach` is as far as a body gets from there.
+float CurrentAt(const SwimRules& liquid, float at, float reach) {
+  const float inside = reach - std::abs(at);
   if (inside >= liquid.current_from) {
     return 0.0f;
   }
@@ -72,21 +71,13 @@ bool Blocks(const Built& built, float x, float z) {
   return false;
 }
 
-Position InsideEdge(const Terrain& terrain, Coordinate x, Coordinate z) {
-  const auto [middle_x, middle_z] = terrain.middle();
-  const float edge = terrain.edge();
-  return {.x = std::clamp(x, Coordinate(middle_x - edge),
-                          Coordinate(middle_x + edge)),
-          .z = std::clamp(z, Coordinate(middle_z - edge),
-                          Coordinate(middle_z + edge))};
-}
-
-void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
+void Walk(const WorldGround& ground, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built, float deepest) {
-  if (terrain.storeys() == nullptr ||
-      !terrain.storeys()->Near(at.x.metres(), at.z.metres(), to_x.metres(),
-                               to_z.metres(), 0.0f)) {
-    Step(terrain, at, to_x, to_z, built, deepest);
+  const Storeys* storeys = ground.At(at).storeys();
+  if (storeys == nullptr ||
+      !storeys->Near(at.x.metres(), at.z.metres(), to_x.metres(), to_z.metres(),
+                     0.0f)) {
+    Step(ground, at, to_x, to_z, built, deepest);
     return;
   }
   // Substeps, since a long one rises too far on stairs and tunnels through
@@ -102,16 +93,18 @@ void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
     const float share = static_cast<float>(step) / static_cast<float>(steps);
     const Position next{.x = step == steps ? to_x : start.x + dx * share,
                         .z = step == steps ? to_z : start.z + dz * share};
-    Step(terrain, at, at.x + (next.x - last.x), at.z + (next.z - last.z), built,
+    Step(ground, at, at.x + (next.x - last.x), at.z + (next.z - last.z), built,
          deepest);
     last = next;
   }
 }
 
-float SpeedAt(const Terrain& terrain, Position at, bool run, const Pace& pace) {
-  const SwimRules& liquid = terrain.shape().liquid;
+float SpeedAt(const WorldGround& ground, Position at, bool run,
+              const Pace& pace) {
+  const Terrain& tile = ground.At(at);
+  const SwimRules& liquid = tile.shape().liquid;
   const float speed = run ? pace.run : pace.walk;
-  const float depth = terrain.Depth(at);
+  const float depth = tile.Depth(at);
   if (depth <= 0.0f || liquid.floats <= 0.0f) {
     return speed;
   }
@@ -119,7 +112,7 @@ float SpeedAt(const Terrain& terrain, Position at, bool run, const Pace& pace) {
          (1.0f - (1.0f - liquid.pace) * std::min(depth / liquid.floats, 1.0f));
 }
 
-void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
+void WalkAlong(const WorldGround& ground, Position& at, float direction_x,
                float direction_z, bool run, float seconds, const Built* built,
                const Pace& pace, float rise) {
   // Here too, since the client's prediction passes raw key directions.
@@ -128,35 +121,39 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
     direction_x /= length;
     direction_z /= length;
   }
-  const SwimRules& liquid = terrain.shape().liquid;
-  const float speed = SpeedAt(terrain, at, run, pace);
+  const float speed = SpeedAt(ground, at, run, pace);
   float current_x = 0.0f;
   float current_z = 0.0f;
-  if (terrain.Swims(at)) {
+  if (const Terrain& tile = ground.At(at); tile.Swims(at)) {
+    const SwimRules& liquid = tile.shape().liquid;
     const float fastest = pace.run * liquid.pace;
-    const LocalPlace own = terrain.Local(at.x.metres(), at.z.metres());
-    current_x = fastest * CurrentAt(terrain, own.x);
-    current_z = fastest * CurrentAt(terrain, own.z);
+    const Place middle = ground.middle();
+    current_x =
+        fastest * CurrentAt(liquid, at.x.metres() - middle.x, ground.reach_x());
+    current_z =
+        fastest * CurrentAt(liquid, at.z.metres() - middle.z, ground.reach_z());
   }
   const Position to =
-      InsideEdge(terrain, at.x + (direction_x * speed + current_x) * seconds,
-                 at.z + (direction_z * speed + current_z) * seconds);
-  Walk(terrain, at, to.x, to.z, built);
-  if (terrain.Swims(at)) {
+      ground.Inside(at.x + (direction_x * speed + current_x) * seconds,
+                    at.z + (direction_z * speed + current_z) * seconds);
+  Walk(ground, at, to.x, to.z, built);
+  if (const Terrain& tile = ground.At(at); tile.Swims(at)) {
+    const SwimRules& liquid = tile.shape().liquid;
     const float wish = std::clamp(rise, -1.0f, 1.0f);
     at.height += (liquid.buoyancy * (1.0f - std::abs(wish)) +
                   wish * (wish > 0.0f ? liquid.rise : liquid.dive)) *
                  seconds;
     at.height = std::min(at.height, Coordinate());
-    at = terrain.Clamped(at);
+    at = tile.Clamped(at);
   }
 }
 
-void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
+void RoundOff(const WorldGround& ground, Position& at, const Built* built) {
   at.height = Coordinate::FromCentimetres(at.height.centimetres());
-  if (terrain.storeys() == nullptr ||
-      !terrain.storeys()->Near(at.x.metres(), at.z.metres(), at.x.metres(),
-                               at.z.metres(), kRounded)) {
+  const Terrain& tile = ground.At(at);
+  if (tile.storeys() == nullptr ||
+      !tile.storeys()->Near(at.x.metres(), at.z.metres(), at.x.metres(),
+                            at.z.metres(), kRounded)) {
     return;
   }
   // Centimeters, enough to back out of a corner.
@@ -178,7 +175,7 @@ void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
       return;
     }
     if (const std::optional<int> storey =
-            terrain.Step(from, next.x, next.z, Terrain::kAnyDepth)) {
+            ground.At(next).Step(from, next.x, next.z, Terrain::kAnyDepth)) {
       next.storey = *storey;
       nearest = next;
       least = apart;
@@ -196,13 +193,15 @@ void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
   at = nearest.value_or(from);
 }
 
-void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
+void Prowl(const WorldGround& ground, Position& at, Coordinate to_x,
            Coordinate to_z, float deepest) {
-  if (terrain.Guarded(to_x.metres(), to_z.metres()) &&
-      !terrain.Guarded(at.x.metres(), at.z.metres())) {
+  const auto guarded = [&ground](Coordinate x, Coordinate z) {
+    return ground.At(x.metres(), z.metres()).Guarded(x.metres(), z.metres());
+  };
+  if (guarded(to_x, to_z) && !guarded(at.x, at.z)) {
     return;
   }
-  Walk(terrain, at, to_x, to_z, nullptr, deepest);
+  Walk(ground, at, to_x, to_z, nullptr, deepest);
 }
 
 }  // namespace nanommo

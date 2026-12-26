@@ -11,6 +11,7 @@
 
 #include "common/content/content.h"
 #include "common/protocol/messages.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 #include "server/world/id_map.h"
 #include "server/world/inventory.h"
@@ -18,6 +19,9 @@
 #include "server/world/walking.h"
 
 namespace nanommo {
+
+/// From north to south, as WorldGround has them. Shared by copies of a land.
+using Tiles = std::shared_ptr<const std::vector<Terrain>>;
 
 /// A reach that walls don't end either.
 inline constexpr float kAnyDistance = std::numeric_limits<float>::infinity();
@@ -27,9 +31,9 @@ inline constexpr float kAnyDistance = std::numeric_limits<float>::infinity();
 /// server takes after each step.
 class Scene {
  public:
-  Scene(uint32_t seed, Terrain terrain, std::shared_ptr<const Content> content);
+  Scene(uint32_t seed, Tiles tiles, std::shared_ptr<const Content> content);
 
-  const Terrain& terrain() const { return terrain_; }
+  const WorldGround& ground() const { return ground_; }
   const Content& content() const { return *content_; }
   const Built& built() const { return built_; }
   void Build(Built built) { built_ = std::move(built); }
@@ -77,7 +81,8 @@ class Scene {
   uint32_t Give(Inventory& bag, uint32_t item, uint32_t count);
 
  private:
-  Terrain terrain_;
+  Tiles tiles_;
+  WorldGround ground_;
   std::shared_ptr<const Content> content_;
   Built built_;
   IdMap<Player> players_;

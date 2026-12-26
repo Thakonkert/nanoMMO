@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "common/terrain/coordinate.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -52,21 +53,19 @@ struct Built {
 /// For a body with a radius of 0.4 m.
 bool Blocks(const Built& built, float x, float z);
 
-/// The closest place that is inside the walkable area.
-Position InsideEdge(const Terrain& terrain, Coordinate x, Coordinate z);
-
-/// Moves with collision, sliding along obstacles. Updates the storey. Goes into
-/// water up to `deepest`.
-void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
+/// Moves with collision, sliding along obstacles, by the rules of the land that
+/// each place is in. Updates the storey. Goes into water up to `deepest`.
+void Walk(const WorldGround& ground, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built = nullptr,
           float deepest = Terrain::kAnyDepth);
 
 /// Walk for monsters, which can leave a town or a crossing but not enter one.
-void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
+void Prowl(const WorldGround& ground, Position& at, Coordinate to_x,
            Coordinate to_z, float deepest);
 
 /// m/s. Slower in water, by its depth.
-float SpeedAt(const Terrain& terrain, Position at, bool run, const Pace& pace);
+float SpeedAt(const WorldGround& ground, Position at, bool run,
+              const Pace& pace);
 
 /// One tick of a player's input on foot or afloat, see Move() in air.h. Shared
 /// with the client's prediction, which has to agree to the millimeter. Swimmers
@@ -79,7 +78,7 @@ float SpeedAt(const Terrain& terrain, Position at, bool run, const Pace& pace);
 ///   height     | 0                        | += dive, rise or buoyancy,
 ///              |                          |    from the bed to 0
 /// ```
-void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
+void WalkAlong(const WorldGround& ground, Position& at, float direction_x,
                float direction_z, bool run, float seconds,
                const Built* built = nullptr, const Pace& pace = {},
                float rise = 0.0f);
@@ -91,7 +90,7 @@ constexpr float kRounded = 4.0f;
 
 /// Rounds the height to centimeters, and near a site the rest too, as in
 /// snapshots. Prediction then starts from the server's exact position.
-void RoundOff(const Terrain& terrain, Position& at,
+void RoundOff(const WorldGround& ground, Position& at,
               const Built* built = nullptr);
 
 }  // namespace nanommo

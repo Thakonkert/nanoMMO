@@ -147,8 +147,10 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
     }
     if (full) {
       protocol::World grounds;
-      for (const Blighted& patch : land.blights().patches()) {
-        *grounds.add_blights() = ToProtocol(patch);
+      for (const Blights& blights : land.blights()) {
+        for (const Blighted& patch : blights.patches()) {
+          *grounds.add_blights() = ToProtocol(patch);
+        }
       }
       blights = grounds.SerializeAsString();
     }

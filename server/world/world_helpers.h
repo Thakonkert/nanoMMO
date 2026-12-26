@@ -13,7 +13,7 @@
 #include "absl/status/status.h"
 
 #include "common/protocol/messages.h"
-#include "common/terrain/terrain.h"
+#include "common/terrain/ground.h"
 #include "server/world/levels.h"
 #include "server/world/world.h"
 
@@ -48,8 +48,8 @@ inline void SetDown(Player& player, Position at) {
 }
 
 // Refuses what needs both feet on the ground.
-inline absl::Status Stands(const Terrain& terrain, const Player& player) {
-  if (terrain.Swims(At(player))) {
+inline absl::Status Stands(const WorldGround& ground, const Player& player) {
+  if (ground.At(At(player)).Swims(At(player))) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're swimming."));
   }

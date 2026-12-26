@@ -99,52 +99,68 @@ float Sink(float& climb, float seconds) {
 }
 
 // Wet wings don't open. False in the air.
-bool Soaked(const Terrain& terrain, Position at, const Pace& pace) {
-  return pace.wings.ahead > 0.0f &&
-         terrain.Depth(at) > terrain.shape().flight.wades;
+bool Soaked(const WorldGround& ground, Position at, const Pace& pace) {
+  const Terrain& tile = ground.At(at);
+  return pace.wings.ahead > 0.0f && tile.Depth(at) > tile.shape().flight.wades;
 }
 
 bool OnTop(const Room& room, const Air& air, float level) {
   return air.climb <= 0.0f && level <= room.under + kOnTop;
 }
 
-// Share of a slice's way toward a town that the lift of its lowest level leaves
-// time for.
+// Share of a slice's way that the speed up or down leaves time for, where the
+// lowest or the highest level is `gap` meters past the body at the end of it,
+// and comes nearer by `nears` on the way.
 //
 //   next  ----------.
-//            gap    |  up to kPull seconds of lift behind, the full way
+//            gap    |  up to kPull seconds of speed behind, the full way
 //   level ----------'  up to twice that, less and less
-float Uphill(const Terrain& terrain, Position at, Velocity across, float level,
-             float slice) {
-  const FlightRules& rules = terrain.shape().flight;
-  const float x = at.x.metres();
-  const float z = at.z.metres();
-  const float next = terrain.LowestFlight(x + across.x, z + across.z);
-  const float rises = next - terrain.LowestFlight(x, z);
-  const float behind = rules.lift / kPull;
-  const float gap = next - level;
-  if (!(rises > 0.0f) || gap <= behind) {
+float Lag(float nears, float gap, float speed, float slice) {
+  const float behind = speed / kPull;
+  if (!(nears > 0.0f) || gap <= behind) {
     return 1.0f;
   }
-  return std::min(rules.lift * slice / rises, 1.0f) *
+  return std::min(speed * slice / nears, 1.0f) *
          std::clamp(2.0f - gap / behind, 0.0f, 1.0f);
 }
 
+// Lag() on the way up to a town, or down along a ceiling to a land without one.
+float LagOn(const WorldGround& ground, Position at, Velocity across,
+            const Room& room, float level, float slice) {
+  const Terrain& tile = ground.At(at);
+  const FlightRules& rules = tile.shape().flight;
+  const auto [x, z] = PlaceOf(at);
+  const Place to{.x = x + across.x, .z = z + across.z};
+  const float lowest = ground.At(to.x, to.z).LowestFlight(to.x, to.z);
+  const float ceiling = ground.CeilingAt(to.x, to.z);
+  // Over a tree under the ceiling, it can go on.
+  const float highest = std::max(ceiling, room.under + rules.clearance);
+  return std::min(
+      Lag(lowest - tile.LowestFlight(x, z), lowest - level, rules.lift, slice),
+      Lag(ground.CeilingAt(x, z) - ceiling, level - highest, rules.settle,
+          slice));
+}
+
 // Moves the level on wings by a slice. True on a landing.
-bool Soar(const Terrain& terrain, Position at, const Room& room, Air& air,
+bool Soar(const WorldGround& ground, Position at, const Room& room, Air& air,
           const Flight& flight, float slice, float& level) {
-  const FlightRules& rules = terrain.shape().flight;
-  const bool lands = flight.lands && room.carries &&
-                     (room.storey != 0 || room.under > room.rest ||
-                      !terrain.Swims({.x = at.x, .z = at.z}));
-  const float lowest =
-      std::max(terrain.LowestFlight(at.x.metres(), at.z.metres()),
-               room.under + (lands ? 0.0f : rules.clearance));
+  const Terrain& tile = ground.At(at);
+  const FlightRules& rules = tile.shape().flight;
+  const auto [x, z] = PlaceOf(at);
+  const float ceiling = ground.CeilingAt(x, z);
+  // On water too.
+  const bool closed = ceiling < room.rest + rules.clearance;
+  const bool lands =
+      room.carries &&
+      (closed || (flight.lands && (room.storey != 0 || room.under > room.rest ||
+                                   !tile.Swims({.x = at.x, .z = at.z}))));
+  const float lowest = std::max(tile.LowestFlight(x, z),
+                                room.under + (lands ? 0.0f : rules.clearance));
   float wish = flight.wish_climb;
   if (wish > 0.0f) {
-    wish *= std::clamp((rules.ceiling - level) / rules.thins, 0.0f, 1.0f);
+    wish *= std::clamp((ceiling - level) / rules.thins, 0.0f, 1.0f);
   }
-  wish = std::min(wish, kPull * std::max(rules.ceiling - level, -1.0f));
+  wish = std::min(wish, std::max(kPull * (ceiling - level), -rules.settle));
   wish = std::max(wish, std::min(kPull * (lowest - level), rules.lift) -
                             (lands ? kTouchdown : 0.0f));
   const float most = flight.lifting * slice;
@@ -167,54 +183,57 @@ bool Soar(const Terrain& terrain, Position at, const Room& room, Air& air,
 }
 
 // Onto the nearest open ground. Returns the seconds that are left, 0.
-float Put(const Terrain& terrain, Position& at, Air& air) {
+float Put(const WorldGround& ground, Position& at, Air& air) {
   at.height = {};
-  at = terrain.Placed(at).value_or(at);
+  at = ground.At(at).Placed(at).value_or(at);
   air = {.presses = air.presses, .dash = air.dash};
   return 0.0f;
 }
 
 }  // namespace
 
-bool InTheAir(const Terrain& terrain, Position at, const Air& air) {
+bool InTheAir(const WorldGround& ground, Position at, const Air& air) {
   if (!Aloft(at, air) || air.wings) {
     return air.wings;
   }
-  const float level = terrain.Level(at);
-  const std::optional<Room> room = terrain.RoomAt(at.storey, at.x, at.z, level);
+  const Terrain& tile = ground.At(at);
+  const float level = tile.Level(at);
+  const std::optional<Room> room = tile.RoomAt(at.storey, at.x, at.z, level);
   return !room || !room->carries || !OnTop(*room, air, level);
 }
 
-bool StepsOff(const Terrain& terrain, Position at, float along_x,
+bool StepsOff(const WorldGround& ground, Position at, float along_x,
               float along_z) {
-  if (!terrain.OnSkyIsland(at)) {
+  const Terrain& tile = ground.At(at);
+  if (!tile.OnSkyIsland(at)) {
     return false;
   }
-  const Position to = InsideEdge(terrain, at.x + along_x, at.z + along_z);
-  const float level = terrain.Level(at);
-  const std::optional<Room> room = terrain.RoomAt(at.storey, to.x, to.z, level);
+  const Position to = ground.Inside(at.x + along_x, at.z + along_z);
+  const float level = tile.Level(at);
+  const std::optional<Room> room =
+      ground.At(to).RoomAt(at.storey, to.x, to.z, level);
   return room && room->under < level - Storeys::kStep;
 }
 
-float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
-          float seconds, const Built* built) {
+float Fly(const WorldGround& ground, Position& at, Air& air,
+          const Flight& flight, float seconds, const Built* built) {
   const int slices =
       std::max(static_cast<int>(std::ceil(seconds / kSlice - 0.01f)), 1);
   const float slice = seconds / static_cast<float>(slices);
   for (int k = 0; k < slices; ++k) {
-    float level = terrain.Level(at);
-    const auto room_at = [&terrain, built, level](
+    float level = ground.At(at).Level(at);
+    const auto room_at = [&ground, built, level](
                              int storey, Coordinate x,
                              Coordinate z) -> std::optional<Room> {
       if (built != nullptr && Blocks(*built, x.metres(), z.metres())) {
         return std::nullopt;
       }
-      return terrain.RoomAt(storey, x, z, level);
+      return ground.At(x.metres(), z.metres()).RoomAt(storey, x, z, level);
     };
     std::optional<Room> room = room_at(at.storey, at.x, at.z);
     if (!room) {
       // Put there by something else, such as a skill.
-      return Put(terrain, at, air);
+      return Put(ground, at, air);
     }
     const bool on_top = !air.wings && OnTop(*room, air, level);
     const bool slides = on_top && !room->carries;
@@ -242,12 +261,12 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
       across = Steer(air, flight, slice);
       air.late = std::max(air.late - slice, 0.0f);
       if (air.wings) {
-        const float share = Uphill(terrain, at, across, level, slice);
+        const float share = LagOn(ground, at, across, *room, level, slice);
         across = {across.x * share, across.z * share};
       }
     }
     const Position before = at;
-    const Position to = InsideEdge(terrain, at.x + across.x, at.z + across.z);
+    const Position to = ground.Inside(at.x + across.x, at.z + across.z);
     Slide(
         at, to.x, to.z,
         [&room_at](Position from, Coordinate x,
@@ -263,7 +282,7 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
     if (slides && std::hypot(at.x - before.x, at.z - before.z) <
                       kHeldUp * std::hypot(across.x, across.z)) {
       if (sent_off) {
-        return Put(terrain, at, air);
+        return Put(ground, at, air);
       }
       air.drift_x = air.drift_z = 0.0f;
     }
@@ -277,7 +296,7 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
         air.late = flight.late;
       }
     } else if (air.wings) {
-      carried = Soar(terrain, at, *room, air, flight, slice, level);
+      carried = Soar(ground, at, *room, air, flight, slice, level);
       air.wings = !carried;
     } else {
       level = std::min(level + Climb(air.climb, flight, slice), room->over);
@@ -293,7 +312,7 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
       if (room->under <= room->rest) {
         at.height = {};
         air.drift_x = air.drift_z = 0.0f;
-        if (terrain.Swims(at)) {
+        if (ground.At(at).Swims(at)) {
           air.climb = std::min(fell + kBreaks, 0.0f);
         }
         return seconds - slice * static_cast<float>(k + 1);
@@ -304,17 +323,18 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
   return 0.0f;
 }
 
-void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
+void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
           float seconds, const Built* built, const Pace& pace) {
-  const JumpRules& rules = terrain.shape().jump;
+  const Terrain& tile = ground.At(at);
+  const JumpRules& rules = tile.shape().jump;
   if (keys.jumps != air.presses) {
     air.presses = keys.jumps;
     air.early = rules.early + kInstant;
   }
-  if (!keys.may_jump || rules.height <= 0.0f || terrain.Swims(at)) {
+  if (!keys.may_jump || rules.height <= 0.0f || tile.Swims(at)) {
     air.early = 0.0f;
   }
-  StartDash(terrain, at, air.dash, keys.dashes, keys.dash_yaw, keys.may_jump,
+  StartDash(ground, at, air.dash, keys.dashes, keys.dash_yaw, keys.may_jump,
             pace);
   const float length = std::max(std::hypot(keys.x, keys.z), 1.0f);
   const float x = keys.x / length;
@@ -323,15 +343,16 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
   //
   //   climb  > 0 | <= 0, key held ----> wings ----> landing, or without a mount
   //        jump  | fall <------------------------------------'
-  const FlightRules& air_rules = terrain.shape().flight;
-  const bool winged =
-      pace.wings.ahead > 0.0f && air_rules.ceiling > 0.0f && keys.may_jump;
+  const FlightRules& air_rules = tile.shape().flight;
+  const bool winged = pace.wings.ahead > 0.0f && keys.may_jump;
+  const bool opens =
+      winged && ground.CeilingAt(at.x.metres(), at.z.metres()) > 0.0f;
   air.wings = air.wings && winged && Aloft(at, air);
   float left = seconds;
   while (left > kInstant) {
-    if (air.early > 0.0f && !Soaked(terrain, at, pace)) {
-      if (air.late > kInstant || !InTheAir(terrain, at, air)) {
-        const float speed = SpeedAt(terrain, at, keys.run, pace);
+    if (air.early > 0.0f && !Soaked(ground, at, pace)) {
+      if (air.late > kInstant || !InTheAir(ground, at, air)) {
+        const float speed = SpeedAt(ground, at, keys.run, pace);
         air = {
             .climb = std::sqrt(2.0f * rules.rising * rules.height * pace.leap),
             .drift_x = x * speed,
@@ -341,33 +362,33 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
             .dash = air.dash};
       }
     }
-    const bool dives = air.climb < 0.0f && terrain.Swims(at);
+    const bool dives = air.climb < 0.0f && ground.At(at).Swims(at);
     if (!dives && !Aloft(at, air)) {
-      const float speed = SpeedAt(terrain, at, keys.run, pace);
-      if (StepsOff(terrain, at, x * speed * left, z * speed * left)) {
+      const float speed = SpeedAt(ground, at, keys.run, pace);
+      if (StepsOff(ground, at, x * speed * left, z * speed * left)) {
         // Fly() walks to the edge and past it.
         at.height = Coordinate::FromMillimetres(1);
       }
     }
     if (dives || !Aloft(at, air)) {
-      WalkAlong(terrain, at, keys.x, keys.z, keys.run, left, built, pace,
+      WalkAlong(ground, at, keys.x, keys.z, keys.run, left, built, pace,
                 keys.rise);
       if (dives) {
         const float before = at.height.metres();
         at.height += Sink(air.climb, left);
-        at = terrain.Clamped(at);
+        at = ground.At(at).Clamped(at);
         if (at.height.metres() >= before) {
           // On the bed, or out of the deep water.
           air.climb = 0.0f;
         }
       }
-      RoundOff(terrain, at, built);
+      RoundOff(ground, at, built);
       break;
     }
     air.held = air.held && keys.jump;
     const bool steers = x != 0.0f || z != 0.0f;
-    if (winged && !air.wings && keys.jump && air.climb <= 0.0f &&
-        InTheAir(terrain, at, air)) {
+    if (opens && !air.wings && keys.jump && air.climb <= 0.0f &&
+        InTheAir(ground, at, air)) {
       air.wings = true;
     }
     if (air.wings) {
@@ -375,7 +396,7 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
       const float speed =
           wings.ahead * (keys.run ? 1.0f : pace.walk / pace.run);
       air.early = air.late = 0.0f;
-      left = Fly(terrain, at, air,
+      left = Fly(ground, at, air,
                  {.wish_x = x * speed,
                   .wish_z = z * speed,
                   .steering = steers ? air_rules.steering : air_rules.coasting,
@@ -385,12 +406,12 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
                   .lands = keys.rise < 0.0f},
                  left, built);
       if (left > 0.0f) {
-        RoundOff(terrain, at, built);
+        RoundOff(ground, at, built);
       }
       continue;
     }
     const float speed = keys.run ? pace.run : pace.walk;
-    left = Fly(terrain, at, air,
+    left = Fly(ground, at, air,
                {.wish_x = x * speed,
                 .wish_z = z * speed,
                 .steering = steers ? rules.steering : rules.coasting,
@@ -400,13 +421,13 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
                 .late = rules.late},
                left, built);
     if (left > 0.0f) {
-      RoundOff(terrain, at, built);
+      RoundOff(ground, at, built);
     }
   }
   air.early = std::max(air.early - seconds, 0.0f);
   if (air.dash.left > 0.0f) {
-    DashAlong(terrain, at, air, seconds, built, pace);
-    RoundOff(terrain, at, built);
+    DashAlong(ground, at, air, seconds, built, pace);
+    RoundOff(ground, at, built);
   }
 }
 

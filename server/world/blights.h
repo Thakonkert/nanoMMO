@@ -16,8 +16,8 @@
 
 namespace nanommo {
 
-/// Corrupted ground of a copy of a land. Patches come up at random places and
-/// go again.
+/// Corrupted ground of a copy of a land, or of a tile. Patches come up at
+/// random places and go again.
 ///
 /// ```
 ///   grown
@@ -37,9 +37,9 @@ class Blights {
   Blights() = default;
 
   /// `clear` is the ground that patches keep away from, besides the town, the
-  /// buildings and the roads.
+  /// buildings and the roads. Their ids go up from `first`.
   Blights(corruption::Ground ground, const world::Land& land,
-          std::vector<Circle> clear);
+          std::vector<Circle> clear, uint32_t first = 1);
 
   void Step(std::chrono::nanoseconds time, const Terrain& terrain,
             std::mt19937& random);

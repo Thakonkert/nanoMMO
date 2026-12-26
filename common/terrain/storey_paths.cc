@@ -44,7 +44,7 @@ constexpr int kNear = 2;
 
 }  // namespace
 
-bool StraightWalk(const Terrain& terrain, Position from, Position to) {
+bool StraightWalk(const WorldGround& ground, Position from, Position to) {
   const float dx = to.x - from.x;
   const float dz = to.z - from.z;
   const int points = std::max(
@@ -54,7 +54,8 @@ bool StraightWalk(const Terrain& terrain, Position from, Position to) {
     const float share = static_cast<float>(point) / static_cast<float>(points);
     const Coordinate x = from.x + dx * share;
     const Coordinate z = from.z + dz * share;
-    const std::optional<int> storey = terrain.Step(at, x, z);
+    const std::optional<int> storey =
+        ground.At(x.metres(), z.metres()).Step(at, x, z);
     if (!storey) {
       return false;
     }

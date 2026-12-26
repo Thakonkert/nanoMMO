@@ -89,8 +89,8 @@ TEST_P(MiddleTest, HasTheSameMonstersAndTownsfolk) {
 TEST_P(MiddleTest, HasTheSameCorruptedGround) {
   People(home_);
   People(moved_);
-  Blights home = home_.blights();
-  Blights moved = moved_.blights();
+  Blights home = home_.blights().front();
+  Blights moved = moved_.blights().front();
   std::mt19937 random(7);
   std::mt19937 again(7);
   std::size_t most = 0;
@@ -153,10 +153,10 @@ TEST_P(MiddleTest, IsWalkedAndSwumTheSameWay) {
 TEST_P(MiddleTest, KeepsPlayersInsideItsEdge) {
   const Terrain& land = moved_.terrain();
   const float edge = land.edge();
-  const Position far = InsideEdge(land, -2000.0f, 2000.0f);
+  const Position far = WorldGround(land).Inside(-2000.0f, 2000.0f);
   EXPECT_EQ(far.x, Coordinate(kMiddle.x - edge));
   EXPECT_EQ(far.z, Coordinate(kMiddle.z + edge));
-  const Position middle = InsideEdge(land, kMiddle.x, kMiddle.z);
+  const Position middle = WorldGround(land).Inside(kMiddle.x, kMiddle.z);
   EXPECT_EQ(middle.x, Coordinate(kMiddle.x));
   EXPECT_EQ(middle.z, Coordinate(kMiddle.z));
 

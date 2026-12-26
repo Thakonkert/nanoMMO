@@ -243,6 +243,7 @@ the rest, with the same defaults for all lands.
 | `over_town` | m | 4 | the least height over the town, above its highest roof |
 | `town_slope` | m | 20 | the distance outside the town's wall over which the least height rises to that |
 | `wades` | m | 0.5 | the deepest water that a mount with wings takes off from |
+| `settle` | m/s | 8 | the fastest that a rider over the `ceiling` sinks, which happens where it falls on the way to [another land](island.md#one-world-for-joined-lands) |
 
 ## An example
 

@@ -17,15 +17,14 @@ struct NpcPlace {
 /// Positions at a gate move with the town wall.
 NpcPlace PlaceOf(const Terrain& terrain, const npcs::Spawn& spawn);
 
-/// index is into Lands().
-void LightFires(World& land, int index, const world::World& world);
+/// `land` is an index into Lands(), here and below.
+void LightFires(World& world, int land, const world::World& lands);
 
-/// index is into Lands().
-void SpawnNpcs(World& land, int index, const NpcTable& table);
+void SpawnNpcs(World& world, int land, const NpcTable& table);
 
 /// After the monsters and the NPCs, whose homes stay clear of the corrupted
 /// ground.
-void SetBlights(World& land, int index, const Content& content);
+void SetBlights(World& world, int land, const Content& content);
 
 }  // namespace nanommo
 

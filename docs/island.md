@@ -198,6 +198,46 @@ const world::Land content = LandAt(JoinedLandOf(world, land), tile->middle);
 `tiles_test.cc` compares the seams bit by bit and walks from the gates of the Meadows to those of both other
 lands with the path search of the monsters, on the world seeds 1 and 2.
 
+### One world for joined lands
+
+A `World` takes a single `Terrain` or the three joined ones, and the rules of the game ask a `WorldGround`
+(`common/terrain/ground.h`) in both cases. The world server and the client still make their worlds of single
+lands. A `Terrain` answers for its tile alone, and the ground picks the one of a place.
+
+```cpp
+const auto tiles = std::make_shared<const std::vector<Terrain>>(JoinedTerrainsOf(world, seed));
+World joined(seed, tiles, content);
+joined.ground().At(position).Swims(position);
+```
+
+| On the ground of a land and of a row of tiles | |
+|---|---|
+| `At` | The tile of a place, with its heights, water or lava, solids, storeys and rules. A seam belongs to the tile south of it |
+| `Of` | The tile of a land, for what stands at a place in it |
+| `Inside` | The closest place within the outer edges, where players, monsters and flyers stop |
+| `CeilingAt` | The highest level of a flyer, which goes from one land's to the next with `BlendAt` |
+| `Meets`, `Sees` | Whether a blow or a shot gets from one place to another, over a seam too |
+
+- `Player::land` follows the tile that the player is on. It decides on the land that a boss is announced in,
+  and where a player comes back to life is the middle of the tile they died on.
+- The current at sea and the edge of the world are left out at the seams. The northern sea is swum over from
+  shore to shore, and the dyke closes the southern one.
+- Flyers go over the dyke. Candlemere has no `ceiling`, and on the way there that of the Meadows sinks to the
+  level of the sea by the seam, over the band of `BlendAt`. It carries a flyer down at up to 8 m/s
+  ([`settle`](world.md#flight)) and holds back one who is faster than that, which sets them down on the neck or
+  in the sea by the time they reach the seam, or a few meters past it.
+- `Paths` has the squares of all tiles in one grid. A way to another tile is searched in legs, up to where the
+  road goes over a seam and on from there, since a single search would go out along the shores and end at
+  its 40,000 squares. Places up to 128 m from each other are tried with a single search before that, which
+  finds the way across the water in the north.
+- `SpawnMonsters`, `SpawnNpcs`, `LightFires` and `SetBlights` put what a land has on its tile. Camps keep 30 m
+  off the roads over the necks (`kHomeFromARoad`), which leaves about as many in a land as before. Corrupted
+  ground keeps off these roads as off the others.
+- No tree and no boulder stands across a seam, where a single tile would know of it.
+
+`ground_test.cc` has the ground and the paths, `seams_test.cc` the players and monsters of a joined world on both
+seams, and `prediction_test.cc` compares the client's prediction with the server's steps there.
+
 ## Dunes
 
 `DuneHeight` in `common/terrain/terrain.cc` adds rows of sand dunes to the hills of a land with a `dunes`

@@ -9,6 +9,7 @@
 
 #include "gtest/gtest.h"
 
+#include "common/terrain/ground.h"
 #include "common/terrain/height_field.h"
 #include "common/terrain/terrain.h"
 
@@ -259,7 +260,7 @@ TEST(Storeys, TheGroundKeepsItsOwnWaysWithoutAPlan) {
   const Position from{0.0f, 0.0f};
   EXPECT_EQ(board.Step(from, 1.0f, 0.0f), 0);
   EXPECT_FALSE(board.Step(from, 50.0f, 0.0f));
-  EXPECT_TRUE(board.Meets(from, {1.0f, 0.0f}));
+  EXPECT_TRUE(nanommo::WorldGround(board).Meets(from, {1.0f, 0.0f}));
   EXPECT_FALSE(board.Walkable({0.0f, 0.0f, 1}));
 }
 

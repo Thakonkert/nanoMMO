@@ -36,10 +36,7 @@ class ContinentTest : public ::testing::TestWithParam<uint32_t> {
     static std::map<uint32_t, std::vector<Terrain>> made;
     std::vector<Terrain>& tiles = made[GetParam()];
     if (tiles.empty()) {
-      for (const Tile& tile : TilesOf(World())) {
-        tiles.emplace_back(GetParam() + Lands()[tile.land].seed,
-                           JoinedShapeOf(World(), tile.land), tile.middle);
-      }
+      tiles = JoinedTerrainsOf(World(), GetParam());
     }
     return tiles;
   }

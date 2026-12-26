@@ -7,7 +7,9 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -17,11 +19,15 @@
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/continent.h"
 #include "common/content/items.h"
 #include "common/content/world.h"
 #include "common/protocol/places.h"
 #include "common/protocol/positions.h"
+#include "common/terrain/coordinate.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
 #include "common/terrain/sky_islands.h"
 #include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
@@ -44,6 +50,7 @@ struct Corrections {
   int flown = 0;
   int landings = 0;
   int on_islands = 0;
+  int crossings = 0;
 };
 
 constexpr uint32_t kGriffin = 1000;
@@ -70,13 +77,12 @@ const std::shared_ptr<const nanommo::Content>& Griffin() {
   return kContent;
 }
 
-Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
-                float lost, unsigned seed, bool flies = false) {
+/// With a `seam`, the way leads over it to and fro.
+Corrections Hop(nanommo::World& world, nanommo::Position from, int jitter,
+                float lost, unsigned seed, bool flies = false,
+                std::optional<float> seam = std::nullopt) {
   const std::shared_ptr<const nanommo::Content>& content = Griffin();
-  const int land = nanommo::LandNamed(name);
-  const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
-                                 nanommo::ShapeOf(content->world, land));
-  nanommo::World world(1, terrain, content);
+  const nanommo::WorldGround& terrain = world.ground();
   world.Join(
       1, {.name = "alice", .x = from.x, .z = from.z, .storey = from.storey});
   world.Vanish(1);
@@ -112,6 +118,10 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
       turn += 3.0f * unit(random);
       keys.run = unit(random) < 0.8f;
       keys.x = keys.z = 0.0f;
+    }
+    if (seam && tick % 60 == 0) {
+      turn = std::atan2((from.x - prediction.x()) / 10.0f,
+                        prediction.z().metres() < *seam ? 1.0f : -1.0f);
     }
     if (tick % 100 < 80) {
       keys.x = std::sin(turn);
@@ -154,23 +164,26 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
     }
     inputs.Apply([&world](uint32_t) { return &world; });
     const bool flew = world.players().at(1).air.wings;
+    const int land = world.players().at(1).land;
     world.Step(std::chrono::milliseconds(50));
     const nanommo::Player& player = world.players().at(1);
+    corrections.crossings += player.land != land ? 1 : 0;
     corrections.flown += player.air.wings ? 1 : 0;
     if (flew && !player.air.wings) {
       ++corrections.landings;
       corrections.on_islands +=
           player.storey == nanommo::SkyIslands::kStorey ? 1 : 0;
     }
-    if (flies && !player.riding) {
+    // The lava beside the dyke kills.
+    if (player.health <= 0 || (flies && !player.riding)) {
       break;
     }
     corrections.on_top +=
         nanommo::Terrain::Aloft(nanommo::At(player)) && !world.InTheAir(1) ? 1
                                                                            : 0;
     if (unit(random) >= lost) {
-      down.emplace_back(tick + 1,
-                        nanommo::YouIn(1, player, 1, land, inputs.acked(1)));
+      down.emplace_back(
+          tick + 1, nanommo::YouIn(1, player, 1, player.land, inputs.acked(1)));
     }
     while (!down.empty() && down.front().first <= tick) {
       const nanommo::protocol::World snapshot = std::move(down.front().second);
@@ -185,8 +198,9 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
                                   .z = prediction.z(),
                                   .storey = prediction.storey(),
                                   .height = prediction.height()};
-      const float off = std::hypot(now.x - was.x, now.z - was.z,
-                                   terrain.Level(now) - terrain.Level(was));
+      const float off =
+          std::hypot(now.x - was.x, now.z - was.z,
+                     terrain.At(now).Level(now) - terrain.At(was).Level(was));
       corrections.most = std::max(corrections.most, off);
       corrections.total += off;
       ++corrections.count;
@@ -194,6 +208,17 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
   }
   corrections.dashes = static_cast<int>(world.players().at(1).air.dash.count);
   return corrections;
+}
+
+Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
+                float lost, unsigned seed, bool flies = false) {
+  const int land = nanommo::LandNamed(name);
+  nanommo::World world(
+      1,
+      nanommo::Terrain(1 + nanommo::Lands()[land].seed,
+                       nanommo::ShapeOf(Griffin()->world, land)),
+      Griffin());
+  return Hop(world, from, jitter, lost, seed, flies);
 }
 
 std::vector<float> DrawnDash(const nanommo::Terrain& terrain, int late,
@@ -583,6 +608,38 @@ TEST(Prediction, FliesBetweenFloatingIslandsWithTheServer) {
     }
   }
   EXPECT_GT(on_islands, 5);
+}
+
+TEST(Prediction, GoesOverTheSeamsOfJoinedLandsWithTheServer) {
+  struct Way {
+    nanommo::Position from;
+    float seam = 0.0f;
+    bool flies = false;
+  };
+  constexpr float kNorth = -256.0f;
+  constexpr float kSouth = 256.0f;
+  const Way ways[] = {{{.x = 0.0f, .z = kNorth + 5.0f}, kNorth},
+                      {{.x = 120.0f, .z = kNorth + 5.0f}, kNorth},
+                      {{.x = -10.0f, .z = kSouth - 5.0f}, kSouth},
+                      {{.x = -10.0f, .z = kSouth - 5.0f}, kSouth, true}};
+  for (const uint32_t world_seed : {1u, 2u}) {
+    const auto tiles = std::make_shared<const std::vector<nanommo::Terrain>>(
+        nanommo::JoinedTerrainsOf(Griffin()->world, world_seed));
+    const auto paths = std::make_shared<nanommo::Paths>(
+        nanommo::WorldGround(std::span<const nanommo::Terrain>(*tiles)));
+    for (const Way& way : ways) {
+      int crossings = 0;
+      for (const unsigned seed : {1u, 2u, 3u}) {
+        nanommo::World world(world_seed, tiles, Griffin(), paths);
+        const Corrections steady =
+            Hop(world, way.from, 0, 0.1f, seed, way.flies, way.seam);
+        EXPECT_LT(steady.most, 0.002f)
+            << way.from.x.metres() << " " << way.seam << " " << seed;
+        crossings += steady.crossings;
+      }
+      EXPECT_GT(crossings, 10) << way.from.x.metres() << " " << way.seam;
+    }
+  }
 }
 
 TEST(Prediction, DrawsADashWithoutALeapWhereverItStartsInATick) {
