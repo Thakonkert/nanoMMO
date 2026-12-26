@@ -10,12 +10,14 @@ Drawing DrawingOf(Quality quality) {
               .light_shafts = false,
               .soft_light = false,
               .reflections = false,
-              .grass = GrassDetail::kLow};
+              .grass = GrassDetail::kLow,
+              .sight = 180.0f};
     case Quality::kMedium:
       return {.light_shafts = false,
               .soft_light = false,
               .reflections = false,
-              .grass = GrassDetail::kLow};
+              .grass = GrassDetail::kLow,
+              .sight = 240.0f};
     case Quality::kHigh:
       break;
   }

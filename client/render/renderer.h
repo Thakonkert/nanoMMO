@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -163,6 +164,8 @@ class Renderer {
   int inside() const;
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
+  /// Drawing::sight.
+  void set_sight(float sight) { sight_ = sight; }
 
   void set_heavy_blows(float share) { heavy_blows_ = share; }
 
@@ -542,6 +545,7 @@ class Renderer {
   bool shadows_ = true;
   bool soft_light_ = true;
   bool reflections_on_ = true;
+  float sight_ = std::numeric_limits<float>::infinity();
   Model cube_;
   Model disc_;
   Model spire_;

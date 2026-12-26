@@ -202,6 +202,7 @@ Drawing NerdWindow::Applied(const Drawing& drawing) const {
   }
   Drawing applied = drawing_;
   applied.grass = drawing.grass;
+  applied.sight = drawing.sight;
   return applied;
 }
 

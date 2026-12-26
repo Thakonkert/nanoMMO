@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_RENDER_GRAPHICS_H_
 #define NANOMMO_CLIENT_RENDER_GRAPHICS_H_
 
+#include <limits>
+
 namespace nanommo {
 
 /// Density and draw distance of the grass.
@@ -17,6 +19,9 @@ struct Drawing {
   bool soft_light = true;
   bool reflections = true;
   GrassDetail grass = GrassDetail::kHigh;
+  /// Where the fog of a land is full at most, in meters. What's past it isn't
+  /// drawn.
+  float sight = std::numeric_limits<float>::infinity();
 
   bool operator==(const Drawing&) const = default;
 };

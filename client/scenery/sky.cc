@@ -163,6 +163,7 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetFloat(dome_shader_, "stars", atmosphere.stars);
   SetFloat(dome_shader_, "seconds", seconds);
   SetFloat(dome_shader_, "overcast", atmosphere.overcast);
+  SetFloat(dome_shader_, "veil", atmosphere.veil);
   SetVec3(dome_shader_, "clouds", atmosphere.clouds);
   SetVec3(dome_shader_, "under", atmosphere.under);
   SetVec3(dome_shader_, "auroraLow", atmosphere.aurora_low);

@@ -2459,8 +2459,8 @@ biomes {
   climate: CLIMATE_TEMPERATE
   day {
     horizon: [0.6, 0.77, 0.92]
-    fog_near: 45
-    fog_far: 150
+    fog_near: 80
+    fog_far: 360
     sun: [0.55, 0.75, 0.35]
     sunlight: [0.86, 0.75, 0.55]
     ambient: [0.38, 0.45, 0.57]
@@ -2482,8 +2482,8 @@ biomes {
   }
   dawn {
     horizon: [0.92, 0.68, 0.58]
-    fog_near: 40
-    fog_far: 140
+    fog_near: 70
+    fog_far: 330
     sunlight: [0.96, 0.77, 0.58]
     ambient: [0.42, 0.42, 0.56]
     zenith: [0.33, 0.45, 0.74]
@@ -2494,8 +2494,8 @@ biomes {
   }
   dusk {
     horizon: [0.9, 0.6, 0.44]
-    fog_near: 40
-    fog_far: 140
+    fog_near: 70
+    fog_far: 330
     sunlight: [0.98, 0.77, 0.52]
     ambient: [0.35, 0.36, 0.54]
     zenith: [0.17, 0.2, 0.5]
@@ -2516,8 +2516,8 @@ biomes {
   }
   night {
     horizon: [0.12, 0.2, 0.32]
-    fog_near: 25
-    fog_far: 125
+    fog_near: 60
+    fog_far: 300
     sunlight: [0.22, 0.29, 0.53]
     ambient: [0.18, 0.225, 0.38]
     zenith: [0.012, 0.024, 0.085]
@@ -2742,8 +2742,8 @@ biomes {
   climate: CLIMATE_VOLCANIC
   day {
     horizon: [0.62, 0.47, 0.37]
-    fog_near: 35
-    fog_far: 130
+    fog_near: 60
+    fog_far: 280
     sun: [0.6, 0.45, -0.4]
     sunlight: [0.94, 0.83, 0.69]
     ambient: [0.38, 0.36, 0.37]
@@ -2755,8 +2755,8 @@ biomes {
   }
   dawn {
     horizon: [0.5, 0.36, 0.3]
-    fog_near: 35
-    fog_far: 130
+    fog_near: 60
+    fog_far: 280
     sunlight: [1, 0.74, 0.55]
     ambient: [0.36, 0.33, 0.36]
     zenith: [0.22, 0.15, 0.15]
@@ -2767,8 +2767,8 @@ biomes {
   }
   dusk {
     horizon: [0.42, 0.25, 0.2]
-    fog_near: 35
-    fog_far: 130
+    fog_near: 60
+    fog_far: 280
     sunlight: [1, 0.64, 0.44]
     ambient: [0.36, 0.32, 0.37]
     zenith: [0.16, 0.09, 0.1]
@@ -2779,8 +2779,8 @@ biomes {
   }
   night {
     horizon: [0.17, 0.1, 0.1]
-    fog_near: 25
-    fog_far: 120
+    fog_near: 50
+    fog_far: 260
     sunlight: [0.46, 0.45, 0.53]
     ambient: [0.29, 0.27, 0.31]
     zenith: [0.035, 0.022, 0.035]

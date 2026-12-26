@@ -22,6 +22,8 @@ uniform float stars;
 uniform float seconds;
 // How far the ceiling of cloud has closed, in the color of the clouds.
 uniform float overcast;
+// How far fog hides the sky low over the horizon, from 0 to 1.
+uniform float veil;
 uniform vec3 clouds;
 // On the clouds from below.
 uniform vec3 under;
@@ -258,6 +260,7 @@ void main() {
     color = mix(color, ceiling.rgb, ceiling.a);
   }
   color = FlatSky(color, look, horizon, zenith, 1.0 - overcast);
+  color = mix(color, horizon, veil * (1.0 - smoothstep(0.06, 0.6, look.y)));
   if (wires.x + wires.y > 0.0) {
     // The wave reaches the sky as it nears the end of its way.
     float turned = smoothstep(0.5 * wave.w, 0.8 * wave.w, wave.z);

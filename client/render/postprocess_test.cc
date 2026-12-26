@@ -1,5 +1,6 @@
 #include "client/render/postprocess.h"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -55,6 +56,34 @@ class PostProcessTest : public testing::Test {
     return color;
   }
 
+  // How dark the darkest pixel is round a box 30 m away.
+  int DarkestOf(float fog_near, float fog_far) {
+    const Camera3D camera = {.position = {0.0f, 0.0f, 0.0f},
+                             .target = {0.0f, 0.0f, 30.0f},
+                             .up = {0.0f, 1.0f, 0.0f},
+                             .fovy = 50.0f,
+                             .projection = CAMERA_PERSPECTIVE};
+    BeginDrawing();
+    post_->Begin(nanommo::Drawing{}, kSide, kSide);
+    post_->set_sun(camera, {.fog_near = fog_near, .fog_far = fog_far});
+    ClearBackground(kGrey);
+    BeginMode3D(camera);
+    DrawCube({0.0f, 0.0f, 30.0f}, 10.0f, 10.0f, 1.0f, kGrey);
+    EndMode3D();
+    post_->End();
+    post_->DrawOnto(shown_);
+    EndDrawing();
+    const Image image = LoadImageFromTexture(shown_.texture);
+    int darkest = 255;
+    for (int y = kSide / 8; y < kSide * 7 / 8; ++y) {
+      for (int x = kSide / 8; x < kSide * 7 / 8; ++x) {
+        darkest = std::min<int>(darkest, GetImageColor(image, x, y).g);
+      }
+    }
+    UnloadImage(image);
+    return darkest;
+  }
+
   static constexpr Color kGrey = {120, 120, 120, 255};
 
   std::unique_ptr<nanommo::Window> window_;
@@ -68,6 +97,12 @@ TEST_F(PostProcessTest, ABrokenPixelStaysWhereItIsAndGoesWithItsFrame) {
   ASSERT_GT(before.g, 60);
   EXPECT_EQ(Drawn(true).g, before.g);
   EXPECT_EQ(Drawn(false).g, before.g);
+}
+
+TEST_F(PostProcessTest, DrawsNoLinesRoundWhatTheFogTakes) {
+  const int clear = DarkestOf(200.0f, 400.0f);
+  const int foggy = DarkestOf(2.0f, 20.0f);
+  EXPECT_LT(clear + 15, foggy);
 }
 
 }  // namespace

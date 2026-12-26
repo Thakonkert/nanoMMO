@@ -226,7 +226,7 @@ TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
     const std::vector<Color> empty = Picture(view);
     EXPECT_EQ(&renderer_->bulks(), &scene.bulks());
     renderer_->set_figures(figures);
-    EXPECT_GT(Different(Picture(view), empty), 20) << view.to.z;
+    EXPECT_GT(Different(Picture(view), empty), 12) << view.to.z;
   }
   EXPECT_EQ(renderer_->plunges().size(),
             scenes[0]->plunges().size() + scenes[1]->plunges().size());

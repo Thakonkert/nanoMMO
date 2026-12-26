@@ -52,6 +52,7 @@ Atmosphere Mix(const Atmosphere& a, const Atmosphere& b, float t) {
   m.clouds = Mix(a.clouds, b.clouds, t);
   m.cloudiness = Mix(a.cloudiness, b.cloudiness, t);
   m.overcast = Mix(a.overcast, b.overcast, t);
+  m.veil = Mix(a.veil, b.veil, t);
   m.stars = Mix(a.stars, b.stars, t);
   for (std::size_t i = 0; i < m.inks.size(); ++i) {
     m.inks[i] = Mix(a.inks[i], b.inks[i], t);
@@ -119,8 +120,9 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       const Rgb pale = Scale({1.0f, 1.0f, 1.02f}, bright * 0.95f + 0.04f);
       a.sky = Mix(a.sky, pale, 0.65f * w);
       a.zenith = Mix(a.zenith, pale, 0.5f * w);
-      a.fog_near = Mix(a.fog_near, 2.0f, w);
-      a.fog_far = Mix(a.fog_far, 34.0f, w);
+      a.fog_near = Mix(a.fog_near, 6.0f, w);
+      a.fog_far = Mix(a.fog_far, 90.0f, w);
+      a.veil = Mix(a.veil, 1.0f, w);
       a.sunlight = Scale(a.sunlight, 1.0f - 0.4f * w);
       a.disc = Scale(a.disc, 1.0f - 0.7f * w);
       a.stars *= 1.0f - w;

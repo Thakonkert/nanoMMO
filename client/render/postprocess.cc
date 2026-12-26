@@ -9,6 +9,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/style.h"
+#include "client/scenery/far_land.h"
 
 namespace nanommo {
 
@@ -185,6 +186,7 @@ void PostProcess::set_sun(const Camera3D& camera,
   gain_ = atmosphere.gain;
   const std::array<float, 3> key = InkOf(atmosphere, Ink::kKey);
   line_ink_ = {key[0], key[1], key[2], atmosphere.inked};
+  fog_ = {atmosphere.fog_near, atmosphere.fog_far};
   vibrance_ = atmosphere.vibrance;
   contrast_ = atmosphere.contrast;
   const Vector3 ahead =
@@ -414,6 +416,9 @@ void PostProcess::Finish() {
   const float reach = kStyle.line_reach * (1.0f + kFurther * aloft_);
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishReach"), &reach,
                  SHADER_UNIFORM_FLOAT);
+  const Vector2 fog = FogAloft(fog_, aloft_);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishFog"), &fog,
+                 SHADER_UNIFORM_VEC2);
   const std::array<float, 4> ink = {line_ink_[0], line_ink_[1], line_ink_[2],
                                     kStyle.line_ink * line_ink_[3]};
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishInk"), ink.data(),
