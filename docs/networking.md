@@ -211,6 +211,8 @@ The server decides where everyone is, which on its own would move you a round tr
 a noticeable lag at 150 ms. The client walks you at once by the server's rules, and the server's
 answer corrects it.
 
+<!-- diagram: moves -->
+
 | Where | What |
 |---|---|
 | Client | Sends its keys once per server tick, 20 a second, numbered from 1 |

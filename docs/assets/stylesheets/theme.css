@@ -1453,6 +1453,59 @@ body {
 .docs-diagram .lit .group:not(.near) {
   opacity: 0.4;
 }
+/* A flow, with its lanes from top to bottom. */
+.docs-diagram .life {
+  stroke: color-mix(in srgb, var(--docs-brass) 60%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 5;
+}
+.docs-diagram .flow .edge {
+  stroke-width: 1.8;
+}
+.docs-diagram .tip {
+  fill: var(--docs-diagram-line);
+  transition: fill 120ms ease;
+}
+.docs-diagram .step {
+  transition: opacity 120ms ease;
+}
+.docs-diagram .step .title {
+  font-size: 13.5px;
+  font-weight: 700;
+  fill: var(--docs-ink);
+}
+.docs-diagram .step .sub {
+  font-size: 12px;
+  fill: var(--docs-muted);
+}
+/* The name of a message stays readable over the lanes. */
+.docs-diagram .step > text:not(.number) {
+  paint-order: stroke;
+  stroke: var(--docs-page);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.docs-diagram .work .face {
+  fill: color-mix(in srgb, var(--docs-hover) 70%, var(--docs-page));
+  stroke: color-mix(in srgb, var(--docs-brass) 55%, transparent);
+  stroke-width: 1;
+}
+.docs-diagram .count {
+  fill: var(--docs-page);
+  stroke: var(--docs-diagram-lit);
+  stroke-width: 1.4;
+}
+.docs-diagram .number {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--docs-diagram-lit);
+}
+.docs-diagram .lit .step:not(.on) {
+  opacity: 0.28;
+}
+.docs-diagram .lit .step.on .tip {
+  fill: var(--docs-diagram-lit);
+}
 @keyframes docs-diagram-run {
   to {
     stroke-dashoffset: -12;
@@ -1483,6 +1536,25 @@ body {
   display: grid;
   gap: 0.4rem;
   margin: 0;
+}
+.docs-diagram-steps {
+  counter-reset: step;
+}
+.md-typeset .docs-diagram-steps li {
+  position: relative;
+  padding-inline-start: 1.6rem;
+  counter-increment: step;
+}
+.md-typeset .docs-diagram-steps li::before {
+  position: absolute;
+  inset-inline-start: 0;
+  font-weight: 700;
+  color: var(--docs-diagram-lit);
+  content: counter(step);
+}
+.md-typeset .docs-diagram-steps small {
+  display: block;
+  color: var(--docs-muted);
 }
 .docs-diagram-col {
   font-family: var(--docs-title-font);

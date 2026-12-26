@@ -37,6 +37,11 @@ owns the flow has an ASCII diagram in its comment, as `Server` has for the tick 
 `server/net/server.h`, with the real names of the messages, keys and functions. The diagram goes in a
 fenced code block, which keeps its spaces on the API pages.
 
+The drawings on the pages of the docs come from
+[`docs/theme/diagrams.py`](../docs/theme/diagrams.py), and a comment such as `<!-- diagram: skill -->` puts one
+on a page. `DIAGRAMS` has the parts of the client and the servers as boxes in columns, and `FLOWS` has the
+messages between them as numbered steps, with a lane for each side.
+
 [Patterns in the code](patterns.md) lists the design patterns that the code follows, with where to read
 about them, and [Algorithms in the code](algorithms.md) does the same for the algorithms of Sedgewick and
 Wayne's *Algorithms, 4th Edition*.

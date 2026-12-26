@@ -1,7 +1,11 @@
-"""SVG diagrams of the client and the servers, for client.md, servers.md, services.md and the series' website.
+"""SVG diagrams for the docs, the series' website and its live streams.
 
-Boxes are in columns from left to right and link to their page. Lines turn on vertical tracks in the
-gap before a column, one track per target box, so lines that share a track have the same target.
+DIAGRAMS has the parts of the client and the servers. Boxes are in columns from left to right and link to
+their page. Lines turn on vertical tracks in the gap before a column, one track per target box, so lines
+that share a track have the same target.
+
+FLOWS has what they send each other over time, from top to bottom, with a lane for each side. A step is a
+row of messages between lanes and of work in a lane, and its parts have the number of the step in data-step.
 
 The SVG has classes and no colors. theme.css and the website style it, and their hover scripts read
 data-id, data-group, data-a and data-b.
@@ -177,6 +181,129 @@ SERVICES = {
 
 DIAGRAMS = {"client": CLIENT, "servers": SERVERS, "services": SERVICES}
 
+# "spread" is the distance between lanes.
+FLOWS = {
+    "skill": {
+        "label": "What happens when you use a skill",
+        "page": "skills.md#using-a-skill",
+        "spread": 280,
+        "lanes": [
+            {"id": "client", "title": "Your client", "sub": "a key goes down", "page": "client.md"},
+            {"id": "world", "title": "World server", "sub": "20 ticks a second", "page": "servers.md"},
+            {"id": "others", "title": "Other clients", "sub": "in the cells around you", "page": "networking.md#what-each-player-gets"},
+        ],
+        "steps": [
+            [{"from": "client", "to": "world", "title": "Input", "sub": "skill and target, over TCP"}],
+            [{"at": "world", "title": "The next tick", "sub": "checks cooldown and reach"}],
+            [
+                {"from": "world", "to": "client", "title": "World", "sub": "your motion, over UDP"},
+                {"from": "world", "to": "others", "title": "World", "sub": "your motion, over UDP"},
+            ],
+            [
+                {"at": "client", "title": "Draws the move", "sub": "as the world arrives"},
+                {"at": "others", "title": "Draw the move", "sub": "60 to 150 ms in the past"},
+            ],
+            [{"at": "world", "title": "The blow lands", "sub": "partway through the cast"}],
+            [
+                {"from": "world", "to": "client", "title": "Event", "sub": "who hit whom, over TCP"},
+                {"from": "world", "to": "others", "title": "Event", "sub": "who hit whom, over TCP"},
+            ],
+            [
+                {"at": "client", "title": "The damage rises", "sub": "over the target"},
+                {"at": "others", "title": "The damage rises", "sub": "smaller than their own"},
+            ],
+        ],
+    },
+    "moves": {
+        "label": "How your own moves reach the server and the other clients",
+        "page": "networking.md#your-own-moves-before-the-server-answers",
+        "spread": 280,
+        "lanes": [
+            {"id": "client", "title": "Your client", "sub": "a key is held", "page": "client.md"},
+            {"id": "world", "title": "World server", "sub": "20 ticks a second", "page": "servers.md"},
+            {"id": "others", "title": "Other clients", "sub": "in the cells around you", "page": "networking.md#what-each-player-gets"},
+        ],
+        "steps": [
+            [{"at": "client", "title": "Walks you at once", "sub": "by the server's rules"}],
+            [{"from": "client", "to": "world", "title": "Input 41", "sub": "the keys of a tick, over TCP"}],
+            [{"at": "world", "title": "Applies input 41", "sub": "one input a tick"}],
+            [
+                {"from": "world", "to": "client", "title": "World, acked 41", "sub": "where you are, over UDP"},
+                {"from": "world", "to": "others", "title": "World", "sub": "where you are, over UDP"},
+            ],
+            [
+                {"at": "client", "title": "Replays 42 and 43", "sub": "from the server's place"},
+                {"at": "others", "title": "Draw you walking", "sub": "60 to 150 ms in the past"},
+            ],
+        ],
+    },
+    "login": {
+        "label": "How a login reaches a world",
+        "page": "accounts.md",
+        "spread": 216,
+        "lanes": [
+            {"id": "client", "title": "Client", "sub": "the login screen", "page": "accounts.md#logging-in-from-the-client"},
+            {"id": "login", "title": "Login server", "sub": "accounts, port 7778", "page": "accounts.md"},
+            {"id": "mysql", "title": "MySQL", "sub": "the source of truth", "page": "saving.md"},
+            {"id": "redis", "title": "Redis", "sub": "sessions and tokens", "page": "saving.md"},
+            {"id": "world", "title": "World server", "sub": "Ember, port 7777", "page": "worlds.md"},
+        ],
+        "steps": [
+            [{"from": "client", "to": "login", "title": "Name and password", "sub": "over TLS 1.3"}],
+            [{"from": "login", "to": "mysql", "title": "SELECT the account", "sub": "with its Argon2id hash"}],
+            [{"from": "login", "to": "redis", "title": "SET session:<hex>", "sub": "30 minutes after the last request"}],
+            [{"from": "login", "to": "client", "title": "Session", "sub": "characters and worlds"}],
+            [{"from": "client", "to": "login", "title": "Session, character", "sub": "in place of the password"}],
+            [{"from": "login", "to": "redis", "title": "SET token:<hex>", "sub": "for 30 seconds and one use"}],
+            [{"from": "login", "to": "client", "title": "Token", "sub": "and where the world is"}],
+            [{"from": "client", "to": "world", "title": "Hello", "sub": "with the token, over TCP and then UDP"}],
+            [{"from": "world", "to": "redis", "title": "GETDEL token:<hex>", "sub": "and the lease"}],
+            [{"from": "world", "to": "mysql", "title": "SELECT the character", "sub": "with the newer state in Redis on top"}],
+            [{"from": "world", "to": "client", "title": "World", "sub": "20 a second, over UDP"}],
+        ],
+    },
+    "saving": {
+        "label": "How a player is saved and loaded again",
+        "page": "saving.md",
+        "spread": 250,
+        "lanes": [
+            {"id": "world", "title": "World server", "sub": "20 ticks a second", "page": "servers.md"},
+            {"id": "redis", "title": "Redis", "sub": "the newest state", "page": "saving.md"},
+            {"id": "saver", "title": "Saver", "sub": "Redis to MySQL", "page": "saving.md"},
+            {"id": "mysql", "title": "MySQL", "sub": "the source of truth", "page": "saving.md#migrations"},
+        ],
+        "steps": [
+            [{"at": "world", "title": "A tick ends", "sub": "some players changed"}],
+            [{"from": "world", "to": "redis", "title": "HSET player:<id>", "sub": "all in one script"}],
+            [{"from": "redis", "to": "saver", "title": "The unsaved players", "sub": "once per 5 seconds"}],
+            [{"from": "saver", "to": "mysql", "title": "UPDATE players", "sub": "500 in a statement"}],
+            [{"from": "mysql", "to": "world", "title": "The row, at the next login", "sub": "up to 5 seconds old"}],
+            [{"from": "redis", "to": "world", "title": "The newer state", "sub": "goes on top of the row"}],
+        ],
+    },
+    "handover": {
+        "label": "How a deploy moves the players to the next instance",
+        "page": "deployment.md#deploying-without-downtime",
+        "spread": 250,
+        "lanes": [
+            {"id": "old", "title": "This instance", "sub": "gets a SIGTERM", "page": "deployment.md#deploying-without-downtime"},
+            {"id": "redis", "title": "Redis", "sub": "players, tokens, leases", "page": "saving.md#one-instance-at-a-time"},
+            {"id": "client", "title": "Client", "sub": "in the world", "page": "client.md"},
+            {"id": "next", "title": "Next instance", "sub": "the new release", "page": "worlds.md"},
+        ],
+        "steps": [
+            [{"at": "old", "title": "Stops ticking", "sub": "and asks Consul who's next"}],
+            [{"from": "old", "to": "redis", "title": "HSET player:<id>", "sub": "each player's state"}],
+            [{"from": "old", "to": "redis", "title": "SET token:<hex>", "sub": "one per player"}],
+            [{"from": "old", "to": "redis", "title": "EVAL kPass", "sub": "the lease to the next one"}],
+            [{"from": "old", "to": "client", "title": "Move", "sub": "host, port and token, over TCP"}],
+            [{"from": "client", "to": "next", "title": "Hello", "sub": "with the token"}],
+            [{"from": "next", "to": "redis", "title": "GETDEL token:<hex>", "sub": "and loads the player"}],
+            [{"from": "next", "to": "client", "title": "World", "sub": "and the play goes on"}],
+        ],
+    },
+}
+
 
 def _layout(d):
     """Returns the x of the columns, (x, y, w, h) per box and group, and the x of the tracks."""
@@ -291,6 +418,89 @@ def svg(name, link):
     return "".join(out)
 
 
+WORK, TALL = 184, 44  # Size of a box for work in a lane.
+HEAD = 30  # Middle of the boxes on top of the lanes.
+
+
+def _rows(d):
+    """The height of each step's middle, and of the end of the lanes."""
+    y, ys = HEAD + H / 2 + 16, []
+    for step in d["steps"]:
+        half = 30 if any("at" in part for part in step) else 27
+        ys.append(y + half)
+        y += 2 * half
+    return ys, y + 6
+
+
+def flow(name, link):
+    """Renders a flow, with the classes of svg() and those of its lanes, steps and arrows."""
+    d = FLOWS[name]
+    side = (WORK if any("at" in part for step in d["steps"] for part in step) else W) / 2
+    x = {lane["id"]: side + i * d["spread"] for i, lane in enumerate(d["lanes"])}
+    ys, end = _rows(d)
+    margin = 14
+    width = max(x.values()) + side + 2 * margin
+    out = [
+        f'<svg class="graph flow" viewBox="{-margin} 0 {_num(width)} {_num(end + 4)}" role="group" aria-label="{escape(d["label"])}">',
+        '<g class="lives">' + "".join(f'<path class="life" d="M{_num(at)},{HEAD + H / 2:g} V{_num(end)}"/>' for at in x.values()) + "</g>",
+        '<g class="edges">',
+    ]
+    for i, (step, y) in enumerate(zip(d["steps"], ys), 1):
+        for part in step:
+            if "from" in part:
+                a, b = x[part["from"]], x[part["to"]]
+                way = 1 if b > a else -1
+                out.append(f'<path class="edge" d="M{_num(a)},{_num(y)} H{_num(b - 9 * way)}" data-step="{i}" data-a="{part["from"]}" data-b="{part["to"]}"/>')
+    out.append("</g>")
+    for i, (step, y) in enumerate(zip(d["steps"], ys), 1):
+        counts = {}
+        out.append(f'<g class="step" data-step="{i}">')
+        for part in step:
+            title, sub = escape(part["title"]), escape(part["sub"])
+            if "at" in part:
+                left, top = x[part["at"]] - WORK / 2, y - TALL / 2
+                out.append(
+                    f'<g class="work" data-at="{part["at"]}"><polygon class="face" points="{_cut((left, top, WORK, TALL), 6)}"/>'
+                    f'<text class="title" x="{_num(left + 18)}" y="{_num(y - 3)}">{title}</text>'
+                    f'<text class="sub" x="{_num(left + 18)}" y="{_num(y + 13)}">{sub}</text></g>'
+                )
+                counts[left] = None
+                continue
+            a, b = x[part["from"]], x[part["to"]]
+            way = 1 if b > a else -1
+            # Centered on the gap beside the sender, off the lanes that a long line crosses.
+            middle = a + way * d["spread"] / 2
+            out.append(
+                f'<polygon class="tip" points="{_num(b - way)},{_num(y)} {_num(b - 11 * way)},{_num(y - 5)} {_num(b - 11 * way)},{_num(y + 5)}"/>'
+                f'<text class="title" x="{_num(middle)}" y="{_num(y - 7)}" text-anchor="middle">{title}</text>'
+                f'<text class="sub" x="{_num(middle)}" y="{_num(y + 16)}" text-anchor="middle">{sub}</text>'
+            )
+            counts[a] = None
+        for at in counts:
+            out.append(f'<circle class="count" cx="{_num(at)}" cy="{_num(y)}" r="9.5"/><text class="number" x="{_num(at)}" y="{_num(y + 3.8)}" text-anchor="middle">{i}</text>')
+        out.append("</g>")
+    for lane in d["lanes"]:
+        b = (x[lane["id"]] - W / 2, HEAD - H / 2, W, H)
+        out.append(
+            f'<a class="node" xlink:href="{escape(_href(lane, link))}" data-id="{lane["id"]}" aria-label="{escape(lane["title"])}, {escape(lane["sub"])}">'
+            f'<polygon class="face" points="{_cut(b, 6)}"/>'
+            f'<text class="title" x="{_num(b[0] + 14)}" y="{HEAD - 2}">{escape(lane["title"])}</text>'
+            f'<text class="sub" x="{_num(b[0] + 14)}" y="{HEAD + 14}">{escape(lane["sub"])}</text></a>'
+        )
+    out.append("</svg>")
+    return "".join(out)
+
+
+def steps(name):
+    """The steps of a flow as (where, title, sub) per part, for the list shown on phones."""
+    d = FLOWS[name]
+    title = {lane["id"]: lane["title"] for lane in d["lanes"]}
+    return [
+        [(title[part["at"]] if "at" in part else f'{title[part["from"]]} to {title[part["to"]]}', part["title"], part["sub"]) for part in step]
+        for step in d["steps"]
+    ]
+
+
 def columns(name, link):
     """Boxes by column, for the list shown on phones."""
     d = DIAGRAMS[name]
@@ -305,6 +515,15 @@ def columns(name, link):
 
 def html(name, link):
     """HTML for the docs, the SVG plus the list for phones."""
+    if name in FLOWS:
+        rows = "".join(
+            "<li>" + "".join(f"<span><b>{escape(title)}</b>, {escape(sub)}<small>{escape(where)}</small></span>" for where, title, sub in step) + "</li>"
+            for step in steps(name)
+        )
+        return (
+            f'<div class="docs-diagram" data-diagram="{name}"><div class="docs-diagram-scroll">{flow(name, link)}</div>'
+            f'<ol class="docs-diagram-list docs-diagram-steps">{rows}</ol></div>'
+        )
     items = "".join(
         f'<li><span class="docs-diagram-col">{escape(c["name"])}</span><span class="docs-diagram-chips">'
         + "".join(f'<a href="{escape(i["href"])}">{escape(i["title"])}<small>{escape(i["sub"])}</small></a>' for i in c["items"])

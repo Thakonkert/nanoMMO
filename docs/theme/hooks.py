@@ -194,7 +194,7 @@ def on_page_content(html, page, config, files):
 
     def draw(match):
         name = match.group(1)
-        if name not in drawings.DIAGRAMS:
+        if name not in drawings.DIAGRAMS and name not in drawings.FLOWS:
             log.warning("%s asks for the diagram %s, which diagrams.py doesn't have", page.file.src_uri, name)
             return match.group(0)
         return drawings.html(name, link)

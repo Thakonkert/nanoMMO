@@ -83,6 +83,8 @@ second up to about 700 players (see [What each player gets](networking.md#what-e
 Restarting a world sends its players to the login screen, which a deploy would do. A world hands its
 players over to its next instance instead.
 
+<!-- diagram: handover -->
+
 - The next instance starts beside it on its own port and registers with Consul as the world's newest
   instance, which the login server lists.
 - On `SIGTERM` a world leaves Consul and asks it for the world's newest instance, now the next one. If

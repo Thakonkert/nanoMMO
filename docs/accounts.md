@@ -1,5 +1,7 @@
 # Accounts, logins and TLS
 
+<!-- diagram: login -->
+
 | Step | Server | What happens |
 |---|---|---|
 | Account | `nanommo_login`, TCP 7778 | Creates accounts and checks passwords against the `accounts` table. Passwords are hashed with Argon2id through libsodium, and the database holds the hashes alone |
