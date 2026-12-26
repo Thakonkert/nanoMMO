@@ -37,6 +37,9 @@ class FrameClock {
   /// Sum of the steps.
   double now() const { return now_; }
 
+  /// Frames per second, from the next frame on.
+  void set_rate(double rate) { period_ = 1.0 / rate; }
+
  private:
   static constexpr int kSteps = 8;
 
@@ -47,6 +50,30 @@ class FrameClock {
   double shown_ = 0.0;
   double step_;
   double now_ = 0.0;
+};
+
+/// Picks the refreshes of a display to draw a frame for, where the display's
+/// own rate isn't known and the wait is always for its next refresh.
+///
+/// ```
+///  refresh   |-----|-----|-----|-----|-----|-----|     144 Hz
+///  frame     x           x           x           x      72 a second for 60
+/// ```
+///
+/// A refresh nearly a quarter of a period early will do, which keeps the frames
+/// even on a display whose rate isn't a multiple of theirs.
+class RefreshPicker {
+ public:
+  explicit RefreshPicker(double rate) : period_(1.0 / rate) {}
+
+  /// Whether to draw for the refresh at `at`, in seconds.
+  bool Take(double at);
+
+  void set_rate(double rate) { period_ = 1.0 / rate; }
+
+ private:
+  double period_;
+  double due_ = 0.0;
 };
 
 /// Asks macOS to end the sleeps of the calling thread within 2 ms, which it

@@ -43,7 +43,7 @@ class NetworkServers final : public Servers {
   NetworkServers(ServerAddress address, bool udp, asio::ssl::context tls)
       : address_(std::move(address)), udp_(udp), tls_(std::move(tls)) {}
 
-  absl::StatusOr<protocol::LoginReply> Ask(
+  std::optional<absl::StatusOr<protocol::LoginReply>> Ask(
       const protocol::LoginRequest& request) override {
     return LogIn(address_.host, address_.port, tls_, request);
   }

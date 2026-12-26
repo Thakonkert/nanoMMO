@@ -89,6 +89,11 @@
           console.warn(text);
         },
         setStatus: function (text) {
+          // Emscripten clears the line before main(), which takes seconds until
+          // client/platform/window.cc has a frame.
+          if (!Module.nanommoShown && (!text || text === 'Running...')) {
+            text = 'Starting…';
+          }
           statusLine.textContent = text;
           statusLine.hidden = !text;
         },

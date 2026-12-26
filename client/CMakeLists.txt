@@ -186,7 +186,12 @@ endif()
 
 # The page downloads its songs one by one from music/ beside it, since they
 # are larger than the game. SHELL: stops CMake from deduplicating
-# --preload-file. Asyncify lets raylib's blocking wait yield to the browser.
+# --preload-file.
+#
+# Asyncify lets Window::EndFrame() and Unseal() wait for the browser. It would
+# make the whole game slower and larger, for the calls through pointers that
+# could lead to a wait. None does, and none may, as IGNORE_INDIRECT leaves them
+# out. Network code polls instead.
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
   set(preloads "")
@@ -201,7 +206,8 @@ if(EMSCRIPTEN)
   endif()
   target_link_options(nanommo_client PRIVATE
     -sUSE_GLFW=3 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1
-    -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -lwebsocket.js
+    -sASYNCIFY -sASYNCIFY_IGNORE_INDIRECT -sASYNCIFY_STACK_SIZE=65536
+    -lwebsocket.js
     -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576 ${preloads}
     --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/shell.html
     --js-library ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/library_nanommo.js

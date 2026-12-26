@@ -55,10 +55,13 @@ class Servers {
 
   virtual ~Servers() = default;
 
-  virtual absl::StatusOr<protocol::LoginReply> Ask(
+  /// Blocks until the reply. In a browser it returns nullopt until then
+  /// instead, and takes the same request again, as MainLoopQueue does.
+  virtual std::optional<absl::StatusOr<protocol::LoginReply>> Ask(
       const protocol::LoginRequest& request) = 0;
 
-  /// token comes from LoginReply and selects the character.
+  /// token comes from LoginReply and selects the character. In a browser the
+  /// link of Enter() and Move() is still connecting.
   virtual absl::StatusOr<std::unique_ptr<Link>> Enter(
       const protocol::WorldListing& world, const std::string& token) = 0;
 

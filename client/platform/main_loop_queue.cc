@@ -19,6 +19,8 @@ void MainLoopQueue::Post(absl::AnyInvocable<void() &&> work) {
 }
 
 void MainLoopQueue::Run() {
+  std::erase_if(errands_,
+                [](absl::AnyInvocable<bool()>& errand) { return errand(); });
   std::vector<absl::AnyInvocable<void() &&>> posted;
   {
     const std::lock_guard lock(mutex_);
@@ -35,11 +37,14 @@ void MainLoopQueue::Run() {
   }
 }
 
-void MainLoopQueue::Spawn(absl::AnyInvocable<void() &&> errand) {
+void MainLoopQueue::Spawn(absl::AnyInvocable<bool()> errand) {
 #if defined(__EMSCRIPTEN__)
-  std::move(errand)();
+  errands_.push_back(std::move(errand));
 #else
-  threads_.emplace_back(std::move(errand));
+  threads_.emplace_back([errand = std::move(errand)]() mutable {
+    while (!errand()) {
+    }
+  });
 #endif
 }
 

@@ -45,6 +45,19 @@ void FrameClock::Show(double at) {
   now_ += step_;
 }
 
+bool RefreshPicker::Take(double at) {
+  // Under a quarter, which is a whole refresh of four times the rate.
+  const double slack = 0.24 * period_;
+  const double late = at - due_;
+  // Further ahead than a period was due at a lower rate.
+  if (late < -slack && late > -1.5 * period_) {
+    return false;
+  }
+  due_ = std::abs(late) <= slack || std::abs(late) > period_ ? at + period_
+                                                             : due_ + period_;
+  return true;
+}
+
 void WakeSooner() {
 #ifdef __APPLE__
   thread_latency_qos_policy_data_t policy = {LATENCY_QOS_TIER_0};

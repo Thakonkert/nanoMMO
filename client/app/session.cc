@@ -58,7 +58,9 @@ bool Session::Poll() {
       move && !next_ && !connecting_) {
     connecting_ = true;
     queue_.Start(
-        [servers = servers_, move = *move] { return servers->Move(move); },
+        [servers = servers_, move = *move] {
+          return std::optional(servers->Move(move));
+        },
         [this, move = *move](absl::StatusOr<std::unique_ptr<Link>> next) {
           connecting_ = false;
           if (!connection_) {
@@ -144,10 +146,9 @@ void Session::LogIn(ServerSettings& settings) {
   connecting_ = true;
   queue_.Start(
       [servers = address == servers_at_ ? servers_ : nullptr, address,
-       udp = args_.udp, request = *request] {
+       udp = args_.udp, request = *request]() mutable -> std::optional<Asked> {
         Asked asked;
-        asked.servers = servers;
-        if (!asked.servers) {
+        if (!servers) {
           absl::StatusOr<std::unique_ptr<Servers>> created =
               Servers::Create(address, udp);
           if (absl::IsNotFound(created.status()) ||
@@ -161,9 +162,15 @@ void Session::LogIn(ServerSettings& settings) {
             asked.made = created.status();
             return asked;
           }
-          asked.servers = *std::move(created);
+          servers = *std::move(created);
         }
-        asked.reply = asked.servers->Ask(request);
+        std::optional<absl::StatusOr<protocol::LoginReply>> reply =
+            servers->Ask(request);
+        if (!reply) {
+          return std::nullopt;
+        }
+        asked.servers = servers;
+        asked.reply = *std::move(reply);
         if (absl::IsUnauthenticated(asked.reply.status())) {
           asked.trusted = TrustedFor(address);
         }
