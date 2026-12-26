@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -33,9 +34,19 @@ struct AsDrawnRange {
   int to;
 };
 
-struct ItemPrint {
-  items::Slot slot;
-  Texture2D picture;
+/// Pictures of items, which ItemPreviews makes once the interface asks.
+///
+/// ```
+///   ItemPreviews::Of()  --- missing --> wanted_items, wanted_slots
+///                                              |
+///   by_item, by_slot   <--- a few a frame --- ItemPreviews::Render()
+/// ```
+struct ItemPrints {
+  std::map<uint32_t, Texture2D> by_item;
+  /// The slot's first item, for an empty place.
+  std::map<items::Slot, Texture2D> by_slot;
+  std::set<uint32_t> wanted_items;
+  std::set<items::Slot> wanted_slots;
 };
 
 /// What the interface keeps between frames and shares between windows.
@@ -53,8 +64,7 @@ struct UiState {
   Fonts fallback;
   float scale = 1.0f;
 
-  /// By item, filled by ItemPreviews.
-  std::map<uint32_t, ItemPrint> prints;
+  ItemPrints prints;
 
   /// Of the panels that are open around the current code, the innermost last.
   std::vector<looks::Ground> grounds;

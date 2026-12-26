@@ -12,7 +12,9 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/swords.h"
+#include "client/platform/device.h"
 #include "client/render/glsl.h"
+#include "client/render/targets.h"
 #include "client/ui/ui_state.h"
 
 namespace nanommo {
@@ -20,7 +22,6 @@ namespace nanommo {
 namespace {
 
 constexpr int kMeasured = 128;
-constexpr int kDrawn = 1024;
 constexpr int kEachFrame = 6;
 // In widths of the picture, from the camera to what's in its middle.
 constexpr float kAway = 2.0f;
@@ -105,9 +106,10 @@ ItemView ViewOf(const items::Item& item) {
 
 ItemPreviews::ItemPreviews(ItemTable items)
     : items_(std::move(items)),
+      pixels_(OnThePage() ? 256 : 512),
       shader_(LoadGlslFiles(nullptr, "print.frag")),
       small_(LoadRenderTexture(kMeasured, kMeasured)),
-      model_(LoadWithDepth(kDrawn)) {}
+      model_(LoadWithDepth(2 * pixels_)) {}
 
 ItemPreviews::~ItemPreviews() {
   Clear();
@@ -121,7 +123,7 @@ void ItemPreviews::Clear() {
     UnloadRenderTexture(print);
   }
   prints_.clear();
-  State().prints.clear();
+  State().prints = {};
 }
 
 void ItemPreviews::Reload(ItemTable items) {
@@ -139,18 +141,36 @@ void ItemPreviews::Render(const Renderer& renderer) {
     Clear();
     drawn_for_ = you->id;
   }
-  int made = 0;
-  for (const auto& [id, item] : items_.by_id) {
-    if (HasPreview(item) && !prints_.contains(id)) {
-      const RenderTexture2D print = Print(renderer, *you, id);
-      prints_.emplace(id, print);
-      State().prints.insert_or_assign(
-          id, ItemPrint{.slot = item.equip().slot(), .picture = print.texture});
-      if (++made == kEachFrame) {
-        return;
+  ItemPrints& prints = State().prints;
+  for (const items::Slot slot : std::exchange(prints.wanted_slots, {})) {
+    std::optional<uint32_t> first;
+    for (const auto& [id, item] : items_.by_id) {
+      if (item.equip().slot() == slot && HasPreview(item)) {
+        first = std::min(first.value_or(id), id);
       }
     }
+    if (first) {
+      prints.by_slot.insert_or_assign(slot, Make(renderer, *you, *first));
+    }
   }
+  for (int made = 0; made < kEachFrame && !prints.wanted_items.empty();
+       ++made) {
+    const uint32_t id = *prints.wanted_items.begin();
+    prints.wanted_items.erase(prints.wanted_items.begin());
+    const auto item = items_.by_id.find(id);
+    if (item != items_.by_id.end() && HasPreview(item->second)) {
+      prints.by_item.insert_or_assign(id, Make(renderer, *you, id));
+    }
+  }
+}
+
+Texture2D ItemPreviews::Make(const Renderer& renderer, const Figure& you,
+                             uint32_t id) {
+  auto print = prints_.find(id);
+  if (print == prints_.end()) {
+    print = prints_.emplace(id, Print(renderer, you, id)).first;
+  }
+  return print->second.texture;
 }
 
 void ItemPreviews::Draw(const Renderer& renderer, const Figure& you,
@@ -235,7 +255,7 @@ RenderTexture2D ItemPreviews::Print(const Renderer& renderer, const Figure& you,
   }
   EndTextureMode();
 
-  RenderTexture2D print = LoadRenderTexture(kPixels, kPixels);
+  RenderTexture2D print = LoadPicture(pixels_, pixels_);
   const auto set = [this](const char* name, const auto& value, int type) {
     SetShaderValue(shader_, GetShaderLocation(shader_, name), &value, type);
   };
@@ -251,11 +271,10 @@ RenderTexture2D ItemPreviews::Print(const Renderer& renderer, const Figure& you,
   BeginShaderMode(shader_);
   SetShaderValueTexture(shader_, GetShaderLocation(shader_, "depths"),
                         model_.depth);
-  DrawTexturePro(
-      model_.texture,
-      {0.0f, 0.0f, static_cast<float>(kDrawn), -static_cast<float>(kDrawn)},
-      {0.0f, 0.0f, static_cast<float>(kPixels), static_cast<float>(kPixels)},
-      {0.0f, 0.0f}, 0.0f, WHITE);
+  const auto drawn = static_cast<float>(model_.texture.width);
+  const auto side = static_cast<float>(pixels_);
+  DrawTexturePro(model_.texture, {0.0f, 0.0f, drawn, -drawn},
+                 {0.0f, 0.0f, side, side}, {0.0f, 0.0f}, 0.0f, WHITE);
   EndShaderMode();
   rlEnableColorBlend();
   EndTextureMode();
@@ -265,18 +284,22 @@ RenderTexture2D ItemPreviews::Print(const Renderer& renderer, const Figure& you,
 }
 
 std::optional<Texture2D> ItemPreviews::Of(uint32_t item) {
-  const std::map<uint32_t, ItemPrint>& prints = State().prints;
-  const auto found = prints.find(item);
-  return found != prints.end() ? std::optional(found->second.picture)
-                               : std::nullopt;
+  ItemPrints& prints = State().prints;
+  const auto found = prints.by_item.find(item);
+  if (found != prints.by_item.end()) {
+    return found->second;
+  }
+  prints.wanted_items.insert(item);
+  return std::nullopt;
 }
 
 std::optional<Texture2D> ItemPreviews::Of(items::Slot slot) {
-  for (const auto& [id, print] : State().prints) {
-    if (print.slot == slot) {
-      return print.picture;
-    }
+  ItemPrints& prints = State().prints;
+  const auto found = prints.by_slot.find(slot);
+  if (found != prints.by_slot.end()) {
+    return found->second;
   }
+  prints.wanted_slots.insert(slot);
   return std::nullopt;
 }
 
