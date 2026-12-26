@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <future>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -73,10 +74,10 @@ TEST(MainLoopQueue, HandsACallsResultBackToTheMainLoopAndCountsItOutUntilThen) {
       [&slow_on, answered] {
         slow_on = std::this_thread::get_id();
         answered.wait();
-        return std::string("slow");
+        return std::optional<std::string>("slow");
       },
       keep);
-  queue.Start([] { return std::string("quick"); }, keep);
+  queue.Start([] { return std::optional<std::string>("quick"); }, keep);
   EXPECT_EQ(queue.out(), 2);
 
   const auto deadline =
@@ -107,12 +108,26 @@ TEST(MainLoopQueue, WaitsForACallStillOutAsItGoes) {
         [&returned] {
           std::this_thread::sleep_for(std::chrono::milliseconds(20));
           returned = true;
-          return 0;
+          return std::optional(0);
         },
         [&done](int) { done = true; });
   }
   EXPECT_TRUE(returned);
   EXPECT_FALSE(done);
+}
+
+TEST(MainLoopQueue, CallsWorkAgainUntilItHasAResult) {
+  MainLoopQueue queue;
+  int calls = 0;
+  int result = 0;
+  queue.Start(
+      [&calls]() -> std::optional<int> {
+        return ++calls < 5 ? std::nullopt : std::optional(calls);
+      },
+      [&result](int got) { result = got; });
+  RunUntilBack(queue);
+  EXPECT_EQ(result, 5);
+  EXPECT_EQ(calls, 5);
 }
 
 }  // namespace

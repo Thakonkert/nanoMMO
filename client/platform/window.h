@@ -30,7 +30,11 @@ class Window {
   void Close();
 
   /// Shows what was drawn since BeginDrawing() and waits for the next frame.
+  /// A page waits for the display, and yields to the browser until then.
   void EndFrame();
+
+  /// Frames per second at most.
+  void set_rate(int rate);
 
   /// See FrameClock, in seconds.
   float step() const { return static_cast<float>(clock_.step()); }
@@ -44,6 +48,10 @@ class Window {
   rlRenderBatch batch_;
 
   FrameClock clock_;
+#ifdef __EMSCRIPTEN__
+  RefreshPicker refreshes_;
+#endif
+  int rate_;
 
   bool closing_ = false;
 };

@@ -15,11 +15,8 @@ namespace nanommo {
 namespace {
 
 // Milliseconds.
-constexpr int kOpenWait = 10000;
-constexpr int kAnswerWait = 10000;
-
-// Milliseconds.
-constexpr int kTick = 10;
+constexpr double kOpenWait = 10000.0;
+constexpr double kAnswerWait = 10000.0;
 
 }  // namespace
 
@@ -38,18 +35,11 @@ absl::StatusOr<std::unique_ptr<WebSocket>> WebSocket::Open(
   emscripten_websocket_set_onmessage_callback(handle, socket.get(), OnMessage);
   emscripten_websocket_set_onerror_callback(handle, socket.get(), OnError);
   emscripten_websocket_set_onclose_callback(handle, socket.get(), OnClose);
-  // emscripten_sleep needs Asyncify.
-  for (int waited = 0;
-       !socket->opened_ && !socket->closed_ && waited < kOpenWait;
-       waited += kTick) {
-    emscripten_sleep(kTick);
-  }
-  if (!socket->open()) {
-    return absl::UnavailableError(
-        absl::StrCat("couldn't reach the gateway at ", url));
-  }
   return socket;
 }
+
+WebSocket::WebSocket(EMSCRIPTEN_WEBSOCKET_T socket)
+    : socket_(socket), created_at_(emscripten_get_now()) {}
 
 WebSocket::~WebSocket() {
   emscripten_websocket_close(socket_, 1000, "");
@@ -57,7 +47,7 @@ WebSocket::~WebSocket() {
 }
 
 absl::Status WebSocket::Send(std::string_view bytes) {
-  if (!open()) {
+  if (state() != State::kOpen) {
     return absl::UnavailableError("the gateway closed the connection");
   }
   std::string owned(bytes);
@@ -71,11 +61,15 @@ absl::Status WebSocket::Send(std::string_view bytes) {
 
 std::string WebSocket::Take() { return std::exchange(received_, {}); }
 
-void WebSocket::Wait(int milliseconds) {
-  for (int waited = 0; received_.empty() && open() && waited < milliseconds;
-       waited += kTick) {
-    emscripten_sleep(kTick);
+WebSocket::State WebSocket::state() const {
+  if (closed_) {
+    return State::kClosed;
   }
+  if (opened_) {
+    return State::kOpen;
+  }
+  return emscripten_get_now() - created_at_ < kOpenWait ? State::kConnecting
+                                                        : State::kClosed;
 }
 
 bool WebSocket::OnOpen(int, const EmscriptenWebSocketOpenEvent*, void* self) {
@@ -100,34 +94,50 @@ bool WebSocket::OnClose(int, const EmscriptenWebSocketCloseEvent*, void* self) {
   return true;
 }
 
-absl::StatusOr<protocol::LoginReply> AskOverWebSocket(
-    const std::string& url, const protocol::LoginRequest& request) {
-  absl::StatusOr<std::unique_ptr<WebSocket>> socket = WebSocket::Open(url);
-  if (!socket.ok()) {
-    return socket.status();
+LoginOverWebSocket::LoginOverWebSocket(std::string url,
+                                       const protocol::LoginRequest& request)
+    : url_(std::move(url)),
+      socket_(WebSocket::Open(url_)),
+      request_(Frame(request)) {}
+
+std::optional<absl::StatusOr<protocol::LoginReply>> LoginOverWebSocket::Poll() {
+  if (!socket_.ok()) {
+    return socket_.status();
   }
-  if (const absl::Status sent = (*socket)->Send(Frame(request)); !sent.ok()) {
-    return sent;
+  WebSocket& socket = **socket_;
+  const WebSocket::State state = socket.state();
+  if (state == WebSocket::State::kConnecting) {
+    return std::nullopt;
   }
-  FrameReader reader;
-  for (int waited = 0; waited < kAnswerWait; waited += kTick) {
-    reader.Append((*socket)->Take());
-    if (const std::optional<std::string> message = reader.Next()) {
-      protocol::LoginReply reply;
-      if (!reply.ParseFromString(*message)) {
-        return absl::DataLossError("couldn't read the login server's reply");
-      }
-      return reply;
+  if (!request_.empty()) {
+    if (state == WebSocket::State::kClosed) {
+      return absl::UnavailableError(
+          absl::StrCat("couldn't reach the gateway at ", url_));
     }
-    if (!reader.status().ok()) {
-      return reader.status();
+    if (const absl::Status sent = socket.Send(std::exchange(request_, {}));
+        !sent.ok()) {
+      return sent;
     }
-    if (!(*socket)->open()) {
-      return absl::UnavailableError("the gateway closed before the answer");
-    }
-    (*socket)->Wait(kTick);
+    sent_at_ = emscripten_get_now();
   }
-  return absl::DeadlineExceededError("the login server didn't answer");
+  reader_.Append(socket.Take());
+  if (const std::optional<std::string> message = reader_.Next()) {
+    protocol::LoginReply reply;
+    if (!reply.ParseFromString(*message)) {
+      return absl::DataLossError("couldn't read the login server's reply");
+    }
+    return reply;
+  }
+  if (!reader_.status().ok()) {
+    return reader_.status();
+  }
+  if (state == WebSocket::State::kClosed) {
+    return absl::UnavailableError("the gateway closed before the answer");
+  }
+  if (emscripten_get_now() - sent_at_ > kAnswerWait) {
+    return absl::DeadlineExceededError("the login server didn't answer");
+  }
+  return std::nullopt;
 }
 
 absl::StatusOr<std::unique_ptr<WebSocketLink>> WebSocketLink::Open(
@@ -140,13 +150,19 @@ absl::StatusOr<std::unique_ptr<WebSocketLink>> WebSocketLink::Open(
   hello.set_token(token);
   hello.set_changes(true);
   hello.set_drops(true);
-  if (const absl::Status sent = (*socket)->Send(Frame(hello)); !sent.ok()) {
-    return sent;
-  }
-  return absl::WrapUnique(new WebSocketLink(*std::move(socket)));
+  return absl::WrapUnique(new WebSocketLink(*std::move(socket), Frame(hello)));
 }
 
 void WebSocketLink::Poll() {
+  const WebSocket::State state = socket_->state();
+  if (state == WebSocket::State::kConnecting) {
+    return;
+  }
+  if (state == WebSocket::State::kOpen && !hello_.empty() &&
+      !socket_->Send(std::exchange(hello_, {})).ok()) {
+    connected_ = false;
+    return;
+  }
   reader_.Append(socket_->Take());
   while (const std::optional<std::string> message = reader_.Next()) {
     if (!inbox_.Take(*message).ok()) {
@@ -154,13 +170,14 @@ void WebSocketLink::Poll() {
       return;
     }
   }
-  if (!reader_.status().ok() || !socket_->open()) {
+  if (!reader_.status().ok() || state == WebSocket::State::kClosed) {
     connected_ = false;
   }
 }
 
 void WebSocketLink::Send(const protocol::Input& input) {
-  if (connected_ && !socket_->Send(Frame(input)).ok()) {
+  // Until the hello, there is no player to move.
+  if (connected_ && hello_.empty() && !socket_->Send(Frame(input)).ok()) {
     connected_ = false;
   }
 }

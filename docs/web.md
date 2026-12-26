@@ -124,7 +124,8 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | The page | A window | `client/ports/web/shell.html` in place of Emscripten's, a canvas filling the window, scrolling off, which lets Space and the arrows reach the game |
 | Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/ports/web/library_nanommo.js` ([Phones](phones.md)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
-| The frame | Our loop, raylib waiting in `WindowShouldClose` | Asyncify turns that wait into a yield to the browser, which draws the page |
+| The frame | Our loop, waiting for the display in `EndDrawing` | Our loop, waiting for `requestAnimationFrame` in `Window::EndFrame` ([Frames](#frames)) |
+| The login request | On a second thread | A WebSocket that `MainLoopQueue` polls once a frame, which keeps the screen moving during a request |
 | Files | Beside the program | Fonts, translations and models preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
@@ -135,12 +136,40 @@ python3 -m http.server 8000 --bind 0.0.0.0
 The protocol's login and TLS code, the servers, the bots and the tools are left out of the web
 build.
 
+## Frames
+
+The game loop of the page is the one of the desktop client, and it hands the page back to the browser
+at the end of a frame.
+
+```
+main() ── App::Frame() ── ... ── Window::EndFrame()
+                                     │  NextRefresh()
+                     Asyncify unwinds the stack to the browser
+                                     │  requestAnimationFrame
+                     RefreshPicker takes or skips the refresh
+                                     │
+main() ── App::Frame() ◄─────────────┘
+```
+
+`RefreshPicker` (`client/platform/frame_clock.h`) takes the refreshes that come closest to the frame
+rate, 60 a second, which spaces the frames evenly on displays from 50 to
+240 Hz. A hidden tab gets a frame once a second, which keeps its connection alive.
+
+Asyncify makes a function that can wait larger and slower, since it has to save and restore its
+place. By default it takes each call through a pointer for one that can wait, which covered most of
+the client. The build passes `-sASYNCIFY_IGNORE_INDIRECT`, and the two places that wait are direct
+calls from `main()`, the end of a frame and the Web Crypto call that opens the content pack. A wait
+behind a virtual function, a `std::function` or a callback stops the page with
+`unreachable` or `invalid state`, and work that takes several frames goes through
+`MainLoopQueue::Start`, which polls it.
+
 ## When something goes wrong
 
 | You see | Why | Do |
 |---|---|---|
 | `This build runs protoc from NANOMMO_HOST_PROTOC` | `build-protoc` has no `protoc` yet | Build the `protoc` preset first |
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
+| `unreachable` or `invalid state` in the console after a change | A wait behind a call through a pointer, which `-sASYNCIFY_IGNORE_INDIRECT` leaves out | Poll the work with `MainLoopQueue::Start` ([Frames](#frames)) |
 | `invalid version directive` for a shader | A shader loaded without `LoadGlsl` | Load it through `LoadGlsl` |
 | The page doesn't load the client's files | It was opened as a file | Serve the folder, as above |
 | `couldn't reach the gateway` on the login screen | The gateway is down, or the address is wrong | `docker compose up -d gateway`, and check the Server field |

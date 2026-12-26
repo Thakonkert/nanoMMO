@@ -3,9 +3,37 @@
 #include <memory>
 #include <string>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <raylib.h>
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
+
+#ifdef __EMSCRIPTEN__
+// Resolves with the time of the refresh in milliseconds. The timer keeps the
+// connection alive in a hidden tab, which gets no refreshes. The first call
+// clears the page's loading line, as there is a frame to see from then on.
+// clang-format off
+EM_ASYNC_JS(double, NextRefresh, (), {
+  if (Module["setStatus"] && !Module["nanommoShown"]) {
+    Module["nanommoShown"] = true;
+    Module["setStatus"]("");
+  }
+  return await new Promise((resolve) => {
+    let timer = 0;
+    const frame = requestAnimationFrame((at) => {
+      clearTimeout(timer);
+      resolve(at);
+    });
+    timer = setTimeout(() => {
+      cancelAnimationFrame(frame);
+      resolve(performance.now());
+    }, 1000);
+  });
+});
+// clang-format on
+#endif
 
 namespace nanommo {
 
@@ -14,7 +42,7 @@ namespace {
 constexpr int kBuffers = 32;
 constexpr int kQuads = 2048;
 
-// Frames per second.
+// Frames per second, until set_rate().
 constexpr int kRate = 60;
 
 rlRenderBatch LoadBatch() {
@@ -30,7 +58,13 @@ rlRenderBatch LoadBatch() {
 
 }  // namespace
 
-Window::Window() : batch_(LoadBatch()), clock_(kRate) {
+Window::Window()
+    : batch_(LoadBatch()),
+      clock_(kRate),
+#ifdef __EMSCRIPTEN__
+      refreshes_(kRate),
+#endif
+      rate_(kRate) {
   rlSetRenderBatchActive(&batch_);
 }
 
@@ -58,7 +92,7 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   }
   // raylib closes the window on Escape by default.
   SetExitKey(KEY_NULL);
-#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+#ifdef __ANDROID__
   SetTargetFPS(kRate);
 #endif
   WakeSooner();
@@ -71,12 +105,31 @@ Window::~Window() {
   CloseWindow();
 }
 
-bool Window::ShouldClose() const { return closing_ || WindowShouldClose(); }
+bool Window::ShouldClose() const {
+#ifdef __EMSCRIPTEN__
+  // raylib's sleeps for 12 ms here, on top of the wait for the display.
+  return closing_;
+#else
+  return closing_ || WindowShouldClose();
+#endif
+}
 
 void Window::Close() { closing_ = true; }
 
+void Window::set_rate(int rate) {
+  if (rate == rate_) {
+    return;
+  }
+  rate_ = rate;
+  clock_.set_rate(rate);
+#if defined(__EMSCRIPTEN__)
+  refreshes_.set_rate(rate);
+#elif defined(__ANDROID__)
+  SetTargetFPS(rate);
+#endif
+}
+
 void Window::EndFrame() {
-  // A browser and Android wait for the display.
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
   rlDrawRenderBatchActive();
   const double ready = GetTime();
@@ -85,6 +138,10 @@ void Window::EndFrame() {
   }
 #endif
   EndDrawing();
+#ifdef __EMSCRIPTEN__
+  while (!refreshes_.Take(NextRefresh() / 1000.0)) {
+  }
+#endif
   clock_.Show(GetTime());
 }
 

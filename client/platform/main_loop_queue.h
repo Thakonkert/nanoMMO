@@ -10,8 +10,15 @@
 
 namespace nanommo {
 
-/// Runs work on other threads and its callbacks on the main thread. In a
-/// browser the work runs synchronously in Start().
+/// Runs work on other threads and its callbacks on the main thread.
+///
+/// ```
+///  on a computer   Start() --> thread: work, which may block --> Run(): done
+///  in a browser    Start() --> Run(): work --nullopt--> next Run(): work ...
+///                                       +--result--> done
+/// ```
+///
+/// A page has one thread, which work that blocks would freeze.
 class MainLoopQueue {
  public:
   MainLoopQueue() = default;
@@ -28,26 +35,35 @@ class MainLoopQueue {
   void Run();
 
   /// Runs work on a new thread, then done with its result in a later Run().
+  /// work returns a std::optional, and is called again after a nullopt.
   template <typename Work, typename Done>
   void Start(Work work, Done done) {
     ++out_;
     Spawn([this, work = std::move(work), done = std::move(done)]() mutable {
-      Post(
-          [this, done = std::move(done), result = std::move(work)()]() mutable {
-            --out_;
-            std::move(done)(std::move(result));
-          });
+      auto result = work();
+      if (!result) {
+        return false;
+      }
+      Post([this, done = std::move(done),
+            result = *std::move(result)]() mutable {
+        --out_;
+        std::move(done)(std::move(result));
+      });
+      return true;
     });
   }
 
   int out() const { return out_; }
 
  private:
-  void Spawn(absl::AnyInvocable<void() &&> errand);
+  /// Calls errand until it returns true.
+  void Spawn(absl::AnyInvocable<bool()> errand);
 
   std::mutex mutex_;
   std::vector<absl::AnyInvocable<void() &&>> posted_;
   std::vector<std::thread> threads_;
+  // In a browser.
+  std::vector<absl::AnyInvocable<bool()>> errands_;
   // Main thread only.
   int out_ = 0;
 };

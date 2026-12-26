@@ -65,7 +65,7 @@ class Session {
 
   const std::string& world_name() const { return world_name_; }
 
-  /// Blocks while connecting.
+  /// Blocks while connecting, but not in a browser.
   void Enter(const Content& content);
 
   /// Returns true in the frame that switches to another instance.

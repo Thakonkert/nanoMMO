@@ -24,7 +24,7 @@ namespace nanommo {
 /// Browser WebSocket to the gateway.
 class WebSocket {
  public:
-  /// Blocks with emscripten_sleep, which yields to the browser.
+  /// Returns before it's open, see state().
   static absl::StatusOr<std::unique_ptr<WebSocket>> Open(
       const std::string& url);
 
@@ -37,13 +37,12 @@ class WebSocket {
   /// Bytes received since the last call.
   std::string Take();
 
-  bool open() const { return opened_ && !closed_; }
-
-  /// Returns on data, a close or the timeout. Yields to the browser.
-  void Wait(int milliseconds);
+  enum class State { kConnecting, kOpen, kClosed };
+  /// kClosed too if it doesn't open in time.
+  State state() const;
 
  private:
-  explicit WebSocket(EMSCRIPTEN_WEBSOCKET_T socket) : socket_(socket) {}
+  explicit WebSocket(EMSCRIPTEN_WEBSOCKET_T socket);
 
   static bool OnOpen(int type, const EmscriptenWebSocketOpenEvent* event,
                      void* self);
@@ -55,17 +54,34 @@ class WebSocket {
                       void* self);
 
   EMSCRIPTEN_WEBSOCKET_T socket_;
+  /// Milliseconds.
+  double created_at_;
   bool opened_ = false;
   bool closed_ = false;
   std::string received_;
 };
 
-absl::StatusOr<protocol::LoginReply> AskOverWebSocket(
-    const std::string& url, const protocol::LoginRequest& request);
+/// One request to the login server on a socket of its reply.
+class LoginOverWebSocket {
+ public:
+  LoginOverWebSocket(std::string url, const protocol::LoginRequest& request);
+
+  /// nullopt until the reply or an error.
+  std::optional<absl::StatusOr<protocol::LoginReply>> Poll();
+
+ private:
+  std::string url_;
+  absl::StatusOr<std::unique_ptr<WebSocket>> socket_;
+  /// Empty once it's sent.
+  std::string request_;
+  double sent_at_ = 0.0;
+  FrameReader reader_;
+};
 
 /// Framed like the TLS stream, which also carries the snapshots here.
 class WebSocketLink final : public Link {
  public:
+  /// Returns before it's open. The first Poll() after that says hello.
   static absl::StatusOr<std::unique_ptr<WebSocketLink>> Open(
       const std::string& url, const std::string& token);
 
@@ -105,10 +121,12 @@ class WebSocketLink final : public Link {
   }
 
  private:
-  explicit WebSocketLink(std::unique_ptr<WebSocket> socket)
-      : socket_(std::move(socket)) {}
+  WebSocketLink(std::unique_ptr<WebSocket> socket, std::string hello)
+      : socket_(std::move(socket)), hello_(std::move(hello)) {}
 
   std::unique_ptr<WebSocket> socket_;
+  /// Empty once it's sent.
+  std::string hello_;
   FrameReader reader_;
   Inbox inbox_;
   bool connected_ = true;

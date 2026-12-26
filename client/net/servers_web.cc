@@ -19,9 +19,16 @@ class GatewayServers final : public Servers {
  public:
   explicit GatewayServers(std::string gateway) : gateway_(std::move(gateway)) {}
 
-  absl::StatusOr<protocol::LoginReply> Ask(
+  std::optional<absl::StatusOr<protocol::LoginReply>> Ask(
       const protocol::LoginRequest& request) override {
-    return AskOverWebSocket(absl::StrCat(gateway_, "/login"), request);
+    if (!asking_) {
+      asking_.emplace(absl::StrCat(gateway_, "/login"), request);
+    }
+    std::optional<absl::StatusOr<protocol::LoginReply>> reply = asking_->Poll();
+    if (reply) {
+      asking_.reset();
+    }
+    return reply;
   }
 
   absl::StatusOr<std::unique_ptr<Link>> Enter(
@@ -47,6 +54,7 @@ class GatewayServers final : public Servers {
   }
 
   std::string gateway_;
+  std::optional<LoginOverWebSocket> asking_;
 };
 
 }  // namespace

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -75,4 +76,54 @@ TEST(FrameClock, StepsEvenlyThroughUnevenFrames) {
   }
   EXPECT_LT(most - least, 0.15 * kPeriod);
   EXPECT_NEAR(clock.now(), now, kPeriod);
+}
+
+namespace {
+
+// Seconds between the frames for the refreshes of a display.
+std::vector<double> Taken(nanommo::RefreshPicker& picker, double display) {
+  std::vector<double> gaps;
+  double last = 0.0;
+  for (int refresh = 1; refresh <= 720; ++refresh) {
+    const double at = 5.0 + refresh / display;
+    if (picker.Take(at)) {
+      gaps.push_back(at - last);
+      last = at;
+    }
+  }
+  gaps.erase(gaps.begin(), gaps.begin() + 2);
+  return gaps;
+}
+
+}  // namespace
+
+TEST(RefreshPicker, TakesEvenRefreshesOfFasterDisplays) {
+  for (const auto& [display, rate, each] :
+       {std::tuple{60.0, 60.0, 1}, std::tuple{59.94, 60.0, 1},
+        std::tuple{75.0, 60.0, 1}, std::tuple{120.0, 60.0, 2},
+        std::tuple{144.0, 60.0, 2}, std::tuple{240.0, 60.0, 4},
+        std::tuple{60.0, 30.0, 2}, std::tuple{120.0, 30.0, 4}}) {
+    nanommo::RefreshPicker picker(rate);
+    for (const double gap : Taken(picker, display)) {
+      EXPECT_NEAR(gap, each / display, 1e-6) << display << " for " << rate;
+    }
+  }
+}
+
+TEST(RefreshPicker, TakesEachRefreshOfASlowerDisplay) {
+  nanommo::RefreshPicker picker(60.0);
+  for (const double gap : Taken(picker, 25.0)) {
+    EXPECT_NEAR(gap, 1.0 / 25.0, 1e-6);
+  }
+}
+
+TEST(RefreshPicker, GoesOnAfterAPauseAndWithAnotherRate) {
+  nanommo::RefreshPicker picker(30.0);
+  EXPECT_TRUE(picker.Take(5.0));
+  EXPECT_FALSE(picker.Take(5.0 + 1.0 / 60.0));
+  EXPECT_TRUE(picker.Take(9.0));
+  EXPECT_FALSE(picker.Take(9.0 + 1.0 / 60.0));
+  picker.set_rate(60.0);
+  EXPECT_TRUE(picker.Take(9.0 + 2.0 / 60.0));
+  EXPECT_TRUE(picker.Take(9.0 + 3.0 / 60.0));
 }
