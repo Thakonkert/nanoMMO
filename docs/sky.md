@@ -152,12 +152,7 @@ winter { snow: 0xEEF0F5FF crowns: 0.55 day_paper: [0.91, 0.95, 1] dusk_paper: [0
 in `data/fireworks.txtpb`. `Renderer::fireworks().Launch` takes a `Rocket` with a kind, the place of the
 launch and of the burst, a size and a seed. The [cinema tool](cinema.md#shots) launches them so far.
 
-```text
-Launch --> shells --Update--> age --+--> Gather --> strokes --> reflections, frame
-           (game clock)             +--> Lights --> light map of the ground
-                                    +--> Shine ---> sky, clouds and ambient light
-                                    +--> reports -> liftoff, burst, sparkles
-```
+<!-- diagram: fireworks -->
 
 ![Fireworks over the clock tower of Kindlewick at midnight, with a violet ring, a golden palm and a blue ball above the snowy roofs](screens/fireworks.webp)
 

@@ -460,11 +460,7 @@ has a chop into the ground and a low cut from side to side. Its `casts` are move
 lands. A track of the joint `Blade` takes the tip of the weapon to a place, and a place with `target`
 is at the feet of the player that the monster strikes, plus `at` in meters.
 
-```
-  world --> Animator --> Figure.aim --> Characters --> Rigging
-            the player    a point on     the frame      body, feet, then the
-            ahead of it   the ground     of the rig     arm and the wrist
-```
+<!-- diagram: blade -->
 
 - The world sends the yaw of a monster and not its target. `Animator` takes the player closest to the
   line ahead of the monster as a swing starts, follows them until the hit, then keeps the place.
