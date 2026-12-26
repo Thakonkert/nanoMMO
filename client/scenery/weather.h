@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_WEATHER_H_
 
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -69,6 +70,26 @@ struct Landing {
 /// on the highest surface that shelters it (Terrain::Top()), or 15 m below it.
 Landing LandingAt(const Terrain& terrain, float x, float z, float from,
                   float snow_line);
+
+/// The landings of a weather's drops. Each is worked out once per fall, as the
+/// surface under a place rarely moves.
+class Landings {
+ public:
+  /// LandingAt() for the drop `i` in its fall number `cycle`. The one before
+  /// is kept as well, for its splash.
+  Landing At(int i, int64_t cycle, const Terrain& terrain, float x, float z,
+             float from, float snow_line);
+
+  void clear() { kept_.clear(); }
+
+ private:
+  struct Kept {
+    Landing landing;
+    float from = std::numeric_limits<float>::infinity();
+  };
+  /// Two for each drop.
+  std::vector<Kept> kept_;
+};
 
 /// What falls and glows round the camera, worked out from the clock.
 class Weather {
@@ -180,6 +201,10 @@ class Weather {
 
   Shader shader_;
   std::optional<Terrain> terrain_;
+  mutable Landings rain_;
+  mutable Landings snow_;
+  mutable Landings ash_;
+  mutable Landings embers_;
   world::Climate climate_ = world::CLIMATE_CALM;
   /// Over which rain falls as snow, in meters.
   float snow_line_ = 0.0f;

@@ -176,27 +176,35 @@ Vector2 Gust(Vector2 wind, float clock, Vector3 at) {
   return Vector2Scale(Vector2Rotate(way, swing), speed * gust);
 }
 
-// See LandingAt() for `from`.
-Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, float from,
-             Vector2 wind, const Terrain& terrain, float snow_line) {
+// What the drops of a fall share. See LandingAt() for `from`.
+struct Air {
+  const Terrain& terrain;
+  float clock;
+  Vector3 middle;
+  float from;
+  float snow_line;
+};
+
+Spot Falling(const Fall& fall, Landings& landings, int i, const Air& air,
+             Vector2 wind) {
   const uint32_t h = Hash(static_cast<uint32_t>(i), fall.salt);
   const float period = fall.height / fall.speed;
-  const float round = clock / period + Unit(h);
+  const float round = air.clock / period + Unit(h);
   const float k = std::floor(round);
   const float age = round - k;
-  const auto landing = [&](float cycle) {
-    const uint32_t c =
-        Hash(h, static_cast<uint32_t>(static_cast<int64_t>(cycle)));
-    const float x = InBox(Unit(c) * fall.box, middle.x, fall.box);
-    const float z = InBox(Unit(Hash(c, 7)) * fall.box, middle.z, fall.box);
-    return LandingAt(terrain, x, z, from, snow_line);
+  const auto landing = [&](float start) {
+    const auto cycle = static_cast<int64_t>(start);
+    const uint32_t c = Hash(h, static_cast<uint32_t>(cycle));
+    const float x = InBox(Unit(c) * fall.box, air.middle.x, fall.box);
+    const float z = InBox(Unit(Hash(c, 7)) * fall.box, air.middle.z, fall.box);
+    return landings.At(i, cycle, air.terrain, x, z, air.from, air.snow_line);
   };
   const Landing lands = landing(k);
-  const Vector2 gust = Gust(wind, clock, lands.at);
+  const Vector2 gust = Gust(wind, air.clock, lands.at);
   const float left = (1.0f - age) * period;
   const float phase = Unit(Hash(h, 3)) * 40.0f;
-  const float sway = fall.sway * std::sin(clock * 1.3f + phase);
-  const float sway_z = fall.sway * std::cos(clock * 1.1f + phase);
+  const float sway = fall.sway * std::sin(air.clock * 1.3f + phase);
+  const float sway_z = fall.sway * std::cos(air.clock * 1.1f + phase);
   return {.at = {lands.at.x - gust.x * left + sway,
                  lands.at.y + (1.0f - age) * fall.height,
                  lands.at.z - gust.y * left + sway_z},
@@ -396,6 +404,25 @@ Landing LandingAt(const Terrain& terrain, float x, float z, float from,
           .hits = top >= low};
 }
 
+Landing Landings::At(int i, int64_t cycle, const Terrain& terrain, float x,
+                     float z, float from, float snow_line) {
+  // Meters. The place moves by the box when the camera leaves it behind.
+  constexpr float kAside = 0.01f;
+  constexpr float kAbove = 1.0f;
+  const std::size_t at =
+      2 * static_cast<std::size_t>(i) + static_cast<std::size_t>(cycle & 1);
+  if (at >= kept_.size()) {
+    kept_.resize(at + 1);
+  }
+  Kept& kept = kept_[at];
+  if (std::abs(kept.from - from) > kAbove ||
+      std::abs(kept.landing.at.x - x) > kAside ||
+      std::abs(kept.landing.at.z - z) > kAside) {
+    kept = {.landing = LandingAt(terrain, x, z, from, snow_line), .from = from};
+  }
+  return kept.landing;
+}
+
 void SkyBlend::Update(float seconds, const protocol::Sky& sent) {
   const float target = sent.weather() == protocol::WEATHER_CLEAR
                            ? 0.0f
@@ -465,6 +492,9 @@ void Weather::Reshade() {
 
 void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
+  for (Landings* landings : {&rain_, &snow_, &ash_, &embers_}) {
+    landings->clear();
+  }
   climate_ = BiomeOf(land).climate();
   snow_line_ = BeltsOf(land).snow;
   winter_ = BiomeOf(land).has_winter();
@@ -669,6 +699,11 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
              0.45f * (atmosphere.ambient[c] + 0.6f * atmosphere.sunlight[c]);
   }
   const InView in_view(camera);
+  const Air air{.terrain = terrain,
+                .clock = clock_,
+                .middle = middle,
+                .from = camera.target.y,
+                .snow_line = snow_line_};
   const auto tinted = [&](std::array<float, 3> tint, float alpha) {
     return Shade({lit[0] * tint[0], lit[1] * tint[1], lit[2] * tint[2]}, alpha);
   };
@@ -686,8 +721,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     const Color dark = Shade(InkOf(atmosphere, Ink::kKey), look.alpha);
     const Color pale = Shade(InkOf(atmosphere, Ink::kPaper), look.alpha);
     for (int i = 0; i < drops; ++i) {
-      const Spot spot = Falling(kRain, i, clock_, middle, camera.target.y, wind,
-                                terrain, snow_line_);
+      const Spot spot = Falling(kRain, rain_, i, air, wind);
       if (spot.lands.snows) {
         continue;
       }
@@ -724,8 +758,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
          std::max(2.0f * lit[2], kDimmest)},
         0.94f);
     for (int i = 0; i < flakes; ++i) {
-      const Spot spot = Falling(kSnow, i, clock_, middle, camera.target.y,
-                                Vector2Scale(wind, 0.6f), terrain, snow_line_);
+      const Spot spot = Falling(kSnow, snow_, i, air, Vector2Scale(wind, 0.6f));
       if (!spot.lands.snows || !in_view(spot.at)) {
         continue;
       }
@@ -743,8 +776,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     const Color flake = tinted({0.5f, 0.47f, 0.45f}, 0.88f);
     const int flakes = static_cast<int>(kAsh.count * ash);
     for (int i = 0; i < flakes; ++i) {
-      const Spot spot = Falling(kAsh, i, clock_, middle, camera.target.y,
-                                Vector2Scale(wind, 0.8f), terrain, snow_line_);
+      const Spot spot = Falling(kAsh, ash_, i, air, Vector2Scale(wind, 0.8f));
       const float turn = 0.6f + 0.4f * std::sin(clock_ * 2.7f + i * 1.7f);
       Facing(spot.at, 0.045f * turn, right, up,
              Faded(flake, AwayFromTheEye(spot.at, camera.position)), 1.0f);
@@ -883,9 +915,13 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
     if (sky_.weather() == protocol::WEATHER_FIRE) {
       const int embers = static_cast<int>(kEmbers.count * strength);
       const Vector3 down = Vector3Normalize({wind.x, -kEmbers.speed, wind.y});
+      const Air air{.terrain = terrain,
+                    .clock = clock_,
+                    .middle = middle,
+                    .from = camera.target.y,
+                    .snow_line = snow_line_};
       for (int i = 0; i < embers; ++i) {
-        const Spot spot = Falling(kEmbers, i, clock_, middle, camera.target.y,
-                                  wind, terrain, snow_line_);
+        const Spot spot = Falling(kEmbers, embers_, i, air, wind);
         const Vector3 tail = Vector3Subtract(spot.at, Vector3Scale(down, 1.3f));
         const float away = AwayFromTheEye(spot.at, camera.position);
         Streak(spot.at, tail, 0.09f, camera.position,
