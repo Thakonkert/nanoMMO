@@ -319,6 +319,11 @@ absl::Status CheckRig(const rig::Rig& rig) {
         !checked.ok()) {
       return checked;
     }
+    if (const absl::Status checked = CheckMove(
+            gait->armed(), absl::StrCat(name, "'s armed move"), joints, feet);
+        !checked.ok()) {
+      return checked;
+    }
   }
   skills::Move standing;
   *standing.add_keys() = rig.stance();

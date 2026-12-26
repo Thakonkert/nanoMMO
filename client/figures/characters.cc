@@ -340,6 +340,14 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
         character.clips[character.clip_for[motion]], left_foot, right_foot);
   }
   character.rigging = Rigging(rig, character.build, character.model);
+  for (const auto& [motion, gait] :
+       {std::pair{protocol::MOTION_WALK, &rig.walk()},
+        std::pair{protocol::MOTION_RUN, &rig.run()}}) {
+    if (!gait->armed().keys().empty()) {
+      character.armed[motion] = {character.rigging.Of(gait->armed()),
+                                 character.rigging.Of(gait->armed(), true)};
+    }
+  }
   character.idles = Idles(rig.idles(), character.rigging);
   character.wings = FeatheredWings(rig.wings(), character.model);
   if (rig.has_leaps()) {
@@ -1036,6 +1044,8 @@ void Characters::PoseBody(const Character& character,
   // Players share the model's bones, which are posed right before each draw.
   Model model = character.model;
   Blend(*from.clip, from.frame, *to.clip, to.frame, figure.blend, model);
+  PoseArmed(character, figure, figure.from, from, 1.0f - figure.blend);
+  PoseArmed(character, figure, figure.to, to, figure.blend);
   const float metre = 1.0f / character.scale;
   if (figure.from == protocol::MOTION_IDLE && figure.blend < 1.0f) {
     PoseIdle(character, figure, true, 1.0f - figure.blend);
@@ -1059,6 +1069,38 @@ void Characters::PoseBody(const Character& character,
   PoseLeap(character, figure, 0.0f);
   Spread(character, figure);
   SkinBones(model);
+}
+
+void Characters::PoseArmed(const Character& character, const Figure& figure,
+                           protocol::Motion motion, const Pose& gait,
+                           float share) const {
+  if (motion < 0 || motion >= std::ssize(character.armed) || share <= 0.0f) {
+    return;
+  }
+  const std::optional<std::array<RiggedMove, 2>>& with_gait =
+      character.armed[motion];
+  if (!with_gait) {
+    return;
+  }
+  const std::array<RiggedMove, 2>& armed = *with_gait;
+  const float cycle = gait.frame / static_cast<float>(std::max(
+                                       gait.clip->keyframeCount - 1, 1));
+  std::vector<PlayedMove> moves;
+  for (std::size_t hand = 0; hand < armed.size(); ++hand) {
+    const Weapon* weapon = HeldIn(hand, figure);
+    if (weapon == nullptr || weapon->sling.upright) {
+      continue;
+    }
+    const float phase =
+        std::fmod(cycle + 0.5f * static_cast<float>(hand), 1.0f);
+    moves.push_back({.move = &armed[hand],
+                     .ms = phase * armed[hand].ms,
+                     .share = share * (1.0f - figure.stows[hand].share)});
+  }
+  if (!moves.empty()) {
+    Model model = character.model;
+    character.rigging.Pose(moves, Bend(), model);
+  }
 }
 
 void Characters::Spread(const Character& character, const Figure& figure) {

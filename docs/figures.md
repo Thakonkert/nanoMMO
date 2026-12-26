@@ -40,6 +40,10 @@ in the repo.
   and the foot direction. Past most of the leg's length the foot falls short, more the further out,
   which straightens the knee smoothly. The sword hand bends back with its elbow, keeping the
   blade pointing ahead.
+- The `armed` move of the walk and the run comes on top while the right hand holds a drawn weapon other than a
+  polearm or a staff. It turns the arm, the forearm and the hand inwards as the arm comes up, 48 degrees in all
+  on the walk, which carries the blade across the front of the body, and lets go as the arm falls back. A
+  weapon in the left hand moves as its mirror image, half a cycle later.
 - The rig's `legs` name the joints that walk, the players' rig a left leg and its twin. Another
   rig, such as the Wildcat's, has more legs, which land when its gait's `lands` say, as shares of
   the cycle, such as the hind legs at 0 and 0.5 and the front legs at 0.25 and 0.75, a cat's walk.
@@ -51,6 +55,8 @@ in the repo.
 - On load the client bakes the motions at 60 frames a second into raylib clips, played and blended
   like a model's. A monster stands at its look's `height`, scaled from its rig's, and plays its walk
   and run faster or slower to keep its feet still on the ground at its kind's speeds.
+
+![A walk with the sword drawn, without the armed move in the upper row and with it in the lower one](screens/sword-walk.webp)
 
 ![The Slight, Broad, Strong and Heavy builds side by side](screens/builds.webp)
 

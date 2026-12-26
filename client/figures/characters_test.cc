@@ -118,6 +118,40 @@ TEST(Characters, BuildsTheSkeletonOnTheRigWithItsWalk) {
   EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
 }
 
+TEST(Characters, BringsTheSwordAcrossTheFrontAsItsArmComesUp) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  constexpr uint32_t kSword = 1;
+  nanommo::Characters people(content.rig, shader, content.figures);
+  people.Hold(kSword, content.items.by_id.at(kSword).look());
+
+  for (const auto& [motion, gait] :
+       {std::pair{nanommo::protocol::MOTION_WALK, &content.rig.walk()},
+        std::pair{nanommo::protocol::MOTION_RUN, &content.rig.run()}}) {
+    // Facing +z, with the right side at -x. The arm is in front as the cycle
+    // starts, and behind half of it later.
+    const auto blade = [&](float share) {
+      return people
+          .Blade(
+              {.id = 1,
+               .to = motion,
+               .to_time = share * 0.001f * static_cast<float>(gait->cycle_ms()),
+               .weapon = kSword})
+          .value();
+    };
+    const auto [grip, tip] = blade(0.0f);
+    EXPECT_LT(grip.x, 0.0f) << motion;
+    EXPECT_GT(tip.x, grip.x + 0.3f) << motion;
+    EXPECT_GT(tip.z, grip.z + 0.3f) << motion;
+    EXPECT_LT(tip.y, grip.y + 0.3f) << motion;
+    EXPECT_LT(blade(0.5f).first.x, grip.x) << motion;
+  }
+}
+
 TEST(Characters, BendsTheBacksOfSkeletonsAndNotOfArmor) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
