@@ -228,6 +228,10 @@ if(NANOMMO_PACKAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   target_link_options(nanommo_client PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
+if(WIN32)
+  target_sources(nanommo_client PRIVATE ports/windows/gpu.cc)
+endif()
+
 # Windows would open a console window beside the game.
 if(NANOMMO_PACKAGE AND MSVC)
   target_sources(nanommo_client PRIVATE ports/windows/nanommo.rc)
