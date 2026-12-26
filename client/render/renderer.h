@@ -24,6 +24,7 @@
 #include "client/figures/drop_models.h"
 #include "client/figures/fx.h"
 #include "client/figures/held_poses.h"
+#include "client/figures/lazy_characters.h"
 #include "client/figures/limbs.h"
 #include "client/figures/lying_drops.h"
 #include "client/figures/reactions.h"
@@ -310,7 +311,7 @@ class Renderer {
     int hearts = 0;
   };
 
-  void Dress(const Content& content);
+  void Dress();
   void UseShaders();
   static std::array<Shader, 3> LoadCellShaders();
   /// Shares the plane, the light map and the sky out among the lands.
@@ -398,8 +399,12 @@ class Renderer {
   void Arrive(std::vector<Figure>& figures);
   /// The body that a figure is drawn with, or null without one.
   const Characters* LooksFor(const Figure& figure) const;
-  std::unique_ptr<Characters> LooksOf(const Content& content,
-                                      const std::string& body, float height,
+  const rig::Rig& RigOf(const monsters::Body& body) const;
+  /// Teaches limbs_ what comes off it.
+  std::unique_ptr<Characters> MonsterLooks(uint32_t id);
+  /// Null for a rig without the legs it needs.
+  std::unique_ptr<Characters> LooksOf(const std::string& body, float height,
+                                      float walk, float run,
                                       bool heels = false) const;
   /// [0, 1]. 0 at night or with shadows off.
   float ShadowStrength(const Atmosphere& atmosphere) const;
@@ -573,14 +578,14 @@ class Renderer {
   GrassDetail grass_detail_ = GrassDetail::kHigh;
   std::optional<double> wall_clock_;
   std::unique_ptr<Characters> characters_;
-  std::map<uint32_t, std::unique_ptr<Characters>> monsters_;
+  LazyCharacters monsters_;
   /// Of NPCs with an animal's body, by kind.
-  std::map<uint32_t, std::unique_ptr<Characters>> npc_looks_;
-  std::map<uint32_t, std::unique_ptr<Characters>> pet_looks_;
+  LazyCharacters npc_looks_;
+  LazyCharacters pet_looks_;
   std::map<uint64_t, Pet> pets_;
   std::unique_ptr<Cloaks> cloaks_;
   std::unique_ptr<DropModels> drop_models_;
-  std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
+  LazyCharacters mount_looks_;
   std::vector<std::pair<uint32_t, Figure>> mounts_;
   /// ```
   ///  clock_   since       + kGathering       + kMountForming
@@ -617,11 +622,7 @@ class Renderer {
   std::unique_ptr<ShadowMap> shadow_map_;
   std::unique_ptr<Reflections> reflections_;
   std::unique_ptr<GlowMap> glow_map_;
-  world::World world_;
-  automatons::Automatons clockwork_;
-  std::map<std::string, monsters::Body> monster_bodies_;
-  rig::Rig rig_;
-  campus::TowerLook tower_look_;
+  Content content_;
 };
 
 }  // namespace nanommo

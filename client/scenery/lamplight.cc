@@ -2,7 +2,12 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -35,6 +40,33 @@ float Longest(const std::array<Vector3, 3>& corners) {
                    Vector3Distance(corners[1], corners[2]),
                    Vector3Distance(corners[2], corners[0])});
 }
+
+// The moods of the corners that came last, since the triangles of a wall share
+// theirs.
+class Corners {
+ public:
+  template <typename Work>
+  Lamplight::Mood Of(Vector3 at, Vector3 normal, const Work& work) {
+    const std::array<float, 6> key = {at.x,     at.y,     at.z,
+                                      normal.x, normal.y, normal.z};
+    std::size_t hash = 0;
+    for (const float part : key) {
+      hash = hash * 0x9E3779B1U + std::bit_cast<uint32_t>(part);
+    }
+    Known& known = known_[(hash ^ hash >> 15U) % known_.size()];
+    if (known.key != key) {
+      known = {.key = key, .mood = work()};
+    }
+    return known.mood;
+  }
+
+ private:
+  struct Known {
+    std::array<float, 6> key{};
+    Lamplight::Mood mood;
+  };
+  std::vector<Known> known_ = std::vector<Known>(1024);
+};
 
 }  // namespace
 
@@ -129,9 +161,14 @@ bool Lamplight::Touches(const BoundingBox& box) const {
 }
 
 Lamplight::Mood Lamplight::At(Vector3 at, Vector3 normal, Where where) const {
+  return By(lights_, at, normal, where);
+}
+
+Lamplight::Mood Lamplight::By(std::span<const StillLight> lights, Vector3 at,
+                              Vector3 normal, Where where) const {
   Mood mood;
   const Vector3 from = Vector3Add(at, Vector3Scale(normal, 1.3f * kCube));
-  for (const StillLight& light : lights_) {
+  for (const StillLight& light : lights) {
     if (light.indoors && where == Where::kOutdoors) {
       continue;
     }
@@ -199,8 +236,19 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
   const int stop = std::min(as.end, triangles.size());
   const int count = std::max(stop - as.first, 0);
   triangles.Prepare();
+  if (count == 0) {
+    return;
+  }
+  const BoundingBox box = triangles.Box(as.first, count);
+  std::vector<StillLight> near;
+  std::ranges::copy_if(
+      lights_, std::back_inserter(near), [&box](const StillLight& light) {
+        return Vector3Distance(light.at, Vector3Clamp(light.at, box.min,
+                                                      box.max)) < light.reach;
+      });
   Spread((count + kEach - 1) / kEach, [&](int part) {
     const int last = std::min(stop, as.first + (part + 1) * kEach);
+    Corners known;
     for (int k = as.first + part * kEach; k < last; ++k) {
       const std::array<Vector3, 3> corners = triangles.Corners(k);
       const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
@@ -221,9 +269,9 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
           }
         }
         end = std::max(end, k + 1);
-        const Mood mood =
-            At(Vector3Scale(sum, 1.0f / static_cast<float>(3 * (end - k))),
-               normal, as.where);
+        const Mood mood = By(
+            near, Vector3Scale(sum, 1.0f / static_cast<float>(3 * (end - k))),
+            normal, as.where);
         for (int corner = 3 * k; corner < 3 * end; ++corner) {
           light(corner, mood);
         }
@@ -231,7 +279,10 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
         continue;
       }
       for (int corner = 0; corner < 3; ++corner) {
-        light(3 * k + corner, At(corners.at(corner), normal, as.where));
+        const Vector3 at = corners.at(corner);
+        light(3 * k + corner, known.Of(at, normal, [&] {
+          return By(near, at, normal, as.where);
+        }));
       }
     }
   });

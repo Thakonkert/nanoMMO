@@ -151,7 +151,7 @@ class Characters {
   std::optional<Gait> GaitOf(const Figure& figure) const;
 
  private:
-  /// A model that shares the character's bones, such as the hair.
+  /// A model that shares the character's bones.
   struct Garment {
     Model model;
     bool dyed = false;
@@ -168,6 +168,11 @@ class Characters {
     std::optional<Model> hood;
     Rear hood_rear;
     Plate plate;
+  };
+
+  struct Hair {
+    Mesh mesh{};
+    Rear rear;
   };
 
   /// A part that comes off at a bone, with the bones that go with it.
@@ -205,9 +210,10 @@ class Characters {
     HeadShape head;
     std::optional<rig::Build> build;
     bool tinted = false;
-    std::map<int, Garment> hairs;
-    /// The hairs with locks as they are under an item with `tucks_hair`.
-    std::map<int, Model> tucked;
+    /// By style, grown when first drawn.
+    mutable std::map<int, Hair> hairs;
+    /// Those with locks as they are under an item with `tucks_hair`.
+    mutable std::map<int, Hair> tucked;
     std::map<uint32_t, Garment> garments;
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
@@ -247,8 +253,11 @@ class Characters {
   static void Ready(Character& character, const rig::Rig& rig);
 
   static void Dress(Character& character, const figures::Figures& figures,
-                    const std::vector<figures::Part>& body,
-                    const std::vector<figures::Part>& hair_body);
+                    const std::vector<figures::Part>& body);
+
+  /// Null for a style without hair.
+  const Hair* HairOf(const Character& character, int style,
+                     bool tucked = false) const;
 
   static void Unload(Character& character);
 
@@ -284,7 +293,7 @@ class Characters {
   std::optional<Slung> SlungIn(const Character& character, const Figure& figure,
                                std::size_t hand, const Matrix& placed) const;
 
-  static Rear RearUnder(const Character& character, const Figure& figure);
+  Rear RearUnder(const Character& character, const Figure& figure) const;
 
   /// Whether an item that the figure wears has `covers`, such as
   /// &Garment::covers_hair.
@@ -373,6 +382,8 @@ class Characters {
                              const Figure& figure) const;
 
   figures::Figures figures_;
+  /// Of the thickest build, for the hair to grow around.
+  std::vector<figures::Part> hair_body_;
   uint32_t builds_by_id_ = 0;
   std::vector<Character> characters_;
   float height_ = 0.0f;

@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include <meshoptimizer.h>
 #include <raymath.h>
 #include <rlgl.h>
 
@@ -80,6 +81,28 @@ Vector3 UnpackNormal(float code) {
     normal.y = (1.0f - std::abs(x)) * (y >= 0.0f ? 1.0f : -1.0f);
   }
   return Vector3Normalize(normal);
+}
+
+// Signed, with 10 bits each for x, y and z.
+uint32_t InTens(const float* normal) {
+  const auto ten = [](float v) {
+    return static_cast<uint32_t>(static_cast<int32_t>(
+               std::floor(std::clamp(v, -1.0f, 1.0f) * 511.0f + 0.5f))) &
+           0x3FFU;
+  };
+  return ten(normal[0]) | ten(normal[1]) << 10U | ten(normal[2]) << 20U;
+}
+
+// A buffer for one of the attributes of a mesh that's on the GPU already.
+template <typename T>
+void AddBuffer(Mesh* mesh, int location, const std::vector<T>& values, int size,
+               int type, bool normalized) {
+  rlEnableVertexArray(mesh->vaoId);
+  mesh->vboId[location] = rlLoadVertexBuffer(
+      values.data(), static_cast<int>(values.size() * sizeof(T)), false);
+  rlSetVertexAttribute(location, size, type, normalized, 0, 0);
+  rlEnableVertexAttribute(location);
+  rlDisableVertexArray();
 }
 
 }  // namespace
@@ -195,54 +218,36 @@ void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
 }
 
 void Triangles::Add(Vector3 a, Vector3 b, Vector3 c, Color color) {
-  const Vector3 normal = FaceNormal(a, b, c);
-  for (const Vector3& corner : {a, b, c}) {
-    positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
-    normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
-    colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
-  }
+  faces_.Add({.corners = {a, b, c}, .colors = {color, color, color}});
 }
 
 void Triangles::Add(Vector3 a, Vector3 b, Vector3 c, Color color,
                     const Ball& ball) {
-  balls_.emplace_back(3 * size(), ball);
+  balls_.Add({3 * size(), ball});
   Add(a, b, c, color);
 }
 
 void Triangles::Add(const std::array<Vector3, 3>& corners,
                     const std::array<Vector3, 3>& normals,
                     const std::array<Color, 3>& colors) {
-  for (std::size_t i = 0; i < 3; ++i) {
-    positions_.insert(positions_.end(),
-                      {corners[i].x, corners[i].y, corners[i].z});
-    normals_.insert(normals_.end(), {normals[i].x, normals[i].y, normals[i].z});
-    colors_.insert(colors_.end(),
-                   {colors[i].r, colors[i].g, colors[i].b, colors[i].a});
-  }
+  normals_.Add({3 * size(), normals});
+  faces_.Add({.corners = corners, .colors = colors});
 }
 
 std::array<Vector3, 3> Triangles::Corners(int triangle) const {
-  std::array<Vector3, 3> corners;
-  for (int k = 0; k < 3; ++k) {
-    const float* at =
-        &positions_[9 * static_cast<std::size_t>(triangle) + 3 * k];
-    corners.at(k) = {at[0], at[1], at[2]};
-  }
-  return corners;
+  return faces_[triangle].corners;
 }
 
 Color Triangles::ColorOf(int triangle) const {
-  const unsigned char* color =
-      &colors_[12 * static_cast<std::size_t>(triangle)];
-  return {color[0], color[1], color[2], color[3]};
+  return faces_[triangle].colors[0];
 }
 
 void Triangles::Bury(int triangle, const std::array<Ground, 3>& grounds) {
-  grounds_.emplace_back(3 * triangle, grounds);
+  grounds_.Add({3 * triangle, grounds});
 }
 
 void Triangles::Grain(const std::array<Vector2, 3>& grain) {
-  grains_.emplace_back(3 * (size() - 1), grain);
+  grains_.Add({3 * (size() - 1), grain});
 }
 
 BoundingBox Triangles::Box(int first, int count) const {
@@ -270,7 +275,7 @@ void FreeCopies(Mesh* mesh) {
   free(mesh->texcoords2);
 }
 
-void Triangles::Prepare() { extras_.resize(colors_.size()); }
+void Triangles::Prepare() { extras_.resize(12 * faces_.size()); }
 
 void Triangles::Light(int corner, float lamp, float shut) {
   extras_[4 * static_cast<std::size_t>(corner)] = lamp;
@@ -282,28 +287,47 @@ void Triangles::Sway(int corner, Vector2 most) {
   extras_[4 * static_cast<std::size_t>(corner) + 3] = most.y;
 }
 
-Mesh Triangles::Upload() const {
+Mesh Triangles::Copied() const {
   Mesh mesh{};
   mesh.triangleCount = size();
   mesh.vertexCount = 3 * size();
-  mesh.vertices = Copy(positions_);
-  mesh.normals = Copy(normals_);
-  mesh.colors = Copy(colors_);
+  const auto room = [&](std::size_t bytes) {
+    return MemAlloc(static_cast<unsigned int>(mesh.vertexCount * bytes));
+  };
+  mesh.vertices = static_cast<float*>(room(sizeof(Vector3)));
+  mesh.normals = static_cast<float*>(room(sizeof(Vector3)));
+  mesh.colors = static_cast<unsigned char*>(room(sizeof(Color)));
+  auto* places = reinterpret_cast<Vector3*>(mesh.vertices);
+  auto* normals = reinterpret_cast<Vector3*>(mesh.normals);
+  auto* colors = reinterpret_cast<Color*>(mesh.colors);
+  int corner = 0;
+  faces_.Each([&](const Facet& face) {
+    const auto& [a, b, c] = face.corners;
+    std::ranges::copy(face.corners, places + corner);
+    std::ranges::copy(face.colors, colors + corner);
+    std::fill_n(normals + corner, 3, FaceNormal(a, b, c));
+    corner += 3;
+  });
+  normals_.Each([&](const auto& given) {
+    std::ranges::copy(given.second, normals + given.first);
+  });
   if (!extras_.empty()) {
     std::vector<float> extras = extras_;
-    extras.resize(colors_.size());
+    extras.resize(12 * faces_.size());
     mesh.tangents = Copy(extras);
   }
   RoundNormals(&mesh);
-  for (const auto& [first, ball] : balls_) {
+  balls_.Each([&](const auto& round) {
+    const auto& [first, ball] = round;
     for (int i = first; i < first + 3; ++i) {
       const float* at = mesh.vertices + 3 * i;
       const Vector3 out =
           Vector3Normalize(Vector3Subtract({at[0], at[1], at[2]}, ball.middle));
       PackRounded(out, ball.color, false, mesh.texcoords2 + 2 * i);
     }
-  }
-  for (const auto& [first, grounds] : grounds_) {
+  });
+  grounds_.Each([&](const auto& buried) {
+    const auto& [first, grounds] = buried;
     for (int k = 0; k < 3; ++k) {
       const Ground& ground = grounds.at(k);
       float* packed = mesh.texcoords2 + 2 * (first + k);
@@ -313,27 +337,62 @@ Mesh Triangles::Upload() const {
                        UnpackNormal(std::abs(packed[0])), ground.up, share)),
                    ground.color, ground.over, packed);
     }
+  });
+  return mesh;
+}
+
+void Triangles::AddGrain(Mesh* mesh) const {
+  if (grains_.size() == 0) {
+    return;
   }
-  UploadMesh(&mesh, false);
-  if (!grains_.empty()) {
-    std::vector<float> placed(
-        2 * (static_cast<std::size_t>(grains_.back().first) + 3));
-    for (const auto& [first, grain] : grains_) {
-      for (std::size_t k = 0; k < 3; ++k) {
-        placed[2 * (first + k)] = grain[k].x;
-        placed[2 * (first + k) + 1] = grain[k].y;
-      }
+  std::vector<float> placed(
+      2 * (static_cast<std::size_t>(grains_[grains_.size() - 1].first) + 3));
+  grains_.Each([&placed](const auto& given) {
+    const auto& [first, grain] = given;
+    for (std::size_t k = 0; k < 3; ++k) {
+      placed[2 * (first + k)] = grain[k].x;
+      placed[2 * (first + k) + 1] = grain[k].y;
     }
-    // Not by UploadMesh(), which reads one for each vertex.
-    constexpr int kPlace = RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD;
-    rlEnableVertexArray(mesh.vaoId);
-    mesh.vboId[kPlace] = rlLoadVertexBuffer(
-        placed.data(), static_cast<int>(placed.size() * sizeof(float)), false);
-    rlSetVertexAttribute(kPlace, 2, RL_FLOAT, false, 0, 0);
-    rlEnableVertexAttribute(kPlace);
-    rlDisableVertexArray();
-    mesh.texcoords = Copy(placed);
+  });
+  // Not by UploadMesh(), which reads one for each vertex.
+  AddBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD, placed, 2,
+            RL_FLOAT, false);
+  mesh->texcoords = Copy(placed);
+}
+
+Mesh Triangles::Upload() const {
+  Mesh mesh = Copied();
+  UploadMesh(&mesh, false);
+  AddGrain(&mesh);
+  return mesh;
+}
+
+Mesh Triangles::UploadStill() const {
+  constexpr int kHalfFloat = 0x140B;
+  constexpr int kTens = 0x8D9F;
+  Mesh mesh = Copied();
+  const std::size_t corners = mesh.vertexCount;
+  float* normals = std::exchange(mesh.normals, nullptr);
+  float* extras = std::exchange(mesh.tangents, nullptr);
+  UploadMesh(&mesh, false);
+  std::vector<uint32_t> tens(corners);
+  for (std::size_t i = 0; i < corners; ++i) {
+    tens[i] = InTens(normals + 3 * i);
   }
+  AddBuffer(&mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL, tens, 4, kTens,
+            true);
+  if (extras != nullptr) {
+    std::vector<uint16_t> halves(4 * corners);
+    std::transform(extras, extras + halves.size(), halves.begin(),
+                   meshopt_quantizeHalf);
+    AddBuffer(&mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT, halves, 4,
+              kHalfFloat, false);
+  }
+  AddGrain(&mesh);
+  MemFree(normals);
+  MemFree(extras);
+  MemFree(std::exchange(mesh.texcoords, nullptr));
+  MemFree(std::exchange(mesh.texcoords2, nullptr));
   return mesh;
 }
 

@@ -163,6 +163,18 @@ behind a virtual function, a `std::function` or a callback stops the page with
 `unreachable` or `invalid state`, and work that takes several frames goes through
 `MainLoopQueue::Start`, which polls it.
 
+## Memory
+
+A page has less memory than the program on the same computer, and a browser on a small one, such as a
+Raspberry Pi, reloads or closes a tab that asks for too much. The WebAssembly heap grows to the most
+that was in use at once and keeps that size, which makes the peak while a land loads the number to
+watch.
+
+- The meshes of a land take 36 bytes a corner (`Triangles::UploadStill`), and their copies in RAM go
+  as soon as they're on the GPU.
+- Creatures, pets, mounts and hairstyles are built when they're first seen, and the loop of a weather
+  sound when it's first heard.
+
 ## When something goes wrong
 
 | You see | Why | Do |
