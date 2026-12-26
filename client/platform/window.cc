@@ -32,6 +32,14 @@ EM_ASYNC_JS(double, NextRefresh, (), {
     }, 1000);
   });
 });
+// Emscripten's GLFW doesn't pass on which GPU of two the page wants.
+EM_JS(void, AskForTheFasterGpu, (), {
+  const canvas = Module["canvas"];
+  const get = canvas.getContext;
+  canvas.getContext = (kind, attributes) =>
+    get.call(canvas, kind,
+             {...attributes, powerPreference: "high-performance"});
+});
 // clang-format on
 #endif
 
@@ -86,6 +94,9 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
     flags |= FLAG_WINDOW_HIDDEN;
   }
   SetConfigFlags(flags);
+#ifdef __EMSCRIPTEN__
+  AskForTheFasterGpu();
+#endif
   InitWindow(width, height, title.c_str());
   if (!IsWindowReady()) {
     return absl::UnavailableError("couldn't open the window");
