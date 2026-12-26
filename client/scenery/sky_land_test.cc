@@ -192,6 +192,22 @@ TEST(SkyLand, IsSnowedOnAsTheSeaIsInWinter) {
   EXPECT_FALSE(nanommo::LandingAt(at.land, out, out, 5.0f, 0.0f).snows);
 }
 
+TEST(SkyLand, KeepsALandingUntilItsPlaceOrTheCameraMoves) {
+  const Overhead at;
+  nanommo::Landings landings;
+  const auto lands = [&](int64_t cycle, float x, float from) {
+    return landings.At(3, cycle, at.land, x, at.island.z, from, 1000.0f).at;
+  };
+  EXPECT_FLOAT_EQ(lands(4, at.island.x, at.ground + 1.0f).y, at.ground);
+  EXPECT_FLOAT_EQ(lands(4, at.island.x, at.ground + 1.5f).y, at.ground);
+  EXPECT_NEAR(lands(4, at.island.x, at.top + 1.0f).y, at.top, 1e-2f);
+
+  const float past = at.island.x + at.island.reach() + 2.0f;
+  EXPECT_FLOAT_EQ(lands(5, past, at.top + 1.0f).x, past);
+  EXPECT_FLOAT_EQ(lands(4, at.island.x, at.top + 1.0f).x, at.island.x);
+  EXPECT_FLOAT_EQ(lands(4, past, at.top + 1.0f).x, past);
+}
+
 TEST(SkyLand, SoundsAsGrassAndLeavesTheGroundBelowAsItIs) {
   const Overhead at;
   nanommo::IslandShape shape = nanommo::ShapeOf(World(), 0);

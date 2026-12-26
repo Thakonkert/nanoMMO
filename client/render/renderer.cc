@@ -140,26 +140,39 @@ constexpr float kWingedBelow = 0.02f;
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
                 unsigned char darkness) {
   constexpr int kSides = 16;
-  auto corner = [&](float distance, int i, unsigned char alpha) {
-    const float turn = 2.0f * PI * i / kSides;
-    const float x = at.x + distance * std::cos(turn);
-    const float z = at.z + distance * std::sin(turn);
-    rlColor4ub(0, 0, 0, alpha);
-    // Offset against z-fighting.
-    rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + 0.03f, z);
+  using Ring = std::array<Vector3, kSides + 1>;
+  // Offset against z-fighting.
+  const auto on_ground = [&](float x, float z) {
+    return Vector3{x, terrain.HeightUnder(x, at.y, z) + 0.03f, z};
   };
-  const float inner = 0.6f * radius;
+  const auto ring = [&](float distance) {
+    Ring corners;
+    for (int i = 0; i < kSides; ++i) {
+      const float turn = 2.0f * PI * i / kSides;
+      corners[i] = on_ground(at.x + distance * std::cos(turn),
+                             at.z + distance * std::sin(turn));
+    }
+    corners[kSides] = corners[0];
+    return corners;
+  };
+  const Vector3 middle = on_ground(at.x, at.z);
+  const Ring inner = ring(0.6f * radius);
+  const Ring outer = ring(radius);
+  const auto corner = [](Vector3 place, unsigned char alpha) {
+    rlColor4ub(0, 0, 0, alpha);
+    rlVertex3f(place.x, place.y, place.z);
+  };
   rlBegin(RL_TRIANGLES);
   for (int i = 0; i < kSides; ++i) {
-    corner(0.0f, i, darkness);
-    corner(inner, i + 1, darkness);
-    corner(inner, i, darkness);
-    corner(inner, i, darkness);
-    corner(inner, i + 1, darkness);
-    corner(radius, i + 1, 0);
-    corner(inner, i, darkness);
-    corner(radius, i + 1, 0);
-    corner(radius, i, 0);
+    corner(middle, darkness);
+    corner(inner[i + 1], darkness);
+    corner(inner[i], darkness);
+    corner(inner[i], darkness);
+    corner(inner[i + 1], darkness);
+    corner(outer[i + 1], 0);
+    corner(inner[i], darkness);
+    corner(outer[i + 1], 0);
+    corner(outer[i], 0);
   }
   rlEnd();
 }
@@ -2078,8 +2091,13 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
     for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
       for (const Figure& figure : *figures) {
         const Vector3& at = figure.position;
+        const Terrain& terrain = *TerrainAt(at.x, at.z);
+        const Vector3 below{at.x, terrain.HeightUnder(at.x, at.y, at.z), at.z};
+        if (!frame.InView(below, kShadowRadius)) {
+          continue;
+        }
         DrawShadow(
-            *TerrainAt(at.x, at.z), at, kShadowRadius,
+            terrain, at, kShadowRadius,
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
