@@ -215,11 +215,13 @@ bool Field(const char* id, const char* hint, std::span<char> text, bool wrong,
   ImGui::SetNextItemWidth(WidthLeft());
   const bool done =
       TextBox(id, hint, text, flags | ImGuiInputTextFlags_EnterReturnsTrue,
-              {.ground = Faded(kPeat, 0.72f),
-               .edge = wrong ? kWrong : Faded(kDust, 0.7f),
+              {.ground = kPeat,
+               .edge = wrong ? kWrong : kDust,
                .padding = Tight() ? 8.0f : 16.0f});
   ImGui::PopFont();
   ImGui::PopStyleColor(2);
+  // The ridge under the box.
+  Space(4.0f);
   return done;
 }
 

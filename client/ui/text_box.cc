@@ -1,12 +1,15 @@
 #include "client/ui/text_box.h"
 
-#include <algorithm>
+#include <cstdint>
 #include <span>
 
 #include <imgui.h>
+#include <imgui_internal.h>
 
 #include "client/platform/text_field.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/parts.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -15,7 +18,28 @@ namespace {
 
 // Points at scale 1.
 constexpr float kSides = 18.0f;
-constexpr float kRadius = 13.0f;
+constexpr float kRidge = 3.0f;
+constexpr float kLitRidge = 4.5f;
+
+// A block with a ridge along its foot, both cut by hand.
+void DrawBlock(ImVec2 min, ImVec2 max, const TextBoxLook& look, bool lit,
+               bool hovered) {
+  const bool dark = looks::Dark();
+  const ImU32 ground = look.ground != 0 ? look.ground
+                       : dark           ? looks::kPeat
+                                        : looks::kUnder;
+  ImU32 edge = look.edge != 0 ? look.edge : (dark ? looks::kDust : looks::kInk);
+  if (lit) {
+    edge = dark ? looks::kOchre : looks::kRed;
+  } else if (hovered) {
+    edge = dark ? looks::kAsh : looks::kRed;
+  }
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const uint32_t seed = looks::SeedAt(min);
+  looks::Block(draw, {min.x, max.y - Ui(1.5f)},
+               {max.x, max.y + Ui(lit ? kLitRidge : kRidge)}, seed + 1, edge);
+  looks::Block(draw, min, max, seed, ground);
+}
 
 }  // namespace
 
@@ -26,29 +50,24 @@ float TextBoxHeight(TextBoxLook look) {
 bool TextBox(const char* id, const char* hint, std::span<char> text,
              ImGuiInputTextFlags flags, TextBoxLook look,
              ImGuiInputTextCallback callback, void* user_data) {
-  const ImVec4 ground = look.ground != 0
-                            ? ImGui::ColorConvertU32ToFloat4(look.ground)
-                            : ImGui::GetStyleColorVec4(ImGuiCol_FrameBg);
-  const ImU32 edge = look.edge != 0 ? ImGui::GetColorU32(look.edge)
-                                    : ImGui::GetColorU32(ImGuiCol_Border, 0.6f);
-  for (const ImGuiCol color :
-       {ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered, ImGuiCol_FrameBgActive}) {
-    ImGui::PushStyleColor(color, ground);
+  const ImVec2 min = ImGui::GetCursorScreenPos();
+  const ImVec2 max{min.x + ImGui::CalcItemWidth(), min.y + TextBoxHeight(look)};
+  const ImGuiID own = ImGui::GetID(id);
+  const bool lit = ImGui::GetActiveID() == own ||
+                   (ImGui::GetIO().NavVisible && ImGui::GetFocusID() == own);
+  DrawBlock(min, max, look, lit, ImGui::GetHoveredID() == own);
+  for (const ImGuiCol color : {ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered,
+                               ImGuiCol_FrameBgActive, ImGuiCol_NavCursor}) {
+    ImGui::PushStyleColor(color, IM_COL32_BLACK_TRANS);
   }
-  ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
+  ImGui::PushStyleColor(ImGuiCol_InputTextCursor,
+                        looks::Dark() ? looks::kOchre : looks::kRed);
   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                       {Ui(kSides), Ui(look.padding)});
-  ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, Ui(kRadius));
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
   const bool done = TextField(id, hint, text, flags, callback, user_data);
-  ImGui::PopStyleVar(3);
-  ImGui::PopStyleColor(4);
-  const bool lit = ImGui::IsItemActive() ||
-                   (ImGui::GetIO().NavVisible && ImGui::IsItemFocused());
-  ImGui::GetWindowDrawList()->AddRect(
-      ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
-      lit ? ImGui::GetColorU32(looks::kOchre) : edge, Ui(kRadius), 0,
-      std::max(1.0f, Ui(lit ? 2.0f : 1.0f)));
+  ImGui::PopStyleVar(2);
+  ImGui::PopStyleColor(5);
   return done;
 }
 
