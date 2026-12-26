@@ -1,5 +1,5 @@
-// The strands of falling water, which fall.vert moves its body by and fall.frag
-// shades.
+// The noise that frays falling water, and the clumps that fall.vert moves its
+// body by.
 
 // sea.frag's hash.
 uint Hash(uint x) {

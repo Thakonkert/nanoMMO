@@ -166,24 +166,29 @@ vec3 PrintBands(vec3 water, vec3 at, float full) {
   return mix(printed, mix(band, water, 0.92), bright * (1.0 - gap));
 }
 
-// The bands, with ripples cut across them as long strokes of bare paper, which
-// lie still on the water.
-vec3 PrintWater(vec3 water, vec3 at, float full) {
-  float away = distance(at, styleEye);
-  vec3 printed = PrintBands(water, at, full);
-  // A ripple is a stroke along the water that tapers at both ends, one to a
-  // place and none in most.
-  vec2 cells = vec2(at.x * 0.14, at.z * 0.5);
-  vec2 cell = floor(cells);
+// Coverage of strokes that taper at both ends, one to a cell and none in some.
+// `cells` go along the strokes and across them. A stroke is up to `wide` of a
+// cell to each side, and `most` pixels.
+float PrintStrokes(vec2 cells, float share, float wide, float most) {
+  vec2 cell = mod(floor(cells), 512.0);
   float dice = PrintDice(cell.x * 13.0 + cell.y * 57.0);
   vec2 inside = fract(cells) - 0.5;
   inside.y += 0.25 * (PrintDice(dice * 91.0) - 0.5);
   float reach = 0.2 + 0.28 * PrintDice(dice * 37.0);
-  float taper = max(1.0 - abs(inside.x) / reach, 0.0);
-  float pixel = fwidth(cells.y);
-  float wide = clamp(0.05 * taper, 0.6 * pixel, 2.6 * pixel);
-  float ripple = step(0.6, dice) * step(0.001, taper) *
-                 (1.0 - smoothstep(0.6 * wide, wide, abs(inside.y))) *
-                 (1.0 - smoothstep(45.0, 100.0, away));
-  return mix(printed, styleInks[kPaper] * min(full, 1.0), 0.6 * ripple);
+  // A stroke grows out of nothing where the share does.
+  float taper = max(1.0 - abs(inside.x) / reach, 0.0) *
+                smoothstep(0.0, 0.12, share + dice - 1.0);
+  float pixel = max(fwidth(cells.y), 1e-4);
+  float half_wide = clamp(wide * taper, 0.6 * pixel, most * pixel);
+  return step(0.001, taper) *
+         (1.0 - smoothstep(0.6 * half_wide, half_wide, abs(inside.y)));
+}
+
+// The bands, with ripples cut across them as long strokes of bare paper, which
+// lie still on the water.
+vec3 PrintWater(vec3 water, vec3 at, float full) {
+  float ripple = PrintStrokes(vec2(at.x * 0.14, at.z * 0.5), 0.4, 0.05, 2.6) *
+                 (1.0 - smoothstep(45.0, 100.0, distance(at, styleEye)));
+  return mix(PrintBands(water, at, full), styleInks[kPaper] * min(full, 1.0),
+             0.6 * ripple);
 }

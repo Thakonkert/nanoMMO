@@ -211,20 +211,13 @@ uint Square(vec2 square) {
 float Strokes(vec2 at, float path) {
   vec2 cells = at * vec2(0.055, 0.2);
   cells.y += 0.35 * sin(cells.x * 1.7);
-  vec2 cell = floor(cells);
-  float dice = Unit(Square(cell + 512.0));
-  vec2 inside = fract(cells) - 0.5;
-  float reach = 0.12 + 0.3 * fract(dice * 37.0);
-  float taper = max(1.0 - abs(inside.x) / reach, 0.0);
-  float pixel = fwidth(cells.y);
-  float wide = clamp(0.055 * taper, 0.6 * pixel, 1.8 * pixel);
-  float glows = 0.5 + 0.5 * sin(0.45 * seconds + 40.0 * dice);
+  float glows = 0.5 + 0.5 * sin(0.45 * seconds +
+                                40.0 * Unit(Square(floor(cells) + 512.0)));
   // They gather in patches of about 60 m.
   float patches = sin(at.x * 0.052 + 1.7 * sin(at.y * 0.031)) *
                   sin(at.y * 0.047 + 1.3 * sin(at.x * 0.023));
-  float most = 0.9 - 0.25 * max(patches, 0.0) - 0.3 * path;
-  return step(most, dice) * step(0.001, taper) * glows *
-         (1.0 - smoothstep(0.6 * wide, wide, abs(inside.y)));
+  float share = 0.1 + 0.25 * max(patches, 0.0) + 0.3 * path;
+  return glows * PrintStrokes(cells, share, 0.055, 1.8);
 }
 
 vec2 Point(vec2 cell) {

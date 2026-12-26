@@ -249,13 +249,15 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
 - `Falls` draws a stream from the pool at the spring to the edge as a sheet, and its fall as a closed
   body of water ([Shaders](shaders.md)). The stream speeds up over its last 4 m and leaves the edge at
   3.2 m/s, which bends it over a radius of 1 m, and falls with drag up to 15 m/s.
-- A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands and those into
-  drops. It reaches half where a fall lands in the sea or a river, where the body spreads into foam and
-  splashes, and one at 74% of the way down over dry ground, where the fall is gone. A brook starts
-  under it.
+- `LipOf` finds where the island ends in front of each column of the stream, and the water bends over
+  the edge there.
+- A share that grows down the fall (`thinned` in `fall.frag`) opens gaps between its strands. It
+  reaches half where a fall lands in the sea, a river or the pool of a brook, where the body spreads
+  into foam and splashes. A fall that finds no way for a brook parts into spray and ends at 74% of the
+  way down.
 - An island drifts by up to 3 m, while the water under it stays where it is. `fall.vert` takes the
   drift back in step with `thinned` (`settling`), which stretches the fall and keeps its foam on the
-  water. `fall.frag` cuts shorter strokes far down, where the water is fast.
+  water.
 - `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
   an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
   it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
@@ -297,10 +299,9 @@ of the server. In the Meadows there are four, 31 to 53 m long.
 The banks are 0.3 m from the middle at the spring and 0.7 m after 40 m, with a noise over both. The brook in
 the west skirts a hollow, whose edge is up to 0.3 m higher than the ground before it.
 
-`Level` in `fall.frag` draws water that runs level with the inks that `sea.frag` gives the river (`PrintBands`
-in `print.glsl`), the deep color along its middle, a line of foam at the banks, ripples that move with the
-stream, and the shadows of the trees. Where the ground gets steep, which `fallen` measures, and where a fall
-lands, the water turns to the foam of the falls. The streams on the floating islands are drawn the same way.
+`fall.frag` draws the brooks, the streams on the floating islands and the falls alike
+([How water runs](shaders.md#how-water-runs)). On a brook the slope of the ground sets the speed, from 0.8 m/s where
+it's level to 5 m/s where it's steep.
 
 ### The view from afar
 

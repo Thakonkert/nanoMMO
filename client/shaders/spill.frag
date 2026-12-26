@@ -47,31 +47,17 @@ vec3 Lamps(vec2 ground) {
          (1.0 - smoothstep(0.44, 0.5, max(border.x, border.y)));
 }
 
-// [0, 1], for a line of half the width `wide` whose middle is `off` away, on
-// pixels of `size`. All in meters.
-float Line(float off, float wide, float taper, float size) {
-  float kept = clamp(wide, 0.6 * size, 2.4 * size) * sqrt(taper);
-  return step(0.001, taper) * clamp((kept - abs(off)) / size + 0.5, 0.0, 1.0);
-}
-
 // Coverage of the long strokes that fall with the water of a ribbon.
 float Strokes(float carried) {
   // Per meter across, and per second of the fall.
-  vec2 cells = vec2(flow.y * 9.0, carried * 1.6);
-  float column = floor(cells.x);
-  cells.y += 3.0 * PrintDice(column + 0.5);
-  float dice = PrintDice(column * 13.0 + mod(floor(cells.y), 512.0) * 57.0);
-  vec2 inside = fract(cells) - 0.5;
-  float reach = 0.28 + 0.2 * PrintDice(dice * 37.0);
-  float taper = max(1.0 - abs(inside.y) / reach, 0.0);
-  float off = (inside.x + 0.4 * (PrintDice(dice * 91.0) - 0.5)) / 9.0;
-  return step(0.45, dice) *
-         Line(off, 0.012, taper, max(fwidth(flow.y), 1e-5));
+  float across = flow.y * 9.0;
+  float along = carried * 1.6 + 3.0 * PrintDice(floor(across) + 0.5);
+  return PrintStrokes(vec2(along, across), 0.6, 0.13, 2.6);
 }
 
 // Coverage of the arcs that spread over a pool from where the water lands.
 float Arcs() {
-  // Meters, meters per second, and meters along the ring.
+  // Meters, meters per second, and meters along a ring.
   const float kApart = 0.3;
   const float kSpreads = 0.22;
   const float kArc = 1.1;
@@ -79,20 +65,13 @@ float Arcs() {
   float far = length(from);
   float away = abs(far - lands);
   float rings = (away - kSpreads * seconds) / kApart;
-  float ring = mod(floor(rings), 512.0);
-  float off = (fract(rings) - 0.5) * kApart;
-  float cells = max(floor(kTurn * lands / kArc), 3.0);
-  float around = (atan(from.y, from.x) / kTurn + 0.5) * cells;
-  float shifted = around + cells * PrintDice(ring + 0.5);
-  float cell = mod(floor(shifted), cells);
-  float dice = PrintDice(cell * 13.0 + ring * 57.0);
-  float reach = 0.25 + 0.25 * PrintDice(dice * 37.0);
-  float taper = max(1.0 - abs(fract(shifted) - 0.5) / reach, 0.0);
-  float size = max(fwidth(away), 1e-5);
-  float thins = mix(0.3, 0.75, smoothstep(0.2, 1.6, away));
+  float arcs = max(floor(kTurn * lands / kArc), 3.0);
+  float around = (atan(from.y, from.x) / kTurn + 0.5) * arcs +
+                 arcs * PrintDice(mod(floor(rings), 512.0) + 0.5);
+  float share = mix(0.75, 0.3, smoothstep(0.2, 1.6, away));
   // Rings closer than 3 pixels merge.
-  return step(thins, dice) * Line(off, 0.011, taper, size) *
-         (1.0 - smoothstep(0.2, 0.33, size / kApart));
+  return PrintStrokes(vec2(mod(around, arcs), rings), share, 0.05, 2.4) *
+         (1.0 - smoothstep(0.2, 0.33, fwidth(away) / kApart));
 }
 
 // Two tones of the river's ink in PrintWater, with strokes of bare paper.
