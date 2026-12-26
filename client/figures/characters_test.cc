@@ -136,11 +136,11 @@ TEST(Characters, BringsTheSwordAcrossTheFrontAsItsArmComesUp) {
     // starts, and behind half of it later.
     const auto blade = [&](float share) {
       return people
-          .Blade(
-              {.id = 1,
-               .to = motion,
-               .to_time = share * 0.001f * static_cast<float>(gait->cycle_ms()),
-               .weapon = kSword})
+          .Blade({.id = 1,
+                  .weapon = kSword,
+                  .to = motion,
+                  .to_time =
+                      share * 0.001f * static_cast<float>(gait->cycle_ms())})
           .value();
     };
     const auto [grip, tip] = blade(0.0f);

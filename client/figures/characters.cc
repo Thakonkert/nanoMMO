@@ -289,7 +289,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
 
 Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
                        float height, Shader shader)
-    : shader_(shader), height_(height) {
+    : height_(height), shader_(shader) {
   const std::vector<rig::Joint> joints = Skeleton(rig, 0);
   if (joints.empty() || body.parts().empty()) {
     return;
