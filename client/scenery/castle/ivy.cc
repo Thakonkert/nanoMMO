@@ -160,11 +160,16 @@ class CastleFace : public Trellis {
 
 }  // namespace
 
-std::vector<IvyPatch> CastleIvy(const castle::Castle& castle) {
+std::vector<IvyPatch> CastleIvy(const castle::Castle& placed) {
   std::vector<IvyPatch> patches;
-  if (castle.look().ivied() <= 0.0f) {
+  if (placed.look().ivied() <= 0.0f) {
     return patches;
   }
+  // Planned at the origin and moved, since the rounding of a position hundreds
+  // of meters away adds and removes whole stems.
+  castle::Castle castle = placed;
+  castle.set_x(0.0f);
+  castle.set_z(0.0f);
   const CastlePlan plan = PlanOf(castle);
   const Courts courts(castle);
   const world::Creeper creeper = CreeperOf(castle.look());
@@ -214,6 +219,15 @@ std::vector<IvyPatch> CastleIvy(const castle::Castle& castle) {
                            });
     grow(WallFrame::Round({ring.x, 0.0f, ring.z}, ring.outer),
          2.0f * PI * ring.outer, ring.high - 1.0f, std::move(gaps));
+  }
+  const Vector3 by{placed.x(), 0.0f, placed.z()};
+  for (IvyPatch& patch : patches) {
+    patch.at += by;
+    for (Leaf& leaf : patch.leaves) {
+      leaf.face.a += by;
+      leaf.face.b += by;
+      leaf.face.c += by;
+    }
   }
   return patches;
 }
