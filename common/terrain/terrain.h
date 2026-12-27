@@ -364,6 +364,7 @@ struct FlightRules {
   float town_slope = 1.0f;
   float wades = 0.0f;
   float settle = 0.0f;
+  float rest = 0.0f;
 };
 
 /// See Dash in common/content/world.proto. Meters and seconds.

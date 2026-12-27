@@ -194,7 +194,8 @@ events have windows over the world as well.
   its bar, with marks where its phases change. The party's rows have the names, with a bar under those
   who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
-  second once it is full (`DrawDash` in `client/ui/looks/fight.cc`).
+  second once it is full (`DrawDash` in `client/ui/looks/fight.cc`). On a mount with wings, whose rider can't
+  dash, the line is the flight time that is left.
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
   and come up again at once.
 - The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone.

@@ -19,6 +19,8 @@ struct Wings {
   float ahead = 0.0f;
   float climb = 0.0f;
   float sink = 0.0f;
+  /// Seconds in the air until the mount is tired. 0 for no limit.
+  float lasts = 0.0f;
 };
 
 struct Pace {

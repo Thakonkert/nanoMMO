@@ -168,6 +168,7 @@ class Parts {
   bool steered_ = false;
   std::optional<protocol::Air> air_;
   uint32_t jumps_ = 0;
+  float tired_ = 0.0f;
   std::optional<protocol::Dash> dash_;
   protocol::Sky sky_;
   protocol::Crafting crafting_;

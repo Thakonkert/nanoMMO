@@ -48,6 +48,9 @@ constexpr float kTouchdown = 1.0f;
 // Meters that a body on wings keeps above a top it doesn't land on.
 constexpr float kSkims = 0.02f;
 
+// Wings that are more tired don't open, or a held key would hop along.
+constexpr float kTooTired = 0.9f;
+
 struct Velocity {
   float x = 0.0f;
   float z = 0.0f;
@@ -186,7 +189,7 @@ bool Soar(const WorldGround& ground, Position at, const Room& room, Air& air,
 float Put(const WorldGround& ground, Position& at, Air& air) {
   at.height = {};
   at = ground.At(at).Placed(at).value_or(at);
-  air = {.presses = air.presses, .dash = air.dash};
+  air = {.tired = air.tired, .presses = air.presses, .dash = air.dash};
   return 0.0f;
 }
 
@@ -323,6 +326,20 @@ float Fly(const WorldGround& ground, Position& at, Air& air,
   return 0.0f;
 }
 
+bool Tire(const WorldGround& ground, Position at, Air& air, const Wings& wings,
+          float seconds) {
+  if (air.wings) {
+    const bool fit = air.tired < 1.0f;
+    if (wings.lasts > 0.0f) {
+      air.tired = std::min(air.tired + seconds / wings.lasts, 1.0f);
+    }
+    return fit && air.tired >= 1.0f;
+  }
+  const float rest = ground.At(at).shape().flight.rest;
+  air.tired = rest > 0.0f ? std::max(air.tired - seconds / rest, 0.0f) : 0.0f;
+  return false;
+}
+
 void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
           float seconds, const Built* built, const Pace& pace) {
   const Terrain& tile = ground.At(at);
@@ -345,8 +362,8 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
   //        jump  | fall <------------------------------------'
   const FlightRules& air_rules = tile.shape().flight;
   const bool winged = pace.wings.ahead > 0.0f && keys.may_jump;
-  const bool opens =
-      winged && ground.CeilingAt(at.x.metres(), at.z.metres()) > 0.0f;
+  const bool opens = winged && air.tired <= kTooTired &&
+                     ground.CeilingAt(at.x.metres(), at.z.metres()) > 0.0f;
   air.wings = air.wings && winged && Aloft(at, air);
   float left = seconds;
   while (left > kInstant) {
@@ -358,6 +375,7 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
             .drift_x = x * speed,
             .drift_z = z * speed,
             .held = true,
+            .tired = air.tired,
             .presses = air.presses,
             .dash = air.dash};
       }
@@ -395,15 +413,15 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
       const Wings& wings = pace.wings;
       const float speed =
           wings.ahead * (keys.run ? 1.0f : pace.walk / pace.run);
+      const float rise = air.tired < 1.0f ? keys.rise : -1.0f;
       air.early = air.late = 0.0f;
       left = Fly(ground, at, air,
                  {.wish_x = x * speed,
                   .wish_z = z * speed,
                   .steering = steers ? air_rules.steering : air_rules.coasting,
-                  .wish_climb =
-                      keys.rise * (keys.rise > 0.0f ? wings.climb : wings.sink),
+                  .wish_climb = rise * (rise > 0.0f ? wings.climb : wings.sink),
                   .lifting = air_rules.lifting,
-                  .lands = keys.rise < 0.0f},
+                  .lands = rise < 0.0f},
                  left, built);
       if (left > 0.0f) {
         RoundOff(ground, at, built);

@@ -44,7 +44,9 @@ inline absl::Status Dead() {
 // Ends a jump, a fall or a flight at `at`.
 inline void SetDown(Player& player, Position at) {
   MoveTo(player, at);
-  player.air = {.presses = player.air.presses, .dash = player.air.dash};
+  player.air = {.tired = player.air.tired,
+                .presses = player.air.presses,
+                .dash = player.air.dash};
 }
 
 // Refuses what needs both feet on the ground.

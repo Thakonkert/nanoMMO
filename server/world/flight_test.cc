@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -46,11 +47,12 @@ nanommo::Terrain Plain(float town = 0.0f) {
                   .thins = 14.0f,
                   .over_town = 6.0f,
                   .town_slope = 20.0f,
-                  .settle = 8.0f};
+                  .settle = 8.0f,
+                  .rest = 20.0f};
   return nanommo::Terrain(1, shape);
 }
 
-std::shared_ptr<const nanommo::Content> Winged() {
+std::shared_ptr<const nanommo::Content> Winged(float lasts = 0.0f) {
   auto content = std::make_shared<nanommo::Content>(
       *nanommo::testing::With(nanommo::testing::Sword()));
   nanommo::items::Item& griffin = content->items.by_id[54];
@@ -63,6 +65,7 @@ std::shared_ptr<const nanommo::Content> Winged() {
   mount.mutable_wings()->set_ahead(9.0f);
   mount.mutable_wings()->set_climb(4.0f);
   mount.mutable_wings()->set_sink(6.0f);
+  mount.mutable_wings()->set_lasts(lasts);
   return content;
 }
 
@@ -95,8 +98,9 @@ nanommo::monsters::Kind Beast(float range, float low) {
 
 class Rider {
  public:
-  explicit Rider(const nanommo::Terrain& terrain, float x = 0.0f)
-      : world_(1, terrain, Winged()) {
+  explicit Rider(const nanommo::Terrain& terrain, float x = 0.0f,
+                 float lasts = 0.0f)
+      : world_(1, terrain, Winged(lasts)) {
     world_.Join(1, {.name = "alice", .x = x});
     EXPECT_TRUE(world_.GiveItem(1, "Griffin", 1).ok());
     EXPECT_TRUE(world_.bags()
@@ -170,6 +174,36 @@ TEST(Flight, EndsOnArrivalInAnotherLand) {
   other.Join(1, rider.player());
   EXPECT_FALSE(other.players().at(1).air.wings);
   EXPECT_TRUE(other.players().at(1).riding);
+}
+
+TEST(Flight, EndsWhenTheMountIsTiredWithTheRiderInTheSaddle) {
+  Rider rider(Plain(), 0.0f, 4.0f);
+  rider.world().TakeNotices();
+  rider.For(70, 0.0f, 1.0f);
+  EXPECT_TRUE(rider.player().air.wings);
+  EXPECT_TRUE(rider.world().TakeNotices().empty());
+  rider.For(130, 0.0f, 1.0f);
+  EXPECT_FALSE(rider.player().air.wings);
+  EXPECT_EQ(rider.height(), 0.0f);
+  EXPECT_TRUE(rider.player().riding);
+  const std::vector<nanommo::Notice> told = rider.world().TakeNotices();
+  ASSERT_EQ(told.size(), 1u);
+  EXPECT_EQ(told[0].text, "Your mount is tired and has to land.");
+}
+
+TEST(Flight, StaysTiredThroughATeleportAndANewLand) {
+  Rider rider(Plain(), 0.0f, 10.0f);
+  rider.For(120, 0.0f, 1.0f);
+  const float tired = rider.player().air.tired;
+  ASSERT_GT(tired, 0.4f);
+  ASSERT_TRUE(rider.world().Teleport(1, {.x = 5.0f, .z = 3.0f}).ok());
+  EXPECT_EQ(rider.player().air.tired, tired);
+  ASSERT_TRUE(rider.world().Ride(1).ok());
+  ASSERT_TRUE(rider.world().Ride(1).ok());
+  EXPECT_EQ(rider.player().air.tired, tired);
+  nanommo::World other(1, Plain(), Winged(10.0f));
+  other.Join(1, rider.player());
+  EXPECT_EQ(other.players().at(1).air.tired, tired);
 }
 
 TEST(Flight, LeavesTheHandsOnTheReins) {

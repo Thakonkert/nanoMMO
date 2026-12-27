@@ -1036,6 +1036,8 @@ message Flight {
   // Downward speed of a flyer over the ceiling, which sinks on the way to a
   // land without one.
   float settle = 10;
+  // Seconds on the ground in which a tired mount recovers. 0 for at once.
+  float rest = 11;
 }
 
 // Dashes of the players. Meters and seconds.

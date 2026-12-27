@@ -489,6 +489,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   const float cooldown = terrain.shape().dash.cooldown;
   const float dash_cooling =
       cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
+  // Riders don't dash, which leaves them the line under the health.
+  const bool winged = prediction_.pace().wings.lasts > 0.0f;
   if (layout.touch) {
     DrawTouchControls(dash_cooling);
   }
@@ -506,8 +508,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   Learn(world);
   BuildHotbar(connection);
   if (!layout.touch &&
-      DrawPlayerOverHotbar(renderer_.figures(), world, hotbar_.box(),
-                           1.0f - dash_cooling)) {
+      DrawPlayerOverHotbar(
+          renderer_.figures(), world, hotbar_.box(),
+          1.0f - (winged ? prediction_.tired() : dash_cooling))) {
     windows_.game_menu.Open(MenuTab::kCharacter);
   }
   FollowParty(connection.party());

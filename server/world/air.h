@@ -30,7 +30,7 @@ struct Keys {
 };
 
 /// What a body in the air has besides its Position. All zero on foot, apart
-/// from `presses` and `dash`.
+/// from `tired`, `presses` and `dash`.
 struct Air {
   /// m/s, up. Below 0 in deep water during the dive after a long fall.
   float climb = 0.0f;
@@ -45,6 +45,8 @@ struct Air {
   bool held = false;
   /// Wings carry the body.
   bool wings = false;
+  /// Share of Wings::lasts that is used up. At 1, wings go down to land.
+  float tired = 0.0f;
   /// Keys::jumps of the last input.
   uint32_t presses = 0;
   Dash dash;
@@ -99,6 +101,12 @@ bool StepsOff(const WorldGround& ground, Position at, float along_x,
 /// ```
 float Fly(const WorldGround& ground, Position& at, Air& air,
           const Flight& flight, float seconds, const Built* built = nullptr);
+
+/// Tires open wings, and rests closed ones by the rules of the land. Runs
+/// before Move(), on foot too. True in the tick that uses up the last of
+/// Wings::lasts.
+bool Tire(const WorldGround& ground, Position at, Air& air, const Wings& wings,
+          float seconds);
 
 /// One tick of a player's input, on foot, afloat or in the air. Shared with the
 /// client's prediction.

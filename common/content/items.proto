@@ -282,6 +282,8 @@ message Mount {
     float ahead = 1;
     float climb = 2;
     float sink = 3;
+    // Seconds in the air until the mount is tired. 0 for no limit.
+    float lasts = 4;
   }
   Wings wings = 6;
 }

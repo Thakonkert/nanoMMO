@@ -2835,7 +2835,7 @@ items {
     walk: 2.2
     run: 7.4
     jump: 0.85
-    wings { ahead: 9 climb: 4 sink: 6 }
+    wings { ahead: 9 climb: 4 sink: 6 lasts: 90 }
   }
   look { tint: 0xC98A4BFF }
 }

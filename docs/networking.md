@@ -240,7 +240,8 @@ describes networked games that way. Where the chapter gives a command an `execut
   repeats in the next inputs, which gets a press through when the input it came with is skipped. The own
   part of a world has the exact state (`Air`, in millimetres) in the air, and on foot when the place isn't
   at whole centimetres. The client replays its inputs from there, and the jump runs in the code that both
-  share (`Move` in `server/world/air.h`).
+  share (`Move` in `server/world/air.h`). How tired a mount with wings is (`World.tired`) comes on foot as well,
+  while it recovers.
 - A dash is a counter of presses as well, with its direction in radians (`Input.dashes` and
   `Input.dash_yaw`). The own part of a world has the seconds left of the dash and of its cooldown (`Dash`), and
   the client replays its inputs from them. On the client a dash starts from the place drawn in the frame

@@ -222,6 +222,17 @@ TEST(Parts, TakesYourWaitToComeBackFromTheNewestWorld) {
   EXPECT_EQ(assembled.world().respawn(), 0u);
 }
 
+TEST(Parts, TakesHowTiredYourMountIsFromTheNewestWorld) {
+  nanommo::protocol::World tired = MakeWorld(1, 1);
+  tired.set_tired(0.5f);
+  nanommo::Parts assembled;
+  assembled.Add(tired);
+  EXPECT_EQ(assembled.world().tired(), 0.5f);
+
+  assembled.Add(MakeWorld(1, 2));
+  EXPECT_EQ(assembled.world().tired(), 0.0f);
+}
+
 TEST(Parts, TakesWhatYoureMakingFromTheNewestWorld) {
   nanommo::protocol::World making = MakeWorld(1, 1);
   making.mutable_crafting()->set_recipe(2);
