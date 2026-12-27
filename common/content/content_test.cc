@@ -1770,6 +1770,79 @@ TEST(Content, RefusesFactionsThatDontAddUp) {
             "Concordia has a herald 99 that isn't in the NPCs file");
 }
 
+TEST(Content, RefusesUniformsThatDontAddUp) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const auto refusal = [&content](uint32_t item) {
+    nanommo::Content changed = content;
+    changed.factions.at(1).add_uniform(item);
+    return std::string(nanommo::CheckContent(changed).message());
+  };
+  EXPECT_EQ(refusal(999),
+            "the uniform of Concordia has an item 999 that isn't in the items "
+            "file");
+  EXPECT_EQ(refusal(1),
+            "the uniform of Concordia has the Sword, which isn't clothing");
+  EXPECT_EQ(refusal(8),
+            "the uniform of Concordia has the Linen Shirt over another of its "
+            "items");
+}
+
+TEST(Content, DressesTheFactionsInUniformsWithACloakAndNoStats) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  for (const auto& [id, faction] : content.factions) {
+    std::set<nanommo::items::Slot> slots;
+    for (const uint32_t item : faction.uniform()) {
+      const nanommo::items::Item& piece = content.items.by_id.at(item);
+      slots.insert(piece.equip().slot());
+      EXPECT_TRUE(piece.equip().modifiers().empty()) << piece.name();
+      if (piece.equip().slot() == nanommo::items::SLOT_BACK) {
+        EXPECT_EQ(piece.look().cloak().emblem(), faction.emblem());
+      }
+    }
+    EXPECT_EQ(slots.size(), 5u) << faction.name();
+    EXPECT_TRUE(slots.contains(nanommo::items::SLOT_BACK)) << faction.name();
+  }
+}
+
+TEST(Content, CutsAnItemLikeAnotherInOtherColors) {
+  constexpr std::string_view kCoat = R"pb(
+    items {
+      id: 1
+      name: "Coat"
+      equip { slot: SLOT_BODY }
+      look {
+        tucks_hair: true
+        parts {
+          shape: SHAPE_BALL
+          bone: "Head"
+          size { x: 0.1 y: 0.1 z: 0.1 }
+          color: 0x112233FF
+        }
+      }
+    }
+  )pb";
+  const auto cut = [&](std::string_view look) {
+    return nanommo::ParseItems(absl::StrCat(
+        kCoat,
+        "items { id: 2 name: \"Livery\" equip { slot: SLOT_BODY } look { ",
+        look, " } }"));
+  };
+  const absl::StatusOr<nanommo::ItemTable> items =
+      cut("cut: 1 dyes { from: 0x112233FF to: 0xAA0000FF }");
+  ASSERT_TRUE(items.ok()) << items.status();
+  const nanommo::items::Look& livery = items->by_id.at(2).look();
+  ASSERT_EQ(livery.parts_size(), 1);
+  EXPECT_EQ(livery.parts(0).color(), 0xAA0000FF);
+  EXPECT_TRUE(livery.tucks_hair());
+  EXPECT_EQ(items->by_id.at(1).look().parts(0).color(), 0x112233FF);
+
+  EXPECT_EQ(
+      cut("cut: 1 dyes { from: 0x445566FF to: 0xAA0000FF }").status().message(),
+      "the Livery dyes the color 0x445566ff, which the Coat doesn't have");
+  EXPECT_EQ(cut("cut: 2").status().message(),
+            "the Livery is cut like item 2, which can't be copied");
+}
+
 TEST(Content, PutsEachBaseOnTheFieldInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];

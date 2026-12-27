@@ -64,6 +64,20 @@ class Cloth {
   std::vector<Vector3> points_;
 };
 
+/// A corner of an emblem's quads, four after another, on the cloth that is
+/// drawn. It lies between `corner` and the next column and row.
+struct Stitch {
+  int corner = 0;
+  float right = 0.0f;
+  float below = 0.0f;
+};
+
+/// Shares of the cloth, from 0 to 1 across and down.
+Vector2 PlaceOf(const Stitch& stitch, const items::Cloak& cloak);
+
+/// The emblem on the back of a cloak, in pieces that follow its folds.
+std::vector<Stitch> SewnOn(const items::Cloak& cloak);
+
 class Cloaks {
  public:
   explicit Cloaks(const ItemTable& items);
@@ -87,6 +101,7 @@ class Cloaks {
   };
 
   std::map<uint32_t, items::Look> looks_;
+  std::map<uint32_t, std::vector<Stitch>> emblems_;
   std::map<uint64_t, Worn> worn_;
   std::map<uint32_t, std::shared_ptr<Mesh>> pictures_;
 };

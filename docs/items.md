@@ -77,6 +77,8 @@ fight. The Merchant and the website shop sell four.
 - What is drawn is a finer grid of 37 by 23 points through those, 8 mm thick, with folds that deepen
   toward the hem. The inside has the color of the lining, and a band of 3.5 cm along the sides and the
   hem has the color of the trim.
+- An emblem on the back is cut into pieces of 2.6 cm that lie 7 mm off the cloth and follow its folds
+  (`SewnOn`). The cloaks of the [uniforms](factions.md#campus-martius) have one.
 - The cloth is fitted to the build of the player and to the shoulders of what is worn under it, and
   stays behind the back, the arms and the legs in each pose.
 - The 14 cloaks nearest to the camera move in each frame, in three steps when they are within 18 m.
@@ -206,7 +208,7 @@ The model of an item comes from the first of these that its look has.
 | `pickaxe` | A haft with a curved head of two points, `head` meters wide, with a `band` that holds it | `ForgePickaxe`, `client/figures/weapons.cc` |
 | `plant` | A plant or a cluster of crystals, with the fields that a biome's plants have ([World](world.md#biomes)) and `length` meters tall | `ForgePlant`, `client/figures/swords.cc` |
 | `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](pets-and-mounts.md#pets)) | `Heel`, `client/figures/animator.cc` |
-| `cloak` | Cloth from the shoulders, `length` and `width` in meters, a `stiffness` from 0 to 1 and the colors of its `lining` and `trim`, with `parts` for its clasp ([Cloaks](#cloaks)) | `client/figures/cloaks.cc` |
+| `cloak` | Cloth from the shoulders, `length` and `width` in meters, a `stiffness` from 0 to 1, the colors of its `lining` and `trim`, and an `emblem` of a faction sewn on its back in the color of its `thread`, with `parts` for its clasp ([Cloaks](#cloaks)) | `client/figures/cloaks.cc` |
 | `fish` | A body with fins and a tail in `color` and `fins`, `depth` tall as a share of its `length`, which bends from side to side by `winds` | `ForgeFish`, `client/figures/swords.cc` |
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 
@@ -226,6 +228,9 @@ The model of an item comes from the first of these that its look has.
 - `hood` holds parts of a garment that lie on the back, over a cloak. They are left out while the
   player wears an item with `covers_hood`, which lets the Black Hood stand for the one of the Black
   Hooded Jacket.
+- `cut` takes the parts and the hood of another item, and `dyes` swaps their colors, `from` one `to` another. The
+  [uniforms](factions.md#campus-martius) are cut like the armor in this way. A dye for a color that the other item
+  doesn't have is refused.
 
 ### Its picture
 

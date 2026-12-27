@@ -35,7 +35,7 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
 | | |
 |---|---|
 | Hours | 19:00 UTC daily, with lobbies until 19:30 and the fight until 20:00 (`openings`, `lobby_minutes` and `minutes` in `data/campus.txtpb`) |
-| Lobbies | a room for each faction, with six walls and six columns round its middle (`lobby` in `data/campus.txtpb`) |
+| Lobbies | a room for each faction, with 16 walls and 16 columns round its middle (`lobby` in `data/campus.txtpb`) |
 | Level | all fight with the health and the extra damage of level 20, and with their own gear and skills (`level` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
 | Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, canyons in a plateau of volcanic glass ([Canyons](island.md#canyons)) |
@@ -80,7 +80,22 @@ its oculus, which the client builds over them with the masonry of the castle
 rings in the color of the faction on both sides of the columns, and its emblem is laid into the middle. The columns
 are courses of beveled stones, and flags of the faction hang between them.
 
-![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns and a laurel in the floor](screens/campus-lobby.webp)
+![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns, a laurel in the floor and players in red cloaks and bronze armor](screens/campus-lobby.webp)
+
+In a lobby, players are seen in the uniform of their faction, which goes over the clothes they wear and leaves their
+weapons, shields, pets and mounts as they are. Their stats come from what they really wear, and their own clothes are
+back as the fight starts.
+
+| Faction | Uniform |
+|---|---|
+| Concordia | An olive wreath, a blue gambeson, white trousers, navy boots and a blue cloak with an olive branch |
+| Fortuna | A golden diadem, a golden coat, dark trousers and boots, and a golden cloak with a wheel |
+| Victoria | A golden laurel wreath, bronze plate over red, and a red cloak with a laurel |
+
+![The uniforms of Concordia, Fortuna and Victoria from the front and from behind](screens/uniforms.webp)
+
+The client dresses the figures (`InUniform` in `common/content/factions.cc`, called by `Animator::Dressed`), while the
+server and its messages go on with what each player wears. The clothes are ordinary items, which nothing sells or drops.
 
 Opened without lobbies, by `lobby_minutes` of 0 or by a game master's `/battle 0 10`, Campus
 Martius starts with the fight. A herald's window shows the next opening while it is closed. As the field closes, everyone there
@@ -197,6 +212,8 @@ The factions are in `data/factions.txtpb`, shown whole here.
 | `name` | The English name, translated as `faction <id>` ([Translations](translations.md)) |
 | `color` | As 0xRRGGBBAA, the mark by the names of its players |
 | `herald` | The NPC kind who swears players in |
+| `emblem` | The figure on its flags, over its fighters and on the cloak of its uniform |
+| `uniform` | Ids of the items that its players are seen in while they wait in a lobby, at most one per slot, for the head, the body, the legs, the feet and the back |
 
 ```protobuf
 --8<-- "data/factions.txtpb"
@@ -204,8 +221,8 @@ The factions are in `data/factions.txtpb`, shown whole here.
 
 Heralds are ordinary NPC kinds, dressed in the colour of their faction in the NPCs file, and a
 faction whose herald stands in no land can't be joined. A faction has a colour and a herald, which
-no other faction shares (`common/content/factions.cc`). Across files, its herald is in the NPCs file
-and it has a base in Campus Martius.
+no other faction shares (`common/content/factions.cc`). Across files, its herald is in the NPCs file,
+its uniform is made of clothes from the items file and it has a base in Campus Martius.
 
 ## The campus file
 

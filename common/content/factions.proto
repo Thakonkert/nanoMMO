@@ -19,6 +19,9 @@ message Faction {
   // Npcs.kinds id.
   uint32 herald = 4;
   Emblem emblem = 5;
+  // Items.items ids of the clothes, a cloak among them, that its players are
+  // seen in as they wait for a battle. What they wear counts all the same.
+  repeated uint32 uniform = 6;
 }
 
 message Factions {

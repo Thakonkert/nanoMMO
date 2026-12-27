@@ -295,6 +295,7 @@ class Scene {
   Terrain terrain_;
   Renderer renderer_;
   std::optional<Lobby> lobby_;
+  uint32_t lobby_faction_ = 0;
   protocol::Weather weather_ = protocol::WEATHER_CLEAR;
   Animator animator_;
   PostProcess post_;
@@ -339,6 +340,8 @@ absl::Status Scene::Prepare() {
         absl::StrCat("there's no faction ", shot_.lobby_faction()));
   }
   lobby_.emplace(content_.campus, terrain_);
+  lobby_faction_ = faction->first;
+  animator_.set_lobby(true);
   renderer_.set_cubes({});
   renderer_.set_hall(std::make_unique<Castle>(lobby_->Model(faction->second),
                                               content_.campus.lobby_look(),
@@ -361,6 +364,11 @@ std::vector<Figure> Scene::Figures() {
   protocol::World world = stage_.At(clock_.game());
   Level(shot_, terrain_, world);
   PutOnDecks(shot_, terrain_, world);
+  for (protocol::Player& player : *world.mutable_players()) {
+    if (lobby_ && player.faction() == 0) {
+      player.set_faction(lobby_faction_);
+    }
+  }
   const WorldGround ground(terrain_);
   std::vector<Figure> figures = animator_.Update(world, moved_, &ground);
   for (Figure& figure : figures) {

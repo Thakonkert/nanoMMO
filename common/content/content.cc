@@ -567,8 +567,37 @@ absl::Status CheckHarvests(const Content& content) {
   return absl::OkStatus();
 }
 
+absl::Status CheckUniform(const factions::Faction& faction,
+                          const ItemTable& items) {
+  std::set<items::Slot> slots;
+  for (const uint32_t id : faction.uniform()) {
+    const auto item = items.by_id.find(id);
+    if (item == items.by_id.end()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the uniform of ", faction.name(), " has an item ", id,
+                       " that isn't in the items file"));
+    }
+    const items::Slot slot = item->second.equip().slot();
+    if (!IsClothing(slot)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the uniform of ", faction.name(), " has the ",
+                       item->second.name(), ", which isn't clothing"));
+    }
+    if (!slots.insert(slot).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the uniform of ", faction.name(), " has the ",
+                       item->second.name(), " over another of its items"));
+    }
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckFactions(const Content& content) {
   for (const auto& [id, faction] : content.factions) {
+    if (absl::Status checked = CheckUniform(faction, content.items);
+        !checked.ok()) {
+      return checked;
+    }
     if (!content.npcs.kinds.contains(faction.herald())) {
       return absl::InvalidArgumentError(
           absl::StrCat(faction.name(), " has a herald ", faction.herald(),

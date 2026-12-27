@@ -6,11 +6,13 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
 #include <raymath.h>
 
+#include "client/figures/emblems.h"
 #include "client/render/scene.h"
 #include "client/render/spread.h"
 
@@ -82,6 +84,8 @@ constexpr float kRoomDrops = 0.8f;
 
 // Meters.
 constexpr float kLoose = 0.025f;
+// Half the width of the cloth under the mantle.
+constexpr float kShoulders = 0.26f;
 // Share of a point's room that its neighbors take.
 constexpr float kSpread = 0.7f;
 // Meters under and beside a weapon on the back, and the slope from there out.
@@ -103,18 +107,28 @@ constexpr float kThick = 0.008f;
 constexpr float kFoldWide = 0.13f;
 constexpr float kFoldDeep = 0.05f;
 constexpr float kTrim = 0.035f;
+constexpr float kMantled = static_cast<float>(Cloth::kMantle - 1) / (kDown - 1);
+
+// An emblem's half size, and how far its middle is below the neck. A piece of
+// it is about as wide as the cloth's quads and lies this far off them.
+constexpr float kEmblem = 0.21f;
+constexpr float kEmblemDown = 0.66f;
+constexpr float kPiece = 0.026f;
+constexpr float kSewn = 0.007f;
 
 struct Colors {
   Color cloth;
   Color lining;
   Color trim;
+  Color thread;
 };
 
 Colors ColorsOf(const items::Cloak& cloak, Color cloth) {
   return {cloth,
           cloak.lining() != 0 ? GetColor(cloak.lining())
                               : ColorBrightness(cloth, -0.4f),
-          cloak.trim() != 0 ? GetColor(cloak.trim()) : cloth};
+          cloak.trim() != 0 ? GetColor(cloak.trim()) : cloth,
+          cloak.thread() != 0 ? GetColor(cloak.thread()) : EmblemInk(cloth)};
 }
 
 // From 0 to 1 over `count` lines, with a band of `edge` at the end, and at the
@@ -134,6 +148,33 @@ float Line(int i, int count, float edge, bool both) {
                    : (1.0f - edge) * std::min(1.0f, static_cast<float>(i) /
                                                         (last - 2)) -
                          (i == last - 2 ? kGap : 0.0f);
+}
+
+std::array<float, kColumns> ColumnsOf(const items::Cloak& cloak) {
+  std::array<float, kColumns> across;
+  for (int column = 0; column < kColumns; ++column) {
+    across[column] = Line(column, kColumns, kTrim / cloak.width(), true);
+  }
+  return across;
+}
+
+std::array<float, kRows> RowsOf(const items::Cloak& cloak) {
+  std::array<float, kRows> down;
+  for (int row = 0; row < kRows; ++row) {
+    down[row] = Line(row, kRows, kTrim / cloak.length(), false);
+  }
+  return down;
+}
+
+// The line before `at` and the share of the way to the next.
+template <std::size_t kCount>
+std::pair<int, float> Between(const std::array<float, kCount>& lines,
+                              float at) {
+  const auto next =
+      std::upper_bound(lines.begin() + 1, lines.end() - 1, at) - lines.begin();
+  const float from = lines[next - 1];
+  return {static_cast<int>(next) - 1,
+          std::clamp((at - from) / (lines[next] - from), 0.0f, 1.0f)};
 }
 
 // Along a curve through `count` points, `stride` apart.
@@ -343,28 +384,29 @@ float Back::Farthest(Vector2 at, float loose, float depth) const {
   return farthest;
 }
 
+template <typename Value, typename Mix>
+Value At(const Stitch& stitch, const Value* cloth, const Mix& mix) {
+  const Value* row = cloth + stitch.corner;
+  return mix(mix(row[0], row[1], stitch.right),
+             mix(row[kColumns], row[kColumns + 1], stitch.right), stitch.below);
+}
+
 void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
-          const Torso& torso, const items::Cloak& cloak, const Colors& colors) {
+          const Torso& torso, const items::Cloak& cloak, const Colors& colors,
+          std::span<const Stitch> emblem) {
   auto* at = reinterpret_cast<Vector3*>(mesh.vertices);
   auto* out = reinterpret_cast<Vector3*>(mesh.normals);
   auto* color = reinterpret_cast<Color*>(mesh.colors);
-  const float side = kTrim / cloak.width();
-  const float hem = kTrim / cloak.length();
-  const float mantle = static_cast<float>(Cloth::kMantle - 1) / (kDown - 1);
   const float folds = std::round(cloak.width() / kFoldWide);
-  std::array<float, kColumns> across;
+  const std::array<float, kColumns> across = ColumnsOf(cloak);
+  const std::array<float, kRows> down = RowsOf(cloak);
   std::array<float, kColumns> waves;
   for (int column = 0; column < kColumns; ++column) {
-    across[column] = Line(column, kColumns, side, true);
     // Folds of one width all the way across would look ruled.
     const float off = across[column] - 0.5f;
     waves[column] =
         0.5f + 0.5f * std::cos(2.0f * PI *
                                (folds * off + 0.22f * std::sin(9.0f * off)));
-  }
-  std::array<float, kRows> down;
-  for (int row = 0; row < kRows; ++row) {
-    down[row] = Line(row, kRows, hem, false);
   }
   for (int row = 0; row < kRows; ++row) {
     std::array<Vector3, kAcross> line;
@@ -382,11 +424,11 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
   for (int i = 0; i < kFace; ++i) {
     const float wave = waves[i % kColumns];
     const float deep = std::sqrt(std::clamp(
-        (down[i / kColumns] - mantle) / (1.0f - mantle), 0.0f, 1.0f));
+        (down[i / kColumns] - kMantled) / (1.0f - kMantled), 0.0f, 1.0f));
     at[i] = at[i] + flat[i] * (kFoldDeep * deep * wave);
     const float hangs = std::lerp(
         kRings.back().high, -cloak.length(),
-        std::max(down[i / kColumns] - mantle, 0.0f) / (1.0f - mantle));
+        std::max(down[i / kColumns] - kMantled, 0.0f) / (1.0f - kMantled));
     at[i] = at[i] - back.rear() * back.Pull(at[i], hangs);
     lit[i] = std::lerp(1.0f, 0.62f + 0.38f * wave, deep);
   }
@@ -402,15 +444,26 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
         ColorBrightness(trim ? colors.trim : colors.cloth, lit[i] - 1.0f);
     color[kFace + i] = ColorBrightness(colors.lining, 0.5f * (0.62f - lit[i]));
   }
+  for (std::size_t i = 0; i < emblem.size(); ++i) {
+    const std::size_t to = 2 * kFace + i;
+    out[to] = Vector3Normalize(At(emblem[i], normals.data(), Vector3Lerp));
+    at[to] = At(emblem[i], at, Vector3Lerp) + out[to] * kSewn;
+    color[to] = ColorBrightness(
+        colors.thread,
+        At(emblem[i], lit.data(), [](float a, float b, float share) {
+          return Lerp(a, b, share);
+        }) - 1.0f);
+  }
 }
 
 void Send(const Mesh& mesh) {
-  UpdateMeshBuffer(mesh, 0, mesh.vertices, 2 * kFace * sizeof(Vector3), 0);
-  UpdateMeshBuffer(mesh, 2, mesh.normals, 2 * kFace * sizeof(Vector3), 0);
-  UpdateMeshBuffer(mesh, 3, mesh.colors, 2 * kFace * sizeof(Color), 0);
+  const int count = mesh.vertexCount;
+  UpdateMeshBuffer(mesh, 0, mesh.vertices, count * sizeof(Vector3), 0);
+  UpdateMeshBuffer(mesh, 2, mesh.normals, count * sizeof(Vector3), 0);
+  UpdateMeshBuffer(mesh, 3, mesh.colors, count * sizeof(Color), 0);
 }
 
-std::shared_ptr<Mesh> ClothMesh() {
+std::shared_ptr<Mesh> ClothMesh(std::span<const Stitch> emblem) {
   std::vector<uint16_t> corners;
   const auto quad = [&corners](int a, int b, int c, int d) {
     for (const int corner : {a, b, c, a, c, d}) {
@@ -434,31 +487,37 @@ std::shared_ptr<Mesh> ClothMesh() {
     quad(low, kFace + low, kFace + low + 1, low + 1);
     quad(kFace + i, i, i + 1, kFace + i + 1);
   }
+  const int count = 2 * kFace + static_cast<int>(emblem.size());
+  for (int i = 2 * kFace; i < count; i += 4) {
+    quad(i, i + 1, i + 2, i + 3);
+  }
   auto mesh = std::make_unique<Mesh>();
-  mesh->vertexCount = 2 * kFace;
+  mesh->vertexCount = count;
   mesh->triangleCount = static_cast<int>(corners.size() / 3);
-  mesh->vertices = static_cast<float*>(MemAlloc(2 * kFace * sizeof(Vector3)));
-  mesh->normals = static_cast<float*>(MemAlloc(2 * kFace * sizeof(Vector3)));
-  mesh->colors =
-      static_cast<unsigned char*>(MemAlloc(2 * kFace * sizeof(Color)));
+  mesh->vertices = static_cast<float*>(MemAlloc(count * sizeof(Vector3)));
+  mesh->normals = static_cast<float*>(MemAlloc(count * sizeof(Vector3)));
+  mesh->colors = static_cast<unsigned char*>(MemAlloc(count * sizeof(Color)));
   mesh->indices = static_cast<uint16_t*>(
       MemAlloc(static_cast<unsigned int>(corners.size() * sizeof(uint16_t))));
   std::ranges::copy(corners, mesh->indices);
   // 1 at one corner of each triangle, which the view for nerds draws its wires
   // by, and a 2 that tells world.vert they're there. The two faces are wound
   // opposite ways.
-  mesh->tangents = static_cast<float*>(MemAlloc(2 * kFace * sizeof(Vector4)));
+  mesh->tangents = static_cast<float*>(MemAlloc(count * sizeof(Vector4)));
+  const auto mark = [&mesh](int at, int nth) {
+    mesh->tangents[4 * at] = nth == 0 ? 1.0f : 0.0f;
+    mesh->tangents[4 * at + 1] = nth == 1 ? 1.0f : 0.0f;
+    mesh->tangents[4 * at + 2] = nth == 2 ? 1.0f : 0.0f;
+    mesh->tangents[4 * at + 3] = 2.0f;
+  };
   for (int i = 0; i < kFace; ++i) {
     const int row = i / kColumns;
     const int column = i % kColumns;
-    const int front = (row + column) % 3;
-    const int back = ((row - column) % 3 + 3) % 3;
-    for (const auto& [at, nth] : {std::pair(i, front), {kFace + i, back}}) {
-      mesh->tangents[4 * at] = nth == 0 ? 1.0f : 0.0f;
-      mesh->tangents[4 * at + 1] = nth == 1 ? 1.0f : 0.0f;
-      mesh->tangents[4 * at + 2] = nth == 2 ? 1.0f : 0.0f;
-      mesh->tangents[4 * at + 3] = 2.0f;
-    }
+    mark(i, (row + column) % 3);
+    mark(kFace + i, ((row - column) % 3 + 3) % 3);
+  }
+  for (int i = 2 * kFace; i < count; ++i) {
+    mark(i, i % 4 == 3 ? 1 : i % 4);
   }
   UploadMesh(mesh.get(), true);
   return {mesh.release(), [](Mesh* old) {
@@ -468,6 +527,60 @@ std::shared_ptr<Mesh> ClothMesh() {
 }
 
 }  // namespace
+
+Vector2 PlaceOf(const Stitch& stitch, const items::Cloak& cloak) {
+  const std::array<float, kColumns> across = ColumnsOf(cloak);
+  const std::array<float, kRows> down = RowsOf(cloak);
+  const int column = stitch.corner % kColumns;
+  const int row = stitch.corner / kColumns;
+  return {std::lerp(across[column], across[column + 1], stitch.right),
+          std::lerp(down[row], down[row + 1], stitch.below)};
+}
+
+std::vector<Stitch> SewnOn(const items::Cloak& cloak) {
+  const std::array<float, kColumns> across = ColumnsOf(cloak);
+  const std::array<float, kRows> down = RowsOf(cloak);
+  const float neck = -kRings.back().high;
+  const float hangs = cloak.length() - neck;
+  const float middle = (kEmblemDown - neck) / hangs;
+  const float wide = std::lerp(2.0f * kShoulders, cloak.width(), middle);
+  std::vector<Stitch> stitches;
+  const auto sew = [&](Vector2 at) {
+    const auto [column, right] = Between(across, 0.5f + kEmblem * at.x / wide);
+    const auto [row, below] = Between(
+        down, std::lerp(kMantled, 1.0f, middle - kEmblem * at.y / hangs));
+    stitches.push_back({row * kColumns + column, right, below});
+  };
+  TraceEmblem(cloak.emblem(), [&](Vector2 a, Vector2 b, Vector2 c, Vector2 d) {
+    if (Vector2CrossProduct(Vector2Subtract(c, a), Vector2Subtract(d, b)) <
+        0.0f) {
+      std::swap(b, d);
+    }
+    const auto pieces = [](Vector2 from, Vector2 to, Vector2 other,
+                           Vector2 end) {
+      const float longest =
+          std::max(Vector2Distance(from, to), Vector2Distance(other, end));
+      return std::max(static_cast<int>(std::ceil(kEmblem * longest / kPiece)),
+                      1);
+    };
+    const int along = pieces(a, b, d, c);
+    const int aside = pieces(b, c, a, d);
+    const auto at = [&](int i, int k) {
+      const float share = static_cast<float>(i) / static_cast<float>(along);
+      return Vector2Lerp(Vector2Lerp(a, b, share), Vector2Lerp(d, c, share),
+                         static_cast<float>(k) / static_cast<float>(aside));
+    };
+    for (int i = 0; i < along; ++i) {
+      for (int k = 0; k < aside; ++k) {
+        sew(at(i, k));
+        sew(at(i + 1, k));
+        sew(at(i + 1, k + 1));
+        sew(at(i, k + 1));
+      }
+    }
+  });
+  return stitches;
+}
 
 Cloth::Cloth(const items::Cloak& cloak)
     : length_(cloak.length()),
@@ -602,7 +715,7 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
               step;
       const Vector3 flat =
           torso.neck - down * kRings.back().high +
-          side * (across * std::lerp(0.26f, width_ / 2.0f, share)) +
+          side * (across * std::lerp(kShoulders, width_ / 2.0f, share)) +
           rear * (kRings.back().deep + 0.05f * share - 0.07f * across * across);
       Vector3 at =
           Vector3Lerp(edge, flat, SmoothStep(0.0f, 0.45f, share)) + hung;
@@ -660,14 +773,16 @@ Cloaks::Cloaks(const ItemTable& items) {
   for (const auto& [id, item] : items.by_id) {
     if (item.look().has_cloak()) {
       looks_[id] = item.look();
+      emblems_[id] = SewnOn(item.look().cloak());
       Cloth cloth(item.look().cloak());
       const Torso torso{
           {0.16f, 1.42f, 0}, {-0.16f, 1.42f, 0}, {0, 1.48f, 0}, {}};
       cloth.Update(torso, {}, 0.0f, 0.0f);
-      pictures_[id] = ClothMesh();
+      pictures_[id] = ClothMesh(emblems_[id]);
       Fill(*pictures_[id], Spread(cloth.points()), torso, item.look().cloak(),
            ColorsOf(item.look().cloak(),
-                    item.look().dyed() ? WHITE : GetColor(item.look().tint())));
+                    item.look().dyed() ? WHITE : GetColor(item.look().tint())),
+           emblems_[id]);
       Send(*pictures_[id]);
     }
   }
@@ -689,9 +804,9 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     auto was = worn_.find(Who(figure));
     if (was == worn_.end() || was->second.item != *item) {
       was = worn_
-                .insert_or_assign(
-                    Who(figure),
-                    Worn{*item, Cloth(looks_[*item].cloak()), ClothMesh()})
+                .insert_or_assign(Who(figure),
+                                  Worn{*item, Cloth(looks_[*item].cloak()),
+                                       ClothMesh(emblems_[*item])})
                 .first;
     }
     const Vector3 away = figure.position - camera.position;
@@ -754,7 +869,7 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     cloak.cloth.Update(one.torso, one.air, one.turn,
                        std::exchange(cloak.waited, 0.0f));
     Fill(*cloak.mesh, cloak.cloth.points(), one.torso, one.look->cloak(),
-         ColorsOf(one.look->cloak(), one.color));
+         ColorsOf(one.look->cloak(), one.color), emblems_.at(cloak.item));
   };
   // A few are done before the other cores have started.
   if (moving.size() > kAlone) {

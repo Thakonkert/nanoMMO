@@ -4650,6 +4650,216 @@ msgid_plural "$0 Glowcaps"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 63"
+msgid "Olive Wreath"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 63"
+msgid "an Olive Wreath"
+msgid_plural "$0 Olive Wreaths"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 64"
+msgid "Concordia Gambeson"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 64"
+msgid "a Concordia Gambeson"
+msgid_plural "$0 Concordia Gambesons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 65"
+msgid "Concordia Trousers"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 65"
+msgid "a pair of Concordia Trousers"
+msgid_plural "$0 pairs of Concordia Trousers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 66"
+msgid "Concordia Boots"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 66"
+msgid "a pair of Concordia Boots"
+msgid_plural "$0 pairs of Concordia Boots"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 67"
+msgid "Concordia Cloak"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 67"
+msgid "a Concordia Cloak"
+msgid_plural "$0 Concordia Cloaks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 68"
+msgid "Fortuna Diadem"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 68"
+msgid "a Fortuna Diadem"
+msgid_plural "$0 Fortuna Diadems"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 69"
+msgid "Fortuna Coat"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 69"
+msgid "a Fortuna Coat"
+msgid_plural "$0 Fortuna Coats"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 70"
+msgid "Fortuna Trousers"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 70"
+msgid "a pair of Fortuna Trousers"
+msgid_plural "$0 pairs of Fortuna Trousers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 71"
+msgid "Fortuna Boots"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 71"
+msgid "a pair of Fortuna Boots"
+msgid_plural "$0 pairs of Fortuna Boots"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 72"
+msgid "Fortuna Cloak"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 72"
+msgid "a Fortuna Cloak"
+msgid_plural "$0 Fortuna Cloaks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 73"
+msgid "Laurel Wreath"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 73"
+msgid "a Laurel Wreath"
+msgid_plural "$0 Laurel Wreaths"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 74"
+msgid "Victoria Breastplate"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 74"
+msgid "a Victoria Breastplate"
+msgid_plural "$0 Victoria Breastplates"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 75"
+msgid "Victoria Leg Plates"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 75"
+msgid "a pair of Victoria Leg Plates"
+msgid_plural "$0 pairs of Victoria Leg Plates"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 76"
+msgid "Victoria Boots"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 76"
+msgid "a pair of Victoria Boots"
+msgid_plural "$0 pairs of Victoria Boots"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 77"
+msgid "Victoria Cloak"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 77"
+msgid "a Victoria Cloak"
+msgid_plural "$0 Victoria Cloaks"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
