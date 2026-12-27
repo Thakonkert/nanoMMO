@@ -11,8 +11,9 @@ namespace nanommo {
 
 class Survey;
 
-/// A shallow stream from where the fall of a floating island lands to the
-/// nearest water. It's drawn, and leaves the ground that bodies stand on alone.
+/// A pool where the fall of a floating island lands, and the shallow stream
+/// from there to the nearest water. They're drawn, and leave the ground that
+/// bodies stand on alone.
 ///
 /// ```
 ///   fall
@@ -32,7 +33,16 @@ struct Brook {
     float right = 0.0f;
   };
 
-  /// Half a meter apart.
+  struct Pool {
+    /// On the ground, in the middle.
+    Vector3 at{};
+    float radius = 0.0f;
+  };
+
+  /// Index into SkyIslands::streams() of the land.
+  int stream = 0;
+  Pool pool;
+  /// Half a meter apart, from the middle of the pool.
   std::vector<Step> steps;
 
   /// Meters from a place to the nearer bank, negative in the water. A place

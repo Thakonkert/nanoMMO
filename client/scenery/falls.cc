@@ -4,7 +4,9 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -191,27 +193,28 @@ class Sheets {
     float thinned = 0.0f;
     float spring = 1.0f;
   };
+  // Of a triangle, on level water.
+  struct Point {
+    Drop drop;
+    float since = 0.0f;
+    float fast = 0.0f;
+  };
+
+  void Add(std::span<const Point> points) {
+    for (std::size_t k = 0; k < points.size(); ++k) {
+      indices_.push_back(static_cast<uint16_t>(positions_.size() / 3));
+      Add(points[k].drop, {.since = points[k].since, .fast = points[k].fast},
+          static_cast<int>(k % 3));
+    }
+  }
 
   void Add(const std::vector<Row>& rows) {
     const int first = static_cast<int>(positions_.size() / 3);
     const int across = static_cast<int>(rows.front().drops.size());
     for (std::size_t k = 0; k < rows.size(); ++k) {
-      const Row& row = rows[k];
       for (int j = 0; j < across; ++j) {
-        const Drop& drop = row.drops[j];
-        positions_.insert(positions_.end(), {drop.at.x, drop.at.y, drop.at.z});
-        uvs_.insert(uvs_.end(), {row.since, drop.across});
-        feet_.insert(feet_.end(), {row.foot, 0.0f});
-        normals_.insert(normals_.end(),
-                        {drop.normal.x, drop.normal.y, drop.normal.z});
-        const int nth = (static_cast<int>(k) % 3 + 3 - j % 3) % 3;
-        corners_.insert(corners_.end(),
-                        {nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
-                         nth == 2 ? 1.0f : 0.0f, drop.surge});
-        for (const float value :
-             {row.fast, drop.side, row.thinned, row.spring}) {
-          colors_.push_back(static_cast<unsigned char>(255.0f * value));
-        }
+        Add(rows[k].drops[j], rows[k],
+            (static_cast<int>(k) % 3 + 3 - j % 3) % 3);
       }
     }
     for (int k = 0; k + 1 < static_cast<int>(rows.size()); ++k) {
@@ -247,6 +250,21 @@ class Sheets {
   }
 
  private:
+  // `nth` is the corner of its triangles.
+  void Add(const Drop& drop, const Row& row, int nth) {
+    positions_.insert(positions_.end(), {drop.at.x, drop.at.y, drop.at.z});
+    uvs_.insert(uvs_.end(), {row.since, drop.across});
+    feet_.insert(feet_.end(), {row.foot, 0.0f});
+    normals_.insert(normals_.end(),
+                    {drop.normal.x, drop.normal.y, drop.normal.z});
+    corners_.insert(corners_.end(),
+                    {nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
+                     nth == 2 ? 1.0f : 0.0f, drop.surge});
+    for (const float value : {row.fast, drop.side, row.thinned, row.spring}) {
+      colors_.push_back(static_cast<unsigned char>(255.0f * value));
+    }
+  }
+
   std::vector<float> positions_;
   std::vector<float> uvs_;
   std::vector<float> feet_;
@@ -376,93 +394,235 @@ Lip LipOf(const SkyIslands& sky, const SkyStream& stream) {
   return lip;
 }
 
-// A stream on a floating island, up to where its fall begins.
-std::vector<Sheets::Row> SheetOf(const SkyStream& stream, const Lip& lip) {
-  // Meters past the banks, which hide its sides.
-  constexpr float kPastBanks = 0.5f;
-  std::vector<Sheets::Row> rows;
-  // `ends` goes from 0 to 1 where it comes to the edge.
-  const auto row = [&](Vector3 middle, Vector2 way, float wide, float ends) {
-    // Partly by the real width, for strokes of one size in the pool as well.
-    const float strokes = std::lerp(stream.width, wide, 0.7f);
-    Sheets::Row next;
-    for (int j = 0; j <= kRound / 2; ++j) {
-      // The columns of the front of a fall's body.
-      const float side = SideOf(j);
-      const float across = side * wide / 2.0f;
-      const float ahead = ends * lip[j];
-      next.drops.push_back(
-          {.at = {middle.x - across * way.y + ahead * way.x, middle.y,
-                  middle.z + across * way.x + ahead * way.y},
-           .normal = {0.0f, 1.0f, 0.0f},
-           .across = side * strokes / 2.0f,
-           .side = ends * std::abs(side)});
-    }
-    return next;
-  };
-  const float level = stream.level + kFilm;
-  const Place& spring = stream.route.front();
-  const Vector2 first = Vector2Normalize(
-      {stream.route[1].x - spring.x, stream.route[1].z - spring.z});
-  float since = 0.0f;
-  float gone = 0.0f;
-  const float pool = stream.pool + kPastBanks;
-  const float brook = stream.width + 2.0f * kPastBanks;
-  // The pool, as wide as a circle.
-  for (const float along : Steps(-pool, 0.5f * pool, kAlong)) {
-    const float round = 2.0f * std::sqrt(pool * pool - along * along);
-    rows.push_back(
-        row({spring.x + along * first.x, level, spring.z + along * first.y},
-            first, along > 0.0f ? std::max(round, brook) : round, 0.0f));
-    rows.back().since = since;
-    since += kAlong / kRunning;
-    gone = std::max(along, 0.0f);
-  }
-  // Along the route, to where the water bends over the edge.
-  const float all =
-      FromRoute(stream.route, stream.lip.x, stream.lip.z).second - kBends;
-  const auto at = [&](float along) {
-    for (std::size_t k = 1; k < stream.route.size(); ++k) {
-      const Vector2 from{stream.route[k - 1].x, stream.route[k - 1].z};
-      const Vector2 to{stream.route[k].x, stream.route[k].z};
-      const float length = Vector2Distance(from, to);
-      if (along <= length || k + 1 == stream.route.size()) {
-        return Vector2Lerp(from, to, along / length);
+// The water on top of a floating island, from its spring to where its fall
+// begins, cut out of a fine grid:
+//
+//     .-------.
+//    /  pool   `--._________
+//   |      *---- along -----*  end, where it bends over the lip
+//    \         .--'
+//     `-------'
+class SkyWater {
+ public:
+  SkyWater(const SkyIslands& sky, const SkyStream& stream, const Lip& lip)
+      : sky_(sky),
+        stream_(stream),
+        lip_(lip),
+        out_(OutOf(stream)),
+        spring_{stream.route.front().x, stream.route.front().z},
+        end_{stream.lip.x - kBends * out_.x, stream.lip.z - kBends * out_.y},
+        first_(Vector2Normalize(
+            Vector2Subtract({stream.route[1].x, stream.route[1].z}, spring_))),
+        all_(WayTo(end_).along) {}
+
+  // Three for each triangle.
+  std::vector<Sheets::Point> Points() const {
+    constexpr float kGrid = 0.3f;
+    const float reach = stream_.pool + kPastBanks;
+    const float side = 0.5f * stream_.width + kPastBanks;
+    const Vector2 least =
+        Vector2SubtractValue(Vector2Min(Vector2SubtractValue(spring_, reach),
+                                        Vector2SubtractValue(end_, side)),
+                             1.0f);
+    const Vector2 most =
+        Vector2AddValue(Vector2Max(Vector2AddValue(spring_, reach),
+                                   Vector2AddValue(end_, side)),
+                        1.0f);
+    const int wide = static_cast<int>((most.x - least.x) / kGrid) + 1;
+    const int deep = static_cast<int>((most.y - least.y) / kGrid) + 1;
+    struct Corner {
+      Vector2 at;
+      float off;
+    };
+    std::vector<Corner> corners;
+    for (int j = 0; j <= deep; ++j) {
+      for (int i = 0; i <= wide; ++i) {
+        const Vector2 at{least.x + kGrid * static_cast<float>(i),
+                         least.y + kGrid * static_cast<float>(j)};
+        corners.push_back({at, Off(at)});
       }
-      along -= length;
     }
-    return Vector2{spring.x, spring.z};
+    std::vector<Sheets::Point> points;
+    const auto cut = [&](const std::array<Corner, 3>& whole) {
+      std::vector<Vector2> kept;
+      for (std::size_t k = 0; k < 3; ++k) {
+        const Corner& from = whole[k];
+        const Corner& to = whole[(k + 1) % 3];
+        if (from.off <= 0.0f) {
+          kept.push_back(from.at);
+        }
+        if ((from.off <= 0.0f) != (to.off <= 0.0f)) {
+          kept.push_back(
+              Vector2Lerp(from.at, to.at, from.off / (from.off - to.off)));
+        }
+      }
+      for (std::size_t k = 2; k < kept.size(); ++k) {
+        for (const Vector2 at : {kept[0], kept[k - 1], kept[k]}) {
+          points.push_back(PointAt(at));
+        }
+      }
+    };
+    for (int j = 0; j < deep; ++j) {
+      for (int i = 0; i < wide; ++i) {
+        const Corner* a = &corners[j * (wide + 1) + i];
+        const Corner* b = a + wide + 1;
+        cut({a[0], b[1], a[1]});
+        cut({a[0], b[0], b[1]});
+      }
+    }
+    return points;
+  }
+
+  // Seconds that the water takes from the spring to where it bends.
+  float lasts() const { return Since(all_); }
+
+ private:
+  // Meters past the banks, which hide its sides.
+  static constexpr float kPastBanks = 0.5f;
+  // Meters it stays inside of the edge beside the lip.
+  static constexpr float kInside = 0.45f;
+
+  // Meters from the spring, and to the right of the way.
+  struct Way {
+    float along;
+    float across;
   };
-  std::vector<float> steps;
-  for (const float along : Steps(gone + kAlong, all, kAlong)) {
-    steps.push_back(along);
+
+  Way WayTo(Vector2 at) const {
+    const std::vector<Place>& route = stream_.route;
+    Way nearest{};
+    float least = std::numeric_limits<float>::infinity();
+    float gone = 0.0f;
+    for (std::size_t k = 1; k < route.size(); ++k) {
+      const Vector2 from{route[k - 1].x, route[k - 1].z};
+      const Vector2 leg = Vector2Subtract({route[k].x, route[k].z}, from);
+      const float length = Vector2Length(leg);
+      const Vector2 way = Vector2Scale(leg, 1.0f / length);
+      const Vector2 off = Vector2Subtract(at, from);
+      const float along = std::clamp(Vector2DotProduct(off, way), 0.0f, length);
+      const float across = Vector2DotProduct(off, {-way.y, way.x});
+      const float away = Vector2Distance(off, Vector2Scale(way, along));
+      if (away < least) {
+        least = away;
+        nearest = {gone + along, std::copysign(away, across)};
+      }
+      gone += length;
+    }
+    return nearest;
   }
-  for (std::size_t k = 0; k < steps.size(); ++k) {
-    const float along = steps[k];
-    const bool last = k + 1 == steps.size();
-    const Vector2 here = last ? Vector2{stream.lip.x - kBends * OutOf(stream).x,
-                                        stream.lip.z - kBends * OutOf(stream).y}
-                              : at(along);
-    const Vector2 way =
-        last ? OutOf(stream)
-             : Vector2Normalize(Vector2Subtract(
-                   at(along + 0.8f), at(std::max(along - 0.8f, 0.0f))));
-    const float narrow =
-        last ? 0.0f : std::clamp((all - along) / 2.0f, 0.0f, 1.0f);
-    rows.push_back(row({here.x, level, here.y}, way,
-                       std::lerp(stream.width, brook, narrow), 1.0f - narrow));
-    rows.back().since = since;
-    rows.back().fast = FastAt(RushAt(all - along));
-    since += kAlong / RushAt(all - along);
+
+  // From 0 to 1 over the last meters before the end.
+  static float EndsAt(float left) {
+    return 1.0f - std::clamp(left / 2.0f, 0.0f, 1.0f);
   }
-  return rows;
+
+  float FromSpring(Vector2 at) const {
+    return Vector2Distance(at, spring_) - stream_.pool - kPastBanks;
+  }
+
+  // Meters from the water, negative in it.
+  float Off(Vector2 at) const {
+    constexpr float kSoft = 1.2f;
+    const Way way = WayTo(at);
+    const float pool = FromSpring(at);
+    const float brook = std::abs(way.across) - 0.5f * stream_.width -
+                        kPastBanks * (1.0f - EndsAt(all_ - way.along));
+    // Rounded where the stream leaves the pool.
+    const float near = std::max(kSoft - std::abs(pool - brook), 0.0f) / kSoft;
+    const float water = std::min(pool, brook) - 0.25f * kSoft * near * near;
+    return std::max(water, PastLip(at));
+  }
+
+  // Meters past the row where the fall begins, and past the edge beside it.
+  float PastLip(Vector2 at) const {
+    // Under the first row of the fall.
+    constexpr float kUnderFall = 0.05f;
+    constexpr float kBeside = 0.5f;
+    const Vector2 off = Vector2Subtract(at, end_);
+    const float ahead = Vector2DotProduct(off, out_);
+    if (ahead < -4.0f) {
+      return ahead;
+    }
+    const float across = Vector2DotProduct(off, {-out_.y, out_.x});
+    const float half = 0.5f * stream_.width;
+    const float past = std::abs(across) - half;
+    const float edge = sky_.Out(stream_.island, at.x, at.y) + kInside;
+    if (past >= kBeside) {
+      return edge;
+    }
+    float line = lip_.front();
+    for (int j = 1; j < static_cast<int>(lip_.size()); ++j) {
+      const float from = half * SideOf(j - 1);
+      const float to = half * SideOf(j);
+      line = std::lerp(line, lip_[j],
+                       std::clamp((across - from) / (to - from), 0.0f, 1.0f));
+    }
+    return std::lerp(ahead - line - kUnderFall, edge,
+                     std::max(past, 0.0f) / kBeside);
+  }
+
+  float Since(float along) const {
+    constexpr int kParts = 16;
+    const float part = along / kParts;
+    float since = 0.0f;
+    for (int k = 0; k < kParts; ++k) {
+      since += part / RushAt(all_ - (static_cast<float>(k) + 0.5f) * part);
+    }
+    return since;
+  }
+
+  Sheets::Point PointAt(Vector2 at) const {
+    // Straight in the pool, and along the route from there.
+    const Vector2 off = Vector2Subtract(at, spring_);
+    const float ahead = Vector2DotProduct(off, first_);
+    const float share = std::clamp(ahead / stream_.pool, 0.0f, 1.0f);
+    const Way way = WayTo(at);
+    const float along = std::lerp(ahead, way.along, share);
+    const float across = std::lerp(
+        Vector2DotProduct(off, {-first_.y, first_.x}), way.across, share);
+    const float left = std::max(all_ - along, 0.0f);
+    // The banks show where it comes to the edge, but in a pool.
+    const float bank =
+        std::clamp(FromSpring(at) + 1.0f, 0.0f, 1.0f) * EndsAt(left);
+    return {.drop = {.at = {at.x, stream_.level + kFilm, at.y},
+                     .normal = {0.0f, 1.0f, 0.0f},
+                     .across = across,
+                     .side = bank *
+                             std::min(std::abs(across) / (0.5f * stream_.width),
+                                      1.0f)},
+            .since = Since(along),
+            .fast = FastAt(RushAt(left))};
+  }
+
+  const SkyIslands& sky_;
+  const SkyStream& stream_;
+  const Lip& lip_;
+  Vector2 out_;
+  Vector2 spring_;
+  Vector2 end_;
+  Vector2 first_;
+  float all_;
+};
+
+// The lowest ground under the foot of a fall in a pool.
+float LowestOf(const Terrain& terrain, const Brook::Pool& pool) {
+  constexpr int kSides = 12;
+  float lowest = pool.at.y;
+  for (int k = 0; k < kSides; ++k) {
+    const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
+    lowest = std::min(
+        lowest,
+        terrain.Height(pool.at.x + 0.7f * pool.radius * std::cos(turn),
+                       pool.at.z + 0.7f * pool.radius * std::sin(turn)));
+  }
+  return lowest;
 }
 
 // The fall of a floating island, from the bend of its stream at `since`, into
-// the water under it or the `pool` of a brook. Without one it parts into spray
+// the water under it or the pool of `brook`. Without one it parts into spray
 // in the air.
 std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
-                         const std::optional<Vector3>& pool, float since) {
+                         const Brook* brook, float since) {
   // How far down it goes of the way to the ground.
   constexpr float kShare = 0.74f;
   const Vector2 out = OutOf(stream);
@@ -471,20 +631,22 @@ std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
     return terrain.Height(stream.lip.x + ahead * out.x,
                           stream.lip.z + ahead * out.y);
   };
-  const bool wet = pool || !LandingOf(terrain, stream).has_value();
+  const bool wet = brook != nullptr || !LandingOf(terrain, stream).has_value();
   const float drop =
-      wet ? level - (pool ? pool->y : Terrain::kSeaLevel) + kUnder
+      wet ? level + kUnder -
+                (brook != nullptr ? LowestOf(terrain, brook->pool)
+                                  : Terrain::kSeaLevel)
           : kShare * (level - std::max(ground(0.0f), Terrain::kSeaLevel));
   // The wind takes it the rest of the way to the pool.
   Vector2 drift{0.0f, 0.0f};
-  if (pool) {
+  if (brook != nullptr) {
     float t = 0.0f;
     while (DownAt(t) < drop) {
       t += kTick;
     }
     const float ahead = AheadAt(t) - kBends;
-    drift = {pool->x - stream.lip.x - ahead * out.x,
-             pool->z - stream.lip.z - ahead * out.y};
+    drift = {brook->pool.at.x - stream.lip.x - ahead * out.x,
+             brook->pool.at.z - stream.lip.z - ahead * out.y};
   }
   std::vector<Drip> drips;
   for (float t = 0.0f;; t += t < 0.8f ? kTick : 3.0f * kTick) {
@@ -505,38 +667,80 @@ std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
   }
 }
 
-// Of a brook, by its steps, where the fall comes down.
-constexpr std::size_t kLandsAt = 3;
-
-// Of the brook that a stream feeds. nullopt where there's none.
-std::optional<Vector3> PoolOf(const Terrain& terrain, const SkyStream& stream,
-                              std::span<const Brook> brooks) {
-  // In meters, further than the way to a free place for the brook to begin.
-  constexpr float kNear = 8.0f;
-  const std::optional<Place> landing = LandingOf(terrain, stream);
-  if (!landing) {
-    return std::nullopt;
-  }
-  for (const Brook& brook : brooks) {
-    const Vector3& from = brook.steps.front().at;
-    if (std::hypot(from.x - landing->x, from.z - landing->z) < kNear) {
-      return brook.steps[kLandsAt].at;
-    }
-  }
-  return std::nullopt;
-}
-
 // In meters over the ground, clear of the marks on it.
 constexpr float kOverMarks = 0.09f;
 
-// A brook over the ground.
-std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
-  constexpr int kColumns = 6;
-  // Of the way to the edge of the sheet, where the shader lets the water end.
-  constexpr float kEdge = 0.85f;
+// Of the way to the edge of a sheet on the ground, where the shader lets the
+// water end.
+constexpr float kEnds = 0.85f;
+
+// From the middle of the water at 0 to where it ends at kEnds, at a place in
+// the pool, the brook or both.
+float SideAt(const Brook& brook, float x, float z) {
+  float side =
+      std::hypot(x - brook.pool.at.x, z - brook.pool.at.z) / brook.pool.radius;
+  for (const Brook::Step& step : brook.steps) {
+    const Vector2 off{x - step.at.x, z - step.at.z};
+    const float right = Vector2DotProduct(off, {-step.way.y, step.way.x});
+    side = std::min(
+        side, Vector2Length(off) / (right > 0.0f ? step.right : step.left));
+  }
+  return std::min(kEnds * side, 1.0f);
+}
+
+// The pool of a brook over the ground, in rings out from where the fall comes
+// down. Its foam goes the same way.
+std::vector<Sheets::Row> PoolOf(const Terrain& terrain, const Brook& brook) {
+  constexpr int kSides = 36;
+  constexpr float kRing = 0.4f;
+  // Under the start of the brook.
+  constexpr float kBelow = 0.02f;
+  // In m/s, at the foot of the fall and at the banks.
+  constexpr float kNear = 3.4f;
+  constexpr float kFar = 0.7f;
+  const float reach = brook.pool.radius / kEnds;
+  const int rings = static_cast<int>(std::ceil(reach / kRing));
   std::vector<Sheets::Row> rows;
   float since = 0.0f;
-  for (std::size_t k = 0; k < brook.steps.size(); ++k) {
+  for (int k = 0; k <= rings; ++k) {
+    const float share = static_cast<float>(k) / static_cast<float>(rings);
+    const float out = std::max(share * reach, 0.05f);
+    // From 1 under the fall to 0 at the banks.
+    const float churned = 1.0f - std::clamp((share - 0.5f) / 0.35f, 0.0f, 1.0f);
+    const float speed = std::lerp(kFar, kNear, churned);
+    // Up to where the shader would let the foot of a fall fray.
+    Sheets::Row row{
+        .foot = 0.52f * churned, .since = since, .fast = FastAt(speed)};
+    for (int j = 0; j <= kSides; ++j) {
+      const float turn = 2.0f * PI * (static_cast<float>(j) / kSides - 0.5f);
+      const float x = brook.pool.at.x + out * std::cos(turn);
+      const float z = brook.pool.at.z + out * std::sin(turn);
+      row.drops.push_back(
+          {.at = {x, terrain.Height(x, z) + kOverMarks - kBelow, z},
+           .normal = {0.0f, 1.0f, 0.0f},
+           .across = 0.7f * turn * brook.pool.radius,
+           .side = SideAt(brook, x, z)});
+    }
+    rows.push_back(std::move(row));
+    since += reach / static_cast<float>(rings) / speed;
+  }
+  return rows;
+}
+
+// A brook over the ground, from inside its pool.
+std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
+  constexpr int kColumns = 6;
+  constexpr float kIn = 0.8f;
+  const auto start =
+      std::ranges::find_if(brook.steps, [&](const Brook::Step& step) {
+        return std::hypot(step.at.x - brook.pool.at.x,
+                          step.at.z - brook.pool.at.z) >
+               brook.pool.radius - kIn;
+      });
+  std::vector<Sheets::Row> rows;
+  float since = 0.0f;
+  for (std::size_t k = start - brook.steps.begin(); k < brook.steps.size();
+       ++k) {
     const Brook::Step& step = brook.steps[k];
     const Brook::Step& next =
         brook.steps[std::min(k + 1, brook.steps.size() - 1)];
@@ -546,21 +750,19 @@ std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
     const float speed =
         std::lerp(0.8f, 5.0f, std::clamp(slope / 0.8f, 0.0f, 1.0f));
     Sheets::Row row{.since = since, .fast = FastAt(speed)};
-    // Round where the fall comes down.
-    const float round =
-        k < 3 ? std::sqrt(1.0f -
-                          std::pow(1.0f - static_cast<float>(k) / 3.0f, 2.0f))
-              : 1.0f;
     for (int j = 0; j <= kColumns; ++j) {
       const float side = 2.0f * static_cast<float>(j) / kColumns - 1.0f;
       const float across =
-          side * round * (side < 0.0f ? step.left : step.right) / kEdge;
+          side * (side < 0.0f ? step.left : step.right) / kEnds;
       const float x = step.at.x - across * step.way.y;
       const float z = step.at.z + across * step.way.x;
+      const float in_pool =
+          kEnds * std::hypot(x - brook.pool.at.x, z - brook.pool.at.z) /
+          brook.pool.radius;
       row.drops.push_back({.at = {x, terrain.Height(x, z) + kOverMarks, z},
                            .normal = {0.0f, 1.0f, 0.0f},
                            .across = across,
-                           .side = std::abs(side)});
+                           .side = std::min(std::abs(side), in_pool)});
     }
     rows.push_back(std::move(row));
     since += along / speed;
@@ -648,21 +850,30 @@ Falls::Falls(const Terrain& terrain, const Look& look,
                         .across = Vector3Scale(right, fall.width / 2.0f)});
   }
   for (const Brook& brook : brooks) {
-    land.Add(RowsOf(terrain, brook));
-    const Brook::Step& in = brook.steps[kLandsAt];
-    plunges_.push_back(
-        {.at = in.at, .across = {-0.8f * in.way.y, 0.0f, 0.8f * in.way.x}});
+    land.Add(PoolOf(terrain, brook));
+    if (const std::vector<Sheets::Row> rows = RowsOf(terrain, brook);
+        rows.size() > 1) {
+      land.Add(rows);
+    }
+    const Vector2 out = OutOf(terrain.sky()->streams()[brook.stream]);
+    plunges_.push_back({.at = brook.pool.at,
+                        .across = Vector3Scale({-out.y, 0.0f, out.x},
+                                               0.6f * brook.pool.radius)});
   }
   land_ = land.Load(shader_);
   if (terrain.sky() != nullptr) {
-    for (const SkyStream& stream : terrain.sky()->streams()) {
+    const std::vector<SkyStream>& streams = terrain.sky()->streams();
+    for (std::size_t s = 0; s < streams.size(); ++s) {
+      const SkyStream& stream = streams[s];
       Sheets sky;
       const Lip lip = LipOf(*terrain.sky(), stream);
-      const std::optional<Vector3> pool = PoolOf(terrain, stream, brooks);
-      const std::vector<Sheets::Row> top = SheetOf(stream, lip);
+      const auto fed =
+          std::ranges::find(brooks, static_cast<int>(s), &Brook::stream);
+      const Brook* brook = fed != brooks.end() ? &*fed : nullptr;
+      const SkyWater top(*terrain.sky(), stream, lip);
       const std::vector<Drip> drips =
-          FallOf(terrain, stream, pool, top.back().since);
-      sky.Add(top);
+          FallOf(terrain, stream, brook, top.lasts());
+      sky.Add(top.Points());
       sky.Add(BodyOf(drips, OutOf(stream), stream.width, lip));
       if (const std::optional<Model> model = sky.Load(shader_)) {
         sky_.push_back({.model = *model,
@@ -670,7 +881,7 @@ Falls::Falls(const Terrain& terrain, const Look& look,
                         .wet = drips.back().foot > 0.0f});
       }
       const Drip& foot = drips.back();
-      if (foot.foot > 0.0f && !pool) {
+      if (foot.foot > 0.0f && brook == nullptr) {
         const Vector2 out = OutOf(stream);
         plunges_.push_back({.at = {foot.at.x, Terrain::kSeaLevel, foot.at.z},
                             .across = Vector3Scale({-out.y, 0.0f, out.x},

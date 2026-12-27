@@ -288,6 +288,40 @@ class ChunkBuilder {
     }
   }
 
+  // Wet earth under the pool of a fall, and stones around it but for the mouth
+  // of its brook.
+  void AddPool(const Brook& brook, int index, Color stone) {
+    const Brook::Pool& pool = brook.pool;
+    const Vector2 middle{pool.at.x, pool.at.z};
+    const float wet = 2.0f * pool.radius + 2.2f;
+    Mark(middle, {1.0f, 0.0f}, wet, wet, 0.8f);
+    const int stones = static_cast<int>(2.0f * PI * pool.radius / 0.75f);
+    for (int k = 0; k < stones; ++k) {
+      const uint32_t seed = Hash(terrain_.seed() + 6106, index, k);
+      const float turn = 2.0f * PI *
+                         (static_cast<float>(k) + 0.7f * Roll(seed, 0, 0)) /
+                         static_cast<float>(stones);
+      const float size =
+          std::lerp(0.16f, 0.62f, std::pow(Roll(seed, 0, 1), 1.8f));
+      const float out = pool.radius - 0.1f + 0.4f * Roll(seed, 0, 2);
+      const float x = middle.x + out * std::cos(turn);
+      const float z = middle.y + out * std::sin(turn);
+      const float ground = terrain_.Height(x, z);
+      const bool mouth =
+          std::ranges::any_of(brook.steps, [&](const Brook::Step& step) {
+            return std::hypot(x - step.at.x, z - step.at.z) <
+                   std::max(step.left, step.right) + 0.5f * size;
+          });
+      if (mouth || ground < Terrain::kSeaLevel) {
+        continue;
+      }
+      std::vector<Face> boulder;
+      AddKnob(boulder, {x, ground + 0.2f * size, z}, size,
+              Stone(stone, seed, k));
+      AddFaces(At(x, z).land, boulder, MatrixIdentity(), WHITE);
+    }
+  }
+
   // Wet earth and pebbles along their banks.
   void AddBrooks(std::span<const Brook> brooks) {
     constexpr float kAlong = 1.5f;
@@ -295,8 +329,14 @@ class ChunkBuilder {
     const Color stone = ColorOf(own_.stones().color(), 255);
     for (std::size_t b = 0; b < brooks.size(); ++b) {
       const std::vector<Brook::Step>& steps = brooks[b].steps;
+      const Brook::Pool& pool = brooks[b].pool;
+      AddPool(brooks[b], static_cast<int>(b), stone);
       for (std::size_t k = 0; k < steps.size(); k += kEach) {
         const Brook::Step& step = steps[k];
+        if (std::hypot(step.at.x - pool.at.x, step.at.z - pool.at.z) <
+            pool.radius) {
+          continue;
+        }
         const Vector2 right{-step.way.y, step.way.x};
         const float aside = 0.5f * (step.right - step.left);
         Mark({step.at.x + aside * right.x, step.at.z + aside * right.y},

@@ -1,15 +1,18 @@
 #include "client/scenery/brooks.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <vector>
 
 #include <gtest/gtest.h>
 #include <raymath.h>
 
+#include "client/scenery/falls.h"
 #include "client/scenery/survey.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -51,6 +54,26 @@ TEST(Brooks, KeepClearOfTrunksAndHouses) {
         EXPECT_TRUE(land.terrain.GroundFree(step.at.x, step.at.z))
             << step.at.x << " " << step.at.z;
       }
+    }
+  }
+}
+
+TEST(Brooks, BeginInAPoolWiderThanTheFootOfTheFall) {
+  const Land land;
+  const std::vector<nanommo::SkyStream>& streams =
+      land.terrain.sky()->streams();
+  for (const nanommo::Brook& brook : land.brooks) {
+    const nanommo::Brook::Pool& pool = brook.pool;
+    SCOPED_TRACE(brook.stream);
+    EXPECT_FLOAT_EQ(pool.radius,
+                    nanommo::PoolUnder(streams[brook.stream].width));
+    EXPECT_GT(land.survey.ToTree(pool.at.x, pool.at.z), pool.radius);
+    for (int k = 0; k < 16; ++k) {
+      const float turn = 2.0f * PI * static_cast<float>(k) / 16.0f;
+      const float x = pool.at.x + pool.radius * std::cos(turn);
+      const float z = pool.at.z + pool.radius * std::sin(turn);
+      EXPECT_TRUE(land.terrain.GroundFree(x, z)) << x << " " << z;
+      EXPECT_LT(brook.Away(x, z, 1.0f), 0.01f);
     }
   }
 }
