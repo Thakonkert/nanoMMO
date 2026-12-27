@@ -289,6 +289,54 @@ TEST_F(Fallen, PiecesGoWithAMonsterThatIsNoLongerThere) {
   EXPECT_EQ(limbs_.physics().bodies(), 0);
 }
 
+TEST_F(Fallen, ATowerTopplesAwayFromTheBlowAsOne) {
+  limbs_.Forget();
+  limbs_.LearnTower(kSkeleton,
+                    {{.bone = 1, .corners = Box(0.4f, 0.3f, 0.4f)},
+                     {.bone = 3, .corners = Box(0.4f, 0.3f, 0.4f)}},
+                    {Box(0.5f, 0.5f, 0.5f)});
+  placed_ = [](const nanommo::Figure& figure, int bone) {
+    return nanommo::Placing{
+        .at = {figure.position.x, static_cast<float>(bone), 0.0f}};
+  };
+  After(Monster(1, 200));
+  EXPECT_TRUE(After(Monster(1, 10)).empty());
+  EXPECT_TRUE(limbs_.toppled().empty());
+
+  nanommo::Figure dead = Monster(1, 0);
+  dead.to = nanommo::protocol::MOTION_DEAD;
+  dead.lean = 1.0f;
+  dead.lean_yaw = PI / 2.0f;
+  After(dead);
+  ASSERT_EQ(limbs_.toppled().size(), 1u);
+  EXPECT_EQ(limbs_.toppled()[0].foot.x, 2.0f);
+  EXPECT_NEAR(limbs_.toppled()[0].way.x, 1.0f, 0.001f);
+
+  const std::vector<nanommo::Loose> falling = After(dead, 0.3f);
+  EXPECT_TRUE(limbs_.toppled().empty());
+  ASSERT_EQ(falling.size(), 2u);
+  EXPECT_GT(falling[0].where.at.x, 2.1f);
+  EXPECT_GT(falling[1].where.at.x, falling[0].where.at.x + 0.2f);
+
+  EXPECT_EQ(After(dead, nanommo::Limbs::kLies)[0].dissolve, 0.0f);
+  After(dead, nanommo::Limbs::kRubbleLies - nanommo::Limbs::kLies + 2.0f);
+  EXPECT_EQ(limbs_.physics().bodies(), 0);
+}
+
+TEST_F(Fallen, ATowerThatFellOutOfSightComesAsItsStump) {
+  limbs_.LearnTower(kSkeleton, {{.bone = 1, .corners = Box(0.4f, 0.3f, 0.4f)}},
+                    {Box(0.5f, 0.5f, 0.5f)});
+  nanommo::Figure dead = Monster(1, 0);
+  dead.to = nanommo::protocol::MOTION_DEAD;
+
+  const std::vector<nanommo::Loose> loose = After(dead);
+
+  ASSERT_EQ(loose.size(), 1u);
+  EXPECT_EQ(loose[0].dissolve, 1.0f);
+  EXPECT_TRUE(limbs_.toppled().empty());
+  EXPECT_EQ(limbs_.physics().bodies(), 0);
+}
+
 TEST_F(Fallen, AFigureWithoutPiecesIsLeftAsItWas) {
   nanommo::Figure wolf = Monster(1, 20);
   wolf.kind = kWolf;

@@ -434,6 +434,8 @@ class Renderer {
   Stature StatureOf(const Figure& figure) const;
   void FitSpots();
   const rig::Rig& RigOf(const monsters::Body& body) const;
+  /// Of the content, or else of the land, which may be null.
+  Color TowerRock(const LandScene* land) const;
   /// Teaches limbs_ what comes off it.
   std::unique_ptr<Characters> MonsterLooks(uint32_t id);
   /// Null for a rig without the legs it needs.

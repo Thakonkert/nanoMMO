@@ -79,4 +79,5 @@ about twice as long.
 - Pieces fall through figures, trees and buildings. Adding those as bodies is a matter of more
   shapes in `Physics`, and of what they would cost in a town.
 - The rigid bodies are there for the next thing that should fall, such as loot, a tower's stones
-  or a felled tree.
+  or a felled tree. The stones came next, with 128 bodies at most and 96 loose pieces
+  ([Buildings](../buildings.md#towers-of-campus-martius)).

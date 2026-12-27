@@ -48,6 +48,9 @@ constexpr float kLevel = 0.005f;
 // Radius for waking the neighbors of a removed body.
 constexpr float kTouching = 0.05f;
 
+// In kg, for all bodies. By their volumes, a tower's stones would press its
+// thin rods through the ground.
+constexpr float kWeight = 10.0f;
 constexpr float kGrip = 0.9f;
 constexpr float kFriction = 0.7f;
 constexpr float kBounce = 0.25f;
@@ -170,9 +173,10 @@ Physics::~Physics() = default;
 
 void Physics::Start() {
   dropped_.clear();
+  standing_.clear();
   world_->system = std::make_unique<JPH::PhysicsSystem>();
-  world_->system->Init(kMost + kLands, 0, kPairs, kContacts, world_->phases,
-                       *world_->meets, world_->pairs);
+  world_->system->Init(kMost + kStands + kLands, 0, kPairs, kContacts,
+                       world_->phases, *world_->meets, world_->pairs);
   JPH::PhysicsSettings settings = world_->system->GetPhysicsSettings();
   settings.mPenetrationSlop = kSlop;
   settings.mSpeculativeContactDistance = kSlop;
@@ -189,6 +193,7 @@ bool Physics::set_lands(std::span<const Terrain* const> terrains) {
   if (!stays) {
     lands_.clear();
     dropped_.clear();
+    standing_.clear();
     world_->system.reset();
   }
   std::erase_if(lands_, [&](const Land& land) {
@@ -246,6 +251,9 @@ void Physics::Forget() {
   while (!dropped_.empty()) {
     Remove(dropped_.back());
   }
+  while (!standing_.empty()) {
+    Remove(standing_.back());
+  }
   world_->shapes.clear();
 }
 
@@ -262,6 +270,9 @@ std::optional<Physics::Id> Physics::Drop(const Fall& fall) {
                                      JPH::EMotionType::Dynamic, kMoving);
   settings.mLinearVelocity = To(fall.velocity);
   settings.mAngularVelocity = To(fall.spin);
+  settings.mOverrideMassProperties =
+      JPH::EOverrideMassProperties::CalculateInertia;
+  settings.mMassPropertiesOverride.mMass = kWeight;
   settings.mFriction = kFriction;
   settings.mRestitution = kBounce;
   settings.mLinearDamping = kDrag;
@@ -278,8 +289,26 @@ std::optional<Physics::Id> Physics::Drop(const Fall& fall) {
   return dropped_.back();
 }
 
+std::optional<Physics::Id> Physics::Stand(int shape, const Placing& where) {
+  if (world_->system == nullptr || shape < 0 ||
+      shape >= std::ssize(world_->shapes) || std::ssize(standing_) >= kStands) {
+    return std::nullopt;
+  }
+  JPH::BodyCreationSettings settings(world_->shapes[shape], To(where.at),
+                                     To(where.turn), JPH::EMotionType::Static,
+                                     kStill);
+  settings.mFriction = kGrip;
+  const JPH::BodyID id = world_->system->GetBodyInterface().CreateAndAddBody(
+      settings, JPH::EActivation::DontActivate);
+  if (id.IsInvalid()) {
+    return std::nullopt;
+  }
+  standing_.push_back(id.GetIndexAndSequenceNumber());
+  return standing_.back();
+}
+
 void Physics::Remove(Id id) {
-  if (std::erase(dropped_, id) == 0) {
+  if (std::erase(dropped_, id) + std::erase(standing_, id) == 0) {
     return;
   }
   JPH::BodyInterface& bodies = world_->system->GetBodyInterface();

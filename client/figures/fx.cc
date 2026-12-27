@@ -73,6 +73,10 @@ Fx::Fx(const SkillTable& skills, const ItemTable& items, skills::Fx dust)
 
 Fx::~Fx() = default;
 
+void Fx::Raise(const skills::Fx& dust, Vector3 at, float wait) {
+  landings_.push_back({.dust = dust, .at = at, .age = -wait, .seed = ++seeds_});
+}
+
 void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   anglers_.clear();
   for (const Figure& figure : figures) {
@@ -83,13 +87,14 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   for (Landing& landing : landings_) {
     landing.age += seconds;
   }
-  std::erase_if(landings_, [this](const Landing& landing) {
-    return landing.age > Seconds(dust_.for_ms() + dust_.stay_ms());
+  std::erase_if(landings_, [](const Landing& landing) {
+    return landing.age >
+           Seconds(landing.dust.for_ms() + landing.dust.stay_ms());
   });
   for (const Figure& figure : figures) {
     if (figure.leap.down <= 0.0f && figure.leap.impact > kHard &&
         figure.elevation <= 0.0f && figure.depth <= 0.0f && dust_.count() > 0) {
-      landings_.push_back({.at = figure.position, .seed = ++seeds_});
+      Raise(dust_, figure.position);
     }
   }
   streaks_.Update(figures, seconds);
@@ -609,12 +614,15 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
   }
   for (const Landing& landing : landings_) {
     Canvas canvas = canvas_at(landing.at);
-    DrawArt({.fx = dust_,
+    if (landing.age < 0.0f) {
+      continue;
+    }
+    DrawArt({.fx = landing.dust,
              .at = landing.at,
              .feet = landing.at,
              .age = landing.age,
-             .span = Seconds(dust_.for_ms()),
-             .stay = Seconds(dust_.stay_ms()),
+             .span = Seconds(landing.dust.for_ms()),
+             .stay = Seconds(landing.dust.stay_ms()),
              .seed = landing.seed},
             canvas);
   }

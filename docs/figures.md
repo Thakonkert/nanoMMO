@@ -638,8 +638,12 @@ the one file that includes the library.
   ground, as that of a body does (`Renderer::DrawFigure`).
 - The land is one height field of the terrain's 257 by 257 corners, cut along the same diagonal as
   `Terrain::Height`, which lays a piece on the ground that the figures stand on. The pieces collide
-  with the ground and with one another, with a friction of 0.7 and a bounce of 0.25, while figures,
+  with the ground, with one another and with the stumps of [towers](buildings.md#towers-of-campus-martius),
+  which are static bodies (`Physics::Stand`), with a friction of 0.7 and a bounce of 0.25, while figures,
   trees and buildings pass through them.
+- All bodies weigh the same, 10 kg, since the solver lets a stone press a rod of a thirtieth of its weight through
+  the ground. With weights by volume, 28 of 72 fallen towers kept twitching, and with equal ones all of them
+  lie still within 9 s.
 - A body turns at two turns a second at its fastest, since a bone that lands on its end would turn
   further in a step than it is thick. The height field holds what is over it, which is why
   `Physics::Update` puts a body whose middle got under the ground back on it, at rest.

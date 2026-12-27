@@ -268,7 +268,30 @@ A player on the way through a gate is drawn into the knot over 0.6 s and dissolv
 
 `TowerCubes` (`client/scenery/towers.cc`) builds a [tower](factions.md#towers) from cubes, with three courses of
 stone that narrow toward the top, banners and crystals in the faction's color, and four claws round the place of
-its magic. Once it falls, a stump stays.
+its magic.
+
+A tower comes apart as it is hurt. `TowerStones` lists its stones with the share of its health at which each
+one comes off, and `Limbs` drops them as rigid bodies, as it does the
+[pieces of monsters](figures.md#pieces-that-fall-off-monsters).
+
+| Health left | What comes off |
+|---|---|
+| 75%, 65%, 55% and 45% | The point of a claw |
+| 50% and 30% | A crystal at the foot |
+| 35% and 25% | The middle stone of a claw |
+| 0 | The rest, which is the courses in four stones a layer, the cap in four, the banners with their rods, and what is left of the claws and crystals |
+
+- At 0 the stones start with the velocity of a tower that tips over at 0.8 rad/s about its foot, away from the
+  last blow, and 0.9 m/s outward, which has the top land farthest out.
+- The step, the base and the lowest meter of the first course stay as the stump. `StumpShapes` makes static
+  bodies of them, which the stones land on and roll off.
+- The stones lie for 20 s (`Limbs::kRubbleLies`) and crumble.
+- Dust in the color of the stone rolls out at the foot as the tower gives way and 1.1 s later where its top comes
+  down, 3.5 m away (`Fx::Raise`), which is the `PUFFS` art that a hard landing of a player raises.
+- A tower back at full health has all its stones again. One that comes into sight hurt or fallen is drawn
+  without the stones it has lost.
+
+![A tower of Concordia that has lost the points of its claws, tips over, breaks into its stones and lies beside its stump](screens/tower-falls.webp)
 
 `TowerMagic` (`client/scenery/tower_magic.cc`) works out a list of knots per frame, which `Knots::Draw` draws with
 the mesh and shader of the gates.

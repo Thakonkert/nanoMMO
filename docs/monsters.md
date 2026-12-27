@@ -523,7 +523,7 @@ its jaw and the scorpion its tail.
 | The monster is back at full health, at its home or after its respawn | It has all its pieces again, and those on the ground crumble |
 | A monster heals part of the way | It stays without its pieces until it is back at full health |
 | A monster comes into sight already hurt | It is drawn without the pieces it has lost, which fell where nobody saw them |
-| 48 pieces lie on the ground (`Limbs::kMany`) | A new one has the oldest crumble early, which keeps them under the 64 bodies of `Physics::kMost` |
+| 96 pieces lie on the ground (`Limbs::kMany`), with the stones of [towers](buildings.md#towers-of-campus-martius) | A new one has the oldest crumble early, which keeps them under the 128 bodies of `Physics::kMost` |
 
 How the pieces are drawn and how they fall is in [Graphics](figures.md#pieces-that-fall-off-monsters).
 

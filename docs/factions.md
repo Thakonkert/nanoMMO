@@ -143,7 +143,7 @@ arch and one in front of the place where the base's dead come back to defend the
 health and takes damage
 from other factions' players alone, by a swing or a skill. It heals fully 60 s (`kMends`) after its last hit. Once its health runs out it falls to the faction that dealt the most
 damage since it was last whole, with the standards' tie rule, and stays a stump until the next
-opening. The last tower to fall breaks its base, which adds to the score and has no other effect. The map
+opening. The client drops stones off it on the way there ([Buildings](buildings.md#towers-of-campus-martius)). The last tower to fall breaks its base, which adds to the score and has no other effect. The map
 and minimap draw towers as squares in their faction's colour, and a fallen one as an outline.
 Players walk through towers.
 

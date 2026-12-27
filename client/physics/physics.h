@@ -25,7 +25,9 @@ class Physics {
   using Id = uint32_t;
 
   /// Limit on bodies. Dropping another one removes the oldest.
-  static constexpr int kMost = 64;
+  static constexpr int kMost = 128;
+  /// Limit on static bodies, apart from the lands.
+  static constexpr int kStands = 48;
 
   Physics();
   ~Physics();
@@ -54,10 +56,14 @@ class Physics {
   /// nullopt if no land is set or the shape is invalid.
   std::optional<Id> Drop(const Fall& fall);
 
-  /// Also wakes the bodies in contact with it.
+  /// A static body that the dropped ones land on. nullopt as for Drop(), and
+  /// past kStands.
+  std::optional<Id> Stand(int shape, const Placing& where);
+
+  /// Takes either kind. Also wakes the bodies in contact with it.
   void Remove(Id id);
 
-  /// nullopt if the body was removed.
+  /// Of a dropped body. nullopt if it was removed.
   std::optional<Placing> At(Id id) const;
 
   int bodies() const { return static_cast<int>(dropped_.size()); }
@@ -85,6 +91,7 @@ class Physics {
   std::vector<Land> lands_;
   /// Oldest first.
   std::vector<Id> dropped_;
+  std::vector<Id> standing_;
   int steps_ = 0;
 };
 
