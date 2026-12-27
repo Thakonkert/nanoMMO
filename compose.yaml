@@ -347,6 +347,16 @@ services:
     depends_on:
       - mysql
 
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    command:
+      - --redis.addr=redis://redis:6379
+      - --check-single-streams=events,trades,war_kills,chat:Ember:live,chat:Frost:live
+      - --check-single-keys=players:unsaved,players:saving,items:unsaved
+    logging: *logs
+    depends_on:
+      - redis
+
   blackbox-exporter:
     image: prom/blackbox-exporter:v0.30.0
     logging: *logs
