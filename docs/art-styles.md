@@ -160,9 +160,10 @@ window or a bulb, stays as the game lights it.
 ![The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file](screens/high-street.webp)
 
 `PrintCut` cuts the edge of a shade into tapered strokes. On a figure the strokes are placed by the
-height of the corner before the bones move it, on a crown by the place in the world, on a trunk by
-its [bark](scenery.md#bark), and on the land they sit on the edge of a cast shadow, which keeps them still on the surface from
-frame to frame. `PrintSky` wipes the sky from its deep ink at the top of the picture down to pale
+height of the corner before the bones move it, on a crown by the place in the world and on a trunk by
+its [bark](scenery.md#bark), which keeps them still on the surface from frame to frame. The land has no
+strokes, since the shade of a cloud or a floating island fades out over several meters and would
+stretch them into wedges. `PrintSky` wipes the sky from its deep ink at the top of the picture down to pale
 at the horizon, with the grain of the block in it, a band of the accent while the sun is low and a
 wide moon by night. `StyledAir` turns the fog's color to the paper's, and the far land lies in four
 steps with mist at the foot of what's far. `PrintWater` lays the water in bands of the sky's ink

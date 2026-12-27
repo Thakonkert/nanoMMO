@@ -128,18 +128,16 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   vec3 shade = own * styleShade;
   if (Printed()) {
     // Strokes cut across the edge of the shade, which stay where they are on
-    // what stands still, and at their height on what walks.
-    if (kind == kLand || kind == kClimbed || kind == kCreeper) {
-      // The edge of a shadow that's cast, cut along the way the sun shines.
-      float along = dot(at.xz, normalize(vec2(-sun.z, sun.x) + 1e-4)) * 1.5 +
-                    at.y * 0.9;
-      sunny -= 0.5 * PrintCut(along, smoothstep(30.0, 80.0, away));
-    } else if (kind == kFigure) {
+    // what stands still, and at their height on what walks. The land has none,
+    // since the shade of a cloud or an island ends so softly that they'd be
+    // meters long.
+    bool land = kind == kLand || kind == kClimbed || kind == kCreeper;
+    if (kind == kFigure) {
       form -= PrintCut(anchor.y * 13.0, smoothstep(9.0, 26.0, away));
 #ifdef BARK
-    } else if (kind != kBark || barkGrain.x < 0.5) {
+    } else if (!land && (kind != kBark || barkGrain.x < 0.5)) {
 #else
-    } else {
+    } else if (!land) {
 #endif
       form -= PrintCut(kind == kLeaves ? (at.x + at.z) * 1.9 : at.y * 2.6,
                        smoothstep(30.0, 80.0, away));
