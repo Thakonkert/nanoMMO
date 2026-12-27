@@ -12,6 +12,7 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/characters.h"
+#include "client/figures/topple.h"
 #include "client/physics/physics.h"
 #include "common/content/monsters.pb.h"
 #include "common/terrain/terrain.h"
@@ -49,13 +50,6 @@ class Limbs {
     /// In meters.
     float reach = 0.0f;
     Color color = WHITE;
-  };
-
-  /// A tower that fell.
-  struct Topple {
-    Vector3 foot{0.0f, 0.0f, 0.0f};
-    /// Of unit length, the way it went.
-    Vector3 way{0.0f, 0.0f, 0.0f};
   };
 
   /// Where a bone's joint of a figure is in the world.

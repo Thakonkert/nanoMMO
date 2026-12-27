@@ -92,6 +92,7 @@ void Sounds::HearFigures(Renderer& renderer, const Terrain& terrain, int land,
   soundboard_->Hear(
       {.figures = renderer.figures(),
        .contacts = renderer.contacts(),
+       .toppled = renderer.toppled(),
        .gait = [&](const Figure& figure) { return renderer.GaitOf(figure); },
        .ground = ground,
        .ears = here,

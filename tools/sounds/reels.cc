@@ -16,7 +16,9 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_replace.h"
 
+#include "client/figures/topple.h"
 #include "client/sound/audio.h"
+#include "client/sound/collapse.h"
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
 #include "client/sound/mixer.h"
@@ -201,6 +203,15 @@ std::vector<Reel> Reels(const Content& content) {
                        return reel;
                      }});
   }
+  reels.push_back({"tower-collapse", [] {
+                     Stereo reel;
+                     for (uint32_t take = 1; take <= 3; ++take) {
+                       Mix(reel.left, Collapse(take, Topple::kDown),
+                           4.5f * (take - 1), 1.0f);
+                     }
+                     reel.right = reel.left;
+                     return reel;
+                   }});
   reels.push_back({"hooves-grass-gallop", [&] { return Gallop(content); }});
   for (const auto& [kind, on] :
        {std::pair{"Wild Horse", "animal"}, std::pair{"Skeleton", "bone"},

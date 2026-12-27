@@ -135,10 +135,6 @@ constexpr float kCarried = 0.3f;
 constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
 constexpr float kLimbFlakes = 0.25f;
-// Where the top of a tower lands, in meters from its foot, and in seconds after
-// it starts to fall.
-constexpr float kTopOut = 3.5f;
-constexpr float kTopDown = 1.1f;
 
 constexpr float kHalfBody = 0.5f;
 constexpr float kSaddle = 0.24f;
@@ -1142,11 +1138,11 @@ void Renderer::AnimateFigures(float seconds) {
                             : monsters_.Find(figure.kind)->BoneAt(figure, bone);
       },
       seconds);
-  for (const Limbs::Topple& tower : limbs_.toppled()) {
+  for (const Topple& tower : limbs_.toppled()) {
     const skills::Fx dust =
         TowerDust(TowerRock(SceneAt(tower.foot.x, tower.foot.z)));
     fx_->Raise(dust, tower.foot);
-    fx_->Raise(dust, tower.foot + tower.way * kTopOut, kTopDown);
+    fx_->Raise(dust, tower.foot + tower.way * Topple::kOut, Topple::kDown);
   }
   for (const Limbs::Crumb& crumb : limbs_.crumbled()) {
     weather_->Scatter(crumb.at, crumb.reach, crumb.reach, crumb.color,

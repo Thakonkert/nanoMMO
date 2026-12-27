@@ -283,6 +283,9 @@ class Renderer {
   /// Player hit frames of the last Animate().
   const std::vector<Contact>& contacts() const { return contacts_; }
 
+  /// Towers that started to fall in the last Animate().
+  const std::vector<Topple>& toppled() const { return limbs_.toppled(); }
+
   void Animate(float seconds);
 
   void Struck(uint32_t monster, uint32_t player) {

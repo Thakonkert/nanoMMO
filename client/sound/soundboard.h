@@ -6,12 +6,14 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/blows.h"
+#include "client/figures/topple.h"
 #include "client/scenery/fireworks.h"
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
@@ -52,12 +54,14 @@ class Crowd {
 ///   figures --Stow-------> slide ---------------+
 ///   contacts ------------> impact or hit sound -+
 ///   reports -------------> liftoff, boom -------+
+///   toppled -------------> collapse ------------+
 class Soundboard {
  public:
   /// Input of a frame.
   struct Scene {
     const std::vector<Figure>& figures;
     const std::vector<Contact>& contacts;
+    std::span<const Topple> toppled = {};
     std::function<std::optional<Gait>(const Figure&)> gait;
     std::function<Ground(const Figure&)> ground;
     Vector3 ears{0.0f, 0.0f, 0.0f};
@@ -135,6 +139,7 @@ class Soundboard {
                const Heard& heard);
   /// The ball of a tower, where and when it lands.
   void Burst(const Scene& scene, const Figure& tower);
+  void Fall(const Scene& scene, const Topple& tower);
   void Swish(Arm arm, const Heard& heard, float volume, Role role, float in);
   void Strike(const Scene& scene, const Contact& contact);
   void Hit(const Figure& attacker, const Contact& contact,

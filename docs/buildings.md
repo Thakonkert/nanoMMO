@@ -289,6 +289,7 @@ one comes off, and `Limbs` drops them as rigid bodies, as it does the
 - The stones lie for 20 s (`Limbs::kRubbleLies`) and crumble.
 - Dust in the color of the stone rolls out at the foot as the tower gives way and 1.1 s later where its top comes
   down, 3.5 m away (`Fx::Raise`), which is the `PUFFS` art that a hard landing of a player raises.
+- `Soundboard::Fall` plays the [collapse](sound.md#collapsing-towers), whose main blow is timed to the top.
 - A tower back at full health has all its stones again. One that comes into sight hurt or fallen is drawn
   without the stones it has lost.
 
