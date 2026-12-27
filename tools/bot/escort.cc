@@ -10,6 +10,7 @@
 #include <span>
 #include <vector>
 
+#include "common/terrain/ground.h"
 #include "tools/bot/crowd.h"
 
 namespace nanommo {
@@ -199,6 +200,7 @@ std::optional<Place> LandingNear(const Terrain& terrain, Place near,
   // Turns of the golden angle, which spreads the places evenly.
   constexpr float kGolden = 2.3999632f;
   const float first = kTurn * Noise(seed, 71);
+  const WorldGround land(terrain);
   for (int k = 0;; ++k) {
     const float out =
         std::sqrt(nearest * nearest + kTries * static_cast<float>(k));
@@ -208,7 +210,7 @@ std::optional<Place> LandingNear(const Terrain& terrain, Place near,
     const float angle = first + kGolden * static_cast<float>(k);
     const Place at{.x = near.x + out * std::cos(angle),
                    .z = near.z + out * std::sin(angle)};
-    if (!CanStand(&terrain, at) || terrain.InTown(at.x, at.z)) {
+    if (!CanStand(&land, at) || terrain.InTown(at.x, at.z)) {
       continue;
     }
     const float ground = GroundAt(terrain, at);

@@ -9,6 +9,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "tools/bot/crowd.h"
 
@@ -40,6 +41,7 @@ TEST_F(OutingTest, KnowsTheShopsTheMusicAndTheStreetsOfTheMeadows) {
 
 TEST_F(OutingTest, SendsTheBotsAllOverTheMeadows) {
   const Terrain terrain = TerrainOf("Meadows");
+  const WorldGround ground(terrain);
   const Sights sights = In("Meadows", terrain);
   std::map<Outing::Kind, int> kinds;
   int empty = 0;
@@ -49,7 +51,7 @@ TEST_F(OutingTest, SendsTheBotsAllOverTheMeadows) {
       ++kinds[outing.kind];
       empty += outing.stops.empty() ? 1 : 0;
       for (const Outing::Stop& stop : outing.stops) {
-        EXPECT_TRUE(CanStand(&terrain, stop.at));
+        EXPECT_TRUE(CanStand(&ground, stop.at));
         EXPECT_TRUE(outing.kind != Outing::Kind::kHunt ||
                     !terrain.InTown(stop.at.x, stop.at.z));
         EXPECT_TRUE(outing.kind == Outing::Kind::kHunt ||

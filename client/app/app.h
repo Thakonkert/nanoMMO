@@ -54,6 +54,7 @@
 #include "common/content/content.h"
 #include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -133,7 +134,7 @@ class App {
   void EaseGraphics();
   // Builds the terrain and its models, unless they're of this seed and land
   // already. Blocks for tenths of a second.
-  const Terrain& Settle(uint32_t seed, int land);
+  const Terrain& Settle(uint32_t seed, int land, bool joined);
   void Draw();
   void DrawLoading();
   void KeepSettings();
@@ -149,10 +150,10 @@ class App {
   /// Builds the hall of a battle's lobby, or removes it.
   void PrepareLobby(const protocol::World& world, const Terrain& terrain);
   /// Reconciles to the server position plus the inputs after acked().
-  void Correct(const protocol::World& world, const Terrain& terrain);
+  void Correct(const protocol::World& world);
   /// Puts the figures on the ground, a floor or the water, and the player where
   /// the prediction is.
-  void PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain);
+  void PlaceFigures(std::vector<Figure>& figures);
   // Zooms to the size of a figure that --view hasn't shown before.
   void Fit(const Figure& shown);
   void FollowWithCamera(const Figure& you, const Terrain& terrain);
@@ -252,8 +253,12 @@ class App {
   float login_shown_ = 0.0f;
   bool login_drawn_ = false;
 
-  // The land of the world, or of the login before the player arrives.
-  std::optional<Terrain> terrain_;
+  // The land of the world, or of the login before the player arrives. All tiles
+  // of a joined world.
+  std::vector<Terrain> tiles_;
+  std::optional<WorldGround> ground_;
+  // Among tiles_, nullptr without them.
+  const Terrain* terrain_ = nullptr;
   int land_ = 0;
   // Its content, around the middle of terrain_.
   world::Land own_land_;

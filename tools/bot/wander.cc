@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "common/protocol/positions.h"
+#include "common/terrain/terrain.h"
+#include "common/terrain/tiles.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -21,6 +23,7 @@ namespace {
 constexpr float kReach = 170.0f;
 constexpr int kStuck = 3;
 constexpr float kThroughTheGate = 0.2f;
+constexpr double kOverASeam = 0.2;
 
 // Meters ahead of the last known position, for a round trip at a run.
 constexpr std::array<float, 3> kAhead = {0.6f, 1.2f, 1.8f};
@@ -69,7 +72,7 @@ Trip GateTrip(const Gate& gate) {
           .through = static_cast<uint32_t>(gate.to)};
 }
 
-Trip RandomTrip(std::mt19937& random, const Gate* gate) {
+Trip RandomTrip(std::mt19937& random, const Gate* gate, Place center) {
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   if (unit(random) < kThroughTheGate && gate != nullptr) {
     return GateTrip(*gate);
@@ -77,16 +80,36 @@ Trip RandomTrip(std::mt19937& random, const Gate* gate) {
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
   // sqrt for a uniform distribution over the disk.
   const float distance = kReach * std::sqrt(unit(random));
-  return {.to_x = distance * std::cos(angle),
-          .to_z = distance * std::sin(angle)};
+  return {.to_x = center.x + distance * std::cos(angle),
+          .to_z = center.z + distance * std::sin(angle)};
 }
 
-Trip NearTrip(std::mt19937& random, float reach) {
+std::optional<Place> NextLand(std::mt19937& random, int land) {
+  const Land& here = Lands()[land];
+  if (!here.joined || !std::bernoulli_distribution(kOverASeam)(random)) {
+    return std::nullopt;
+  }
+  std::vector<Place> next;
+  for (const Land& other : Lands()) {
+    if (other.joined &&
+        std::hypot(other.middle.x - here.middle.x,
+                   other.middle.z - here.middle.z) == kTileSize) {
+      next.push_back(other.middle);
+    }
+  }
+  if (next.empty()) {
+    return std::nullopt;
+  }
+  return next[std::uniform_int_distribution<std::size_t>(
+      0, next.size() - 1)(random)];
+}
+
+Trip NearTrip(std::mt19937& random, float reach, Place center) {
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
   const float distance = reach * std::sqrt(unit(random));
-  return {.to_x = distance * std::cos(angle),
-          .to_z = distance * std::sin(angle),
+  return {.to_x = center.x + distance * std::cos(angle),
+          .to_z = center.z + distance * std::sin(angle),
           .there = 1.5f};
 }
 
@@ -110,11 +133,12 @@ std::optional<protocol::Input> Travel(Trip& trip, float x, float z) {
   return input;
 }
 
-void StayAshore(const Terrain& terrain, Position at, protocol::Input& keys) {
+void StayAshore(const WorldGround& ground, Position at, protocol::Input& keys) {
   const float length = std::hypot(keys.x(), keys.z());
-  const bool lava = terrain.shape().liquid.lava();
-  const auto barred = [&terrain, lava](Position where) {
-    return lava ? terrain.Depth(where) > 0.0f : terrain.Swims(where);
+  const auto barred = [&ground](Position where) {
+    const Terrain& terrain = ground.At(where);
+    return terrain.shape().liquid.lava() ? terrain.Depth(where) > 0.0f
+                                         : terrain.Swims(where);
   };
   if (length <= 0.0f || at.storey != 0 || barred(at)) {
     return;
@@ -129,8 +153,9 @@ void StayAshore(const Terrain& terrain, Position at, protocol::Input& keys) {
   }
 }
 
-bool JumpHelps(const Terrain& terrain, Position at,
+bool JumpHelps(const WorldGround& ground, Position at,
                const protocol::Input& keys) {
+  const Terrain& terrain = ground.At(at);
   const JumpRules& rules = terrain.shape().jump;
   const float length = std::hypot(keys.x(), keys.z());
   if (length <= 0.0f || rules.height <= 0.0f || Terrain::Aloft(at) ||
@@ -143,17 +168,19 @@ bool JumpHelps(const Terrain& terrain, Position at,
                     .storey = at.storey};
   };
   const Position near = ahead(kNear);
-  if (terrain.Swims(near)) {
+  const Terrain& next = ground.At(near);
+  if (next.Swims(near)) {
     const float seconds = std::sqrt(2.0f * rules.height / rules.rising) +
                           std::sqrt(2.0f * rules.height / rules.falling);
     const Position bank =
         ahead(kShort * seconds * (keys.run() ? kRunSpeed : kWalkSpeed));
-    return terrain.Walkable(bank) && !terrain.Swims(bank);
+    const Terrain& over = ground.At(bank);
+    return over.Walkable(bank) && !over.Swims(bank);
   }
-  if (terrain.Walkable(near)) {
+  if (next.Walkable(near)) {
     return false;
   }
-  const std::optional<Room> room = terrain.RoomAt(
+  const std::optional<Room> room = next.RoomAt(
       near.storey, near.x, near.z, terrain.Level(at) + kShort * rules.height);
   return room && room->under > room->rest;
 }

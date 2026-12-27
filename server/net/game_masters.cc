@@ -11,6 +11,7 @@
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/positions.h"
+#include "common/terrain/lands.h"
 #include "server/world/weather.h"
 
 namespace nanommo {
@@ -54,10 +55,10 @@ void GameMasters::Act(uint32_t id, const protocol::Input& input) {
                                  : std::nullopt);
   }
   if (input.has_time()) {
-    Pin(skies_[copies_.Of(id)->land], input.time());
+    Pin(skies_[copies_.PlayerOf(id).land], input.time());
   }
   if (input.has_weather()) {
-    Pin(skies_[copies_.Of(id)->land], input.weather());
+    Pin(skies_[copies_.PlayerOf(id).land], input.weather());
   }
   if (input.has_give()) {
     GiveItem(id, input.give());
@@ -94,7 +95,8 @@ void GameMasters::Moderate(uint32_t id, const protocol::Input& input) {
 
 void GameMasters::Teleport(uint32_t id, const protocol::Position& to) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status moved = land.Teleport(id, FromProtocol(to));
+  const absl::Status moved =
+      land.Teleport(id, InWorld(copies_.PlayerOf(id).land, FromProtocol(to)));
   if (!moved.ok()) {
     clients_.Refuse(id, SentenceOf(moved));
   }

@@ -22,6 +22,9 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
                       int land, std::optional<uint32_t> acked,
                       Position origin = {});
 
+/// Where the player is, from the center of their land.
+protocol::Mark MarkOf(const Player& player);
+
 protocol::World BagOf(const Player& player);
 protocol::World QuestsOf(const Player& player);
 

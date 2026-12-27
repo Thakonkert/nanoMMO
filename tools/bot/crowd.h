@@ -11,7 +11,7 @@
 
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
-#include "common/terrain/terrain.h"
+#include "common/terrain/ground.h"
 #include "tools/bot/follow.h"
 
 namespace nanommo {
@@ -59,9 +59,10 @@ uint32_t RankOf(uint32_t number, float share,
 /// the players who stand. nullopt if all are taken.
 std::optional<Place> Vacant(Place place, uint32_t you,
                             const std::map<uint32_t, protocol::Player>& players,
-                            const Terrain* terrain);
+                            const WorldGround* ground);
 
-bool CanStand(const Terrain* terrain, Place place);
+/// nullptr counts all ground as walkable.
+bool CanStand(const WorldGround* ground, Place place);
 
 /// Turns on the spot by steps of a centimeter, since the server faces a player
 /// where it moves.
@@ -95,8 +96,8 @@ class Follower {
     const protocol::Player& them;
     const std::map<uint32_t, protocol::Player>& players;
     uint32_t you = 0;
-    /// nullptr counts all ground as walkable.
-    const Terrain* terrain = nullptr;
+    /// For CanStand().
+    const WorldGround* ground = nullptr;
     std::optional<Place> foe = std::nullopt;
     /// The bot sits or strokes its pet, which a turn would end.
     bool still = false;

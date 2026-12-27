@@ -1210,6 +1210,20 @@ absl::Status CheckBridges(const world::Land& land) {
   return absl::OkStatus();
 }
 
+LandTable Joined(LandTable table, const std::vector<Tile>& tiles) {
+  for (const Tile& tile : tiles) {
+    Land& land = table.lands.at(static_cast<std::size_t>(tile.land));
+    land.joined = true;
+    land.middle = tile.middle;
+  }
+  for (Gate& gate : table.gates) {
+    const Place& middle = table.lands[gate.land].middle;
+    gate.place.x += middle.x;
+    gate.place.z += middle.z;
+  }
+  return table;
+}
+
 }  // namespace
 
 absl::StatusOr<world::World> ParseWorld(std::string_view text) {
@@ -1269,28 +1283,28 @@ void UseWorld(const world::World& world) {
   for (const world::Biome& biome : world.biomes()) {
     biomes.emplace(biome.name(), &biome);
   }
-  std::vector<Land> lands;
-  std::vector<Gate> gates;
+  LandTable apart;
   std::vector<world::Biome>& looks = StoredBiomes();
   looks.clear();
   for (int land = 0; land < world.lands_size(); ++land) {
     const world::Land& entry = world.lands(land);
-    lands.push_back({.name = entry.name(),
-                     .seed = entry.seed(),
-                     .dungeon = entry.dungeon(),
-                     .battle = entry.battle(),
-                     .minimap = !entry.has_minimap() || entry.minimap(),
-                     .proper = entry.proper()});
+    apart.lands.push_back({.name = entry.name(),
+                           .seed = entry.seed(),
+                           .dungeon = entry.dungeon(),
+                           .battle = entry.battle(),
+                           .minimap = !entry.has_minimap() || entry.minimap(),
+                           .proper = entry.proper()});
     for (const world::Gate& gate : entry.gates()) {
-      gates.push_back({.land = land,
-                       .place = {.x = gate.x(), .z = gate.z()},
-                       .to = places.at(gate.to()),
-                       .facing = FacingOf(entry, gate)});
+      apart.gates.push_back({.land = land,
+                             .place = {.x = gate.x(), .z = gate.z()},
+                             .to = places.at(gate.to()),
+                             .facing = FacingOf(entry, gate)});
     }
     const auto biome = biomes.find(entry.biome());
     looks.push_back(biome == biomes.end() ? world::Biome() : *biome->second);
   }
-  SetLands(std::move(lands), std::move(gates));
+  LandTable joined = Joined(apart, TilesOf(world));
+  SetLands(std::move(apart), std::move(joined));
 }
 
 const world::Biome& BiomeOf(int land) {

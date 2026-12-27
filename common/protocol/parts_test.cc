@@ -74,6 +74,7 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   you.set_next_level(4'000'000'000);
   you.set_seed(4'000'000'000);
   you.set_land(4'000'000'000);
+  you.set_joined(true);
   you.set_respawn(4'000'000'000);
   you.mutable_crafting()->set_recipe(4'000'000'000);
   you.mutable_crafting()->set_done(4'000'000'000);
@@ -277,6 +278,26 @@ TEST(Parts, KeepsNpcsBetweenTheWorldsThatSendThemUntilTheyAreGone) {
 
   assembled.Add(MakeWorld(1, 5 * kSecond));
   EXPECT_EQ(assembled.world().npcs_size(), 0);
+}
+
+TEST(Parts, KeepsNpcsAndCorruptedGroundOnAWalkToTheNextLand) {
+  constexpr int64_t kSecond = 1'000'000;
+  const auto walk = [](bool joined) {
+    nanommo::protocol::World full = MakeWorld(1, kSecond);
+    full.set_joined(joined);
+    full.add_npcs()->set_id(1);
+    full.add_blights()->set_id(1);
+    nanommo::Parts assembled;
+    assembled.Add(full);
+    nanommo::protocol::World next = MakeWorld(1, kSecond + 50'000);
+    next.set_land(full.land() + 1);
+    next.set_joined(joined);
+    assembled.Add(next);
+    EXPECT_EQ(assembled.world().joined(), joined);
+    return assembled.world().npcs_size() + assembled.world().blights_size();
+  };
+  EXPECT_EQ(walk(true), 2);
+  EXPECT_EQ(walk(false), 0);
 }
 
 TEST(Parts, KeepsEachNpcByItsIdWhereItStands) {

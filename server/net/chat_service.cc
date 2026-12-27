@@ -13,6 +13,7 @@
 #include "common/protocol/chat.h"
 #include "common/protocol/messages.h"
 #include "server/net/interest.h"
+#include "server/net/shown.h"
 #include "server/world/weather.h"
 
 namespace nanommo {
@@ -74,10 +75,7 @@ std::optional<protocol::Chat> ChatService::Compose(uint32_t id,
     *line.mutable_item() = *linked;
   }
   if (input.mark()) {
-    protocol::Mark* mark = line.mutable_mark();
-    mark->set_land(static_cast<uint32_t>(player.land));
-    mark->set_x(player.x.metres());
-    mark->set_z(player.z.metres());
+    *line.mutable_mark() = MarkOf(player);
   }
   return line;
 }

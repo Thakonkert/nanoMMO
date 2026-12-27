@@ -99,6 +99,7 @@ message Input {
   // NPC id of the herald, to travel to Campus Martius.
   uint32 march = 25;
   // Fields 26 to 38 and 42 to 44 are for game masters, ignored from others.
+  // From the center of the player's land, in a joined world too.
   Position teleport = 26;
   bool vanish = 27;
   // Minutes of the fight. 0 uses Campus.minutes.
@@ -241,7 +242,8 @@ message Point {
   float z = 2;
 }
 
-// Centimeters from the land's center, +x east, +z south.
+// Centimeters from the land's center, +x east, +z south. In a joined world,
+// from the center of the world. See World.joined.
 message Position {
   sint32 x_cm = 1;
   sint32 z_cm = 2;
@@ -291,7 +293,7 @@ message Player {
   Looks looks = 17;
   uint32 faction = 18;
   Position fishing = 19;
-  // Meters from the land's center, set by the client after interpolation.
+  // Meters from the center of Position, set by the client after interpolation.
   float drawn_x = 20;
   float drawn_z = 21;
   uint32 emote = 22;
@@ -452,7 +454,8 @@ message Chat {
   bool refused = 11;
 }
 
-// land is the index in data/world.txtpb. x and z are meters from its center.
+// land is the index in data/world.txtpb. x and z are meters from its center, in
+// a joined world too.
 message Mark {
   uint32 land = 1;
   float x = 2;
@@ -547,6 +550,9 @@ message World {
   uint32 next_level = 8;
   uint32 seed = 9;
   uint32 land = 10;
+  // The land is a tile of the continent in data/world.txtpb. Players walk from
+  // one tile to the next, and positions are in the world.
+  bool joined = 47;
   repeated Chat chat = 11;
   repeated Npc npcs = 12;
   // Milliseconds by skill id.

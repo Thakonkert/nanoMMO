@@ -243,16 +243,20 @@ uint32_t RankOf(uint32_t number, float share, Clock::time_point now) {
   return rank;
 }
 
-bool CanStand(const Terrain* terrain, Place place) {
-  const Position at{.x = place.x, .z = place.z};
-  return terrain == nullptr || (terrain->Walkable(at) && !terrain->Swims(at));
+bool CanStand(const WorldGround* ground, Place place) {
+  if (ground == nullptr) {
+    return true;
+  }
+  const Position at = PositionOf(place);
+  const Terrain& terrain = ground->At(at);
+  return terrain.Walkable(at) && !terrain.Swims(at);
 }
 
 std::optional<Place> Vacant(Place place, uint32_t you,
                             const std::map<uint32_t, protocol::Player>& players,
-                            const Terrain* terrain) {
+                            const WorldGround* ground) {
   const auto free = [&](Place at) {
-    return CanStand(terrain, at) &&
+    return CanStand(ground, at) &&
            std::ranges::none_of(players, [&](const auto& other) {
              return other.first != you &&
                     other.second.motion() == protocol::MOTION_IDLE &&
@@ -358,7 +362,7 @@ void Follower::Settle(const Sight& sight) {
     for (const float turn : {0.0f, 0.4f, -0.4f, 0.9f, -0.9f}) {
       const Place middle = middle_at(share, turn);
       fits = std::ranges::all_of(members, [&](const Seat& member) {
-        return CanStand(sight.terrain, at(middle, member));
+        return CanStand(sight.ground, at(middle, member));
       });
       if (fits) {
         middle_ = middle;
@@ -505,7 +509,7 @@ void Follower::Look(const Sight& sight, Place me, float yaw,
                              : kElbows);
         });
     if (taken) {
-      place_ = Vacant(place_, sight.you, sight.players, sight.terrain)
+      place_ = Vacant(place_, sight.you, sight.players, sight.ground)
                    .value_or(place_);
       settled_ = false;
     }

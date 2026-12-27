@@ -14,18 +14,32 @@
 #include "absl/status/status.h"
 
 #include "common/content/content.h"
+#include "common/terrain/coordinate.h"
 #include "common/terrain/paths.h"
-#include "common/terrain/terrain.h"
 #include "server/net/interest.h"
 #include "server/world/drops.h"
+#include "server/world/scene.h"
 #include "server/world/world.h"
 
 namespace nanommo {
 
-struct Copy {
-  Copy(int index, Terrain terrain, std::shared_ptr<const Content> content,
-       std::shared_ptr<Paths> paths);
+/// Shared by the copies of a land, and by joined lands.
+struct CopyGround {
+  Tiles tiles;
+  std::shared_ptr<Paths> paths;
+};
 
+struct Copy {
+  Copy(int index, const CopyGround& ground,
+       std::shared_ptr<const Content> content);
+
+  /// Whether a land, by its index into Lands(), is here.
+  bool Has(int index) const;
+
+  /// The land at a place in `world`.
+  int LandAt(Position at) const;
+
+  /// The first one here in a joined world.
   int land = 0;
   World world;
   Cells npc_cells;
@@ -37,7 +51,8 @@ struct Copy {
 };
 
 /// The lands of one server. An open land has one shared copy, a dungeon one per
-/// party, or per player without a party.
+/// party, or per player without a party. Joined lands are in one copy, where
+/// players walk from land to land without the way below. See JoinLands().
 ///
 /// ```
 ///  GoThrough(id, to) --For(to, id, party)--> copy id, created if missing
@@ -134,8 +149,8 @@ class Copies {
              std::optional<float> yaw = std::nullopt);
 
   std::shared_ptr<const Content> content_;
-  std::vector<Terrain> terrains_;
-  std::vector<std::shared_ptr<Paths>> paths_;
+  /// By land.
+  std::vector<CopyGround> grounds_;
   std::map<uint32_t, Copy> copies_;
   uint32_t next_ = 1;
   std::map<uint32_t, uint32_t> where_;

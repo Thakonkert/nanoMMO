@@ -123,11 +123,53 @@ TEST(Wander, StrollsInsideTheTown) {
   std::mt19937 random(5);
   float farthest = 0.0f;
   for (int i = 0; i < 1000; ++i) {
-    const nanommo::Trip trip = nanommo::TownTrip(random);
+    const nanommo::Trip trip = nanommo::TownTrip(random, {});
     farthest = std::max(farthest, std::hypot(trip.to_x, trip.to_z));
   }
   EXPECT_LE(farthest, nanommo::kTownStroll);
   EXPECT_GT(farthest, nanommo::kTownStroll * 0.9f);
+}
+
+TEST(Wander, StaysAroundTheCenterOfTheLand) {
+  std::mt19937 random(5);
+  const nanommo::Place center{.x = 0.0f, .z = 512.0f};
+  float sum = 0.0f;
+  for (int i = 0; i < 1000; ++i) {
+    const nanommo::Trip trip = nanommo::RandomTrip(random, nullptr, center);
+    EXPECT_LE(std::hypot(trip.to_x, trip.to_z - center.z), 171.0f);
+    sum += trip.to_z;
+  }
+  EXPECT_NEAR(sum / 1000.0f, center.z, 10.0f);
+}
+
+TEST(Wander, WalksToTheLandNextToItOnATripInFive) {
+  ASSERT_TRUE(nanommo::ReadWorld(NANOMMO_CONTENT).ok());
+  std::mt19937 random(1);
+  const int meadows = nanommo::LandNamed("Meadows");
+  EXPECT_FALSE(nanommo::NextLand(random, meadows).has_value());
+
+  nanommo::JoinLands(true);
+  const auto walks = [&random](int from) {
+    std::map<float, int> to;
+    for (int i = 0; i < 1000; ++i) {
+      if (const auto place = nanommo::NextLand(random, from)) {
+        ++to[place->z];
+      }
+    }
+    return to;
+  };
+  const std::map<float, int> both = walks(meadows);
+  const std::map<float, int> north = walks(nanommo::LandNamed("Candlemere"));
+  const std::map<float, int> none = walks(nanommo::LandNamed("Crypt"));
+  nanommo::JoinLands(false);
+
+  ASSERT_EQ(both.size(), 2u);
+  EXPECT_NEAR(both.begin()->second, 100, 40);
+  EXPECT_NEAR(both.rbegin()->second, 100, 40);
+  ASSERT_EQ(north.size(), 1u);
+  EXPECT_EQ(north.begin()->first, 0.0f);
+  EXPECT_NEAR(north.begin()->second, 200, 50);
+  EXPECT_TRUE(none.empty());
 }
 
 TEST(Wander, GoesThroughTheGateOnATripInFive) {
@@ -135,7 +177,7 @@ TEST(Wander, GoesThroughTheGateOnATripInFive) {
   const nanommo::Gate gate{.place = {.x = 0.0f, .z = -10.0f}, .to = 2};
   int through = 0;
   for (int i = 0; i < 1000; ++i) {
-    const nanommo::Trip trip = nanommo::RandomTrip(random, &gate);
+    const nanommo::Trip trip = nanommo::RandomTrip(random, &gate, {});
     if (trip.through) {
       ++through;
       EXPECT_EQ(trip.through, 2u);
@@ -143,7 +185,7 @@ TEST(Wander, GoesThroughTheGateOnATripInFive) {
       EXPECT_EQ(trip.to_z, gate.place.z);
       EXPECT_LT(trip.there, nanommo::kPassageReach);
     }
-    EXPECT_FALSE(nanommo::RandomTrip(random, nullptr).through.has_value());
+    EXPECT_FALSE(nanommo::RandomTrip(random, nullptr, {}).through.has_value());
   }
 
   EXPECT_GT(through, 150);

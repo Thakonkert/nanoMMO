@@ -252,7 +252,7 @@ void App::MoveLogin() {
         Settle(terrain_ && land_ == LoginScene::kLand
                    ? terrain_->seed()
                    : LoginScene::kSeed + Lands()[LoginScene::kLand].seed,
-               LoginScene::kLand);
+               LoginScene::kLand, false);
     login_scene_ = std::make_unique<LoginScene>(renderer_, content_, terrain);
   }
   login_drawn_ = true;
@@ -394,7 +394,8 @@ void App::Reload(Reloaded reloaded) {
   sounds_.Reload(content_);
   if (std::ranges::find(reloaded.saved, "world.txtpb") !=
       reloaded.saved.end()) {
-    terrain_.reset();
+    terrain_ = nullptr;
+    ground_.reset();
     arrived_ = false;
   }
 }

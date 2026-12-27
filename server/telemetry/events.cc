@@ -7,6 +7,7 @@
 
 #include "nlohmann/json.hpp"
 
+#include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -87,20 +88,22 @@ std::string What(const Event& event, const Content& content) {
 
 std::string Row(const Event& event, const Content& content,
                 std::string_view world, absl::Time time) {
+  const bool known =
+      event.land >= 0 && event.land < static_cast<int>(Lands().size());
+  const Position at{.x = event.x, .z = event.z};
+  const Position in_land = known ? InLand(event.land, at) : at;
   const nlohmann::json row = {
       // Format of DateTime64(3).
       {"time",
        absl::FormatTime("%Y-%m-%d %H:%M:%E3S", time, absl::UTCTimeZone())},
       {"world", world},
-      {"land", event.land >= 0 && event.land < static_cast<int>(Lands().size())
-                   ? Lands()[event.land].name
-                   : ""},
+      {"land", known ? Lands()[event.land].name : ""},
       {"kind", Name(event.kind)},
       {"what", What(event, content)},
       {"player", event.player},
-      // Meters.
-      {"x", event.x.metres()},
-      {"z", event.z.metres()},
+      // Meters from the center of the land.
+      {"x", in_land.x.metres()},
+      {"z", in_land.z.metres()},
       {"monster", event.monster},
       {"item", event.item},
       {"count", event.count},

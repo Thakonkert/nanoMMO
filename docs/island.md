@@ -147,8 +147,8 @@ are all at (0, 0) today. Two types in `common/terrain/terrain.h` keep the two ki
 ## Necks and seams
 
 The `continent` in the [world file](world.md#the-continent) puts Candlemere, the Meadows and the Ashlands
-in a row from north to south, as tiles of 512 m that touch. The game still loads one land at a time as an
-island, and the joined tiles have to be asked for.
+in a row from north to south, as tiles of 512 m that touch. A land is still loaded as an island, unless the
+server [joins its lands](worlds.md#joined-lands).
 
 ```cpp
 const std::optional<Tile> tile = TileOf(world, land);
@@ -201,8 +201,8 @@ lands with the path search of the monsters, on the world seeds 1 and 2.
 ### One world for joined lands
 
 A `World` takes a single `Terrain` or the three joined ones, and the rules of the game ask a `WorldGround`
-(`common/terrain/ground.h`) in both cases. The world server and the client still make their worlds of single
-lands. A `Terrain` answers for its tile alone, and the ground picks the one of a place.
+(`common/terrain/ground.h`) in both cases. A server whose [lands are joined](worlds.md#joined-lands) makes one of
+the three. A `Terrain` answers for its tile alone, and the ground picks the one of a place.
 
 ```cpp
 const auto tiles = std::make_shared<const std::vector<Terrain>>(JoinedTerrainsOf(world, seed));

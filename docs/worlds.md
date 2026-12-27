@@ -18,6 +18,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
 | `NANOMMO_CONTENT` | `data` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has its own |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
+| `NANOMMO_JOINED` | none | `1` joins Candlemere, the Meadows and the Ashlands, which players can then walk between (see [Joined lands](#joined-lands)) |
 | `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](game-masters.md)) |
 | `NANOMMO_LIVE_PARTY` | none | The character whose party all players join as they log in, for a stream, which game masters other than that character stay out of (see [Parties](parties.md)) |
 
@@ -118,6 +119,7 @@ per party, or per player without a party, made at its gate with separate monster
   dungeon player outside its gate in the next instance.
 - An empty copy gets no broadcasts.
 - The `nanommo_copies` metric counts each land's copies.
+- With `NANOMMO_JOINED` the lands of the `continent` have one copy together ([Joined lands](#joined-lands)).
 
 - Players wade into the Meadows' sea up to their knees but not into the Ashlands' lava, as each land
   sets how deep its sea can be waded and its `Terrain` takes that.
@@ -158,6 +160,38 @@ With the copies in one process, a trip through a gate is a move from one `World`
 tick. A server per land would let each land have its own machine, and a trip would hand the player
 over between servers with a save and a token, like a login. Campus Martius is the one land run that
 way, as it is open for half an hour a day and shouldn't slow the rest of the world (see below).
+
+## Joined lands
+
+A server with `NANOMMO_JOINED=1` runs the lands of the [`continent`](world.md#the-continent) in one `World`,
+on the ground that [One world for joined lands](island.md#one-world-for-joined-lands) describes. The Crypt and
+Campus Martius stay as they are. The setting is off by default, and worlds without it have their lands behind
+gates as before.
+
+```bash
+docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
+  -e NANOMMO_WORLD=Gale -e NANOMMO_JOINED=1 server 7797
+```
+
+- `UseWorld` makes two tables of `Lands()` and `Gates()` from the world file, one with the lands apart and one
+  with them joined, and `JoinLands` picks the one that the process goes by. In the joined one a `Land` has the
+  `middle` of its tile and the gates have their places in the world. A gate between two joined lands is a
+  quick way from one to the other within the same `World`.
+- The server says so in `World.joined`, field 47, with which the client and the bots pick the same table.
+  Places in the protocol are then from the center of the world, which is the middle of the Meadows.
+- `World.land` and `World.seed` are those of the tile that the player is on. The minimap, the name of the
+  land, the weather, the hourly events, the metrics by land and the place where the dead come back go by it.
+- Saves, the events for ClickHouse, the chat's marks and `/tp` keep a land and a place from its middle.
+  `InWorld` and `InLand` (`common/terrain/lands.h`) convert them by the middle of the tile, which is exact in
+  the whole millimeters of a save. A player can go back and forth between a server with the setting and one
+  without it and wakes up on the same spot.
+- The client builds the ground of all joined tiles as the player arrives and predicts over the seams with it.
+  It still draws the tile the player is on alone, and loads the next one behind the loading screen as they
+  cross a seam, while the server walks them on.
+- The bots walk to the middle of a neighboring land on one trip in five (`NextLand` in `tools/bot/wander.h`)
+  and take a gate on one in five of the others.
+
+`lands_test.cc` checks both tables, and `joined_copies_test.cc` has a joined world with its monsters, gates and saves.
 
 ## Campus Martius
 

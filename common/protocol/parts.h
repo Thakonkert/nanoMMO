@@ -23,8 +23,9 @@ constexpr std::size_t kMaxDatagramSize = 1200;
 /// NPCs are sent once a second. Tolerates two lost datagrams.
 constexpr std::chrono::seconds kNpcTimeout{3};
 
-/// Base of the positions in a snapshot, in centimeters from the land's center.
-/// Near the player, which keeps the varints at two bytes.
+/// Base of the positions in a snapshot, in centimeters from the center of the
+/// land or of a joined world. Near the player, which keeps the varints at two
+/// bytes.
 struct Origin {
   int32_t x_cm = 0;
   int32_t z_cm = 0;
@@ -38,7 +39,7 @@ struct Piece {
   Kind kind = Kind::kWorld;
   /// Encoded World fields, or a unit without x_cm and z_cm.
   std::string_view bytes;
-  /// Centimeters from the land's center.
+  /// Centimeters from the same center as Origin.
   int32_t x_cm = 0;
   int32_t z_cm = 0;
 };
@@ -123,8 +124,9 @@ class Parts {
  public:
   void Add(const protocol::World& part);
 
-  /// Positions are relative to the land's center. held_players and
-  /// held_monsters include units from parts that haven't arrived.
+  /// Positions are relative to the center of the land or the joined world.
+  /// held_players and held_monsters include units from parts that haven't
+  /// arrived.
   protocol::World world() const;
 
   /// Without a copy.
@@ -160,6 +162,7 @@ class Parts {
   uint32_t next_level_ = 0;
   uint32_t seed_ = 0;
   uint32_t land_ = 0;
+  bool joined_ = false;
   uint32_t respawn_ = 0;
   uint32_t acked_ = 0;
   bool steered_ = false;

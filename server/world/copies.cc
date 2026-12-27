@@ -20,8 +20,12 @@
 #include "tracy/Tracy.hpp"
 
 #include "common/content/campus.h"
+#include "common/content/continent.h"
+#include "common/content/world.h"
 #include "common/protocol/messages.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
 #include "server/world/npcs.h"
@@ -32,21 +36,60 @@ namespace {
 
 constexpr float kSummonOffset = 1.5f;
 
+CopyGround MakeGround(std::vector<Terrain> terrains) {
+  auto tiles =
+      std::make_shared<const std::vector<Terrain>>(std::move(terrains));
+  auto paths = std::make_shared<Paths>(WorldGround(std::span(*tiles)));
+  return {.tiles = std::move(tiles), .paths = std::move(paths)};
+}
+
+// The lands in one copy with this one.
+std::vector<int> LandsWith(int land) {
+  if (!Lands()[land].joined) {
+    return {land};
+  }
+  std::vector<int> joined;
+  for (int other = 0; other < std::ssize(Lands()); ++other) {
+    if (Lands()[other].joined) {
+      joined.push_back(other);
+    }
+  }
+  return joined;
+}
+
 }  // namespace
 
-Copy::Copy(int index, Terrain terrain, std::shared_ptr<const Content> content,
-           std::shared_ptr<Paths> paths)
+Copy::Copy(int index, const CopyGround& ground,
+           std::shared_ptr<const Content> content)
     : land(index),
-      world(std::random_device()(), std::move(terrain), std::move(content),
-            std::move(paths)) {}
+      world(std::random_device()(), ground.tiles, std::move(content),
+            ground.paths) {}
+
+bool Copy::Has(int index) const {
+  return index == land || (Lands()[index].joined && world.ground().joined());
+}
+
+int Copy::LandAt(Position at) const {
+  const WorldGround& ground = world.ground();
+  return ground.joined() ? ground.At(at).shape().join.land : land;
+}
 
 Copies::Copies(uint32_t seed, Content content, bool battle)
     : content_(std::make_shared<const Content>(std::move(content))),
       battle_(battle) {
+  CopyGround joined;
   for (int land = 0; land < std::ssize(Lands()); ++land) {
-    terrains_.emplace_back(seed + Lands()[land].seed,
-                           ShapeOf(content_->world, land));
-    paths_.push_back(std::make_shared<Paths>(terrains_.back()));
+    if (Lands()[land].joined) {
+      if (joined.tiles == nullptr) {
+        joined = MakeGround(JoinedTerrainsOf(content_->world, seed));
+      }
+      grounds_.push_back(joined);
+      continue;
+    }
+    std::vector<Terrain> alone;
+    alone.emplace_back(seed + Lands()[land].seed,
+                       ShapeOf(content_->world, land));
+    grounds_.push_back(MakeGround(std::move(alone)));
   }
   for (int land = 0; land < std::ssize(Lands()); ++land) {
     if (!Lands()[land].dungeon && Lands()[land].battle == battle_) {
@@ -58,7 +101,7 @@ Copies::Copies(uint32_t seed, Content content, bool battle)
 void Copies::Join(uint32_t id, Player player) {
   if (Lands()[player.land].battle != battle_) {
     player.land = battle_ ? BattleLand() : 0;
-    MoveTo(player, {});
+    MoveTo(player, InWorld(player.land, {}));
   }
   const Field* phases = field();
   const bool waits = Lands()[player.land].battle && phases != nullptr &&
@@ -136,7 +179,7 @@ absl::Status Copies::GoThrough(uint32_t id, uint32_t to,
                                std::span<const uint32_t> party) {
   const Copy& copy = copies_.at(where_.at(id));
   const Player& player = copy.world.players().at(id);
-  const Gate* gate = GateBetween(copy.land, static_cast<int>(to));
+  const Gate* gate = GateBetween(player.land, static_cast<int>(to));
   if (gate == nullptr) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("No gate here leads there."));
@@ -362,7 +405,7 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
   const auto made_by = [&](uint32_t player) {
     return std::ranges::find_if(copies_, [&](const auto& entry) {
       const Copy& copy = entry.second;
-      return copy.land == land && copy.owner == player && copy.lobby == 0;
+      return copy.Has(land) && copy.owner == player && copy.lobby == 0;
     });
   };
   if (const auto own = made_by(owner); own != copies_.end()) {
@@ -375,16 +418,22 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
       }
     }
   }
+  const std::vector<int> lands = LandsWith(land);
   const uint32_t made = next_++;
   Copy& copy =
-      copies_.try_emplace(made, land, terrains_[land], content_, paths_[land])
+      copies_.try_emplace(made, lands.front(), grounds_[land], content_)
           .first->second;
   copy.owner = owner;
   copy.world.wars().Set(wars_);
-  SpawnMonsters(copy.world, land, content_->monsters);
-  SpawnNpcs(copy.world, land, content_->npcs);
-  LightFires(copy.world, land, content_->world);
-  SetBlights(copy.world, land, *content_);
+  for (const int here : lands) {
+    SpawnMonsters(copy.world, here, content_->monsters);
+    SpawnNpcs(copy.world, here, content_->npcs);
+    LightFires(copy.world, here, content_->world);
+  }
+  // After the monsters and the NPCs, which they keep off.
+  for (const int here : lands) {
+    SetBlights(copy.world, here, *content_);
+  }
   if (Lands()[land].battle) {
     copy.world.battlefield().Reset();
   }
@@ -405,8 +454,7 @@ uint32_t Copies::Lobby(uint32_t faction) {
   const int land = BattleLand();
   const uint32_t made = next_++;
   Copy& copy =
-      copies_.try_emplace(made, land, terrains_[land], content_, paths_[land])
-          .first->second;
+      copies_.try_emplace(made, land, grounds_[land], content_).first->second;
   copy.lobby = faction;
   copy.world.wars().Set(wars_);
   copy.world.Build(RoomOf(content_->campus.lobby()));
