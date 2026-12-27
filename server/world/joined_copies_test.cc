@@ -54,8 +54,8 @@ Player Saved(const Progress& progress) {
   return {.name = "alice",
           .x = progress.x,
           .z = progress.z,
-          .land = progress.land,
-          .health = progress.health};
+          .health = progress.health,
+          .land = progress.land};
 }
 
 // As the server has a player in between, see Server::Join().
@@ -115,7 +115,7 @@ TEST_F(JoinedCopiesTest, TakeAPlayerThroughAGateBetweenTheLands) {
   const Gate* gate = GateBetween(0, ashlands);
   ASSERT_NE(gate, nullptr);
   copies.Join(kBob, {.name = "bob", .land = 0});
-  Player alice{.name = "alice", .land = 0, .experience = 1};
+  Player alice{.name = "alice", .experience = 1, .land = 0};
   MoveTo(alice, PositionOf(gate->place));
   copies.Join(kAlice, alice);
 
@@ -155,7 +155,7 @@ TEST_F(JoinedCopiesTest, OpenAGateOnceThePlayerHasBeenToTheLandBehind) {
 
 TEST_F(JoinedCopiesTest, OpenAllGatesForACharacterFromBeforeTheLandsWereOne) {
   Copies copies(1, Files());
-  copies.Join(kAlice, {.name = "alice", .land = 0, .experience = 1});
+  copies.Join(kAlice, {.name = "alice", .experience = 1, .land = 0});
   copies.Join(kBob, {.name = "bob", .land = 0});
   for (const int land : JoinedOnes()) {
     const std::string flag = ReachedFlag(Lands()[land]);
