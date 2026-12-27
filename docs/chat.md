@@ -97,14 +97,7 @@ during a deploy, and its players share the world chat, the guild chat and the wh
 instance tells the others through a Redis stream, `chat:<world>:live`, which holds about the last
 thousand entries.
 
-```
- instance A              Redis                      instance B
- ChatLog::Keep, Wait     chat:<world>:live          ChatFeed, a thread
-   |--XADD------------------>|                         |
-   |                         |<--XREAD BLOCK, last id--|
-   |                         |--entries--------------->|
-   |                                                   |--> ChatService::Hear
-```
+<!-- diagram: relay -->
 
 | Entry | Fields | What the other instances do |
 |---|---|---|
