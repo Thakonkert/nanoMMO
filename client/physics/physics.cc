@@ -100,12 +100,17 @@ void StartJolt() {
 }
 
 JPH::ShapeRefC GroundOf(const Terrain& terrain) {
-  const int across = terrain.cells() + 1;
-  std::vector<float> heights;
-  heights.reserve(static_cast<std::size_t>(across) * across);
-  for (int j = 0; j < across; ++j) {
-    for (int i = 0; i < across; ++i) {
-      heights.push_back(terrain.Corner(i, j));
+  const int corners = terrain.cells() + 1;
+  // CalculateBitsPerSampleForError() reads whole blocks.
+  const auto block =
+      static_cast<int>(JPH::HeightFieldShapeSettings().mBlockSize);
+  const int across = (corners + block - 1) / block * block;
+  std::vector<float> heights(static_cast<std::size_t>(across) * across,
+                             JPH::HeightFieldShapeConstants::cNoCollisionValue);
+  for (int j = 0; j < corners; ++j) {
+    for (int i = 0; i < corners; ++i) {
+      heights[(static_cast<std::size_t>(j) * across) + i] =
+          terrain.Corner(i, j);
     }
   }
   // HeightFieldShape splits cells along the same diagonal as Terrain::Height().

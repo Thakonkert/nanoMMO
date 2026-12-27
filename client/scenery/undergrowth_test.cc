@@ -238,6 +238,7 @@ TEST(Habitat, CoversTheShareItsDriftsAsksFor) {
   const Seen seen(0);
   nanommo::world::Plant plant;
   plant.set_name("clover");
+  plant.set_spacing(1.0f);
   plant.set_lowest(-100.0f);
   plant.set_highest(100.0f);
   plant.set_drift(14.0f);
@@ -263,6 +264,7 @@ TEST(Habitat, FollowsTreesAndFreshWater) {
   const Seen seen(0);
   nanommo::world::Plant plant;
   plant.set_name("fern");
+  plant.set_spacing(1.0f);
   plant.set_lowest(-100.0f);
   plant.set_highest(100.0f);
   const nanommo::Tree& tree = seen.terrain.trees().front();
