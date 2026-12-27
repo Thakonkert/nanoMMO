@@ -75,6 +75,7 @@ class Bot {
   /// From then on the bot goes about the land in turns, see Follows(). With a
   /// share of 1 it always follows.
   void Roam(float share, std::chrono::steady_clock::time_point from);
+  void set_share(float share) { share_ = share; }
 
   void Hunt(std::chrono::steady_clock::time_point until);
 

@@ -8,6 +8,7 @@
 #include <filesystem>  // NOLINT(build/c++17)
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -41,6 +42,7 @@
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
 #include "common/terrain/terrain.h"
+#include "tools/bot/attendance.h"
 #include "tools/bot/backoff.h"
 #include "tools/bot/bot.h"
 #include "tools/bot/bot_metrics.h"
@@ -92,6 +94,9 @@ constexpr float kBesideHerald = 2.5f;
 constexpr int32_t kKeeperX = -7850;
 constexpr int32_t kKeeperZ = -7350;
 
+// Handlers of a bot that left still refer to it for a moment.
+constexpr auto kForgetAfter = std::chrono::minutes(1);
+
 // For the world to save the keeper's bag, before which nobody else can take
 // what the keeper dropped.
 constexpr auto kSaddleFor = std::chrono::seconds(60);
@@ -101,6 +106,8 @@ constexpr auto kFoundAgain = std::chrono::seconds(30);
 // Invitations expire after a minute.
 constexpr auto kAskAgain = std::chrono::seconds(61);
 constexpr int kLeaveAtOnce = 5;
+// Guilds::kMostMembers of the server.
+constexpr int kMostMembers = 100;
 
 // m/s from the west.
 constexpr std::pair<std::string_view, float> kWinds[] = {
@@ -144,6 +151,15 @@ float FollowShare() {
                           &share)
              ? std::clamp(share, 0.0f, 1.0f)
              : 0.6f;
+}
+
+// The most bots that follow at a time, however many there are. 0 for no limit.
+int MostFollowers() {
+  int most = 0;
+  return absl::SimpleAtoi(nanommo::Setting("NANOMMO_TOWN_FOLLOWERS", "0"),
+                          &most)
+             ? std::max(most, 0)
+             : 0;
 }
 
 // Bots that fly beside the followed player at a time.
@@ -297,15 +313,7 @@ class Swarm {
       if (!keeper_.empty()) {
         named_.push_back(keeper_);
       }
-      const std::string crowd = nanommo::Setting("NANOMMO_TOWN_CROWD", "");
-      for (const std::string& file : {town_, crowd}) {
-        for (const std::string& name : ReadNames(file)) {
-          if (name != keeper_ &&
-              std::ranges::find(named_, name) == named_.end()) {
-            named_.push_back(name);
-          }
-        }
-      }
+      ReadFiles();
       // Skip old commands.
       commands_ = (std::filesystem::path(town_).parent_path() / "commands.txt")
                       .string();
@@ -387,14 +395,45 @@ class Swarm {
     return bot;
   }
 
+  // Returns the names that are new.
+  std::vector<std::string> ReadFiles() {
+    std::vector<std::string> names = ReadNames(town_);
+    std::ranges::copy(ReadNames(nanommo::Setting("NANOMMO_TOWN_CROWD", "")),
+                      std::back_inserter(names));
+    std::erase(names, keeper_);
+    attendance_.Read(names);
+    std::vector<std::string> added;
+    for (const std::string& name : names) {
+      if (std::ranges::find(named_, name) == named_.end()) {
+        named_.push_back(name);
+        added.push_back(name);
+      }
+    }
+    share_ = nanommo::FollowShareOf(follow_share_, most_followers_,
+                                    attendance_.count());
+    return added;
+  }
+
+  bool Out(std::size_t place) const {
+    return !town_.empty() && named_[place] != keeper_ &&
+           !attendance_.In(named_[place]);
+  }
+
   void ReadTown() {
     if (town_.empty()) {
       return;
     }
-    for (const std::string& name : ReadNames(town_)) {
-      if (std::ranges::find(named_, name) == named_.end() && name != keeper_) {
-        named_.push_back(name);
-        std::cout << "nanommo bot: " << name << " comes to town" << std::endl;
+    for (const std::string& name : ReadFiles()) {
+      std::cout << "nanommo bot: " << name << " comes to town" << std::endl;
+    }
+    for (std::size_t i = 0; i < bots_.size(); ++i) {
+      bots_[i]->set_share(share_);
+      if (Out(i) && bots_[i]->connected()) {
+        bots_[i]->Leave();
+        // Logs in again as soon as its name is back.
+        retries_[i] = {.next = std::chrono::steady_clock::now()};
+        std::cout << "nanommo bot: " << named_[i] << " leaves town"
+                  << std::endl;
       }
     }
     count_ = static_cast<int>(named_.size());
@@ -893,6 +932,8 @@ class Swarm {
       }
       guild.founded = now;
       input.mutable_guild()->set_create(guild.name);
+    } else if (recruiter->guild().members_size() >= kMostMembers) {
+      return;
     } else {
       for (std::size_t i = 1; i < bots_.size(); ++i) {
         const nanommo::Bot& bot = *bots_[i];
@@ -977,7 +1018,7 @@ class Swarm {
       const int number = first_ + static_cast<int>(i);
       // Keep the old bot, since pending handlers refer to it.
       bots_[i]->Leave();
-      left_.push_back(std::move(bots_[i]));
+      left_.push_back({std::move(bots_[i]), std::chrono::steady_clock::now()});
       bots_[i] = MakeBot(number);
       bots_[i]->Start(next, token);
       ++moved;
@@ -985,6 +1026,18 @@ class Swarm {
     if (moved > 0) {
       std::cout << "nanommo bot: " << moved << " bots moved" << std::endl;
     }
+  }
+
+  void Forget() {
+    const auto now = std::chrono::steady_clock::now();
+    std::erase_if(left_, [&](const Left& left) {
+      if (now < left.at + kForgetAfter) {
+        return false;
+      }
+      sided_.erase(left.bot.get());
+      hidden_ = hidden_ == left.bot.get() ? nullptr : hidden_;
+      return true;
+    });
   }
 
   void Rejoin() {
@@ -998,7 +1051,7 @@ class Swarm {
         retry = {.next = now + kGrace};
         continue;
       }
-      if (bots_[i]->move() || now < retry.next) {
+      if (bots_[i]->move() || now < retry.next || Out(i)) {
         continue;
       }
       ++tried;
@@ -1016,7 +1069,7 @@ class Swarm {
       }
       // Keep the old bot, as in Follow().
       bots_[i]->Leave();
-      left_.push_back(std::move(bots_[i]));
+      left_.push_back({std::move(bots_[i]), std::chrono::steady_clock::now()});
       bots_[i] = MakeBot(number);
       bots_[i]->Start(server_, *token);
       retry.next = now + kGrace;
@@ -1037,6 +1090,7 @@ class Swarm {
     // After the count, since reconnecting takes a moment.
     Follow();
     Rejoin();
+    Forget();
     if (++reports_ % kTownRead == 0) {
       ReadTown();
     }
@@ -1092,6 +1146,7 @@ class Swarm {
   // File of names, or empty.
   std::string town_;
   std::vector<std::string> named_;
+  nanommo::Attendance attendance_;
   bool adding_ = false;
   std::string commands_;
   nanommo::TownCommands pending_;
@@ -1100,7 +1155,9 @@ class Swarm {
   nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
   std::string streamer_ = nanommo::Setting("NANOMMO_TOWN_FOLLOW", "");
   std::string keeper_ = nanommo::Setting("NANOMMO_TOWN_KEEPER", "");
-  float share_ = FollowShare();
+  const float follow_share_ = FollowShare();
+  const int most_followers_ = MostFollowers();
+  float share_ = follow_share_;
   int at_start_ = 0;
   uint32_t flyers_ = MostFlyers();
   /// Who is given a mount now, or empty, and tries so far by name.
@@ -1125,7 +1182,11 @@ class Swarm {
   asio::steady_timer report_;
   asio::steady_timer frame_;
   std::vector<std::unique_ptr<nanommo::Bot>> bots_;
-  std::vector<std::unique_ptr<nanommo::Bot>> left_;
+  struct Left {
+    std::unique_ptr<nanommo::Bot> bot;
+    std::chrono::steady_clock::time_point at;
+  };
+  std::vector<Left> left_;
   struct Retry {
     std::chrono::steady_clock::time_point next;
     int failed = 0;
