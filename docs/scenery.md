@@ -246,11 +246,16 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
 
 - The islands are drawn in fog that starts and ends 3.2 times as far away as the land's, which keeps
   their outlines clear from the ground.
-- `Falls` draws a stream from the pool at the spring to the edge as a sheet, and its fall as a closed
-  body of water ([Shaders](shaders.md)). The stream speeds up over its last 4 m and leaves the edge at
+- `Falls` draws the water from the spring to the edge as a flat sheet, and its fall as a closed
+  body of water ([Shaders](shaders.md)). `SkyWater` cuts the sheet out of a grid of 0.3 m by the distance
+  to the pool, the stream and the edge, which joins them in one outline however short the stream is.
+- The stream speeds up over its last 4 m and leaves the edge at
   3.2 m/s, which bends it over a radius of 1 m, and falls with drag up to 15 m/s.
 - `LipOf` finds where the island ends in front of each column of the stream, and the water bends over
   the edge there.
+
+![A pool on a small island runs over the edge without a break](screens/island-lip.webp)
+
 - A share that grows down the fall (`thinned` in `fall.frag`) opens gaps between its strands. It
   reaches half where a fall lands in the sea, a river or the pool of a brook, where the body spreads
   into foam and splashes. A fall that finds no way for a brook parts into spray and ends at 74% of the
@@ -269,9 +274,11 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
 
 ### Brooks
 
-Where the fall of an island ends over dry ground, a brook runs from there to the nearest sea, lake or river.
-The client draws it over the ground as it is, and bodies walk through it as over dry ground, which keeps it out
-of the server. In the Meadows there are four, 31 to 53 m long.
+Where the fall of an island ends over dry ground, it lands in a pool, and a brook runs from there to the nearest
+sea, lake or river. The client draws both over the ground as it is, and bodies walk through them as over dry
+ground, which keeps them out of the server. In the Meadows there are four, 18 to 60 m long.
+
+![The fall of an island lands in a pool with stones around it, which a brook leaves for the river](screens/island-pool.webp)
 
 ![A brook from the foot of a fall round a hill to the river](screens/brook.webp)
 
@@ -281,23 +288,27 @@ of the server. In the Meadows there are four, 31 to 53 m long.
   LandingOf(stream)          the place under the fall, nullopt over water
         |
         v
-  Way::From(place)           Dijkstra over squares of a meter, until 25 cm under the sea
+  Way::From(place, radius)   Dijkstra over squares of a meter, from all places within 7 m with
+        |                    room for the pool, until 25 cm under the sea
         |                    cost  600 a meter of climb, up to 5 for crossing a slope,
-        |                          4 on a road, 400 where trunks, rocks or houses stand
+        |                          4 on a road, 400 where trunks, rocks or houses stand,
+        |                          4 a meter from the fall and 20 a meter that the pool tilts
         v
   Rounded, Even, Wind        a step each half a meter, bent to and fro by about a meter
         |
         v
-  Brook::steps               the middle, the way it runs, and both banks
+  Brook                      the pool, and a step's middle, the way it runs and both banks
         |
         +--> Falls           the water, in the falls' shader, with mist where the fall lands
         +--> Survey          keeps plants out of the water
         +--> Meadow          thins the grass up to 0.8 m from the banks
-        +--> ChunkBuilder    wet earth under it, and pebbles along the banks
+        +--> ChunkBuilder    wet earth under it, stones around the pool, and pebbles along the banks
 ```
 
-The banks are 0.3 m from the middle at the spring and 0.7 m after 40 m, with a noise over both. The brook in
-the west skirts a hollow, whose edge is up to 0.3 m higher than the ground before it.
+The pool has a radius of three quarters of the width that the fall has at its lip, and 0.9 m more, which leaves
+water around the foot of the fall (`PoolUnder`). It shrinks to about half of that where trees or houses leave
+less room. Its foam runs outward in rings and thins out before the banks. The banks of the brook are 0.45 m from
+the middle at the pool and 0.8 m after 40 m, with a noise over both.
 
 `fall.frag` draws the brooks, the streams on the floating islands and the falls alike
 ([How water runs](shaders.md#how-water-runs)). On a brook the slope of the ground sets the speed, from 0.8 m/s where

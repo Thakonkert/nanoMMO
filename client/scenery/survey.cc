@@ -241,6 +241,14 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
 void Survey::Add(std::span<const Brook> brooks) {
   constexpr float kBank = 0.45f;
   for (const Brook& brook : brooks) {
+    const Brook::Pool& pool = brook.pool;
+    Around(pool.at.x, pool.at.z, pool.radius + kFar,
+           [&](std::size_t k, float, float, float away) {
+             Nearer(water_[k], away - pool.radius);
+             if (away < pool.radius + kBank) {
+               taken_[k] = 1;
+             }
+           });
     for (const Brook::Step& step : brook.steps) {
       const float half = std::max(step.left, step.right);
       Around(step.at.x, step.at.z, half + kFar,
