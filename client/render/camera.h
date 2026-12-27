@@ -8,6 +8,7 @@
 
 #include <raylib.h>
 
+#include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -84,7 +85,7 @@ class FollowCamera {
   /// Smoothing is exponential and independent of the frame rate. `inside` is
   /// the player's house from HouseCut, or -1.
   void Update(Vector3 player, float turn, float tilt, float zoom,
-              const Terrain& terrain, std::span<const Bulk> bulks,
+              const WorldGround& ground, std::span<const Bulk> bulks,
               float seconds, int inside = -1);
 
   /// Meters that the player is under the place where they would float. The
@@ -127,7 +128,7 @@ class FollowCamera {
   };
 
   /// Keeps the camera on its side of the water.
-  Vector3 Submerge(Vector3 position, Vector3 target, const Terrain& terrain,
+  Vector3 Submerge(Vector3 position, Vector3 target, const WorldGround& ground,
                    float seconds);
 
   float yaw_ = 0.0f;

@@ -613,6 +613,13 @@ void Renderer::Remove(int land) {
   }
 }
 
+bool Renderer::Draws(int land) const {
+  return std::ranges::any_of(scenes_,
+                             [land](const std::unique_ptr<LandScene>& scene) {
+                               return scene->land() == land;
+                             });
+}
+
 void Renderer::ShareOut() {
   std::vector<Territory> tiles;
   std::vector<const Terrain*> terrains;

@@ -719,7 +719,7 @@ Stroke StrokeOf(const Figure& figure) {
 }
 
 std::vector<Figure> Animator::Update(const protocol::World& world,
-                                     float seconds, const Terrain* terrain) {
+                                     float seconds, const WorldGround* ground) {
   std::map<uint32_t, Figure> players;
   std::map<uint32_t, Figure> monsters;
   std::map<uint32_t, Figure> npcs;
@@ -784,9 +784,10 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.from_emote = emoted;
       figure.from_stance = held;
     }
-    if (terrain != nullptr) {
-      Immerse(figure, *terrain, player.drawn_height(), seconds);
-      Soar(figure, *terrain, seconds,
+    if (ground != nullptr) {
+      const Terrain& terrain = ground->At(figure.position.x, figure.position.z);
+      Immerse(figure, terrain, player.drawn_height(), seconds);
+      Soar(figure, terrain, seconds,
            std::ranges::any_of(figure.wearing, [this](uint32_t id) {
              const auto item = content_.items.by_id.find(id);
              return item != content_.items.by_id.end() &&
@@ -812,8 +813,9 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
                               ? CastOf(content_, kind->second, monster.skill())
                               : 0;
     Figure figure = Follow(monsters_, monster, cast, 0, seconds);
-    if (terrain != nullptr) {
-      Immerse(figure, *terrain, 0.0f, seconds);
+    if (ground != nullptr) {
+      Immerse(figure, ground->At(figure.position.x, figure.position.z), 0.0f,
+              seconds);
     }
     figure.monster = true;
     figure.kind = monster.kind();
@@ -843,12 +845,12 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.spider = look.spider();
       figure.bones = look.bones();
       Aim(figure, players, kind->second, monster, seconds);
-      if (figure.aim && terrain != nullptr) {
-        const auto ground = [&](const Vector3& at) {
-          return terrain->Height(
-              {.x = at.x, .z = at.z, .storey = figure.storey});
+      if (figure.aim && ground != nullptr) {
+        const auto height = [&](const Vector3& at) {
+          return ground->At(at.x, at.z)
+              .Height({.x = at.x, .z = at.z, .storey = figure.storey});
         };
-        figure.aim->y = ground(*figure.aim) - ground(figure.position);
+        figure.aim->y = height(*figure.aim) - height(figure.position);
       }
     }
     if (figure.faction_color.a != 0) {

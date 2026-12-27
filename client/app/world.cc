@@ -178,8 +178,17 @@ void App::Arrive(Link& connection) {
   const bool arrived = world.you() != 0;
   const bool new_land =
       arrived && (!arrived_ || !terrain_ || terrain_->seed() != world.seed());
+  // Over a seam on foot or by air. A gate hides its jump behind the screen.
+  const bool walked =
+      new_land && arrived_ && world.joined() && ground_ && ground_->joined() &&
+      !threshold_.taken() && !loading_.covering() &&
+      world.land() < Lands().size() &&
+      renderer_.Draws(static_cast<int>(world.land())) &&
+      ground_->Of(static_cast<int>(world.land())).seed() == world.seed();
   // Building the terrain blocks, so the loading screen has to be opaque.
-  if (new_land && loading_.covered()) {
+  if (walked) {
+    Cross(static_cast<int>(world.land()));
+  } else if (new_land && loading_.covered()) {
     // Unknown lands from a newer server fall back to the first one.
     const Terrain& terrain = Settle(
         world.seed(),
@@ -236,8 +245,36 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
   terrain_ = &ground_->Of(land_);
   own_land_ = LandAt(joined ? JoinedLandOf(world, land_) : world.lands(land_),
                      terrain_->middle());
-  renderer_.set_terrain(*terrain_, land_);
+  if (!next_tile || !renderer_.Draws(land_)) {
+    DrawLands();
+  } else {
+    renderer_.Empty();
+  }
   return *terrain_;
+}
+
+void App::DrawLands() {
+  renderer_.set_terrain(*terrain_, land_);
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+  // Browsers and phones have the memory for one land.
+  const bool aloft = std::ranges::any_of(tiles_, [](const Terrain& tile) {
+    return !tile.shape().sky_islands.empty();
+  });
+  for (const Terrain& tile : tiles_) {
+    if (&tile != terrain_) {
+      renderer_.Add(renderer_.Build(tile, tile.shape().join.land, aloft));
+    }
+  }
+#endif
+}
+
+void App::Cross(int land) {
+  land_ = land;
+  terrain_ = &ground_->Of(land);
+  own_land_ = LandAt(JoinedLandOf(content_.world, land), terrain_->middle());
+  windows_.land_map.Build(*terrain_, land_, own_land_);
+  arrival_due_ = true;
+  std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
 }
 
 void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
@@ -325,7 +362,7 @@ void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
                         : std::nullopt);
   camera_.Update(you.position, input_.CameraTurn(window_.step()),
                  input_.CameraTilt(),
-                 input_.CameraZoom() + std::exchange(framing_, 0.0f), terrain,
+                 input_.CameraZoom() + std::exchange(framing_, 0.0f), *ground_,
                  renderer_.bulks(), window_.step(), renderer_.inside());
   Camera3D seen = camera_.camera();
   const float lift = renderer_.LiftAt(you.position);
@@ -435,7 +472,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   prediction_.Lead(*ground_, keys_, input_clock_);
   protocol::World drawn =
       Predicted(interpolation_.Shown(world, window_.now() - slow_time_.behind(),
-                                     &terrain),
+                                     &*ground_),
                 prediction_, keys_.x, keys_.z, keys_.run);
   const auto* viewer = dynamic_cast<const Viewer*>(&connection);
   if (viewer != nullptr && viewer->character() != nullptr) {
@@ -443,7 +480,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     // no slow scenes.
     drawn.set_you(Rehearsal::kId);
   }
-  std::vector<Figure> figures = animator_.Update(drawn, step_, &terrain);
+  std::vector<Figure> figures = animator_.Update(drawn, step_, &*ground_);
   PlaceFigures(figures);
   windows_.land_map.Follow(terrain, figures);
   const auto found = std::ranges::find_if(figures, &Figure::you);

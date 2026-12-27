@@ -212,6 +212,8 @@ class Renderer {
   void Add(std::unique_ptr<LandScene> scene);
   /// Frees a land. The others stay as they are, up to their borders.
   void Remove(int land);
+  /// Whether a land is among them, by its index into Lands().
+  bool Draws(int land) const;
   /// Of the lands that are drawn.
   const std::vector<std::unique_ptr<LandScene>>& scenes() const {
     return scenes_;

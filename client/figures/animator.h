@@ -20,7 +20,7 @@
 #include "common/content/content.h"
 #include "common/content/figures.h"
 #include "common/protocol/nanommo.pb.h"
-#include "common/terrain/terrain.h"
+#include "common/terrain/ground.h"
 
 namespace nanommo {
 
@@ -362,9 +362,9 @@ class Animator {
   static constexpr float kCrumble = 1.0f;
   static constexpr float kRise = 0.8f;
 
-  /// Without a terrain, all figures are dry.
+  /// Without a ground, all figures are dry.
   std::vector<Figure> Update(const protocol::World& world, float seconds,
-                             const Terrain* terrain = nullptr);
+                             const WorldGround* ground = nullptr);
 
  private:
   Content content_;

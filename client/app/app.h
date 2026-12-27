@@ -148,6 +148,10 @@ class App {
   void PressDash(Vector3 direction);
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
+  /// Draws the land that the player is in, and the others of a joined world.
+  void DrawLands();
+  /// Takes the player's land from the ground, without a loading screen.
+  void Cross(int land);
   /// Builds the hall of a battle's lobby, or removes it.
   void PrepareLobby(const protocol::World& world, const Terrain& terrain);
   /// Reconciles to the server position plus the inputs after acked().

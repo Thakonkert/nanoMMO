@@ -78,7 +78,8 @@ void SkillPreview::Render(const Renderer& renderer, float seconds, int width) {
   for (protocol::Monster& monster : *world.mutable_monsters()) {
     Settle(monster);
   }
-  std::vector<Figure> figures = animator_.Update(world, seconds, &ground_);
+  const WorldGround ground(ground_);
+  std::vector<Figure> figures = animator_.Update(world, seconds, &ground);
   const auto you = std::ranges::find_if(renderer.figures(), &Figure::you);
   const auto caster = std::ranges::find_if(figures, &Figure::you);
   if (you != renderer.figures().end() && caster != figures.end()) {
