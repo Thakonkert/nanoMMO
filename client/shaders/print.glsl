@@ -184,11 +184,20 @@ float PrintStrokes(vec2 cells, float share, float wide, float most) {
          (1.0 - smoothstep(0.6 * half_wide, half_wide, abs(inside.y)));
 }
 
+// The white on water, which is bare paper in the sun and turns bluer the less
+// light there is. Paper that's dimmed alone would turn brown. `shade` is from 0
+// in the light to 1.
+vec3 PrintFoam(float full, float shade) {
+  float dark = 1.0 - min(full, 1.0);
+  return mix(styleInks[kPaper], styleInks[kSky],
+             0.1 + 0.35 * shade + 0.35 * dark) *
+         (1.0 - 0.4 * dark);
+}
+
 // The bands, with ripples cut across them as long strokes of bare paper, which
 // lie still on the water.
 vec3 PrintWater(vec3 water, vec3 at, float full) {
   float ripple = PrintStrokes(vec2(at.x * 0.14, at.z * 0.5), 0.4, 0.05, 2.6) *
                  (1.0 - smoothstep(45.0, 100.0, distance(at, styleEye)));
-  return mix(PrintBands(water, at, full), styleInks[kPaper] * min(full, 1.0),
-             0.6 * ripple);
+  return mix(PrintBands(water, at, full), PrintFoam(full, 0.0), 0.6 * ripple);
 }
