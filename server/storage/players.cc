@@ -750,6 +750,10 @@ absl::StatusOr<std::string> PlayerCache::Lease(const std::string& world,
   return lease;
 }
 
+bool PlayerCache::Playing(const std::string& world, uint32_t id) {
+  return redis_.Command({"GET", LeaseKey(world, id)}).ok();
+}
+
 absl::StatusOr<std::set<uint32_t>> PlayerCache::Renew(
     const std::string& world, const std::map<uint32_t, std::string>& leases) {
   if (leases.empty()) {
@@ -986,17 +990,23 @@ absl::StatusOr<int> Players::Duplicates() {
   return duplicates;
 }
 
-absl::StatusOr<std::string> Players::NameOf(const std::string& world,
-                                            const std::string& name) {
-  const absl::StatusOr<Result> found = database_.Run(
-      "SELECT name FROM players WHERE world = ? AND name = ?", {world, name});
+absl::StatusOr<CharacterName> Players::Named(const std::string& world,
+                                             const std::string& name) {
+  const absl::StatusOr<Result> found =
+      database_.Run("SELECT id, name FROM players WHERE world = ? AND name = ?",
+                    {world, name});
   if (!found.ok()) {
     return found.status();
   }
   if (found->rows.empty()) {
     return absl::NotFoundError("nobody is called that");
   }
-  return found->rows.front().front();
+  const std::vector<std::string>& row = found->rows.front();
+  CharacterName named{.name = row[1]};
+  if (!absl::SimpleAtoi(row[0], &named.id)) {
+    return absl::InternalError("a character's id that isn't a number");
+  }
+  return named;
 }
 
 absl::Status Players::Ban(const std::string& world, const std::string& name,

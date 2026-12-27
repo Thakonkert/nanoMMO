@@ -26,6 +26,7 @@ are made.
 | `nanommo_storage_duration_seconds` | | From asking the storage thread for a login or a MySQL change to its answer, with the wait in its queue |
 | `nanommo_bytes_sent_total`, `nanommo_messages_received_total` | | Bytes sent, messages received |
 | `nanommo_chat_lines_total` | `result` | Chat lines, said, whispered, nearby, rolled or refused |
+| `nanommo_chat_relay_duration_seconds` | | Chat from the other instances of the world, from Redis taking it to this server having it (histogram, whose count is the entries that came) |
 | `nanommo_stories_total`, `nanommo_story_duration_seconds` | `result` | Stories asked for, told, refused or failed, and their time |
 | `nanommo_players_dropped_total` | `why` | Players dropped unsaved |
 | `nanommo_war_kills_total` | | War kills handed to the saver, which the MySQL war scores should add up to |

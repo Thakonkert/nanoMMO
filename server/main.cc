@@ -33,6 +33,7 @@
 #include "common/terrain/lands.h"
 #include "server/login/consul.h"
 #include "server/login/tokens.h"
+#include "server/net/chat_feed.h"
 #include "server/net/heartbeat.h"
 #include "server/net/server.h"
 #include "server/storage/chat_log.h"
@@ -123,13 +124,14 @@ absl::StatusOr<std::unique_ptr<prometheus::Exposer>> ServeMetrics(
   }
 }
 
-// Two connections each, since one of a pair serves the game's thread and the
-// other a thread that may wait.
+// The first of each serves the game's thread, and the others a thread each that
+// may wait.
 struct Connections {
   std::unique_ptr<nanommo::Database> database;
   std::unique_ptr<nanommo::Database> shop;
   std::unique_ptr<nanommo::Redis> redis;
   std::unique_ptr<nanommo::Redis> storage_redis;
+  std::unique_ptr<nanommo::Redis> chat_redis;
 };
 
 absl::StatusOr<Connections> Connect() {
@@ -146,7 +148,8 @@ absl::StatusOr<Connections> Connect() {
     *database = *std::move(made);
   }
   for (std::unique_ptr<nanommo::Redis>* const redis :
-       {&connections.redis, &connections.storage_redis}) {
+       {&connections.redis, &connections.storage_redis,
+        &connections.chat_redis}) {
     absl::StatusOr<std::unique_ptr<nanommo::Redis>> made =
         nanommo::Redis::Create(
             nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
@@ -258,7 +261,9 @@ absl::Status Run(const Options& options) {
   nanommo::PlayerCache players(redis);
   nanommo::Events events(redis);
   nanommo::Battles battles(redis);
-  nanommo::ChatLog chat_log(redis);
+  const std::string instance =
+      nanommo::InstanceId({.name = options.name, .port = options.port});
+  nanommo::ChatLog chat_log(redis, instance);
   asio::io_context io;
   nanommo::Storyteller storyteller(
       io, nanommo::Setting("NANOMMO_STORYTELLER_HOST", "127.0.0.1"));
@@ -283,6 +288,9 @@ absl::Status Run(const Options& options) {
   if (!server.ok()) {
     return server.status();
   }
+  const nanommo::ChatFeed chat_feed(
+      io, *connections->chat_redis, options.name, instance, metrics,
+      [&server](const nanommo::ChatNews& news) { (*server)->Hear(news); });
   const std::string masters = nanommo::Setting("NANOMMO_GAME_MASTERS", "");
   (*server)->SetGameMasters(absl::StrSplit(masters, ',', absl::SkipEmpty()));
   (*server)->SetLiveParty(nanommo::Setting("NANOMMO_LIVE_PARTY", ""));

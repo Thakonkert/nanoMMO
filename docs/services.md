@@ -14,7 +14,7 @@ them call each other directly and work without locks.
 |---|---|---|---|
 | `Clients` | Sends messages, notices and refusals to players, and limits how often a player can chat, trade, craft or report | The session and the rate limits of a player | [Networking](networking.md) |
 | `HeldPlayers` | Saves the players who changed after a tick, renews their leases once a second and passes a player to another instance | The leases, the progress saved last, and where a player goes back to after Campus Martius | [One instance at a time](saving.md#one-instance-at-a-time) |
-| `ChatService` | Takes the lines of all channels, whispers, emotes, dice, item links and map marks, and sends the earlier lines at login | The lines of the tick, and who is muted until when | [Chat](chat.md) |
+| `ChatService` | Takes the lines of all channels, whispers, emotes, dice, item links and map marks, sends the earlier lines at login, and passes on what the other instances of the world said | The lines of the tick, and who is muted until when | [Chat](chat.md), [between instances](chat.md#between-instances) |
 | `GuildService` | Founds, joins, leaves and disbands guilds, starts wars between them and sends members their guild | The guilds of the players here, and the wars of the world | [Guilds](guilds.md), [guild wars](guilds.md#guild-wars) |
 | `PartyService` | Invites to parties, and sends members the health and level of the others | The parties, and the message each party got last | [Parties](parties.md) |
 | `PlayerActions` | Takes what players do with NPCs, items and each other, which covers shops, quests, trades, duels, crafting, fishing and the deliveries from the website | The deliveries that wait for room in a bag | [Trading](trading.md), [quests](quests.md) |

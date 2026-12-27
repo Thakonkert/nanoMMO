@@ -26,6 +26,11 @@ prometheus::Histogram::BucketBoundaries StorageBuckets() {
           0.1,    0.25,  0.5,    1,     2.5,  5,     10};
 }
 
+// Seconds.
+prometheus::Histogram::BucketBoundaries RelayBuckets() {
+  return {0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 5, 30};
+}
+
 prometheus::Histogram::BucketBoundaries StoryBuckets() {
   return {0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 7.5, 10};
 }
@@ -113,6 +118,13 @@ Metrics::Metrics()
                       .Name("nanommo_chat_lines_total")
                       .Help("Lines of chat, said, whispered, nearby or refused")
                       .Register(*registry_)),
+      chat_relay_seconds_(
+          prometheus::BuildHistogram()
+              .Name("nanommo_chat_relay_duration_seconds")
+              .Help("Time from another instance's chat going into Redis to "
+                    "this one having it")
+              .Register(*registry_)
+              .Add({}, RelayBuckets())),
       stories_(prometheus::BuildCounter()
                    .Name("nanommo_stories_total")
                    .Help("Stories asked for, told, refused or failed")
@@ -232,6 +244,10 @@ void Metrics::AddMessageReceived() { messages_received_.Increment(); }
 
 void Metrics::AddChatLine(const char* result) {
   chat_lines_.Add({{"result", result}}).Increment();
+}
+
+void Metrics::ObserveChatRelay(std::chrono::nanoseconds time) {
+  chat_relay_seconds_.Observe(std::chrono::duration<double>(time).count());
 }
 
 void Metrics::AddStory(const char* result) {

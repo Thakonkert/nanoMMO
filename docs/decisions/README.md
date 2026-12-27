@@ -88,6 +88,7 @@ The records by what they're about, each group in the order they were written.
 | [0067](0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md) | A place has a storey, and a step finds the floor it lands on | Accepted | 0.118.63 |
 | [0069](0069-loot-lies-on-the-ground-in-the-worlds-memory-and-goes-to-clients-over-tls-when-it-changes.md) | Loot lies on the ground in the world's memory, and goes to clients over TLS when it changes | Accepted | 0.118.63 |
 | [0070](0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) | A structure brings its own floors, and a land holds several | Accepted | 0.118.63 |
+| [0073](0073-the-instances-of-a-world-share-their-chat-through-a-redis-stream.md) | The instances of a world share their chat through a Redis stream | Accepted | 0.118.70 |
 
 ### Saving
 

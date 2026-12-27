@@ -73,6 +73,9 @@ class PlayerCache {
   absl::StatusOr<std::set<uint32_t>> Renew(
       const std::string& world, const std::map<uint32_t, std::string>& leases);
 
+  /// Whether an instance has the character. False if Redis doesn't answer.
+  bool Playing(const std::string& world, uint32_t id);
+
   /// No effect on a lease that another instance holds.
   absl::Status Release(const std::string& world, uint32_t id,
                        const std::string& lease);
@@ -93,6 +96,12 @@ class PlayerCache {
 
  private:
   Redis& redis_;
+};
+
+struct CharacterName {
+  uint32_t id = 0;
+  /// As stored.
+  std::string name;
 };
 
 /// Write-behind persistence of the characters, with Redis in front of MySQL.
@@ -130,9 +139,9 @@ class Players {
   /// Number of serials found on more than one item.
   absl::StatusOr<int> Duplicates();
 
-  /// The stored spelling of a name. The lookup ignores case.
-  absl::StatusOr<std::string> NameOf(const std::string& world,
-                                     const std::string& name);
+  /// NotFound if missing. The lookup ignores case.
+  absl::StatusOr<CharacterName> Named(const std::string& world,
+                                      const std::string& name);
 
   absl::Status Ban(const std::string& world, const std::string& name,
                    bool banned);

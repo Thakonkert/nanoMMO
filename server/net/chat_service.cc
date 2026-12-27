@@ -4,10 +4,14 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "absl/log/log.h"
+#include "absl/status/status.h"
 #include "absl/status/statusor.h"
+#include "absl/time/clock.h"
+#include "absl/time/time.h"
 #include "tracy/Tracy.hpp"
 
 #include "common/protocol/chat.h"
@@ -131,7 +135,7 @@ void ChatService::Whisper(uint32_t id, const protocol::Input& input) {
   }
   const uint32_t heard = copies_.PlayerNamed(input.whisper().name());
   if (heard == 0) {
-    SendOffline(id, input.whisper().name(), *std::move(line));
+    SendAway(id, input.whisper().name(), *std::move(line));
     return;
   }
   Deliver(id, heard, *std::move(line));
@@ -156,32 +160,42 @@ void ChatService::RefuseUnknown(uint32_t id) {
       protocol::CHANNEL_WHISPER);
 }
 
-void ChatService::SendOffline(uint32_t id, const std::string& name,
-                              protocol::Chat line) {
+void ChatService::SendAway(uint32_t id, const std::string& name,
+                           protocol::Chat line) {
   if (log_ == nullptr) {
     RefuseUnknown(id);
     return;
   }
+  struct Found {
+    std::string name;
+    bool playing;
+  };
   storage_.Run(
-      [world = world_, name](Stores& stores) {
-        return stores.players.NameOf(world, name);
-      },
-      [this, id,
-       line = std::move(line)](const absl::StatusOr<std::string>& named) {
+      [world = world_, name](Stores& stores) -> absl::StatusOr<Found> {
+        const absl::StatusOr<CharacterName> named =
+            stores.players.Named(world, name);
         if (!named.ok()) {
+          return named.status();
+        }
+        return Found{.name = named->name,
+                     .playing = stores.cache.Playing(world, named->id)};
+      },
+      [this, id, line = std::move(line)](const absl::StatusOr<Found>& found) {
+        if (!found.ok()) {
           RefuseUnknown(id);
           return;
         }
         // They may have logged in during the read.
-        if (const uint32_t heard = copies_.PlayerNamed(*named); heard != 0) {
+        if (const uint32_t heard = copies_.PlayerNamed(found->name);
+            heard != 0) {
           Deliver(id, heard, line);
           return;
         }
-        KeepWhisper(id, *named, line);
+        KeepWhisper(id, found->name, found->playing, line);
       });
 }
 
-void ChatService::KeepWhisper(uint32_t id, const std::string& to,
+void ChatService::KeepWhisper(uint32_t id, const std::string& to, bool playing,
                               protocol::Chat line) {
   line.set_at(UnixMs() / 1000);
   if (const absl::Status waits = log_->Wait(world_, to, line); !waits.ok()) {
@@ -190,11 +204,15 @@ void ChatService::KeepWhisper(uint32_t id, const std::string& to,
     return;
   }
   metrics_.AddChatLine("whispered");
-  LOG(INFO) << line.name() << " whispered to " << to << ", offline";
+  LOG(INFO) << line.name() << " whispered to " << to
+            << (playing ? ", on another instance" : ", offline");
   protocol::World said;
   *said.add_chat() = std::move(line);
   said.mutable_chat(0)->set_to(to);
   clients_.Send(id, said);
+  if (playing) {
+    return;
+  }
   clients_.Notify(
       id,
       Msg("$0 is offline, and reads your whisper on logging in, within a "
@@ -290,6 +308,33 @@ std::optional<items::Stack> ChatService::Linked(uint32_t id,
 
 void ChatService::Mute(uint32_t id, std::chrono::minutes time) {
   mutes_[id] = std::chrono::steady_clock::now() + time;
+  if (log_ == nullptr) {
+    return;
+  }
+  if (const absl::Status told = log_->TellMute(
+          world_, {.id = id, .until = absl::Now() + absl::FromChrono(time)});
+      !told.ok()) {
+    LOG(ERROR) << "couldn't tell the other instances of a mute: " << told;
+  }
+}
+
+void ChatService::Hear(const ChatNews& news) {
+  if (const auto* said = std::get_if<SaidLine>(&news)) {
+    if (said->guild == 0) {
+      *lines_.add_chat() = said->line;
+      return;
+    }
+    protocol::World told;
+    *told.add_chat() = said->line;
+    guilds_.Send(said->guild, told);
+  } else if (const auto* whisper = std::get_if<WhisperWaits>(&news)) {
+    if (const uint32_t heard = copies_.PlayerNamed(whisper->name); heard != 0) {
+      SendWaiting(heard);
+    }
+  } else if (const auto* mute = std::get_if<MutedPlayer>(&news)) {
+    mutes_[mute->id] = std::chrono::steady_clock::now() +
+                       absl::ToChronoSeconds(mute->until - absl::Now());
+  }
 }
 
 bool ChatService::Muted(uint32_t id) {
@@ -330,16 +375,23 @@ void ChatService::SendEarlier(uint32_t id) {
   } else {
     LOG(ERROR) << "couldn't read the chat's last lines: " << earlier.status();
   }
-  const std::string& name = copies_.PlayerOf(id).name;
+  if (told.chat_size() > 0) {
+    clients_.Send(id, told);
+  }
+  SendWaiting(id);
+}
+
+void ChatService::SendWaiting(uint32_t id) {
   const absl::StatusOr<std::vector<protocol::Chat>> waiting =
-      log_->TakeWaiting(world_, name);
-  if (waiting.ok()) {
-    for (const protocol::Chat& line : *waiting) {
-      *told.add_chat() = line;
-    }
-  } else {
+      log_->TakeWaiting(world_, copies_.PlayerOf(id).name);
+  if (!waiting.ok()) {
     LOG(ERROR) << "couldn't read the whispers waiting for player " << id << ": "
                << waiting.status();
+    return;
+  }
+  protocol::World told;
+  for (const protocol::Chat& line : *waiting) {
+    *told.add_chat() = line;
   }
   if (told.chat_size() > 0) {
     clients_.Send(id, told);

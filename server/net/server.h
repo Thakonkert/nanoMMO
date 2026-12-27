@@ -72,8 +72,9 @@ namespace nanommo {
 ///  +----------------------------------------------------------+
 /// ```
 ///
-/// Storage, stories, Consul and deliveries run on other threads, and post their
-/// results back to the io_context.
+/// Storage, stories, Consul, deliveries and the chat of the world's other
+/// instances run on other threads, and post their results back to the
+/// io_context.
 ///
 /// The server owns the sockets, the logins and the order of the tick. The
 /// services above keep their data private, and reach players through Clients
@@ -126,6 +127,9 @@ class Server {
 
   /// Adds players to the leader's party at login.
   void SetLiveParty(std::string leader);
+
+  /// What another instance of this world told, from a ChatFeed.
+  void Hear(const ChatNews& news) { chat_.Hear(news); }
 
   /// Moves all players to the next instance of this world and stops ticking.
   /// Returns the number of players moved.

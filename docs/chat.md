@@ -56,8 +56,8 @@ starts with gets a space after it, and with several Tab goes as far as they agre
 
 ## Whispers
 
-`/w Morgan meet at the gate` whispers the line to the player of that name, in whichever land of this
-instance they play, whatever the case of the name. The sender reads it in pink as "To Morgan", and Morgan as
+`/w Morgan meet at the gate` whispers the line to the player of that name, in whichever land of the
+world they play, whatever the case of the name. The sender reads it in pink as "To Morgan", and Morgan as
 "From" and the name of the sender. `/r` and a line answer whoever whispered last, which the client
 remembers after the line has gone off the top.
 
@@ -66,13 +66,16 @@ remembers after the line has gone off the top.
   are (`ChatService::Whisper`).
 - The server sends the line to that player alone on `CHANNEL_WHISPER` at once, and a copy back to the
   sender with `to` set to the name it went to, which is how the client tells "To" from "From".
-- A character of the world who isn't playing on this instance gets the whisper when they next log
-  in, within a day. `Players::NameOf` finds the character in MySQL, whatever the case, the line
-  waits in a Redis list (`whispers:<world>:<name>`, in lower case, 50 at most) that expires a day
-  after the last whisper into it, and the sender reads the line "To" the name and a notice that
-  says so. `ChatLog::TakeWaiting` hands the whispers over as the character logs in, once, as pink
-  "From" lines. A name nobody in the world has gets the sender a notice in pink, "Nobody of that
-  name is playing in" the world "now", and counts as refused.
+- For a character who isn't on this instance, `Players::Named` finds the name in MySQL, whatever the
+  case, and the line goes into a Redis list (`whispers:<world>:<name>`, in lower case, 50 at most) that
+  expires a day after the last whisper into it. The instance that has the character takes the list at
+  once ([Between instances](#between-instances)). `ChatLog::TakeWaiting` empties the list in one
+  command, which hands a whisper over once, as a pink "From" line.
+- A character who is offline gets the whispers when they next log in, within a day, and the sender
+  reads a notice that says so. The lease of the character ([One instance at a
+  time](saving.md#one-instance-at-a-time)) tells the server whether they are playing elsewhere or are
+  offline. A name nobody in the world has gets the sender a notice in pink, "Nobody of that name is
+  playing in" the world "now", and counts as refused.
 - The log has the two names of a whisper and leaves its text out, since a whisper is private.
 - Offline there's nobody to whisper to, and `/w` gets a notice that says so.
 
@@ -86,6 +89,42 @@ that waited for them after those. The chat draws the earlier lines faded, under 
 "Earlier", with a plain rule after them, and their names don't chime. All of the world's instances
 share the lists, which outlast a restart of the world server. Nearby lines and whispers that were
 delivered stay out of them, since those were said to a few.
+
+## Between instances
+
+A world runs on more than one instance while its [Campus Martius](worlds.md#campus-martius) is up and
+during a deploy, and its players share the world chat, the guild chat and the whispers across them. An
+instance tells the others through a Redis stream, `chat:<world>:live`, which holds about the last
+thousand entries.
+
+```
+ instance A              Redis                      instance B
+ ChatLog::Keep, Wait     chat:<world>:live          ChatFeed, a thread
+   |--XADD------------------>|                         |
+   |                         |<--XREAD BLOCK, last id--|
+   |                         |--entries--------------->|
+   |                                                   |--> ChatService::Hear
+```
+
+| Entry | Fields | What the other instances do |
+|---|---|---|
+| A line to the world or a guild | `line`, `guild` | Send it to their players, or to the members of the guild |
+| A whisper that waits | `whisper`, the name | The one with the character takes the whispers from its list |
+| A mute | `mute`, `until` | Keep the character muted until then |
+
+- An entry has the instance that wrote it in `from`, and an instance leaves out its own.
+- The entry goes to Redis in the transaction that adds the line to its list, which keeps it at one round
+  trip for the tick.
+- `ChatFeed` (`server/net/chat_feed.h`) waits for entries on a thread and a Redis connection used for this
+  alone. An entry arrives as it is written, and `nanommo_chat_relay_duration_seconds` has the time it
+  took.
+- A server that loses Redis for a while goes on from the last entry it read. Its own players read each
+  other all the while.
+- The text of a whisper stays in the list of its character and out of the stream.
+- Nearby lines, emotes, rolls and parties stay on one instance, as the players around the speaker do.
+
+[Decision 73](decisions/0073-the-instances-of-a-world-share-their-chat-through-a-redis-stream.md) has the
+reasons for a stream in Redis, with the brokers that were considered.
 
 ## Nearby chat
 
