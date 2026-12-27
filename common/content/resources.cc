@@ -60,7 +60,7 @@ absl::Status CheckResource(const resources::Resource& resource) {
   if (resource.yields().empty()) {
     return refuse("yields nothing");
   }
-  for (const resources::Yield& yield : resource.yields()) {
+  for (const resources::Produce& yield : resource.yields()) {
     if (!(yield.chance() >= 0.0f && yield.chance() <= 1.0f)) {
       return refuse("yields item ", yield.item(), " with a chance of ",
                     yield.chance(), ", which goes from 0 to 1");
@@ -109,7 +109,7 @@ absl::Status CheckResources(const ResourceTable& resources,
       return absl::InvalidArgumentError(
           absl::StrCat(resource.name(), " ", why...));
     };
-    for (const resources::Yield& yield : resource.yields()) {
+    for (const resources::Produce& yield : resource.yields()) {
       const auto item = items.by_id.find(yield.item());
       if (item == items.by_id.end()) {
         return refuse("yields an item ", yield.item(),

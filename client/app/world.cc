@@ -239,7 +239,8 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
   }
   JoinLands(joined);
   const uint32_t of_world = seed - Lands()[land].seed;
-  const bool next_tile = joined && same && ground_ && ground_->joined() &&
+  const bool next_tile = joined && same && terrain_ != nullptr && ground_ &&
+                         ground_->joined() &&
                          terrain_->seed() - Lands()[land_].seed == of_world;
   land_ = land;
   if (!next_tile) {
@@ -252,7 +253,8 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
     } else {
       tiles_.emplace_back(seed, ShapeOf(world, land_));
     }
-    ground_.emplace(std::span<const Terrain>(tiles_));
+    ground_ =
+        std::make_unique<const WorldGround>(std::span<const Terrain>(tiles_));
   }
   terrain_ = &ground_->Of(land_);
   own_land_ = LandAt(joined ? JoinedLandOf(world, land_) : world.lands(land_),
@@ -510,7 +512,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   prediction_.Lead(*ground_, keys_, input_clock_);
   protocol::World drawn =
       Predicted(interpolation_.Shown(world, window_.now() - slow_time_.behind(),
-                                     &*ground_),
+                                     ground_.get()),
                 prediction_, keys_.x, keys_.z, keys_.run);
   const auto* viewer = dynamic_cast<const Viewer*>(&connection);
   if (viewer != nullptr && viewer->character() != nullptr) {
@@ -518,7 +520,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     // no slow scenes.
     drawn.set_you(Rehearsal::kId);
   }
-  std::vector<Figure> figures = animator_.Update(drawn, step_, &*ground_);
+  std::vector<Figure> figures = animator_.Update(drawn, step_, ground_.get());
   PlaceFigures(figures);
   UpdateHarvests(connection);
   for (Figure& figure : figures) {

@@ -249,7 +249,7 @@ absl::Status Professions::Harvest(uint32_t id, uint32_t node) {
     }
   }
   Inventory bag = player.inventory;
-  const resources::Yield& first = resource.yields(0);
+  const resources::Produce& first = resource.yields(0);
   if (scene_.Give(bag, first.item(), 1) == 0) {
     return Refusal(absl::StatusCode::kResourceExhausted,
                    Msg("Your bag is full. Make room for $0 first.",
@@ -349,7 +349,7 @@ void Professions::Reap(uint32_t id, Player& player, const ResourceNode& node) {
   const resources::Resource& resource = *node.resource;
   std::vector<Part> got;
   std::vector<Part> left;
-  for (const resources::Yield& yield : resource.yields()) {
+  for (const resources::Produce& yield : resource.yields()) {
     if (yield.chance() > 0.0f && std::uniform_real_distribution<float>()(
                                      scene_.rng()) >= yield.chance()) {
       continue;

@@ -274,7 +274,7 @@ class App {
   // The land of the world, or of the login before the player arrives. All tiles
   // of a joined world.
   std::vector<Terrain> tiles_;
-  std::optional<WorldGround> ground_;
+  std::unique_ptr<const WorldGround> ground_;
   // Among tiles_, nullptr without them.
   const Terrain* terrain_ = nullptr;
   // Among tiles_ as well, still to be drawn.

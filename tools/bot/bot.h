@@ -191,6 +191,8 @@ class Bot {
   bool udp_;
   bool udp_worlds_ = false;
   bool connected_ = false;
+  /// Whether the land is a tile of a joined world.
+  bool together_ = false;
   const Content& content_;
   std::string token_;
   std::array<char, 65536> buffer_;
@@ -211,8 +213,6 @@ class Bot {
   /// Ticks that a rider still holds the jump key.
   int hold_ = 0;
   uint32_t land_ = 0;
-  /// Whether the land is a tile of a joined world.
-  bool together_ = false;
   /// Shared by the bots in the land or the joined world.
   const WorldGround* ground_ = nullptr;
   /// The land's in ground_.
@@ -261,7 +261,6 @@ class Bot {
   /// Item to take from the ground, or 0.
   uint32_t fetched_ = 0;
   std::chrono::steady_clock::time_point fetch_until_;
-  bool made_room_ = false;
   /// Tick() takes the keys from crowd_, or from looking_.
   bool beside_ = false;
   bool looks_ = false;
@@ -273,6 +272,7 @@ class Bot {
   Gestures gestures_;
   /// The followed player strokes a pet.
   bool they_pet_ = false;
+  bool made_room_ = false;
   std::chrono::steady_clock::time_point sat_;
   std::chrono::steady_clock::time_point walked_;
   std::chrono::steady_clock::time_point by_path_until_;
