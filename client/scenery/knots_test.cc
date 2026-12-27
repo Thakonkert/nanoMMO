@@ -204,6 +204,24 @@ TEST_F(KnotsTest, HoldEachPose) {
   EXPECT_NEAR(poses, 12, 2);
 }
 
+TEST_F(KnotsTest, SleepOverAGateUntilItOpens) {
+  const int ashlands = nanommo::LandNamed("Ashlands");
+  const int crypt = nanommo::LandNamed("Crypt");
+  const auto size_of = [this](int to) {
+    for (int i = 0; i < 120; ++i) {
+      knots_->Update(1.0f / 60.0f, {});
+    }
+    return std::ranges::find(knots_->all(), to, &nanommo::Knot::to)->size;
+  };
+  nanommo::JoinLands(true);
+  knots_->Open(kMeadows, {});
+  EXPECT_LT(size_of(ashlands), 0.5f);
+  EXPECT_NEAR(size_of(crypt), 1.0f, 0.01f);
+  knots_->Open(kMeadows, {nanommo::ReachedFlag(nanommo::Lands()[ashlands])});
+  EXPECT_NEAR(size_of(ashlands), 1.0f, 0.01f);
+  nanommo::JoinLands(false);
+}
+
 TEST_F(KnotsTest, SwallowTheOneBesideThem) {
   const nanommo::Knot& knot = knots_->all().front();
   EXPECT_EQ(knots_->Swallow(Feet(knot, 6.0f), 3.0f), nullptr);

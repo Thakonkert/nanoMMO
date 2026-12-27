@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <iterator>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "absl/status/status.h"
@@ -114,7 +115,7 @@ TEST_F(JoinedCopiesTest, TakeAPlayerThroughAGateBetweenTheLands) {
   const Gate* gate = GateBetween(0, ashlands);
   ASSERT_NE(gate, nullptr);
   copies.Join(kBob, {.name = "bob", .land = 0});
-  Player alice{.name = "alice", .land = 0};
+  Player alice{.name = "alice", .land = 0, .experience = 1};
   MoveTo(alice, PositionOf(gate->place));
   copies.Join(kAlice, alice);
 
@@ -124,6 +125,50 @@ TEST_F(JoinedCopiesTest, TakeAPlayerThroughAGateBetweenTheLands) {
   const Player& there = copies.PlayerOf(kAlice);
   EXPECT_EQ(there.land, ashlands);
   EXPECT_LT(DistanceBetween(At(there), PositionOf(Twin(*gate).place)), 6.0f);
+}
+
+TEST_F(JoinedCopiesTest, OpenAGateOnceThePlayerHasBeenToTheLandBehind) {
+  Copies copies(1, Files());
+  const int ashlands = LandNamed("Ashlands");
+  const Gate& gate = *GateBetween(0, ashlands);
+  Player alice{.name = "alice", .land = 0};
+  MoveTo(alice, PositionOf(gate.place));
+  copies.Join(kAlice, alice);
+  World& world = *copies.WorldOf(kAlice);
+  EXPECT_EQ(copies.GoThrough(kAlice, static_cast<uint32_t>(ashlands)).code(),
+            absl::StatusCode::kFailedPrecondition);
+  EXPECT_EQ(copies.PlayerOf(kAlice).land, 0);
+  const uint32_t revision = copies.PlayerOf(kAlice).quests_revision;
+
+  ASSERT_TRUE(
+      world.Teleport(kAlice, PositionOf(Lands()[ashlands].middle)).ok());
+  copies.Step(kTick);
+  ASSERT_EQ(copies.PlayerOf(kAlice).land, ashlands);
+  EXPECT_EQ(copies.PlayerOf(kAlice).quests_revision, revision + 1);
+  EXPECT_EQ(copies.TakeNotices().size(), 1u);
+  ASSERT_TRUE(world.Teleport(kAlice, PositionOf(gate.place)).ok());
+  copies.Step(kTick);
+  EXPECT_EQ(copies.PlayerOf(kAlice).quests_revision, revision + 1);
+  EXPECT_TRUE(copies.TakeNotices().empty());
+  EXPECT_TRUE(copies.GoThrough(kAlice, static_cast<uint32_t>(ashlands)).ok());
+}
+
+TEST_F(JoinedCopiesTest, OpenAllGatesForACharacterFromBeforeTheLandsWereOne) {
+  Copies copies(1, Files());
+  copies.Join(kAlice, {.name = "alice", .land = 0, .experience = 1});
+  copies.Join(kBob, {.name = "bob", .land = 0});
+  for (const int land : JoinedOnes()) {
+    const std::string flag = ReachedFlag(Lands()[land]);
+    EXPECT_TRUE(copies.PlayerOf(kAlice).flags.contains(flag)) << flag;
+    EXPECT_EQ(copies.PlayerOf(kBob).flags.contains(flag), land == 0) << flag;
+  }
+  // Bob gains experience and comes back.
+  Player bob = copies.PlayerOf(kBob);
+  bob.experience = 100;
+  copies.Leave(kBob);
+  copies.Join(kBob, bob);
+  EXPECT_FALSE(copies.PlayerOf(kBob).flags.contains(
+      ReachedFlag(Lands()[LandNamed("Ashlands")])));
 }
 
 TEST_F(JoinedCopiesTest, TakeAPlayerToTheCryptAndBack) {

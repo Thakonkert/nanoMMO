@@ -7,6 +7,8 @@
 #include <map>
 #include <optional>
 #include <random>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "common/content/monsters.h"
@@ -32,8 +34,10 @@ struct Trip {
   std::optional<uint32_t> through = std::nullopt;
 };
 
-/// nullptr in a land without gates.
-const Gate* RandomGate(std::mt19937& random, int land);
+/// Out of those that open with the player's flags. nullptr in a land without
+/// one.
+const Gate* RandomGate(std::mt19937& random, int land,
+                       const std::set<std::string>& flags = {});
 
 /// To the gate, and through it on arrival.
 Trip GateTrip(const Gate& gate);

@@ -684,6 +684,17 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
 
 void App::GoThrough(Link& connection, const Terrain& terrain,
                     const Gate& gate) {
+  if (!Opens(gate, flags_)) {
+    if (threshold_.Offered() != gate.to) {
+      WalkTo(connection, terrain, PositionOf(gate.place));
+      return;
+    }
+    // The server says why it doesn't.
+    protocol::Input through = sent_;
+    through.set_through(static_cast<uint32_t>(gate.to));
+    connection.Send(through);
+    return;
+  }
   const bool walking = destination_.has_value();
   threshold_.Ask(gate);
   // A walk to another place would leave the gate's reach.
@@ -696,6 +707,9 @@ void App::GoThrough(Link& connection, const Terrain& terrain,
 void App::Show(Link& connection, const Terrain& terrain) {
   renderer_.set_target(target_, target_player_);
   renderer_.set_destination(destination_);
+  flags_ = {connection.quests().flags().begin(),
+            connection.quests().flags().end()};
+  renderer_.OpenGates(land_, flags_);
   std::optional<Vector3> flag;
   if (const protocol::Duel& duel = connection.duel(); duel.has_flag()) {
     const Position at = FromProtocol(duel.flag());

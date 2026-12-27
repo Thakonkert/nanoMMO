@@ -2201,8 +2201,13 @@ msgstr ""
 msgid "Tell me a story"
 msgstr ""
 
+#. On a gate, followed by the land behind it, as "The Ashlands".
 #: client/ui/threshold.cc
 msgid "Travel to"
+msgstr ""
+
+#: client/ui/threshold.cc
+msgid "Opens once you reach"
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2919,6 +2924,10 @@ msgstr ""
 msgid "You can't, while you're dead."
 msgstr ""
 
+#: server/world/copies.cc
+msgid "This gate opens once you've reached the land behind it on foot or by air."
+msgstr ""
+
 #: server/world/dueling.cc server/world/trading.cc
 msgid "Nobody of that name is here."
 msgstr ""
@@ -3417,6 +3426,10 @@ msgstr ""
 
 #: server/world/trading.cc
 msgid "$0 has gone, so the trade's off."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You've reached a new land, and the gates to it are open to you from now on."
 msgstr ""
 
 #: server/world/world.cc

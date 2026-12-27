@@ -193,6 +193,11 @@ absl::Status Copies::GoThrough(uint32_t id, uint32_t to,
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're dead."));
   }
+  if (!Opens(*gate, player.flags)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("This gate opens once you've reached the land behind it "
+                       "on foot or by air."));
+  }
   LOG(INFO) << player.name << " went to the " << Lands()[gate->to].name;
   const Place arrival = Arrival(*gate, player.yaw);
   Carry(id, For(gate->to, id, party), {.x = arrival.x, .z = arrival.z},

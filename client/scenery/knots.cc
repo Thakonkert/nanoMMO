@@ -8,7 +8,9 @@
 #include <functional>
 #include <limits>
 #include <numbers>
+#include <set>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -33,6 +35,9 @@ constexpr float kUp = 2.05f;
 // Meters from the player, for full and for no anger.
 constexpr float kAngry = 2.5f;
 constexpr float kCalm = 11.0f;
+
+// Share of its size, over a gate that doesn't open yet.
+constexpr float kAsleep = 0.4f;
 
 // Meters kept free round the line from the camera to the player's chest, and
 // round the camera.
@@ -205,6 +210,13 @@ void Knots::Hang(const Terrain& terrain, int land) {
   }
 }
 
+void Knots::Open(int land, const std::set<std::string>& flags) {
+  for (Knot& knot : knots_) {
+    const Gate* gate = GateBetween(land, knot.to);
+    knot.opens = gate == nullptr || Opens(*gate, flags);
+  }
+}
+
 void Knots::Update(float seconds, Vector3 player) {
   held_ += seconds;
   const bool next = held_ * kPosesASecond >= 1.0f;
@@ -214,10 +226,13 @@ void Knots::Update(float seconds, Vector3 player) {
   for (Knot& knot : knots_) {
     const float away = std::hypot(player.x - knot.at.x, player.z - knot.at.z);
     const float close =
-        std::clamp((kCalm - away) / (kCalm - kAngry), 0.0f, 1.0f);
+        knot.opens ? std::clamp((kCalm - away) / (kCalm - kAngry), 0.0f, 1.0f)
+                   : 0.0f;
     const float to =
         std::max(close * close * (3.0f - 2.0f * close), GulpOf(knot));
-    knot.anger += (to - knot.anger) * (1.0f - std::exp(-3.0f * seconds));
+    const float eased = 1.0f - std::exp(-3.0f * seconds);
+    knot.anger += (to - knot.anger) * eased;
+    knot.size += ((knot.opens ? 1.0f : kAsleep) - knot.size) * eased;
     knot.phase += seconds * (0.8f + 0.9f * knot.anger);
     knot.shown = next ? knot.phase : knot.shown;
     if (knot.swallowed) {

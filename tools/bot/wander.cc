@@ -9,6 +9,8 @@
 #include <numbers>
 #include <optional>
 #include <ranges>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "common/protocol/positions.h"
@@ -50,10 +52,11 @@ std::chrono::milliseconds RandomHold(std::mt19937& random) {
   return std::chrono::milliseconds(ms(random));
 }
 
-const Gate* RandomGate(std::mt19937& random, int land) {
+const Gate* RandomGate(std::mt19937& random, int land,
+                       const std::set<std::string>& flags) {
   std::vector<const Gate*> gates;
   for (const Gate& gate : Gates()) {
-    if (gate.land == land) {
+    if (gate.land == land && Opens(gate, flags)) {
       gates.push_back(&gate);
     }
   }

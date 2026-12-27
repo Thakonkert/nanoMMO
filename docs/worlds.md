@@ -177,6 +177,14 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
   with them joined, and `JoinLands` picks the one that the process goes by. In the joined one a `Land` has the
   `middle` of its tile and the gates have their places in the world. A gate between two joined lands is a
   quick way from one to the other within the same `World`.
+- Such a gate opens for a character once they've been to the land behind it on foot or by air (`Opens` in
+  `common/terrain/lands.h`). `World::Settle` gives them a flag such as `reached_Ashlands`, which is saved with
+  those of their quests and sent in `Quests.flags`, and `Copies::GoThrough` refuses the gate without it. The
+  knot over a closed gate is small and calm. Characters with experience and without such a flag are from
+  before the lands were joined and get the flags of all of them as they log in.
+
+  ![The Tapers for a new character, with the small knot of the closed gate to the Ashlands on the left and the open one to the Crypt on the right](screens/closed-gate.webp)
+
 - The server says so in `World.joined`, field 47, with which the client and the bots pick the same table.
   Places in the protocol are then from the center of the world, which is the middle of the Meadows.
 - `World.land` and `World.seed` are those of the tile that the player is on. The minimap, the name of the

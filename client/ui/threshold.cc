@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -53,8 +54,10 @@ void Threshold::Ask(const Gate& gate) {
   taken_ = 0.0f;
 }
 
-bool DrawPrompt(const Land& to, Vector2 under, bool touch) {
-  return DrawKeyPrompt("Gate", Tr("Travel to"), LandTitle(to), under, touch);
+bool DrawPrompt(const Land& to, bool opens, Vector2 under, bool touch) {
+  // Translators: On a gate, followed by the land behind it, as "The Ashlands".
+  const std::string verb = opens ? Tr("Travel to") : Tr("Opens once you reach");
+  return DrawKeyPrompt("Gate", verb, LandTitle(to), under, touch);
 }
 
 }  // namespace nanommo

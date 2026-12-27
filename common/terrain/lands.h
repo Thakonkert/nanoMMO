@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -102,6 +103,13 @@ const Gate* GateInReach(int land, float x, float z,
 
 /// The gate in the other land that leads back.
 const Gate& Twin(const Gate& gate);
+
+/// The flag of players who have been to a joined land.
+std::string ReachedFlag(const Land& land);
+
+/// Whether a gate takes a player with these flags. One between two joined
+/// lands opens once they've been to the land behind it.
+bool Opens(const Gate& gate, const std::set<std::string>& flags);
 
 /// First gate of the dungeon.
 const Gate& WayOut(int dungeon);

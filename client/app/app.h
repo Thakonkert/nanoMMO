@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -307,6 +308,8 @@ class App {
   uint32_t fetching_ = 0;
   float walking_for_ = 0.0f;
   Threshold threshold_;
+  // Set by quests, and by the lands that the player has been to.
+  std::set<std::string> flags_;
   // Position linked in the chat, shown until reached or clicked again.
   std::optional<protocol::Mark> pin_;
   int nearby_ = 0;

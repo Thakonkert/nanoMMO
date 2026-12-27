@@ -240,7 +240,8 @@ class World {
 
  private:
   /// Player::land of the tile that the player is on, in joined lands.
-  void Settle(Player& player) const;
+  void Settle(uint32_t id, Player& player);
+  void Remember(Player& player) const;
   bool CanRide(const Player& player) const;
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Whether the dash of a new press starts in the next Move().

@@ -266,8 +266,9 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   // Drops are the last to take the key.
   PickUp(pressed && !to && !near);
   if (to) {
-    const bool clicked = DrawPrompt(Lands()[*to], over, layout.touch);
     const Gate* gate = GateBetween(land_, *to);
+    const bool opens = gate != nullptr && Opens(*gate, flags_);
+    const bool clicked = DrawPrompt(Lands()[*to], opens, over, layout.touch);
     if (gate != nullptr && (clicked || pressed)) {
       GoThrough(connection, terrain, *gate);
     }
