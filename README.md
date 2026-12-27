@@ -81,7 +81,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/scorched-earth.webp"><img src="docs/screens/scorched-earth.webp" alt="Scorched Earth blows up around Adrian"></a><br><sub>Scorched Earth blows up around Adrian</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/sigma-cut.webp"><img src="docs/screens/sigma-cut.webp" alt="Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters"></a><br><sub>Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/omega-cut.webp"><img src="docs/screens/omega-cut.webp" alt="Gawain cuts an Ω in the air with a greatsword, one of two sword skills shaped after Greek letters"></a><br><sub>Gawain cuts an Ω in the air with a greatsword, one of two sword skills shaped after Greek letters</sub></td>
     <td width="50%" align="center"><a href="docs/screens/constellation.webp"><img src="docs/screens/constellation.webp" alt="Nimue strikes the Bone Colossus from six places with Constellation, which joins them with stars"></a><br><sub>Nimue strikes the Bone Colossus from six places with Constellation, which joins them with stars</sub></td>
   </tr>
   <tr>

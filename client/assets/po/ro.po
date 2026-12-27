@@ -4882,12 +4882,6 @@ msgstr "Luna tăioasă"
 
 #. A skill's name.
 #: data/skills.txtpb
-msgctxt "skill 21"
-msgid "Sigma Cut"
-msgstr "Tăietură sigma"
-
-#. A skill's name.
-#: data/skills.txtpb
 msgctxt "skill 22"
 msgid "Omega Cut"
 msgstr "Tăietură omega"
@@ -5959,6 +5953,10 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgctxt "skill 21"
+#~ msgid "Sigma Cut"
+#~ msgstr "Tăietură sigma"
 
 #~ msgctxt "skill 4"
 #~ msgid "Whirlwind"

@@ -2,7 +2,7 @@
 
 A skill is a move with a cooldown. All players know Strike, the swings it chains into, and
 Thrust from the start, and learn the others from a trainer (see [Learning skills](#learning-skills)).
-For now, while they're tried out, all twenty-three in `data/skills.txtpb` are from level one.
+For now, while they're tried out, all twenty-two in `data/skills.txtpb` are from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
@@ -21,8 +21,7 @@ For now, while they're tried out, all twenty-three in `data/skills.txtpb` are fr
 | Tempest Flurry | 1 | 16 s | 72 damage over nine blows to the target, within 2.4 m, the last throwing it up |
 | Cyclone | 1 | 15 s | 60 damage over four blows to each monster within 2.6 m, spinning 5 m forward |
 | Severing Moon | 1 | 22 s | 95 damage to each monster in a 160° slice, 4.5 m out, knocking them 2.2 m back |
-| Sigma Cut | 1 | 12 s | 40 damage over four blows to each monster in a 120° slice, 2.6 m out, the last knocking them 0.6 m back, while it cuts a gold Σ in the air |
-| Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 1.2 m back, while it cuts a violet Ω |
+| Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 1.2 m back, while it cuts a violet Ω in the air |
 | Psi Cut | 1 | 16 s | 70 damage over three blows to the target, within 2.6 m, the last a cut straight down with a 0.6 m step in, while it cuts a cyan Ψ |
 | Scorched Earth | 1 | 35 s | 90 damage to each monster within 4.2 m, which throws them 1.8 m up and 2.4 m back and leaves them burning for 5 a second over 4 s |
 | Heart of Stone | 1 | 40 s | 100 damage over two blows to each monster within 4 m of the target, which can be 12 m away. The first shuts a shell of stone round the target and holds it in the air, and the second bursts the shell 0.38 s later, throwing them 2.6 m up and 2.6 m out |
@@ -276,7 +275,7 @@ A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schem
 | `effect` | server | Timing, reach, damage, healing, pushes, blows and strides, below |
 | `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `art`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
-| `replaces` | both | Ids of skills that were removed. A player who knew one has this skill from their next login, in the same slot of the hotbar, as Cyclone has replaced Whirlwind (4). The ids are not used again |
+| `replaces` | both | Ids of skills that were removed. A player who knew one has this skill from their next login, in the same slot of the hotbar, as Cyclone has replaced Whirlwind (4) and Omega Cut has replaced Sigma Cut (21). The ids are not used again |
 
 The file also lists `starting`, the skills all players know from their first login, `attack`,
 the swing that starts in the first slot of the hotbar, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
