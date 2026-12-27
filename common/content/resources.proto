@@ -11,7 +11,8 @@ message Growth {
   string plant = 2;
 }
 
-message Yield {
+// Not named Yield, which is a macro in winbase.h.
+message Produce {
   // Items.items id.
   uint32 item = 1;
   // Uniform random count, both included. 0 means 1.
@@ -35,7 +36,7 @@ message Resource {
   string tool = 7;
   // Time that it takes at level 1 with a tool of speed 1.
   float seconds = 8;
-  repeated Yield yields = 9;
+  repeated Produce yields = 9;
   // Time until it's back.
   uint32 regrows_seconds = 10;
   // Skills.skills id. Its animation and effects repeat until the end.

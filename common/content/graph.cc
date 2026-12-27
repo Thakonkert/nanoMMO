@@ -349,7 +349,7 @@ absl::Status AddContentGraph(const Content& content,
         }
       }
     }
-    for (const resources::Yield& yield : resource.yields()) {
+    for (const resources::Produce& yield : resource.yields()) {
       add.Relationship(resource.name(), "YIELDS",
                        content.items.by_id.at(yield.item()).name());
     }
