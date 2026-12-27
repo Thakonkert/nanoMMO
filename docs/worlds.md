@@ -18,7 +18,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
 | `NANOMMO_CONTENT` | `data` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has its own |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
-| `NANOMMO_JOINED` | none | `1` joins Candlemere, the Meadows and the Ashlands, which players can then walk between (see [Joined lands](#joined-lands)) |
+| `NANOMMO_JOINED` | none | `1` joins Candlemere, the Meadows and the Ashlands, which players can then walk between (see [Joined lands](#joined-lands)). Compose takes it from your shell |
 | `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](game-masters.md)) |
 | `NANOMMO_LIVE_PARTY` | none | The character whose party all players join as they log in, for a stream, which game masters other than that character stay out of (see [Parties](parties.md)) |
 
@@ -172,6 +172,8 @@ gates as before.
 docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
   -e NANOMMO_WORLD=Gale -e NANOMMO_JOINED=1 server 7797
 ```
+
+`NANOMMO_JOINED=1 docker compose up -d` joins the lands of Ember and Frost.
 
 - `UseWorld` makes two tables of `Lands()` and `Gates()` from the world file, one with the lands apart and one
   with them joined, and `JoinLands` picks the one that the process goes by. In the joined one a `Land` has the

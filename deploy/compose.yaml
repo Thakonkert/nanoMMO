@@ -119,6 +119,7 @@ services:
       NANOMMO_TLS_CERTIFICATE: /tls/server.crt
       NANOMMO_TLS_KEY: /tls/server.key
       NANOMMO_WORLD: Ember
+      NANOMMO_JOINED: ${NANOMMO_JOINED:-}
       NANOMMO_GAME_MASTERS: ${NANOMMO_GAME_MASTERS:-}
       NANOMMO_WORLD_SEED: 1
     volumes:
