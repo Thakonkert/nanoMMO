@@ -99,7 +99,11 @@ TEST(Flits, FlashToTheirSpotsAndBackHome) {
   const Flit home{.at = kHome};
 
   EXPECT_FALSE(nanommo::FlitAt(perches, home, 0.1f));
-  EXPECT_LT(nanommo::FlitAt(perches, home, 0.205f).value().at.x, 3.0f);
-  EXPECT_FLOAT_EQ(nanommo::FlitAt(perches, home, 0.4f).value().at.x, 3.0f);
+  const std::optional<Flit> arriving = nanommo::FlitAt(perches, home, 0.205f);
+  ASSERT_TRUE(arriving.has_value());
+  EXPECT_LT(arriving->at.x, 3.0f);
+  const std::optional<Flit> there = nanommo::FlitAt(perches, home, 0.4f);
+  ASSERT_TRUE(there.has_value());
+  EXPECT_FLOAT_EQ(there->at.x, 3.0f);
   EXPECT_FALSE(nanommo::FlitAt(perches, home, 0.6f));
 }
