@@ -52,9 +52,29 @@ docker compose up -d --build
 
 Prometheus scrapes MySQL as well, through the MySQL server exporter (`mysqld-exporter`, job
 `nanommo-mysql`), and the nanoMMO MySQL dashboard plots its connections, buffer pool hit rate,
-queries a second by command and slow queries a minute. It probes the website's health check,
+queries a second by command and slow queries a minute. Redis goes through the Redis exporter
+(`redis-exporter`, job `nanommo-redis`) onto the nanoMMO Redis dashboard ([The queues in
+Redis](#the-queues-in-redis)). Prometheus also probes the website's health check,
 `http://web:8080/up`, through the blackbox exporter (`blackbox-exporter`, job `nanommo-uptime`), and
 the nanoMMO website dashboard shows whether it is up and the check's time by phase.
+
+### The queues in Redis
+
+What the servers pass on to each other waits in Redis, in streams and in sets of keys. The nanoMMO Redis
+dashboard, http://localhost:3000/d/nanommo-redis, shows how much of it waits and how fast it comes in, beside
+the commands a second and the memory.
+
+![The nanoMMO Redis dashboard with the events of the recorder, the queues of the saver and the chat between two instances](screens/grafana-redis.webp)
+
+| Key | Written by | Read by | A sign of trouble |
+|---|---|---|---|
+| `events`, a stream | The worlds | The recorder, into ClickHouse | `redis_stream_group_lag` grows, since the recorder doesn't keep up or is down. The stream is cut at about a million entries |
+| `trades`, `war_kills`, streams | The worlds | The saver, into MySQL, which then removes them | `redis_stream_length` stays above zero for longer than a flush, five seconds |
+| `players:unsaved`, `items:unsaved`, `players:saving`, sets | The worlds | The saver | `redis_key_size` grows from flush to flush |
+| `chat:<world>:live`, a stream | The instances of a world | The other instances ([Between instances](chat.md#between-instances)) | `nanommo_chat_relay_duration_seconds` is far above a few milliseconds |
+
+The exporter reads the keys that `compose.yaml` names for it, which spares Redis a scan of all keys at a
+scrape interval of 2 s. A world with another name needs its chat stream added there.
 
 | Service | URL |
 |---|---|
