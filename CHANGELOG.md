@@ -7,6 +7,53 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.68 (2026-12-27)
+
+The browser client shows the world in about half the time and with less memory, and the login screen lets a player
+pick the graphics. Running water is drawn in one way, Campus Martius lies under a dark sky, and the land shows from
+further away. Clients of 0.118.67 and of this version play on the same servers.
+
+Client
+
+- The login screen has a Graphics panel with the quality, the resolution and the frame rate, which are the choices
+  of the Settings tab. Until a player makes one, the client picks for the machine, and it lowers that pick when the
+  game runs slowly ([Quality](docs/art-styles.md#quality)).
+- Creatures, mounts, hairstyles and the sounds of the weather are made when they're first seen or heard. The most
+  memory that building the Meadows takes on a Mac goes from 471 to 333 MB.
+- The mouse pointer has the look of the game and shows what a click would do, such as a sword over a monster and a
+  speech bubble over an NPC ([The mouse pointer](docs/interface.md#the-mouse-pointer)).
+- Text fields are cut by hand, like the buttons, and their foot turns ochre while you type.
+- On a Windows laptop with two GPUs, the client asks for the faster one.
+
+Browser
+
+- The world shows after 5.1 s, from 9.3, in Chromium on a Mac, and the page runs at 60 frames a second, from 53.
+  Its memory peaks at 426 MB, from 612 ([Memory](docs/web.md#memory)).
+- The login screen keeps moving while a request to the servers is out.
+- The page keeps its settings between visits. After a visit that the browser ended for lack of memory, it starts
+  with lower graphics.
+
+World
+
+- Streams, brooks and falls are drawn with the same strokes, which widen the faster the water runs. A fall from a
+  floating island bends over its edge and lands in the pool of its brook
+  ([How water runs](docs/shaders.md#how-water-runs)).
+- Campus Martius has a blue sun in a dark sky, and a floor of the volcanic glass of its walls, where glowing thistles
+  and crystals grow.
+- The fog of the Meadows is full at 360 m by day, from 150, and the lines of a drawing fade with it.
+- The magic over a gate keeps its whole shape when it comes between the camera and the player.
+
+Characters and pets
+
+- A drawn sword crosses in front of the body on the walk and the run.
+- A cloak hangs down in the water behind a character who stays in place.
+- The hearts over a pet are larger, and the bots of the town pet theirs when the player they follow does.
+
+Code and docs
+
+- The renderer can draw several lands in one frame, which one continuous world needs ([Lands](docs/frame.md#lands)).
+- The docs draw the flows of messages, such as using a skill and logging in, and how sound and fireworks are made.
+
 ## 0.118.67 (2026-12-26)
 
 Running is half again as fast, the characters are taller with real hands, and the maps show the party alone of
