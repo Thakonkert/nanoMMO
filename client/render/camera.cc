@@ -185,8 +185,10 @@ void FollowCamera::Yielding::Update(float wanted, bool urgent, float in,
 }
 
 void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
-                          const Terrain& terrain, std::span<const Bulk> bulks,
-                          float seconds, int inside) {
+                          const WorldGround& ground,
+                          std::span<const Bulk> bulks, float seconds,
+                          int inside) {
+  const Terrain& terrain = ground.At(player.x, player.z);
   yaw_ += turn;
   pitch_ = std::clamp(pitch_ + tilt, kLowest, kHighest);
   wanted_ = std::clamp(wanted_ * (1.0f - zoom), kNearest, kFarthest);
@@ -260,7 +262,7 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   Vector3 position = behind(distance());
   // Keep the camera above the terrain behind the player.
   position.y =
-      std::max(position.y, Below(position, terrain) +
+      std::max(position.y, Below(position, ground.At(position.x, position.z)) +
                                std::min(kAboveGround, 0.3f * distance()));
   if (terrain.storeys() != nullptr) {
     // The raised position can be inside a ceiling.
@@ -270,16 +272,16 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                         {target.x, target.y, target.z},
                         {position.x, position.y, position.z}, 0.0f, true));
   }
-  camera_.position = Submerge(position, target, terrain, seconds);
+  camera_.position = Submerge(position, target, ground, seconds);
   camera_.target = target;
 }
 
 Vector3 FollowCamera::Submerge(Vector3 position, Vector3 target,
-                               const Terrain& terrain, float seconds) {
+                               const WorldGround& ground, float seconds) {
   dives_ = dive_ > (dives_ ? kComesUp : kGoesUnder);
   sunken_ = Damped(sunken_, dives_ ? 1.0f : 0.0f, sinking_, kSinks, seconds);
-  const auto bed = [&terrain](Vector3 at) {
-    return terrain.Height(at.x, at.z);
+  const auto bed = [&ground](Vector3 at) {
+    return ground.At(at.x, at.z).Height(at.x, at.z);
   };
   if (sunken_ > 0.001f) {
     constexpr float kStride = 0.5f;

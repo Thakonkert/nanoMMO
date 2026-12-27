@@ -649,9 +649,10 @@ nanommo::Figure Swum(nanommo::Animator& animator, float x, float height,
                      nanommo::protocol::Motion motion, float seconds) {
   nanommo::protocol::World world = WorldWith(x, 20.0f, 0.0f, motion);
   world.mutable_players(0)->set_drawn_height(height);
+  const nanommo::WorldGround ground(Meadows());
   nanommo::Figure figure;
   for (float at = 0.0f; at < seconds; at += 0.05f) {
-    figure = animator.Update(world, 0.05f, &Meadows()).at(0);
+    figure = animator.Update(world, 0.05f, &ground).at(0);
   }
   return figure;
 }
@@ -690,8 +691,9 @@ TEST(Animator, AimsAMonsterUpAndDownASlope) {
     monster->set_drawn_x(x);
     monster->set_drawn_z(60.0f);
     monster->set_motion(nanommo::protocol::MOTION_ATTACK);
+    const nanommo::WorldGround ground(terrain);
     const nanommo::Figure figure =
-        animator.Update(world, 0.05f, &terrain).back();
+        animator.Update(world, 0.05f, &ground).back();
     ASSERT_TRUE(figure.aim.has_value());
     EXPECT_FLOAT_EQ(figure.aim->y, rises(x));
   }

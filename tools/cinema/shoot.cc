@@ -31,6 +31,7 @@
 #include "client/scenery/fireworks.h"
 #include "client/scenery/lobby.h"
 #include "common/terrain/blight.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/house_rooms.h"
 #include "common/terrain/lands.h"
 #include "tools/cinema/film.h"
@@ -360,7 +361,8 @@ std::vector<Figure> Scene::Figures() {
   protocol::World world = stage_.At(clock_.game());
   Level(shot_, terrain_, world);
   PutOnDecks(shot_, terrain_, world);
-  std::vector<Figure> figures = animator_.Update(world, moved_, &terrain_);
+  const WorldGround ground(terrain_);
+  std::vector<Figure> figures = animator_.Update(world, moved_, &ground);
   for (Figure& figure : figures) {
     figure.position.y = HeightOf(figure);
   }

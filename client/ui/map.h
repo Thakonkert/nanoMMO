@@ -56,7 +56,12 @@ class LandMap {
   LandMap(const LandMap&) = delete;
   LandMap& operator=(const LandMap&) = delete;
 
-  void Build(const Terrain& terrain, int land, const world::Land& entry);
+  /// Cuts the sheet of a land, beside those of the lands joined to it.
+  void Add(const Terrain& terrain, int land, const world::Land& entry);
+  bool Has(int land) const;
+  void Clear();
+  /// Puts the land that the player is in, whose sheet is cut, in the middle.
+  void Show(const Terrain& terrain, int land);
 
   /// Switches between the roofs of a castle and the player's storey.
   void Follow(const Terrain& terrain, const std::vector<Figure>& figures);
@@ -98,6 +103,13 @@ class LandMap {
   bool indoors() const { return level_.has_value(); }
 
  private:
+  struct Sheet {
+    /// With the names as the world file has them.
+    looks::ChartSite site;
+    float half = 0.0f;
+    RenderTexture2D print{};
+  };
+
   /// Multiplies the zoom by a factor and keeps the position under at fixed.
   void Zoom(float by, ImVec2 at, ImVec2 origin, float across);
   void KeepOnLand();
@@ -110,14 +122,10 @@ class LandMap {
   void DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                   ImVec2 max) const;
 
-  RenderTexture2D sheet_{};
+  std::vector<Sheet> sheets_;
   // LRU cache of castle maps by storey, most recent first.
   std::vector<looks::CastlePrint> castles_;
   std::optional<float> level_;
-  std::string town_;
-  float town_radius_ = 0.0f;
-  std::string crossing_;
-  Crossing crossing_at_;
   std::vector<looks::Comrade> party_;
   Place land_middle_;
   float half_ = 0.0f;
@@ -127,6 +135,9 @@ class LandMap {
   float wide_ = 1.0f;
   /// Of the view on the full map.
   Place middle_;
+  /// Whether the player dragged or zoomed the map of joined lands, which has
+  /// them in the middle until then.
+  bool moved_ = false;
   std::optional<Place> pin_;
   bool share_ = false;
   Marked marked_;

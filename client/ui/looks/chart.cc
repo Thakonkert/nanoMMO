@@ -233,6 +233,11 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
   Stroke(draw, arrow, Even(Ui(1.6f)), kInk, true);
 }
 
+const ChartSite* SiteOf(const ChartMarks& marks, int land) {
+  const auto site = std::ranges::find(marks.sites, land, &ChartSite::land);
+  return site != marks.sites.end() ? &*site : nullptr;
+}
+
 void DrawNames(ImDrawList* draw, const ChartView& view,
                const std::vector<Figure>& figures, const ChartMarks& marks) {
   // Points per meter. Below this scale the gates in a town or at a crossing
@@ -255,21 +260,34 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
     taken.push_back(box);
     WriteCut(draw, font, size, box.Min, kInk, kSheet, Ui(4.0f), text);
   };
-  if (!marks.town.empty()) {
-    name(marks.town,
-         view.on(marks.town_at.x, marks.town_at.z + marks.town_radius + 2.0f),
-         Ui(30.0f));
+  if (marks.far) {
+    for (const ChartSite& site : marks.sites) {
+      name(std::string(LandName(Lands()[site.land].name)),
+           view.on(site.middle.x, site.middle.z), Ui(30.0f));
+    }
+    return;
   }
-  if (!marks.crossing.empty()) {
-    const Crossing& at = marks.crossing_at;
-    name(marks.crossing, view.on(at.x, at.z + at.radius), Ui(26.0f));
+  for (const ChartSite& site : marks.sites) {
+    if (!site.town.empty()) {
+      name(site.town,
+           view.on(site.middle.x, site.middle.z + site.town_radius + 2.0f),
+           Ui(30.0f));
+    }
+    if (!site.crossing.empty()) {
+      const Crossing& at = site.crossing_at;
+      name(site.crossing, view.on(at.x, at.z + at.radius), Ui(26.0f));
+    }
   }
   for (const Gate& gate : Gates()) {
+    const ChartSite* site = SiteOf(marks, gate.land);
+    if (site == nullptr) {
+      continue;
+    }
     const bool grouped =
         gate.facing ||
-        std::hypot(gate.place.x - marks.town_at.x,
-                   gate.place.z - marks.town_at.z) < marks.town_radius;
-    if (gate.land == marks.land && (!grouped || scale > Ui(kClose))) {
+        std::hypot(gate.place.x - site->middle.x,
+                   gate.place.z - site->middle.z) < site->town_radius;
+    if (!grouped || scale > Ui(kClose)) {
       const ImVec2 at = view.on(gate.place.x, gate.place.z);
       name(std::string(LandName(Lands()[gate.to].name)),
            {at.x, at.y + Ui(11.0f)}, Ui(24.0f));
@@ -333,7 +351,7 @@ std::vector<Comrade> ComradesOn(const std::vector<Figure>& figures,
           return near.id == comrade.id && !near.monster && !near.npc;
         });
     if (figure == figures.end()) {
-      if (comrade.land == marks.land) {
+      if (SiteOf(marks, comrade.land) != nullptr) {
         shown.push_back(comrade);
       }
     } else if (!figure->you) {
@@ -358,7 +376,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                   std::clamp(at.y, view.min.y + inset, view.max.y - inset)};
   };
   for (const Gate& gate : Gates()) {
-    if (gate.land == marks.land) {
+    if (SiteOf(marks, gate.land) != nullptr) {
       if (const ImVec2 at = view.on(gate.place.x, gate.place.z); in(at)) {
         DrawIconOn(draw, "gate", at, Ui(19.0f));
       }

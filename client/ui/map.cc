@@ -25,6 +25,10 @@ namespace nanommo {
 
 namespace {
 
+// How much larger the map of a land is than the view, to crop the sea at its
+// edges.
+constexpr float kCropped = 1.12f;
+
 looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
   return {.on = view,
           .way = [view](float x, float z) { return view.Way(x, z); },
@@ -32,72 +36,77 @@ looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
           .max = max};
 }
 
-void DrawSquare(ImDrawList* draw, ImTextureID texture, Place middle, float half,
-                const MapView& view, ImVec2 min, ImVec2 max) {
-  const float c = std::cos(view.turn);
-  const float s = std::sin(view.turn);
-  const auto uv = [&](ImVec2 at) {
-    const float across = (at.x - view.origin.x) / view.scale;
-    const float down = (at.y - view.origin.y) / view.scale;
-    const float x = view.centre.x + across * c - down * s;
-    const float z = view.centre.z + across * s + down * c;
-    return ImVec2{(x - middle.x + half) / (2.0f * half),
-                  (z - middle.z + half) / (2.0f * half)};
+void DrawSquare(ImDrawList* draw, const Texture2D& texture, Place middle,
+                float half, const MapView& view) {
+  const auto corner = [&](float x, float z) {
+    return view(middle.x + x * half, middle.z + z * half);
   };
-  const ImVec2 right{max.x, min.y};
-  const ImVec2 left{min.x, max.y};
-  draw->AddImageQuad(texture, min, right, max, left, uv(min), uv(right),
-                     uv(max), uv(left));
+  draw->AddImageQuad(static_cast<ImTextureID>(texture.id), corner(-1.0f, -1.0f),
+                     corner(1.0f, -1.0f), corner(1.0f, 1.0f),
+                     corner(-1.0f, 1.0f));
 }
 
 }  // namespace
 
-LandMap::~LandMap() {
-  if (sheet_.id != 0) {
-    UnloadRenderTexture(sheet_);
+LandMap::~LandMap() { Clear(); }
+
+void LandMap::Clear() {
+  for (const Sheet& sheet : sheets_) {
+    UnloadRenderTexture(sheet.print);
   }
+  sheets_.clear();
   DropCastles(0);
+  level_.reset();
+}
+
+bool LandMap::Has(int land) const {
+  return std::ranges::any_of(
+      sheets_, [land](const Sheet& sheet) { return sheet.site.land == land; });
 }
 
 looks::ChartMarks LandMap::MarksOf(uint32_t target,
                                    std::optional<Vector3> destination,
                                    const std::vector<Banner>& standards,
                                    bool all) const {
-  return {.land = land_,
+  std::vector<looks::ChartSite> sites;
+  for (const Sheet& sheet : sheets_) {
+    looks::ChartSite& site = sites.emplace_back(sheet.site);
+    site.town = site.town.empty() ? "" : TownName(site.town);
+    site.crossing = site.crossing.empty() ? "" : CrossingName(site.crossing);
+  }
+  return {.sites = std::move(sites),
           .target = target,
           .destination = destination,
           .pin = pin_,
           .standards = &standards,
           .party = party_,
           .level = level_,
-          .town = town_.empty() ? "" : TownName(town_),
-          .town_at = land_middle_,
-          .town_radius = town_radius_,
-          .crossing = crossing_.empty() ? "" : CrossingName(crossing_),
-          .crossing_at = crossing_at_,
-          .all = all};
+          .all = all,
+          .far = all && wide_ < 0.7f};
 }
 
-void LandMap::Build(const Terrain& terrain, int land,
-                    const world::Land& entry) {
-  town_ = entry.town().name();
-  town_radius_ = terrain.town();
-  crossing_ = entry.crossing().name();
-  crossing_at_ = terrain.shape().crossing;
+void LandMap::Add(const Terrain& terrain, int land, const world::Land& entry) {
+  sheets_.push_back({.site = {.land = land,
+                              .middle = terrain.middle(),
+                              .town = entry.town().name(),
+                              .town_radius = terrain.town(),
+                              .crossing = entry.crossing().name(),
+                              .crossing_at = terrain.shape().crossing},
+                     .half = terrain.half_size(),
+                     .print = looks::CutLand(
+                         terrain, entry, LookOf(land).sea.emission > 0.0f)});
+  if (terrain.castle() != nullptr) {
+    ShowCastle(terrain, level_);
+  }
+}
+
+void LandMap::Show(const Terrain& terrain, int land) {
   land_ = land;
   land_middle_ = terrain.middle();
   half_ = terrain.half_size();
   wide_ = 1.0f;
   middle_ = land_middle_;
-  if (sheet_.id != 0) {
-    UnloadRenderTexture(sheet_);
-  }
-  sheet_ = looks::CutLand(terrain, entry, LookOf(land).sea.emission > 0.0f);
-  DropCastles(0);
-  level_.reset();
-  if (terrain.castle() != nullptr) {
-    ShowCastle(terrain, level_);
-  }
+  moved_ = false;
 }
 
 void LandMap::DropCastles(std::size_t kept) {
@@ -111,6 +120,9 @@ void LandMap::ShowCastle(const Terrain& terrain, std::optional<float> level) {
   constexpr std::size_t kKept = 5;
   auto print = std::ranges::find(castles_, level, &looks::CastlePrint::level);
   if (print == castles_.end()) {
+    if (terrain.castle() == nullptr) {
+      return;
+    }
     DropCastles(kKept - 1);
     castles_.push_back(looks::CutCastle(terrain, level));
     print = castles_.end() - 1;
@@ -124,7 +136,9 @@ void LandMap::Follow(const Terrain& terrain,
   if (castles_.empty() || you == figures.end()) {
     return;
   }
-  const std::optional<float> level = looks::LevelAt(terrain, you->position);
+  const std::optional<float> level =
+      terrain.castle() != nullptr ? looks::LevelAt(terrain, you->position)
+                                  : std::nullopt;
   if (level == level_) {
     return;
   }
@@ -134,20 +148,14 @@ void LandMap::Follow(const Terrain& terrain,
 
 void LandMap::DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                          ImVec2 max) const {
-  DrawSquare(draw, static_cast<ImTextureID>(sheet_.texture.id), land_middle_,
-             half_, view, min, max);
-  if (castles_.empty()) {
-    return;
-  }
-  const looks::CastlePrint& castle = castles_.front();
-  const float half = castle.half;
-  const auto corner = [&](float x, float z) {
-    return view(castle.middle.x + x * half, castle.middle.z + z * half);
-  };
   draw->PushClipRect(min, max, true);
-  draw->AddImageQuad(static_cast<ImTextureID>(castle.sheet.texture.id),
-                     corner(-1.0f, -1.0f), corner(1.0f, -1.0f),
-                     corner(1.0f, 1.0f), corner(-1.0f, 1.0f));
+  for (const Sheet& sheet : sheets_) {
+    DrawSquare(draw, sheet.print.texture, sheet.site.middle, sheet.half, view);
+  }
+  if (!castles_.empty()) {
+    const looks::CastlePrint& castle = castles_.front();
+    DrawSquare(draw, castle.sheet.texture, castle.middle, castle.half, view);
+  }
   draw->PopClipRect();
 }
 
@@ -161,7 +169,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                           float radius_points,
                           const std::vector<Banner>& standards) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (sheet_.id == 0 || you == figures.end()) {
+  if (sheets_.empty() || you == figures.end()) {
     bottom_ = 0.0f;
     return false;
   }
@@ -218,17 +226,34 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
 }
 
 void LandMap::KeepOnLand() {
-  const float room = half_ - half_ / wide_;
-  middle_ = {
-      .x = std::clamp(middle_.x, land_middle_.x - room, land_middle_.x + room),
-      .z = std::clamp(middle_.z, land_middle_.z - room, land_middle_.z + room)};
+  Place least = land_middle_;
+  Place most = land_middle_;
+  for (const Sheet& sheet : sheets_) {
+    const Place& middle = sheet.site.middle;
+    least = {.x = std::min(least.x, middle.x),
+             .z = std::min(least.z, middle.z)};
+    most = {.x = std::max(most.x, middle.x), .z = std::max(most.z, middle.z)};
+  }
+  // The middle of the row where all of it fits.
+  const auto kept = [room = half_ - half_ / wide_](float at, float from,
+                                                   float to) {
+    return from - room < to + room ? std::clamp(at, from - room, to + room)
+                                   : (from + to) / 2.0f;
+  };
+  middle_ = {.x = kept(middle_.x, least.x, most.x),
+             .z = kept(middle_.z, least.z, most.z)};
 }
 
 void LandMap::Zoom(float by, ImVec2 at, ImVec2 origin, float across) {
   const float before = across * wide_ / (2.0f * half_);
   const Place under{.x = middle_.x + (at.x - origin.x) / before,
                     .z = middle_.z + (at.y - origin.y) / before};
-  wide_ = std::clamp(wide_ * by, 1.0f, kWidest);
+  const float least =
+      sheets_.size() > 1
+          ? 1.0f / (kCropped * static_cast<float>(sheets_.size()))
+          : 1.0f;
+  wide_ = std::clamp(wide_ * by, least, kWidest);
+  moved_ = true;
   const float after = across * wide_ / (2.0f * half_);
   middle_ = {.x = under.x - (at.x - origin.x) / after,
              .z = under.z - (at.y - origin.y) / after};
@@ -240,7 +265,7 @@ void LandMap::BuildPage(const MenuPage& page,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
   const std::string land(LandName(Lands()[land_].name));
-  if (sheet_.id == 0 || !Lands()[land_].minimap) {
+  if (sheets_.empty() || !Lands()[land_].minimap) {
     looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f), page.min,
                looks::kChalk, LandTitle(Lands()[land_]));
     looks::Say(draw, fonts.text, Ui(20.0f),
@@ -253,8 +278,7 @@ void LandMap::BuildPage(const MenuPage& page,
                    page.min.y + out};
   const ImVec2 max{page.max.x - out,
                    page.max.y + Ui(page.small ? 40.0f : 56.0f)};
-  // 12 % larger than the view, to crop the sea at the edges.
-  const float across = (max.y - min.y) * 1.12f;
+  const float across = (max.y - min.y) * kCropped;
   const ImVec2 origin{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
   ImGui::SetCursorScreenPos(min);
   ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
@@ -262,6 +286,11 @@ void LandMap::BuildPage(const MenuPage& page,
   ImGui::PopItemFlag();
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 mouse = ImGui::GetMousePos();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (sheets_.size() > 1 && !moved_ && you != figures.end()) {
+    middle_ = {.x = you->position.x, .z = you->position.z};
+    KeepOnLand();
+  }
   if (hovered && wheel != 0.0f) {
     Zoom(std::pow(1.25f, wheel), mouse, origin, across);
   }
@@ -271,6 +300,7 @@ void LandMap::BuildPage(const MenuPage& page,
   }
   if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
     dragged_ = true;
+    moved_ = true;
     const ImVec2 by = ImGui::GetIO().MouseDelta;
     middle_.x -= by.x / scale;
     middle_.z -= by.y / scale;
@@ -298,7 +328,6 @@ void LandMap::BuildPage(const MenuPage& page,
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f),
                   {page.min.x, y}, looks::kChalk, land);
-  const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you != figures.end()) {
     const float x = you->position.x - land_middle_.x;
     const float z = you->position.z - land_middle_.z;

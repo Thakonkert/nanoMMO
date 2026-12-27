@@ -34,9 +34,9 @@ TEST(Chart, ShowsThePartyAloneOfThePlayersInSight) {
   EXPECT_FLOAT_EQ(shown[0].at.x, 20.0f);
 }
 
-TEST(Chart, ShowsThePartyOutOfSightInTheSameLand) {
+TEST(Chart, ShowsThePartyOutOfSightInTheLandsOfTheMap) {
   const ChartMarks marks{
-      .land = 1,
+      .sites = {{.land = 0}, {.land = 1}},
       .party = {
           {.id = 4, .name = "Cy", .land = 1, .at = {.x = 200.0f, .z = 5.0f}},
           {.id = 5, .name = "Di", .land = 2, .at = {.x = 9.0f, .z = 9.0f}}}};
@@ -50,6 +50,7 @@ TEST(Chart, TellsAMonsterWithTheIdOfAPlayerApart) {
   std::vector<Figure> figures = {At(6, 50.0f)};
   figures[0].monster = true;
   const ChartMarks marks{
+      .sites = {{.land = 0}},
       .party = {{.id = 6, .name = "Eve", .at = {.x = 8.0f, .z = 0.0f}}}};
   const std::vector<Comrade> shown = nanommo::looks::ComradesOn(figures, marks);
   ASSERT_EQ(shown.size(), 1u);
