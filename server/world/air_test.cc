@@ -534,6 +534,45 @@ TEST_P(ClosedTops, LetAFallingBodySlideToTheGround) {
   EXPECT_LE(put, static_cast<int>(over.size()) / 50);
 }
 
+TEST_P(ClosedTops, SendARunnerOffAsWell) {
+  const Terrain& terrain = Named(GetParam());
+  std::vector<Position> over;
+  for (const Footprint& footprint : terrain.footprints()) {
+    for (const float side : {-0.5f, 0.5f}) {
+      if (!footprint.carries) {
+        over.push_back({.x = footprint.x + side * footprint.half_x,
+                        .z = footprint.z,
+                        .height = 80.0f});
+      }
+    }
+  }
+  int runners = 0;
+  for (Position at : over) {
+    Air air;
+    std::optional<Room> room;
+    for (int tick = 0; tick < 200; ++tick) {
+      Move(terrain, at, air, {}, kTick);
+      room = terrain.RoomAt(at.storey, at.x, at.z, terrain.Level(at));
+      if (!room || terrain.Level(at) <= room->under) {
+        break;
+      }
+    }
+    if (!room || room->carries) {
+      continue;
+    }
+    ++runners;
+    const Position before = at;
+    air.drift_x = -kRunSpeed * room->off_x;
+    air.drift_z = -kRunSpeed * room->off_z;
+    Move(terrain, at, air, {.x = -room->off_x, .z = -room->off_z, .run = true},
+         kTick);
+    EXPECT_GE((at.x - before.x) * room->off_x + (at.z - before.z) * room->off_z,
+              0.0f)
+        << before.x << " " << before.z;
+  }
+  EXPECT_GT(runners, 5);
+}
+
 INSTANTIATE_TEST_SUITE_P(Lands, ClosedTops,
                          testing::Values("Meadows", "Ashlands"));
 
