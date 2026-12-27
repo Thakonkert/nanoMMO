@@ -110,9 +110,30 @@ class LandMap {
     RenderTexture2D print{};
   };
 
+  /// The full map on the screen.
+  struct PageFrame {
+    ImVec2 min;
+    ImVec2 max;
+    ImVec2 origin;
+    /// From the origin to where the edge of the land may come.
+    ImVec2 reach;
+
+    /// Of a land at zoom 1, which fits between the fades.
+    float across() const { return 0.85f * (max.y - min.y); }
+  };
+  static PageFrame FrameOf(const MenuPage& page);
+
+  float ScaleOn(const PageFrame& frame) const {
+    return frame.across() * wide_ / (2.0f * half_);
+  }
   /// Multiplies the zoom by a factor and keeps the position under at fixed.
-  void Zoom(float by, ImVec2 at, ImVec2 origin, float across);
-  void KeepOnLand();
+  void Zoom(float by, ImVec2 at, const PageFrame& frame);
+  void KeepOnLand(const PageFrame& frame);
+  /// Takes the drags, the wheel and the clicks on the map.
+  void Steer(const PageFrame& frame, const std::vector<Figure>& figures,
+             float wheel);
+  /// Returns the bottom right corner of the text.
+  ImVec2 WritePage(const MenuPage& page, const std::vector<Figure>& figures);
   looks::ChartMarks MarksOf(uint32_t target, std::optional<Vector3> destination,
                             const std::vector<Banner>& standards,
                             bool all) const;
@@ -121,6 +142,9 @@ class LandMap {
   void DropCastles(std::size_t kept);
   void DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                   ImVec2 max) const;
+  /// Fades out at the sides that no other sheet continues.
+  void DrawSheet(ImDrawList* draw, const Sheet& sheet,
+                 const MapView& view) const;
 
   std::vector<Sheet> sheets_;
   // LRU cache of castle maps by storey, most recent first.
