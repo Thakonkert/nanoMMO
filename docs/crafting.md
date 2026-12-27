@@ -95,9 +95,12 @@ recipe is an entry in [the recipes file](#the-recipes-file) and needs no code.
 
 Some of the crystals and plants of the lands can be harvested, for materials that the recipes above take. F
 beside one, or a click on it, starts the harvest, and the click walks up to it when it is out of reach. The
-pointer is a hand over those that can be harvested, and their tooltip has the profession, the level and the
-tool. Crystals take a pickaxe, in the hand or in the bag, and the fastest one that a player carries is used.
-Plants come off by hand.
+name of the nearest one within reach stands over it with the key, in the letters of the names of drops. The
+pointer is a hand over those that can be harvested, and within 12 m it brings up the name with the
+profession and the level, or with the tool that the player lacks. Crystals take a pickaxe, in the hand or in
+the bag, and the fastest one that a player carries is used. Plants come off by hand.
+
+![The name of a Wild Foxglove stands over it with the F key, beside a player in the Meadows](screens/plant-name.webp)
 
 ![A player mines a quartz cluster in the Meadows with a pickaxe](screens/mining.webp)
 
