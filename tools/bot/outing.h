@@ -59,6 +59,10 @@ struct Outing {
 Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
                   uint32_t turn);
 
+/// Land where the bot's group spends a turn, see TurnOf(). `land` and the lands
+/// next to it in a joined world are equally likely.
+int LandOfTurn(int land, uint32_t number, uint32_t turn);
+
 /// Living monster within `reach` meters, up to three levels above the bot, or
 /// 0. Bosses don't count. number spreads the bots over the closest three.
 uint32_t Prey(const std::map<uint32_t, protocol::Monster>& monsters, Place at,

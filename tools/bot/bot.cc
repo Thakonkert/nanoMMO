@@ -97,10 +97,11 @@ constexpr float kPrey = 16.0f;
 constexpr float kOnTheGrounds = 25.0f;
 constexpr float kAtTheStop = 0.7f;
 constexpr float kAtTheCorner = 0.9f;
-constexpr float kInSight = 5.0f;
 constexpr int kMostTries = 4;
 constexpr auto kGiveUpOnPrey = std::chrono::seconds(25);
 constexpr auto kWayBack = std::chrono::seconds(50);
+// Meters per second that a way back over the lands takes at the least.
+constexpr float kHomeward = 6.0f;
 // Outings of a turn never reach the next turn's.
 constexpr uint32_t kMostOutings = 32;
 
@@ -656,7 +657,7 @@ void Bot::Plan() {
     journey_ = NextLand(random_, static_cast<int>(land_));
   }
   if (journey_) {
-    left_ = std::numeric_limits<float>::infinity();
+    SetOutFor(*journey_);
     return;
   }
   const std::set<std::string> flags(quests_.flags().begin(),
@@ -1091,22 +1092,27 @@ void Bot::Stroll() {
       outing_.reset();
       trip_.reset();
       tries_ = 0;
-      back_until_ = now + kWayBack;
+      SetOutFor(last_seen_);
+      back_until_ =
+          now + kWayBack +
+          std::chrono::seconds(std::lround(
+              std::hypot(last_seen_.x - x_, last_seen_.z - z_) / kHomeward));
     }
     if (const auto them = named(following_); them != players.end()) {
       back_until_.reset();
+      journey_.reset();
       Beside(them->second);
       return;
     }
     // On the way back to where they were last.
     if (back_until_) {
       if (now < *back_until_ && (last_land_ == land_ || together_) &&
-          std::hypot(last_seen_.x - x_, last_seen_.z - z_) > kInSight &&
-          WalkUp(last_seen_)) {
+          Journey()) {
         WanderIn(std::chrono::milliseconds(500));
         return;
       }
       back_until_.reset();
+      journey_.reset();
     }
     if (!lost_since_) {
       lost_since_ = now;
@@ -1307,6 +1313,11 @@ bool Bot::WalkUp(Place place) {
   return true;
 }
 
+void Bot::SetOutFor(Place place) {
+  journey_ = place;
+  left_ = std::numeric_limits<float>::infinity();
+}
+
 bool Bot::Journey() {
   if (!journey_) {
     return false;
@@ -1342,22 +1353,46 @@ void Bot::GoAbout() {
     prey_ = 0;
     walking_up_ = false;
     crowd_.Leave();
+    roams_ = together_ ? LandOfTurn(static_cast<int>(land_), number_,
+                                    TurnOf(number_, now))
+                       : land_;
   }
   if (!outing_ || stop_ >= outing_->stops.size()) {
+    const Terrain& terrain =
+        together_ ? ground_->Of(static_cast<int>(roams_)) : *terrain_;
     outing_ = PlanOuting(
-        SightsFor(content_.world, land_, *terrain_), *terrain_, number_,
+        SightsFor(content_.world, roams_, terrain), terrain, number_,
         kMostOutings * TurnOf(number_, now) + outings_++ % kMostOutings);
     next_stop();
     stop_ = 0;
+    journey_.reset();
     if (outing_->stops.empty()) {
       WanderIn(std::chrono::seconds(1));
       return;
     }
   }
-  Outing::Stop& stop = outing_->stops[stop_];
+  Outing& outing = *outing_;
+  Outing::Stop& stop = outing.stops[stop_];
   const Place here{.x = x_, .z = z_};
   const float away = std::hypot(stop.at.x - x_, stop.at.z - z_);
-  if (outing_->kind == Outing::Kind::kHunt &&
+  if (roams_ != land_ && !journey_) {
+    SetOutFor(stop.at);
+  }
+  if (journey_) {
+    if (away > kOnTheGrounds) {
+      if (!Journey()) {
+        // Without a way there, the turn goes on in this land.
+        journey_.reset();
+        roams_ = land_;
+        stop_ = outing.stops.size();
+      }
+      WanderIn(std::chrono::milliseconds(500));
+      return;
+    }
+    journey_.reset();
+    tries_ = 0;
+  }
+  if (outing.kind == Outing::Kind::kHunt &&
       (stop_ > 0 || away < kOnTheGrounds)) {
     const auto prey = parts_.monsters().find(prey_);
     if (prey_ == 0 || prey == parts_.monsters().end() ||

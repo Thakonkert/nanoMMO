@@ -46,6 +46,9 @@ Trip GateTrip(const Gate& gate);
 /// 1/5.
 Trip RandomTrip(std::mt19937& random, const Gate* gate, Place center);
 
+/// The lands next to this one in a joined world.
+std::vector<int> LandsNextTo(int land);
+
 /// The center of a land next to this one in a joined world, with a probability
 /// of 1/5. nullopt otherwise, and for a land on its own.
 std::optional<Place> NextLand(std::mt19937& random, int land);

@@ -87,24 +87,31 @@ Trip RandomTrip(std::mt19937& random, const Gate* gate, Place center) {
           .to_z = center.z + distance * std::sin(angle)};
 }
 
-std::optional<Place> NextLand(std::mt19937& random, int land) {
+std::vector<int> LandsNextTo(int land) {
   const Land& here = Lands()[land];
-  if (!here.joined || !std::bernoulli_distribution(kOverASeam)(random)) {
-    return std::nullopt;
-  }
-  std::vector<Place> next;
-  for (const Land& other : Lands()) {
+  std::vector<int> next;
+  for (int i = 0; here.joined && i < std::ssize(Lands()); ++i) {
+    const Land& other = Lands()[i];
     if (other.joined &&
         std::hypot(other.middle.x - here.middle.x,
                    other.middle.z - here.middle.z) == kTileSize) {
-      next.push_back(other.middle);
+      next.push_back(i);
     }
   }
+  return next;
+}
+
+std::optional<Place> NextLand(std::mt19937& random, int land) {
+  if (!std::bernoulli_distribution(kOverASeam)(random)) {
+    return std::nullopt;
+  }
+  const std::vector<int> next = LandsNextTo(land);
   if (next.empty()) {
     return std::nullopt;
   }
-  return next[std::uniform_int_distribution<std::size_t>(
-      0, next.size() - 1)(random)];
+  return Lands()[next[std::uniform_int_distribution<std::size_t>(
+                     0, next.size() - 1)(random)]]
+      .middle;
 }
 
 Trip NearTrip(std::mt19937& random, float reach, Place center) {
