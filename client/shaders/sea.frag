@@ -43,6 +43,12 @@ uniform vec4 seam;
 uniform float seamGlow;
 uniform float seamWidth;
 uniform float drift;
+// The border with water that the crust cools down to. Its z, 1 for a border to
+// the north and -1 for one to the south, or 0 without one, and the land's
+// western and eastern edge.
+uniform vec4 cooling;
+// The water's deep color and its glint.
+uniform vec4 cooled;
 uniform float bubbles;
 uniform float bubbleSpacing;
 uniform float haze;
@@ -83,11 +89,16 @@ const float kFoam = 0.3;
 // In seconds, for a bubble to swell, and for the molten rock to show.
 const float kSwelling = 2.0;
 const float kBurst = 0.6;
+// The most that a pixel covers of a plate, as a share of its width.
+const float kFinest = 0.03;
 // In seconds, as Wake::kLife, and in meters a second.
 const float kRippleLife = 7.0;
 const float kRippleSpeed = 0.7;
 // Wake::kCourses.
 const float kCourses = 64.0;
+
+// Light left over the deep in the view from above.
+const float kOverTheDeep = 0.62;
 
 // Light left in a shadow on the water.
 const float kShaded = 0.55;
@@ -249,6 +260,37 @@ vec2 Plates(vec2 at, out vec2 nearest) {
   return vec2(first, second);
 }
 
+// The share of the sky in the water, by how straight down we look.
+float Sheen(float facing) {
+  return mix(0.06, 0.6, pow(1.0 - facing, 4.0));
+}
+
+// The molten rock between plates of the size `plate`, from 0 to 1, and the
+// share of the crust over it. `cell` is the plate's.
+vec2 Seams(vec2 at, float plate, float wide, out float apart, out vec2 cell) {
+  vec2 near = Plates(at / plate, cell);
+  apart = 0.5 * (near.y - near.x) * plate;
+  float soft = max(fwidth(apart), 0.01);
+  float onPlate = smoothstep(wide - soft, wide + soft, apart);
+  float middle = 1.0 - clamp(apart / max(wide, 0.001), 0.0, 1.0);
+  return vec2((1.0 - onPlate) * mix(0.5, 1.0, middle), onPlate);
+}
+
+// From 0 at a border with water to 1 where the lava is as hot as ever, along a
+// ragged line that's wider out at sea.
+float Molten() {
+  if (cooling.y == 0.0) {
+    return 1.0;
+  }
+  float out_there = max(cooling.z - world.x, world.x - cooling.w);
+  float band = 24.0 + 0.35 * max(out_there, 0.0);
+  float ragged = 0.5 * sin(world.x * 2.1 / band + 1.3) +
+                 0.3 * sin(world.x * 5.3 / band) +
+                 0.2 * sin(world.x * 11.9 / band + 0.7);
+  return smoothstep(0.1, 1.0, (world.z - cooling.x) * cooling.y / band +
+                                  0.3 * ragged);
+}
+
 // The surface from under it, in two tones. The sky shows through a round window
 // over the eye, by Snell's law, and past it the waves' edges are pale.
 vec3 FromBelow() {
@@ -282,7 +324,8 @@ void main() {
     vec2 bend =
         vec2(sin(world.x * 1.7 + t * 6.0 + sin(world.z * 2.3 - t * 4.5)),
              sin(world.z * 1.9 - t * 5.5 + sin(world.x * 2.1 + t * 4.0)));
-    float strength = haze * (1.0 - fog) * (1.0 - smoothstep(25.0, 60.0, depth));
+    float strength = haze * Molten() * (1.0 - fog) *
+                     (1.0 - smoothstep(25.0, 60.0, depth));
     pixel = vec4(0.5 + 0.5 * bend, clamp(strength, 0.0, 1.0), 1.0);
     return;
   }
@@ -315,7 +358,7 @@ void main() {
     // Pale over the shoals and darker over the deep, in uneven bands.
     float level = under + 0.6 * sin(world.x * 0.11 + 1.3 * sin(world.z * 0.07)) +
                   0.4 * sin(world.z * 0.23 - world.x * 0.05);
-    float band = mix(mix(2.0, 1.0, smoothstep(2.2, 3.0, level)), 0.62,
+    float band = mix(mix(2.0, 1.0, smoothstep(2.2, 3.0, level)), kOverTheDeep,
                      smoothstep(7.5, 9.5, level));
     added *= mix(1.0, band, above * step(plate, 0.0));
   }
@@ -338,7 +381,7 @@ void main() {
     reflected = Mirrored(eyeward);
   }
   float facing = clamp(dot(eyeward, surface), 0.0, 1.0);
-  float mirror = glint * mix(0.06, 0.6, pow(1.0 - facing, 4.0));
+  float mirror = glint * Sheen(facing);
   if (reflecting > 0.0) {
     // Stronger than the sky alone, for shapes to show from above too.
     mirror = glint * mix(0.12, 0.8, pow(1.0 - facing, 3.0));
@@ -369,47 +412,72 @@ void main() {
   added += spark;
   hidden = max(hidden, min(max(spark.r, max(spark.g, spark.b)), 1.0));
 
+  float footprint = length(fwidth(world.xz));
+  float hot = 1.0;
+
   // Plates of crust, each the cell of a scattered point.
   if (plate > 0.0) {
+    hot = Molten();
     vec2 at = world.xz - normalize(kWays[0]) * drift * seconds;
     // Keeps the plates from moving as one.
     at += 0.25 * plate *
           vec2(sin(at.y / plate * 0.9 + moment * 0.4),
                sin(at.x / plate * 0.8 - moment * 0.3));
-    vec2 cell;
-    vec2 near = Plates(at / plate, cell);
-    // In meters from the middle of the seam.
-    float apart = 0.5 * (near.y - near.x) * plate;
+    // Plates too small for the pixels give way to ones twice as large.
+    float pixels = sqrt(length(dFdx(world.xz)) * length(dFdy(world.xz)));
+    float level = max(log2(pixels / (kFinest * plate)), 0.0);
+    float size = exp2(floor(level));
+    float larger = smoothstep(0.3, 1.0, fract(level));
     float lift = smoothstep(0.65, 1.0, Swell(world.xz));
-    float wide = 0.5 * seamWidth * (1.0 + 3.0 * lift);
-    float soft = max(fwidth(apart), 0.01);
-    float onPlate = smoothstep(wide - soft, wide + soft, apart);
-    vec2 crackCell;
-    vec2 cracks = Plates(at / plate * 2.7 + 17.0, crackCell);
-    float crackApart = 0.5 * (cracks.y - cracks.x) * plate / 2.7;
-    float crackWide = 0.2 * seamWidth * (1.0 + 2.0 * lift);
-    float crackSoft = max(fwidth(crackApart), 0.01);
-    float crack = 1.0 - smoothstep(crackWide - crackSoft,
-                                   crackWide + crackSoft, crackApart);
+    float wide = 0.5 * seamWidth * (1.0 + 3.0 * lift) * size;
+    // In meters from the middle of the seam.
+    float apart;
+    vec2 cell;
+    vec2 seams = Seams(at, plate * size, wide, apart, cell);
     float shade = 0.8 + 0.4 * Unit(Hash(Square(cell), 3u));
-    float warm = exp(-max(apart - wide, 0.0) / 0.3);
-    vec3 crusted = crust.rgb * shade * (ambient + sunlight * sunlit) +
-                   seam.rgb * seamGlow * 0.08 * warm;
-    float covered = onPlate * (1.0 - crack) * crust.a;
+    float warm = exp(-max(apart - wide, 0.0) / (0.3 * size));
+    if (larger > 0.0) {
+      float next;
+      vec2 seams_next = Seams(at, plate * size * 2.0, wide * 2.0, next, cell);
+      seams = mix(seams, seams_next, larger);
+      shade = mix(shade, 0.8 + 0.4 * Unit(Hash(Square(cell), 3u)), larger);
+      warm = mix(warm, exp(-max(next - wide * 2.0, 0.0) / (0.6 * size)),
+                 larger);
+    }
+    float crack = 0.0;
+    float fine_cracks = 1.0 - smoothstep(0.0, 1.0, level);
+    if (fine_cracks > 0.0) {
+      vec2 crackCell;
+      vec2 cracks = Plates(at / plate * 2.7 + 17.0, crackCell);
+      float crackApart = 0.5 * (cracks.y - cracks.x) * plate / 2.7;
+      float crackWide = 0.2 * seamWidth * (1.0 + 2.0 * lift);
+      float crackSoft = max(fwidth(crackApart), 0.01);
+      crack = fine_cracks *
+              (1.0 - smoothstep(crackWide - crackSoft, crackWide + crackSoft,
+                                crackApart));
+    }
+    vec3 lit = ambient + sunlight * sunlit;
+    vec3 crusted = crust.rgb * shade * lit +
+                   seam.rgb * seamGlow * 0.08 * warm * hot;
+    if (hot < 1.0) {
+      // As the deep water on the other side of the border.
+      vec3 water = mix(cooled.rgb * lit * mix(1.0, kOverTheDeep, above),
+                       reflected, cooled.a * Sheen(facing));
+      crusted = mix(water, crusted, hot);
+    }
+    float covered =
+        mix(1.0, seams.y * (1.0 - crack) * crust.a, smoothstep(0.0, 0.5, hot));
     added = added * (1.0 - covered) + crusted * covered;
     hidden = 1.0 - (1.0 - hidden) * (1.0 - covered);
-    float middle = 1.0 - clamp(apart / max(wide, 0.001), 0.0, 1.0);
     float throb = 0.85 + 0.15 * sin(moment * 2.5 + 6.2831853 * shade);
-    vec3 molten = seam.rgb * seamGlow * throb *
-                  ((1.0 - onPlate) * mix(0.5, 1.0, middle) +
-                   0.45 * crack * onPlate);
+    vec3 molten = seam.rgb * seamGlow * throb * hot *
+                  (seams.x + 0.45 * crack * seams.y);
     added += molten;
     hidden = max(hidden, min(max(molten.r, max(molten.g, molten.b)), 1.0));
   }
 
   // BubbleIn in sea.cc has the same bubbles at the same times, for the sparks.
-  float footprint = length(fwidth(world.xz));
-  if (bubbles > 0.0) {
+  if (bubbles > 0.0 && hot > 0.5) {
     vec2 square = floor(world.xz / bubbleSpacing);
     uint h = Hash(Square(square), 67u);
     if (Unit(h) < bubbles) {

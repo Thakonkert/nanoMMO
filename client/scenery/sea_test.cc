@@ -9,9 +9,11 @@
 
 #include "client/platform/window.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/territory.h"
 #include "common/content/continent.h"
 #include "common/content/world.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -114,6 +116,33 @@ TEST(WaterAt, IsTheOpenSeasPastTheEndOfADyke) {
     highest = std::max(highest, wave);
   }
   EXPECT_GT(highest, 0.05f);
+}
+
+TEST(SeaMixOf, CoolsLavaDownAtABorderWithWater) {
+  const absl::StatusOr<nanommo::world::World> world =
+      nanommo::ReadWorld(NANOMMO_CONTENT);
+  ASSERT_TRUE(world.ok()) << world.status();
+  nanommo::JoinLands(true);
+  const auto mix = [&](const char* name) {
+    const int land = nanommo::LandNamed(name);
+    const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
+                                   nanommo::JoinedShapeOf(*world, land),
+                                   nanommo::Lands()[land].middle);
+    return nanommo::SeaMixOf(nanommo::LookOf(land),
+                             nanommo::Borderland(terrain, land, *world));
+  };
+  const nanommo::SeaMix lava = mix("Ashlands");
+  const nanommo::SeaMix water = mix("Meadows");
+  nanommo::JoinLands(false);
+
+  EXPECT_FALSE(lava.mixed());
+  ASSERT_TRUE(lava.cooling);
+  EXPECT_EQ(lava.cooling->z, 256.0f);
+  EXPECT_TRUE(lava.cooling->north);
+  EXPECT_EQ(ColorToInt(lava.cooling->water), ColorToInt(water.own.deep));
+  EXPECT_EQ(lava.cooling->glint, water.own.glint);
+  EXPECT_TRUE(water.north);
+  EXPECT_FALSE(water.cooling);
 }
 
 TEST(Waters, AreTheOpenSeaAndTheLandsOwn) {

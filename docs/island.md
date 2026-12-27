@@ -222,10 +222,19 @@ goes from the one land to the other directly.
 | Grass | `grass.vert` with `JOINED` defined mixes the sizes, the colors and the number of blades of the two grounds, and a flower takes its color from one of the two by a die roll. A land without a neighbor uses the shader without it |
 | Wild plants | The kinds of a land grow in full where it has 88 % of a place and end at 42 %, which leaves a few of both lands in the middle, in the pattern of the land that they are from. Those that players [harvest](crafting.md#harvesting) stay on their side of the seam |
 | Trees | `Terrain` plants them on the server as well. `MixAt` (`common/terrain/groves.h`) picks from the species of the two stretches around a place, or of the land at the end |
-| Sea | The waves, the glint and the color of up to three waters are mixed in the shader (`waves.glsl`). Lava and water stay apart behind the dyke |
+| Sea | The waves, the glint and the color of up to three waters are mixed in the shader (`waves.glsl`). Lava and water stay apart behind the dyke, and out at sea [the lava cools down](#lava-beside-water) toward the seam |
 | Sky, light and fog | `AirShares` (`client/scenery/air_shares.h`) has the shares at the camera's target. The air of each land is worked out for the hour and mixed by them, and the shares follow the camera with a lag of 0.8 s, which a fast flyer would otherwise change within a moment |
 | Weather | Two lands have separate weather, which clears toward the border on both sides (`WeatherShare`) |
 | Loose pieces, rain and sparks | `Physics::set_lands` has the ground of all drawn lands, and the rain, the sparks and the legs of spiders ask `Grounds` (`client/scenery/territory.h`) for the land that a place is in |
+
+#### Lava beside water
+
+The dyke ends with the land, and the two seas meet along the seam from there to the horizon. `SeaMix::Cooling` gives
+the shader of the lava the place of the seam and the color of the deep water on its other side. The molten lines
+between the plates go dark over 24 m, and over another 35 cm per meter out from the land, along a ragged line. The
+crust that is left has the color and the reflection of the water where it reaches the seam.
+
+![The lava sea of the Ashlands from the air, turning into dark crust on the right where it meets the sea of the Meadows](screens/lava-border.webp)
 
 Lava keeps the inks of the Ashlands in the [print style](art-styles.md), since those of the Meadows have no orange
 in them.

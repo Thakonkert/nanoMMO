@@ -40,7 +40,8 @@ std::vector<BoundingBox> Waters(const Terrain& terrain);
 bool Mirrors(const Liquid& liquid);
 
 /// The liquid of a land, and the waters that it turns into at its seams. Water
-/// and lava don't mix, since a dyke is between them.
+/// and lava don't mix, since a dyke is between them. The lava cools down toward
+/// their border.
 ///
 /// ```
 ///   north        own        south
@@ -56,9 +57,19 @@ struct SeaMix {
     float z = 0.0f;
   };
 
+  /// The border of lava with water.
+  struct Cooling {
+    /// Of the deep water, which the crust ends in.
+    Color water{};
+    float glint = 0.0f;
+    float z = 0.0f;
+    bool north = false;
+  };
+
   Liquid own;
   std::optional<Next> north;
   std::optional<Next> south;
+  std::optional<Cooling> cooling;
 
   bool mixed() const { return north || south; }
   /// Of the northern water, its own and the southern one. They add up to 1.
