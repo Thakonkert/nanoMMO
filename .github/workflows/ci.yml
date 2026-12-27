@@ -10,6 +10,8 @@ on:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
+# A push to a branch cancels the jobs of the push before it. On main they finish, and of the pushes
+# that came meanwhile the newest is next, or main would have no result on a day of many merges.
 jobs:
   # Selects the checks to run. A private repository is billed by the minute, so its pushes skip the
   # slow ones. Trees that passed before are skipped.
@@ -81,7 +83,7 @@ jobs:
     # A newer push cancels this run.
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-build
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       # The images don't fit on the runner's disk otherwise.
       - name: Make room on the disk
@@ -167,7 +169,7 @@ jobs:
     timeout-minutes: 150
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-tidy
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -198,7 +200,7 @@ jobs:
     timeout-minutes: 120
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-debug
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - name: Make room on the disk
         run: |
@@ -241,7 +243,7 @@ jobs:
         preset: [asan, tsan]
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-sanitize-${{ matrix.preset }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     env:
       PRESET: ${{ matrix.preset }}
       COMPOSE_FILE: compose.yaml:compose.sanitize.yaml
@@ -300,7 +302,7 @@ jobs:
     timeout-minutes: 60
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-fuzz
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -335,7 +337,7 @@ jobs:
     timeout-minutes: 150
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-windows
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     env:
       # Software rendering with Mesa, since the runner has no GPU.
       GALLIUM_DRIVER: llvmpipe
