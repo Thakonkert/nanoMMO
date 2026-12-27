@@ -371,6 +371,8 @@ struct Event {
   uint32_t level = 0;
   uint32_t amount = 0;
   uint32_t faction = 0;
+  /// What a player died of, for that player.
+  Sentence cause;
 };
 
 /// The level that health and damage come from.

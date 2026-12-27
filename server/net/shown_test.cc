@@ -5,6 +5,7 @@
 
 #include "gtest/gtest.h"
 
+#include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "server/world/world.h"
 
@@ -51,6 +52,14 @@ TEST(Shown, ShowsThePlayersTheBlowsAndNotTheirQuests) {
   ASSERT_TRUE(level.has_value());
   EXPECT_EQ(level->kind(), nanommo::protocol::EVENT_LEVEL);
   EXPECT_EQ(level->amount(), 7u);
+
+  const std::optional<nanommo::protocol::Event> death =
+      nanommo::ForPlayers({.kind = nanommo::Event::Kind::kDeath,
+                           .player_id = 3,
+                           .cause = nanommo::Msg("You burned to death.")});
+  ASSERT_TRUE(death.has_value());
+  EXPECT_EQ(death->kind(), nanommo::protocol::EVENT_DEATH);
+  EXPECT_EQ(death->message().text(), "You burned to death.");
 
   EXPECT_FALSE(
       nanommo::ForPlayers({.kind = nanommo::Event::Kind::kTake, .player_id = 3})

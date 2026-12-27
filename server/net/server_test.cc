@@ -2317,6 +2317,21 @@ TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
     return !bob.notices().empty() && bob.notices().back() == killed &&
            alice.notices().back() == killed;
   }));
+  const auto find = [](const TestPlayer& player,
+                       nanommo::protocol::EventKind kind) {
+    return std::ranges::find(player.events(), kind,
+                             &nanommo::protocol::Event::kind);
+  };
+  using nanommo::protocol::EVENT_DEATH;
+  ASSERT_TRUE(
+      RunUntil([&] { return find(bob, EVENT_DEATH) != bob.events().end(); }));
+  EXPECT_EQ(nanommo::English(find(bob, EVENT_DEATH)->message(), swords),
+            absl::StrCat("You were slain by ", names_[alice_], "."));
+  // The blow and the death leave the server in one message.
+  ASSERT_TRUE(RunUntil([&] {
+    return find(alice, nanommo::protocol::EVENT_HURT) != alice.events().end();
+  }));
+  EXPECT_EQ(find(alice, EVENT_DEATH), alice.events().end());
   EXPECT_TRUE(absl::StrContains(
       prometheus::TextSerializer().Serialize(metrics_.registry()->Collect()),
       "nanommo_war_kills_total 1\n"));

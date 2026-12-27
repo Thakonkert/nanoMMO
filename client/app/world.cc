@@ -15,6 +15,7 @@
 #include <raylib.h>
 
 #include "client/app/app.h"
+#include "client/i18n/messages.h"
 #include "client/net/viewer.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
@@ -70,6 +71,7 @@ void App::Restart() {
   announcements_.Clear();
   lying_drops_ = LyingDrops();
   fetching_ = 0;
+  slow_time_ = SlowTime();
 }
 
 void App::LetGo() {
@@ -335,8 +337,12 @@ void App::KeepWalking(Link& connection, const Figure* you) {
 
 void App::ShowBlows(Link& connection, const Figure* you) {
   const uint32_t own = you != nullptr ? you->id : connection.world().you();
-  for (const protocol::Event& event : connection.TakeEvents()) {
+  for (const protocol::Event& event :
+       slow_time_.Due(connection.TakeEvents(), window_.now())) {
     combat_text_.Add(event, own);
+    if (event.kind() == protocol::EVENT_DEATH && event.player() == own) {
+      death_screen_.Tell(Translated(event.message(), content_));
+    }
     if (event.kind() == protocol::EVENT_HURT && event.player() == own &&
         you != nullptr && you->max_health > 0) {
       const float share = static_cast<float>(event.amount()) /
@@ -386,7 +392,7 @@ void App::ShowBlights(const protocol::World& world) {
 void App::UpdateDrops(Link& connection, const Terrain& terrain) {
   lying_drops_.Update(connection.drops(), connection.TakeTaken(),
                       renderer_.figures(), terrain, connection.world().you(),
-                      SeenDrops::Clock::now(), window_.step());
+                      SeenDrops::Clock::now(), step_);
   renderer_.set_drops(lying_drops_.shown());
   if (const std::vector<bool> gathered = lying_drops_.TakeGathered();
       !gathered.empty()) {
@@ -395,15 +401,18 @@ void App::UpdateDrops(Link& connection, const Terrain& terrain) {
 }
 
 void App::UpdateWorld(Link& connection, const Terrain& terrain) {
-  const protocol::World& world = connection.world();
-  PrepareLobby(world, terrain);
-  interpolation_.Add(world, GetTime());
-  Correct(world, terrain);
+  const protocol::World& newest = connection.world();
+  PrepareLobby(newest, terrain);
+  slow_time_.Follow(newest, window_.now());
+  const protocol::World& world = slow_time_.Shown(newest);
+  interpolation_.Add(world, GetTime() - slow_time_.behind());
+  Correct(newest, terrain);
   prediction_.Settle(window_.step());
   // Extrapolate within the tick, or the camera would move in 20 Hz steps.
   prediction_.Lead(terrain, keys_, input_clock_);
   protocol::World drawn =
-      Predicted(interpolation_.Shown(world, window_.now(), &terrain),
+      Predicted(interpolation_.Shown(world, window_.now() - slow_time_.behind(),
+                                     &terrain),
                 prediction_, keys_.x, keys_.z, keys_.run);
   const auto* viewer = dynamic_cast<const Viewer*>(&connection);
   if (viewer != nullptr && viewer->character() != nullptr) {
@@ -466,7 +475,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   renderer_.set_wall_clock(
       std::chrono::duration<double>(
           std::chrono::system_clock::now().time_since_epoch())
-          .count());
+          .count() -
+      slow_time_.behind());
   renderer_.Animate(step_);
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky());
@@ -669,7 +679,8 @@ void App::Show(Link& connection, const Terrain& terrain) {
     flag = Vector3{at.x.metres(), terrain.Height(at), at.z.metres()};
   }
   renderer_.set_flag(flag);
-  telegraphs_.Update(connection.world(), step_, now_.rival_of);
+  telegraphs_.Update(slow_time_.Shown(connection.world()), step_,
+                     now_.rival_of);
   renderer_.set_telegraphs(telegraphs_.shown());
 }
 

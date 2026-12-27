@@ -37,3 +37,14 @@ TEST(DeathScreen, ComesBackFromAllDarkAsTheyComeBack) {
   Wait(screen, nanommo::DeathScreen::kReturn, false);
   EXPECT_EQ(screen.dark(), 0.0f);
 }
+
+TEST(DeathScreen, KeepsTheCauseUntilTheyComeBack) {
+  nanommo::DeathScreen screen;
+  // The event can arrive before the snapshot of the death.
+  screen.Tell("You were slain by the Skeleton.");
+  Wait(screen, 0.2f, false);
+  Wait(screen, 2.0f, true);
+  EXPECT_EQ(screen.cause(), "You were slain by the Skeleton.");
+  screen.Update(kFrame, false);
+  EXPECT_TRUE(screen.cause().empty());
+}

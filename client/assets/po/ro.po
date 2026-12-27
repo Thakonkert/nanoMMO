@@ -3543,8 +3543,28 @@ msgstr[1] "$0 a căzut, învins de $1 și încă $2 jucători. Se ridică din no
 msgstr[2] "$0 a căzut, învins de $1 și încă $2 de jucători. Se ridică din nou peste $3."
 
 #: server/world/world_combat.cc
+msgid "You were slain by a fighter of $0."
+msgstr "Lovitura fatală a dat-o un luptător al facțiunii $0."
+
+#: server/world/world_combat.cc
+msgid "You were slain by $0."
+msgstr "Lovitura fatală a dat-o $0."
+
+#: server/world/world_combat.cc
 msgid "A fighter of $0 killed a fighter of $1."
 msgstr "Un luptător al facțiunii $0 a doborât un luptător al facțiunii $1."
+
+#: server/world/world_combat.cc
+msgid "You burned to death."
+msgstr "Focul a fost fatal."
+
+#: server/world/world_combat.cc
+msgid "You were slain by the corruption."
+msgstr "Corupția a fost fatală."
+
+#: server/world/world_combat.cc
+msgid "You were slain by the $0."
+msgstr "Lovitura fatală a dat-o $0."
 
 #: server/world/world_helpers.h
 msgid "You can't, while you're swimming."

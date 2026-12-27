@@ -234,8 +234,11 @@ std::optional<protocol::Event> ForPlayers(const Event& event) {
       shown.set_kind(protocol::EVENT_LEVEL);
       shown.set_amount(event.level);
       return shown;
-    case Event::Kind::kKill:
     case Event::Kind::kDeath:
+      shown.set_kind(protocol::EVENT_DEATH);
+      *shown.mutable_message() = event.cause.message;
+      return shown;
+    case Event::Kind::kKill:
     case Event::Kind::kLoot:
     case Event::Kind::kPrize:
     case Event::Kind::kTake:

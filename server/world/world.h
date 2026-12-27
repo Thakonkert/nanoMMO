@@ -305,8 +305,13 @@ class World {
   ///   missed
   /// ```
   void Judge();
-  /// Bypasses armor. monster is a kind, or 0 for none.
-  void Suffer(uint32_t id, Player& player, int damage, uint32_t monster);
+  enum class Harm { kBlow, kFire, kCorruption };
+
+  /// Bypasses armor. `monster` is the kind that deals a blow.
+  void Suffer(uint32_t id, Player& player, int damage, Harm harm,
+              uint32_t monster = 0);
+  /// Empty for a kind that the content doesn't have.
+  Sentence CauseOf(Harm harm, uint32_t monster) const;
   void Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Takes a share of the health of a player on corrupted ground.
   void Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time);

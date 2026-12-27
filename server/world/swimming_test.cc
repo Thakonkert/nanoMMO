@@ -445,6 +445,9 @@ Burnt InLava(float rise) {
   }
   for (const Event& event : world.TakeEvents()) {
     EXPECT_EQ(event.monster, 0u);
+    if (event.kind == Event::Kind::kDeath) {
+      EXPECT_EQ(event.cause.english, "You burned to death.");
+    }
   }
   return burnt;
 }

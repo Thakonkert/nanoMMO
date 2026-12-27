@@ -471,6 +471,8 @@ enum EventKind {
   EVENT_HURT = 1;
   EVENT_HEAL = 2;
   EVENT_LEVEL = 3;
+  // Sent to the player who died alone.
+  EVENT_DEATH = 4;
 }
 
 // Combat event for floating text. Sent once over TLS, unlike snapshot state.
@@ -480,6 +482,8 @@ message Event {
   uint32 monster = 3;
   // Damage, healing or the new level.
   uint32 amount = 4;
+  // What a player died of.
+  Message message = 5;
 }
 
 message GroundItem {

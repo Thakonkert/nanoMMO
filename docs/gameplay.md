@@ -66,6 +66,14 @@ their land at full health. Each world sent to a dead player carries the wait lef
 which drives the countdown on the Respawn button of the client, and the bots respawn as soon as they
 can.
 
+A player who dies sees the world slow down for three seconds while their body crumbles and the screen
+darkens. The slow motion is on their screen alone, since the server and everyone else carry on at full speed
+([Slow motion on a death](networking.md#slow-motion-on-a-death)). Under "Carpe diem" the client says what
+killed them, such as "You were slain by the Skeleton." The server makes that sentence (`World::CauseOf`,
+`World::Hurt`) and sends it to that player as an event. It has the monster, the player of a guild at war,
+the faction of a rival in Campus Martius, where names stay hidden, the corruption, or burning for fire and
+lava.
+
 Levels and health are public. Experience goes to its player alone, as the progress into the level
 and the cost of the next, in the message with their id after the world, or with all parts over UDP.
 Going up a level fills health to the new maximum.

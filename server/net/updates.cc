@@ -38,7 +38,9 @@ void Updates::SendEvents(const std::vector<Event>& happened) {
     const protocol::Event& seen = *for_players;
     const Cell cell = CellOf(event.x, event.z);
     for (const auto& [id, player] : copy->second.world.players()) {
-      if (clients_.Has(id) && Near(CellOf(player.x, player.z), cell)) {
+      const bool meant =
+          event.kind != Event::Kind::kDeath || id == event.player_id;
+      if (meant && clients_.Has(id) && Near(CellOf(player.x, player.z), cell)) {
         *shown[id].add_events() = seen;
       }
     }

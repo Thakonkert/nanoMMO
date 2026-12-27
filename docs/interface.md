@@ -235,6 +235,9 @@ events have windows over the world as well.
   (`kStagger`) over 0.5 s each (`kRise`) above a dark band. Once the letters are in, a gleam whitens
   them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
+- The death screen (`client/ui/death_screen.cc`) says under the title what killed the player, and darkens the
+  world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The Respawn button and
+  a tip show at the end of them.
 
 ### The mouse pointer
 
@@ -270,7 +273,7 @@ events have windows over the world as well.
 | The picture over a quest | `headpiece.cc` |
 
 
-![Carpe diem across the screen after a death in the Ash](screens/carpe-diem.webp)
+![Carpe diem and what killed the player over their body, which crumbles between three Ash Skeletons](screens/carpe-diem.webp)
 
 - An edge takes its cuts from a seed, which differs from one shape to the next and stays the same from
   frame to frame. A shape is cut once and kept as vertices, by kind, seed, size and color (`Stamped`),

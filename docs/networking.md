@@ -198,6 +198,8 @@ events, delivered once each, which the client floats over their unit as combat t
   over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the
   world gives a TCP client the units first. Over UDP an event can arrive before its world, and the
   client draws its number once the unit has arrived.
+- A death (`EVENT_DEATH`) goes to the player who died and to nobody else. It carries a sentence with what
+  killed them, which the client translates as it does the server's other sentences.
 - `client/figures/combat_text.h` draws a hit's damage over the monster in white, a monster's damage over the
   player in red, health given back in green and a new level in gold. Numbers rise from the nameplate
   position, whether the nameplate shows or not, for 1.5 s while fading, and those for other players
@@ -306,6 +308,21 @@ worlds the client already has.
 - `Player.dashes` counts the dashes of a player. A client that sees it grow poses the dash as soon as the
   player it draws, who is a moment in the past, moves at more than 12 m/s (`SetOff` in
   `client/figures/animator.cc`).
+
+### Slow motion on a death
+
+The world slows down for a player who dies, on their client alone (`client/net/slow_time.h`). The server keeps
+sending 20 worlds a second at that time, which wait in the client until the drawn time reaches them.
+
+- The drawn time runs at a quarter of its speed as the player dies (`kSlowest`) and eases to 0.65 (`kEases`)
+  over three seconds (`kLasts`), in which the body falls and crumbles. The client is then 1.65 s behind.
+- It catches up at up to 1.5 times the speed (`kCatchesUp`) behind the darkened screen, and is level with the
+  server about 7.5 s after the death, before the 10 s of the respawn wait are over.
+- The interpolation takes the waiting worlds with the time of the slowed clock, which leaves its delay as it
+  was. Figures, effects, telegraphs and combat text move by the slowed step of the frame, and an event waits
+  as long as the world it belongs to.
+- The camera, the chat, the health bar and the countdown of the Respawn button stay at full speed.
+- A player who comes back sooner goes to the newest world at once, in the dark frame of the death screen.
 
 ## Only what's changed
 

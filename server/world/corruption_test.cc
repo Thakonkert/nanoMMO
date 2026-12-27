@@ -196,6 +196,19 @@ TEST(Corruption, TheGroundHurtsInsideAPatchAndNotOutside) {
   EXPECT_EQ(world.players().at(1).health, left);
 }
 
+TEST(Corruption, TellsThoseItKills) {
+  nanommo::World world(1, nanommo::Terrain(), Corrupted(0.0f));
+  world.SetBlights(WithAPatch(0.0f, 0.0f));
+  world.Join(1, {.health = 1});
+  Pass(world, std::chrono::seconds(3));
+  ASSERT_EQ(world.players().at(1).motion, nanommo::Motion::kDead);
+  const std::vector<nanommo::Event> events = world.TakeEvents();
+  const auto death = std::ranges::find(events, nanommo::Event::Kind::kDeath,
+                                       &nanommo::Event::kind);
+  ASSERT_NE(death, events.end());
+  EXPECT_EQ(death->cause.english, "You were slain by the corruption.");
+}
+
 TEST(Corruption, TheGroundSparesWhoeverIsInTheAir) {
   nanommo::IslandShape shape;
   shape.jump = {.height = 1.15f,

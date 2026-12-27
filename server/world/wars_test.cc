@@ -119,7 +119,10 @@ TEST(Wars, AnEnemysBlowKillsAndCountsForTheirSide) {
   EXPECT_GT(bob.respawn, std::chrono::seconds(9));
   int deaths = 0;
   for (const nanommo::Event& event : world.TakeEvents()) {
-    deaths += event.kind == nanommo::Event::Kind::kDeath ? 1 : 0;
+    if (event.kind == nanommo::Event::Kind::kDeath) {
+      ++deaths;
+      EXPECT_EQ(event.cause.english, "You were slain by alice.");
+    }
   }
   EXPECT_EQ(deaths, 1);
 
@@ -259,4 +262,11 @@ TEST(Rivals, AKillThereCountsForTheKillersFaction) {
     }
   }
   EXPECT_EQ(heard, (std::vector<uint32_t>{1, 2, 3}));
+
+  // Without the name of the killer.
+  const std::vector<nanommo::Event> events = world.TakeEvents();
+  const auto death = std::ranges::find(events, nanommo::Event::Kind::kDeath,
+                                       &nanommo::Event::kind);
+  ASSERT_NE(death, events.end());
+  EXPECT_EQ(death->cause.english, "You were slain by a fighter of Concordia.");
 }
