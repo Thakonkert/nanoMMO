@@ -34,7 +34,7 @@ are made.
 | `nanommo_field_duration_seconds` | | Campus Martius bosses and towers, a tick |
 | `nanommo_bot_world_age_seconds` | `transport` | Bots. Age of the world on a player's screen |
 | `nanommo_bot_login_duration_seconds` | `result` | Bots. Logins, timeouts included |
-| `nanommo_duplicate_items` | | Saver. Serials that more than one item in MySQL has after its last flush, zero unless an item was copied ([Saving players](saving.md)) |
+| `nanommo_duplicate_items` | | Saver. Serials that more than one item in MySQL has after its last flush, zero unless an item was copied ([Copied items](anti-cheat.md#copied-items)) |
 | `nanommo_saver_flushed_timestamp_seconds`, `nanommo_unsaved_players` | | Saver. End of the last good flush, players waiting for the next |
 | `nanommo_login_duration_seconds` | `result` | Login server. Time to answer, `ok`, `refused` or `failed` |
 | `nanommo_login_limited_total` | `per` | Login server. Logins and new accounts turned away for too many tries, per `address` or per `account` ([Accounts](accounts.md)) |
@@ -266,10 +266,7 @@ alerts as inactive, pending or firing at http://localhost:9090/alerts.
 - A stopped world leaves Consul and its scrapes, which `up == 0` misses. A stuck tick stops the
   heartbeat, Consul drops the world, and `WorldDown` fires. A Campus Martius alerts and spends its
   tick budget apart from its world.
-- A serial on two items means a dupe
-  ([decision 31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md)). The minute lets
-  a trade the saver read half of mid-batch become whole at the next flush, 5 s later. The trades
-  table records who gave whom each serial.
+- `ItemsDuplicated` means a serial on two items, a dupe ([Copied items](anti-cheat.md#copied-items)).
 
 Alertmanager, http://localhost:9093, emails alerts as they fire and resolve, to Mailpit, a
 development mail server shown at http://localhost:8025 and through its API.

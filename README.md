@@ -225,6 +225,7 @@ reasons behind each design choice.
 </p>
 
 - [Networking](docs/networking.md) explains how clients and servers exchange game messages.
+- [Anti-cheat](docs/anti-cheat.md) lists what the servers check and what a modified client gets when it breaks a rule.
 - [Saving players](docs/saving.md) follows player data through Redis and MySQL.
 - [Code style and checks](docs/checks.md) covers tests, static analysis, sanitizers and fuzzing.
 - [Patterns in the code](docs/patterns.md) lists the design patterns that the code follows, with the book chapters and articles that explain them.

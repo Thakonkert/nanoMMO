@@ -56,7 +56,7 @@ told.
 - Each kill is a green `[Guild]` line in both guilds.
 - A victim scores for the war once per five minutes at most (`Scoring::kOnceEvery`), whoever kills
   them. Killed again sooner, they die and both guilds hear it, but the score stays, which stops two
-  friends on either side from farming kills.
+  friends on either side from farming kills (`farm` in [Anti-cheat](anti-cheat.md#the-red-team-client)).
 - While the war lasts, members can't leave, nobody can be removed, the leader can't disband the
   guild, and its characters can't be deleted, which keeps a losing side from dodging the war or
   erasing its kills.

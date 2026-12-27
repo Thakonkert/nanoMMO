@@ -29,5 +29,4 @@ cmake --preset release && cmake --build --preset release --target nanommo_cheat
 for a trade, `duel` for a duel and `feed` for a war.
 
 `nanommo_cheat_tests` has the tests.
-[What a modified client can try](../../docs/networking.md#what-a-modified-client-can-try) has the result
-of each cheat.
+[Anti-cheat](../../docs/anti-cheat.md#the-red-team-client) has the result of each cheat.

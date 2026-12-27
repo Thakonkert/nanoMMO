@@ -59,6 +59,7 @@ nav:
       - Services: services.md
       - Networking: networking.md
       - Accounts, logins and TLS: accounts.md
+      - Anti-cheat: anti-cheat.md
       - Saving and migrations: saving.md
       - The website: website.md
   - AI:
@@ -141,7 +142,7 @@ extra:
     - title: Client
       summary: How the client draws the game and plays its sound, in a window, in a browser or on a phone, in the languages it speaks.
     - title: Servers
-      summary: The servers a player passes through on the way in, how they talk to the clients and where the players are saved.
+      summary: The servers a player passes through on the way in, how they talk to the clients, what they check against cheating and where the players are saved.
     - title: AI
       summary: The language model behind the storyteller, the spider that learned to walk by reinforcement learning, and the plan for agents that change a world as it runs.
     - title: Operations

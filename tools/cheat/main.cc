@@ -1,5 +1,5 @@
 // Test client that breaks one rule of the protocol at a time, see
-// docs/networking.md.
+// docs/anti-cheat.md.
 #include <chrono>
 #include <cmath>
 #include <cstdint>

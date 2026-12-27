@@ -630,11 +630,9 @@ destroyed entity's index to the next it makes, and a guardian that rises in a wa
 new id.
 
 A refusal (wrong faction, closed, a minute or less left, a minute or less of lobbies left, or a
-fight under way after lobbies) is a line from nobody. A modified client
-that says hello to Campus Martius with its own token, as from the login server, is turned away with
-its lease released unless it is sworn, and a sworn one lands at its faction's base, as a march would
-put it, and is saved by its herald like the others there. Input a player sends after their `Move`,
-before they've left, is dropped, since the other instance plays them by then.
+fight under way after lobbies) is a line from nobody. Input a player sends after their `Move`,
+before they've left, is dropped, since the other instance plays them by then. A hello without a `Move`
+is under [Anti-cheat](anti-cheat.md#what-the-server-checks).
 
 ## Blows where the attacker saw them
 
@@ -664,9 +662,9 @@ war.
   and comes to whoever hurt it, which keeps where a client drew it a moment ago near enough.
 
 The cost falls on the player who is hit. Running off, out of reach on their own screen, they can still
-be hit where they were up to 200 ms before, 0.62 m behind them at a run. A modified client can always
-claim the maximum, which gains it about 140 ms over a client beside the server whatever its network
-(`stale`, below). Over a round trip of 100 ms, a player still has to lead a runner a little, as before.
+be hit where they were up to 200 ms before, 0.93 m behind them at a run. What a modified client gains by
+claiming the maximum is under `stale` in [Anti-cheat](anti-cheat.md#the-red-team-client). Over a round
+trip of 100 ms, a player still has to lead a runner a little, as before.
 Why it is 200 ms, and duels alone, is
 [decision 34](decisions/0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md).
 
@@ -709,35 +707,3 @@ It holds its English, which is its key, with `$0` to `$9`, and its args.
 
 A message is about the size of the plain line it replaced, with placeholders where the names were and
 a few bytes per arg, and goes over TCP as the lines did.
-
-## What a modified client can try
-
-The client runs on the player's machine, which lets a modified one send whatever it likes.
-`nanommo_cheat` (`tools/cheat/main.cc`) is the server's red-team client, a windowless player that
-breaks one client rule at a time and prints what it gets. It runs beside the servers with its own
-account, as `nanommo_cheat <name> <password> <cheat>`. For a trade, a duel or a war it also names a
-partner, as `nanommo_cheat <name> <password> <cheat> <partner>`, and the partner runs `take` for a
-trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a war.
-
-| Cheat | Sends | Result | Since | Before |
-|---|---|---|---|---|
-| `speed` | Three running inputs a tick | 4.66 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) | | |
-| `teleport` | A direction of 1000, then a NaN | 4.66 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force | | |
-| none, a test | A dive of 1000, then a NaN | The dive speed, down to the bed, as the vertical input is clamped to [-1, 1] and a NaN is ignored (`Swimming.AModifiedClientDivesNoFasterAndNoDeeper`) | | |
-| `reach` | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first | | |
-| `rapid` | Its first skill ten times a tick | No more hits than at its cooldown, which the server keeps | | |
-| `cancel` | Its weapon into the bag as each blow lands, back two ticks later | No faster swings, as a skill keeps the timings of the weapon it started with and a landed swing plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`) | 0.72.0 | The next swing started once the weapon was back, about twice as often |
-| `swap` | Its sword offered, then, with the partner ready, a move of the sword to another slot and its own ready | An offered place is held until the trade ends, which refuses the move and gives the partner the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). A trade completes when all places still hold what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`) | 0.75.0 | The partner got the copy made at the offer while the sword stayed, three swords from two |
-| `run` | Its sword offered, then, with the partner ready, its own ready and an immediate logout | A trade saves both bags together as it completes, and a leaving player is saved as they go, which brings it back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`) | 0.75.0 | It left before the tick that would have saved its bag and came back to the pre-trade bag in Redis, three swords from two |
-| `twice` | A hello to the world's second instance with its own token, once a second for 20 s until let in, while it trades its sword away on the first and leaves. On the second, which loaded its bag before the trade, a move of the sword into the bag | A character plays on the instance holding its lease, which makes the second turn it away and lets the trade stand (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). If the first stalls past a lease, the second can take the character and the first, unable to save it, drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`) | 0.79.0 | Both instances saved it, and the second wrote its pre-trade bag over the trade, three swords from two |
-| `stale` | In a duel, a `drawn` a second before its newest world (a client says 60 to 150 ms), to hit its opponent where they were a second ago | Capped at 200 ms (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), and blows land within reach of where the opponent was then (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints its claim, the opponent's distance then and now, and the blows that land. The gain over a client beside the server is 100 ms, 0.31 m on a runner | 0.82.0 | |
-| `farm` | In a war with a friend in the other guild, who runs `feed` (stands still until killed, respawns at once and walks back), picks them and swings each tick | 2 kills of 17 scored in 6.5 minutes, as a victim scores for a war once per five minutes at most (`Wars.AVictimScoresOnceEveryFiveMinutes`). The kills still happen | 0.92.0 | All scored, 15 to 0 in six minutes, 2.6 a minute, for as long as the war lasted |
-
-`walk`, `fight`, `swing`, `take`, `duel` and `feed` keep the rules, for comparison.
-
-| Decision | Topic |
-|---|---|
-| [25](decisions/0025-the-server-checks-what-a-client-asks-for.md) | The server checks what a client asks for |
-| [28](decisions/0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | How a trade is checked and saved |
-| [31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md) | A character plays on one instance at a time |
-| [42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md) | A victim scores once per five minutes |
