@@ -668,6 +668,124 @@ void AddLathe(Masonry& masonry, Vector3 axis, std::span<const Vector2> profile,
   }
 }
 
+Color Dressed::Tone(uint32_t seed, int i) const {
+  const float hue = Dice(seed, i, 61);
+  const Color own = hue < 0.22f   ? ColorLerp(stone, warm, 0.8f)
+                    : hue > 0.82f ? ColorLerp(stone, cool, 0.7f)
+                                  : stone;
+  return Tinted(own, 0.84f + 0.27f * Dice(seed, i, 62));
+}
+
+void AddShaft(Masonry& masonry, Vector3 axis, std::span<const Vector2> profile,
+              const Dressed& stones, uint32_t seed) {
+  // In meters.
+  constexpr float kDeep = 0.05f;
+  constexpr float kBevel = 0.045f;
+  constexpr float kHalfJoint = 0.012f;
+  constexpr float kSpan = 0.45f;
+  const float low = profile.front().y;
+  const float high = profile.back().y;
+  const auto radius = [&](float y) {
+    for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
+      const Vector2& from = profile[k];
+      const Vector2& to = profile[k + 1];
+      if (y <= to.y) {
+        return std::lerp(from.x, to.x,
+                         std::max(y - from.y, 0.0f) / (to.y - from.y));
+      }
+    }
+    return profile.back().x;
+  };
+  const float widest = std::ranges::max(profile, {}, &Vector2::x).x;
+  std::vector<Vector2> core(profile.begin(), profile.end());
+  for (Vector2& point : core) {
+    point.x -= kDeep;
+  }
+  AddLathe(masonry, axis, core,
+           std::max(8, static_cast<int>(2.0f * PI * widest / kSpan)), true,
+           {.stuff = Stuff::kStone, .tint = stones.mortar});
+
+  const int courses =
+      std::max(1, static_cast<int>(std::round((high - low) / stones.tall)));
+  const int around = std::max(
+      3, static_cast<int>(std::round(2.0f * PI * widest / stones.wide)));
+  const auto level = [&](int course) {
+    const bool end = course == 0 || course == courses;
+    const float off = end ? 0.0f : 0.3f * (Dice(seed, course, 51) - 0.5f);
+    return std::lerp(
+        low, high,
+        (static_cast<float>(course) + off) / static_cast<float>(courses));
+  };
+  const auto seam = [&](int course, int k) {
+    const float off = 0.24f * (Dice(seed, 97 * course + k % around, 52) - 0.5f);
+    return 2.0f * PI *
+           (static_cast<float>(k) + off +
+            0.5f * static_cast<float>(course % 2)) /
+           static_cast<float>(around);
+  };
+  struct Line {
+    float at;
+    float out;
+  };
+  for (int course = 0; course < courses; ++course) {
+    const float from = level(course) + kHalfJoint;
+    const float to = level(course + 1) - kHalfJoint;
+    const std::array<Line, 4> rows = {{{from, -kDeep},
+                                       {from + kBevel, 0.0f},
+                                       {to - kBevel, 0.0f},
+                                       {to, -kDeep}}};
+    for (int k = 0; k < around; ++k) {
+      const int i = 64 * course + k;
+      const float joint = kHalfJoint / widest;
+      const float bevel = kBevel / widest;
+      const float left = seam(course, k) + joint;
+      const float right = seam(course, k + 1) - joint;
+      const int spans = std::max(
+          2, static_cast<int>(std::ceil((right - left) * widest / kSpan)));
+      std::vector<Line> columns{{left, -kDeep}};
+      for (int span = 0; span <= spans; ++span) {
+        columns.push_back(
+            {std::lerp(left + bevel, right - bevel,
+                       static_cast<float>(span) / static_cast<float>(spans)),
+             0.0f});
+      }
+      columns.push_back({right, -kDeep});
+      const float proud = 0.024f * (Dice(seed, i, 53) - 0.5f);
+      const Color tone = stones.Tone(seed, i);
+      const auto at = [&](const Line& column, const Line& row) {
+        const float r = radius(row.at) + std::min(column.out, row.out) + proud;
+        return Vector3{axis.x + r * std::cos(column.at), axis.y + row.at,
+                       axis.z + r * std::sin(column.at)};
+      };
+      for (std::size_t r = 0; r + 1 < rows.size(); ++r) {
+        for (std::size_t c = 0; c + 1 < columns.size(); ++c) {
+          const Vector3 a = at(columns[c], rows[r]);
+          const Vector3 b = at(columns[c + 1], rows[r]);
+          const Vector3 up = at(columns[c + 1], rows[r + 1]);
+          const Vector3 d = at(columns[c], rows[r + 1]);
+          const float middle = (columns[c].at + columns[c + 1].at) / 2.0f;
+          const bool face = r == 1 && c > 0 && c + 2 < columns.size();
+          if (!face) {
+            masonry.AddFlat(a, b, up, d,
+                            {std::cos(middle), 0.0f, std::sin(middle)},
+                            {.stuff = Stuff::kStone, .tint = tone});
+            continue;
+          }
+          const auto corner = [&](Vector3 place, float angle) {
+            return Masonry::Corner{place,
+                                   {std::cos(angle), 0.0f, std::sin(angle)},
+                                   {angle * widest, place.y - axis.y},
+                                   tone};
+          };
+          masonry.Add(corner(a, columns[c].at), corner(b, columns[c + 1].at),
+                      corner(up, columns[c + 1].at), corner(d, columns[c].at),
+                      Stuff::kStone);
+        }
+      }
+    }
+  }
+}
+
 void AddLoft(Masonry& masonry, std::span<const Ring> rings, int sides,
              const Skin& skin) {
   const std::size_t count = rings.size();

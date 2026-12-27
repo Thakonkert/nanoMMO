@@ -37,13 +37,55 @@ Vector2 Bent(Vector2 before, Vector2 from, Vector2 to, Vector2 after,
           axis(before.y, from.y, to.y, after.y)};
 }
 
+class TownBed : public CobbleBed {
+ public:
+  TownBed(const Terrain& terrain, float snow)
+      : terrain_(terrain), snow_(snow) {}
+
+  float Height(float x, float z) const override {
+    return terrain_.Height(x, z);
+  }
+
+  // Under a building's footprint nobody sees it.
+  bool Covered(Vector2 at) const override {
+    return std::ranges::any_of(
+        terrain_.footprints(), [&](const Footprint& footprint) {
+          if (footprint.clear) {
+            return false;
+          }
+          const float dx = at.x - footprint.x;
+          const float dz = at.y - footprint.z;
+          if (footprint.round) {
+            return std::hypot(dx, dz) < footprint.half_x - 0.2f;
+          }
+          const float across =
+              dx * std::cos(footprint.yaw) + dz * std::sin(footprint.yaw);
+          const float ahead =
+              dx * std::sin(footprint.yaw) - dz * std::cos(footprint.yaw);
+          return std::abs(across) < footprint.half_x - 0.2f &&
+                 std::abs(ahead) < footprint.half_z - 0.2f;
+        });
+  }
+
+  bool Snowed(Vector2 at, float edge) const override {
+    if (snow_ <= 0.0f) {
+      return false;
+    }
+    const LocalPlace place = terrain_.Local(at.x, at.y);
+    return Noise(kSeed + 5, 0.55f * place.x, 0.55f * place.z) >
+           1.15f - 1.1f * snow_ + 0.55f * std::min(edge, 2.2f);
+  }
+
+ private:
+  const Terrain& terrain_;
+  float snow_;
+};
+
 class Mason {
  public:
-  Mason(const Terrain& terrain, const world::Paving& paving, const Paved& paved,
-        float snow)
-      : terrain_(terrain),
+  Mason(const CobbleBed& bed, const world::Paving& paving, const Paved& paved)
+      : bed_(bed),
         paved_(paved),
-        snow_(snow),
         cobble_(paving.cobble()),
         stone_(ColorOf(paving.stone())),
         joint_(ColorOf(paving.joint())) {}
@@ -71,33 +113,12 @@ class Mason {
     Raised& raised = patches_[cell];
     raised.at = {(static_cast<float>(cell.first) + 0.5f) * kPatch, 0.0f,
                  (static_cast<float>(cell.second) + 0.5f) * kPatch};
-    raised.at.y = terrain_.Height(raised.at.x, raised.at.z);
+    raised.at.y = bed_.Height(raised.at.x, raised.at.z);
     return raised.parts;
   }
 
-  // Under a building's footprint nobody sees it.
-  bool Covered(Vector2 at) const {
-    return std::ranges::any_of(
-        terrain_.footprints(), [&](const Footprint& footprint) {
-          if (footprint.clear) {
-            return false;
-          }
-          const float dx = at.x - footprint.x;
-          const float dz = at.y - footprint.z;
-          if (footprint.round) {
-            return std::hypot(dx, dz) < footprint.half_x - 0.2f;
-          }
-          const float across =
-              dx * std::cos(footprint.yaw) + dz * std::sin(footprint.yaw);
-          const float ahead =
-              dx * std::sin(footprint.yaw) - dz * std::cos(footprint.yaw);
-          return std::abs(across) < footprint.half_x - 0.2f &&
-                 std::abs(ahead) < footprint.half_z - 0.2f;
-        });
-  }
-
   Vector3 Over(Vector2 at, float lift) const {
-    return {at.x, terrain_.Height(at.x, at.y) + lift, at.y};
+    return {at.x, bed_.Height(at.x, at.y) + lift, at.y};
   }
 
   // A quarter of the way in from its corners it's as wide as it gets.
@@ -112,7 +133,7 @@ class Mason {
         Roll(kSeed, i, 30) < 0.95f * frayed) {
       return;
     }
-    if (Covered(middle)) {
+    if (bed_.Covered(middle)) {
       return;
     }
     constexpr int kCorners = 6;
@@ -145,7 +166,8 @@ class Mason {
       foot[k] = Over(Vector2Lerp(middle, at, gap), sunk - 0.045f);
       rim[k] = Over(Vector2Lerp(middle, at, kTop * gap), sunk + lean);
     }
-    Color own = Shade(stone_, shade * (0.8f + 0.36f * Roll(kSeed, i, 5)));
+    Color own = Shade(bed_.StoneAt(middle, stone_),
+                      shade * (0.8f + 0.36f * Roll(kSeed, i, 5)));
     const float tint = Roll(kSeed, i, 6);
     if (tint < 0.16f) {
       own = ColorLerp(own, {148, 118, 92, 255}, 0.4f);
@@ -154,14 +176,11 @@ class Mason {
     }
     // Feet polish the middle of a street, and moss takes its edges.
     own = Shade(own, (1.0f + 0.1f * worn) * (1.0f + 3.0f * high));
-    if (Roll(kSeed, i, 7) < 0.5f - 0.6f * edge + 0.3f * frayed) {
+    if (Roll(kSeed, i, 7) <
+        std::max(0.5f - 0.6f * edge + 0.3f * frayed, bed_.Moss(middle))) {
       own = ColorLerp(own, {104, 122, 74, 255}, 0.45f);
     }
-    const LocalPlace place = terrain_.Local(middle.x, middle.y);
-    if (snow_ > 0.0f &&
-        Noise(kSeed + 5, 0.55f * place.x, 0.55f * place.z) >
-            1.15f - 1.1f * snow_ + 0.55f * std::min(edge, 2.2f) &&
-        Roll(kSeed, i, 8) < 0.8f) {
+    if (Roll(kSeed, i, 8) < 0.8f && bed_.Snowed(middle, edge)) {
       own = Shade(kSnowWhite, 0.9f + 0.08f * Roll(kSeed, i, 9));
     }
     BuiltParts& parts = PatchAt(middle);
@@ -193,7 +212,7 @@ class Mason {
   void Bed(const std::array<Vector2, 4>& corners, int i) {
     const Vector2 middle = {(corners[0].x + corners[2].x) / 2.0f,
                             (corners[0].y + corners[2].y) / 2.0f};
-    if (Covered(middle) || paved_.Frayed(middle.x, middle.y) > 0.0f) {
+    if (bed_.Covered(middle) || paved_.Frayed(middle.x, middle.y) > 0.0f) {
       return;
     }
     const Color own = Shade(joint_, 0.95f + 0.1f * Roll(kSeed, i, 20));
@@ -363,9 +382,8 @@ class Mason {
   // In meters, short enough to follow a bank without rising over the cobbles.
   static constexpr float kBed = 0.7f;
 
-  const Terrain& terrain_;
+  const CobbleBed& bed_;
   const Paved& paved_;
-  float snow_;
   float cobble_;
   Color stone_;
   Color joint_;
@@ -525,13 +543,19 @@ float SunkFor(const Paved& paved, float x, float z) {
              : 0.0f;
 }
 
-std::vector<Raised> LayCobbles(const Terrain& terrain,
-                               const world::Paving& paving, const Paved& paved,
-                               float snow) {
+std::vector<Raised> LayCobbles(const CobbleBed& bed,
+                               const world::Paving& paving,
+                               const Paved& paved) {
   if (paved.empty()) {
     return {};
   }
-  return Mason(terrain, paving, paved, snow).Lay();
+  return Mason(bed, paving, paved).Lay();
+}
+
+std::vector<Raised> LayCobbles(const Terrain& terrain,
+                               const world::Paving& paving, const Paved& paved,
+                               float snow) {
+  return LayCobbles(TownBed(terrain, snow), paving, paved);
 }
 
 }  // namespace nanommo

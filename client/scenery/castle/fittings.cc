@@ -609,8 +609,13 @@ class FittingBuilder {
           {{w_ * 1.45f, 0.0f},
            {w_ * 1.45f, 0.25f},
            {w_ * 1.15f, 0.4f},
-           {w_ * 0.95f, 0.5f},
-           {w_ * 0.9f, h_ - 0.8f},
+           {w_ * 0.95f, 0.5f}},
+          8, quarry_.trim, false);
+    AddShaft(main_, frame_.At(0.0f, 0.0f, 0.0f),
+             std::vector<Vector2>{{w_ * 0.97f, 0.5f}, {w_ * 0.92f, h_ - 0.8f}},
+             quarry_.stones, seed_);
+    Lathe(0, 0, 0,
+          {{w_ * 0.9f, h_ - 0.8f},
            {w_ * 1.0f, h_ - 0.7f},
            {w_ * 1.6f, h_ - 0.15f},
            {w_ * 1.6f, h_}},

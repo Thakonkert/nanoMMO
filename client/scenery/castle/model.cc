@@ -179,15 +179,11 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
   if (castle.has_bridge()) {
     Works bridge;
     AddBridge(bridge, quarry, castle, model.lanterns);
+    AddDeck(model, quarry, castle);
     model.parts.push_back(
         {.works = std::move(bridge), .near = 0.0f, .inside = false});
   }
-  {
-    Works ground;
-    AddCourts(ground, quarry, Courts(castle), LevelColor(look));
-    model.parts.push_back(
-        {.works = std::move(ground), .near = 0.0f, .inside = false});
-  }
+  AddCourts(model, quarry, Courts(castle), LevelColor(look));
   // Which room each fitting is in, or the open air.
   const auto room_of = [&](const CastleFitting& fitting) {
     for (int k = 0; k < castle.wings_size(); ++k) {

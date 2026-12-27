@@ -33,6 +33,10 @@ struct Quarry {
   Skin flame;
   Skin books;
   Skin water;
+  /// One color without joints, the trim's.
+  Skin plain;
+  /// For what is built of separate stones, in the color of the trim.
+  Dressed stones;
 };
 
 /// What's always drawn, what's drawn from nearby on top of it, and what's drawn
@@ -94,6 +98,15 @@ void AddRafters(Masonry& masonry, const Quarry& quarry,
                 const castle::Castle& castle, const castle::Wing& wing);
 void AddBattlements(Works& works, const Quarry& quarry, const CastleWall& wall);
 void AddRampart(Works& works, const Quarry& quarry, const CastleWall& wall);
+/// The side of a cloister that is open to the court, with its arches.
+struct Arcade {
+  WallFrame front;
+  float length = 0.0f;
+  /// Over the sea, of the inside of its roof.
+  float top = 0.0f;
+  std::vector<Gap> gaps;
+};
+Arcade ArcadeOf(const castle::Castle& castle, const castle::Cloister& cloister);
 void AddCloister(Works& works, const Quarry& quarry,
                  const castle::Castle& castle,
                  const castle::Cloister& cloister);

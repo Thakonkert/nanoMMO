@@ -131,6 +131,11 @@ Quarry::Quarry(const castle::Look& look) {
   flame = skin(Stuff::kFlame, 0xFFA848FF);
   books = skin(Stuff::kBooks, look.wood());
   water = skin(Stuff::kWater, 0x2C4A52FF);
+  plain = skin(Stuff::kStone, look.trim());
+  stones = {.stone = trim.tint,
+            .warm = GetColor(look.warm()),
+            .cool = GetColor(look.cool()),
+            .mortar = GetColor(look.mortar())};
 }
 
 void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
@@ -630,9 +635,8 @@ void AddRampart(Works& works, const Quarry& quarry, const CastleWall& wall) {
   }
 }
 
-void AddCloister(Works& works, const Quarry& quarry,
-                 const castle::Castle& castle,
-                 const castle::Cloister& cloister) {
+Arcade ArcadeOf(const castle::Castle& castle,
+                const castle::Cloister& cloister) {
   const float ground = castle.crag().height();
   const float x0 = castle.x() + cloister.in().x0();
   const float z0 = castle.z() + cloister.in().z0();
@@ -641,29 +645,40 @@ void AddCloister(Works& works, const Quarry& quarry,
   const Place out = WayOf(cloister.open());
   const bool along_x = out.x == 0.0f;
   const float length = along_x ? x1 - x0 : z1 - z0;
-  const float deep = along_x ? z1 - z0 : x1 - x0;
   const Vector3 along = along_x ? Vector3{1, 0, 0} : Vector3{0, 0, 1};
   const Vector3 ahead{out.x, 0.0f, out.z};
   const Vector3 corner{along_x || out.x < 0.0f ? x0 : x1, 0.0f,
                        !along_x || out.z < 0.0f ? z0 : z1};
-  const WallFrame front = WallFrame::Flat(corner, along, ahead);
-  constexpr float kThick = 0.7f;
-  const WallFrame back =
-      WallFrame::Flat(Vector3Subtract(corner, Vector3Scale(ahead, kThick)),
-                      along, Vector3Negate(ahead));
+  Arcade arcade{.front = WallFrame::Flat(corner, along, ahead),
+                .length = length,
+                .top = ground + cloister.height()};
   const int bays =
       std::max(1, static_cast<int>(std::round(length / cloister.every())));
   const float bay = length / static_cast<float>(bays);
-  const float top = ground + cloister.height();
-  std::vector<Gap> gaps;
-  gaps.reserve(bays);
   for (int k = 0; k < bays; ++k) {
-    gaps.push_back({.middle = bay * (static_cast<float>(k) + 0.5f),
-                    .half = bay / 2.0f - 0.36f,
-                    .sill = ground - 0.5f,
-                    .spring = ground + 2.1f,
-                    .top = top - 0.35f});
+    arcade.gaps.push_back({.middle = bay * (static_cast<float>(k) + 0.5f),
+                           .half = bay / 2.0f - 0.36f,
+                           .sill = ground - 0.5f,
+                           .spring = ground + 2.1f,
+                           .top = arcade.top - 0.35f});
   }
+  return arcade;
+}
+
+void AddCloister(Works& works, const Quarry& quarry,
+                 const castle::Castle& castle,
+                 const castle::Cloister& cloister) {
+  constexpr float kThick = 0.7f;
+  const auto [front, length, top, gaps] = ArcadeOf(castle, cloister);
+  const float ground = castle.crag().height();
+  const Vector3 along = front.Along(0.0f);
+  const Vector3 ahead = front.Out(0.0f);
+  const castle::Rect& in = cloister.in();
+  const float deep = ahead.x == 0.0f ? in.z1() - in.z0() : in.x1() - in.x0();
+  const WallFrame back = WallFrame::Flat(front.At(0.0f, 0.0f, -kThick), along,
+                                         Vector3Negate(ahead));
+  const int bays = static_cast<int>(gaps.size());
+  const float bay = length / static_cast<float>(bays);
   FaceShape shape{.u0 = 0.0f,
                   .u1 = length,
                   .v0 = ground - 0.5f,
@@ -706,7 +721,8 @@ void AddCloister(Works& works, const Quarry& quarry,
             Vector3Add(Vector3Scale(ahead, -(deep + 0.4f)),
                        {0.0f, cloister.rise(), 0.0f})},
            quarry.slate,
-           static_cast<uint32_t>(static_cast<int32_t>(x0 * 7.0f + z0)));
+           static_cast<uint32_t>(static_cast<int32_t>(
+               (castle.x() + in.x0()) * 7.0f + castle.z() + in.z0())));
   // The vault's boards, and a beam at each pillar.
   Skin boards = quarry.wood;
   boards.tint = Tinted(boards.tint, 0.8f);
@@ -839,32 +855,6 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
   for (const Gap& gap : gaps) {
     AddReveal(works.main, frame_at(1.0f), gap, gap, 0.0f, -2.0f * half,
               quarry.stone);
-  }
-  constexpr int kLengths = 24;
-  const auto stop = [&](int k) {
-    return k == 0 ? 0.0f
-                  : level + (length - level) * static_cast<float>(k - 1) /
-                                static_cast<float>(kLengths - 1);
-  };
-  for (int k = 0; k < kLengths; ++k) {
-    const float a = stop(k);
-    const float b = stop(k + 1);
-    constexpr int kAcross = 4;
-    for (int i = 0; i < kAcross; ++i) {
-      const auto corner = [&](float u, int j) {
-        const float across = static_cast<float>(j) / kAcross - 0.5f;
-        const float px = x + across * bridge.width();
-        Skin worn = quarry.flags;
-        // Trodden down the middle.
-        const float shade = 0.86f + 0.3f * (1.0f - 2.0f * std::abs(across));
-        return Masonry::Corner{{px, deck(u) + 0.03f, z0 + u},
-                               {0, 1, 0},
-                               {u, px},
-                               Tinted(worn.tint, shade)};
-      };
-      works.main.Add(corner(a, i), corner(b, i), corner(b, i + 1),
-                     corner(a, i + 1), quarry.flags.stuff);
-    }
   }
 }
 

@@ -62,9 +62,28 @@ inline constexpr float kBedDepth = 0.08f;
 /// Of the ground at a place, for its mesh to leave room for the cobbles.
 float SunkFor(const Paved& paved, float x, float z);
 
-/// The cobbles in squares of kPatch meters, with a plain bed under them for
-/// afar.
+/// What cobbles lie on.
+class CobbleBed {
+ public:
+  virtual ~CobbleBed() = default;
+
+  /// Of the tops of the cobbles.
+  virtual float Height(float x, float z) const = 0;
+  /// Whether something hides the cobbles of a place.
+  virtual bool Covered(Vector2 at) const = 0;
+  /// The color of a stone, which is the paving's own by default.
+  virtual Color StoneAt(Vector2 /*at*/, Color usual) const { return usual; }
+  /// The share of stones with moss on them, on top of the ones at the edges.
+  virtual float Moss(Vector2 /*at*/) const { return 0.0f; }
+  /// By the distance in meters to the paving's edge.
+  virtual bool Snowed(Vector2 /*at*/, float /*edge*/) const { return false; }
+};
+
+/// The cobbles in squares of kPatch meters, as their fine parts, with a plain
+/// bed under them for afar as the trim.
 inline constexpr float kPatch = 16.0f;
+std::vector<Raised> LayCobbles(const CobbleBed& bed,
+                               const world::Paving& paving, const Paved& paved);
 std::vector<Raised> LayCobbles(const Terrain& terrain,
                                const world::Paving& paving, const Paved& paved,
                                float snow);

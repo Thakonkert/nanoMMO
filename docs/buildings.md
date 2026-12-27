@@ -204,7 +204,8 @@ beside a door leaves it closed as well, and pushes it open as it walks through a
 `LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
 a stone at a time, as high as the terrain says players stand. The ground's own mesh sinks under them
 (`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. A cobble has a
-flat top with sides that slope down to the joint. One in seven stands about 2 cm higher and is lighter in
+flat top with sides that slope down to the joint. The courts of [a castle](castles.md#drawing) and the lobbies of
+[Campus Martius](factions.md#campus-martius) are laid in the same way. One in seven stands about 2 cm higher and is lighter in
 color, and nearly one in five has settled lower and is darker, which makes the relief readable from the height
 of the camera. In the Meadows a road goes on from the end of the lane at each of the four ways in.
 

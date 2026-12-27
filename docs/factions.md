@@ -76,8 +76,9 @@ its room.
 A lobby is a round hall 80 m across. The `lobby` in `data/campus.txtpb` sets the walls and columns,
 which the server stops players at (`RoomOf` in `server/world/field.cc`), and the drum, the dome and
 its oculus, which the client builds over them with the masonry of the castle
-(`client/scenery/castle/rotunda.cc`). Flags of the faction hang between the columns, and the emblem
-is laid into the floor.
+(`client/scenery/castle/rotunda.cc`). The floor is of [a town's cobbles](castles.md#drawing) in rings, with
+rings in the color of the faction on both sides of the columns, and its emblem is laid into the middle. The columns
+are courses of beveled stones, and flags of the faction hang between them.
 
 ![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns and a laurel in the floor](screens/campus-lobby.webp)
 

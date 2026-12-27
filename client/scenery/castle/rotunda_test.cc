@@ -55,7 +55,7 @@ TEST_F(Rotunda, HasNormalsAMeterLongAtFinitePlacesUnderItsCrown) {
   int bad = 0;
   EachCornerInside([&](Vector3 at, Vector3 normal) {
     bad += std::abs(Vector3Length(normal) - 1.0f) > 0.01f ||
-           !std::isfinite(at.x + at.y + at.z) || at.y < kFloor - 0.01f ||
+           !std::isfinite(at.x + at.y + at.z) || at.y < kFloor - 0.12f ||
            at.y > heights_.crown + 1.0f;
   });
   EXPECT_EQ(bad, 0);

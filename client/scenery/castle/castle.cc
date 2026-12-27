@@ -132,7 +132,7 @@ Castle::~Castle() {
 
 void Castle::Keep(const CastleModel::Part& made) {
   const Works& works = made.works;
-  CastlePart part{.near = made.near, .inside = made.inside};
+  CastlePart part{.near = made.near, .inside = made.inside, .flat = made.flat};
   if (works.main.triangles() > 0) {
     part.main = works.main.Upload();
     part.box = GetMeshBoundingBox(part.main);
@@ -152,7 +152,7 @@ void Castle::Keep(const CastleModel::Part& made) {
 }
 
 void Castle::Draw(
-    Vector3 eye, float fine,
+    Vector3 eye, float fine, bool shadows,
     const std::function<bool(const BoundingBox&)>& shown,
     const std::function<void(const Mesh&, const Material&)>& draw) const {
   const auto far = [eye](const BoundingBox& box) {
@@ -162,7 +162,7 @@ void Castle::Draw(
   for (const bool inside : {true, false}) {
     for (const CastlePart& part : parts_) {
       const float away = far(part.box);
-      if (part.inside != inside || !shown(part.box)) {
+      if (part.inside != inside || (shadows && part.flat) || !shown(part.box)) {
         continue;
       }
       if (part.near > 0.0f && away > part.near) {
