@@ -184,7 +184,7 @@ the client from this file, are on the website's [About page](https://nanommo.git
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](crafting.md#fishing)) |
 | `tool` | both | The `kind` of tool that it is, which a resource asks for by name, and its `speed`, by which the time of a harvest is divided ([Harvesting](crafting.md#harvesting)). A tool works from the bag too |
-| `mount` | both | The body of a monster from the monsters file, its `height` in meters, how fast it walks and runs in m/s ([Mounts](pets-and-mounts.md#mounts)), and with `wings` how fast it flies `ahead`, `climb`s and `sink`s ([Flying](pets-and-mounts.md#flying)) |
+| `mount` | both | The body of a monster from the monsters file, its `height` in meters, how fast it walks and runs in m/s ([Mounts](pets-and-mounts.md#mounts)), and with `wings` how fast it flies `ahead`, `climb`s and `sink`s, and for how many seconds it `lasts` in the air ([Flying](pets-and-mounts.md#flying)) |
 | `look` | client | How it is drawn, below |
 
 The file also lists `starting`, the kit a new player gets, and `retired`, ids of removed items that

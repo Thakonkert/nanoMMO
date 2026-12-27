@@ -69,6 +69,7 @@ std::shared_ptr<const nanommo::Content> WithAGriffin() {
   mount.mutable_wings()->set_ahead(9.0f);
   mount.mutable_wings()->set_climb(4.0f);
   mount.mutable_wings()->set_sink(6.0f);
+  mount.mutable_wings()->set_lasts(20.0f);
   return content;
 }
 

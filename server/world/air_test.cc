@@ -591,6 +591,7 @@ class Flyer {
       ++jumps_;
     }
     held_ = rise > 0.0f;
+    Tire(terrain_, at_, air_, pace.wings, kTick);
     Move(terrain_, at_, air_,
          {.x = x,
           .z = z,
@@ -718,6 +719,61 @@ TEST(Wings, LandSoftlyWithTheKeyDownAlone) {
   EXPECT_LT(last, 2.5f);
   EXPECT_EQ(flyer.at().height, Coordinate());
   EXPECT_FALSE(flyer.air().wings);
+}
+
+TEST(Wings, GoDownOnceTheMountIsTired) {
+  Pace pace = kWinged;
+  pace.wings.lasts = 6.0f;
+  Flyer flyer(Plain(80.0f), {});
+  int flown = 0;
+  while (flyer.air().tired < 1.0f && flown < 200) {
+    flyer.Tick(0.0f, 0.0f, 1.0f, pace);
+    flown += flyer.air().wings ? 1 : 0;
+  }
+  EXPECT_NEAR(static_cast<float>(flown) * kTick, 6.0f, 0.11f);
+  ASSERT_GT(flyer.over(), 15.0f);
+  int sinking = 0;
+  while (flyer.air().wings && sinking < 200) {
+    flyer.Tick(1.0f, 0.0f, 1.0f, pace);
+    ++sinking;
+  }
+  EXPECT_LT(sinking, 120);
+  EXPECT_EQ(flyer.at().height, Coordinate());
+}
+
+TEST(Wings, OpenAgainAfterARest) {
+  const Terrain& terrain = Plain(80.0f);
+  const float rest = terrain.shape().flight.rest;
+  ASSERT_GT(rest, 0.0f);
+  for (const float share : {0.05f, 0.2f}) {
+    Flyer flyer(terrain, {});
+    flyer.air().tired = 1.0f;
+    flyer.For(static_cast<int>(share * rest / kTick), 0.0f, 0.0f, 0.0f);
+    EXPECT_NEAR(flyer.air().tired, 1.0f - share, 0.01f);
+    flyer.For(10, 0.0f, 0.0f, 1.0f);
+    EXPECT_EQ(flyer.air().wings, share > 0.1f) << share;
+  }
+}
+
+TEST(Wings, CarryATiredRiderOverDeepWater) {
+  const Terrain& meadows = Named("Meadows");
+  int seas = 0;
+  for (float z = -240.0f; z <= 240.0f; z += 20.0f) {
+    Position at{.x = -230.0f, .z = z};
+    if (!meadows.Swims(at) || !meadows.Swims({.x = at.x + 30.0f, .z = z})) {
+      continue;
+    }
+    ++seas;
+    at.height = 8.0f;
+    Flyer flyer(meadows, at);
+    flyer.air().wings = true;
+    flyer.air().tired = 1.0f;
+    flyer.For(60, 1.0f, 0.0f, 1.0f);
+    EXPECT_TRUE(flyer.air().wings) << z;
+    EXPECT_NEAR(flyer.over(), meadows.shape().flight.clearance, 0.2f) << z;
+    EXPECT_GT(flyer.at().x - at.x, 20.0f) << z;
+  }
+  EXPECT_GT(seas, 0);
 }
 
 TEST(Wings, ClimbUpToTheCeilingAndSlowDownBelowIt) {

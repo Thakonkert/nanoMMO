@@ -31,6 +31,7 @@ constexpr std::size_t kMostPending = 100;
 void Prediction::Step(const WorldGround& ground, Position& at, Air& air,
                       const Keys& keys, float seconds) const {
   CoolDown(air.dash, seconds);
+  Tire(ground, at, air, pace_.wings, seconds);
   Move(ground, at, air, keys, seconds, &built_, pace_);
 }
 
@@ -85,7 +86,7 @@ std::pair<Position, Air> OwnIn(const protocol::World& world,
                   .yaw = world.dash().yaw(),
                   .presses = world.dash().presses(),
                   .count = you.dashes()};
-  Air air{.presses = world.jumps(), .dash = dash};
+  Air air{.tired = world.tired(), .presses = world.jumps(), .dash = dash};
   if (world.has_air()) {
     const protocol::Air& sent = world.air();
     at.x = Coordinate::FromMillimetres(sent.x_mm());
@@ -98,6 +99,7 @@ std::pair<Position, Air> OwnIn(const protocol::World& world,
            .late = sent.late(),
            .held = sent.held(),
            .wings = sent.wings(),
+           .tired = world.tired(),
            .presses = world.jumps(),
            .dash = dash};
   }

@@ -65,6 +65,8 @@ class Prediction {
   bool aloft() const { return aloft_; }
   /// On wings.
   bool flies() const { return air_.wings; }
+  /// Of a mount with wings, from 0 to 1.
+  float tired() const { return air_.tired; }
   /// As drawn.
   const Dash& dash() const { return dash_; }
   bool placed() const { return placed_; }

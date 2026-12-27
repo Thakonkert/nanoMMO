@@ -250,7 +250,12 @@ void World::Step(std::chrono::nanoseconds time) {
 void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
-  CoolDown(player.air.dash, std::chrono::duration<float>(time).count());
+  const float seconds = std::chrono::duration<float>(time).count();
+  CoolDown(player.air.dash, seconds);
+  if (Tire(ground(), At(player), player.air, player.stats.pace.wings,
+           seconds)) {
+    scene_.Tell(id, Msg("Your mount is tired and has to land."));
+  }
   player.no_mount =
       std::max(player.no_mount - time, std::chrono::nanoseconds::zero());
   if (player.motion == Motion::kSkill || player.motion == Motion::kDead ||

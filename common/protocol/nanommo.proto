@@ -599,6 +599,8 @@ message World {
   Air air = 50;
   // Input.jumps of the acked input.
   uint32 jumps = 51;
+  // See Air::tired in server/world/air.h. On foot too, while the mount rests.
+  float tired = 52;
   // Unset before the first press.
   Dash dash = 60;
   // Nearby and unchanged since the acked snapshot. Unused if `changes` is set.

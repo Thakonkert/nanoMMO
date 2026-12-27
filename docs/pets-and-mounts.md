@@ -84,7 +84,8 @@ Getting on takes a little over a second on the clients, while the speed on the s
 
 A mount whose item has `wings` flies in the lands with a `ceiling` ([World](world.md#flight)), which are the
 Meadows and the Ashlands. The Griffin has them, for 2400 gold at the Merchant and in the website shop. It flies
-at 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 7.4 m/s, slower than the horse. Space held through the top of a jump opens the wings, and from there Space climbs,
+at 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 7.4 m/s, slower than the horse. It
+stays up for 90 seconds before it has to land. Space held through the top of a jump opens the wings, and from there Space climbs,
 V sinks and the walking keys fly ahead. Without a key the mount glides to a stop and beats its wings slowly to keep its height.
 
 ![A player rides the Griffin over the meadows, below the floating islands](screens/griffin.webp)
@@ -106,6 +107,12 @@ V sinks and the walking keys fly ahead. Without a key the mount glides to a stop
 - The town has a lowest height for flyers (`Terrain::LowestFlight`), 4 m above its highest roof. It rises to
   that from the ground over the 20 m outside the wall, and lifts a rider who comes in lower.
 - The climb fades out over the last 14 m below the `ceiling`.
+- Wings tire over the seconds that the item `lasts`, and a tired mount goes down as with V held, whatever the keys
+  say (`Tire`, `server/world/air.h`). The rider gets a chat line and stays in the saddle. Where the mount can't
+  land, such as over deep water, it goes on at the lowest height until it can.
+- A mount recovers on the ground, in 30 seconds from the most tired (`rest`, [Flight](world.md#flight)), and its
+  wings open again once a tenth is back. Getting off or a teleport doesn't change how tired it is. It isn't saved,
+  which means that a new login starts with a rested mount.
 - A rider in the air can drink a potion, but can't attack, use a skill, craft, fish or get off.
 - Melee and blows with a `low` don't reach a rider higher than 2 m. A skill of a monster without a `low` does,
   within its range in a straight line (`Shoots`). A monster whose attacker flies out of its reach heals and

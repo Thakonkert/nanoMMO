@@ -3501,6 +3501,10 @@ msgid "You've reached a new land, and the gates to it are open to you from now o
 msgstr ""
 
 #: server/world/world.cc
+msgid "Your mount is tired and has to land."
+msgstr ""
+
+#: server/world/world.cc
 msgid "There's no such emote."
 msgstr ""
 
