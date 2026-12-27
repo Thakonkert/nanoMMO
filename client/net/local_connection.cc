@@ -6,6 +6,7 @@
 #include <ctime>
 #include <deque>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -19,12 +20,14 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
+#include "common/content/continent.h"
 #include "common/protocol/clock.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/net/shown.h"
+#include "server/world/blights.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
 #include "server/world/npcs.h"
@@ -46,16 +49,16 @@ constexpr std::size_t kChatLines = 50;
 }  // namespace
 
 LocalConnection::LocalConnection(const Content& content, std::string name,
-                                 int land)
+                                 int land, bool joined)
     : land_(land),
+      joined_(joined && TileOf(content.world, land).has_value()),
       content_(std::make_shared<const Content>(content)),
-      world_(std::make_unique<World>(
-          kSeed,
-          Terrain(kSeed + Lands()[land_].seed, ShapeOf(content.world, land_)),
-          content_)),
       next_tick_(std::chrono::steady_clock::now()) {
+  JoinLands(joined_);
+  world_ = Made();
   Spawn();
   Player you{.name = std::move(name), .land = land_};
+  MoveTo(you, InWorld(land_, {}));
   if (Lands()[land_].battle && !content_->campus.bases().empty()) {
     you.x = content_->campus.bases(0).x();
     you.z = content_->campus.bases(0).z();
@@ -81,21 +84,36 @@ void LocalConnection::Reload(const absl::StatusOr<Content>& content,
   }
   Player you = world_->players().at(kYou);
   content_ = std::make_shared<const Content>(*content);
-  world_ = std::make_unique<World>(
-      kSeed,
-      Terrain(kSeed + Lands()[land_].seed, ShapeOf(content_->world, land_)),
-      content_);
+  world_ = Made();
   told_drops_.reset();
   Spawn();
   world_->Join(kYou, std::move(you));
   Notify(absl::Substitute(Tr("Reloaded $0."), absl::StrJoin(saved, ", ")));
 }
 
+std::unique_ptr<World> LocalConnection::Made() const {
+  if (joined_) {
+    return std::make_unique<World>(
+        kSeed,
+        std::make_shared<const std::vector<Terrain>>(
+            JoinedTerrainsOf(content_->world, kSeed)),
+        content_);
+  }
+  return std::make_unique<World>(
+      kSeed,
+      Terrain(kSeed + Lands()[land_].seed, ShapeOf(content_->world, land_)),
+      content_);
+}
+
 void LocalConnection::Spawn() {
-  SpawnMonsters(*world_, land_, content_->monsters);
-  SpawnNpcs(*world_, land_, content_->npcs);
-  LightFires(*world_, land_, content_->world);
-  SetBlights(*world_, land_, *content_);
+  for (int land = 0; land < std::ssize(Lands()); ++land) {
+    if (land == land_ || (joined_ && Lands()[land].joined)) {
+      SpawnMonsters(*world_, land, content_->monsters);
+      SpawnNpcs(*world_, land, content_->npcs);
+      LightFires(*world_, land, content_->world);
+      SetBlights(*world_, land, *content_);
+    }
+  }
   npc_cells_ = CellsOf(world_->townsfolk().all());
   if (Lands()[land_].battle) {
     world_->battlefield().Reset();
@@ -335,20 +353,23 @@ void LocalConnection::Show() {
         });
   }
   if (full) {
-    for (const Blighted& patch : world_->blights().front().patches()) {
-      *world.add_blights() = ToProtocol(patch);
+    for (const Blights& blights : world_->blights()) {
+      for (const Blighted& patch : blights.patches()) {
+        *world.add_blights() = ToProtocol(patch);
+      }
     }
   }
   world.set_sent(NowMicros());
   const Player& you = world_->players().at(kYou);
-  world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[land_].seed, land_,
+  world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[you.land].seed, you.land,
                         inputs_.acked(kYou)));
+  world.set_joined(joined_);
   if (full) {
     world.mutable_designs()->insert(you.designs.begin(), you.designs.end());
   }
   world.mutable_game_master()->set_invisible(you.unseen);
   world.mutable_game_master()->set_invincible(you.invincible);
-  *world.mutable_sky() = SkyAt(land_, UnixMs(), sky_);
+  *world.mutable_sky() = SkyAt(you.land, UnixMs(), sky_);
   parts_.Add(world);
   shown_ = parts_.world();
 }

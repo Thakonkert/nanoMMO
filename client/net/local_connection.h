@@ -27,7 +27,9 @@ namespace nanommo {
 /// In-process world for offline play, stepped in Poll(). Isn't saved.
 class LocalConnection final : public Link {
  public:
-  LocalConnection(const Content& content, std::string name, int land = 0);
+  /// With `joined`, a land of the continent has its neighbors around it.
+  LocalConnection(const Content& content, std::string name, int land = 0,
+                  bool joined = false);
 
   void Poll() override;
   void Send(const protocol::Input& input) override;
@@ -56,6 +58,7 @@ class LocalConnection final : public Link {
               const std::vector<std::string>& saved);
 
  private:
+  std::unique_ptr<World> Made() const;
   void Spawn();
   void Tick();
   void Show();
@@ -73,6 +76,7 @@ class LocalConnection final : public Link {
   static constexpr uint32_t kSeed = 1;
 
   int land_;
+  bool joined_;
   std::shared_ptr<const Content> content_;
   /// Made anew by Reload().
   std::unique_ptr<World> world_;
