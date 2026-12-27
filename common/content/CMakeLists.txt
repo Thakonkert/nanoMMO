@@ -74,7 +74,7 @@ if(EMSCRIPTEN)
   )
 endif()
 
-add_executable(nanommo_content_tests automatons_test.cc fireworks_test.cc content_test.cc campus_test.cc
+add_executable(nanommo_content_tests world_for_tests.cc automatons_test.cc fireworks_test.cc content_test.cc campus_test.cc
   world_test.cc skills_test.cc quests_test.cc buildings_test.cc castle_test.cc crossing_test.cc sky_islands_test.cc trees_test.cc
   plants_test.cc resources_test.cc continent_test.cc lands_test.cc
 )

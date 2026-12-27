@@ -188,6 +188,7 @@ TEST(Resources, HaveNodesWithIdsOverAllLands) {
       }
     }
   }
+  EXPECT_GT(kinds, 0u);
   EXPECT_EQ(plants.size(), kinds);
 }
 
