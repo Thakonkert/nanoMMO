@@ -48,7 +48,7 @@ scripts/release-notes.sh 0.115.0
 | `linux` | once the tests pass, builds the server images from the Dockerfile stages on `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64), pushes them to GitHub's container registry, and packs the server programs and the Linux client on the same runners |
 | `web` | builds the browser client |
 | `windows` | packs the Windows client with OpenSSL and the C++ runtime beside it, and starts it once |
-| `macos` | packs the macOS client as an app on `macos-15` (arm64) and `macos-15-intel` (amd64), signs it ad hoc, and checks that it links macOS libraries alone |
+| `macos` | packs the macOS client as an app on `macos-15` (arm64) and `macos-15-intel` (amd64), without MySQL's library and libsodium, which the servers alone use, signs it ad hoc, and checks that it links macOS libraries alone |
 | `images` | joins the two builds of each image into a manifest list, from which Docker pulls the one for its processor |
 
 | Image | Runs |
