@@ -5,6 +5,7 @@
 #include <numbers>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "absl/strings/ascii.h"
 
@@ -187,14 +188,51 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
           pace * static_cast<float>(ExtraDamage(level) + player.stats.damage)));
   const int damage = total / blows + (index == blows - 1 ? total % blows : 0);
   // Skip evading monsters, or they could be killed from outside their leash.
+  const auto open = [&](const Monster& monster) {
+    return monster.motion != Motion::kDead && !monster.evading &&
+           scene_.Reaches(middle, At(monster), reach);
+  };
+  const auto guards = [&](const Side& side, const Monster& boss) {
+    return Fights(side.faction, player.faction) &&
+           boss.motion != Motion::kDead && !boss.evading &&
+           Distance(middle, At(boss)) <= reach;
+  };
+  const auto towers = [&](const Side& side, const Tower& tower) {
+    return Fights(side.faction, player.faction) && tower.health > 0 &&
+           Distance(middle, {.x = tower.x, .z = tower.z}) <= reach;
+  };
+  uint32_t aimed_at = player.target;
+  if (effect.hops() && player.target != 0) {
+    std::vector<uint32_t> near;
+    for (const auto& [monster_id, monster] : monsters_) {
+      if (open(monster)) {
+        near.push_back(monster_id);
+      }
+    }
+    if (battlefield_.field() != nullptr) {
+      const auto& units = battlefield_.field()->units();
+      units.view<const Unit, const Monster, const Side>().each(
+          [&](const Unit& unit, const Monster& boss, const Side& side) {
+            if (guards(side, boss)) {
+              near.push_back(unit.id);
+            }
+          });
+      units.view<const Unit, const Tower, const Side>(entt::exclude<Razed>)
+          .each([&](const Unit& unit, const Tower& tower, const Side& side) {
+            if (towers(side, tower)) {
+              near.push_back(unit.id);
+            }
+          });
+    }
+    std::ranges::sort(near);
+    aimed_at = HopAt(near, player.target, index).value_or(player.target);
+  }
   for (auto& [monster_id, monster] : monsters_) {
-    if (strikes(player.target, monster_id, At(monster)) &&
-        monster.motion != Motion::kDead && !monster.evading &&
-        scene_.Reaches(middle, At(monster), reach)) {
+    if (strikes(aimed_at, monster_id, At(monster)) && open(monster)) {
       // No crowd control on bosses, or a group could push one out of its leash.
       if (!monster.boss()) {
         // The target stands in the middle of its blast, and goes back.
-        const bool aimed = monster_id == player.target;
+        const bool aimed = monster_id == aimed_at;
         Push(aimed ? At(player) : middle, monster, blow.push());
         Throw(monster, blow.lift());
         monster.chilled = std::max<std::chrono::nanoseconds>(
@@ -214,10 +252,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .view<const Unit, Monster, const Side, Contest>()
         .each([&](const Unit& unit, Monster& boss, const Side& side,
                   Contest& contest) {
-          if (strikes(player.target, unit.id, At(boss)) &&
-              Fights(side.faction, player.faction) &&
-              boss.motion != Motion::kDead && !boss.evading &&
-              Distance(middle, At(boss)) <= reach) {
+          if (strikes(aimed_at, unit.id, At(boss)) && guards(side, boss)) {
             Wound(id, player, unit.id, boss, contest, damage);
           }
         });
@@ -227,9 +262,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
           const Position at{.x = tower.x, .z = tower.z};
-          if (strikes(player.target, unit.id, at) &&
-              Fights(side.faction, player.faction) && tower.health > 0 &&
-              Distance(middle, at) <= reach) {
+          if (strikes(aimed_at, unit.id, at) && towers(side, tower)) {
             Wound(id, player, unit.id, tower, contest, damage);
           }
         });

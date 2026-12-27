@@ -2,7 +2,7 @@
 
 A skill is a move with a cooldown. All players know Strike, the swings it chains into, and
 Thrust from the start, and learn the others from a trainer (see [Learning skills](#learning-skills)).
-For now, while they're tried out, all twenty-one in `data/skills.txtpb` are from level one.
+For now, while they're tried out, all twenty-three in `data/skills.txtpb` are from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
@@ -12,7 +12,6 @@ For now, while they're tried out, all twenty-one in `data/skills.txtpb` are from
 | Thrust | 1 | 8 s | 35 damage to the target, within 2.4 m |
 | Kick | 1 | 6 s | 10 damage to the target, within 1.4 m, and knocks it 3 m back |
 | Second Wind | 1 | 30 s | Heals 40, up to your most |
-| Whirlwind | 1 | 12 s | 25 damage to each monster within 2.5 m |
 | Earthsplitter | 1 | 15 s | 40 damage to each monster within 3.5 m, and knocks them 2 m back |
 | Frost Nova | 1 | 18 s | 30 damage to each monster within 4 m |
 | Searing Arc | 1 | 14 s | 35 damage to each monster within 7 m, in a 100° slice in front of you |
@@ -27,6 +26,9 @@ For now, while they're tried out, all twenty-one in `data/skills.txtpb` are from
 | Psi Cut | 1 | 16 s | 70 damage over three blows to the target, within 2.6 m, the last a cut straight down with a 0.6 m step in, while it cuts a cyan Ψ |
 | Scorched Earth | 1 | 35 s | 90 damage to each monster within 4.2 m, which throws them 1.8 m up and 2.4 m back and leaves them burning for 5 a second over 4 s |
 | Heart of Stone | 1 | 40 s | 100 damage over two blows to each monster within 4 m of the target, which can be 12 m away. The first shuts a shell of stone round the target and holds it in the air, and the second bursts the shell 0.38 s later, throwing them 2.6 m up and 2.6 m out |
+| Constellation | 1 | 20 s | 84 damage over seven blows to the target, within 5 m. The player flashes to six [spots](#spots) around it, in the air and on the ground, and leaves a star at each. Back in place, they raise the blade and the stars fall into the target |
+| Skipping Stone | 1 | 16 s | 72 damage over six blows, which skip from the target to the other monsters within 7 m and back. The player lands on the head of each one |
+| Bamboo Grove | 1 | 18 s | 65 damage over five blows to each monster within 2.6 m of the target, which can be 5 m away. The player strikes from the tops of four stalks, and a last cut from above fells the grove |
 
 Each level after the first adds five to the damage of a skill, as it does to a weapon. There is no
 skill tree, and a trainer teaches its skills to players who have reached their level.
@@ -96,7 +98,7 @@ and the cooldown in the skills file.
 - Out of reach, a skill runs the player up to the monster, round what's in the way, and starts once
   they're there.
 - A skill holds the player for its cast time and lands partway through, or at each of its `blows`,
-  which share its damage, as Whirlwind does whenever its blade comes round in front. It lands on the
+  which share its damage, as Cyclone does whenever its blade comes round in front. It lands on the
   picked monster if that is still in reach, or for an area skill on all in reach. Its cooldown starts
   as it starts.
 - Cooldowns run down whatever the player does, dead or alive, and aren't saved, which brings a
@@ -125,6 +127,45 @@ before as the movement keys are. The server walks the player there tick by tick,
 everyone, and like a walk it slides along the sea or a tree, or stops. An effect with an `arc`, in
 degrees, hits the monsters within that slice in front of the player, half to either side, as Searing
 Arc does.
+
+## Spots
+
+A skill with `spots` draws its player at several places around the target, one after the other, and
+ends with them back where they started. The figure alone moves. The server keeps the player in place,
+which is where monsters hit them and where the camera, the name and the pet stay. A client places the
+spots by the drawn body of the target (`FitSpot` in `client/figures/flits.h`), which makes one skill
+fit a rat and a colossus.
+
+![Nimue over the head of the Bone Colossus with Constellation, at the last of six places that lines of stars join](screens/constellation.webp)
+
+```
+      up 1.0  - - - - - o        feet at up x (height + 0.6 m)
+                  ____
+ player   o --+  |    |  +-- o   around: 180
+              off|____|off
+```
+
+| Field of a spot | Meaning |
+|---|---|
+| `at_ms` | Arrival, 35 ms after leaving the spot before. The player stays until the next one |
+| `around` | Degrees around the target from the side of the player, counterclockwise from above |
+| `off` | Meters from the edge of the body, an ellipse as wide and as long as the model. Over the head they count from the middle |
+| `up` | Height of the feet, as a share of the height of the target. 1 clears the head by 0.6 m, or lands on it with `upright` |
+| `upright` | Keeps the body straight and lands on the head at `up: 1`, for a kick from above. Without it the body tips toward the target, which is a dive at a small monster and a level cut at a tall one |
+| `home` | The way back, for the last spot alone |
+
+| Target | Size | `around: 90 off: 1 up: 0.8` puts the feet at |
+|---|---|---|
+| Plague Rat | 0.55 m tall | 0.9 m |
+| Skeleton | 2.05 m tall | 2.1 m |
+| Woolly Mammoth | 3.3 m tall | 3.1 m |
+| Bone Colossus | 4.5 m tall | 4.1 m |
+
+A spot behind a wall or in deep water moves to the other side of the target, and to the side of the
+player if that is blocked as well. The current spot follows a target that is pushed or thrown. An
+effect with `hops` lands each blow on another monster in reach, the target first and then the next
+higher id (`HopAt`), which the server and the client work out alike. With one monster in reach, all
+the blows go to it. In a duel they go to the other player.
 
 ## What clients see
 
@@ -235,6 +276,7 @@ A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schem
 | `effect` | server | Timing, reach, damage, healing, pushes, blows and strides, below |
 | `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `art`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
+| `replaces` | both | Ids of skills that were removed. A player who knew one has this skill from their next login, in the same slot of the hotbar, as Cyclone has replaced Whirlwind (4). The ids are not used again |
 
 The file also lists `starting`, the skills all players know from their first login, `attack`,
 the swing that starts in the first slot of the hotbar, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
@@ -250,6 +292,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | `reach`, `damage`, `heal` | How far it reaches in metres, its damage, and what it heals the player |
 | `all`, `arc` | Whether it lands on each monster in reach or the nearest, and the width of the slice in front of the player, in degrees, which is a full circle when unset |
 | `blast` | Lands on each monster within this many metres of the target, in place of the target alone. The middle is where the target stands at the first blow, and the later blows land there too, also once the target has died. It pushes them away from the middle, and the target away from the player |
+| `hops` | Each blow lands on one monster in reach, the target first and then the others in turn ([Spots](#spots)) |
 | `weapon`, `pace` | A swing of the weapon held, with its reach, damage and timing in place of the skill's, and `pace`, the share of the weapon's swing it takes in time and damage, which makes a chain of quick swings hurt as much a second as one slow one |
 | `push` | How far each target is knocked away from the player, in metres |
 | `blows` | Several landings, each with its `at_ms`, `push` and `lift` (a throw up, in metres), which share the damage |
@@ -261,10 +304,11 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | Field | Meaning |
 |---|---|
 | `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER`, `SETTLE` or `LINEAR`), turns of joints in degrees, and the body's `lift`, `ahead` and `aside`. In the swing of a monster, `tracks` for its feet as well ([Swings](monsters.md#swings)) |
+| `spots` | Places around the target that the player strikes from ([Spots](#spots)) |
 | `variants` | Other moves of a monster's swing |
 | `casts` | Moves for the skills of the monsters that swing with this one, by the `name` of the skill ([The blade of a skeleton](monsters.md#the-blade-of-a-skeleton)) |
 | `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
-| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws and how far `ahead` it is. An art without a color takes the player's own. The client hash leaves it out |
+| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws how far `ahead` it is, and how `high` as a share of the height of the target. An art without a color takes the player's own. The client hash leaves it out |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
 | `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
@@ -296,12 +340,15 @@ The servers and the client refuse a file whose skills break these rules (`common
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
 | A variant is as long as the `move`, and a `repeat` plays entries there are | The blow of a variant lands with that of the move |
 | A `blast` goes with neither `all` nor `weapon` | It has a target to be around, and a reach apart from the weapon's |
+| The `spots` go forward in time within `cast_ms`, and the last alone is `home` | The player ends in their place |
+| `hops` goes with a target and damage alone, and has a spot for each blow and one for the way home | Each blow lands from its own spot |
+| A skill `replaces` ids that are gone, each named once | A saved player gets one skill for it |
 | `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
 | A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
 | An `art` lasts longer than 0 ms, and a `LETTER` is one of the same glyphs | It would be over before a frame showed it |
 | A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
 
-A skill without its `effect`, its `move`, its `variants`, its `casts` and its `art` goes into the content hash, which
+A skill without its `effect`, its `move`, its `variants`, its `casts`, its `spots` and its `art` goes into the content hash, which
 makes a new name or icon a client rebuild, while damage, reach and timing change with a restart of
 the world servers ([Content](content.md#client-hash)). A server takes a client whose moves or art
 differ from its own, since they change the picture alone. The parts go into it the same way, and since 0.118.23 the

@@ -31,27 +31,18 @@ namespace {
 
 constexpr float kLow = 0.3f;
 
-constexpr std::array<std::pair<uint32_t, std::string_view>, 20> kDrawn = {{
-    {0xE4DC, "strike"},
-    {0xF140, "thrust"},
-    {0xF54B, "kick"},
-    {0xF21E, "second wind"},
-    {0xF76F, "whirlwind"},
-    {0xF6FC, "earthsplitter"},
-    {0xF2DC, "frost nova"},
-    {0xF06D, "searing arc"},
-    {0xF0E7, "stormcaller"},
-    {0xF753, "skyrend"},
-    {0xF050, "phantom rush"},
-    {0xF66D, "tempest flurry"},
-    {0xF751, "cyclone"},
-    {0xF186, "severing moon"},
-    {0xE4E9, "scorched earth"},
-    {0xF3A5, "heart of stone"},
-    {0xF578, "rod"},
-    {0xF5B7, "sigma cut"},
-    {0xF55B, "omega cut"},
-    {0xF5AD, "psi cut"},
+constexpr std::array<std::pair<uint32_t, std::string_view>, 22> kDrawn = {{
+    {0xE4DC, "strike"},         {0xF140, "thrust"},
+    {0xF54B, "kick"},           {0xF21E, "second wind"},
+    {0xF6FC, "earthsplitter"},  {0xF2DC, "frost nova"},
+    {0xF06D, "searing arc"},    {0xF0E7, "stormcaller"},
+    {0xF753, "skyrend"},        {0xF050, "phantom rush"},
+    {0xF66D, "tempest flurry"}, {0xF751, "cyclone"},
+    {0xF186, "severing moon"},  {0xE4E9, "scorched earth"},
+    {0xF3A5, "heart of stone"}, {0xF578, "rod"},
+    {0xF5B7, "sigma cut"},      {0xF55B, "omega cut"},
+    {0xF5AD, "psi cut"},        {0xF005, "constellation"},
+    {0xF773, "skipping stone"}, {0xF4D8, "bamboo grove"},
 }};
 
 float Share(int value, int most) {

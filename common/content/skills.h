@@ -3,8 +3,10 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string_view>
+#include <vector>
 
 #include "absl/status/statusor.h"
 
@@ -39,6 +41,8 @@ constexpr uint32_t DesignedId(uint32_t shape, uint32_t element,
 struct SkillTable {
   std::map<uint32_t, skills::Skill> by_id;
   std::set<uint32_t> starting;
+  /// Ids by those they replace, from Skill.replaces.
+  std::map<uint32_t, uint32_t> replaced;
   uint32_t attack = 0;
   std::map<uint32_t, skills::Part> parts;
   std::map<uint32_t, skills::Skill> designs;
@@ -72,6 +76,16 @@ bool Unroll(skills::Move& move);
 
 /// t is in [0, 1], and so is the result except with SETTLE, which peaks at 1.1.
 float Eased(skills::Ease ease, float t);
+
+/// Target of a blow with Effect.hops. `near` has the ids in reach, ascending.
+/// Starts at `first`, or at the lowest id if it's not in reach.
+///
+/// ```
+///   near {2, 5, 9}, first 5    blow  0  1  2  3  4
+///                              id    5  9  2  5  9
+/// ```
+std::optional<uint32_t> HopAt(const std::vector<uint32_t>& near, uint32_t first,
+                              int blow);
 
 /// Meters the skill's strides have moved the player forward after `ms`.
 float AheadAt(const skills::Effect& effect, float ms);

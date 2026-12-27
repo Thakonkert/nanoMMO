@@ -236,7 +236,7 @@ animation on twos.
 `HeldPoses` (`client/figures/held_poses.h`) keeps the clip times, the blend, the lean and the weapon's
 way to the back of each figure, and hands the same ones to the drawing code until the next pose is due.
 Position and yaw change on each frame, as do the camera, the trails of blades and the cloth of cloaks,
-since a held position would read as lag. A new motion, a new cast and a landed hit start a pose at once.
+since a held position would read as lag. A new motion, a new cast, a new [spot](skills.md#spots) and a landed hit start a pose at once.
 The controls answer in the frame of the key press, and the pose of the contact is among those shown.
 The figures start at different points of a step by their id, and a crowd doesn't change pose in one
 frame. Sounds follow the smooth times.
@@ -427,7 +427,7 @@ skill (`Key` in `common/content/skills.proto`).
   as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift`, `ahead` and
   `aside` move the whole body in meters, for a jump or a lunge.
 - Before the first key the move is the clip under it (the idle), and after the last it holds that
-  key, usually the clip again, unless a turn is a whole one, as in Whirlwind's two turns.
+  key, usually the clip again, unless a turn is a whole one, as in the three turns of Cyclone.
 - The content checks refuse keys that go back in time or run past the end of the skill.
 
 | Ease | From the key before |
@@ -487,6 +487,10 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 | `LETTER`, `HOLE`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
 | `BLOOM`, `ROSE` | Flowers and petals placed a golden angle (137.5°) apart | `showpieces.cc` |
 | `POLYGON` | The star {`count`/3}, an edge per blow | `showpieces.cc` |
+| `CONSTELLATION` | A star at each [spot](skills.md#spots) that the player has struck from, joined by thin lines as on a star chart, which all fall into the target over 0.4 of `stay_ms` | `showpieces.cc` |
+| `RIPPLES` | The arc of a skipped stone from spot to spot, and rings on the ground with `count` drops under each target | `arts.cc` |
+| `BAMBOO` | A stalk that grows up to each spot in the air, `size` thick, and `count` more around the target. They sway as the player pushes off, and after `for_ms` they are cut, fall outward and crumble | `bamboo.cc` |
+| `GHOSTS` | A translucent copy of the player at each spot they have left, which fades over `stay_ms` | `fx.cc` |
 | `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over itself and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |
 | `INRUSH` | `count` lines of light that spiral in from `size` away, and a glint that grows where they meet | `blasts.cc` |
 | `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, and a `SCRAP` burns with a tail | `blasts.cc` |

@@ -1139,4 +1139,90 @@ void DrawRose(const Moment& m, Canvas& canvas) {
   }
 }
 
+// Four long rays and four short ones, turned to the eye.
+void AddStar(Canvas& canvas, Vector3 at, float size, float turn, Color color,
+             float bright) {
+  constexpr int kRays = 8;
+  canvas.strokes.Use({.style = Strokes::Style::kGlow,
+                      .bright = bright,
+                      .cover = 1.0f,
+                      .seed = 0.0f});
+  const auto corner = [&](float angle, float out) {
+    return Strokes::Corner{.at = OnScreen(canvas, at, out * std::sin(angle),
+                                          out * std::cos(angle)),
+                           .color = color};
+  };
+  for (int i = 0; i < kRays; ++i) {
+    const float way = turn + 2.0f * PI * static_cast<float>(i) / kRays;
+    const float out = size * (i % 2 == 0 ? 1.0f : 0.4f);
+    const float half = PI / kRays;
+    canvas.strokes.Add(corner(way, out), corner(way - half, 0.13f * size),
+                       corner(way + half, 0.13f * size));
+    canvas.strokes.Add({.at = at, .color = color},
+                       corner(way + half, 0.13f * size),
+                       corner(way - half, 0.13f * size));
+  }
+}
+
+void DrawConstellation(const Moment& m, Canvas& canvas) {
+  constexpr float kQuick = 0.07f;
+  // Of stay_ms, until all are in the target.
+  constexpr float kFalls = 0.4f;
+  const float gone = m.Gone();
+  std::vector<Vector3> stars;
+  std::vector<float> ages;
+  for (const Perch& perch : m.perches) {
+    if (perch.home || m.now < perch.at) {
+      break;
+    }
+    const Vector3 heart =
+        Vector3Add(perch.mark.at, {0.0f, 0.55f * perch.mark.height, 0.0f});
+    stars.push_back(Vector3Lerp(ShouldersAt(perch.place), heart,
+                                EaseIn(std::min(gone / kFalls, 1.0f))));
+    ages.push_back(m.now - perch.at);
+  }
+  if (gone >= kFalls) {
+    return;
+  }
+  const Color line = m.fx.shades_size() > 0 ? m.Shade(0) : m.Main();
+  const float tall = m.perches.empty() ? 1.0f : m.perches[0].mark.height;
+  const float size =
+      m.fx.size() * std::clamp(std::sqrt(0.5f * tall), 0.8f, 1.6f);
+  for (std::size_t i = 0; i < stars.size(); ++i) {
+    const auto k = static_cast<uint32_t>(i);
+    if (i > 0) {
+      // As on a chart, a line stops short of its stars.
+      const Vector3 way = Vector3Subtract(stars[i], stars[i - 1]);
+      const float length = Vector3Length(way);
+      const float gap = std::min(0.75f * size, 0.3f * length);
+      const Vector3 from = Along(stars[i - 1], Vector3Normalize(way), gap);
+      const Vector3 to = Along(stars[i], Vector3Normalize(way), -gap);
+      // Close together at the ends, which PaintLine rounds between two points.
+      std::array<Vector3, 6> points;
+      constexpr std::array<float, 6> kAt = {0.0f,  0.02f, 0.08f,
+                                            0.92f, 0.98f, 1.0f};
+      std::ranges::transform(kAt, points.begin(),
+                             [&](float t) { return Vector3Lerp(from, to, t); });
+      PaintLine(canvas, points,
+                {.style = Strokes::Style::kGlow,
+                 .wide = 0.15f * size,
+                 .color = line,
+                 .bright = 2.8f * m.calm,
+                 .cover = 1.0f,
+                 .seed = m.Random(k, 0),
+                 .swell = 0.5f,
+                 .full = 0.12f,
+                 .to = EaseOut(std::min(ages[i] / kQuick, 1.0f)),
+                 .left = 1.0f - gone / kFalls});
+    }
+    const float born = Overshoot(std::min(ages[i] / 0.12f, 1.0f));
+    const float twinkle =
+        1.0f + 0.14f * std::sin(11.0f * m.now + 6.0f * m.Random(k, 1));
+    AddStar(canvas, stars[i],
+            size * born * twinkle * (0.8f + 0.4f * m.Random(k, 2)),
+            0.3f * (m.Random(k, 3) - 0.5f), m.Main(),
+            (1.6f + 1.4f * std::exp(-ages[i] / 0.1f)) * m.calm);
+  }
+}
+
 }  // namespace nanommo

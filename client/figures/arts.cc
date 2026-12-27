@@ -10,6 +10,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/bamboo.h"
 #include "client/figures/blasts.h"
 #include "client/figures/showpieces.h"
 
@@ -288,8 +289,6 @@ struct Sweep {
 };
 
 std::optional<Sweep> SweepOf(const Moment& m) {
-  // In meters over the feet, about where the arms turn round.
-  constexpr float kShoulders = 1.2f;
   const float start = m.now - m.age;
   const float finish = start + m.span;
   Sweep sweep;
@@ -300,7 +299,7 @@ std::optional<Sweep> SweepOf(const Moment& m) {
     if (blade.at < start - 0.004f || blade.at > finish + 0.004f) {
       continue;
     }
-    sweep.pivot = Vector3Add(blade.feet, {0.0f, kShoulders, 0.0f});
+    sweep.pivot = blade.shoulders;
     last = Vector3Subtract(blade.tip, sweep.pivot);
     sweep.radius = std::max(sweep.radius, Vector3Length(last));
     if (before) {
@@ -721,6 +720,51 @@ void DrawSplash(const Moment& m, Canvas& canvas) {
   }
 }
 
+// The way of a stone that skips from target to target, as a thread of water.
+void DrawRipples(const Moment& m, Canvas& canvas) {
+  constexpr int kSteps = 14;
+  constexpr float kRings = 0.7f;
+  constexpr float kDries = 0.4f;
+  Vector3 from = Vector3Add(m.feet, {0.0f, 1.0f, 0.0f});
+  for (const Perch& perch : m.perches) {
+    const float age = m.now - perch.at;
+    const Vector3 to = perch.home
+                           ? Vector3Add(m.feet, {0.0f, 1.0f, 0.0f})
+                           : Vector3Add(perch.place.at, {0.0f, 0.2f, 0.0f});
+    if (age < 0.0f) {
+      break;
+    }
+    if (age < kDries) {
+      const float rise = 0.35f + 0.22f * Vector3Distance(from, to);
+      std::array<Vector3, kSteps + 1> arc;
+      for (int i = 0; i <= kSteps; ++i) {
+        const float t = static_cast<float>(i) / kSteps;
+        arc[i] = Vector3Lerp(from, to, t);
+        arc[i].y += 4.0f * rise * t * (1.0f - t);
+      }
+      PaintLine(canvas, arc,
+                {.style = Strokes::Style::kWind,
+                 .wide = 0.16f,
+                 .color = m.Main(),
+                 .bright = 1.5f * m.calm,
+                 .cover = 0.9f,
+                 .seed = 0.4f,
+                 .swell = 0.75f,
+                 .to = EaseOut(std::min(age / 0.05f, 1.0f)),
+                 .left = 1.0f - age / kDries,
+                 .ahead = 0.6f});
+    }
+    if (!perch.home && age < kRings) {
+      Moment ring = m;
+      ring.at = OnGround(canvas.terrain, perch.mark.at, {0.0f, 0.0f}, 0.0f);
+      ring.age = age;
+      ring.span = kRings;
+      DrawSplash(ring, canvas);
+    }
+    from = to;
+  }
+}
+
 }  // namespace
 
 float Random(uint32_t seed, uint32_t fx, uint32_t i, uint32_t what) {
@@ -940,6 +984,15 @@ void DrawArt(const Moment& m, Canvas& canvas) {
       break;
     case skills::Fx::ROSE:
       DrawRose(m, canvas);
+      break;
+    case skills::Fx::CONSTELLATION:
+      DrawConstellation(m, canvas);
+      break;
+    case skills::Fx::RIPPLES:
+      DrawRipples(m, canvas);
+      break;
+    case skills::Fx::BAMBOO:
+      DrawBamboo(m, canvas);
       break;
     case skills::Fx::INRUSH:
       DrawInrush(m, canvas);

@@ -831,6 +831,7 @@ uint64_t ClientHash(const Content& content) {
     seen.mutable_look()->clear_move();
     seen.mutable_look()->clear_variants();
     seen.mutable_look()->clear_casts();
+    seen.mutable_look()->clear_spots();
     Add(hash, seen);
   }
   for (const auto& [id, part] : content.skills.parts) {

@@ -430,6 +430,9 @@ class Renderer {
   void Arrive(std::vector<Figure>& figures);
   /// The body that a figure is drawn with, or null without one.
   const Characters* LooksFor(const Figure& figure) const;
+  /// Size of the drawn body, for the spots of a skill.
+  Stature StatureOf(const Figure& figure) const;
+  void FitSpots();
   const rig::Rig& RigOf(const monsters::Body& body) const;
   /// Teaches limbs_ what comes off it.
   std::unique_ptr<Characters> MonsterLooks(uint32_t id);

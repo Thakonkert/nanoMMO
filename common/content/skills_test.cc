@@ -1,6 +1,10 @@
 #include "common/content/skills.h"
 
 #include <cmath>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -161,6 +165,71 @@ TEST(Skills, RefusesAGlyphOfALetterTheTableHasnt) {
             "the Sigma Cut cuts a letter \"\" that isn't one of the glyphs");
   EXPECT_EQ(with("Q").status().message(),
             "the Sigma Cut cuts a letter \"Q\" that isn't one of the glyphs");
+}
+
+TEST(Skills, RefusesSpotsThatDontLeadHomeInTime) {
+  auto with = [](std::string_view spots) {
+    return std::string(nanommo::ParseSkills(
+                           absl::StrCat("skills { id: 1 name: \"Flash\" level: "
+                                        "1 effect { cast_ms: 900 } look { ",
+                                        spots, " } }"))
+                           .status()
+                           .message());
+  };
+  EXPECT_EQ(with("spots { at_ms: 100 } spots { at_ms: 800 home: true }"), "");
+  EXPECT_EQ(with("spots { at_ms: 300 } spots { at_ms: 200 home: true }"),
+            "the Flash's spots go back in time or past its end");
+  EXPECT_EQ(with("spots { at_ms: 300 } spots { at_ms: 901 home: true }"),
+            "the Flash's spots go back in time or past its end");
+  EXPECT_EQ(with("spots { at_ms: 300 }"),
+            "the Flash's last spot, and no other, is home");
+  EXPECT_EQ(with("spots { at_ms: 300 home: true } spots { at_ms: 400 home: "
+                 "true }"),
+            "the Flash's last spot, and no other, is home");
+}
+
+TEST(Skills, RefusesHopsWithoutASpotForEachBlow) {
+  auto with = [](std::string_view effect) {
+    return std::string(
+        nanommo::ParseSkills(
+            absl::StrCat(
+                "skills { id: 1 name: \"Skip\" level: 1 effect { cast_ms: 900 "
+                "hops: true blows { at_ms: 200 } blows { at_ms: 400 } ",
+                effect,
+                " } look { spots { at_ms: 100 } spots { at_ms: 300 } spots { "
+                "at_ms: 800 home: true } } }"))
+            .status()
+            .message());
+  };
+  EXPECT_EQ(with(""), "");
+  EXPECT_EQ(with("blows { at_ms: 500 }"),
+            "the Skip hops for 3 blows with 3 spots");
+  EXPECT_EQ(with("all: true"),
+            "the Skip hops, which goes with a target and damage alone");
+}
+
+TEST(Skills, HopsFromTheTargetOnThroughThoseInReach) {
+  std::vector<uint32_t> hops;
+  for (int blow = 0; blow < 5; ++blow) {
+    hops.push_back(nanommo::HopAt({2, 5, 9}, 5, blow).value());
+  }
+  EXPECT_EQ(hops, (std::vector<uint32_t>{5, 9, 2, 5, 9}));
+  EXPECT_EQ(nanommo::HopAt({2, 9}, 5, 0), 2u);
+  EXPECT_EQ(nanommo::HopAt({}, 5, 0), std::nullopt);
+}
+
+TEST(Skills, ReplacesARemovedSkillOnce) {
+  auto with = [](std::string_view more) {
+    return nanommo::ParseSkills(absl::StrCat(
+        "skills { id: 1 name: \"Cyclone\" level: 1 replaces: 4 }", more));
+  };
+  const absl::StatusOr<nanommo::SkillTable> skills = with("");
+  ASSERT_TRUE(skills.ok()) << skills.status();
+  EXPECT_EQ(skills->replaced, (std::map<uint32_t, uint32_t>{{4, 1}}));
+  EXPECT_EQ(
+      with("skills { id: 4 name: \"Whirlwind\" level: 1 }").status().message(),
+      "the Cyclone replaces skill 4, which is still there or replaced "
+      "already");
 }
 
 TEST(Skills, GlyphsAreDrawnInsideTheirBox) {

@@ -4809,12 +4809,6 @@ msgstr "Suflu nou"
 
 #. A skill's name.
 #: data/skills.txtpb
-msgctxt "skill 4"
-msgid "Whirlwind"
-msgstr "Vârtej"
-
-#. A skill's name.
-#: data/skills.txtpb
 msgctxt "skill 5"
 msgid "Strike"
 msgstr "Lovitură"
@@ -5029,6 +5023,24 @@ msgstr "Mușcătură de clește"
 msgctxt "skill 38"
 msgid "Gnaw"
 msgstr "Roadere"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 43"
+msgid "Constellation"
+msgstr "Constelație"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 44"
+msgid "Skipping Stone"
+msgstr "Piatră săltăreață"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 45"
+msgid "Bamboo Grove"
+msgstr "Crâng de bambus"
 
 #. A skill's name.
 #: data/skills.txtpb
@@ -5947,6 +5959,10 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgctxt "skill 4"
+#~ msgid "Whirlwind"
+#~ msgstr "Vârtej"
 
 #~ msgctxt "monster 1"
 #~ msgid "$0 Skeleton"

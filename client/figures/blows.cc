@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 namespace nanommo {
@@ -89,9 +90,15 @@ std::vector<Beat> BeatsOf(const skills::Skill& skill,
 std::vector<uint32_t> StruckBy(const skills::Skill& skill,
                                const items::Weapon* weapon,
                                const Figure& attacker,
-                               const std::vector<Figure>& figures) {
+                               const std::vector<Figure>& figures, int beat) {
   std::vector<uint32_t> struck;
   if (!Damages(skill)) {
+    return struck;
+  }
+  if (skill.effect().hops()) {
+    if (const auto hop = HopOf(skill, attacker, figures, beat)) {
+      struck.push_back(*hop);
+    }
     return struck;
   }
   for (const Figure& other : figures) {
@@ -103,6 +110,24 @@ std::vector<uint32_t> StruckBy(const skills::Skill& skill,
     }
   }
   return struck;
+}
+
+std::optional<uint32_t> HopOf(const skills::Skill& skill,
+                              const Figure& attacker,
+                              const std::vector<Figure>& figures, int beat) {
+  std::vector<uint32_t> near;
+  for (const Figure& other : figures) {
+    // Without a tolerance, as one more monster would shift those after it.
+    const float away = std::hypot(other.position.x - attacker.position.x,
+                                  other.position.z - attacker.position.z);
+    const bool ally = other.faction != 0 && other.faction == attacker.faction;
+    if (attacker.target != 0 && other.monster && !ally && Strikable(other) &&
+        away <= skill.effect().reach()) {
+      near.push_back(other.id);
+    }
+  }
+  std::ranges::sort(near);
+  return HopAt(near, attacker.target, beat);
 }
 
 bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,

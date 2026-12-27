@@ -15,6 +15,7 @@
 
 #include <raylib.h>
 
+#include "client/figures/flits.h"
 #include "client/figures/slings.h"
 #include "client/physics/physics.h"
 #include "common/content/content.h"
@@ -251,7 +252,18 @@ struct Figure {
   /// meters above the feet of the monster.
   uint32_t prey = 0;
   std::optional<Vector3> aim;
+  /// Set by Fx::Hold. `position` and `yaw` stay those of the server.
+  std::optional<Flit> flit;
 };
+
+/// Feet of the drawn body.
+inline Vector3 DrawnAt(const Figure& figure) {
+  return figure.flit ? figure.flit->at : figure.position;
+}
+
+inline float DrawnYaw(const Figure& figure) {
+  return figure.flit ? figure.flit->yaw : figure.yaw;
+}
 
 inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
                        float metres) {

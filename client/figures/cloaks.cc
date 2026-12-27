@@ -715,15 +715,15 @@ void Cloaks::Update(const std::vector<Figure>& figures,
   for (const Figure* figure : seen) {
     Worn& cloak = worn.at(Who(*figure));
     const float passed = std::max(cloak.waited, 0.001f);
-    Vector3 moved = figure->position - cloak.position;
-    float turned = std::remainder(figure->yaw - cloak.yaw, 2.0f * PI);
+    Vector3 moved = DrawnAt(*figure) - cloak.position;
+    float turned = std::remainder(DrawnYaw(*figure) - cloak.yaw, 2.0f * PI);
     if (Vector3Length(moved) > std::max(kJump, kLeap * passed)) {
       cloak.cloth.Drop();
       moved = {};
       turned = 0.0f;
     }
-    cloak.position = figure->position;
-    cloak.yaw = figure->yaw;
+    cloak.position = DrawnAt(*figure);
+    cloak.yaw = DrawnYaw(*figure);
     Torso torso = characters.TorsoOf(*figure);
     float dry = 1.0f;
     if (const auto mount = mounts.find(Who(*figure)); mount != mounts.end()) {
@@ -791,10 +791,10 @@ void Cloaks::Draw(const Figure& figure, Color color, Instances& into) const {
     } else if (worn != worn_.end() && worn->second.item == item) {
       const Worn& cloak = worn->second;
       const Vector3 from = Vector3Negate(cloak.position);
-      const Vector3& to = figure.position;
+      const Vector3 to = DrawnAt(figure);
       into.Add(*cloak.mesh,
                MatrixTranslate(from.x, from.y, from.z) *
-                   MatrixRotateY(figure.yaw - cloak.yaw) *
+                   MatrixRotateY(DrawnYaw(figure) - cloak.yaw) *
                    MatrixTranslate(to.x, to.y, to.z),
                {.dissolve = figure.dissolve,
                 .rimmed = kRimmed,

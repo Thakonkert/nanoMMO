@@ -401,6 +401,61 @@ TEST(World, BlowsThatLiftThrowAMonsterUpAndBlowsInTheAirKeepItThere) {
   EXPECT_EQ(world.monsters().at(skeleton).rise, 0.0f);
 }
 
+constexpr std::string_view kSkip = R"pb(
+  skills {
+    id: 1
+    name: "Skip"
+    level: 1
+    replaces: 9
+    effect {
+      cast_ms: 1000
+      reach: 6
+      damage: 30
+      hops: true
+      blows { at_ms: 100 }
+      blows { at_ms: 200 }
+      blows { at_ms: 300 }
+    }
+    look {
+      spots { at_ms: 50 }
+      spots { at_ms: 150 }
+      spots { at_ms: 250 }
+      spots { at_ms: 900 home: true }
+    }
+  }
+)pb";
+
+TEST(World, HopsShareTheBlowsAmongTheMonstersInReach) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Sword(),
+                                              *nanommo::ParseSkills(kSkip)));
+  world.Join(1, {.skills = {1}});
+  const auto spawn = [&](float x, float z) {
+    return world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), x, z));
+  };
+  const uint32_t beside = spawn(2.0f, 2.0f);
+  const uint32_t target = spawn(0.0f, 2.0f);
+  const uint32_t far = spawn(0.0f, 20.0f);
+  world.Pick(1, target);
+
+  world.UseSkill(1, 1);
+  RunOneSecond(world);
+
+  EXPECT_EQ(world.monsters().at(target).health, 50 - 20);
+  EXPECT_EQ(world.monsters().at(beside).health, 50 - 10);
+  EXPECT_EQ(world.monsters().at(far).health, 50);
+}
+
+TEST(World, OneWhoKnewARemovedSkillKnowsTheOneThatReplacesIt) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Sword(),
+                                              *nanommo::ParseSkills(kSkip)));
+  world.Join(1, {.skills = {9}});
+
+  EXPECT_TRUE(world.players().at(1).skills.contains(1));
+  EXPECT_FALSE(world.players().at(1).skills.contains(9));
+}
+
 constexpr std::string_view kBlast = R"pb(
   skills {
     id: 1

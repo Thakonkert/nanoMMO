@@ -63,6 +63,10 @@ Fx::Fx(const SkillTable& skills, const ItemTable& items, skills::Fx dust)
                                   1000.0f +
                               kRibbon);
     }
+    if (!skill.look().spots().empty()) {
+      end = std::max(
+          end, Seconds(skill.look().spots().rbegin()->at_ms()) + kArrives);
+    }
     ends_[id] = end;
   }
 }
@@ -127,7 +131,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       if (fx.kind() == skills::Fx::SHOCK && there && from > cast.heard &&
           from <= cast.clock) {
         shocks_.push_back({.at = fx.at() == skills::Fx::TARGET
-                                     ? *cast.target
+                                     ? *TargetOf(cast, fx)
                                      : cast.figure.position,
                            .reach = fx.size()});
       }
@@ -144,7 +148,8 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
           .weapon = cast.figure.weapon,
           .beat = static_cast<int>(cast.landed.size()),
           .beats = static_cast<int>(blows.size()),
-          .struck = StruckBy(skill, weapon, cast.figure, figures)};
+          .struck = StruckBy(skill, weapon, cast.figure, figures,
+                             static_cast<int>(cast.landed.size()))};
       if (StrikesRival(skill, weapon, cast.figure, figures)) {
         contact.struck_player = cast.figure.target_player;
       }
@@ -158,6 +163,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     }
     cast.time = cast.clock - Lag(cast);
     cast.figure.to_time = cast.time;
+    Perches(cast, skill, figures);
     if (cast.path.empty() || cast.path.back().first < cast.time) {
       cast.path.emplace_back(cast.time, cast.figure.position);
     }
@@ -170,6 +176,72 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     const Cast& cast = entry.second;
     return cast.time > ends_.at(cast.figure.to_skill);
   });
+}
+
+void Fx::Perches(Cast& cast, const skills::Skill& skill,
+                 const std::vector<Figure>& figures) const {
+  const auto& spots = skill.look().spots();
+  const Figure& caster = cast.figure;
+  const bool fresh = cast.perches.empty();
+  cast.perches.resize(spots.size());
+  for (int i = 0; i < spots.size(); ++i) {
+    Perch& perch = cast.perches[i];
+    perch.at = Seconds(spots[i].at_ms());
+    perch.home = spots[i].home();
+    const bool left =
+        i + 1 < spots.size() && cast.time >= Seconds(spots[i + 1].at_ms());
+    if (left && !fresh) {
+      continue;
+    }
+    if (perch.home) {
+      perch.place = {.at = caster.position, .yaw = caster.yaw, .spot = i + 1};
+      continue;
+    }
+    const bool arrived = cast.time >= perch.at && perch.target != 0;
+    uint32_t target = arrived ? perch.target : caster.target;
+    if (skill.effect().hops() && !arrived) {
+      target = HopOf(skill, caster, figures, i).value_or(caster.target);
+    }
+    const auto found = std::ranges::find_if(figures, [&](const Figure& other) {
+      return Picked(other, target, caster.target_player);
+    });
+    if (found != figures.end()) {
+      perch.target = target;
+      perch.mark = around_.mark
+                       ? around_.mark(*found)
+                       : Stature{.at = found->position, .yaw = found->yaw};
+    } else if (fresh || perch.place.spot == 0) {
+      // Nothing to strike at, such as a target that has gone since.
+      perch.mark = {
+          .at = cast.target.value_or(Vector3Add(
+              caster.position, Vector3Scale(AheadOf(caster.yaw), 1.5f)))};
+    }
+    const Terrain* terrain =
+        around_.terrain ? around_.terrain(perch.mark.at) : nullptr;
+    perch.place = FitSpot(spots[i], perch.mark, caster.position, terrain);
+    perch.place.spot = i + 1;
+  }
+}
+
+const Stature* Fx::StatureOf(const Cast& cast, float seconds) {
+  if (cast.perches.size() < 2) {
+    return nullptr;
+  }
+  std::size_t here = 0;
+  while (here + 2 < cast.perches.size() &&
+         cast.perches[here + 1].at <= seconds) {
+    ++here;
+  }
+  return &cast.perches[here].mark;
+}
+
+std::optional<Vector3> Fx::TargetOf(const Cast& cast,
+                                    const skills::Fx& fx) const {
+  const Stature* mark = StatureOf(cast, Seconds(fx.from_ms()));
+  return cast.target && mark != nullptr &&
+                 skills_.at(cast.figure.to_skill).effect().hops()
+             ? std::optional(mark->at)
+             : cast.target;
 }
 
 const items::Weapon* Fx::WeaponOf(const Figure& figure) const {
@@ -228,6 +300,12 @@ void Fx::Hold(std::vector<Figure>& figures) const {
     }
     figure.from_time = std::max(figure.from_time - lag, 0.0f);
     figure.to_time = std::max(figure.to_time - lag, 0.0f);
+    if (const auto cast = casts_.find(figure.id);
+        cast != casts_.end() && !figure.monster && !figure.npc &&
+        figure.to == protocol::MOTION_SKILL &&
+        figure.to_skill == cast->second.figure.to_skill) {
+      figure.flit = cast->second.At(cast->second.time);
+    }
   }
 }
 
@@ -279,6 +357,31 @@ void AddFishingLine(const Figure& angler, Vector3 bob,
 
 }  // namespace
 
+void Fx::AddPerchGhosts(const Cast& cast, const skills::Fx& fx,
+                        const Characters& characters) const {
+  const float life = std::max(Seconds(fx.stay_ms()), 0.01f);
+  const Color color =
+      fx.color() != 0 ? GetColor(fx.color()) : ColorOf(cast.figure);
+  for (std::size_t i = 0; i < cast.perches.size(); ++i) {
+    // The first is at the place that it sets off from.
+    const float left = cast.perches[i].at;
+    const float age = cast.time - left;
+    if (age < 0.0f || age > life) {
+      continue;
+    }
+    Figure ghost = cast.figure;
+    ghost.blend = 1.0f;
+    ghost.to_time = std::max(left - 0.001f, 0.0f);
+    if (i > 0) {
+      ghost.flit = cast.perches[i - 1].place;
+    }
+    const float fade = 1.0f - age / life;
+    characters.DrawGhost(
+        ghost, Fade(color, 0.5f * fade * static_cast<float>(color.a) / 255.0f),
+        ghosts_);
+  }
+}
+
 void Fx::DrawGhosts(const Characters& characters, Shader shader) const {
   ghosts_.Clear();
   for (const auto& [id, cast] : casts_) {
@@ -286,6 +389,10 @@ void Fx::DrawGhosts(const Characters& characters, Shader shader) const {
     for (const skills::Fx& fx : Drawn(skill.look())) {
       const float from = Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());
+      if (fx.kind() == skills::Fx::GHOSTS && !cast.perches.empty()) {
+        AddPerchGhosts(cast, fx, characters);
+        continue;
+      }
       if (fx.kind() != skills::Fx::GHOSTS || cast.time < from ||
           cast.time > from + span + kGhostGap * fx.count()) {
         continue;
@@ -351,6 +458,7 @@ void Fx::Follow(Cast& cast, const skills::Look& look,
   }
   while (at <= until) {
     posed.to_time = at;
+    posed.flit = cast.At(at);
     const auto blade = characters.Blade(posed);
     if (!blade) {
       return;
@@ -358,7 +466,8 @@ void Fx::Follow(Cast& cast, const skills::Look& look,
     cast.blade.push_back({.at = at,
                           .hilt = blade->first,
                           .tip = blade->second,
-                          .feet = cast.figure.position});
+                          .shoulders = ShouldersAt(posed.flit.value_or(
+                              Flit{.at = posed.position, .yaw = posed.yaw}))});
     at += kStep;
   }
 }
@@ -366,12 +475,16 @@ void Fx::Follow(Cast& cast, const skills::Look& look,
 std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
                                    const Terrain& terrain) const {
   Vector3 at = cast.figure.position;
+  float high = 0.0f;
   switch (fx.at()) {
     case skills::Fx::TARGET:
       if (!cast.target) {
         return std::nullopt;
       }
-      at = *cast.target;
+      at = *TargetOf(cast, fx);
+      if (const Stature* mark = StatureOf(cast, Seconds(fx.from_ms()))) {
+        high = fx.high() * mark->height;
+      }
       break;
     case skills::Fx::HARVEST:
       if (!cast.harvested) {
@@ -398,7 +511,7 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
   const Vector3 ahead = AheadOf(cast.figure.yaw);
   at.x += fx.ahead() * ahead.x;
   at.z += fx.ahead() * ahead.z;
-  at.y = terrain.HeightUnder(at.x, at.y, at.z) + fx.up();
+  at.y = terrain.HeightUnder(at.x, at.y, at.z) + fx.up() + high;
   return at;
 }
 
@@ -412,8 +525,15 @@ Color Fx::OwnColor(const Cast& cast, const skills::Fx& fx) {
 void Fx::AddRibbon(const Cast& cast, Canvas& canvas) const {
   std::vector<Vector3> tips;
   float fastest = 0.0f;
+  float from = cast.time - kRibbon;
+  // It doesn't follow a flash from one spot to the next.
+  for (const Perch& perch : cast.perches) {
+    if (perch.at <= cast.time) {
+      from = std::max(from, perch.at + kArrives);
+    }
+  }
   for (const BladeAt& blade : cast.blade) {
-    if (blade.at < cast.time - kRibbon || blade.at > cast.time) {
+    if (blade.at < from || blade.at > cast.time) {
       continue;
     }
     if (!tips.empty()) {
@@ -553,6 +673,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
                .arc = skill.effect().arc(),
                .blows = blows,
                .blade = cast.blade,
+               .perches = cast.perches,
                .many = many,
                .calm = calm},
               canvas);
@@ -596,8 +717,9 @@ void Fx::Press(std::vector<Foot>& feet) const {
       const float age = cast.clock - Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());
       const float life = span + Seconds(fx.stay_ms());
-      const std::optional<Vector3> middle =
-          fx.at() == skills::Fx::TARGET ? cast.target : cast.figure.position;
+      const std::optional<Vector3> middle = fx.at() == skills::Fx::TARGET
+                                                ? TargetOf(cast, fx)
+                                                : cast.figure.position;
       if (age < 0.0f || age > life || life <= 0.0f || !middle) {
         continue;
       }

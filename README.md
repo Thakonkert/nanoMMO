@@ -82,7 +82,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/sigma-cut.webp"><img src="docs/screens/sigma-cut.webp" alt="Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters"></a><br><sub>Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons"></a><br><sub>Whirlwind catches a circle of skeletons</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/constellation.webp"><img src="docs/screens/constellation.webp" alt="Nimue strikes the Bone Colossus from six places with Constellation, which joins them with stars"></a><br><sub>Nimue strikes the Bone Colossus from six places with Constellation, which joins them with stars</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus charges at a player in the desert of the Ashlands"></a><br><sub>The Bone Colossus charges at a player in the desert of the Ashlands</sub></td>

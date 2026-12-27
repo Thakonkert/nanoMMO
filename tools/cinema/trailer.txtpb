@@ -156,7 +156,7 @@ shots {
 }
 
 shots {
-  id: "whirlwind"
+  id: "cyclone"
   land: "Meadows"
   seconds: 5.5
   ease: 0.3
@@ -166,7 +166,7 @@ shots {
   pace { at: 4.3 speed: 1 }
   orbit { center { x: 31 z: 45 up: 0.8 } radius: 5.5 up: 2.6 from: -10 to: 45 fov: 42 }
   tall_orbit { center { x: 31 z: 45 up: 0.8 } radius: 5.5 up: 3.4 from: -40 to: -5 fov: 58 }
-  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 31 z: 45 } face: 521 casts { at: 0.6 skill: 4 } }
+  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 31 z: 45 } face: 521 casts { at: 0.6 skill: 13 } }
   monsters { id: 521 kind: 1 at { x: 31.52 z: 46.93 } face: 3 }
   monsters { id: 522 kind: 1 at { x: 32.93 z: 45.52 } face: 3 }
   monsters { id: 523 kind: 1 at { x: 32.41 z: 43.59 } face: 3 }
@@ -295,7 +295,7 @@ shots {
   tall_orbit { center { x: 0 z: 2 up: 1 } radius: 11 up: 14 from: 205 to: 235 fov: 60 }
   players { id: 1 name: "arthur" level: 14 weapon: 6 wearing: [4, 5, 7, 11] at { x: -2 z: 4 } face: 301 casts { at: 3.6 skill: 6 target: 301 } }
   players { id: 2 name: "elaine" level: 11 weapon: 1 wearing: [8, 9, 10] at { x: 1 z: 5.5 } face: 321 casts { at: 2.2 skill: 8 target: 321 } casts { at: 5.2 skill: 5 target: 321 } }
-  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 4 } casts { at: 5.0 skill: 5 target: 302 } }
+  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 13 } casts { at: 5.0 skill: 5 target: 302 } }
   players { id: 4 name: "morgan" level: 12 weapon: 1 wearing: [5, 9, 11, 7] at { x: -1 z: -0.5 } face: 311 casts { at: 3.1 skill: 7 } }
   players { id: 5 name: "percival" level: 10 weapon: 1 wearing: [4, 8, 9, 10] at { x: -4.5 z: 1.5 } face: 311 casts { at: 2.4 skill: 1 target: 311 } casts { at: 4.3 skill: 2 target: 312 } }
   players { id: 6 name: "nimue" level: 13 weapon: 6 wearing: [8, 9, 11] at { x: 2 z: -1.5 } face: 301 casts { at: 4.0 skill: 9 target: 305 } }
@@ -317,7 +317,7 @@ shots {
   tall { at: 9 eye { x: 9 z: 33 up: 40 sea: true } look { x: -3 z: -29 up: 0 } }
   players { id: 1 name: "arthur" level: 14 weapon: 6 wearing: [4, 5, 7, 11] at { x: -2 z: 4 } face: 301 casts { at: 3.6 skill: 6 target: 301 } }
   players { id: 2 name: "elaine" level: 11 weapon: 1 wearing: [8, 9, 10] at { x: 1 z: 5.5 } face: 321 casts { at: 2.2 skill: 8 target: 321 } casts { at: 5.2 skill: 5 target: 321 } }
-  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 4 } casts { at: 5.0 skill: 5 target: 302 } }
+  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 13 } casts { at: 5.0 skill: 5 target: 302 } }
   players { id: 4 name: "morgan" level: 12 weapon: 1 wearing: [5, 9, 11, 7] at { x: -1 z: -0.5 } face: 311 casts { at: 3.1 skill: 7 } }
   players { id: 5 name: "percival" level: 10 weapon: 1 wearing: [4, 8, 9, 10] at { x: -4.5 z: 1.5 } face: 311 casts { at: 2.4 skill: 1 target: 311 } casts { at: 4.3 skill: 2 target: 312 } }
   players { id: 6 name: "nimue" level: 13 weapon: 6 wearing: [8, 9, 11] at { x: 2 z: -1.5 } face: 301 casts { at: 4.0 skill: 9 target: 305 } }
