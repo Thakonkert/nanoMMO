@@ -477,15 +477,17 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
   Vector3 at = cast.figure.position;
   float high = 0.0f;
   switch (fx.at()) {
-    case skills::Fx::TARGET:
-      if (!cast.target) {
+    case skills::Fx::TARGET: {
+      const std::optional<Vector3> target = TargetOf(cast, fx);
+      if (!target) {
         return std::nullopt;
       }
-      at = *TargetOf(cast, fx);
+      at = *target;
       if (const Stature* mark = StatureOf(cast, Seconds(fx.from_ms()))) {
         high = fx.high() * mark->height;
       }
       break;
+    }
     case skills::Fx::HARVEST:
       if (!cast.harvested) {
         return std::nullopt;

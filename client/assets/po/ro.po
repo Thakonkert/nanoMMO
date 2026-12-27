@@ -5026,19 +5026,19 @@ msgstr "Roadere"
 
 #. A skill's name.
 #: data/skills.txtpb
-msgctxt "skill 43"
+msgctxt "skill 45"
 msgid "Constellation"
 msgstr "Constelație"
 
 #. A skill's name.
 #: data/skills.txtpb
-msgctxt "skill 44"
+msgctxt "skill 46"
 msgid "Skipping Stone"
 msgstr "Piatră săltăreață"
 
 #. A skill's name.
 #: data/skills.txtpb
-msgctxt "skill 45"
+msgctxt "skill 47"
 msgid "Bamboo Grove"
 msgstr "Crâng de bambus"
 

@@ -116,7 +116,7 @@ TEST_F(FxTest, DrawsAPlayerAtTheSpotsAndLeavesThemWhereTheyAre) {
 
   EXPECT_FALSE(drawn(0.1f));
   const auto behind = drawn(0.4f);
-  ASSERT_TRUE(behind);
+  ASSERT_TRUE(behind.has_value());
   EXPECT_GT(behind->at.z, 4.0f);
   EXPECT_GT(behind->at.y, 1.0f);
   EXPECT_FALSE(drawn(0.8f));
@@ -228,8 +228,9 @@ TEST_F(FxTest, FlashesForTheCasterAlone) {
 
   player.you = true;
   fx->Update({player}, 0.0f);
-  ASSERT_TRUE(fx->Flash().has_value());
-  EXPECT_EQ(ColorToInt(fx->Flash()->dark), ColorToInt(GetColor(0x3A0C12FF)));
+  const auto flash = fx->Flash();
+  ASSERT_TRUE(flash.has_value());
+  EXPECT_EQ(ColorToInt(flash->dark), ColorToInt(GetColor(0x3A0C12FF)));
 
   player.to_time = 0.27f;
   fx->Update({player}, 0.06f);

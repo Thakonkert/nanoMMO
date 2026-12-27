@@ -209,11 +209,12 @@ TEST(Skills, RefusesHopsWithoutASpotForEachBlow) {
 }
 
 TEST(Skills, HopsFromTheTargetOnThroughThoseInReach) {
-  std::vector<uint32_t> hops;
+  std::vector<std::optional<uint32_t>> hops;
+  hops.reserve(5);
   for (int blow = 0; blow < 5; ++blow) {
-    hops.push_back(nanommo::HopAt({2, 5, 9}, 5, blow).value());
+    hops.push_back(nanommo::HopAt({2, 5, 9}, 5, blow));
   }
-  EXPECT_EQ(hops, (std::vector<uint32_t>{5, 9, 2, 5, 9}));
+  EXPECT_EQ(hops, (std::vector<std::optional<uint32_t>>{5, 9, 2, 5, 9}));
   EXPECT_EQ(nanommo::HopAt({2, 9}, 5, 0), 2u);
   EXPECT_EQ(nanommo::HopAt({}, 5, 0), std::nullopt);
 }
