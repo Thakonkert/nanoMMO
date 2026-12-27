@@ -3,11 +3,15 @@
 #include <algorithm>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "google/protobuf/descriptor.h"
+#include "google/protobuf/message.h"
 
 #include "common/content/checks.h"
 #include "common/content/figures.h"
@@ -18,6 +22,69 @@
 namespace nanommo {
 
 namespace {
+
+void DyeAll(google::protobuf::Message& message,
+            const std::map<uint32_t, uint32_t>& dyes,
+            std::set<uint32_t>& used) {
+  using Field = google::protobuf::FieldDescriptor;
+  const google::protobuf::Reflection& reflection = *message.GetReflection();
+  std::vector<const Field*> fields;
+  reflection.ListFields(message, &fields);
+  for (const Field* field : fields) {
+    if (field->cpp_type() == Field::CPPTYPE_UINT32 && !field->is_repeated()) {
+      const auto dye = dyes.find(reflection.GetUInt32(message, field));
+      if (dye != dyes.end()) {
+        reflection.SetUInt32(&message, field, dye->second);
+        used.insert(dye->first);
+      }
+    } else if (field->cpp_type() == Field::CPPTYPE_MESSAGE) {
+      if (!field->is_repeated()) {
+        DyeAll(*reflection.MutableMessage(&message, field), dyes, used);
+        continue;
+      }
+      for (int k = 0; k < reflection.FieldSize(message, field); ++k) {
+        DyeAll(*reflection.MutableRepeatedMessage(&message, field, k), dyes,
+               used);
+      }
+    }
+  }
+}
+
+// Gives an item the parts of the one it's cut like.
+absl::Status CutLike(const std::map<uint32_t, items::Item>& by_id,
+                     items::Item& item) {
+  const auto like = by_id.find(item.look().cut());
+  if (like == by_id.end() || like->second.look().cut() != 0) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", item.name(), " is cut like item ",
+                     item.look().cut(), ", which can't be copied"));
+  }
+  items::Look& look = *item.mutable_look();
+  std::map<uint32_t, uint32_t> dyes;
+  for (const items::Dye& dye : look.dyes()) {
+    dyes[dye.from()] = dye.to();
+  }
+  items::Look cut;
+  *cut.mutable_parts() = like->second.look().parts();
+  *cut.mutable_hood() = like->second.look().hood();
+  std::set<uint32_t> used;
+  DyeAll(cut, dyes, used);
+  for (const auto& [from, to] : dyes) {
+    if (!used.contains(from)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", item.name(), " dyes the color 0x", absl::Hex(from),
+          ", which the ", like->second.name(), " doesn't have"));
+    }
+  }
+  cut.mutable_parts()->MergeFrom(look.parts());
+  look.mutable_parts()->Swap(cut.mutable_parts());
+  look.mutable_hood()->Swap(cut.mutable_hood());
+  look.set_covers_hair(look.covers_hair() || like->second.look().covers_hair());
+  look.set_tucks_hair(look.tucks_hair() || like->second.look().tucks_hair());
+  look.clear_cut();
+  look.clear_dyes();
+  return absl::OkStatus();
+}
 
 absl::Status CheckParts(const items::Item& item) {
   const std::string& name = item.name();
@@ -98,7 +165,14 @@ absl::StatusOr<ItemTable> ParseItems(std::string_view text) {
   if (!by_id.ok()) {
     return by_id.status();
   }
-  for (const auto& [id, item] : *by_id) {
+  const std::map<uint32_t, items::Item> as_written = *by_id;
+  for (auto& [id, item] : *by_id) {
+    if (item.look().cut() != 0) {
+      const absl::Status cut = CutLike(as_written, item);
+      if (!cut.ok()) {
+        return cut;
+      }
+    }
     const absl::Status checked = CheckParts(item);
     if (!checked.ok()) {
       return checked;

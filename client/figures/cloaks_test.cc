@@ -1,7 +1,9 @@
 #include "client/figures/cloaks.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 #include <vector>
 
@@ -45,6 +47,34 @@ float Apart(Vector3 point, const nanommo::Limb& limb) {
 }
 
 }  // namespace
+
+TEST(Cloaks, SewAnEmblemOnTheMiddleOfTheBack) {
+  nanommo::items::Cloak cloak;
+  cloak.set_length(1.3f);
+  cloak.set_width(0.86f);
+  EXPECT_TRUE(nanommo::SewnOn(cloak).empty());
+
+  cloak.set_emblem(nanommo::factions::EMBLEM_LAUREL);
+  const std::vector<nanommo::Stitch> stitches = nanommo::SewnOn(cloak);
+  ASSERT_FALSE(stitches.empty());
+  ASSERT_EQ(stitches.size() % 4, 0u);
+  Vector2 low = {1.0f, 1.0f};
+  Vector2 high = {};
+  for (std::size_t k = 0; k < stitches.size(); k += 4) {
+    std::array<Vector2, 4> quad;
+    for (std::size_t corner = 0; corner < quad.size(); ++corner) {
+      quad[corner] = nanommo::PlaceOf(stitches[k + corner], cloak);
+      low = Vector2Min(low, quad[corner]);
+      high = Vector2Max(high, quad[corner]);
+    }
+    // Wound as the outside of the cloth is, with y down.
+    EXPECT_LE(Vector2CrossProduct(quad[2] - quad[0], quad[3] - quad[1]), 0.0f);
+  }
+  EXPECT_NEAR((low.x + high.x) / 2.0f, 0.5f, 0.02f);
+  EXPECT_GT(low.x, 0.1f);
+  EXPECT_GT(low.y, 0.25f);
+  EXPECT_LT(high.y, 0.8f);
+}
 
 TEST(Cloth, HangsToItsLengthInStillAir) {
   const std::vector<Vector3> points =

@@ -59,6 +59,11 @@ TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
   EXPECT_EQ(CheckContent(content), absl::OkStatus());
   EXPECT_EQ(Problems(content), (std::vector<std::string>{
                                    "Herald of Victoria, an NPC",
+                                   "Laurel Wreath, an item",
+                                   "Victoria Boots, an item",
+                                   "Victoria Breastplate, an item",
+                                   "Victoria Cloak, an item",
+                                   "Victoria Leg Plates, an item",
                                    "Victoria, a faction",
                                }));
 }
@@ -66,7 +71,6 @@ TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
 TEST(ContentGraph, FindsALandNobodyFightsIn) {
   Content content = GamesContent();
   content.campus.clear_bases();
-  content.factions.clear();
   EXPECT_EQ(Problems(content), (std::vector<std::string>{
                                    "Campus Martius, a land",
                                    "Guardian, a monster",
@@ -86,6 +90,13 @@ TEST(ContentGraph, FindsAQuestNobodyCanFinish) {
                 "Rest for the Crypt asks for the Crypt Skeleton, which no new "
                 "player can reach",
             }));
+}
+
+TEST(ContentGraph, FindsAClothNoFactionDressesIn) {
+  Content content = GamesContent();
+  content.factions.at(1).mutable_uniform()->RemoveLast();
+  EXPECT_EQ(Problems(content),
+            std::vector<std::string>{"Concordia Cloak, an item"});
 }
 
 TEST(ContentGraph, FindsAnItemNothingGives) {

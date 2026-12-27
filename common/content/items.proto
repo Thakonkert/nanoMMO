@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package nanommo.items;
 
+import "common/content/factions.proto";
 import "common/content/figures.proto";
 import "common/content/world.proto";
 
@@ -292,6 +293,15 @@ message Cloak {
   // 0xRRGGBBAA. 0 for a lining in a darker shade of the cloth, and for no trim.
   uint32 lining = 4;
   uint32 trim = 5;
+  // Sewn on the back, in `thread`.
+  factions.Emblem emblem = 6;
+  uint32 thread = 7;
+}
+
+// 0xRRGGBBAA.
+message Dye {
+  uint32 from = 1;
+  uint32 to = 2;
 }
 
 message Look {
@@ -332,6 +342,10 @@ message Look {
   // What grows in the world, with the first of its colors. Look.length is its
   // height.
   world.Plant plant = 25;
+  // Id of an item whose parts and hood this one has too, before `parts`. The
+  // reader fills them in, with the colors of `dyes`.
+  uint32 cut = 26;
+  repeated Dye dyes = 27;
 }
 
 message Item {

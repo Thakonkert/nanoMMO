@@ -744,6 +744,15 @@ Stroke StrokeOf(const Figure& figure) {
           .lift = Lerp(kRides, kCrawlRides, crawl) * share * (1.0f - sunken)};
 }
 
+std::vector<uint32_t> Animator::Dressed(const protocol::Player& player) const {
+  std::vector<uint32_t> wearing(player.wearing().begin(),
+                                player.wearing().end());
+  const auto faction = content_.factions.find(player.faction());
+  return lobby_ && faction != content_.factions.end()
+             ? InUniform(faction->second, content_.items, std::move(wearing))
+             : wearing;
+}
+
 std::vector<Figure> Animator::Update(const protocol::World& world,
                                      float seconds, const WorldGround* ground) {
   std::map<uint32_t, Figure> players;
@@ -787,7 +796,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.stows[0] = kStowed;
     }
     figure.weapon = player.weapon();
-    figure.wearing = {player.wearing().begin(), player.wearing().end()};
+    figure.wearing = Dressed(player);
     figure.target = player.target();
     figure.target_player = player.target_player();
     const uint32_t emoted = figure.emote;

@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 #include <string_view>
+#include <vector>
 
 #include "absl/strings/str_cat.h"
 
@@ -51,6 +52,34 @@ const factions::Faction* HeraldOf(
     }
   }
   return nullptr;
+}
+
+bool IsClothing(items::Slot slot) {
+  switch (slot) {
+    case items::SLOT_HEAD:
+    case items::SLOT_BODY:
+    case items::SLOT_LEGS:
+    case items::SLOT_FEET:
+    case items::SLOT_BACK:
+      return true;
+    default:
+      return false;
+  }
+}
+
+std::vector<uint32_t> InUniform(const factions::Faction& faction,
+                                const ItemTable& items,
+                                std::vector<uint32_t> wearing) {
+  if (faction.uniform().empty()) {
+    return wearing;
+  }
+  std::erase_if(wearing, [&items](uint32_t id) {
+    const auto item = items.by_id.find(id);
+    return item != items.by_id.end() && IsClothing(item->second.equip().slot());
+  });
+  wearing.insert(wearing.end(), faction.uniform().begin(),
+                 faction.uniform().end());
+  return wearing;
 }
 
 }  // namespace nanommo

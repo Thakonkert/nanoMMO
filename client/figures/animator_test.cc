@@ -250,6 +250,72 @@ TEST(Animator, MarksPlayersAndHeraldsWithTheirFactions) {
   EXPECT_EQ(figures[3].faction, 0u);
 }
 
+TEST(Animator, PutsPlayersInTheUniformsOfTheirFactionsInALobby) {
+  nanommo::Content content;
+  content.factions = *nanommo::ParseFactions(R"pb(
+    factions {
+      id: 1
+      name: "Concordia"
+      color: 0x4A90E2FF
+      herald: 7
+      uniform: [ 4, 5 ]
+    }
+    factions { id: 2 name: "Fortuna" color: 0xE8C547FF herald: 8 }
+  )pb");
+  content.items = *nanommo::ParseItems(R"pb(
+    items {
+      id: 1
+      name: "Sword"
+      weapon {}
+      equip { slot: SLOT_MAIN_HAND }
+    }
+    items {
+      id: 2
+      name: "Buckler"
+      equip { slot: SLOT_OFF_HAND }
+    }
+    items {
+      id: 3
+      name: "Shirt"
+      equip { slot: SLOT_BODY }
+    }
+    items {
+      id: 4
+      name: "Uniform"
+      equip { slot: SLOT_BODY }
+    }
+    items {
+      id: 5
+      name: "Cape"
+      equip { slot: SLOT_BACK }
+      look { cloak { length: 1.3 width: 0.86 } }
+    }
+  )pb");
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Player& alice = *world.mutable_players(0);
+  alice.set_faction(1);
+  alice.set_weapon(1);
+  for (const uint32_t item : {1, 2, 3}) {
+    alice.add_wearing(item);
+  }
+  nanommo::protocol::Player& bob = *world.add_players();
+  bob = alice;
+  bob.set_id(2);
+  bob.set_faction(2);
+
+  using Items = std::vector<uint32_t>;
+  nanommo::Animator animator(content);
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].wearing, (Items{1, 2, 3}));
+  animator.set_lobby(true);
+  const auto waiting = animator.Update(world, 0.1f);
+  EXPECT_EQ(waiting[0].wearing, (Items{1, 2, 4, 5}));
+  EXPECT_EQ(waiting[0].weapon, 1u);
+  EXPECT_EQ(waiting[1].wearing, (Items{1, 2, 3}));
+  animator.set_lobby(false);
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].wearing, (Items{1, 2, 3}));
+}
+
 TEST(Animator, DrawsAGuardianInItsFactionsColours) {
   nanommo::protocol::World world =
       WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);

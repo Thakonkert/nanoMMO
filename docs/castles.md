@@ -167,6 +167,10 @@ time to draw there, as in the Meadows, and 8 to 14 ms of the GPU while other pro
 | The library | 159 | 136 | 9 | 698,000 |
 | The round stair of the great tower | 283 | 132 | 45 | 1,151,000 |
 
+The table is from before the courts had cobbles and most of the ivy. In a view of the great court with a hundred
+characters the cobbles add 107,000 triangles and 22 draws and the ivy 75,000 triangles, and the frame takes about
+0.4 ms longer. In a view of the gate the ivy adds 52,000 triangles.
+
 ## The camera indoors
 
 The camera looks for a clear way from the player's chest to where it wants to be (`Storeys::Clear`), and

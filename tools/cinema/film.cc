@@ -595,6 +595,7 @@ protocol::World Stage::At(float game) {
     if (who.has_looks()) {
       *player->mutable_looks() = who.looks();
     }
+    player->set_faction(who.faction());
     for (const uint32_t item : who.wearing()) {
       player->add_wearing(item);
     }

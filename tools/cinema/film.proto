@@ -93,6 +93,8 @@ message Player {
   bool wades = 12;
   repeated Dash dashes = 13;
   repeated Gesture gestures = 14;
+  // Id in factions.txtpb. In a lobby, that of the lobby if unset.
+  uint32 faction = 15;
 }
 
 message Monster {

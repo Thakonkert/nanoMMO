@@ -383,12 +383,19 @@ class Animator {
   static constexpr float kCrumble = 1.0f;
   static constexpr float kRise = 0.8f;
 
+  /// Whether players wait for a battle, in the uniforms of their factions.
+  void set_lobby(bool lobby) { lobby_ = lobby; }
+
   /// Without a ground, all figures are dry.
   std::vector<Figure> Update(const protocol::World& world, float seconds,
                              const WorldGround* ground = nullptr);
 
  private:
+  /// What a player is seen in.
+  std::vector<uint32_t> Dressed(const protocol::Player& player) const;
+
   Content content_;
+  bool lobby_ = false;
   std::map<uint32_t, Figure> players_;
   std::map<uint32_t, Figure> monsters_;
   std::map<uint32_t, Figure> npcs_;

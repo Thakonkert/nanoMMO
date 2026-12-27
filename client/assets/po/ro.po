@@ -4789,6 +4789,231 @@ msgstr[0] "o Ciupercă luminoasă"
 msgstr[1] "$0 Ciuperci luminoase"
 msgstr[2] "$0 de Ciuperci luminoase"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 63"
+msgid "Olive Wreath"
+msgstr "Cunună de măslin"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 63"
+msgid "an Olive Wreath"
+msgid_plural "$0 Olive Wreaths"
+msgstr[0] "o Cunună de măslin"
+msgstr[1] "$0 Cununi de măslin"
+msgstr[2] "$0 de Cununi de măslin"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 64"
+msgid "Concordia Gambeson"
+msgstr "Gambison Concordia"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 64"
+msgid "a Concordia Gambeson"
+msgid_plural "$0 Concordia Gambesons"
+msgstr[0] "un Gambison Concordia"
+msgstr[1] "$0 Gambisoane Concordia"
+msgstr[2] "$0 de Gambisoane Concordia"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 65"
+msgid "Concordia Trousers"
+msgstr "Pantaloni Concordia"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 65"
+msgid "a pair of Concordia Trousers"
+msgid_plural "$0 pairs of Concordia Trousers"
+msgstr[0] "o pereche de Pantaloni Concordia"
+msgstr[1] "$0 perechi de Pantaloni Concordia"
+msgstr[2] "$0 de perechi de Pantaloni Concordia"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 66"
+msgid "Concordia Boots"
+msgstr "Cizme Concordia"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 66"
+msgid "a pair of Concordia Boots"
+msgid_plural "$0 pairs of Concordia Boots"
+msgstr[0] "o pereche de Cizme Concordia"
+msgstr[1] "$0 perechi de Cizme Concordia"
+msgstr[2] "$0 de perechi de Cizme Concordia"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 67"
+msgid "Concordia Cloak"
+msgstr "Pelerină Concordia"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 67"
+msgid "a Concordia Cloak"
+msgid_plural "$0 Concordia Cloaks"
+msgstr[0] "o Pelerină Concordia"
+msgstr[1] "$0 Pelerine Concordia"
+msgstr[2] "$0 de Pelerine Concordia"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 68"
+msgid "Fortuna Diadem"
+msgstr "Diademă Fortuna"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 68"
+msgid "a Fortuna Diadem"
+msgid_plural "$0 Fortuna Diadems"
+msgstr[0] "o Diademă Fortuna"
+msgstr[1] "$0 Diademe Fortuna"
+msgstr[2] "$0 de Diademe Fortuna"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 69"
+msgid "Fortuna Coat"
+msgstr "Haină Fortuna"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 69"
+msgid "a Fortuna Coat"
+msgid_plural "$0 Fortuna Coats"
+msgstr[0] "o Haină Fortuna"
+msgstr[1] "$0 Haine Fortuna"
+msgstr[2] "$0 de Haine Fortuna"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 70"
+msgid "Fortuna Trousers"
+msgstr "Pantaloni Fortuna"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 70"
+msgid "a pair of Fortuna Trousers"
+msgid_plural "$0 pairs of Fortuna Trousers"
+msgstr[0] "o pereche de Pantaloni Fortuna"
+msgstr[1] "$0 perechi de Pantaloni Fortuna"
+msgstr[2] "$0 de perechi de Pantaloni Fortuna"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 71"
+msgid "Fortuna Boots"
+msgstr "Cizme Fortuna"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 71"
+msgid "a pair of Fortuna Boots"
+msgid_plural "$0 pairs of Fortuna Boots"
+msgstr[0] "o pereche de Cizme Fortuna"
+msgstr[1] "$0 perechi de Cizme Fortuna"
+msgstr[2] "$0 de perechi de Cizme Fortuna"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 72"
+msgid "Fortuna Cloak"
+msgstr "Pelerină Fortuna"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 72"
+msgid "a Fortuna Cloak"
+msgid_plural "$0 Fortuna Cloaks"
+msgstr[0] "o Pelerină Fortuna"
+msgstr[1] "$0 Pelerine Fortuna"
+msgstr[2] "$0 de Pelerine Fortuna"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 73"
+msgid "Laurel Wreath"
+msgstr "Cunună de lauri"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 73"
+msgid "a Laurel Wreath"
+msgid_plural "$0 Laurel Wreaths"
+msgstr[0] "o Cunună de lauri"
+msgstr[1] "$0 Cununi de lauri"
+msgstr[2] "$0 de Cununi de lauri"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 74"
+msgid "Victoria Breastplate"
+msgstr "Platoșă Victoria"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 74"
+msgid "a Victoria Breastplate"
+msgid_plural "$0 Victoria Breastplates"
+msgstr[0] "o Platoșă Victoria"
+msgstr[1] "$0 Platoșe Victoria"
+msgstr[2] "$0 de Platoșe Victoria"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 75"
+msgid "Victoria Leg Plates"
+msgstr "Jambiere Victoria"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 75"
+msgid "a pair of Victoria Leg Plates"
+msgid_plural "$0 pairs of Victoria Leg Plates"
+msgstr[0] "o pereche de Jambiere Victoria"
+msgstr[1] "$0 perechi de Jambiere Victoria"
+msgstr[2] "$0 de perechi de Jambiere Victoria"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 76"
+msgid "Victoria Boots"
+msgstr "Cizme Victoria"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 76"
+msgid "a pair of Victoria Boots"
+msgid_plural "$0 pairs of Victoria Boots"
+msgstr[0] "o pereche de Cizme Victoria"
+msgstr[1] "$0 perechi de Cizme Victoria"
+msgstr[2] "$0 de perechi de Cizme Victoria"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 77"
+msgid "Victoria Cloak"
+msgstr "Pelerină Victoria"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 77"
+msgid "a Victoria Cloak"
+msgid_plural "$0 Victoria Cloaks"
+msgstr[0] "o Pelerină Victoria"
+msgstr[1] "$0 Pelerine Victoria"
+msgstr[2] "$0 de Pelerine Victoria"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"

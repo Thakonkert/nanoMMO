@@ -25,8 +25,8 @@ namespace {
 // GROWS.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|SWINGS|"
-    "GIVES|REWARDS|TEACHES|SELLS|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|"
-    "HARVESTS|YIELDS|POSES";
+    "GIVES|REWARDS|TEACHES|SELLS|NEXT|CRAFTS|MAKES|ENLISTS|DRESSES|FIGHTS_IN|"
+    "FISHES|HARVESTS|YIELDS|POSES";
 
 struct Kind {
   std::string_view label;
@@ -290,6 +290,10 @@ absl::Status AddContentGraph(const Content& content,
   for (const auto& [id, faction] : content.factions) {
     add.Relationship(content.npcs.kinds.at(faction.herald()).name(), "ENLISTS",
                      faction.name());
+    for (const uint32_t item : faction.uniform()) {
+      add.Relationship(faction.name(), "DRESSES",
+                       content.items.by_id.at(item).name());
+    }
   }
   for (const campus::Base& base : content.campus.bases()) {
     add.Relationship(content.factions.at(base.faction()).name(), "FIGHTS_IN",
