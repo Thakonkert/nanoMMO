@@ -7,11 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
-## 0.118.70 (2026-12-27)
+## 0.118.71 (2026-12-27)
 
 Players who wait for Campus Martius wear the uniform of their faction, the towers there break into stones, and the chat
 reaches players on both sides of the gate. The map takes the whole screen. The clients and the servers have to be updated
-together, since the content of the two has changed.
+together from 0.118.69, since the content of the two has changed. Clients of this version play on servers of 0.118.70.
 
 Campus Martius
 
@@ -59,6 +59,11 @@ Docs and builds
 - [Anti-cheat](docs/anti-cheat.md) has a page with the checks, the rate limits and what isn't covered, and `AGENTS.md` is
   a guide for coding agents.
 - The Mac app builds without the libraries of the servers, which saves the job for Intel Macs about 37 minutes.
+
+## 0.118.70 (2026-12-27)
+
+The same game as 0.118.71, tagged without downloads, since a test failed on x86 processors. The castle grew a little more
+or less ivy depending on where it stood in the world, and has the same ivy everywhere from 0.118.71.
 
 ## 0.118.69 (2026-12-27)
 
