@@ -7,6 +7,59 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.70 (2026-12-27)
+
+Players who wait for Campus Martius wear the uniform of their faction, the towers there break into stones, and the chat
+reaches players on both sides of the gate. The map takes the whole screen. The clients and the servers have to be updated
+together, since the content of the two has changed.
+
+Campus Martius
+
+- In a lobby, players are seen in the uniform of their faction, with its emblem on the back of the cloak. Weapons,
+  shields, pets and mounts stay as they are, and the stats come from what a player really wears
+  ([Factions](docs/factions.md#campus-martius)).
+- A tower loses stones and crystals as it is hurt. When it is taken, the rest breaks apart and tips over, away from the
+  last blow. The client works this out with Jolt Physics, for show ([Towers](docs/factions.md#towers)).
+- A tower that falls has a rumble of about four seconds ([Collapsing towers](docs/sound.md#collapsing-towers)).
+- The floors of the lobbies and the courts of the castle are laid in the same cobbles as the town, and their columns are
+  courses of beveled stones. More ivy grows on the castle.
+
+Chat
+
+- World chat, guild chat, whispers and mutes work between a world and its Campus Martius. They reached the players on the
+  other side at their next login until now ([Between instances](docs/chat.md#between-instances)).
+
+Map and names
+
+- The map takes the whole screen under the tabs and fades out toward its edges. Joined lands are no longer cut off at the
+  sides ([The map and the minimap](docs/interface.md#the-map-and-the-minimap)).
+- The name of a plant or a crystal stands over it, small and with the F key, in place of the box over the hotbar and the
+  card at the pointer ([Harvesting](docs/crafting.md#harvesting)).
+
+Skills
+
+- Omega Cut replaces Sigma Cut, which was almost the same skill with less damage. A character who knew Sigma Cut has Omega
+  Cut from the next login, in the same slot of the hotbar.
+
+World
+
+- Waterfalls are closed at their sides, where a gap showed between the front and the back
+  ([How water runs](docs/shaders.md#how-water-runs)).
+- The lava sea of the Ashlands keeps its plates when it is seen from afar, and cools down to a dark crust toward the water
+  of the Meadows.
+- The long dark wedges that lay on paths beside the shade of a cloud are gone.
+
+Bots and monitoring
+
+- With joined lands, the bots of a town also spend time in the lands next to theirs, and walk there and back.
+- Grafana has a dashboard for the queues in Redis ([The queues in Redis](docs/monitoring.md#the-queues-in-redis)).
+
+Docs and builds
+
+- [Anti-cheat](docs/anti-cheat.md) has a page with the checks, the rate limits and what isn't covered, and `AGENTS.md` is
+  a guide for coding agents.
+- The Mac app builds without the libraries of the servers, which saves the job for Intel Macs about 37 minutes.
+
 ## 0.118.69 (2026-12-27)
 
 Players can mine crystals and pick plants, and craft with what they give. Three new skills strike from several places
