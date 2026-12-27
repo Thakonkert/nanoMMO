@@ -1,6 +1,8 @@
 #include "server/net/server.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <set>
@@ -26,6 +28,7 @@
 #include "server/net/shown.h"
 #include "server/telemetry/tracing.h"
 #include "server/world/tick.h"
+#include "server/world/units.h"
 
 namespace nanommo {
 
@@ -319,6 +322,7 @@ void Server::Join(const Greeting& greeting, uint32_t id, Loaded loaded) {
   }
   const bool game_master = game_masters_.Contains(player.name);
   player.invincible = !campus_.runs_here() && game_master;
+  MoveTo(player, InWorld(player.land, At(player)));
   *greeting.id = id;
   copies_.Join(id, player);
   clients_.Add(id, greeting.session);
@@ -522,11 +526,16 @@ void Server::CountUnits() {
   std::vector<std::size_t> copies_of(Lands().size());
   std::vector<std::size_t> living(Lands().size());
   for (const auto& [id, copy] : copies_.all()) {
-    in_land[copy.land] += copy.world.players().size();
-    living[copy.land] += static_cast<std::size_t>(std::ranges::count_if(
-        copy.world.monsters(),
-        [](const auto& each) { return each.second.motion != Motion::kDead; }));
-    ++copies_of[copy.land];
+    for (const auto& [player_id, player] : copy.world.players()) {
+      ++in_land[player.land];
+    }
+    for (const auto& [monster_id, monster] : copy.world.monsters()) {
+      living[copy.LandAt(At(monster))] +=
+          monster.motion != Motion::kDead ? 1 : 0;
+    }
+    for (int land = 0; land < std::ssize(Lands()); ++land) {
+      copies_of[land] += copy.Has(land) ? 1 : 0;
+    }
   }
   for (std::size_t land = 0; land < Lands().size(); ++land) {
     metrics_.SetPlayers(Lands()[land].name, in_land[land]);

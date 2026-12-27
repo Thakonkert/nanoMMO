@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/terrain/ground.h"
 #include "tools/bot/crowd.h"
 
 namespace nanommo {
@@ -47,8 +48,9 @@ Sights::View ViewOf(const world::Building& building, bool round,
   const float facing = building.facing() * kTurn / 360.0f;
   const Place front{.x = std::sin(facing), .z = -std::cos(facing)};
   const Place at{.x = building.x(), .z = building.z()};
+  const WorldGround ground(terrain);
   float out = 1.0f;
-  while (out < kDeepest && !CanStand(&terrain, Plus(at, front, out))) {
+  while (out < kDeepest && !CanStand(&ground, Plus(at, front, out))) {
     out += kStep;
   }
   return {.at = at, .front = round ? Place{} : front, .out = out + kRoom};
@@ -110,7 +112,7 @@ Sights SightsOf(const world::Land& land, const Terrain& terrain) {
          .outer = kDeepInTheWood * wood.across / 2.0f});
   }
   if (sights.grounds.empty()) {
-    sights.grounds.push_back({.outer = kOutside});
+    sights.grounds.push_back({.middle = terrain.middle(), .outer = kOutside});
   }
   return sights;
 }
@@ -182,8 +184,9 @@ Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
                               .rest = 6.0f * own(3)});
     }
   }
+  const WorldGround ground(terrain);
   std::erase_if(outing.stops, [&](const Outing::Stop& stop) {
-    return !CanStand(&terrain, stop.at) ||
+    return !CanStand(&ground, stop.at) ||
            (outing.kind == Outing::Kind::kHunt &&
             terrain.InTown(stop.at.x, stop.at.z));
   });

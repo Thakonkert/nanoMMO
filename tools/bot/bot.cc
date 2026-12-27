@@ -7,9 +7,11 @@
 #include <cstddef>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -22,11 +24,13 @@
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
 
+#include "common/content/continent.h"
 #include "common/content/world.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/places.h"
 #include "common/protocol/positions.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "tools/bot/bag.h"
@@ -77,6 +81,8 @@ constexpr auto kMarchAgain = std::chrono::seconds(4);
 // Meters. Hysteresis for walk_to, which finds a path, against direct keys.
 constexpr float kFarBehind = 14.0f;
 constexpr float kNearBehind = 8.0f;
+// Meters closer to another land that make a new count of the tries for a path.
+constexpr float kOnTheWay = 20.0f;
 // Time on a path for a bot whose keys lead into something.
 constexpr auto kByPath = std::chrono::seconds(3);
 // This many of those who follow fight the same monster. The others take the
@@ -140,13 +146,27 @@ std::string RandomWords(std::mt19937& random) {
   return absl::StrJoin(words, " ");
 }
 
-// Built once per land and kept, for all bots of the process.
-const Terrain& TerrainFor(const world::World& world, uint32_t land,
-                          uint32_t seed) {
-  static auto* const kTerrains = new std::map<uint32_t, Terrain>();
-  return kTerrains
-      ->try_emplace(land, seed, ShapeOf(world, static_cast<int>(land)))
-      .first->second;
+struct KeptGround {
+  std::vector<Terrain> tiles;
+  std::optional<WorldGround> ground;
+};
+
+// Built once per land, or for a whole joined world, and kept for all bots of
+// the process. `seed` is the land's.
+const WorldGround& GroundFor(const world::World& world, uint32_t land,
+                             uint32_t seed, bool joined) {
+  constexpr int kJoined = -1;
+  static auto* const kGrounds = new std::map<int, KeptGround>();
+  KeptGround& kept = (*kGrounds)[joined ? kJoined : static_cast<int>(land)];
+  if (!kept.ground) {
+    if (joined) {
+      kept.tiles = JoinedTerrainsOf(world, seed - Lands()[land].seed);
+    } else {
+      kept.tiles.emplace_back(seed, ShapeOf(world, static_cast<int>(land)));
+    }
+    kept.ground.emplace(std::span<const Terrain>(kept.tiles));
+  }
+  return *kept.ground;
 }
 
 const Sights& SightsFor(const world::World& world, uint32_t land,
@@ -158,7 +178,9 @@ const Sights& SightsFor(const world::World& world, uint32_t land,
              : kSights
                    ->emplace(
                        land,
-                       SightsOf(LandOf(world, static_cast<int>(land)), terrain))
+                       SightsOf(LandAt(LandOf(world, static_cast<int>(land)),
+                                       terrain.middle()),
+                                terrain))
                    .first->second;
 }
 
@@ -418,19 +440,30 @@ void Bot::Receive(std::string_view bytes) {
   } else {
     stepping_out_ = false;
   }
+  if (world.joined() && !LandsAreJoined()) {
+    // Stays for the battles, whose server says otherwise, as their land is the
+    // same in both.
+    JoinLands(true);
+  }
   if (world.land() != land_ && world.land() < Lands().size()) {
     land_ = world.land();
-    trip_.reset();
-    storyteller_.reset();
-    asking_ = false;
-    errand_.reset();
-    crowd_.Leave();
-    escort_.Reset();
-    outing_.reset();
+    // Over a seam they go on with what they do.
+    if (!world.joined() || !together_) {
+      trip_.reset();
+      journey_.reset();
+      storyteller_.reset();
+      asking_ = false;
+      errand_.reset();
+      crowd_.Leave();
+      escort_.Reset();
+      outing_.reset();
+    }
   }
+  together_ = world.joined();
   if ((terrain_ == nullptr || terrain_->seed() != world.seed()) &&
       world.seed() != 0 && world.land() < Lands().size()) {
-    terrain_ = &TerrainFor(content_.world, world.land(), world.seed());
+    ground_ = &GroundFor(content_.world, world.land(), world.seed(), together_);
+    terrain_ = &ground_->Of(static_cast<int>(world.land()));
   }
   for (const protocol::Npc& npc : world.npcs()) {
     const auto kind = content_.npcs.kinds.find(npc.kind());
@@ -601,10 +634,11 @@ void Bot::Plan() {
   if (marches() && (!errand_ || errand_->kind != Errand::Kind::kMarch) &&
       March(content_, parts_.world(), static_cast<int>(land_))) {
     trip_.reset();
+    journey_.reset();
     errand_.reset();
     stay_ = 0;
   }
-  if (trip_ || stay_ != 0) {
+  if (trip_ || journey_ || stay_ != 0) {
     return;
   }
   errand_ = ChooseErrand();
@@ -616,15 +650,31 @@ void Bot::Plan() {
                                                                    : kTalk};
     return;
   }
+  const Place& center = Lands()[land_].middle;
+  if (!stroll_) {
+    journey_ = NextLand(random_, static_cast<int>(land_));
+  }
+  if (journey_) {
+    left_ = std::numeric_limits<float>::infinity();
+    return;
+  }
   asking_ = storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
   trip_ = asking_   ? Trip{.to_x = storyteller_->drawn_x(),
                            .to_z = storyteller_->drawn_z()}
-          : stroll_ ? NearTrip(random_, kHuntReach)
+          : stroll_ ? NearTrip(random_, kHuntReach, center)
                     : RandomTrip(random_,
-                                 RandomGate(random_, static_cast<int>(land_)));
+                                 RandomGate(random_, static_cast<int>(land_)),
+                                 center);
 }
 
 void Bot::GoOn() {
+  if (journey_) {
+    if (Journey()) {
+      WanderIn(std::chrono::milliseconds(500));
+      return;
+    }
+    journey_.reset();
+  }
   std::optional<protocol::Input> input;
   if (trip_) {
     input = Travel(*trip_, x_, z_);
@@ -1046,7 +1096,7 @@ void Bot::Stroll() {
     }
     // On the way back to where they were last.
     if (back_until_) {
-      if (now < *back_until_ && last_land_ == land_ &&
+      if (now < *back_until_ && (last_land_ == land_ || together_) &&
           std::hypot(last_seen_.x - x_, last_seen_.z - z_) > kInSight &&
           WalkUp(last_seen_)) {
         WanderIn(std::chrono::milliseconds(500));
@@ -1069,7 +1119,7 @@ void Bot::Stroll() {
   }
   std::optional<protocol::Input> input;
   if (!trip_ && stay_ <= 0) {
-    trip_ = TownTrip(random_);
+    trip_ = TownTrip(random_, Lands()[land_].middle);
   }
   if (trip_) {
     input = Travel(*trip_, x_, z_);
@@ -1150,7 +1200,7 @@ void Bot::Beside(const protocol::Player& them) {
   Follower::Sight sight{.them = them,
                         .players = parts_.players(),
                         .you = you_,
-                        .terrain = terrain_};
+                        .ground = ground_};
   if (const uint32_t foe = assist_.Foe(them, parts_.monsters(), now);
       foe != 0) {
     if (RankOf(number_, share_, now) >= kFighters) {
@@ -1196,7 +1246,7 @@ void Bot::Beside(const protocol::Player& them) {
                 (now < by_path_until_ && !crowd_.settled());
   if (walking_up_) {
     if (!was_walking_up || now - walked_ >= kWalkAgain) {
-      const Place to = CanStand(terrain_, place) ? place : at;
+      const Place to = CanStand(ground_, place) ? place : at;
       protocol::Input input;
       *input.mutable_walk_to() = ToProtocol({.x = to.x, .z = to.z});
       walked_ = now;
@@ -1251,6 +1301,18 @@ bool Bot::WalkUp(Place place) {
   walked_ = now;
   Send(input);
   return true;
+}
+
+bool Bot::Journey() {
+  const float left = std::hypot(journey_->x - x_, journey_->z - z_);
+  if (left < kNearBehind) {
+    return false;
+  }
+  if (left < left_ - kOnTheWay) {
+    left_ = left;
+    tries_ = 0;
+  }
+  return WalkUp(*journey_);
 }
 
 void Bot::GoAbout() {
@@ -1326,8 +1388,7 @@ void Bot::GoAbout() {
   }
   if (!arrived_ && away > kAtTheStop) {
     if (stop.face && away < 4.0f) {
-      stop.at =
-          Vacant(stop.at, you_, parts_.players(), terrain_).value_or(here);
+      stop.at = Vacant(stop.at, you_, parts_.players(), ground_).value_or(here);
     }
     if (!WalkUp(stop.at)) {
       next_stop();
@@ -1377,8 +1438,8 @@ void Bot::Jump() {
 }
 
 void Bot::KeepDry(protocol::Input& keys) const {
-  if (terrain_ != nullptr && height_ <= Coordinate()) {
-    StayAshore(*terrain_, {.x = x_, .z = z_, .storey = storey_}, keys);
+  if (ground_ != nullptr && height_ <= Coordinate()) {
+    StayAshore(*ground_, {.x = x_, .z = z_, .storey = storey_}, keys);
   }
 }
 
@@ -1398,9 +1459,9 @@ void Bot::Tick() {
     keys_.set_target_player(0);
   }
   const bool rides = Accompany(std::chrono::steady_clock::now());
-  if (terrain_ != nullptr && !escort_.flies() && --look_ < 0) {
+  if (ground_ != nullptr && !escort_.flies() && --look_ < 0) {
     const bool helps = JumpHelps(
-        *terrain_, {.x = x_, .z = z_, .storey = storey_, .height = height_},
+        *ground_, {.x = x_, .z = z_, .storey = storey_, .height = height_},
         keys_);
     if (helps) {
       Jump();

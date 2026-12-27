@@ -24,6 +24,7 @@
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
 #include "common/protocol/tls.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 #include "tools/bot/campus.h"
 #include "tools/bot/crowd.h"
@@ -157,6 +158,8 @@ class Bot {
   void GoAbout();
   /// Asks for a path once the last one ended. False after a few in vain.
   bool WalkUp(Place place);
+  /// Goes on to journey_. False on arrival, or without a way there.
+  bool Journey();
   void Attack(uint32_t monster);
   /// Rides and flies beside the followed player, see Escort. Once per tick.
   /// Returns whether to send a request to get on or off.
@@ -207,9 +210,17 @@ class Bot {
   /// Ticks that a rider still holds the jump key.
   int hold_ = 0;
   uint32_t land_ = 0;
-  /// Shared by the bots in the land.
+  /// Whether the land is a tile of a joined world.
+  bool together_ = false;
+  /// Shared by the bots in the land or the joined world.
+  const WorldGround* ground_ = nullptr;
+  /// The land's in ground_.
   const Terrain* terrain_ = nullptr;
   std::optional<Trip> trip_;
+  /// The center of another land of the joined world, on a path there.
+  std::optional<Place> journey_;
+  /// Meters to it at the last try for a path.
+  float left_ = 0.0f;
   int stay_ = 0;
   uint32_t hunting_ = 0;
   std::optional<protocol::Npc> storyteller_;

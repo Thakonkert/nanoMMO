@@ -17,7 +17,9 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -42,9 +44,9 @@ struct Spread {
 
 class Crowd {
  public:
-  Crowd(uint32_t size, bool formation, const Terrain* terrain = nullptr,
+  Crowd(uint32_t size, bool formation, const WorldGround* ground = nullptr,
         Place start = {})
-      : formation_(formation), terrain_(terrain) {
+      : formation_(formation), ground_(ground) {
     players_[kLeader].set_id(kLeader);
     PutAt(players_[kLeader], start);
     for (uint32_t number = 2; number < 2 + size; ++number) {
@@ -160,7 +162,7 @@ class Crowd {
         follower.Look({.them = them,
                        .players = players_,
                        .you = number,
-                       .terrain = terrain_},
+                       .ground = ground_},
                       at, me.yaw(), now_);
       }
       Move(me, follower.Step(at, now_));
@@ -173,7 +175,7 @@ class Crowd {
   }
 
   bool formation_;
-  const Terrain* terrain_;
+  const WorldGround* ground_;
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, Follower> followers_;
   std::map<uint32_t, KeepingUp> keeping_up_;
@@ -245,10 +247,11 @@ TEST(Crowd, TakesPlacesThatTheTerrainHasRoomFor) {
   const auto world = ReadWorld(NANOMMO_CONTENT);
   ASSERT_TRUE(world.ok());
   const Terrain terrain(1 + Lands()[0].seed, ShapeOf(*world, 0));
-  Crowd crowd(25, false, &terrain, {.x = 0.0f, .z = 2.0f});
+  const WorldGround ground(terrain);
+  Crowd crowd(25, false, &ground, {.x = 0.0f, .z = 2.0f});
   crowd.Run(20.0f);
   for (const auto& [number, follower] : crowd.followers()) {
-    EXPECT_TRUE(CanStand(&terrain, follower.place())) << number;
+    EXPECT_TRUE(CanStand(&ground, follower.place())) << number;
   }
   EXPECT_GE(Report("square", crowd).closest, 0.5f);
 }

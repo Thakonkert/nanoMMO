@@ -9,6 +9,7 @@
 
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/lands.h"
 #include "server/world/world.h"
 
 TEST(Events, MakesARowForClickHouse) {
@@ -37,6 +38,14 @@ TEST(Events, MakesARowForClickHouse) {
   EXPECT_EQ(json["item"], 7);
   EXPECT_EQ(json["count"], 1);
   EXPECT_EQ(json["quest"], 0);
+
+  nanommo::JoinLands(true);
+  nanommo::Event joined = event;
+  joined.z = nanommo::Lands()[1].middle.z - 2.0f;
+  const nlohmann::json same = nlohmann::json::parse(nanommo::Row(
+      joined, content, "Ember", absl::FromUnixMillis(1'793'318'400'123)));
+  nanommo::JoinLands(false);
+  EXPECT_EQ(same, json);
 
   const nanommo::Event crafted{
       .kind = nanommo::Event::Kind::kCraft, .item = 13, .count = 1};

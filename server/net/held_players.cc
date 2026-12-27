@@ -14,7 +14,9 @@
 
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/place.h"
 #include "server/login/consul.h"
 
 namespace nanommo {
@@ -27,8 +29,9 @@ constexpr std::chrono::seconds kRenewEvery{1};
 }  // namespace
 
 Progress ProgressOf(const Player& player, const Return* back) {
-  Progress progress{.x = player.x,
-                    .z = player.z,
+  const Position at = InLand(player.land, At(player));
+  Progress progress{.x = at.x,
+                    .z = at.z,
                     .experience = player.experience,
                     .health = player.health,
                     .land = player.land,
@@ -51,7 +54,7 @@ Progress ProgressOf(const Player& player, const Return* back) {
   // Save outside the entrance, since dungeon copies are temporary.
   if (Lands()[player.land].dungeon) {
     const Gate& out = WayOut(player.land);
-    const Place outside = Arrival(out, 0.0f);
+    const Position outside = InLand(out.to, PositionOf(Arrival(out, 0.0f)));
     progress.x = outside.x;
     progress.z = outside.z;
     progress.land = out.to;

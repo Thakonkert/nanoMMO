@@ -156,8 +156,16 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
     }
   }
   const int64_t sent = NowMicros();
-  const protocol::Sky sky =
-      SkyAt(copy.land, UnixMs(), sources_.game_masters.SkyOf(copy.land));
+  // By land, which a joined world has several of.
+  std::map<int, protocol::Sky> skies;
+  const int64_t clock = UnixMs();
+  const auto sky_of = [&](int here) -> const protocol::Sky& {
+    const auto [sky, added] = skies.try_emplace(here);
+    if (added) {
+      sky->second = SkyAt(here, clock, sources_.game_masters.SkyOf(here));
+    }
+    return sky->second;
+  };
   std::chrono::nanoseconds delta{0};
   {
     ZoneScopedN("views");
@@ -226,14 +234,16 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
           pieces.push_back({.bytes = ground.back()});
         }
       }
-      protocol::World you = YouIn(id, player, seed_ + Lands()[copy.land].seed,
-                                  copy.land, sources_.inputs.acked(id), middle);
+      const Land& here = Lands()[player.land];
+      protocol::World you = YouIn(id, player, seed_ + here.seed, player.land,
+                                  sources_.inputs.acked(id), middle);
+      you.set_joined(here.joined);
       if (game_master) {
         you.mutable_game_master()->set_invisible(player.unseen);
         you.mutable_game_master()->set_invincible(player.invincible);
       }
       you.set_changes(chosen.changes);
-      *you.mutable_sky() = sky;
+      *you.mutable_sky() = sky_of(player.land);
       if (battle.left() > 0) {
         *you.mutable_battle() = battle;
       }

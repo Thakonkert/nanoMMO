@@ -5,6 +5,8 @@
 #include <optional>
 
 #include "common/protocol/positions.h"
+#include "common/terrain/coordinate.h"
+#include "common/terrain/lands.h"
 #include "server/world/levels.h"
 
 namespace nanommo {
@@ -195,6 +197,15 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
   here->clear_weapon();
   here->clear_faction();
   return you;
+}
+
+protocol::Mark MarkOf(const Player& player) {
+  const Position at = InLand(player.land, At(player));
+  protocol::Mark mark;
+  mark.set_land(static_cast<uint32_t>(player.land));
+  mark.set_x(at.x.metres());
+  mark.set_z(at.z.metres());
+  return mark;
 }
 
 protocol::World BagOf(const Player& player) {

@@ -5,8 +5,11 @@
 
 #include "gtest/gtest.h"
 
+#include "common/content/content.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/coordinate.h"
+#include "common/terrain/lands.h"
 #include "server/world/world.h"
 
 TEST(Shown, TellsAPlayerTheirOwnPartWithTheLastInputApplied) {
@@ -33,6 +36,22 @@ TEST(Shown, TellsAPlayerTheirOwnPartWithTheLastInputApplied) {
       nanommo::YouIn(7, player, 99, 1, std::nullopt);
   EXPECT_EQ(making.crafting().recipe(), 2u);
   EXPECT_EQ(making.crafting().done(), 4000u);
+}
+
+TEST(Shown, MarksAPlaceFromTheCenterOfItsLand) {
+  ASSERT_TRUE(nanommo::ReadContent(NANOMMO_CONTENT).ok());
+  const int ashlands = nanommo::LandNamed("Ashlands");
+  const nanommo::Position at{.x = 12.5f, .z = -40.25f};
+  for (const bool joined : {false, true}) {
+    nanommo::JoinLands(joined);
+    nanommo::Player player{.name = "alice", .land = ashlands};
+    nanommo::MoveTo(player, nanommo::InWorld(ashlands, at));
+    const nanommo::protocol::Mark mark = nanommo::MarkOf(player);
+    EXPECT_EQ(mark.land(), static_cast<uint32_t>(ashlands));
+    EXPECT_FLOAT_EQ(mark.x(), 12.5f);
+    EXPECT_FLOAT_EQ(mark.z(), -40.25f);
+  }
+  nanommo::JoinLands(false);
 }
 
 TEST(Shown, ShowsThePlayersTheBlowsAndNotTheirQuests) {

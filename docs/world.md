@@ -45,9 +45,10 @@ look at a land.
 
 ## The continent
 
-The `continent` says which lands touch and what lies between them. The game doesn't use it yet, and
-each land is still an island behind its gates ([Necks and seams](island.md#necks-and-seams)). All of its
-places are in the world and not from the middle of a land.
+The `continent` says which lands touch and what lies between them. A server uses it when it
+[joins its lands](worlds.md#joined-lands), and each land is an island behind its gates otherwise
+([Necks and seams](island.md#necks-and-seams)). All of its places are in the world and not from the middle of
+a land.
 
 ??? note "The continent in data/world.txtpb"
 

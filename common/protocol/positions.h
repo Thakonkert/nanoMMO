@@ -40,7 +40,7 @@ int32_t HeightIn(const Unit& unit) {
   }
 }
 
-/// For units from Parts::world(), relative to the land's center.
+/// For units from Parts::world(), whose positions have no other origin.
 template <typename Unit>
 Position PositionOf(const Unit& unit) {
   return {.x = Coordinate::FromCentimetres(unit.x_cm()),

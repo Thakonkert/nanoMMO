@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "common/terrain/coordinate.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -22,16 +23,26 @@ struct Land {
   bool minimap = true;
   /// A proper name, written without "the".
   bool proper = false;
+  /// Whether it's a tile of the joined world.
+  bool joined = false;
+  /// Terrain::middle() of that tile. 0, 0 for a land on its own.
+  Place middle = {};
 };
 
 struct Gate {
   /// `land` and `to` are indexes into Lands().
   int land = 0;
+  /// In the world, as Terrain takes it.
   Place place;
   int to = 0;
   /// Direction of the crossing's center as a player's yaw, in radians. Unset
   /// for a gate without a crossing.
   std::optional<float> facing = std::nullopt;
+};
+
+struct LandTable {
+  std::vector<Land> lands;
+  std::vector<Gate> gates;
 };
 
 /// In the order of data/world.txtpb. New players start in the first.
@@ -40,7 +51,21 @@ const std::vector<Land>& Lands();
 /// The content checks guarantee a gate in the opposite direction for each.
 const std::vector<Gate>& Gates();
 
-void SetLands(std::vector<Land> lands, std::vector<Gate> gates);
+/// Of the lands on their own, and with the tiles of the continent joined.
+/// UseWorld() makes both.
+void SetLands(LandTable apart, LandTable joined);
+
+/// Picks the table of Lands() and Gates() for the process. A server decides it
+/// once and tells its clients in World.joined. Each table stays where it is,
+/// for the threads that build a land meanwhile.
+void JoinLands(bool joined);
+
+bool LandsAreJoined();
+
+/// A position in the world from one around the middle of its land, as saves and
+/// chat marks have it, and back. Exact, and the same for a land on its own.
+Position InWorld(int land, Position local);
+Position InLand(int land, Position at);
 
 /// Index into Lands(), or -1.
 int BattleLand();

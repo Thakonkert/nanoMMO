@@ -229,11 +229,7 @@ void LocalConnection::Send(const protocol::Input& input) {
     *chat_.back().mutable_item() = input.link();
   }
   if (input.mark() && (!input.say().empty() || !input.nearby().empty())) {
-    const Player& you = world_->players().at(kYou);
-    protocol::Mark* mark = chat_.back().mutable_mark();
-    mark->set_land(static_cast<uint32_t>(you.land));
-    mark->set_x(you.x.metres());
-    mark->set_z(you.z.metres());
+    *chat_.back().mutable_mark() = MarkOf(world_->players().at(kYou));
   }
   if (input.has_talk()) {
     Refuse(

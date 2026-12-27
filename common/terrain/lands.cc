@@ -1,6 +1,8 @@
 #include "common/terrain/lands.h"
 
 #include <algorithm>
+#include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <string_view>
@@ -9,30 +11,50 @@
 
 #include "absl/base/no_destructor.h"
 
+#include "common/terrain/coordinate.h"
+
 namespace nanommo {
 
 namespace {
 
-// Written once while the content loads, before other threads start.
-std::vector<Land>& StoredLands() {
-  static absl::NoDestructor<std::vector<Land>> lands;
-  return *lands;
+std::atomic<bool>& Together() {
+  static std::atomic<bool> together = false;
+  return together;
 }
 
-std::vector<Gate>& StoredGates() {
-  static absl::NoDestructor<std::vector<Gate>> gates;
-  return *gates;
+// Written once while the content loads, before other threads start.
+LandTable& Stored(bool joined) {
+  static absl::NoDestructor<std::array<LandTable, 2>> tables;
+  return (*tables)[joined ? 1 : 0];
 }
 
 }  // namespace
 
-const std::vector<Land>& Lands() { return StoredLands(); }
+const std::vector<Land>& Lands() { return Stored(Together()).lands; }
 
-const std::vector<Gate>& Gates() { return StoredGates(); }
+const std::vector<Gate>& Gates() { return Stored(Together()).gates; }
 
-void SetLands(std::vector<Land> lands, std::vector<Gate> gates) {
-  StoredLands() = std::move(lands);
-  StoredGates() = std::move(gates);
+void SetLands(LandTable apart, LandTable joined) {
+  Stored(false) = std::move(apart);
+  Stored(true) = std::move(joined);
+}
+
+void JoinLands(bool joined) { Together() = joined; }
+
+bool LandsAreJoined() { return Together(); }
+
+Position InWorld(int land, Position local) {
+  const Place& middle = Lands()[land].middle;
+  local.x += middle.x;
+  local.z += middle.z;
+  return local;
+}
+
+Position InLand(int land, Position at) {
+  const Place& middle = Lands()[land].middle;
+  at.x -= middle.x;
+  at.z -= middle.z;
+  return at;
 }
 
 int BattleLand() {

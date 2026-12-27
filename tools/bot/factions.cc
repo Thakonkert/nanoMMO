@@ -48,8 +48,10 @@ std::optional<Errand> Oath(const Content& content, uint32_t faction,
   // The snapshot has nearby NPCs alone, so fall back to the spawn table.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     if (spawn.kind() == kind && LandNamed(spawn.land()) == land) {
-      return Errand{
-          .kind = Errand::Kind::kSwear, .x = spawn.x(), .z = spawn.z()};
+      const Place& middle = Lands()[land].middle;
+      return Errand{.kind = Errand::Kind::kSwear,
+                    .x = middle.x + spawn.x(),
+                    .z = middle.z + spawn.z()};
     }
   }
   return std::nullopt;

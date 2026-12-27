@@ -108,10 +108,11 @@ void App::ShareMark() {
   if (you == renderer_.figures().end()) {
     return;
   }
+  const Place& middle = Lands()[land_].middle;
   protocol::Mark here;
   here.set_land(static_cast<uint32_t>(land_));
-  here.set_x(you->position.x);
-  here.set_z(you->position.z);
+  here.set_x(you->position.x - middle.x);
+  here.set_z(you->position.z - middle.z);
   windows_.chat.Mark(here);
 }
 
@@ -451,7 +452,8 @@ std::optional<Vector3> App::Pin() {
   if (!pin_ || static_cast<int>(pin_->land()) != land_) {
     return std::nullopt;
   }
-  const Vector3 at{pin_->x(), 0.0f, pin_->z()};
+  const Place& middle = Lands()[land_].middle;
+  const Vector3 at{pin_->x() + middle.x, 0.0f, pin_->z() + middle.z};
   // Meters.
   constexpr float kReached = 4.0f;
   if (const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);

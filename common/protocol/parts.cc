@@ -153,7 +153,7 @@ std::size_t PlaceSize(const Fields& fields, const Piece& piece, Origin origin) {
   return size;
 }
 
-// Rebases positions from World.origin to the land's center.
+// Rebases positions from World.origin to the center of the land or the world.
 template <typename Unit>
 void FromOrigin(Unit& unit, const protocol::Position& origin) {
   unit.set_x_cm(AddCentimetres(unit.x_cm(), origin.x_cm()));
@@ -426,8 +426,8 @@ void Parts::Add(const protocol::World& part) {
     held_.clear();
     held_monsters_.clear();
   }
-  // Ids are unique per land.
-  if (part.land() != land_) {
+  // Ids are unique per land, and in a joined world.
+  if (part.land() != land_ && !(part.joined() && joined_)) {
     npcs_.clear();
     blights_.clear();
   }
@@ -436,6 +436,7 @@ void Parts::Add(const protocol::World& part) {
   next_level_ = part.next_level();
   seed_ = part.seed();
   land_ = part.land();
+  joined_ = part.joined();
   respawn_ = part.respawn();
   acked_ = part.acked();
   steered_ = part.steered();
@@ -533,6 +534,7 @@ protocol::World Parts::world() const {
   world.set_next_level(next_level_);
   world.set_seed(seed_);
   world.set_land(land_);
+  world.set_joined(joined_);
   world.set_respawn(respawn_);
   world.set_acked(acked_);
   world.set_steered(steered_);

@@ -25,8 +25,11 @@
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
+#include "common/content/continent.h"
 #include "common/protocol/positions.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "server/world/inventory.h"
 
 namespace nanommo {
@@ -127,8 +130,8 @@ void App::SendKeys(Link& connection) {
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
     attack_due_ = false;
-    if (arrived_ && terrain_) {
-      prediction_.Walk(*terrain_, sequence_, keys_, kInputTick);
+    if (arrived_ && ground_) {
+      prediction_.Walk(*ground_, sequence_, keys_, kInputTick);
     }
   }
   round_trip_.Acked(connection.world().acked(), GetTime());
@@ -180,7 +183,8 @@ void App::Arrive(Link& connection) {
     // Unknown lands from a newer server fall back to the first one.
     const Terrain& terrain = Settle(
         world.seed(),
-        world.land() < Lands().size() ? static_cast<int>(world.land()) : 0);
+        world.land() < Lands().size() ? static_cast<int>(world.land()) : 0,
+        world.joined());
     arrived_ = true;
     renderer_.set_gates();
     windows_.land_map.Build(terrain, land_, own_land_);
@@ -205,17 +209,35 @@ void App::Arrive(Link& connection) {
       arrived && arrived_ && terrain_ && terrain_->seed() == world.seed();
 }
 
-const Terrain& App::Settle(uint32_t seed, int land) {
-  if (terrain_ && terrain_->seed() == seed && land_ == land) {
+const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
+  const world::World& world = content_.world;
+  joined = joined && TileOf(world, land).has_value();
+  const bool same = joined == LandsAreJoined();
+  if (terrain_ != nullptr && terrain_->seed() == seed && land_ == land &&
+      same) {
     renderer_.Empty();
     return *terrain_;
   }
+  JoinLands(joined);
+  const uint32_t of_world = seed - Lands()[land].seed;
+  const bool next_tile = joined && same && ground_ && ground_->joined() &&
+                         terrain_->seed() - Lands()[land_].seed == of_world;
   land_ = land;
-  const Terrain& terrain =
-      terrain_.emplace(seed, ShapeOf(content_.world, land_));
-  own_land_ = LandAt(content_.world.lands(land_), terrain.middle());
-  renderer_.set_terrain(terrain, land_);
-  return terrain;
+  if (!next_tile) {
+    ground_.reset();
+    tiles_.clear();
+    if (joined) {
+      tiles_ = JoinedTerrainsOf(world, of_world);
+    } else {
+      tiles_.emplace_back(seed, ShapeOf(world, land_));
+    }
+    ground_.emplace(std::span<const Terrain>(tiles_));
+  }
+  terrain_ = &ground_->Of(land_);
+  own_land_ = LandAt(joined ? JoinedLandOf(world, land_) : world.lands(land_),
+                     terrain_->middle());
+  renderer_.set_terrain(*terrain_, land_);
+  return *terrain_;
 }
 
 void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
@@ -243,7 +265,7 @@ void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
   prediction_.set_built(lobby_ ? lobby_->built() : Built{});
 }
 
-void App::Correct(const protocol::World& world, const Terrain& terrain) {
+void App::Correct(const protocol::World& world) {
   if (world.sent() == corrected_at_) {
     return;
   }
@@ -253,17 +275,17 @@ void App::Correct(const protocol::World& world, const Terrain& terrain) {
       prediction_.set_pace(PaceWith(player, content_.items));
       sits_ = Sits(content_.emotes, player.emote());
       const auto [at, air] = OwnIn(world, player);
-      prediction_.Correct(terrain, at, world.acked(), kInputTick, air);
+      prediction_.Correct(*ground_, at, world.acked(), kInputTick, air);
       // The server turns players to the center of a crossing as they arrive.
       if (std::exchange(turn_due_, false) &&
-          terrain.AtCrossing(at.x.metres(), at.z.metres())) {
+          terrain_->AtCrossing(at.x.metres(), at.z.metres())) {
         camera_.Face(player.yaw());
       }
     }
   }
 }
 
-void App::PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain) {
+void App::PlaceFigures(std::vector<Figure>& figures) {
   for (Figure& figure : figures) {
     if (figure.you && prediction_.placed()) {
       figure.position.x = prediction_.shown_x();
@@ -271,6 +293,7 @@ void App::PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain) {
     }
   }
   for (Figure& figure : figures) {
+    const Terrain& terrain = ground_->At(figure.position.x, figure.position.z);
     const float up = std::max(figure.elevation, 0.0f);
     figure.position.y =
         lobby_ && lobby_->Inside(figure.position.x, figure.position.z)
@@ -406,10 +429,10 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   slow_time_.Follow(newest, window_.now());
   const protocol::World& world = slow_time_.Shown(newest);
   interpolation_.Add(world, GetTime() - slow_time_.behind());
-  Correct(newest, terrain);
+  Correct(newest);
   prediction_.Settle(window_.step());
   // Extrapolate within the tick, or the camera would move in 20 Hz steps.
-  prediction_.Lead(terrain, keys_, input_clock_);
+  prediction_.Lead(*ground_, keys_, input_clock_);
   protocol::World drawn =
       Predicted(interpolation_.Shown(world, window_.now() - slow_time_.behind(),
                                      &terrain),
@@ -421,7 +444,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     drawn.set_you(Rehearsal::kId);
   }
   std::vector<Figure> figures = animator_.Update(drawn, step_, &terrain);
-  PlaceFigures(figures, terrain);
+  PlaceFigures(figures);
   windows_.land_map.Follow(terrain, figures);
   const auto found = std::ranges::find_if(figures, &Figure::you);
   const Figure* you = found != figures.end() ? &*found : nullptr;

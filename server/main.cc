@@ -30,6 +30,7 @@
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
+#include "common/terrain/lands.h"
 #include "server/login/consul.h"
 #include "server/login/tokens.h"
 #include "server/net/heartbeat.h"
@@ -58,6 +59,8 @@ struct Options {
   uint32_t seed = 1;
   // Runs the battle land of Campus Martius alone.
   bool campus = false;
+  // Runs the lands of the continent as one world.
+  bool joined = false;
 };
 
 std::optional<uint16_t> ParsePort(std::string_view text) {
@@ -102,6 +105,7 @@ absl::StatusOr<Options> ReadOptions(int argc, char* argv[]) {
                      seed));
   }
   options.campus = nanommo::Setting("NANOMMO_CAMPUS", "") == "1";
+  options.joined = nanommo::Setting("NANOMMO_JOINED", "") == "1";
   return options;
 }
 
@@ -229,6 +233,8 @@ absl::Status Run(const Options& options) {
   if (!content.ok()) {
     return content.status();
   }
+  // A battle has one land, and saves the place that the players came from.
+  nanommo::JoinLands(options.joined && !options.campus);
   absl::StatusOr<asio::ssl::context> tls = nanommo::ServerTls(
       nanommo::FileSetting("NANOMMO_TLS_CERTIFICATE", "tls/server.crt"),
       nanommo::FileSetting("NANOMMO_TLS_KEY", "tls/server.key"));
@@ -286,6 +292,9 @@ absl::Status Run(const Options& options) {
             << ", world seed " << options.seed;
   if (options.campus) {
     LOG(INFO) << options.name << "'s Campus Martius";
+  }
+  if (nanommo::LandsAreJoined()) {
+    LOG(INFO) << "the lands of the continent are joined";
   }
   const uint64_t content_hash = nanommo::ClientHash(*content);
   LOG(INFO) << "content "

@@ -300,9 +300,11 @@ void LandMap::BuildPage(const MenuPage& page,
                   {page.min.x, y}, looks::kChalk, land);
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you != figures.end()) {
+    const float x = you->position.x - land_middle_.x;
+    const float z = you->position.z - land_middle_.z;
     const std::string place =
-        absl::StrCat("x ", static_cast<int>(std::lround(you->position.x)),
-                     "   z ", static_cast<int>(std::lround(you->position.z)));
+        absl::StrCat("x ", static_cast<int>(std::lround(x)), "   z ",
+                     static_cast<int>(std::lround(z)));
     y += looks::Say(draw, fonts.text, Ui(19.0f), {page.min.x, y + Ui(2.0f)},
                     looks::kAsh, place) +
          Ui(page.small ? 10.0f : 26.0f);

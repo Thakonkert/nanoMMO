@@ -12,6 +12,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "server/world/air.h"
 #include "server/world/walking.h"
@@ -192,12 +193,13 @@ TEST(Escort, FillsTheWingWithTheNearestAndKeepsThem) {
 
 TEST(Escort, LandsOnOpenGroundOutsideTheTown) {
   const Terrain& terrain = Meadows();
+  const WorldGround ground(terrain);
   for (const Place near : {Place{}, kField, Place{.x = -58.0f, .z = -84.0f}}) {
     for (uint32_t seed = 0; seed < 20; ++seed) {
       const std::optional<Place> at =
           LandingNear(terrain, near, 4.0f, 130.0f, seed);
       ASSERT_TRUE(at);
-      EXPECT_TRUE(CanStand(&terrain, *at));
+      EXPECT_TRUE(CanStand(&ground, *at));
       EXPECT_FALSE(terrain.InTown(at->x, at->z));
       const Position on = PositionOf(*at);
       const std::optional<Room> room = terrain.RoomAt(0, on.x, on.z, 130.0f);
