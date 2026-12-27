@@ -201,7 +201,7 @@ jobs:
       ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
-      - run: brew install --quiet ninja pkgconf openssl@3 mysql-client libsodium
+      - run: brew install --quiet ninja openssl@3
       - name: Pack the client
         run: |
           cmake --preset release -DNANOMMO_PACKAGE=ON \
