@@ -114,12 +114,9 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 - When the player pets a pet with `/pet`, the followers who own one pet theirs too, each after 0.3 to 2 s
   (`Gestures`), sitting ones included. They also do it now and then among their other emotes. A `pet` line
   asks one bot for it, or all of them in the name of the keeper, as in `Skykeeper pet`.
-<<<<<<< public/main
 
   ![The player kneels by a brook under a row of hearts, while the chat tells who else pets their pet](screens/town-pets.webp)
 
-=======
->>>>>>> pr/land-scene
 - The crowd stays while the player moves within 4.5 m. Past that, bots set off after 0.1 to 2.5 s,
   each at its own pace between 82% and 100% of the full speed, on a line that bends and sways, and
   walk until they fall 3 to 7 m behind. They take their places again once the player has stood for
@@ -178,8 +175,13 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   `NANOMMO_TOWN_FOLLOW` set the keeper joins the followed player with `/summon` before each change.
   A line in its own name, such as `Skykeeper battle 5,15`, opens Campus Martius with 5 minutes of
   lobbies and 15 of fighting, like `/battle 5 15` from a game master.
-- `NANOMMO_TOWN_CROWD` names a second file of names, which join after those of the town when the bots
-  start.
+- `NANOMMO_TOWN_CROWD` names a second file of names, which join after those of the town.
+- The bots read both files again every 10 s. A character whose name is gone from them for two reads in a
+  row logs out, and logs in again within 10 s of its return (`Attendance`, `tools/bot/attendance.h`), so
+  a script that rewrites the crowd's file fills and empties the world. New names log in one after
+  another, spread like those at the start.
+- `NANOMMO_TOWN_FOLLOWERS` is the most bots that follow at a time. With 200 characters in and a limit of
+  40, one in five follows, and the others go about the land. 0, the default, sets no limit.
 - With `NANOMMO_TOWN_FOLLOW` set, the keeper swears the characters to the faction of the followed
   player with `/side` as they come in. It summons a follower to their side with `/summon` once the
   follower has lost sight of them for 5 s while alive and out of a hunt, a duel or a turn elsewhere,
