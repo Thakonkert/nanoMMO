@@ -54,6 +54,9 @@ constexpr float kFoot = 2.2f;
 constexpr float kLands = 0.5f;
 // In m/s, where the drag of the air holds the fall.
 constexpr float kFastest = 15.0f;
+// Of the way to the edge of a sheet, where the shader lets the water end. The
+// body of a fall is as wide as that at its lip.
+constexpr float kEnds = 0.85f;
 
 void Set(Shader shader, const char* name, const void* value, int type) {
   SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
@@ -176,7 +179,8 @@ class Sheets {
   struct Drop {
     Vector3 at{};
     Vector3 normal{};
-    // From the middle, in meters. The same all the way down a fall.
+    // From the middle, in meters, which counts the depth of a fall's body too,
+    // for strokes and foam to keep their width around its sides.
     float across = 0.0f;
     // From the middle at 0 to the edge at 1.
     float side = 0.0f;
@@ -187,6 +191,8 @@ class Sheets {
     std::vector<Drop> drops;
     // From 0 to 1, over the foot of a fall.
     float foot = 0.0f;
+    // A closed body, whose sides the shader leaves whole.
+    bool closed = false;
     float since = 0.0f;
     // From 0 to 1, by FastAt().
     float fast = 0.0f;
@@ -254,7 +260,7 @@ class Sheets {
   void Add(const Drop& drop, const Row& row, int nth) {
     positions_.insert(positions_.end(), {drop.at.x, drop.at.y, drop.at.z});
     uvs_.insert(uvs_.end(), {row.since, drop.across});
-    feet_.insert(feet_.end(), {row.foot, 0.0f});
+    feet_.insert(feet_.end(), {row.foot, row.closed ? 1.0f : 0.0f});
     normals_.insert(normals_.end(),
                     {drop.normal.x, drop.normal.y, drop.normal.z});
     corners_.insert(corners_.end(),
@@ -289,9 +295,9 @@ struct Drip {
 // columns from its left to its right end.
 using Lip = std::array<float, kRound / 2 + 1>;
 
-// From the left end at -1 to the right one at 1.
+// From where the water ends on the left, at -kEnds, to the right.
 float SideOf(int column) {
-  return -std::cos(2.0f * PI * static_cast<float>(column) / kRound);
+  return -kEnds * std::cos(2.0f * PI * static_cast<float>(column) / kRound);
 }
 
 Lip Bow() {
@@ -336,13 +342,14 @@ std::vector<Sheets::Row> BodyOf(const std::vector<Drip>& drips, Vector2 out,
     const float wide = width * WideAt(fallen, drip) / 2.0f;
     const float deep = 1.0f + 1.6f * spread;
     Sheets::Row row{.foot = drip.foot,
+                    .closed = true,
                     .since = drip.since,
                     .fast = FastAt(SpeedAt(drip.since - drips.front().since)),
                     .thinned = drip.thinned};
     for (int j = 0; j <= kRound; ++j) {
       // From the left over the front to the right, and back behind.
       const float turn = 2.0f * PI * static_cast<float>(j) / kRound;
-      const float side = -std::cos(turn);
+      const float side = SideOf(j);
       const float ahead = std::sin(turn);
       const float thick = eased * width * (ahead > 0.0f ? kFront : kBack);
       const Vector3 normal = Vector3Add(
@@ -358,7 +365,8 @@ std::vector<Sheets::Row> BodyOf(const std::vector<Drip>& drips, Vector2 out,
                Vector3Add(Vector3Scale(right, side * wide),
                           Vector3Scale(front, ahead * thick * deep))),
            .normal = Vector3Normalize(normal),
-           .across = side * width / 2.0f,
+           .across = side * (width / 2.0f +
+                             (1.0f - std::abs(ahead)) * eased * width * kFront),
            .side = std::abs(side),
            .surge = eased * width * 0.13f * (1.0f + spread)});
     }
@@ -670,10 +678,6 @@ std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
 // In meters over the ground, clear of the marks on it.
 constexpr float kOverMarks = 0.09f;
 
-// Of the way to the edge of a sheet on the ground, where the shader lets the
-// water end.
-constexpr float kEnds = 0.85f;
-
 // From the middle of the water at 0 to where it ends at kEnds, at a place in
 // the pool, the brook or both.
 float SideAt(const Brook& brook, float x, float z) {
@@ -826,12 +830,14 @@ Falls::Falls(const Terrain& terrain, const Look& look,
       Sheets::Row row{.since = step.since,
                       .fast = FastAt(RushAt(-Fall::kNotch - step.out)),
                       .spring = std::clamp(along / 3.0f, 0.0f, 1.0f)};
-      for (int j = 0; j <= kRound / 2; ++j) {
-        const float side = SideOf(j);
+      // The columns of the body, and one past each end of them.
+      for (int j = -1; j <= kRound / 2 + 1; ++j) {
+        const int column = std::clamp(j, 0, kRound / 2);
+        const float side = j == column ? SideOf(j) : j < 0 ? -1.0f : 1.0f;
         const float across = side * fall.width / 2.0f;
         const float bowed =
             std::clamp(1.0f + (step.out + Fall::kNotch) / 2.0f, 0.0f, 1.0f);
-        const Step bent{.out = step.out + bowed * bow[j], .y = step.y};
+        const Step bent{.out = step.out + bowed * bow[column], .y = step.y};
         row.drops.push_back({.at = at(bent, across),
                              .normal = {0.0f, 1.0f, 0.0f},
                              .across = across,

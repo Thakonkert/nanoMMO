@@ -12,6 +12,7 @@ in float side;
 in float spring;
 in float thinned;
 in float foot;
+in float closed;
 in float depth;
 in vec3 corner;
 uniform vec4 deep;
@@ -91,10 +92,12 @@ void main() {
   float carried = flow.x - seconds;
   float falls = smoothstep(0.1, 0.4, fast);
 
-  // The sides are ragged, more so in the air, and it parts as it thins out.
+  // The sides of a sheet are ragged, more so where it's fast. A cut through a
+  // closed body would leave its front and its back as two sheets. It parts as it
+  // thins out.
   float ragged = mix(0.85, 0.93, falls) -
                  0.3 * falls * Noise(vec2(carried * 2.6, 5.0 * sign(flow.y)));
-  float body = (1.0 - Cut(ragged, side)) * spring;
+  float body = (1.0 - (1.0 - closed) * Cut(ragged, side)) * spring;
   body *= 1.0 - Strokes(carried + 31.0, 1.3, 0.5, 0.9 * thinned,
                         0.42 * sqrt(thinned));
   body *= 1.0 - Cut(0.72 + 0.28 * PrintDice(floor(flow.y * 5.0)), thinned);
