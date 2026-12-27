@@ -4742,12 +4742,6 @@ msgstr ""
 
 #. A skill's name.
 #: data/skills.txtpb
-msgctxt "skill 21"
-msgid "Sigma Cut"
-msgstr ""
-
-#. A skill's name.
-#: data/skills.txtpb
 msgctxt "skill 22"
 msgid "Omega Cut"
 msgstr ""
