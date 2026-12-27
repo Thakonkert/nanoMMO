@@ -1,6 +1,7 @@
 #include "client/ui/looks/chart.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -323,18 +324,46 @@ RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
   return block.Finish();
 }
 
-Chalked::Chalked(ImDrawList* draw, bool bare) : draw_(draw) {
+Chalked::Chalked(ImDrawList* draw, bool bare, const ChartFade& fade)
+    : draw_(draw) {
+  struct Look {
+    float bare;
+    ChartFade fade;
+  };
+  Look look{.bare = bare ? 1.0f : 0.0f, .fade = fade};
   draw_->AddCallback(
       [](const ImDrawList* /*list*/, const ImDrawCmd* command) {
         // Kept until the process ends.
         static const Shader shader = LoadGlslFiles(nullptr, "chalked.frag");
-        static const int place = GetShaderLocation(shader, "bare");
-        const float share =
-            *static_cast<const bool*>(command->UserCallbackData) ? 1.0f : 0.0f;
+        static const int bare_place = GetShaderLocation(shader, "bare");
+        static const int tall_place = GetShaderLocation(shader, "tall");
+        static const int box_place = GetShaderLocation(shader, "box");
+        static const int fade_place = GetShaderLocation(shader, "fade");
+        static const int text_place = GetShaderLocation(shader, "text");
+        static const int around_place = GetShaderLocation(shader, "around");
+        const Look& look = *static_cast<const Look*>(command->UserCallbackData);
+        const ChartFade& fade = look.fade;
+        // ImGui works in units of the display, gl_FragCoord in pixels.
+        const float unit = static_cast<float>(GetRenderWidth()) /
+                           std::max(1.0f, ImGui::GetIO().DisplaySize.x);
+        const auto tall = static_cast<float>(GetRenderHeight());
+        const float around = fade.around * unit;
+        const auto send = [unit](int place, float x, float y, float z,
+                                 float w) {
+          const std::array<float, 4> pixels{x * unit, y * unit, z * unit,
+                                            w * unit};
+          SetShaderValue(shader, place, pixels.data(), SHADER_UNIFORM_VEC4);
+        };
         BeginShaderMode(shader);
-        SetShaderValue(shader, place, &share, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(shader, bare_place, &look.bare, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(shader, tall_place, &tall, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(shader, around_place, &around, SHADER_UNIFORM_FLOAT);
+        send(box_place, fade.min.x, fade.min.y, fade.max.x, fade.max.y);
+        send(fade_place, fade.fade.x, fade.fade.y, fade.fade.z, fade.fade.w);
+        send(text_place, fade.text_min.x, fade.text_min.y, fade.text_max.x,
+             fade.text_max.y);
       },
-      &bare, sizeof(bare));
+      &look, sizeof(look));
 }
 
 Chalked::~Chalked() {
@@ -362,19 +391,32 @@ std::vector<Comrade> ComradesOn(const std::vector<Figure>& figures,
   return shown;
 }
 
+ImVec2 OnRim(const ChartView& view, ImVec2 at, float inset) {
+  // Of the fade's width, where most of a mark's strength is back.
+  constexpr float kBack = 0.7f;
+  const ChartFade& fade = view.fade;
+  const ImVec2 rim{std::clamp(at.x, view.min.x + inset + kBack * fade.fade.x,
+                              view.max.x - inset - kBack * fade.fade.z),
+                   std::clamp(at.y, view.min.y + inset + kBack * fade.fade.y,
+                              view.max.y - inset - kBack * fade.fade.w)};
+  const float right = fade.text_max.x + inset + kBack * fade.around;
+  const float below = fade.text_max.y + inset + kBack * fade.around;
+  if (rim.x >= right || rim.y >= below) {
+    return rim;
+  }
+  return right - rim.x < below - rim.y ? ImVec2{right, rim.y}
+                                       : ImVec2{rim.x, below};
+}
+
 void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks) {
   const OnSheet sheet(draw);
-  const float inset = Ui(9.0f);
   const auto in = [&](ImVec2 at) {
     return at.x > view.min.x && at.x < view.max.x && at.y > view.min.y &&
            at.y < view.max.y;
   };
-  const auto kept = [&](ImVec2 at) {
-    return ImVec2{std::clamp(at.x, view.min.x + inset, view.max.x - inset),
-                  std::clamp(at.y, view.min.y + inset, view.max.y - inset)};
-  };
+  const auto kept = [&](ImVec2 at) { return OnRim(view, at, Ui(9.0f)); };
   for (const Gate& gate : Gates()) {
     if (SiteOf(marks, gate.land) != nullptr) {
       if (const ImVec2 at = view.on(gate.place.x, gate.place.z); in(at)) {
