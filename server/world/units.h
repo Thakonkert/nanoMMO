@@ -34,6 +34,17 @@ struct Stats {
   Pace pace;
 };
 
+/// A harvest in progress, by swings of Resource.pose.
+struct Harvest {
+  /// ResourceNode id, or 0 for none.
+  uint32_t node = 0;
+  /// Item id of the tool, or 0 for bare hands.
+  uint32_t tool = 0;
+  /// Swings left, with the current one, out of `takes`.
+  int swings = 0;
+  int takes = 0;
+};
+
 struct Player {
   std::string name;
   /// nullopt for characters from before looks, which derive them from the id.
@@ -125,6 +136,7 @@ struct Player {
   std::optional<Position> fishing;
   std::chrono::nanoseconds bite{0};
   std::chrono::nanoseconds fished{0};
+  Harvest harvest;
   uint32_t emote = 0;
   bool riding = false;
   std::chrono::nanoseconds emote_left{0};
@@ -353,7 +365,8 @@ struct Event {
     kCraft,
     kCapture,
     kTower,
-    kCatch
+    kCatch,
+    kHarvest
   };
   Kind kind = Kind::kKill;
   std::string player;

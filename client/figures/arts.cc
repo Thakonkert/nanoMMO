@@ -85,6 +85,9 @@ void DrawScatter(const Moment& m, Canvas& canvas) {
   const float life = m.span + m.stay;
   const float tilt = m.fx.angle() * DEG2RAD;
   const int count = m.Count();
+  // Meters. Over a shorter reach the pieces are smaller.
+  constexpr float kFullSize = 0.9f;
+  const float share = std::min(m.fx.size() / kFullSize, 1.0f);
   for (int k = 0; k < count; ++k) {
     const auto i = static_cast<uint32_t>(k);
     const float t = m.age - 0.12f * m.span * m.Random(i, 0);
@@ -142,7 +145,7 @@ void DrawScatter(const Moment& m, Canvas& canvas) {
     }
     const float grown = std::min(t / 0.06f, 1.0f);
     const float ending = std::clamp((mine - t) / (0.35f * mine), 0.0f, 1.0f);
-    AddPiece(m, canvas, i, kind, at, t, spin, grown * std::sqrt(ending),
+    AddPiece(m, canvas, i, kind, at, t, spin, share * grown * std::sqrt(ending),
              std::min(1.0f, 0.35f + 0.9f * ending));
   }
 }

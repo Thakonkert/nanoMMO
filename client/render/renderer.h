@@ -238,6 +238,14 @@ class Renderer {
   /// false.
   void set_swallowed(bool swallowed);
 
+  /// The harvested ResourceNodes of all lands. The others grow back, `at_once`
+  /// or by and by.
+  void set_harvested(const std::set<uint32_t>& gone, bool at_once);
+  /// In all lands that are drawn, see Undergrowth.
+  std::optional<Harvestable> PickNode(Ray ray, Vector3 from, float far) const;
+  std::optional<Harvestable> NearestNode(Vector3 from, float reach) const;
+  std::optional<Harvestable> NodeOf(uint32_t id) const;
+
   const std::vector<LyingDrop>& drops() const { return drops_; }
   void set_drops(std::vector<LyingDrop> drops);
   const DropModels& drop_models() const { return *drop_models_; }

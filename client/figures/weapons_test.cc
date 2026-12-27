@@ -63,6 +63,16 @@ TEST(Weapons, AHalberdsBladeStandsOutOnOneSideAndItsHookOnTheOther) {
   EXPECT_LT(leaf.right, extent.right);
 }
 
+TEST(Weapons, APickaxesPointsReachAsFarOnBothSidesAndHangDown) {
+  nanommo::items::Pickaxe pickaxe;
+  pickaxe.set_head(0.6f);
+  const Extent extent = Measure(nanommo::ForgePickaxe(pickaxe, 0.9f));
+  EXPECT_NEAR(extent.right, 0.3f, 0.01f);
+  EXPECT_NEAR(extent.left, -0.3f, 0.01f);
+  EXPECT_NEAR(extent.lowest, 0.0f, 1e-4f);
+  EXPECT_NEAR(extent.highest, 0.9f, 0.06f);
+}
+
 TEST(Weapons, AnAxesEdgeIsOutAlongXAndASecondBladeMirrorsIt) {
   nanommo::items::Axe axe;
   axe.set_reach(0.2f);

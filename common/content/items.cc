@@ -11,6 +11,7 @@
 
 #include "common/content/checks.h"
 #include "common/content/figures.h"
+#include "common/content/plants.h"
 #include "common/content/text.h"
 #include "common/content/weapons.h"
 
@@ -52,6 +53,18 @@ absl::Status CheckParts(const items::Item& item) {
       !checked.ok()) {
     return absl::InvalidArgumentError(
         absl::StrCat("the ", name, "'s look: ", checked.message()));
+  }
+  if (item.look().has_plant()) {
+    if (const absl::Status checked = CheckPlantLook(item.look().plant());
+        !checked.ok()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, "'s look: ", checked.message()));
+    }
+  }
+  if (item.has_tool() &&
+      (item.tool().kind().empty() || item.tool().speed() < 0.0f)) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", name, " is a tool, which needs a kind and no negative speed"));
   }
   const items::Cloak& cloak = item.look().cloak();
   if (item.look().has_cloak() != (item.equip().slot() == items::SLOT_BACK)) {

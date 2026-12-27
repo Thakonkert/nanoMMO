@@ -92,10 +92,6 @@ Borderland::Ground GroundBetween(const Borderland::Ground& north,
 
 }  // namespace
 
-NoiseOrigin OriginOf(const Terrain& terrain) {
-  return {.seed = terrain.seed(), .middle = terrain.middle()};
-}
-
 Borderland::Borderland(const Terrain& terrain, int land,
                        const world::World& world) {
   const TileJoin& join = terrain.shape().join;

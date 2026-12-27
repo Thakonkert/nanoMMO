@@ -345,6 +345,9 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
   const float life = m.span + m.stay;
   const float tilt = m.fx.angle() * DEG2RAD;
   const int count = Seen(m.Count(), Vector3Distance(canvas.eye, m.at));
+  // Meters. Over a shorter reach the pieces are chips.
+  constexpr float kFullSize = 4.0f;
+  const float share = std::min(m.fx.size() / kFullSize, 1.0f);
   for (int k = 0; k < count; ++k) {
     const auto i = static_cast<uint32_t>(k);
     const float t = m.age - 0.6f * m.span * m.Random(i, 0);
@@ -361,13 +364,14 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
     const Vector3 velocity{speed * std::cos(rise) * std::sin(turn),
                            speed * std::sin(rise),
                            speed * std::cos(rise) * std::cos(turn)};
+    const float out = 0.4f * share;
     const Vector3 from =
-        Vector3Add(m.at, {0.4f * std::sin(turn), 0.3f, 0.4f * std::cos(turn)});
+        Vector3Add(m.at, {out * std::sin(turn), 0.3f, out * std::cos(turn)});
     const Flight flight = FlightOf(canvas.terrain, from, velocity, t);
     const float ending = std::clamp((mine - t) / (0.3f * mine), 0.0f, 1.0f);
     // A few large ones among many small.
     const float dice = m.Random(i, 5);
-    const float size = (0.14f + 0.42f * dice * dice * dice) *
+    const float size = share * (0.14f + 0.42f * dice * dice * dice) *
                        (0.5f + 0.5f * std::sqrt(ending)) *
                        std::min(t / 0.03f, 1.0f);
     const float spin = (7.0f + 6.0f * m.Random(i, 6)) * flight.aloft;

@@ -105,6 +105,9 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       cast = Cast{.seed = ++seeds_};
     }
     cast.figure = figure;
+    if (figure.harvested) {
+      cast.harvested = figure.harvested;
+    }
     cast.clock = figure.to_time;
     // The fx still land where a killed monster fell, and a blast stays where
     // its first hit was.
@@ -370,6 +373,12 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
       }
       at = *cast.target;
       break;
+    case skills::Fx::HARVEST:
+      if (!cast.harvested) {
+        return std::nullopt;
+      }
+      at = cast.harvested->at;
+      break;
     case skills::Fx::BLADE: {
       const auto now = std::ranges::find_if(
           cast.blade.rbegin(), cast.blade.rend(),
@@ -391,6 +400,12 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
   at.z += fx.ahead() * ahead.z;
   at.y = terrain.HeightUnder(at.x, at.y, at.z) + fx.up();
   return at;
+}
+
+Color Fx::OwnColor(const Cast& cast, const skills::Fx& fx) {
+  return fx.at() == skills::Fx::HARVEST && cast.harvested
+             ? cast.harvested->color
+             : ColorOf(cast.figure);
 }
 
 // A thin thread of wind off the weapon's tip, or of its element.
@@ -534,7 +549,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
                .stay = Seconds(fx.stay_ms()),
                .seed = cast.seed,
                .index = static_cast<uint32_t>(index),
-               .own = ColorOf(cast.figure),
+               .own = OwnColor(cast, fx),
                .arc = skill.effect().arc(),
                .blows = blows,
                .blade = cast.blade,
@@ -650,7 +665,7 @@ void Fx::Lights(const Camera3D& camera, const Grounds& grounds,
       const float left =
           age < span ? age / span : std::pow(1.0f - (age - span) / stay, 2.0f);
       const Color color =
-          fx.color() != 0 ? GetColor(fx.color()) : ColorOf(cast.figure);
+          fx.color() != 0 ? GetColor(fx.color()) : OwnColor(cast, fx);
       const float bright = shine_ * left * static_cast<float>(color.a) /
                            255.0f *
                            static_cast<float>(std::max(fx.count(), 1u));

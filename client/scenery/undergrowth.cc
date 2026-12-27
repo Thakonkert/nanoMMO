@@ -7,8 +7,9 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <optional>
+#include <set>
 #include <span>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -27,6 +28,8 @@
 #include "client/scenery/shapes.h"
 #include "client/scenery/wall_line.h"
 #include "common/content/buildings.h"
+#include "common/content/resources.h"
+#include "common/content/scatter.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -42,21 +45,13 @@ constexpr float kNear = 20.0f;
 // Seen from here at most, a kind keeps the meshes it has nearby.
 constexpr float kSmall = 36.0f;
 
-// Of the ground under it, in meters up a meter along.
-constexpr float kSteepest = 0.8f;
-constexpr float kSteepestRock = 1.4f;
+// Seconds that a harvested node takes to break, and to grow back.
+constexpr float kBreaks = 0.35f;
+constexpr float kGrows = 1.5f;
 
 // What the instance buffers hold, which a view at the ground's height fills
 // about a quarter of.
 constexpr int kMost = 16384;
-
-uint32_t SeedOf(std::string_view name) {
-  uint32_t hash = 2166136261u;
-  for (const char letter : name) {
-    hash = (hash ^ static_cast<unsigned char>(letter)) * 16777619u;
-  }
-  return hash;
-}
 
 float Ramp(float value, float from, float to) {
   const float t = std::clamp((value - from) / (to - from), 0.0f, 1.0f);
@@ -65,26 +60,6 @@ float Ramp(float value, float from, float to) {
 
 float Packed(Color color) {
   return static_cast<float>(color.r * 65536 + color.g * 256 + color.b);
-}
-
-/// How far from its middle a plant lies on the ground, and by how much that may
-/// bend away under it, in meters, or 0 for one that stands.
-struct Lying {
-  float reach = 0.0f;
-  float bend = 0.0f;
-};
-
-Lying LyingOf(const world::Plant& plant) {
-  if (plant.has_crack()) {
-    return {.reach = 0.5f * UsualSize(plant), .bend = 0.03f};
-  }
-  if (plant.has_litter()) {
-    return {.reach = 0.5f * plant.litter().across(), .bend = 0.04f};
-  }
-  if (plant.has_log() && !plant.log().standing()) {
-    return {.reach = 0.5f * UsualSize(plant), .bend = 0.12f};
-  }
-  return {};
 }
 
 struct Detail {
@@ -119,133 +94,85 @@ Habitat::Habitat(const Terrain& terrain, const Survey& survey,
 
 Habitat::Habitat(const Terrain& terrain, const Survey& survey,
                  const world::Plant& plant, const NoiseOrigin& origin)
-    : terrain_(terrain),
-      survey_(survey),
-      plant_(plant),
-      origin_(origin),
-      seed_(origin.seed + SeedOf(plant.name())) {
-  if (plant.drift() <= 0.0f) {
-    return;
-  }
-  // What this share of the noise is over.
-  constexpr int kSamples = 48;
-  std::vector<float> values;
-  values.reserve(kSamples * kSamples);
-  for (int j = 0; j < kSamples; ++j) {
-    for (int i = 0; i < kSamples; ++i) {
-      values.push_back(Fractal(seed_, 0.43f * static_cast<float>(i),
-                               0.43f * static_cast<float>(j), 2));
-    }
-  }
-  const auto place = static_cast<std::size_t>(
-      (1.0f - plant.drifts()) * static_cast<float>(values.size() - 1));
-  std::ranges::nth_element(values, values.begin() + place);
-  over_ = values[place];
-}
+    : survey_(survey), scatter_(terrain, plant, origin) {}
 
 float Habitat::At(float x, float z) const {
-  const float height = BeltHeight(terrain_, terrain_.Height(x, z));
-  if (height < plant_.lowest() || height > plant_.highest()) {
-    return 0.0f;
-  }
-  const float tree = survey_.ToTree(x, z);
-  if (tree < plant_.nearest() ||
-      (plant_.furthest() > 0.0f && tree > plant_.furthest())) {
-    return 0.0f;
-  }
+  return Allows(x, z)
+             ? scatter_.DensityAt(x, z,
+                                  [this](float along, float across) {
+                                    return survey_.ToTree(along, across);
+                                  })
+             : 0.0f;
+}
+
+std::optional<Sprout> Habitat::In(int i, int j, Scatter::Room room) const {
+  const std::optional<Sprout> sprout = scatter_.In(
+      i, j,
+      [this](float along, float across) {
+        return survey_.ToTree(along, across);
+      },
+      room);
+  return sprout && Allows(sprout->x, sprout->z) ? sprout : std::nullopt;
+}
+
+bool Habitat::Allows(float x, float z) const {
   constexpr float kBeside = 7.0f;
-  if (plant_.inland() && survey_.ToWater(x, z) > kBeside) {
-    return 0.0f;
-  }
-  if (plant_.drift() <= 0.0f) {
-    return 1.0f;
-  }
-  constexpr float kHem = 0.14f;
-  const LocalPlace own = origin_.Local(x, z);
-  return Ramp(Fractal(seed_, own.x / plant_.drift(), own.z / plant_.drift(), 2),
-              over_ - kHem, over_ + kHem);
+  return !scatter_.plant().inland() || survey_.ToWater(x, z) <= kBeside;
 }
 
 namespace {
 
-// Of one kind, in the pattern of the land that it's from.
-struct Sowing {
-  const Terrain& terrain;
-  const Survey& survey;
-  const world::Plant& plant;
-  /// In the numbers of PlantsOf().
-  int number = 0;
-  NoiseOrigin origin;
-  /// Rows of the pattern.
-  int first = 0;
-  int last = 0;
-};
+// One kind of plant and its number of PlantsOf().
+class Sower {
+ public:
+  Sower(const Terrain& terrain, const Survey& survey, const world::Plant& plant,
+        int number, std::vector<Planted>& planted)
+      : terrain_(terrain),
+        survey_(survey),
+        plant_(plant),
+        number_(number),
+        colors_(static_cast<int>(PlantColors(plant).size())),
+        planted_(planted) {}
 
-// `room` is the share of a place that the kind has, from 0 to 1.
-template <typename Room>
-void Sow(const Sowing& sowing, const Room& room,
-         std::vector<Planted>& planted) {
-  const auto& [terrain, survey, plant, number, origin, first, last] = sowing;
-  const Habitat habitat(terrain, survey, plant, origin);
-  const uint32_t seed = habitat.seed();
-  const auto colors = static_cast<int>(PlantColors(plant).size());
-  const float usual = UsualSize(plant);
-  const Lying lying = LyingOf(plant);
-  const float steepest = plant.has_crystals() ? kSteepestRock : kSteepest;
-  const Place corner{.x = origin.middle.x - terrain.half_size(),
-                     .z = origin.middle.z - terrain.half_size()};
-  const auto across =
-      static_cast<int>(2.0f * terrain.half_size() / plant.spacing());
-  for (int j = first; j < last; ++j) {
-    for (int i = 0; i < across; ++i) {
-      const auto roll = [&](uint32_t die) {
-        return static_cast<float>(Hash(seed + die, i, j) >> 8) / 16777216.0f;
-      };
-      const float chance = roll(1);
-      if (chance >= plant.share()) {
-        continue;
+  /// Rows of the pattern of the land that it's from.
+  void Sow(const NoiseOrigin& origin, int first, int last, Scatter::Room room) {
+    const Habitat habitat(terrain_, survey_, plant_, origin);
+    for (int j = first; j < last; ++j) {
+      for (int i = 0; i < habitat.across(); ++i) {
+        if (const std::optional<Sprout> sprout = habitat.In(i, j, room)) {
+          Plant(*sprout);
+        }
       }
-      const float x =
-          corner.x + (static_cast<float>(i) + roll(2)) * plant.spacing();
-      const float z =
-          corner.z + (static_cast<float>(j) + roll(3)) * plant.spacing();
-      if (chance >= plant.share() * habitat.At(x, z) * room(x, z) ||
-          !survey.Free(x, z)) {
-        continue;
-      }
-      const float reach = std::max({0.5f, 0.4f * usual, lying.reach});
-      const Vector2 slope{
-          (terrain.Height(x + reach, z) - terrain.Height(x - reach, z)) /
-              (2.0f * reach),
-          (terrain.Height(x, z + reach) - terrain.Height(x, z - reach)) /
-              (2.0f * reach)};
-      if (Vector2Length(slope) > steepest) {
-        continue;
-      }
-      const float middle = 2.0f * terrain.Height(x, z);
-      if (lying.reach > 0.0f &&
-          std::max(std::abs(terrain.Height(x + reach, z) +
-                            terrain.Height(x - reach, z) - middle),
-                   std::abs(terrain.Height(x, z + reach) +
-                            terrain.Height(x, z - reach) - middle)) >
-              2.0f * lying.bend) {
-        continue;
-      }
-      planted.push_back(
-          {.at = {x, terrain.Height(x, z), z},
-           .slope = slope,
-           .scale =
-               (plant.size().smallest() + plant.size().spread() * roll(4)) /
-               usual,
-           .yaw = kTurn * roll(5),
-           .dice = roll(6),
-           .plant = number,
-           .color = colors > 0 ? std::min(static_cast<int>(roll(7) * colors),
-                                          colors - 1)
-                               : 0});
     }
   }
-}
+
+  void Plant(const Sprout& sprout, uint32_t node = 0) {
+    if (!survey_.Free(sprout.x, sprout.z)) {
+      return;
+    }
+    planted_.push_back(
+        {.at = {sprout.x, terrain_.Height(sprout.x, sprout.z), sprout.z},
+         .slope = {sprout.east, sprout.south},
+         .scale = sprout.scale,
+         .yaw = sprout.yaw,
+         .dice = sprout.dice,
+         .plant = number_,
+         .color = colors_ > 0
+                      ? std::min(static_cast<int>(sprout.tint *
+                                                  static_cast<float>(colors_)),
+                                 colors_ - 1)
+                      : 0,
+         .node = node});
+  }
+
+ private:
+  const Terrain& terrain_;
+  const Survey& survey_;
+  const world::Plant& plant_;
+  int number_;
+  int colors_;
+  std::vector<Planted>& planted_;
+};
 
 }  // namespace
 
@@ -259,40 +186,43 @@ Plants PlantsOf(const world::Biome& biome, const Borderland& borderland) {
 
 std::vector<Planted> PlacePlants(const Terrain& terrain, const Survey& survey,
                                  const Plants& plants,
-                                 const Borderland& borderland) {
+                                 const Borderland& borderland,
+                                 const ResourceNodes* nodes) {
   std::vector<Planted> planted;
   const auto rows = [](float meters, const world::Plant& plant) {
     return static_cast<int>(meters / plant.spacing());
   };
   const float across = 2.0f * terrain.half_size();
+  const auto own = [&borderland](float x, float z) {
+    return borderland.OwnPlants(x, z);
+  };
   int number = 0;
   for (const world::Plant& plant : plants) {
-    Sow(
-        {.terrain = terrain,
-         .survey = survey,
-         .plant = plant,
-         .number = number++,
-         .origin = OriginOf(terrain),
-         .last = rows(across, plant)},
-        [&borderland](float x, float z) { return borderland.OwnPlants(x, z); },
-        planted);
+    Sower sower(terrain, survey, plant, number, planted);
+    if (nodes != nullptr && nodes->Harvests(number)) {
+      for (const ResourceNode& node : nodes->Of(number, own)) {
+        sower.Plant(node.at, node.id);
+      }
+    } else {
+      sower.Sow(OriginOf(terrain), 0, rows(across, plant), own);
+    }
+    ++number;
   }
   constexpr float kHalf = 0.5f * kBlendBand;
   for (const Borderland::Neighbor& next : borderland.neighbors()) {
+    const auto its = [&](float x, float z) {
+      const bool past = next.south ? z >= next.seam : z < next.seam;
+      return past ? 0.0f : borderland.Plants(next, x, z);
+    };
     for (const world::Plant& plant : next.biome->plants()) {
-      Sow(
-          {.terrain = terrain,
-           .survey = survey,
-           .plant = plant,
-           .number = number++,
-           .origin = next.origin,
-           .first = next.south ? -rows(kHalf, plant) - 1 : rows(across, plant),
-           .last = next.south ? 0 : rows(across + kHalf, plant) + 1},
-          [&](float x, float z) {
-            const bool past = next.south ? z >= next.seam : z < next.seam;
-            return past ? 0.0f : borderland.Plants(next, x, z);
-          },
-          planted);
+      Sower sower(terrain, survey, plant, number++, planted);
+      // The server has no nodes of a land in the next one.
+      if (nodes != nullptr && nodes->Harvests(*next.biome, plant)) {
+        continue;
+      }
+      sower.Sow(next.origin,
+                next.south ? -rows(kHalf, plant) - 1 : rows(across, plant),
+                next.south ? 0 : rows(across + kHalf, plant) + 1, its);
     }
   }
   return planted;
@@ -380,8 +310,9 @@ std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
 
 Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
                          const world::Biome& biome, const world::Town& town,
-                         const Borderland& borderland)
-    : planted_(PlacePlants(terrain, survey, biome.plants(), borderland)),
+                         const Borderland& borderland,
+                         const ResourceNodes* nodes)
+    : planted_(PlacePlants(terrain, survey, biome.plants(), borderland, nodes)),
       shader_(LoadGlslFiles("plants.vert", "plants.frag")) {
   const Plants plants = PlantsOf(biome, borderland);
   const std::vector<Planted> verges =
@@ -414,6 +345,17 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
 
   for (const Planted& plant : planted_) {
     const world::Plant& kind = plants[plant.plant];
+    if (const std::optional<ResourceNode> node =
+            plant.node != 0 ? nodes->Find(plant.node) : std::nullopt) {
+      nodes_[plant.node] = {
+          .at = plant.at,
+          .size = plant.scale * UsualSize(kind),
+          .color = GlowColor(kind, plant.color),
+          .resource = node->resource->id(),
+          .stub = node->resource->stub(),
+          .light = kind.light() > 0.0f ? static_cast<int>(lights_.size()) : -1,
+          .glow = kind.glow()};
+    }
     if (kind.light() > 0.0f) {
       // A seam lies flat and is all light.
       const bool seam = kind.has_crack();
@@ -522,6 +464,87 @@ void Undergrowth::Update(float seconds, Vector2 wind) {
   force_ = 1.0f - std::exp(-speed / 3.5f);
   // Kept as a sum, as the grass keeps its own.
   drift_ += (0.6f + speed) * seconds;
+  std::erase_if(changing_, [&](uint32_t id) {
+    Node& node = nodes_.at(id);
+    const float to = node.gone ? node.stub : 1.0f;
+    const float step = seconds / (node.gone ? kBreaks : kGrows);
+    Resize(node, node.left > to ? std::max(node.left - step, to)
+                                : std::min(node.left + step, to));
+    return node.left == to;
+  });
+}
+
+void Undergrowth::set_harvested(const std::set<uint32_t>& gone, bool at_once) {
+  for (auto& [id, node] : nodes_) {
+    if (node.gone == gone.contains(id)) {
+      continue;
+    }
+    node.gone = !node.gone;
+    if (at_once) {
+      Resize(node, node.gone ? node.stub : 1.0f);
+      changing_.erase(id);
+    } else {
+      changing_.insert(id);
+    }
+  }
+}
+
+void Undergrowth::Resize(Node& node, float left) {
+  node.left = left;
+  if (node.light >= 0) {
+    lights_[node.light].glow = left * node.glow;
+  }
+}
+
+std::optional<Harvestable> Undergrowth::PickNode(Ray ray, Vector3 from,
+                                                 float far) const {
+  std::optional<Harvestable> picked;
+  float nearest = std::numeric_limits<float>::max();
+  for (const auto& [id, node] : nodes_) {
+    if (node.gone || std::hypot(node.at.x - from.x, node.at.z - from.z) > far) {
+      continue;
+    }
+    // At least as wide as a finger's aim at a flower.
+    const float half = std::max(0.4f * node.size, 0.3f);
+    const BoundingBox box{
+        {node.at.x - half, node.at.y, node.at.z - half},
+        {node.at.x + half, node.at.y + std::max(node.size, 0.4f),
+         node.at.z + half}};
+    const RayCollision hit = GetRayCollisionBox(ray, box);
+    if (hit.hit && hit.distance < nearest) {
+      nearest = hit.distance;
+      picked = Shown(id, node);
+    }
+  }
+  return picked;
+}
+
+std::optional<Harvestable> Undergrowth::NearestNode(Vector3 from,
+                                                    float reach) const {
+  std::optional<Harvestable> found;
+  for (const auto& [id, node] : nodes_) {
+    const float away = std::hypot(node.at.x - from.x, node.at.z - from.z);
+    if (!node.gone && away <= reach) {
+      reach = away;
+      found = Shown(id, node);
+    }
+  }
+  return found;
+}
+
+std::optional<Harvestable> Undergrowth::NodeOf(uint32_t id) const {
+  const auto node = nodes_.find(id);
+  return node != nodes_.end() ? std::optional(Shown(id, node->second))
+                              : std::nullopt;
+}
+
+Harvestable Undergrowth::Shown(uint32_t id, const Node& node) {
+  return {.node = id,
+          .resource = node.resource,
+          .at = node.at,
+          .size = node.size,
+          .color = node.color,
+          .gone = node.gone};
 }
 
 void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
@@ -550,14 +573,15 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
           std::min(own.reach * kind.seen * (0.75f + 0.25f * plant.dice),
                    atmosphere.fog_far);
       if (away >= reach || to_eye >= atmosphere.fog_far ||
-          plant.dice >= own.share || left == 0 ||
+          (plant.dice >= own.share && plant.node == 0) || left == 0 ||
           blight.Covers(plant.at.x, plant.at.z)) {
         continue;
       }
       // It grows out of the ground as it comes near, and gives way to a camera
       // right behind it.
-      const float grown =
-          (1.0f - Ramp(away, 0.6f * reach, reach)) * Ramp(to_eye, 0.8f, 2.4f);
+      const float whole = plant.node != 0 ? nodes_.at(plant.node).left : 1.0f;
+      const float grown = whole * (1.0f - Ramp(away, 0.6f * reach, reach)) *
+                          Ramp(to_eye, 0.8f, 2.4f);
       if (grown < 0.03f) {
         continue;
       }

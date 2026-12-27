@@ -229,6 +229,17 @@ absl::Status CheckVerges(const world::World& world, const world::Land& land) {
 
 }  // namespace
 
+absl::Status CheckPlantLook(const world::Plant& plant) {
+  const auto refuse = [&](const auto&... why) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the plant \"", plant.name(), "\" ", why...));
+  };
+  if (!(plant.size().smallest() > 0.0f)) {
+    return refuse("has no size");
+  }
+  return CheckShape(plant, refuse);
+}
+
 absl::Status CheckPlants(const world::World& world) {
   for (const world::Biome& biome : world.biomes()) {
     std::set<std::string_view> names;

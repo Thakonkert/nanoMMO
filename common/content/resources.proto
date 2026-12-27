@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package nanommo.resources;
+
+import "common/content/recipes.proto";
+
+// One of the plants of a biome, by its name in world.txtpb. All of them on a
+// land are to harvest.
+message Growth {
+  string biome = 1;
+  string plant = 2;
+}
+
+message Yield {
+  // Items.items id.
+  uint32 item = 1;
+  // Uniform random count, both included. 0 means 1.
+  uint32 least = 2;
+  uint32 most = 3;
+  // Probability. 0 means 1.
+  float chance = 4;
+}
+
+// What a player harvests in the wild, as a crystal or a herb.
+message Resource {
+  // From 1. Stable across versions.
+  uint32 id = 1;
+  string name = 2;
+  repeated Growth grows = 3;
+  // Required level and gained experience, in the profession.
+  recipes.Profession profession = 4;
+  uint32 level = 5;
+  uint32 experience = 6;
+  // An item with a Tool of this kind is needed. Empty for bare hands.
+  string tool = 7;
+  // Time that it takes at level 1 with a tool of speed 1.
+  float seconds = 8;
+  repeated Yield yields = 9;
+  // Time until it's back.
+  uint32 regrows_seconds = 10;
+  // Skills.skills id. Its animation and effects repeat until the end.
+  uint32 pose = 11;
+  // Size of what stays after the harvest, as a fraction. 0 for nothing.
+  float stub = 12;
+}
+
+message Resources {
+  repeated Resource resources = 1;
+}

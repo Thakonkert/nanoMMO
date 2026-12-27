@@ -43,6 +43,7 @@
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/place.h"
 #include "common/terrain/tiles.h"
 #include "server/world/duels.h"
 #include "server/world/walking.h"
@@ -260,6 +261,12 @@ const LandScene& Dereferenced(const std::unique_ptr<LandScene>& scene) {
 // it stands anywhere.
 bool Stands(const LandScene* land, Vector3 at) {
   return land == nullptr || land->Has(at);
+}
+
+bool IsBy(const Terrain& tile, Vector3 at, float reach) {
+  const LocalPlace local = tile.Local(at.x, at.z);
+  return std::max(std::abs(local.x), std::abs(local.z)) <=
+         tile.half_size() + reach;
 }
 
 // Whether the figure or a detached limb is partly dissolved.
@@ -582,7 +589,8 @@ std::unique_ptr<LandScene> Renderer::Build(const Terrain& terrain, int land,
       LandScene::Sources{.world = content_.world,
                          .clockwork = content_.automatons,
                          .rig = content_.rig,
-                         .bodies = content_.monsters.bodies},
+                         .bodies = content_.monsters.bodies,
+                         .resources = content_.resources},
       cube_shader_, aloft, progress_);
 }
 
@@ -1837,6 +1845,53 @@ float Renderer::Aloft() const {
 float Renderer::LiftAt(Vector3 at) const {
   const LandScene* land = SceneAt(at.x, at.z);
   return land != nullptr ? land->LiftAt(at) : 0.0f;
+}
+
+void Renderer::set_harvested(const std::set<uint32_t>& gone, bool at_once) {
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->set_harvested(gone, at_once);
+  }
+}
+
+std::optional<Harvestable> Renderer::PickNode(Ray ray, Vector3 from,
+                                              float far) const {
+  std::optional<Harvestable> picked;
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    if (!IsBy(scene->terrain(), from, far)) {
+      continue;
+    }
+    const std::optional<Harvestable> node = scene->PickNode(ray, from, far);
+    if (node && (!picked || Vector3Distance(ray.position, node->at) <
+                                Vector3Distance(ray.position, picked->at))) {
+      picked = node;
+    }
+  }
+  return picked;
+}
+
+std::optional<Harvestable> Renderer::NearestNode(Vector3 from,
+                                                 float reach) const {
+  std::optional<Harvestable> nearest;
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    if (!IsBy(scene->terrain(), from, reach)) {
+      continue;
+    }
+    if (const std::optional<Harvestable> node =
+            scene->NearestNode(from, reach)) {
+      nearest = node;
+      reach = std::hypot(node->at.x - from.x, node->at.z - from.z);
+    }
+  }
+  return nearest;
+}
+
+std::optional<Harvestable> Renderer::NodeOf(uint32_t id) const {
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    if (const std::optional<Harvestable> node = scene->NodeOf(id)) {
+      return node;
+    }
+  }
+  return std::nullopt;
 }
 
 void Renderer::set_drops(std::vector<LyingDrop> drops) {

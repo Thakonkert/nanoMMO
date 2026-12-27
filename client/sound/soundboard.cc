@@ -70,6 +70,8 @@ constexpr float kLandingLevel = 1.5f;
 constexpr float kSlideLevel = 0.25f;
 constexpr float kRushLevel = 0.6f;
 constexpr float kBurstLevel = 0.9f;
+constexpr float kMineLevel = 0.6f;
+constexpr float kPluckLevel = 0.9f;
 
 // Quieter shots are culled.
 constexpr float kFaintest = 0.01f;
@@ -85,6 +87,17 @@ bool ShowsOnTarget(const skills::Skill& skill) {
   return std::ranges::any_of(skill.look().fx(), [](const skills::Fx& fx) {
     return fx.at() == skills::Fx::TARGET;
   });
+}
+
+// Seconds until the first piece flies off the plant or crystal.
+float HarvestedAt(const skills::Skill& pose) {
+  uint32_t first = pose.effect().cast_ms();
+  for (const skills::Fx& art : pose.look().art()) {
+    if (art.at() == skills::Fx::HARVEST) {
+      first = std::min(first, art.from_ms());
+    }
+  }
+  return static_cast<float>(first) / 1000.0f;
 }
 
 bool Shakes(const skills::Skill& skill) {
@@ -167,6 +180,13 @@ void Soundboard::Learn(const Content& content) {
       skills_[id] = skill;
     }
   }
+  for (const auto& [id, resource] : content.resources) {
+    const skills::Skill* pose = SkillOf(resource.pose());
+    if (pose != nullptr) {
+      harvests_[resource.pose()] = {.at = HarvestedAt(*pose),
+                                    .mines = !resource.tool().empty()};
+    }
+  }
   for (const auto& [id, kind] : content.monsters.kinds) {
     materials_[id] = nanommo::MaterialOf(content.monsters, kind);
     if (kind.look().tower() && kind.fight().swing_ms() > 0) {
@@ -246,6 +266,13 @@ void Soundboard::WantImpacts(Arm arm, monsters::Material material) {
 void Soundboard::WantSwings(Arm arm) {
   takes_.Want({kSwing, Number(arm), 0, 0}, kSwingTakes, [arm](uint32_t seed) {
     return Stereo{.left = Swing(arm, seed)};
+  });
+}
+
+void Soundboard::WantSteps(Ground ground) {
+  takes_.Want(StepKey(ground), kStepTakes, [ground](uint32_t seed) {
+    const uint32_t take = kStepTakes * Number(ground) + seed % kStepTakes + 1;
+    return Stereo{.left = Step(ground, take)};
   });
 }
 
@@ -380,6 +407,11 @@ void Soundboard::Cast(const Scene& scene, const Figure& figure) {
   }
   const skills::Skill* skill = SkillOf(figure.to_skill);
   const Heard heard = nanommo::Hear(figure.position, scene.ears, scene.right);
+  if (const auto harvest = harvests_.find(figure.to_skill);
+      harvest != harvests_.end()) {
+    Harvest(figure, harvest->second, heard);
+    return;
+  }
   if (skill == nullptr || skill->look().fx().empty() || heard.volume <= 0.0f) {
     return;
   }
@@ -417,6 +449,34 @@ void Soundboard::Cast(const Scene& scene, const Figure& figure) {
                .pan = heard.pan,
                .pitch = dice_.Between(0.98f, 1.02f),
                .dry = true});
+}
+
+void Soundboard::Harvest(const Figure& figure, const Harvesting& harvesting,
+                         const Heard& heard) {
+  const float volume = heard.volume *
+                       (harvesting.mines ? kMineLevel : kPluckLevel) *
+                       (figure.you ? 1.0f : kOthers);
+  const float in = harvesting.at - figure.to_time;
+  if (volume < kFaintest || in < 0.0f) {
+    return;
+  }
+  const Takes::Key key =
+      harvesting.mines
+          ? Takes::Key{kImpact, Number(Arm::kAxe), Number(monsters::STONE),
+                       Number(Weight::kLight)}
+          : StepKey(Ground::kGrass);
+  if (harvesting.mines) {
+    WantImpacts(Arm::kAxe, monsters::STONE);
+  } else {
+    WantSteps(Ground::kGrass);
+  }
+  mixer_.Play({.take = takes_.Now(key),
+               .role = figure.you ? Role::kYourHit : Role::kHit,
+               .in = in,
+               .volume = volume * dice_.Between(0.85f, 1.0f),
+               .pan = heard.pan,
+               .pitch = dice_.Between(0.94f, 1.06f),
+               .away = heard.away});
 }
 
 void Soundboard::Strike(const Scene& scene, const Contact& contact) {
@@ -519,13 +579,9 @@ void Soundboard::PlayStep(const Scene& scene, const Figure& figure,
     return;
   }
   const Ground ground = scene.ground(figure);
-  const Takes::Key key = StepKey(ground);
-  takes_.Want(key, kStepTakes, [ground](uint32_t seed) {
-    const uint32_t take = kStepTakes * Number(ground) + seed % kStepTakes + 1;
-    return Stereo{.left = Step(ground, take)};
-  });
+  WantSteps(ground);
   mixer_.Play(
-      {.take = takes_.Now(key),
+      {.take = takes_.Now(StepKey(ground)),
        .role = figure.you ? Role::kYourStep : Role::kStep,
        .volume = heard.volume * kStepLevel * loud * dice_.Between(0.7f, 1.0f),
        .pan = heard.pan,

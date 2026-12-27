@@ -76,6 +76,9 @@ void PlayerActions::Act(uint32_t id, const protocol::Input& input) {
   if (input.has_fish()) {
     Fish(id, input.fish());
   }
+  if (input.harvest() != 0) {
+    Harvest(id, input.harvest());
+  }
   if (input.ride()) {
     if (const absl::Status done = copies_.WorldOf(id)->Ride(id); !done.ok()) {
       clients_.Refuse(id, SentenceOf(done));
@@ -354,6 +357,20 @@ void PlayerActions::Fish(uint32_t id, const protocol::FishAction& action) {
     return;
   }
   const absl::Status done = DoFish(*copies_.WorldOf(id), id, action);
+  if (!done.ok()) {
+    clients_.Refuse(id, SentenceOf(done));
+  }
+}
+
+void PlayerActions::Harvest(uint32_t id, uint32_t node) {
+  if (stopped_) {
+    return;
+  }
+  if (!clients_.Allow(id, Limit::kCraft)) {
+    clients_.Refuse(id, Msg("You're harvesting too fast."));
+    return;
+  }
+  const absl::Status done = DoHarvest(*copies_.WorldOf(id), id, node);
   if (!done.ok()) {
     clients_.Refuse(id, SentenceOf(done));
   }

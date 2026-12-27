@@ -1,5 +1,5 @@
 add_library(nanommo_protocol
-  nanommo.proto chat.cc drops.cc framing.cc messages.cc parts.cc places.cc settings.cc version.cc
+  nanommo.proto chat.cc drops.cc framing.cc harvests.cc messages.cc parts.cc places.cc settings.cc version.cc
 )
 # Browsers have no raw sockets, which the TLS login needs.
 if(NOT EMSCRIPTEN)

@@ -1,9 +1,9 @@
 add_library(nanommo_content
   automatons.proto castle.proto figures.proto items.proto monsters.proto npcs.proto quests.proto rig.proto
-  skills.proto recipes.proto factions.proto campus.proto corruption.proto fireworks.proto world.proto
+  skills.proto recipes.proto resources.proto factions.proto campus.proto corruption.proto fireworks.proto world.proto
   text.cc automatons.cc figures.cc glyphs.cc items.cc monsters.cc npcs.cc quests.cc rig.cc
   skills.cc
-  recipes.cc factions.cc campus.cc corruption.cc fireworks.cc world.cc continent.cc buildings.cc castle.cc crossing.cc roads.cc sky_islands.cc trees.cc plants.cc content.cc weapons.cc
+  recipes.cc resources.cc scatter.cc factions.cc campus.cc corruption.cc fireworks.cc world.cc continent.cc buildings.cc castle.cc crossing.cc roads.cc sky_islands.cc trees.cc plants.cc content.cc weapons.cc
 )
 protobuf_generate(TARGET nanommo_content
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -21,6 +21,7 @@ set_source_files_properties(
   ${CMAKE_CURRENT_BINARY_DIR}/npcs.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/quests.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/recipes.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/resources.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/rig.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/skills.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/world.pb.cc
@@ -28,7 +29,7 @@ set_source_files_properties(
 )
 target_include_directories(nanommo_content PUBLIC ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
 target_link_libraries(nanommo_content PUBLIC
-  nanommo_terrain protobuf::libprotobuf absl::no_destructor absl::status absl::statusor absl::strings
+  nanommo_terrain protobuf::libprotobuf absl::function_ref absl::no_destructor absl::status absl::statusor absl::strings
 )
 
 set(NANOMMO_CONTENT_KEY "" CACHE STRING
@@ -75,7 +76,7 @@ endif()
 
 add_executable(nanommo_content_tests automatons_test.cc fireworks_test.cc content_test.cc campus_test.cc
   world_test.cc skills_test.cc quests_test.cc buildings_test.cc castle_test.cc crossing_test.cc sky_islands_test.cc trees_test.cc
-  plants_test.cc continent_test.cc lands_test.cc
+  plants_test.cc resources_test.cc continent_test.cc lands_test.cc
 )
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)
 target_compile_definitions(nanommo_content_tests PRIVATE

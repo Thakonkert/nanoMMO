@@ -10,7 +10,15 @@ struct GLFWcursor;
 
 namespace nanommo {
 
-enum class Pointing { kNothing, kNpc, kMonster, kItem, kGate, kTerminal };
+enum class Pointing {
+  kNothing,
+  kNpc,
+  kMonster,
+  kItem,
+  kGate,
+  kTerminal,
+  kNode
+};
 
 /// Shows the pointers of looks/pointers.h as the window system's cursor, which
 /// moves without waiting for a frame.

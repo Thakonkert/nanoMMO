@@ -278,6 +278,9 @@ message Fx {
     TARGET = 2;
     // The bobber of the fishing line.
     FLOAT = 3;
+    // The foot of what the player harvests. Without a color, it takes that of
+    // the plant.
+    HARVEST = 4;
   }
   Kind kind = 1;
   Place at = 2;

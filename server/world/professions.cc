@@ -4,11 +4,14 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <random>
 #include <utility>
 #include <vector>
 
+#include "common/protocol/drops.h"
 #include "common/protocol/messages.h"
+#include "common/terrain/place.h"
 #include "server/world/levels.h"
 #include "server/world/world_helpers.h"
 
@@ -42,6 +45,10 @@ Part Of(recipes::Profession profession) {
       return Of(Msg("Alchemy"));
     case recipes::FISHING:
       return Of(Msg("Fishing"));
+    case recipes::MINING:
+      return Of(Msg("Mining"));
+    case recipes::HERBALISM:
+      return Of(Msg("Herbalism"));
     default:
       return Of(Msg("Armorsmithing"));
   }
@@ -189,10 +196,88 @@ absl::Status Professions::Reel(uint32_t id) {
   return absl::OkStatus();
 }
 
+absl::Status Professions::Harvest(uint32_t id, uint32_t node) {
+  const auto found = scene_.players().find(id);
+  if (found == scene_.players().end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
+  }
+  Player& player = found->second;
+  if (player.motion == Motion::kDead) {
+    return Dead();
+  }
+  if (player.harvest.node == node) {
+    return absl::OkStatus();
+  }
+  if (player.motion == Motion::kSkill) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't, while you're using a skill."));
+  }
+  if (absl::Status stands = Stands(scene_.ground(), player); !stands.ok()) {
+    return stands;
+  }
+  const std::optional<ResourceNode> grown = NodeOf(player.land, node);
+  if (!grown) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
+  }
+  const Position at = PositionOf(Place{.x = grown->at.x, .z = grown->at.z});
+  if (!scene_.Reaches(At(player), at, kGatherReach)) {
+    return Refusal(absl::StatusCode::kOutOfRange,
+                   Msg("You're too far away to harvest that."));
+  }
+  if (harvested_.Has(node)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("That hasn't grown back yet."));
+  }
+  const resources::Resource& resource = *grown->resource;
+  const int level = LevelIn(player, resource.profession());
+  if (level < static_cast<int>(resource.level())) {
+    // Translators: $0 is what grows there, as "Obsidian Cluster", and $2 a
+    // profession, as "Mining".
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can harvest $0 from level $1 in $2.", Of(resource),
+                       resource.level(), Of(resource.profession())));
+  }
+  const ItemTable& items = scene_.content().items;
+  const items::Item* tool = nullptr;
+  if (!resource.tool().empty()) {
+    tool = ToolIn(items, player.inventory.items(), resource.tool());
+    if (tool == nullptr) {
+      const items::Item* first = FirstToolOf(items, resource.tool());
+      // Translators: $0 is a tool, as "a Pickaxe".
+      return Refusal(absl::StatusCode::kFailedPrecondition,
+                     Msg("You need $0 to harvest that.", Of(*first, 1)));
+    }
+  }
+  Inventory bag = player.inventory;
+  const resources::Yield& first = resource.yields(0);
+  if (scene_.Give(bag, first.item(), 1) == 0) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("Your bag is full. Make room for $0 first.",
+                       Of(items, first.item(), 1)));
+  }
+  scene_.Interrupt(id, player);
+  player.way.clear();
+  player.yaw = std::atan2(at.x - player.x, at.z - player.z);
+  scene_.Pose(player, resource.pose());
+  const float swing = 0.001f * static_cast<float>(player.effect.cast_ms());
+  const float speed = 0.1f * static_cast<float>(9 + level) *
+                      (tool != nullptr ? SpeedOf(*tool) : 1.0f);
+  // Rounded up, but for the error of a float.
+  const int swings = std::max(
+      static_cast<int>(std::ceil(resource.seconds() / speed / swing - 0.01f)),
+      1);
+  player.harvest = {.node = node,
+                    .tool = tool != nullptr ? tool->id() : 0,
+                    .swings = swings,
+                    .takes = swings};
+  return absl::OkStatus();
+}
+
 void Professions::Step(uint32_t id, Player& player,
                        std::chrono::nanoseconds time) {
   Make(id, player, time);
   Fish(id, player, time);
+  Swing(id, player);
 }
 
 void Professions::Make(uint32_t id, Player& player,
@@ -239,6 +324,79 @@ void Professions::Fish(uint32_t id, Player& player,
     player.fishing.reset();
     scene_.Tell(id, Msg("The fish got away."));
   }
+}
+
+void Professions::Swing(uint32_t id, Player& player) {
+  if (player.harvest.node == 0) {
+    return;
+  }
+  const std::optional<ResourceNode> node =
+      NodeOf(player.land, player.harvest.node);
+  if (!node || harvested_.Has(player.harvest.node)) {
+    player.harvest = {};
+    scene_.Refuse(id, Msg("Somebody else harvested that first."));
+    return;
+  }
+  if (--player.harvest.swings > 0) {
+    scene_.Pose(player, node->resource->pose());
+    return;
+  }
+  player.harvest = {};
+  Reap(id, player, *node);
+}
+
+void Professions::Reap(uint32_t id, Player& player, const ResourceNode& node) {
+  const resources::Resource& resource = *node.resource;
+  std::vector<Part> got;
+  std::vector<Part> left;
+  for (const resources::Yield& yield : resource.yields()) {
+    if (yield.chance() > 0.0f && std::uniform_real_distribution<float>()(
+                                     scene_.rng()) >= yield.chance()) {
+      continue;
+    }
+    const uint32_t least = std::max(yield.least(), 1u);
+    const uint32_t count = std::uniform_int_distribution(
+        least, std::max(yield.most(), least))(scene_.rng());
+    const uint32_t fitted = scene_.Give(player.inventory, yield.item(), count);
+    if (fitted > 0) {
+      got.push_back(Of(scene_.content().items, yield.item(), fitted));
+      Event& harvested = scene_.Record(Event::Kind::kHarvest, id, player);
+      harvested.item = yield.item();
+      harvested.count = fitted;
+    }
+    if (fitted < count) {
+      left.push_back(Of(scene_.content().items, yield.item(), count - fitted));
+    }
+  }
+  if (!left.empty()) {
+    scene_.Refuse(id,
+                  Msg("Your bag is full, so you left $0 behind.", List(left)));
+  }
+  // It stays for somebody with room in their bag.
+  if (got.empty() && !left.empty()) {
+    return;
+  }
+  if (!got.empty()) {
+    scene_.Tell(id, Msg("You harvested $0.", List(std::move(got))));
+  }
+  harvested_.Take(node.id, scene_.clock() + std::chrono::seconds(
+                                                resource.regrows_seconds()));
+  Train(id, player, resource.profession(), resource.experience());
+}
+
+std::optional<ResourceNode> Professions::NodeOf(int land, uint32_t node) {
+  const WorldGround& ground = scene_.ground();
+  for (const Terrain& tile : ground.tiles()) {
+    if (ground.joined()) {
+      land = tile.shape().join.land;
+    }
+    const auto [nodes, made] =
+        nodes_.try_emplace(land, tile, land, scene_.content().resources);
+    if (const std::optional<ResourceNode> found = nodes->second.Find(node)) {
+      return found;
+    }
+  }
+  return std::nullopt;
 }
 
 absl::StatusOr<Inventory> Professions::Made(uint32_t id, const Player& player,

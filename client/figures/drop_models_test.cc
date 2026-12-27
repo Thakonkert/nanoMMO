@@ -46,6 +46,10 @@ TEST(DropModels, LayForgedItemsOnTheGround) {
     EXPECT_NEAR(box.min.x + box.max.x, 0.0f, 0.001f) << item.name();
     EXPECT_NEAR(box.min.z + box.max.z, 0.0f, 0.001f) << item.name();
     EXPECT_GE(std::max(size.x, size.z), 0.28f) << item.name();
+    if (item.look().has_plant()) {
+      EXPECT_LT(size.y, 1.0f * std::max(size.x, size.z)) << item.name();
+      continue;
+    }
     EXPECT_LT(size.y, 0.75f * std::max(size.x, size.z)) << item.name();
     float front = std::numeric_limits<float>::max();
     float back = front;

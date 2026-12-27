@@ -1,10 +1,17 @@
-# Crafting and fishing
+# Crafting, harvesting and fishing
 
 K opens the Crafting tab of the menu anywhere. A recipe makes an item from what is in the bag, on the spot,
-without a station or a crafter NPC. Recipes belong to four professions, Armorsmithing for
-equipment, Weaponsmithing for weapons, Alchemy for potions and Fishing for the rod, in which a
-player levels apart, and a player knows all recipes of a profession at or below their level in it.
-Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
+without a station or a crafter NPC. A player levels in six professions apart, and knows all recipes of a
+profession at or below their level in it.
+
+| Profession | Its recipes make | Also levels from |
+|---|---|---|
+| Armorsmithing | Armor and bucklers | |
+| Weaponsmithing | Weapons | |
+| Alchemy | Potions | |
+| Fishing | The rod | The fish a player catches ([Fishing](#fishing)) |
+| Mining | The pickaxes | The crystals a player mines ([Harvesting](#harvesting)) |
+| Herbalism | | The plants a player picks ([Harvesting](#harvesting)) |
 
 | Recipe | Profession | Takes | Makes | From level | Experience | In |
 |---|---|---|---|---|---|---|
@@ -33,6 +40,15 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Distil an Ember Eel | Alchemy | An Ember Eel and a Health Potion | A Strength Potion | 2 | 100 | 6 s |
 | Render a Golden Eel | Alchemy | A Golden Eel and a Health Potion | A Greater Health Potion | 3 | 150 | 8 s |
 | Bind a Fishing Rod | Fishing | 8 bones | A Fishing Rod, for the main hand, which casts 12 m | 1 | 25 | 5 s |
+| Bind a Pickaxe | Mining | 10 bones | A Pickaxe | 1 | 25 | 5 s |
+| Tip a Pickaxe with Quartz | Mining | A Pickaxe and 8 Quartz Shards | A Quartz Pickaxe, which mines 60% faster | 2 | 75 | 10 s |
+| Edge an Ash Blade with Obsidian | Weaponsmithing | A Bone Sword and 4 Obsidian Shards | An Ash Blade, as from tempering | 2 | 100 | 12 s |
+| Face an Ash Buckler with Obsidian | Armorsmithing | A Bone Buckler and 4 Obsidian Shards | An Ash Buckler, as from tempering | 2 | 100 | 12 s |
+| Set a Crystal Staff | Weaponsmithing | A Spear, 6 Quartz Shards and 2 Crypt Crystals | A Crystal Staff | 2 | 125 | 10 s |
+| Set a Crystal Sword | Weaponsmithing | A Sabre, 8 Quartz Shards and 4 Crypt Crystals | A Crystal Sword | 3 | 225 | 16 s |
+| Steep a Health Potion | Alchemy | 4 Foxgloves | A Health Potion | 1 | 50 | 5 s |
+| Steep a Strength Potion | Alchemy | A Health Potion and 3 Fire Lilies | A Strength Potion | 2 | 100 | 6 s |
+| Steep a Greater Health Potion | Alchemy | A Health Potion and 3 Glowcaps | A Greater Health Potion | 3 | 150 | 6 s |
 
 The sword, the shirt, the trousers and the shoes are the starting ones, bones drop from Spiders, all
 skeletons and others, fifty to a slot, and the Ash Blade and Ash Buckler also drop in the Ashlands and the
@@ -52,10 +68,9 @@ from the monsters the loot table gives them.
   stack gets a serial and rolls as loot does, and the taken items go with their serials. If the bag
   no longer has enough, it stays as it was and the chat says why.
 
-A player starts at level 1 in all four professions. Making a recipe adds its experience to its
-profession, 50 times the recipe's level apart from the rod's 25, and a profession levels as a
-character does, with level n taking 100 n experience to the next, which two recipes of level n
-give.
+A player starts at level 1 in all professions. Making a recipe adds its experience to its
+profession, which is 50 times the level for most of them, and a profession levels as a
+character does, with level n taking 100 n experience to the next.
 
 | Level in a profession | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
@@ -75,6 +90,100 @@ of each world, as the respawn wait does (see [Networking](networking.md#what-cra
 the experience in the professions comes and is saved with the player's quests (see
 [Saving](saving.md)). Each item made is a `craft` analytics event, with the item and count. A new
 recipe is an entry in [the recipes file](#the-recipes-file) and needs no code.
+
+## Harvesting
+
+Some of the crystals and plants of the lands can be harvested, for materials that the recipes above take. F
+beside one, or a click on it, starts the harvest, and the click walks up to it when it is out of reach. The
+pointer is a hand over those that can be harvested, and their tooltip has the profession, the level and the
+tool. Crystals take a pickaxe, in the hand or in the bag, and the fastest one that a player carries is used.
+Plants come off by hand.
+
+![A player mines a quartz cluster in the Meadows with a pickaxe](screens/mining.webp)
+
+| Resource | Grows in | Profession | From level | Tool | Gives | Experience | Takes | Back after |
+|---|---|---|---|---|---|---|---|---|
+| Quartz Cluster | Meadows, Candlemere | Mining | 1 | Pickaxe | 1 to 3 Quartz Shards | 20 | 4.5 s | 240 s |
+| Obsidian Cluster | Ashlands | Mining | 2 | Pickaxe | 1 or 2 Obsidian Shards | 35 | 5.4 s | 300 s |
+| Crypt Cluster | Crypt | Mining | 3 | Pickaxe | A Crypt Crystal, and a Quartz Shard at 35% | 60 | 6.3 s | 420 s |
+| Wild Foxglove | Meadows, Candlemere | Herbalism | 1 | | 1 or 2 Foxgloves | 15 | 2 s | 180 s |
+| Wild Fire Lily | Ashlands | Herbalism | 2 | | A Fire Lily | 30 | 3 s | 240 s |
+| Wild Glowcap | Crypt | Herbalism | 3 | | A Glowcap | 45 | 3 s | 240 s |
+
+| | |
+|---|---|
+| Reach | 3 m (`kGatherReach`), as for loot on the ground |
+| Time | `seconds` × 10 / (9 + the level in the profession) / the `speed` of the tool, rounded up to whole swings of the pose |
+| Stops it | A blow at once, and a step, a skill or leaving the land at the end of the swing |
+| Two players at one node | It goes to the one who finishes first, and the chat tells the other |
+| Full bag | Refused at the start without room for one of the first yield. At the end, what fits is taken, and the node stays if none of it does |
+
+The nodes are the plants of the biomes in `data/world.txtpb`, with the same places on the server and on all
+clients, as both work them out from the seed of the land.
+
+```
+ seed of the land      -+
+                        +-> Scatter -> ResourceNodes -+-> Professions, on the server
+ plants, world.txtpb   -+                 ^           |        |
+                                          |           |        | World.harvests, ids of nodes
+                       resources.txtpb ---+           |        v
+                                                      +-> Undergrowth, in the client
+```
+
+- `Scatter` (`common/content/scatter.h`) decides which squares of a plant's `spacing` grow one, and where in
+  the square. `ResourceNodes` (`common/content/resources.h`) gives the plants of a resource their ids.
+- `Professions::Harvest` (`server/world/professions.h`) checks the reach, the level, the tool, the bag and
+  whether the node is still there. A harvest is a row of poses, and what it yields is given at the end of the
+  last one.
+- `Harvested` (`server/world/harvested.h`) holds the harvested nodes of a `World` until they are back. It is in
+  memory, which brings all of them back when the server restarts.
+- The ids are numbered over all lands, by which one `World` can hold the nodes of the
+  [joined lands](worlds.md#joined-lands). A player harvests over a seam as elsewhere, and the plants of a
+  resource thin out towards it without growing past it.
+- The client leaves out the nodes that a building, a road or a rock covers and those that thin out towards a
+  seam, which the server doesn't know of ([Undergrowth](scenery.md#undergrowth)).
+- [Networking](networking.md#what-harvesting-sends) has the messages, and each item is a `harvest` analytics
+  event with its count.
+
+### The resources file
+
+A resource is an entry in `data/resources.txtpb`. A new one needs no code, as long as its plant, its items
+and its pose are in their files.
+
+```protobuf
+--8<-- "data/resources.txtpb:quartz"
+```
+
+??? note "common/content/resources.proto"
+
+    ```protobuf
+    --8<-- "common/content/resources.proto"
+    ```
+
+| Field | Holds |
+|---|---|
+| `id` | From 1, kept for good |
+| `name` | The English name, translated as `resource <id>`. It differs from the names of the items, the monsters and the rest of the content, because the [content graph](content.md#checked-as-a-graph) keeps one node per name |
+| `grows` | The plants that it is, each a `biome` and the name of a `plant` there. Their spacing and their drifts say how many there are |
+| `profession`, `level`, `experience` | The profession it trains, the level it needs there, and what a harvest adds |
+| `tool` | The `kind` of an item with a `tool` ([Items](items.md#the-items-file)), or empty for bare hands |
+| `seconds` | The time at level 1 with a tool of speed 1 |
+| `yields` | The items, each with a count from `least` to `most` and a `chance`, all 1 when unset |
+| `regrows_seconds` | The time until it is back |
+| `pose` | The skill whose animation and effects a swing has, such as `Swing a Pickaxe` ([Skills](skills.md)) |
+| `stub` | How much of the plant is left standing after a harvest, as a share of its size |
+
+The checks (`common/content/resources.cc`) refuse a resource without a level, a time, a yield or a time to
+grow back, a plant that its biome lacks or that two resources share, a tool that no item is, items that aren't in
+the items file and a pose without a `cast_ms`.
+
+A new resource takes these steps.
+
+1. Add the plant to its biome in `data/world.txtpb`, unless it is there already
+   ([World](world.md#biomes)).
+2. Add the item that it gives to `data/items.txtpb`, whose look can be the `plant` too.
+3. Add the entry in `data/resources.txtpb`, and recipes that take the item in `data/recipes.txtpb`.
+4. Run `scripts/po.py extract` and `update`, and translate the names.
 
 ## Fishing
 
@@ -142,7 +251,7 @@ The recipes are in `data/recipes.txtpb`, which is short enough to show whole.
 | `output` | The item it makes, of the same shape |
 | `seconds` | How long making it takes |
 | `level` | The level in its profession a player needs, as players know all recipes at or below their level in each, which leaves no list per player to store |
-| `profession` | `ARMOURSMITHING`, the default, `WEAPONSMITHING` or `ALCHEMY`, the craft a player levels in by making it |
+| `profession` | `ARMOURSMITHING`, the default, or another `Profession` of the schema, which a player levels in by making it |
 | `experience` | What making it adds to the player's experience in its profession |
 
 ```protobuf

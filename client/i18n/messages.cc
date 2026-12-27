@@ -64,6 +64,12 @@ std::optional<std::string> NameIn(const protocol::Arg& arg,
         return NameOf(*point);
       }
       break;
+    case protocol::Arg::kResource:
+      if (const auto resource = content.resources.find(arg.resource());
+          resource != content.resources.end()) {
+        return NameOf(resource->second);
+      }
+      break;
     default:
       break;
   }

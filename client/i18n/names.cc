@@ -50,6 +50,10 @@ const char* NameOf(const campus::Point& point) {
   return Tr(absl::StrCat("point ", point.id()), point.name().c_str());
 }
 
+const char* NameOf(const resources::Resource& resource) {
+  return Tr(absl::StrCat("resource ", resource.id()), resource.name().c_str());
+}
+
 const char* NameOf(const figures::Hair& hair) {
   return Tr("hair", hair.name().c_str());
 }
@@ -133,6 +137,10 @@ const char* NameOf(recipes::Profession profession) {
       return Tr("Alchemy");
     case recipes::FISHING:
       return Tr("Fishing");
+    case recipes::MINING:
+      return Tr("Mining");
+    case recipes::HERBALISM:
+      return Tr("Herbalism");
     default:
       return Tr("Armorsmithing");
   }

@@ -60,6 +60,8 @@ CONTENT = [
     ("data/npcs.txtpb", "kinds", "npc", "An NPC's name."),
     ("data/quests.txtpb", "quests", "quest", "A quest's name."),
     ("data/recipes.txtpb", "recipes", "recipe", "A recipe's name."),
+    ("data/resources.txtpb", "resources", "resource",
+     "A crystal or a plant in the wild, which players harvest."),
     ("data/factions.txtpb", "factions", "faction",
      "A faction's name, in Latin, which may stay as it is."),
     ("data/campus.txtpb", "points", "point",
@@ -333,13 +335,20 @@ def field(fields, name, default=None):
     return next((value for key, value in fields if key == name), default)
 
 
+def many_of(name):
+    """"Bones", and "Lilies". Must match Many() in common/protocol/messages.cc."""
+    if name.endswith("y") and name[-2:-1] not in tuple("aeiou"):
+        return f"{name[:-1]}ies"
+    return f"{name}s"
+
+
 def counted_item(name):
     """Singular and plural msgid of an item, "a Bone" and "$0 Bones", or "a pair of
     Leather Boots". Must match Counted() in common/protocol/messages.cc."""
     if name.endswith("s"):
         return f"a pair of {name}", f"$0 pairs of {name}"
     article = "an" if name and name[0] in "AEIOU" else "a"
-    return f"{article} {name}", f"$0 {name}s"
+    return f"{article} {name}", f"$0 {many_of(name)}"
 
 
 def from_content():
@@ -380,7 +389,7 @@ def from_content():
             if kind == "monster" and id in counted:
                 add(path, context, f"$0 {name}",
                     "So many of a kind of monster, as a quest asks for: $0 "
-                    "is how many.", plural=f"$0 {name}s")
+                    "is how many.", plural=f"$0 {many_of(name)}")
             if kind == "monster":
                 for key, skill in each:
                     if key == "skills" and field(skill, "name"):

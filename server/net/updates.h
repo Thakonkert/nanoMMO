@@ -9,6 +9,7 @@
 
 #include "server/net/clients.h"
 #include "server/net/drop_news.h"
+#include "server/net/harvest_news.h"
 #include "server/telemetry/events.h"
 #include "server/world/copies.h"
 
@@ -20,8 +21,8 @@ class Updates {
   Updates(Copies& copies, Clients& clients)
       : copies_(copies), clients_(clients) {}
 
-  /// drops is Hello.drops. Other clients get World.ground.
-  void Add(uint32_t id, bool drops);
+  /// Hello.drops and Hello.harvests. Clients without `drops` get World.ground.
+  void Add(uint32_t id, bool drops, bool harvests);
 
   void Remove(uint32_t id);
 
@@ -29,6 +30,7 @@ class Updates {
 
   void SendEvents(const std::vector<Event>& happened);
   void SendDrops();
+  void SendHarvests();
   void SendBags();
   void SendQuests();
   void SendTrades();
@@ -39,6 +41,8 @@ class Updates {
   Clients& clients_;
   std::set<uint32_t> take_drops_;
   std::map<uint32_t, std::optional<DropsTold>> told_drops_;
+  /// Copy that each client with Hello.harvests was last told of.
+  std::map<uint32_t, std::optional<uint32_t>> told_harvests_;
   /// Last revision sent by player id.
   std::map<uint32_t, uint32_t> sent_bags_;
   std::map<uint32_t, uint32_t> sent_quests_;

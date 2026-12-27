@@ -550,6 +550,23 @@ absl::Status CheckCatches(const Content& content) {
   return absl::OkStatus();
 }
 
+absl::Status CheckHarvests(const Content& content) {
+  if (absl::Status checked =
+          CheckResources(content.resources, content.items, content.world);
+      !checked.ok()) {
+    return checked;
+  }
+  for (const auto& [id, resource] : content.resources) {
+    const skills::Skill* pose = FindSkill(content.skills, resource.pose());
+    if (pose == nullptr || pose->effect().cast_ms() == 0) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(resource.name(), " has the pose ", resource.pose(),
+                       ", which needs to be a skill with a cast_ms"));
+    }
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckFactions(const Content& content) {
   for (const auto& [id, faction] : content.factions) {
     if (!content.npcs.kinds.contains(faction.herald())) {
@@ -690,6 +707,9 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
     read = Read(folder, "recipes.txtpb", ParseRecipes, content.recipes);
   }
   if (read.ok()) {
+    read = Read(folder, "resources.txtpb", ParseResources, content.resources);
+  }
+  if (read.ok()) {
     read = Read(folder, "rig.txtpb", ParseRig, content.rig);
   }
   if (read.ok()) {
@@ -715,7 +735,8 @@ absl::Status CheckContent(const Content& content) {
        {CheckLandNames, CheckBodies, CheckMachines, CheckIdleNpcs, CheckRoutes,
         CheckStandingRoom, CheckParts, CheckCasts, CheckMonsterKinds,
         CheckNpcKinds, CheckPets, CheckQuests, CheckRecipes, CheckCatches,
-        CheckFactions, CheckBases, CheckStandards, CheckTowers}) {
+        CheckHarvests, CheckFactions, CheckBases, CheckStandards,
+        CheckTowers}) {
     if (absl::Status checked = check(content); !checked.ok()) {
       return checked;
     }
@@ -795,6 +816,9 @@ uint64_t ClientHash(const Content& content) {
   for (const auto& [id, recipe] : content.recipes) {
     Add(hash, recipe);
   }
+  for (const auto& [id, resource] : content.resources) {
+    Add(hash, resource);
+  }
   for (const auto& [id, faction] : content.factions) {
     Add(hash, faction);
   }
@@ -837,7 +861,15 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_magic();
     biome.clear_discs();
     biome.clear_turf();
-    biome.clear_plants();
+    // The server places those that are harvested.
+    std::vector<world::Plant> harvested;
+    for (const world::Plant& plant : biome.plants()) {
+      if (ResourceOf(content.resources, biome.name(), plant.name()) !=
+          nullptr) {
+        harvested.push_back(plant);
+      }
+    }
+    biome.mutable_plants()->Assign(harvested.begin(), harvested.end());
     biome.clear_floor();
     biome.clear_flyers();
     biome.clear_winter();

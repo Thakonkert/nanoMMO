@@ -113,6 +113,7 @@ class WebSocketLink final : public Link {
   std::vector<SeenDrops::Taken> TakeTaken() override {
     return inbox_.TakeTaken();
   }
+  const SeenHarvests& harvests() const override { return inbox_.harvests(); }
   std::vector<protocol::Event> TakeEvents() override {
     return inbox_.TakeEvents();
   }

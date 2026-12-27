@@ -86,6 +86,7 @@ void LocalConnection::Reload(const absl::StatusOr<Content>& content,
   content_ = std::make_shared<const Content>(*content);
   world_ = Made();
   told_drops_.reset();
+  told_harvests_.reset();
   Spawn();
   world_->Join(kYou, std::move(you));
   Notify(absl::Substitute(Tr("Reloaded $0."), absl::StrJoin(saved, ", ")));
@@ -214,6 +215,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_fish()) {
     done.Update(DoFish(*world_, kYou, input.fish()));
   }
+  if (input.harvest() != 0) {
+    done.Update(DoHarvest(*world_, kYou, input.harvest()));
+  }
   if (input.ride()) {
     done.Update(world_->Ride(kYou));
   }
@@ -309,6 +313,11 @@ void LocalConnection::Tick() {
           DropNews(*world_, 0, CellOf(you.x, you.z),
                    world_->bags().drops().TakeChanges(), told_drops_)) {
     drops_.Take(*news, SeenDrops::Clock::now());
+  }
+  if (const std::optional<protocol::Harvests> news = HarvestNews(
+          *world_, 0, world_->professions().harvested().TakeChanges(),
+          told_harvests_)) {
+    harvests_.Take(*news);
   }
   Show();
   inventory_ = BagOf(you).inventory();

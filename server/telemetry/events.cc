@@ -46,6 +46,8 @@ std::string_view Name(Event::Kind kind) {
       return "tower";
     case Event::Kind::kCatch:
       return "catch";
+    case Event::Kind::kHarvest:
+      return "harvest";
   }
   return "";
 }
@@ -63,7 +65,8 @@ std::string What(const Event& event, const Content& content) {
     case Event::Kind::kPrize:
     case Event::Kind::kUse:
     case Event::Kind::kCraft:
-    case Event::Kind::kCatch: {
+    case Event::Kind::kCatch:
+    case Event::Kind::kHarvest: {
       const auto item = content.items.by_id.find(event.item);
       return item != content.items.by_id.end() ? item->second.name() : "";
     }
@@ -127,6 +130,7 @@ bool ForAnalytics(Event::Kind kind) {
     case Event::Kind::kCapture:
     case Event::Kind::kTower:
     case Event::Kind::kCatch:
+    case Event::Kind::kHarvest:
       return true;
     case Event::Kind::kHit:
     case Event::Kind::kHurt:

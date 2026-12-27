@@ -16,6 +16,8 @@ std::vector<Face> ForgeAxe(const items::Axe& axe, float length);
 
 std::vector<Face> ForgeMace(const items::Mace& mace, float length);
 
+std::vector<Face> ForgePickaxe(const items::Pickaxe& pickaxe, float length);
+
 /// Without its gem.
 std::vector<Face> ForgeStaff(const items::Staff& staff, float length);
 

@@ -171,6 +171,7 @@ class Parts {
   std::optional<protocol::Dash> dash_;
   protocol::Sky sky_;
   protocol::Crafting crafting_;
+  protocol::Harvesting harvesting_;
   protocol::Battle battle_;
   std::optional<protocol::GameMaster> game_master_;
   std::map<uint32_t, uint32_t> cooldowns_;

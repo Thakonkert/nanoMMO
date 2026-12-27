@@ -501,6 +501,41 @@ TEST(Animator, TakesTheRodToFishAndLeavesTheOtherHandAtRest) {
   EXPECT_EQ(figure.stows[1].share, 1.0f);
 }
 
+TEST(Animator, HarvestsWithAToolInTheMainHandAloneOrWithBareHands) {
+  constexpr uint32_t kMines = 43;
+  constexpr uint32_t kPicks = 44;
+  constexpr uint32_t kPickaxe = 55;
+  nanommo::Content content = WithFishing();
+  content.items.by_id[kPickaxe].mutable_tool()->set_kind("pickaxe");
+  content.resources[1].set_pose(kMines);
+  content.resources[1].set_tool("pickaxe");
+  content.resources[2].set_pose(kPicks);
+  nanommo::Animator animator(content);
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_SKILL);
+  nanommo::protocol::Player& player = *world.mutable_players(0);
+  player.set_skill(kMines);
+  player.set_weapon(kPickaxe);
+  player.set_harvesting(9);
+  nanommo::Figure figure = After(animator, world, 0.4f);
+  EXPECT_EQ(figure.harvesting, 9u);
+  EXPECT_EQ(figure.stows[0].share, 0.0f);
+  EXPECT_EQ(figure.stows[1].share, 1.0f);
+
+  player.set_motion(nanommo::protocol::MOTION_IDLE);
+  player.set_weapon(1);
+  player.set_harvesting(0);
+  figure = animator.Update(world, 0.05f).at(0);
+  EXPECT_EQ(figure.harvesting, 0u);
+  EXPECT_TRUE(figure.stows[0].hung());
+
+  player.set_motion(nanommo::protocol::MOTION_SKILL);
+  player.set_skill(kPicks);
+  figure = After(animator, world, 0.9f);
+  EXPECT_EQ(figure.stows[0].share, 1.0f);
+  EXPECT_EQ(figure.stows[1].share, 1.0f);
+}
+
 TEST(Animator, MeetsPlayersWithTheirWeaponsAwayAndMonstersWithThemDrawn) {
   nanommo::protocol::World world =
       WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);

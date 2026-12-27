@@ -87,6 +87,7 @@ Pointer WorldPointer(Pointing pointing) {
     case Pointing::kItem:
     case Pointing::kGate:
     case Pointing::kTerminal:
+    case Pointing::kNode:
       return Pointer::kHand;
     case Pointing::kNothing:
       break;

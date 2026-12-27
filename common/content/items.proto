@@ -3,6 +3,7 @@ syntax = "proto3";
 package nanommo.items;
 
 import "common/content/figures.proto";
+import "common/content/world.proto";
 
 enum Slot {
   SLOT_NONE = 0;
@@ -42,6 +43,14 @@ message Weapon {
 // Meters.
 message Rod {
   float reach = 1;
+}
+
+// Works from the bag too.
+message Tool {
+  // As in Resource.tool, such as "pickaxe".
+  string kind = 1;
+  // Multiplier of the speed of a harvest. 0 means 1.
+  float speed = 2;
 }
 
 message Equip {
@@ -241,6 +250,19 @@ message Fish {
   float winds = 4;
 }
 
+// Meters, colors 0xRRGGBBAA. Look.length is the length of the haft.
+message Pickaxe {
+  // Width of the head from point to point.
+  optional float head = 1;
+  // Drop of the points below the middle of the head.
+  optional float bend = 2;
+  // Diameter of the haft.
+  optional float haft = 3;
+  optional uint32 wood = 4;
+  optional uint32 steel = 5;
+  optional uint32 band = 6;
+}
+
 // `body` is a name in Monsters.bodies. Height in meters.
 message Pet {
   string body = 1;
@@ -306,6 +328,10 @@ message Look {
   bool covers_hood = 21;
   // A hood that lies on the back, over a cloak.
   repeated figures.Part hood = 22;
+  Pickaxe pickaxe = 24;
+  // What grows in the world, with the first of its colors. Look.length is its
+  // height.
+  world.Plant plant = 25;
 }
 
 message Item {
@@ -321,6 +347,7 @@ message Item {
   repeated Roll rolls = 8;
   Rod rod = 9;
   Mount mount = 10;
+  Tool tool = 11;
 }
 
 message Stack {

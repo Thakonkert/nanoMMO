@@ -31,9 +31,6 @@ inline constexpr float kGlowing = 2.0f;
 std::vector<PlantCorner> GrowPlant(const world::Plant& plant, uint32_t seed,
                                    bool far);
 
-/// The middle of its size, in meters.
-float UsualSize(const world::Plant& plant);
-
 /// What a plant draws one of, or none for a kind colored another way.
 std::vector<Color> PlantColors(const world::Plant& plant);
 

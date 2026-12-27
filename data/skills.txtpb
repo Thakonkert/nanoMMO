@@ -5810,6 +5810,142 @@ skills {
     }
   }
 }
+skills {
+  id: 43
+  name: "Swing a Pickaxe"
+  level: 1
+  effect {
+    cast_ms: 900
+  }
+  look {
+    icon: 0xF3A5
+    move {
+      keys {
+        at_ms: 330
+        ease: GATHER
+        lift: 0.03
+        turns { joint: CHEST pitch: -12 yaw: -10 }
+        turns { joint: HEAD pitch: 10 }
+        turns { joint: RIGHT_ARM pitch: -160 }
+        turns { joint: RIGHT_FOREARM pitch: -60 }
+        turns { joint: LEFT_ARM pitch: -145 }
+        turns { joint: LEFT_FOREARM pitch: -70 }
+      }
+      keys {
+        at_ms: 470
+        ease: SNAP
+        lift: -0.16
+        ahead: 0.08
+        turns { joint: SPINE pitch: 18 }
+        turns { joint: CHEST pitch: 24 }
+        turns { joint: RIGHT_ARM pitch: -62 }
+        turns { joint: RIGHT_FOREARM pitch: -8 }
+        turns { joint: RIGHT_HAND pitch: 55 }
+        turns { joint: LEFT_ARM pitch: -58 }
+        turns { joint: LEFT_FOREARM pitch: -20 }
+        turns { joint: RIGHT_LEG pitch: -44 }
+        turns { joint: RIGHT_KNEE pitch: 52 }
+        turns { joint: LEFT_LEG pitch: 12 }
+        turns { joint: LEFT_KNEE pitch: 34 }
+      }
+      keys {
+        at_ms: 600
+        lift: -0.13
+        ahead: 0.05
+        turns { joint: SPINE pitch: 14 }
+        turns { joint: CHEST pitch: 18 }
+        turns { joint: RIGHT_ARM pitch: -72 }
+        turns { joint: RIGHT_FOREARM pitch: -18 }
+        turns { joint: RIGHT_HAND pitch: 48 }
+        turns { joint: LEFT_ARM pitch: -66 }
+        turns { joint: LEFT_FOREARM pitch: -28 }
+        turns { joint: RIGHT_LEG pitch: -38 }
+        turns { joint: RIGHT_KNEE pitch: 45 }
+        turns { joint: LEFT_LEG pitch: 10 }
+        turns { joint: LEFT_KNEE pitch: 29 }
+      }
+      keys { at_ms: 900 }
+    }
+    fx {
+      kind: SHAKE at: HARVEST from_ms: 460 for_ms: 140
+      size: 0.03
+    }
+    art {
+      kind: BURST at: HARVEST from_ms: 460 for_ms: 110
+      size: 0.6 count: 7 up: 0.35 angle: 70
+    }
+    art {
+      kind: HURL at: HARVEST from_ms: 460 for_ms: 60 stay_ms: 900
+      piece: SHARD size: 1.4 count: 12 up: 0.35 angle: 55
+    }
+  }
+}
+skills {
+  id: 44
+  name: "Pick a Plant"
+  level: 1
+  effect {
+    cast_ms: 1000
+  }
+  look {
+    icon: 0xF4D8
+    move {
+      keys {
+        at_ms: 360
+        lift: -0.3
+        ahead: 0.06
+        turns { joint: SPINE pitch: 26 }
+        turns { joint: CHEST pitch: 28 }
+        turns { joint: HEAD pitch: -8 }
+        turns { joint: RIGHT_ARM pitch: -72 }
+        turns { joint: RIGHT_FOREARM pitch: -4 }
+        turns { joint: LEFT_ARM pitch: -34 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+        turns { joint: RIGHT_LEG pitch: -66 }
+        turns { joint: RIGHT_KNEE pitch: 84 }
+        turns { joint: LEFT_LEG pitch: -22 }
+        turns { joint: LEFT_KNEE pitch: 78 }
+      }
+      keys {
+        at_ms: 560
+        lift: -0.31
+        ahead: 0.06
+        turns { joint: SPINE pitch: 27 }
+        turns { joint: CHEST pitch: 29 yaw: 6 }
+        turns { joint: HEAD pitch: -8 }
+        turns { joint: RIGHT_ARM pitch: -70 }
+        turns { joint: RIGHT_FOREARM pitch: -8 }
+        turns { joint: LEFT_ARM pitch: -34 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+        turns { joint: RIGHT_LEG pitch: -67 }
+        turns { joint: RIGHT_KNEE pitch: 86 }
+        turns { joint: LEFT_LEG pitch: -22 }
+        turns { joint: LEFT_KNEE pitch: 80 }
+      }
+      keys {
+        at_ms: 700
+        ease: SNAP
+        lift: -0.2
+        ahead: 0.03
+        turns { joint: SPINE pitch: 16 }
+        turns { joint: CHEST pitch: 14 yaw: -8 }
+        turns { joint: RIGHT_ARM pitch: -58 }
+        turns { joint: RIGHT_FOREARM pitch: -62 }
+        turns { joint: LEFT_ARM pitch: -24 }
+        turns { joint: LEFT_FOREARM pitch: -36 }
+        turns { joint: RIGHT_LEG pitch: -46 }
+        turns { joint: RIGHT_KNEE pitch: 60 }
+        turns { joint: LEFT_LEG pitch: -14 }
+        turns { joint: LEFT_KNEE pitch: 54 }
+      }
+      keys { at_ms: 1000 }
+    }
+    art {
+      kind: SCATTER at: HARVEST from_ms: 590 for_ms: 80 stay_ms: 1100
+      piece: PETAL size: 0.4 count: 8 up: 0.4 angle: 60
+    }
+  }
+}
 parts {
   id: 1
   name: "Bolt"

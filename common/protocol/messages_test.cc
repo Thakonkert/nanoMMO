@@ -39,6 +39,8 @@ TEST(Messages, AreTheirEnglishWithTheirArgs) {
             "a pair of Cloth Trousers");
   EXPECT_EQ(nanommo::Of(Item(9, "Cloth Trousers"), 2).english,
             "2 pairs of Cloth Trousers");
+  EXPECT_EQ(nanommo::Of(Item(61, "Fire Lily"), 3).english, "3 Fire Lilies");
+  EXPECT_EQ(nanommo::Of(Item(62, "Key"), 3).english, "3 Keys");
   EXPECT_EQ(nanommo::Msg("$0 has $1.", nanommo::Name("alice"), 7).english,
             "alice has 7.");
 }

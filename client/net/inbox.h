@@ -10,6 +10,7 @@
 #include "absl/status/status.h"
 
 #include "common/protocol/drops.h"
+#include "common/protocol/harvests.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
 
@@ -38,6 +39,7 @@ class Inbox {
   const protocol::Party& party() const { return party_; }
   const SeenDrops& drops() const { return drops_; }
   std::vector<SeenDrops::Taken> TakeTaken() { return drops_.TakeTaken(); }
+  const SeenHarvests& harvests() const { return harvests_; }
 
   /// Oldest first. Clears the queue.
   std::vector<protocol::Event> TakeEvents();
@@ -56,6 +58,7 @@ class Inbox {
   protocol::Duel duel_;
   protocol::Party party_;
   SeenDrops drops_;
+  SeenHarvests harvests_;
   std::optional<protocol::GuildInvite> invite_;
   std::vector<protocol::Event> events_;
 };

@@ -75,6 +75,8 @@ void App::Restart() {
   lying_drops_ = LyingDrops();
   fetching_ = 0;
   slow_time_ = SlowTime();
+  gathering_ = 0;
+  harvests_shown_.reset();
 }
 
 void App::LetGo() {
@@ -138,6 +140,7 @@ void App::SendKeys(Link& connection) {
   if (direction.x != 0.0f || direction.z != 0.0f || attack) {
     destination_.reset();
     fetching_ = 0;
+    gathering_ = 0;
   }
 }
 
@@ -164,6 +167,7 @@ void App::PressDash(Vector3 direction) {
   if (prediction_.dash().cooldown <= 0.0f) {
     destination_.reset();
     fetching_ = 0;
+    gathering_ = 0;
   }
 }
 
@@ -211,6 +215,8 @@ void App::Arrive(Link& connection) {
     }
     lying_drops_ = LyingDrops();
     fetching_ = 0;
+    gathering_ = 0;
+    harvests_shown_.reset();
   } else if (!arrived || new_land || session_.moving()) {
     loading_.Cover();
   } else if (!coming_.empty()) {
@@ -261,6 +267,7 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
 
 void App::DrawLands() {
   renderer_.set_terrain(*terrain_, land_);
+  harvests_shown_.reset();
   coming_.clear();
   for (const Terrain& tile : tiles_) {
     if (&tile != terrain_) {
@@ -279,6 +286,7 @@ void App::DrawNeighbor() {
     return !one.shape().sky_islands.empty();
   });
   renderer_.Add(renderer_.Build(tile, land, aloft));
+  harvests_shown_.reset();
 #endif
   if (!windows_.land_map.Has(land)) {
     windows_.land_map.Add(
@@ -478,6 +486,18 @@ void App::UpdateDrops(Link& connection, const Terrain& terrain) {
   }
 }
 
+void App::UpdateHarvests(Link& connection) {
+  const SeenHarvests& harvests = connection.harvests();
+  if (harvests_shown_ == harvests.revision()) {
+    return;
+  }
+  renderer_.set_harvested(
+      harvests.all(),
+      !harvests_shown_ || harvests_started_ != harvests.starts());
+  harvests_shown_ = harvests.revision();
+  harvests_started_ = harvests.starts();
+}
+
 void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   const protocol::World& newest = connection.world();
   PrepareLobby(newest, terrain);
@@ -500,6 +520,15 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   std::vector<Figure> figures = animator_.Update(drawn, step_, &*ground_);
   PlaceFigures(figures);
+  UpdateHarvests(connection);
+  for (Figure& figure : figures) {
+    figure.harvested.reset();
+    if (const std::optional<Harvestable> node =
+            figure.harvesting != 0 ? renderer_.NodeOf(figure.harvesting)
+                                   : std::nullopt) {
+      figure.harvested = {.at = node->at, .color = node->color};
+    }
+  }
   windows_.land_map.Follow(terrain, figures);
   const auto found = std::ranges::find_if(figures, &Figure::you);
   const Figure* you = found != figures.end() ? &*found : nullptr;
@@ -599,16 +628,20 @@ void App::Click(Link& connection, const Terrain& terrain) {
                  PickTerminal(terrain, own_land_, ray, now_.here)) {
     now_.pointing = Pointing::kTerminal;
     now_.terminal = *glass;
+  } else if (const std::optional<Harvestable> node =
+                 renderer_.PickNode(ray, now_.here, kPointed)) {
+    now_.pointing = Pointing::kNode;
+    now_.pointed_node = node;
   }
   if (const Figure* anyone = PickAnyone(renderer_.figures(), drawn)) {
     now_.pointed = Who(*anyone);
   }
   if (input_.ClickedWorld()) {
-    const std::optional<Vector3> water = npc == nullptr && monster == nullptr &&
-                                                 !now_.pointed_drop &&
-                                                 knot == nullptr && rod
-                                             ? PickWater(terrain, ray)
-                                             : std::nullopt;
+    const std::optional<Vector3> water =
+        npc == nullptr && monster == nullptr && !now_.pointed_drop &&
+                knot == nullptr && !now_.pointed_node && rod
+            ? PickWater(terrain, ray)
+            : std::nullopt;
     const bool fishing = std::ranges::any_of(
         world.players(), [&world](const protocol::Player& p) {
           return p.id() == world.you() && p.has_fishing();
@@ -626,6 +659,13 @@ void App::Click(Link& connection, const Terrain& terrain) {
       }
     } else if (now_.pointing == Pointing::kTerminal) {
       Touch(now_.terminal);
+    } else if (now_.pointed_node) {
+      const Vector3& at = now_.pointed_node->at;
+      gathering_ = now_.pointed_node->node;
+      if (std::hypot(at.x - now_.here.x, at.z - now_.here.z) > kPromptReach) {
+        WalkTo(connection, terrain,
+               ground_->At(at.x, at.z).Under(at.x, at.y, at.z));
+      }
     } else if (water) {
       protocol::Input fish = sent_;
       if (fishing) {
@@ -650,7 +690,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
   }
   if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
       knot == nullptr && now_.pointing != Pointing::kTerminal &&
-      input_.WalkHere()) {
+      !now_.pointed_node && input_.WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       const Vector3 wet = PickWater(terrain, ray).value_or(*ground);
@@ -722,6 +762,35 @@ void App::PickUp(bool all) {
     // Stopped, or sent elsewhere.
     fetching_ = 0;
   }
+}
+
+void App::ReachForNode(Link& connection) {
+  if (gathering_ == 0) {
+    return;
+  }
+  const std::optional<Harvestable> node = renderer_.NodeOf(gathering_);
+  if (now_.dead || !node || node->gone) {
+    gathering_ = 0;
+    return;
+  }
+  const Vector3& at = node->at;
+  if (std::hypot(at.x - now_.here.x, at.z - now_.here.z) <= kPromptReach) {
+    Harvest(connection, gathering_);
+    return;
+  }
+  // Stopped, or sent elsewhere.
+  if (!destination_ ||
+      std::hypot(destination_->x - at.x, destination_->z - at.z) > kThere) {
+    gathering_ = 0;
+  }
+}
+
+void App::Harvest(Link& connection, uint32_t node) {
+  gathering_ = 0;
+  destination_.reset();
+  protocol::Input harvest = sent_;
+  harvest.set_harvest(node);
+  connection.Send(harvest);
 }
 
 void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {

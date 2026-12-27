@@ -107,6 +107,7 @@ class Copies {
 
   /// By copy id.
   std::map<uint32_t, std::vector<DropChange>> TakeDropChanges();
+  std::map<uint32_t, std::vector<HarvestChange>> TakeHarvestChanges();
 
   /// Tells the lands that the player's bag was saved, or never will be.
   void BagSaved(uint32_t id);

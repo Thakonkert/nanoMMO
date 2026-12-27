@@ -244,7 +244,7 @@ events have windows over the world as well.
 ![Seven pointers in chalk with a dark edge, large on grass and at their size on sand, a dark window, corrupted ground and paper](screens/pointers.webp)
 
 - The pointer says what a click would do. It is a sword over a monster, an arrow with a speech bubble over an
-  NPC, a hand over an item, a gate, a terminal, a tab or a name in the chat, a beam in a text field, and
+  NPC, a hand over an item, a plant or crystal to harvest, a gate, a terminal, a tab or a name in the chat, a beam in a text field, and
   arrows where something is dragged. `Cursor` (`client/render/cursor.h`) picks it once per frame.
 - `DrawPointer` (`client/ui/looks/pointers.cc`) holds the shapes as paths in a box of 100 by 100, in the inks of
   the windows, and rasterizes one on the CPU with 16 samples per pixel. A dark edge goes around the shapes,

@@ -454,6 +454,50 @@ std::vector<Face> ForgeAxe(const items::Axe& given, float length) {
   return faces;
 }
 
+std::vector<Face> ForgePickaxe(const items::Pickaxe& given, float length) {
+  const items::Pickaxe pickaxe = Filled(given);
+  const Color wood = GetColor(pickaxe.wood());
+  const Color steel = GetColor(pickaxe.steel());
+  const Color band = GetColor(pickaxe.band());
+  const float r = pickaxe.haft() / 2.0f;
+  constexpr float kDeep = 0.034f;
+  const float middle = length - 1.4f * kDeep;
+  std::vector<Face> faces;
+  AddPost(faces,
+          {{0.0f, r * 1.15f, Shade(wood, 0.8f)},
+           {0.022f, r * 1.3f, Shade(wood, 0.8f)},
+           {0.04f, r, wood},
+           {middle - 0.09f, r, band},
+           {middle - 0.085f, r * 1.35f, band},
+           {middle - kDeep, r * 1.35f, wood},
+           {length, r, wood}},
+          8);
+
+  // An arc with a point at one end and an edge across at the other.
+  constexpr int kHalf = 4;
+  const float reach = pickaxe.head() / 2.0f;
+  for (const float side : {1.0f, -1.0f}) {
+    std::vector<Vector3> path;
+    std::vector<Vector2> radii;
+    std::vector<Color> colors;
+    for (int k = 0; k <= kHalf; ++k) {
+      const float u = static_cast<float>(k) / kHalf;
+      path.push_back({side * reach * u, middle - pickaxe.bend() * u * u, 0.0f});
+      const float left = 1.0f - u;
+      radii.push_back(
+          side > 0.0f
+              ? Vector2{0.002f + kDeep * std::pow(left, 0.7f),
+                        0.002f + 0.024f * std::pow(left, 0.7f)}
+              : Vector2{0.003f + (kDeep - 0.003f) * left, 0.024f + 0.008f * u});
+      if (k < kHalf) {
+        colors.push_back(k + 1 == kHalf ? Shade(steel, 1.35f) : steel);
+      }
+    }
+    AddBar(faces, path, radii, 4, kTurn / 8.0f, colors);
+  }
+  return faces;
+}
+
 std::vector<Face> ForgeMace(const items::Mace& given, float length) {
   const items::Mace mace = Filled(given);
   const Color wood = GetColor(mace.wood());

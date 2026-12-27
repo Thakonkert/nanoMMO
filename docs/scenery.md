@@ -102,16 +102,17 @@ round them. Some of the cells that stand out have a hairline of one cold color a
 ![Ferns, lupins and mushrooms between the trees of the Meadows](screens/undergrowth.webp)
 
 What grows, lies and glows between the grass comes from the `plants` of a land's biome
-([The world file](world.md#biomes)), and the client alone knows of it. It has no collision.
+([The world file](world.md#biomes)). It has no collision, and the servers know of the kinds that players
+[harvest](crafting.md#harvesting).
 
 | Part | Where | What it does |
 |---|---|---|
 | What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, bridges, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
-| Where a kind grows | `Habitat` and `PlacePlants`, `client/scenery/undergrowth.h` | Rolls dice over the squares of a kind's `spacing` from the land's seed and the kind's name, which gives all machines the same plants |
+| Where a kind grows | `Scatter`, `common/content/scatter.h`, with `PlacePlants`, `client/scenery/undergrowth.h` | Rolls dice over the squares of a kind's `spacing` from the land's seed and the kind's name, which gives all machines the same plants |
 | What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows two meshes of a kind from its shape in the world file, each with a plainer one for afar |
 | Drawing | `Undergrowth`, `client/scenery/undergrowth.h` with `plants.vert` | Picks the plants in sight and draws those of a mesh together, as instances |
 
-- Drifts come from noise. `Habitat` samples the noise once for the height that leaves the share of the
+- Drifts come from noise. `Scatter` samples the noise once for the height that leaves the share of the
   land that the world file asks for, and fades the plants out over the edge of a drift.
 - The plants stand in tiles of 8 m. A frame goes through the tiles in sight and fills one buffer with an
   instance of 44 bytes a plant, up to 16,384 of them. Three buffers take turns, since the graphics
@@ -127,6 +128,8 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 - The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'
   shade, the light map, the cover of trees and the damp of the hollows. A plant that glows gives off its
   color times its `glow`, which the bloom spreads.
+- A harvested plant shrinks to the `stub` of its resource in 0.35 s, and grows back in 1.5 s
+  (`Undergrowth::set_harvested`). In a land that a player just entered, it has its size at once.
 - Logs and stumps keep one mesh at all distances. A trunk has ten sides and seven rings with random radii,
   tapers to its broken end, and mixes moss into its bark by how far a side faces up.
 

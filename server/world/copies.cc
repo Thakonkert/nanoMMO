@@ -232,6 +232,14 @@ std::map<uint32_t, std::vector<DropChange>> Copies::TakeDropChanges() {
   return changes;
 }
 
+std::map<uint32_t, std::vector<HarvestChange>> Copies::TakeHarvestChanges() {
+  std::map<uint32_t, std::vector<HarvestChange>> changes;
+  for (auto& [id, copy] : copies_) {
+    changes[id] = copy.world.professions().harvested().TakeChanges();
+  }
+  return changes;
+}
+
 // The player may have left the land where they threw something away.
 void Copies::BagSaved(uint32_t id) {
   for (auto& [copy_id, copy] : copies_) {

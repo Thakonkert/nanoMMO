@@ -33,6 +33,26 @@ msgstr ""
 msgid "Standing glass"
 msgstr ""
 
+#. What the F key does to a crystal, which its name follows.
+#: client/app/hud.cc
+msgid "Mine"
+msgstr ""
+
+#. What the F key does to a plant, which its name follows.
+#: client/app/hud.cc
+msgid "Pick"
+msgstr ""
+
+#. $0 is a profession, as "Mining".
+#: client/app/hud.cc client/ui/player_frame.cc
+msgid "$0, level $1"
+msgstr ""
+
+#. $0 is a tool, as "a Pickaxe".
+#: client/app/hud.cc
+msgid "You need $0"
+msgstr ""
+
 #: client/app/session.cc
 msgid "Traveller"
 msgstr ""
@@ -112,6 +132,14 @@ msgstr ""
 
 #: client/i18n/names.cc server/world/professions.cc
 msgid "Fishing"
+msgstr ""
+
+#: client/i18n/names.cc server/world/professions.cc
+msgid "Mining"
+msgstr ""
+
+#: client/i18n/names.cc server/world/professions.cc
+msgid "Herbalism"
 msgstr ""
 
 #: client/i18n/names.cc server/world/professions.cc
@@ -244,6 +272,10 @@ msgstr ""
 
 #: client/ui/bag_window.cc
 msgid "$0, rolled"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "Harvests $0% faster"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -966,6 +998,14 @@ msgstr ""
 
 #: client/ui/help.cc
 msgid "Crafting (K) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "Tap a crystal to mine it, with a pickaxe in your bag, or a foxglove, a fire lily or a glowcap to pick it."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "Press F beside a crystal to mine it, with a pickaxe in your bag, or beside a foxglove, a fire lily or a glowcap to pick it."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1889,10 +1929,6 @@ msgid "$0 asks you to join their party."
 msgstr ""
 
 #: client/ui/player_frame.cc
-msgid "$0, level $1"
-msgstr ""
-
-#: client/ui/player_frame.cc
 msgid "$0 of $1, level $2"
 msgstr ""
 
@@ -2248,6 +2284,14 @@ msgstr ""
 
 #: client/ui/tips.cc
 msgid "Keep the bones you find. Crafting turns them into swords, bucklers and potions."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "With a pickaxe in your bag, press F beside a crystal to mine it. Crafting (K) makes the pickaxe from bones."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Foxgloves, fire lilies and glowcaps come off by hand, and make potions. Those you pick grow back after a few minutes."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2804,6 +2848,10 @@ msgstr ""
 msgid "You're fishing too fast."
 msgstr ""
 
+#: server/net/player_actions.cc
+msgid "You're harvesting too fast."
+msgstr ""
+
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."
 msgstr ""
@@ -2817,7 +2865,7 @@ msgid "You can't, while it's offered in your trade."
 msgstr ""
 
 #. $0 is what didn't fit, as "2 Bones and a Sword".
-#: server/world/bags.cc
+#: server/world/bags.cc server/world/professions.cc
 msgid "Your bag is full, so you left $0 behind."
 msgstr ""
 
@@ -2833,7 +2881,7 @@ msgstr ""
 msgid "There's nobody to drop it."
 msgstr ""
 
-#: server/world/bags.cc server/world/inventory.cc server/world/trades.cc
+#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/trades.cc
 msgid "There's nothing there."
 msgstr ""
 
@@ -3195,6 +3243,32 @@ msgstr ""
 msgid "You caught $0."
 msgstr ""
 
+#: server/world/professions.cc server/world/world.cc
+msgid "You can't, while you're using a skill."
+msgstr ""
+
+#: server/world/professions.cc
+msgid "You're too far away to harvest that."
+msgstr ""
+
+#: server/world/professions.cc
+msgid "That hasn't grown back yet."
+msgstr ""
+
+#. $0 is what grows there, as "Obsidian Cluster", and $2 a profession, as "Mining".
+#: server/world/professions.cc
+msgid "You can harvest $0 from level $1 in $2."
+msgstr ""
+
+#. $0 is a tool, as "a Pickaxe".
+#: server/world/professions.cc
+msgid "You need $0 to harvest that."
+msgstr ""
+
+#: server/world/professions.cc server/world/townsfolk.cc server/world/world_masters.cc
+msgid "Your bag is full. Make room for $0 first."
+msgstr ""
+
 #. $1 is why, a whole sentence.
 #: server/world/professions.cc
 msgid "You couldn't make $0. $1"
@@ -3212,13 +3286,17 @@ msgstr ""
 msgid "The fish got away."
 msgstr ""
 
+#: server/world/professions.cc
+msgid "Somebody else harvested that first."
+msgstr ""
+
+#: server/world/professions.cc
+msgid "You harvested $0."
+msgstr ""
+
 #. $0 is so many of an item, as "10 Bones", and $1 what's made, as "a Bone Sword".
 #: server/world/professions.cc
 msgid "You need $0 in your bag to make $1."
-msgstr ""
-
-#: server/world/professions.cc server/world/townsfolk.cc server/world/world_masters.cc
-msgid "Your bag is full. Make room for $0 first."
 msgstr ""
 
 #. $1 is a profession, as "Alchemy".
@@ -3434,10 +3512,6 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "There's no such emote."
-msgstr ""
-
-#: server/world/world.cc
-msgid "You can't, while you're using a skill."
 msgstr ""
 
 #: server/world/world.cc
@@ -4464,6 +4538,118 @@ msgid_plural "$0 Griffins"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 55"
+msgid "Pickaxe"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 55"
+msgid "a Pickaxe"
+msgid_plural "$0 Pickaxes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 56"
+msgid "Quartz Pickaxe"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 56"
+msgid "a Quartz Pickaxe"
+msgid_plural "$0 Quartz Pickaxes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 57"
+msgid "Quartz Shard"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 57"
+msgid "a Quartz Shard"
+msgid_plural "$0 Quartz Shards"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 58"
+msgid "Obsidian Shard"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 58"
+msgid "an Obsidian Shard"
+msgid_plural "$0 Obsidian Shards"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 59"
+msgid "Crypt Crystal"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 59"
+msgid "a Crypt Crystal"
+msgid_plural "$0 Crypt Crystals"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 60"
+msgid "Foxglove"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 60"
+msgid "a Foxglove"
+msgid_plural "$0 Foxgloves"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 61"
+msgid "Fire Lily"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 61"
+msgid "a Fire Lily"
+msgid_plural "$0 Fire Lilies"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 62"
+msgid "Glowcap"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 62"
+msgid "a Glowcap"
+msgid_plural "$0 Glowcaps"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -4714,6 +4900,18 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 40"
 msgid "Heart of Stone"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 43"
+msgid "Swing a Pickaxe"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 44"
+msgid "Pick a Plant"
 msgstr ""
 
 #. A part of the skills players design, a shape, an element or a modifier.
@@ -5404,6 +5602,96 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 25"
 msgid "Link Mail Leggings"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 26"
+msgid "Bind a Pickaxe"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 27"
+msgid "Tip a Pickaxe with Quartz"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 28"
+msgid "Edge an Ash Blade with Obsidian"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 29"
+msgid "Face an Ash Buckler with Obsidian"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 30"
+msgid "Set a Crystal Staff"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 31"
+msgid "Set a Crystal Sword"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 32"
+msgid "Steep a Health Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 33"
+msgid "Steep a Strength Potion"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 34"
+msgid "Steep a Greater Health Potion"
+msgstr ""
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 1"
+msgid "Quartz Cluster"
+msgstr ""
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 2"
+msgid "Obsidian Cluster"
+msgstr ""
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 3"
+msgid "Crypt Cluster"
+msgstr ""
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 4"
+msgid "Wild Foxglove"
+msgstr ""
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 5"
+msgid "Wild Fire Lily"
+msgstr ""
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 6"
+msgid "Wild Glowcap"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

@@ -98,6 +98,7 @@ class Viewer final : public Link {
   const protocol::Party& party() const override { return party_; }
   const SeenDrops& drops() const override { return drops_; }
   std::vector<SeenDrops::Taken> TakeTaken() override { return {}; }
+  const SeenHarvests& harvests() const override { return harvests_; }
   std::vector<protocol::Event> TakeEvents() override {
     return acts_ ? rehearsal_->TakeEvents() : std::vector<protocol::Event>();
   }
@@ -164,6 +165,7 @@ class Viewer final : public Link {
   protocol::Duel duel_;
   protocol::Party party_;
   SeenDrops drops_;
+  SeenHarvests harvests_;
 };
 
 }  // namespace nanommo

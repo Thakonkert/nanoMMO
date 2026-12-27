@@ -1793,6 +1793,31 @@ bool Terrain::NearATrunk(float x, float z, float room) const {
   return false;
 }
 
+float Terrain::FromTrunks(float x, float z, float far) const {
+  if (trees_.empty()) {
+    return far;
+  }
+  const Place from = corner();
+  const int i = static_cast<int>(std::floor((x - from.x) / kTreeSpacing));
+  const int j = static_cast<int>(std::floor((z - from.z) / kTreeSpacing));
+  const Grid<const int> squares(tree_in_.data(), tree_squares_, tree_squares_);
+  // A square more, for the reach of a giant's trunk.
+  const int out = 2 + static_cast<int>(far / kTreeSpacing);
+  float nearest = far;
+  for (int down = std::max(j - out, 0);
+       down <= std::min(j + out, tree_squares_ - 1); ++down) {
+    for (int across = std::max(i - out, 0);
+         across <= std::min(i + out, tree_squares_ - 1); ++across) {
+      if (const int index = squares[down, across]; index >= 0) {
+        const Tree& tree = trees_[index];
+        nearest = std::min(nearest, std::hypot(tree.x - x, tree.z - z) -
+                                        (TrunkReach(tree) - kTrunk / 2.0f));
+      }
+    }
+  }
+  return nearest;
+}
+
 float Terrain::TownEdge(float x, float z) const {
   return TownEdgeOf(seed_, shape_.town, Local(x, z));
 }

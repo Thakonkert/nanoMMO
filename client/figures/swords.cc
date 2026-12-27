@@ -13,6 +13,8 @@
 
 #include "client/figures/crystals.h"
 #include "client/figures/weapons.h"
+#include "client/scenery/plants.h"
+#include "common/content/scatter.h"
 #include "common/content/weapons.h"
 
 namespace nanommo {
@@ -492,6 +494,32 @@ std::vector<Face> ForgeFish(const items::Fish& fish) {
   return faces;
 }
 
+std::vector<Face> ForgePlant(const world::Plant& plant) {
+  const std::vector<PlantCorner> corners =
+      GrowPlant(plant, SeedOf(plant.name()), false);
+  const std::vector<Color> colors = PlantColors(plant);
+  const float scale = 1.0f / std::max(UsualSize(plant), 0.01f);
+  std::vector<Face> faces;
+  faces.reserve(corners.size() / 3 * 2);
+  for (std::size_t k = 0; k + 2 < corners.size(); k += 3) {
+    const PlantCorner& first = corners[k];
+    const bool tinted =
+        first.marks == kTinted || first.marks == kTinted + kGlowing;
+    const Face front{.a = Vector3Scale(corners[k].at, scale),
+                     .b = Vector3Scale(corners[k + 1].at, scale),
+                     .c = Vector3Scale(corners[k + 2].at, scale),
+                     .color = tinted && !colors.empty()
+                                  ? ColorTint(first.color, colors.front())
+                                  : first.color};
+    faces.push_back(front);
+    // A petal is one triangle thick, and items are drawn without their back
+    // faces.
+    faces.push_back(
+        {.a = front.a, .b = front.c, .c = front.b, .color = front.color});
+  }
+  return faces;
+}
+
 namespace {
 
 std::vector<Face> ForgeWhole(const items::Look& look) {
@@ -521,6 +549,12 @@ std::vector<Face> ForgeWhole(const items::Look& look) {
   }
   if (look.has_fish()) {
     return ForgeFish(look.fish());
+  }
+  if (look.has_pickaxe()) {
+    return ForgePickaxe(look.pickaxe(), look.length());
+  }
+  if (look.has_plant()) {
+    return ForgePlant(look.plant());
   }
   return {};
 }
@@ -570,7 +604,8 @@ std::vector<Face> ForgeItem(const items::Look& look) {
 bool Forged(const items::Look& look) {
   return look.has_sword() || look.has_polearm() || look.has_axe() ||
          look.has_mace() || look.has_staff() || look.has_flask() ||
-         look.has_bone() || look.has_pole() || look.has_fish();
+         look.has_bone() || look.has_pole() || look.has_fish() ||
+         look.has_pickaxe() || look.has_plant();
 }
 
 float RaiseOf(const items::Look& look) {

@@ -77,6 +77,10 @@ std::string EnglishOf(const protocol::Arg& arg, const Content& content) {
       const campus::Point* point = PointOf(content.campus, arg.point());
       return point != nullptr ? Of(*point).english : something;
     }
+    case protocol::Arg::kResource: {
+      const auto* resource = Find(content.resources, arg.resource());
+      return resource != nullptr ? Of(*resource).english : something;
+    }
     case protocol::Arg::VALUE_NOT_SET:
       break;
   }
@@ -117,6 +121,20 @@ Part Name(std::string_view name) {
   return Made(std::move(arg), std::string(name));
 }
 
+namespace {
+
+// "Bones", and "Lilies".
+std::string Many(std::string_view name) {
+  const bool consonant =
+      name.size() > 1 && std::string_view("aeiou").find(
+                             name[name.size() - 2]) == std::string_view::npos;
+  return name.ends_with('y') && consonant
+             ? absl::StrCat(name.substr(0, name.size() - 1), "ies")
+             : absl::StrCat(name, "s");
+}
+
+}  // namespace
+
 std::pair<std::string, std::string> Counted(const items::Item& item) {
   const std::string_view name = item.name();
   // Trousers, shoes and boots are plural.
@@ -128,12 +146,12 @@ std::pair<std::string, std::string> Counted(const items::Item& item) {
       !name.empty() &&
       std::string_view("AEIOU").find(name.front()) != std::string_view::npos;
   return {absl::StrCat(vowel ? "an " : "a ", name),
-          absl::StrCat("$0 ", name, "s")};
+          absl::StrCat("$0 ", Many(name))};
 }
 
 std::pair<std::string, std::string> Counted(const monsters::Kind& kind) {
   return {absl::StrCat("$0 ", kind.name()),
-          absl::StrCat("$0 ", kind.name(), "s")};
+          absl::StrCat("$0 ", Many(kind.name()))};
 }
 
 Part Of(const items::Item& item, uint32_t count) {
@@ -185,6 +203,12 @@ Part Of(const campus::Point& point) {
   protocol::Arg arg;
   arg.set_point(point.id());
   return Made(std::move(arg), point.name());
+}
+
+Part Of(const resources::Resource& resource) {
+  protocol::Arg arg;
+  arg.set_resource(resource.id());
+  return Made(std::move(arg), resource.name());
 }
 
 Part Of(items::Slot slot) {

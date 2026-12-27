@@ -329,7 +329,7 @@ void Server::Join(const Greeting& greeting, uint32_t id, Loaded loaded) {
   held_.Add(id, player, loaded.lease, back);
   guilds_.Add(id, loaded.guild);
   parties_.JoinLiveParty(id, player.name, game_master);
-  updates_.Add(id, greeting.hello.drops());
+  updates_.Add(id, greeting.hello.drops(), greeting.hello.harvests());
   snapshots_.Add(id, greeting.hello.changes());
   udp_tokens_[greeting.hello.token()] = id;
   actions_.Claim({id});
@@ -549,6 +549,7 @@ void Server::SendNews(const std::vector<Event>& happened) {
   // After the snapshots, so TCP clients know the units an event refers to.
   updates_.SendEvents(happened);
   updates_.SendDrops();
+  updates_.SendHarvests();
   chat_.SendLines();
   updates_.SendBags();
   updates_.SendQuests();

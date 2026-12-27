@@ -561,6 +561,7 @@ void World::Suffer(uint32_t id, Player& player, int damage, Harm harm,
   if (player.health > 0) {
     return;
   }
+  scene_.Interrupt(id, player);
   player.motion = Motion::kDead;
   player.respawn = kRespawnTime;
   player.way.clear();

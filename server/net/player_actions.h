@@ -47,6 +47,7 @@ class PlayerActions {
   void Duel(uint32_t id, const protocol::DuelAction& action);
   void Craft(uint32_t id, const protocol::CraftAction& action);
   void Fish(uint32_t id, const protocol::FishAction& action);
+  void Harvest(uint32_t id, uint32_t node);
   void Deliver(const Delivery& delivery);
 
   Copies& copies_;

@@ -112,9 +112,30 @@ bool Fishing(const skills::Fishing& fishing, uint32_t skill) {
                         skill == fishing.bite() || skill == fishing.reel());
 }
 
-// Fishing takes the rod in the main hand alone.
-void Handle(Figure& figure, bool hurt, const skills::Fishing& fishing,
-            float seconds) {
+bool IsTool(const ItemTable& items, uint32_t id) {
+  const auto item = items.by_id.find(id);
+  return item != items.by_id.end() && item->second.has_tool();
+}
+
+// Which hands hold their items in a skill.
+enum class InHand { kBoth, kMain, kNone };
+
+// Fishing takes the rod in the main hand alone, as a harvest does its tool.
+InHand InHandOf(const Content& content, const Figure& figure) {
+  if (figure.fishing || Fishing(content.skills.fishing, figure.to_skill)) {
+    return InHand::kMain;
+  }
+  const auto resource =
+      std::ranges::find_if(content.resources, [&figure](const auto& entry) {
+        return figure.to_skill != 0 && entry.second.pose() == figure.to_skill;
+      });
+  if (resource == content.resources.end()) {
+    return InHand::kBoth;
+  }
+  return resource->second.tool().empty() ? InHand::kNone : InHand::kMain;
+}
+
+void Handle(Figure& figure, bool hurt, InHand hands, float seconds) {
   if (figure.to == protocol::MOTION_DEAD) {
     return;
   }
@@ -128,10 +149,15 @@ void Handle(Figure& figure, bool hurt, const skills::Fishing& fishing,
   if (figure.pets) {
     figure.stows[0].rest = figure.stows[1].rest = Stow::kRest;
   }
-  const bool fishes = figure.fishing || Fishing(fishing, figure.to_skill);
-  const bool fights = figure.to == protocol::MOTION_ATTACK ||
-                      (figure.to == protocol::MOTION_SKILL && !fishes);
-  figure.stows[0].Update(fights || fishes, hurt, seconds);
+  if (hands == InHand::kNone) {
+    for (Stow& stow : figure.stows) {
+      stow.rest = Stow::kRest;
+    }
+  }
+  const bool fights =
+      hands == InHand::kBoth && (figure.to == protocol::MOTION_ATTACK ||
+                                 figure.to == protocol::MOTION_SKILL);
+  figure.stows[0].Update(fights || hands == InHand::kMain, hurt, seconds);
   figure.stows[1].Update(fights, hurt, seconds);
 }
 
@@ -754,6 +780,12 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     } else {
       figure.rush.told = player.dashes();
     }
+    figure.harvesting = player.harvesting();
+    // The tool is gone as it's put away, with the weapon back in its place.
+    if (IsTool(content_.items, figure.weapon) &&
+        player.weapon() != figure.weapon) {
+      figure.stows[0] = kStowed;
+    }
     figure.weapon = player.weapon();
     figure.wearing = {player.wearing().begin(), player.wearing().end()};
     figure.target = player.target();
@@ -797,7 +829,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     Handle(figure,
            was != players_.end() && figure.health < was->second.health &&
                figure.max_health == was->second.max_health,
-           content_.skills.fishing, seconds);
+           InHandOf(content_, figure), seconds);
     figure.features =
         player.has_looks()
             ? std::optional(FeaturesOf(content_.figures, player.looks()))

@@ -67,6 +67,7 @@ absl::StatusOr<std::string> PackContent(const Content& content,
                              content.npcs.spawns.end());
   AddAll(content.quests, *pack.mutable_quests()->mutable_quests());
   AddAll(content.recipes, *pack.mutable_recipes()->mutable_recipes());
+  AddAll(content.resources, *pack.mutable_resources()->mutable_resources());
   *pack.mutable_rig() = content.rig;
   skills::Skills& skills = *pack.mutable_skills();
   AddAll(content.skills.by_id, *skills.mutable_skills());
@@ -131,6 +132,7 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
                                       pack.npcs().spawns().end()}},
                   .quests = Indexed(pack.quests().quests()),
                   .recipes = Indexed(pack.recipes().recipes()),
+                  .resources = Indexed(pack.resources().resources()),
                   .rig = pack.rig(),
                   .skills = {.by_id = Indexed(pack.skills().skills()),
                              .starting = {pack.skills().starting().begin(),

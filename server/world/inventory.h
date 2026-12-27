@@ -22,6 +22,11 @@ Pace PaceOf(const items::Mount& mount);
 /// Meters. Reach of the longest rod carried, or 0.
 float RodReach(const ItemTable& table, const protocol::Inventory& carried);
 
+/// The fastest tool of a kind that is carried, or nullptr.
+const items::Item* ToolIn(const ItemTable& table,
+                          const protocol::Inventory& carried,
+                          std::string_view kind);
+
 /// Bag and worn items, as the message that is saved and sent. Items missing
 /// from the table are kept, but can't be worn, used or stacked.
 class Inventory {

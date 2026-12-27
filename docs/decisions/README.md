@@ -147,6 +147,7 @@ The records by what they're about, each group in the order they were written.
 | [0050](0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions are enemies in Campus Martius alone, and its kills are kept in memory | Accepted | 100 |
 | [0054](0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | A standard goes to the faction that hurt its boss most, and a guardian holds it for them | Accepted | 104 |
 | [0055](0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) | Towers fall to the faction that hurt them most, and the board ranks by a score | Accepted | 106 |
+| [0072](0072-resource-nodes-come-from-the-seed-and-the-server-sends-those-that-are-gone.md) | Resource nodes come from the seed of the land, and the server sends those that are gone | Accepted | 0.118.69 |
 
 ### Deployment and monitoring
 

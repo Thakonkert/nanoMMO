@@ -13,6 +13,7 @@
 #include "client/render/triangles.h"
 #include "client/scenery/bark.h"
 #include "client/scenery/shapes.h"
+#include "common/content/scatter.h"
 
 namespace nanommo {
 
@@ -838,10 +839,6 @@ void GrowCrack(Grower& grower, const world::Crack& crack) {
 }
 
 }  // namespace
-
-float UsualSize(const world::Plant& plant) {
-  return plant.size().smallest() + 0.5f * plant.size().spread();
-}
 
 std::vector<PlantCorner> GrowPlant(const world::Plant& plant, uint32_t seed,
                                    bool far) {

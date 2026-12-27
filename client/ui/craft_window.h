@@ -21,6 +21,9 @@ bool CanMake(const recipes::Recipe& recipe, const protocol::Inventory& bag,
 /// Progress in [0, 1]. done in milliseconds.
 float MadeShare(const recipes::Recipe& recipe, uint32_t done);
 
+/// Over the hotbar, for a craft or a harvest. share is in [0, 1].
+void DrawMakingBar(float share, const char* name);
+
 class CraftWindow {
  public:
   explicit CraftWindow(const Content& content) : content_(content) {}

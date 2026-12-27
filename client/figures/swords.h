@@ -31,6 +31,9 @@ std::vector<Face> ForgeRodAndLine(const items::Pole& pole);
 /// From y = 0 at its tail to y = 1 at its nose, flat along z.
 std::vector<Face> ForgeFish(const items::Fish& fish);
 
+/// From y = 0 at its foot to about y = 1, in the first of its colors.
+std::vector<Face> ForgePlant(const world::Plant& plant);
+
 /// Leaves out what glows, which ForgeGlow makes. Another look gives no faces.
 std::vector<Face> ForgeItem(const items::Look& look);
 bool Forged(const items::Look& look);

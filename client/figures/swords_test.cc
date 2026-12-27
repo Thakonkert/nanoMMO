@@ -186,6 +186,20 @@ TEST(Swords, ARodHasItsLineInItsPictureAlone) {
   EXPECT_GT(pictured.size(), rod.size());
 }
 
+TEST(Swords, APlantStandsAsTallAsItsLookSays) {
+  nanommo::items::Look look;
+  look.set_length(0.5f);
+  nanommo::world::Plant& plant = *look.mutable_plant();
+  plant.set_name("quartz");
+  plant.mutable_crystals()->add_colors(0xE4ECF8FF);
+  plant.mutable_crystals()->set_count(3);
+  plant.mutable_size()->set_smallest(0.5f);
+  EXPECT_TRUE(nanommo::Forged(look));
+  const Extent extent = Measure(nanommo::ForgeItem(look));
+  EXPECT_NEAR(extent.lowest, 0.0f, 0.3f);
+  EXPECT_NEAR(extent.highest, 1.0f, 0.25f);
+}
+
 TEST(Swords, AnItemIsForgedFromWhatItsLookHas) {
   nanommo::items::Look look;
   EXPECT_FALSE(nanommo::Forged(look));

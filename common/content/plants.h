@@ -7,6 +7,9 @@
 
 namespace nanommo {
 
+/// Checks the size and the shape of a plant that an item looks like.
+absl::Status CheckPlantLook(const world::Plant& plant);
+
 /// Checks the biomes' plants, ground cover and flyers, and the lands' roads.
 absl::Status CheckPlants(const world::World& world);
 

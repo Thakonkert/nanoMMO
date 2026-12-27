@@ -87,7 +87,8 @@ std::string SkillLine(const skills::Skill& skill) {
 }
 
 Hotbar::Hotbar(const SkillTable& skills,
-               const std::map<uint32_t, skills::Emote>& emotes)
+               const std::map<uint32_t, skills::Emote>& emotes,
+               const ResourceTable& resources)
     : skills_(&skills) {
   for (const auto& [id, emote] : emotes) {
     skills::Skill& skill = emotes_[EmoteSkill(id)];
@@ -95,12 +96,16 @@ Hotbar::Hotbar(const SkillTable& skills,
     skill.set_name(absl::StrCat("/", emote.name()));
     skill.mutable_look()->set_icon(emote.icon());
   }
-  // Follow-ups of a combo and the fishing skills can't be placed.
+  // Follow-ups of a combo and the poses of fishing and harvests can't be
+  // placed.
   for (const auto& [id, skill] : skills.by_id) {
     barred_.insert(skill.next());
   }
   barred_.insert({skills.fishing.cast(), skills.fishing.wait(),
                   skills.fishing.bite(), skills.fishing.reel()});
+  for (const auto& [id, resource] : resources) {
+    barred_.insert(resource.pose());
+  }
   if (skills.by_id.contains(skills.attack)) {
     attack_ = skills.attack;
     barred_.erase(attack_);

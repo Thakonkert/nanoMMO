@@ -3,18 +3,27 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/platform/window.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/plants.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/survey.h"
+#include "common/content/content.h"
+#include "common/content/continent.h"
+#include "common/content/resources.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -30,6 +39,12 @@ const nanommo::world::World& World() {
 const nanommo::world::Biome& BiomeOf(const nanommo::world::Land& land) {
   return *std::ranges::find(World().biomes(), land.biome(),
                             &nanommo::world::Biome::name);
+}
+
+const nanommo::ResourceTable& Resources() {
+  static const nanommo::ResourceTable resources =
+      nanommo::ReadContent(NANOMMO_CONTENT)->resources;
+  return resources;
 }
 
 struct Seen {
@@ -154,7 +169,70 @@ TEST_P(EachLand, KeepsPlantsOffWhatStandsAndRunsOnIt) {
   }
 }
 
+TEST_P(EachLand, PlacesItsNodesWhereTheirPlantsGrewBefore) {
+  const Seen seen(GetParam());
+  const nanommo::world::Biome& biome = BiomeOf(seen.own);
+  const nanommo::ResourceNodes nodes(seen.terrain, GetParam(), Resources());
+  using Key = std::tuple<int, float, float>;
+  std::set<Key> scenery;
+  std::set<Key> harvested;
+  for (const nanommo::Planted& plant : seen.planted) {
+    (nodes.Harvests(plant.plant) ? harvested : scenery)
+        .insert({plant.plant, plant.at.x, plant.at.z});
+  }
+  std::set<uint32_t> ids;
+  std::size_t kept = 0;
+  for (const nanommo::Planted& plant : nanommo::PlacePlants(
+           seen.terrain, seen.survey, biome.plants(), {}, &nodes)) {
+    const Key key{plant.plant, plant.at.x, plant.at.z};
+    if (plant.node == 0) {
+      ASSERT_EQ(scenery.erase(key), 1u);
+      continue;
+    }
+    ASSERT_TRUE(ids.insert(plant.node).second);
+    ASSERT_TRUE(nodes.Find(plant.node).has_value());
+    kept += harvested.count(key);
+  }
+  EXPECT_TRUE(scenery.empty());
+  EXPECT_GE(kept, harvested.size() * 95 / 100);
+  EXPECT_LE(ids.size(), harvested.size() * 105 / 100);
+}
+
 INSTANTIATE_TEST_SUITE_P(Lands, EachLand, testing::Values(0, 1, 2, 3));
+
+TEST(JoinedPlants, ToHarvestGrowInTheirOwnTile) {
+  for (const nanommo::Terrain& tile : nanommo::JoinedTerrainsOf(World(), 1)) {
+    const int land = tile.shape().join.land;
+    const nanommo::world::Land own =
+        nanommo::LandAt(nanommo::JoinedLandOf(World(), land), tile.middle());
+    const nanommo::Borderland borderland(tile, land, World());
+    const nanommo::Survey survey(tile, own, land, borderland);
+    const nanommo::world::Biome& biome = BiomeOf(own);
+    const nanommo::ResourceNodes nodes(tile, land, Resources());
+    std::size_t grown = 0;
+    for (int plant = 0; plant < biome.plants_size(); ++plant) {
+      grown += nodes.Of(plant).size();
+    }
+    std::size_t kept = 0;
+    std::size_t neighbors = 0;
+    for (const nanommo::Planted& plant : nanommo::PlacePlants(
+             tile, survey, biome.plants(), borderland, &nodes)) {
+      neighbors += plant.plant >= biome.plants_size() ? 1 : 0;
+      if (plant.node == 0) {
+        continue;
+      }
+      ++kept;
+      ASSERT_LT(plant.plant, biome.plants_size());
+      const auto node = nodes.Find(plant.node);
+      ASSERT_TRUE(node.has_value());
+      EXPECT_EQ(node->at.x, plant.at.x);
+      EXPECT_EQ(node->at.z, plant.at.z);
+    }
+    EXPECT_GT(neighbors, 0u);
+    EXPECT_GT(kept, grown * 3 / 4);
+    EXPECT_LT(kept, grown);
+  }
+}
 
 TEST(Habitat, CoversTheShareItsDriftsAsksFor) {
   const Seen seen(0);
@@ -225,6 +303,39 @@ TEST(Plants, KeepOffACastleAndGrowByTheLakeRoundIt) {
   }
   EXPECT_GT(near, 500);
   EXPECT_GT(reeds, 50);
+}
+
+TEST(Undergrowth, BreaksAHarvestedNodeAndLetsItGrowBack) {
+  const auto window = nanommo::Window::Create(
+      "test", 64, 64, nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Seen seen(0);
+  const nanommo::world::Biome& biome = BiomeOf(seen.own);
+  const nanommo::ResourceNodes nodes(seen.terrain, 0, Resources());
+  nanommo::Undergrowth undergrowth(seen.terrain, seen.survey, biome,
+                                   seen.own.town(), {}, &nodes);
+  const auto planted = std::ranges::find_if(
+      undergrowth.plants(),
+      [](const nanommo::Planted& plant) { return plant.node != 0; });
+  ASSERT_NE(planted, undergrowth.plants().end());
+  const Vector3 at = planted->at;
+
+  const auto near = undergrowth.NearestNode(at, 1.0f);
+  ASSERT_TRUE(near.has_value());
+  EXPECT_EQ(near->node, planted->node);
+  EXPECT_FALSE(near->gone);
+  const Ray down{{at.x, at.y + 10.0f, at.z}, {0.0f, -1.0f, 0.0f}};
+  EXPECT_EQ(undergrowth.PickNode(down, at, 5.0f)->node, planted->node);
+  const Vector3 away{at.x + 50.0f, at.y, at.z};
+  EXPECT_FALSE(undergrowth.PickNode(down, away, 5.0f).has_value());
+
+  undergrowth.set_harvested({planted->node}, true);
+  EXPECT_FALSE(undergrowth.NearestNode(at, 0.01f).has_value());
+  EXPECT_TRUE(undergrowth.NodeOf(planted->node)->gone);
+
+  undergrowth.set_harvested({}, true);
+  EXPECT_EQ(undergrowth.NearestNode(at, 0.01f)->node, planted->node);
+  EXPECT_FALSE(undergrowth.NodeOf(0).has_value());
 }
 
 TEST(FocusOf, IsWhatTheCameraFollowsWithinItsReach) {

@@ -150,6 +150,7 @@ absl::StatusOr<std::unique_ptr<WebSocketLink>> WebSocketLink::Open(
   hello.set_token(token);
   hello.set_changes(true);
   hello.set_drops(true);
+  hello.set_harvests(true);
   return absl::WrapUnique(new WebSocketLink(*std::move(socket), Frame(hello)));
 }
 

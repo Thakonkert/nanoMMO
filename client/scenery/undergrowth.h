@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -18,6 +20,8 @@
 #include "client/scenery/borderland.h"
 #include "client/scenery/survey.h"
 #include "client/scenery/tread.h"
+#include "common/content/resources.h"
+#include "common/content/scatter.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -35,17 +39,16 @@ class Habitat {
   /// How thick it grows there, from 0 to 1, whatever stands in the way.
   float At(float x, float z) const;
 
-  /// Its own, by its name.
-  uint32_t seed() const { return seed_; }
+  /// The plant in a cell of its Scatter.
+  std::optional<Sprout> In(int i, int j, Scatter::Room room) const;
+  int across() const { return scatter_.across(); }
 
  private:
-  const Terrain& terrain_;
+  /// Whether an inland plant has fresh water nearby.
+  bool Allows(float x, float z) const;
+
   const Survey& survey_;
-  const world::Plant& plant_;
-  NoiseOrigin origin_;
-  uint32_t seed_;
-  /// The least noise of its drifts.
-  float over_ = 0.0f;
+  Scatter scatter_;
 };
 
 struct Planted {
@@ -59,6 +62,8 @@ struct Planted {
   /// In the biome's plants, and in its own colors.
   int plant = 0;
   int color = 0;
+  /// ResourceNode id, or 0 for scenery.
+  uint32_t node = 0;
 };
 
 using Plants = google::protobuf::RepeatedPtrField<world::Plant>;
@@ -69,10 +74,24 @@ Plants PlantsOf(const world::Biome& biome, const Borderland& borderland);
 /// Over all of a land, the same for a seed on each machine. `plants` are those
 /// of the land. The neighbors' grow by Borderland::Plants(), at the places that
 /// they have in the neighbor's own pattern, with the numbers that PlantsOf()
-/// gives them.
+/// gives them. Those that `nodes` has come from there, for the server to know
+/// them by their ids, and stay on their side of a seam.
 std::vector<Planted> PlacePlants(const Terrain& terrain, const Survey& survey,
                                  const Plants& plants,
-                                 const Borderland& borderland = {});
+                                 const Borderland& borderland = {},
+                                 const ResourceNodes* nodes = nullptr);
+
+/// A ResourceNode as it stands on the ground.
+struct Harvestable {
+  /// Its id, and that of its resources::Resource.
+  uint32_t node = 0;
+  uint32_t resource = 0;
+  Vector3 at{};
+  /// Meters.
+  float size = 0.0f;
+  Color color{};
+  bool gone = false;
+};
 
 /// Along the foot of a town's stone wall, as the wall's verges say.
 std::vector<Planted> PlaceVerges(
@@ -96,9 +115,11 @@ class Blight;
 /// What grows and lies between the grass, instanced.
 class Undergrowth {
  public:
+  /// Without nodes, a plant that can be harvested elsewhere is scenery here.
   Undergrowth(const Terrain& terrain, const Survey& survey,
               const world::Biome& biome, const world::Town& town,
-              const Borderland& borderland = {});
+              const Borderland& borderland = {},
+              const ResourceNodes* nodes = nullptr);
   ~Undergrowth();
 
   Undergrowth(const Undergrowth&) = delete;
@@ -120,6 +141,16 @@ class Undergrowth {
   void Draw(const Camera3D& camera, const Matrix& view_projection,
             const Atmosphere& atmosphere, const Tread* tread,
             const Blight& blight, GrassDetail detail);
+
+  /// Breaks the nodes in `gone` down to Resource.stub, and lets the others
+  /// grow back. `at_once` skips the animation.
+  void set_harvested(const std::set<uint32_t>& gone, bool at_once);
+
+  /// The first node on the ray within `far` meters of `from`, unless it's gone.
+  std::optional<Harvestable> PickNode(Ray ray, Vector3 from, float far) const;
+  std::optional<Harvestable> NearestNode(Vector3 from, float reach) const;
+  /// Also one that is gone.
+  std::optional<Harvestable> NodeOf(uint32_t id) const;
 
   const std::vector<Planted>& plants() const { return planted_; }
 
@@ -164,6 +195,23 @@ class Undergrowth {
     int count = 0;
   };
 
+  struct Node {
+    Vector3 at{};
+    float size = 0.0f;
+    Color color{};
+    uint32_t resource = 0;
+    float stub = 0.0f;
+    /// Index into lights_, or -1, with its full glow.
+    int light = -1;
+    float glow = 0.0f;
+    bool gone = false;
+    /// Share of its size that shows.
+    float left = 1.0f;
+  };
+
+  static Harvestable Shown(uint32_t id, const Node& node);
+  void Resize(Node& node, float left);
+
   void Set(const char* name, const void* value, int type);
   void Gather(const Camera3D& camera, const Matrix& view_projection,
               const Atmosphere& atmosphere, const Tread* tread,
@@ -173,6 +221,8 @@ class Undergrowth {
   std::function<float(float, float)> lift_;
   std::vector<Tile> tiles_;
   std::vector<PlantLight> lights_;
+  std::map<uint32_t, Node> nodes_;
+  std::set<uint32_t> changing_;
   std::vector<Kind> kinds_;
   Shader shader_;
   std::map<std::string, int> places_;
