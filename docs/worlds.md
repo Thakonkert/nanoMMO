@@ -194,8 +194,13 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
   the whole millimeters of a save. A player can go back and forth between a server with the setting and one
   without it and wakes up on the same spot.
 - The client builds the ground of all joined tiles as the player arrives and predicts over the seams with it.
-  It still draws the tile the player is on alone, and loads the next one behind the loading screen as they
-  cross a seam, while the server walks them on.
+  On computers it uploads and draws all of them (`App::DrawLands`), and as the player crosses a seam on foot or by
+  air, `App::Cross` takes over the new land for the HUD, the map and the player's rules without a loading screen. A gate
+  still hides its jump behind one.
+- Browsers and phones have the memory for one land and draw the tile that the player is on. They load the next one
+  behind the loading screen as the player crosses a seam, while the server walks them on.
+- The maps have a sheet for each tile ([The map and the minimap](interface.md#the-map-and-the-minimap)).
+- `NANOMMO_JOINED=1 ./build/bin/nanommo_client --offline` has the joined lands without a server.
 - The bots walk to the middle of a neighboring land on one trip in five (`NextLand` in `tools/bot/wander.h`)
   and take a gate on one in five of the others.
 

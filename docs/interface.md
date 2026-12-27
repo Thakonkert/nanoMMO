@@ -311,13 +311,20 @@ furniture (`LevelAt`). The map keeps the last five it cut. The maps then leave o
 the monsters on other storeys, apart from your target and those with a quest, and a click on the Map walks
 to the storey it shows.
 
+In a world with [joined lands](worlds.md#joined-lands) the maps have a sheet for each of them (`LandMap::Add`),
+cut once as the world loads, and they lie next to each other as the lands do. The gates, the names and the
+party are those of all sheets. The Map opens around you there, a drag goes from one land into the next, and the
+wheel zooms out until all three fit, with the names of the lands in place of the towns.
+
+![The Map page at the border of the Meadows and the Ashlands, and zoomed out to all three lands](screens/map-joined.webp)
+
 Of the other players, the maps show the party alone (`ComradesOn`). A member in sight stands where the world
 has them, and one further away where the server last said ([Parties](parties.md)), while the server sends
 the place of nobody else at that distance.
 
 | | Minimap | Map |
 |---|---|---|
-| Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land, which a drag moves and the wheel zooms |
+| Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land or the joined ones, which a drag moves and the wheel zooms |
 | Gates, NPCs, quest marks, walk target, party, you | yes | yes |
 | Monsters | the picked monster | those in sight |
 | Names of the party | | yes |

@@ -33,8 +33,9 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
 The renderer draws a list of lands. A `LandScene` (`client/render/land_scene.h`) has the meshes, the textures and
 the state of one land around its `Terrain::middle()`, such as its ground, grass, sea, castle, doors and fires. What
 the lands share stays in the `Renderer`, which is the shaders of the world, the shadow map, the glow map, the
-sky, the weather and the characters. The game has one land in the list, as `Renderer::set_terrain` replaces all of
-them with the one that it gets. Lands with their middles 512 m apart can be drawn in one frame.
+sky, the weather and the characters. `Renderer::set_terrain` replaces all of them with the one that it gets, and
+`Add` puts another one beside it. In a world with [joined lands](worlds.md#joined-lands) the game has three of them in
+the list, with their middles 512 m apart, and one otherwise.
 
 ```cpp
 renderer.set_terrain(meadows, 0);
