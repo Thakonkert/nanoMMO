@@ -202,10 +202,12 @@ class App {
   /// Gates, standing glass, drops, and plants and crystals share the F key, in
   /// this order.
   void OfferKey(Link& connection, const Terrain& terrain);
-  /// The progress of a harvest, or a prompt for the nearest one.
-  void OfferHarvest(Link& connection, Vector2 over, bool pressed);
-  /// What the plant or crystal under the pointer takes to harvest.
-  void DrawNodeTooltip(Link& connection) const;
+  /// The progress of a harvest, or the name of the nearest plant or crystal
+  /// with the F key. Returns its ResourceNode id, 0 if none.
+  uint32_t OfferHarvest(Link& connection, bool pressed);
+  /// Over a plant or a crystal, with what it takes to harvest while the pointer
+  /// is on it.
+  void NameNode(Link& connection, const Harvestable& node, bool key) const;
   void DrawPinnedCompass();
   /// Player on touch screens, target, battle or war, and boss.
   void DrawFrames(Link& connection);

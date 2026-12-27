@@ -33,24 +33,14 @@ msgstr ""
 msgid "Standing glass"
 msgstr ""
 
-#. What the F key does to a crystal, which its name follows.
+#. $0 is a tool, as "a Pickaxe".
 #: client/app/hud.cc
-msgid "Mine"
-msgstr ""
-
-#. What the F key does to a plant, which its name follows.
-#: client/app/hud.cc
-msgid "Pick"
+msgid "You need $0"
 msgstr ""
 
 #. $0 is a profession, as "Mining".
 #: client/app/hud.cc client/ui/player_frame.cc
 msgid "$0, level $1"
-msgstr ""
-
-#. $0 is a tool, as "a Pickaxe".
-#: client/app/hud.cc
-msgid "You need $0"
 msgstr ""
 
 #: client/app/session.cc
