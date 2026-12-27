@@ -14,6 +14,7 @@
 #include <raymath.h>
 
 #include "client/sound/boom.h"
+#include "client/sound/collapse.h"
 #include "client/sound/pyrotechnics.h"
 #include "client/sound/strikes.h"
 #include "client/sound/swings.h"
@@ -37,7 +38,8 @@ enum What {
   kPickUp,
   kRush,
   kBurst,
-  kFirework
+  kFirework,
+  kCollapse
 };
 
 constexpr int kImpactTakes = 4;
@@ -50,6 +52,7 @@ constexpr int kPickUpTakes = 4;
 constexpr int kRushTakes = 4;
 constexpr int kBurstTakes = 4;
 constexpr int kFireworkTakes = 5;
+constexpr int kCollapseTakes = 3;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -196,6 +199,9 @@ void Soundboard::Learn(const Content& content) {
         return Stereo{
             .left =
                 Boom(noise, {.length = 1.7f, .crack = 0.5f, .echoes = true})};
+      });
+      takes_.Want({kCollapse, 0, 0, 0}, kCollapseTakes, [](uint32_t seed) {
+        return Stereo{.left = Collapse(seed, Topple::kDown)};
       });
     }
     const skills::Skill* swing = SkillOf(kind.look().swing());
@@ -398,6 +404,17 @@ void Soundboard::Burst(const Scene& scene, const Figure& tower) {
                .pan = heard.pan,
                .pitch = dice_.Between(0.95f, 1.05f),
                .away = heard.away});
+}
+
+void Soundboard::Fall(const Scene& scene, const Topple& tower) {
+  // Meters at which it has half its volume.
+  constexpr float kHalf = 25.0f;
+  const float away = Vector3Distance(tower.foot, scene.ears);
+  mixer_.Play({.take = takes_.Now({kCollapse, 0, 0, 0}),
+               .role = Role::kHit,
+               .volume = 1.0f / (1.0f + away / kHalf),
+               .pan = nanommo::Hear(tower.foot, scene.ears, scene.right).pan,
+               .away = 0.5f * away});
 }
 
 void Soundboard::Cast(const Scene& scene, const Figure& figure) {
@@ -676,6 +693,9 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
   }
   for (const Contact& contact : scene.contacts) {
     Strike(scene, contact);
+  }
+  for (const Topple& tower : scene.toppled) {
+    Fall(scene, tower);
   }
 }
 

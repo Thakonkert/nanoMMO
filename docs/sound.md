@@ -213,6 +213,22 @@ toward its last blow.
 noise from 45 Hz to 3.2 kHz, a thump that falls to about 58 Hz, four echoes that are duller each time and
 a roll of 3.8 s. A bigger shell plays lower.
 
+### Collapsing towers
+
+`Collapse` (`client/sound/collapse.h`) is the sound of a [tower](buildings.md#towers-of-campus-martius) that
+falls, about 4 s long. `Renderer::toppled` lists the towers that start to fall in a frame, and
+`Soundboard::Fall` plays one of three takes per tower.
+
+```
+ 0 s        gives way, a Quake at 0.4 of its level
+ 0-1.1 s    noise in five bands from 70 Hz to 1.8 kHz that swells, with 7 stones closer and closer together
+ 1.1 s      the top lands (Topple::kDown), a Quake
+ 1.1-4 s    9 stones farther and farther apart, 160 grains and a low roll
+```
+
+- A stone is a `Boom` of 0.6 to 1.2 times the usual length.
+- Its volume halves at 25 m, which carries it over most of the field, where a blow is silent from 40 m on.
+
 ### The mix
 
 `Role` is the priority of a sound. A sound that finds no free voice takes over the faintest voice of the

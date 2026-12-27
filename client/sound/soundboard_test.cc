@@ -13,6 +13,7 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/blows.h"
+#include "client/figures/topple.h"
 #include "client/sound/foley.h"
 #include "client/sound/mixer.h"
 #include "client/sound/soundscape.h"
@@ -30,6 +31,7 @@ using nanommo::Role;
 using nanommo::Samples;
 using nanommo::Soundboard;
 using nanommo::Takes;
+using nanommo::Topple;
 
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr uint32_t kSkeleton = 1;
@@ -66,12 +68,14 @@ Contact Blow(std::vector<uint32_t> struck, uint32_t player = 1) {
 struct Moment {
   std::vector<Figure> figures;
   std::vector<Contact> contacts;
+  std::vector<Topple> toppled;
   std::optional<Gait> gait;
 };
 
 Samples Heard(Soundboard& board, const Moment& moment) {
   board.Hear({.figures = moment.figures,
               .contacts = moment.contacts,
+              .toppled = moment.toppled,
               .gait = [&](const Figure&) { return moment.gait; },
               .ground = [](const Figure&) { return nanommo::Ground::kGrass; }},
              kFrame);
@@ -196,6 +200,22 @@ TEST(Soundboard, PlaysTheBallOfATowerOnceItLands) {
   EXPECT_EQ(board.mixer().Count(Role::kSkill), 1u);
   EXPECT_LT(before, 0.01f);
   EXPECT_GT(after, 0.1f);
+}
+
+TEST(Soundboard, PlaysTheCollapseOfATowerOnceAndFainterFromAfar) {
+  float near = 0.0f;
+  float far = 0.0f;
+  for (const float away : {10.0f, 60.0f}) {
+    Soundboard board(Data(), Takes::On::kWork);
+    float& peak = away < 20.0f ? near : far;
+    Heard(board, {.toppled = {{.foot = {0.0f, 0.0f, away}}}});
+    for (int frame = 0; frame < 90; ++frame) {
+      peak = std::max(peak, nanommo::Peak(Heard(board, {})));
+    }
+    EXPECT_EQ(board.mixer().Count(Role::kHit), 1u);
+  }
+  EXPECT_GT(far, 0.05f);
+  EXPECT_GT(near, 1.5f * far);
 }
 
 TEST(Soundboard, PlaysWhatGoesIntoTheBag) {
