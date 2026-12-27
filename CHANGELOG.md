@@ -7,6 +7,58 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.69 (2026-12-27)
+
+Players can mine crystals and pick plants, and craft with what they give. Three new skills strike from several places
+around the target. The world slows down for a player who dies, and the client says what killed them. A server can run
+Candlemere, the Meadows and the Ashlands as one world, which is off by default. The clients and the servers have to be
+updated together, since the content of the two has changed.
+
+Harvesting
+
+- Clusters of quartz, obsidian and crypt crystals can be mined with a pickaxe, and foxgloves, fire lilies and glowcaps
+  can be picked by hand, with F or a click ([Harvesting](docs/crafting.md#harvesting)).
+- Mining and Herbalism are new professions. There are nine new recipes, for two pickaxes, three potions, the Ash Blade,
+  the Ash Buckler, the Crystal Staff and the Crystal Sword.
+- A resource is an entry in `data/resources.txtpb`, and another one needs no code.
+
+Skills
+
+- Constellation, Skipping Stone and Bamboo Grove flash the player between places around the target, with a blow from
+  each, and end with the player back where they started ([Spots](docs/skills.md#spots)).
+- Cyclone replaces Whirlwind, which was the same spin with less damage. A character who knew Whirlwind has Cyclone from
+  the next login, in the same slot of the hotbar.
+
+Deaths
+
+- The world slows down for three seconds on the screen of the player who died, while their body crumbles. The server
+  and the other players carry on at full speed ([Slow motion on a death](docs/networking.md#slow-motion-on-a-death)).
+- Under the title stands what killed them, such as the monster, the corruption or the lava.
+- A death by fire or lava ends crafting and fishing, which went on after the respawn until now.
+
+Joined lands
+
+- With `NANOMMO_JOINED=1` on the server, players and monsters walk from land to land without a portal. The ground, the
+  plants, the light and the weather blend over the borders ([Worlds](docs/worlds.md)).
+- The portals between joined lands open once a character has reached the land on foot or by air. The Crypt and Campus
+  Martius stay behind theirs.
+- The client on a computer draws the joined lands together, and its maps show all three. Browsers and phones still load
+  the next land at the border.
+- Compose passes the setting on from the shell or from `.env`.
+
+World
+
+- The pools of the floating islands run over the edge into their falls without a gap, and a fall lands in a pool with
+  foam and wet earth around it ([Brooks](docs/scenery.md#brooks)).
+- A runner who lands on a steep roof, a treetop or a rock slides off it again, which had stopped working when running
+  became faster in 0.118.67.
+- Campus Martius has blue dust, and steps there sound like rock.
+
+Bots
+
+- The bots of a town come and go with its files of names while it runs, and `NANOMMO_TOWN_FOLLOWERS` limits how many
+  follow the filmed player ([Monitoring](docs/monitoring.md)).
+
 ## 0.118.68 (2026-12-27)
 
 The browser client shows the world in about half the time and with less memory, and the login screen lets a player
