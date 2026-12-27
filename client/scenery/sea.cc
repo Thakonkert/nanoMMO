@@ -271,6 +271,11 @@ SeaMix SeaMixOf(const Look& look, const Borderland& borderland) {
     if (Mirrors(look.sea) && Mirrors(next)) {
       (neighbor.south ? sea.south : sea.north) =
           SeaMix::Next{.liquid = next, .z = neighbor.seam};
+    } else if (!Mirrors(look.sea) && Mirrors(next)) {
+      sea.cooling = {.water = next.deep,
+                     .glint = next.glint,
+                     .z = neighbor.seam,
+                     .north = !neighbor.south};
     }
   }
   return sea;
@@ -349,6 +354,15 @@ Sea::Sea(const Terrain& terrain, const SeaMix& sea)
   Set(shader_, "haze", &liquid.haze, SHADER_UNIFORM_FLOAT);
   if (sea.mixed()) {
     ShadeMix();
+  }
+  if (sea.cooling) {
+    const float west = terrain.corner().x;
+    const Vector4 cooling{sea.cooling->z, sea.cooling->north ? 1.0f : -1.0f,
+                          west, west + (2.0f * terrain.half_size())};
+    Set(shader_, "cooling", &cooling, SHADER_UNIFORM_VEC4);
+    Vector4 cooled = ColorNormalize(sea.cooling->water);
+    cooled.w = sea.cooling->glint;
+    Set(shader_, "cooled", &cooled, SHADER_UNIFORM_VEC4);
   }
 
   const int corners = terrain.cells() + 1;

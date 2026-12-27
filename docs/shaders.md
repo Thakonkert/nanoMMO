@@ -162,7 +162,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 - A biome's sea can have a `crust` ([world file](world.md#biomes)), which the sea's shader draws as
   plates cut by cell (Worley) noise, the cell of the nearest of points scattered one to a cell. They
   drift with the flow, finer cracks cross them, and their seams of molten rock glow past white into
-  the bloom and open wider where the waves crest. Bubbles rise one at most to each 4 m square and
+  the bloom and open wider where the waves crest. A plate that is less than about 33 pixels wide gives way
+  to one twice as large (`kFinest`), which keeps the lines from flickering out toward the horizon.
+  Bubbles rise one at most to each 4 m square and
   burst at the end of their round, and the weather spits sparks from them, worked out from the same
   hash and clock on the CPU (`BubbleIn`, `client/scenery/sea.h`).
 - Whoever wades leaves rings on the water, players, NPCs and monsters alike, which the client works
