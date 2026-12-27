@@ -1,6 +1,7 @@
 #include "client/scenery/castle/ivy.h"
 
 #include <cmath>
+#include <cstddef>
 #include <vector>
 
 #include <raylib.h>
@@ -88,6 +89,23 @@ TEST_F(CastleIvy, GrowsTheSameEachTime) {
     ASSERT_EQ(again[k].leaves.size(), patches_[k].leaves.size());
     EXPECT_EQ(again[k].leaves.back().face.a.y,
               patches_[k].leaves.back().face.a.y);
+  }
+}
+
+TEST_F(CastleIvy, GrowsTheSameWhereverTheCastleStands) {
+  for (const float x : {-1024.0f, 512.0f, 2048.0f}) {
+    nanommo::castle::Castle moved = castle_;
+    moved.set_x(castle_.x() + x);
+    moved.set_z(castle_.z() - x);
+    const std::vector<nanommo::IvyPatch> there = nanommo::CastleIvy(moved);
+    ASSERT_EQ(there.size(), patches_.size()) << x;
+    for (std::size_t k = 0; k < there.size(); ++k) {
+      ASSERT_EQ(there[k].leaves.size(), patches_[k].leaves.size()) << x;
+      const Vector3 home = patches_[k].leaves.front().face.a;
+      const Vector3 at = there[k].leaves.front().face.a;
+      EXPECT_NEAR(at.x, home.x + x, 0.001f);
+      EXPECT_NEAR(at.z, home.z - x, 0.001f);
+    }
   }
 }
 
