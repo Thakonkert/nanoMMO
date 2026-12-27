@@ -309,6 +309,13 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
     character.idles = Idles(body.idles(), character.rigging);
   }
   character.scale = height / HeightOf(rig);
+  const BoundingBox box = GetMeshBoundingBox(character.model.meshes[0]);
+  const Vector3 size =
+      Vector3Scale(Vector3Subtract(box.max, box.min), 0.5f * character.scale);
+  // The arms of an upright body are out to its sides here.
+  constexpr float kBroad = 1.5f;
+  half_ = {character.leans ? size.x : std::min(size.x, kBroad * size.z),
+           size.z};
   characters_.push_back(character);
 }
 
@@ -1322,6 +1329,10 @@ Bend Characters::SwimmingBend(const Figure& figure) const {
 Matrix Characters::Placed(const Character& character,
                           const Figure& figure) const {
   const float scale = character.scale;
+  if (figure.flit) {
+    return MatrixMultiply(MatrixScale(scale, scale, scale),
+                          Turned(*figure.flit));
+  }
   const float afloat = Afloat(figure);
   const bool dead = figure.to == protocol::MOTION_DEAD;
   // About the waist, which stays at its depth. A dead body lies at its soles'
@@ -1468,7 +1479,7 @@ Torso Characters::TorsoOf(const Figure& figure) const {
           .right = at("RightArm"),
           .neck = neck,
           .hips = hips,
-          .floor = figure.position.y,
+          .floor = std::min(figure.position.y, DrawnAt(figure).y),
           .shoulder = shoulder,
           .limbs = std::move(limbs),
           .slung = slung};

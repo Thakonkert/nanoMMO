@@ -364,6 +364,7 @@ Renderer::Renderer(const Content& content)
       reflections_(std::make_unique<Reflections>()),
       glow_map_(std::make_unique<GlowMap>()),
       content_(content) {
+  FitSpots();
   UseShaders();
   Dress();
 }
@@ -391,6 +392,7 @@ void Renderer::Reload(const Content& content) {
   cloaks_ = std::make_unique<Cloaks>(content.items);
   fx_ = std::make_unique<Fx>(content.skills, content.items,
                              content.rig.leaps().dust());
+  FitSpots();
   fireworks_ = std::make_unique<Fireworks>(content.fireworks);
   monsters_.clear();
   limbs_.Forget();
@@ -1639,7 +1641,7 @@ void Renderer::DrawShadowMap(const RenderFrame& frame) const {
   if (parts_.figures) {
     work_.shadow_draws +=
         DrawBodies(depth_shader_, true, [&](const Figure& figure) {
-          return map.Covers(figure.position, kFigureReach);
+          return map.Covers(DrawnAt(figure), kFigureReach);
         });
   }
   map.End();
@@ -1718,7 +1720,7 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
     if (parts_.figures) {
       work_.reflected_draws +=
           DrawBodies(character_shader_, false, [&](const Figure& figure) {
-            return shown(figure.position, kFigureReach);
+            return shown(DrawnAt(figure), kFigureReach);
           });
     }
   });
@@ -1753,7 +1755,8 @@ std::vector<Foot> Renderer::Feet() const {
   std::vector<Foot> feet;
   for (const Figure& figure : figures_) {
     const Vector2 at{figure.position.x, figure.position.z};
-    if (figure.dissolve >= 1.0f || figure.lift > 0.5f || figure.leap.aloft) {
+    if (figure.dissolve >= 1.0f || figure.lift > 0.5f || figure.leap.aloft ||
+        figure.flit) {
       continue;
     }
     if (Picked(figure, target_, target_player_)) {
@@ -2190,7 +2193,7 @@ void Renderer::DrawFigures(const RenderFrame& frame) const {
             return false;
           }
           return figure.tower ||
-                 frame.InView(figure.position,
+                 frame.InView(DrawnAt(figure),
                               std::max(kFigureReach, 1.5f * figure.height));
         });
   });
@@ -2219,7 +2222,7 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
         std::lerp(kShadowDarkness, kContactDarkness, frame.strength));
     for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
       for (const Figure& figure : *figures) {
-        const Vector3& at = figure.position;
+        const Vector3 at = DrawnAt(figure);
         const Terrain& terrain = *TerrainAt(at.x, at.z);
         const Vector3 below{at.x, terrain.HeightUnder(at.x, at.y, at.z), at.z};
         if (!frame.InView(below, kShadowRadius)) {
@@ -2514,6 +2517,33 @@ const Characters* Renderer::LooksFor(const Figure& figure) const {
     }
   }
   return characters_.get();
+}
+
+Stature Renderer::StatureOf(const Figure& figure) const {
+  const float height = HeightOf(figure);
+  Stature mark{.at = Vector3Add(figure.position, {0.0f, figure.lift, 0.0f}),
+               .yaw = figure.yaw,
+               .height = height};
+  // Shares of the height. A spider has most of its width in the legs.
+  constexpr float kPerson = 0.17f;
+  constexpr float kSpider = 0.6f;
+  constexpr float kTower = 0.25f;
+  if (figure.spider || figure.tower || !figure.monster) {
+    mark.half_wide = height * (figure.spider  ? kSpider
+                               : figure.tower ? kTower
+                                              : kPerson);
+    mark.half_long = mark.half_wide;
+  } else if (const Characters* looks = LooksFor(figure)) {
+    mark.half_wide = looks->half().x;
+    mark.half_long = looks->half().y;
+  }
+  return mark;
+}
+
+void Renderer::FitSpots() {
+  fx_->set_around(
+      {.mark = [this](const Figure& figure) { return StatureOf(figure); },
+       .terrain = [this](Vector3 at) { return TerrainAt(at.x, at.z); }});
 }
 
 std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {

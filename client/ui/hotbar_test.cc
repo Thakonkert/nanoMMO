@@ -41,6 +41,20 @@ TEST(Hotbar, TakesEmotesAsSkillsEachPlayerKnows) {
   EXPECT_EQ(again.Order(), std::vector<uint32_t>{wave});
 }
 
+TEST(Hotbar, PutsASkillInTheSlotOfTheOneItReplaces) {
+  nanommo::SkillTable skills;
+  skills.by_id[13].set_id(13);
+  skills.by_id[7].set_id(7);
+  skills.replaced[4] = 13;
+  nanommo::Hotbar hotbar(skills);
+
+  hotbar.Arrange({7, 4});
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{7, 13}));
+
+  hotbar.Arrange({4, 7, 13});
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{0, 7, 13}));
+}
+
 TEST(Hotbar, ShowsTheSwingWithoutATargetUntilAMonsterIsPicked) {
   nanommo::SkillTable skills;
   skills.attack = 5;

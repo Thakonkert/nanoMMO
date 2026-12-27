@@ -79,6 +79,9 @@ class Characters {
   /// Of a kind of monster, in meters.
   float height() const { return height_; }
 
+  /// Half of its width and length, in meters.
+  Vector2 half() const { return half_; }
+
   bool winged() const {
     return !characters_.empty() && !characters_.front().wings.empty();
   }
@@ -387,6 +390,7 @@ class Characters {
   uint32_t builds_by_id_ = 0;
   std::vector<Character> characters_;
   float height_ = 0.0f;
+  Vector2 half_{0.3f, 0.3f};
   mutable Outfits outfits_;
   /// Of the figure posed last, from its own space to the model's.
   mutable std::array<Matrix, 2> carried_{};

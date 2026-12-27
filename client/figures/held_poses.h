@@ -26,7 +26,8 @@ inline constexpr float kPosesASecond = 12.0f;
 ///   position  0   1   2   3   4   5   6   7
 ///   pose      0   0   0   0   0   5   5   5    12 a second at 60 fps
 ///
-/// A new motion, a new cast, a dash and a landed hit start a new pose at once.
+/// A new motion, a new cast, a spot, a dash and a landed hit start a new pose
+/// at once.
 class HeldPoses {
  public:
   /// Gives both a new pose in the next Apply.
@@ -47,6 +48,7 @@ class HeldPoses {
     uint32_t emote = 0;
     uint32_t stance = 0;
     bool riding = false;
+    int spot = 0;
     /// Seconds until the next pose.
     float left = 0.0f;
     bool seen = false;

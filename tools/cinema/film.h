@@ -95,6 +95,7 @@ class Stage {
     bool all = false;
     float arc = 0.0f;
     float blast = 0.0f;
+    bool hops = false;
   };
   Blow BlowOf(const Player& player, const Cast& cast) const;
 

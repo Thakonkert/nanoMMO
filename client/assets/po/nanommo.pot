@@ -4670,12 +4670,6 @@ msgstr ""
 
 #. A skill's name.
 #: data/skills.txtpb
-msgctxt "skill 4"
-msgid "Whirlwind"
-msgstr ""
-
-#. A skill's name.
-#: data/skills.txtpb
 msgctxt "skill 5"
 msgid "Strike"
 msgstr ""
@@ -4888,6 +4882,24 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 38"
 msgid "Gnaw"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 43"
+msgid "Constellation"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 44"
+msgid "Skipping Stone"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 45"
+msgid "Bamboo Grove"
 msgstr ""
 
 #. A skill's name.

@@ -88,6 +88,40 @@ constexpr std::string_view kNova = R"pb(
   }
 )pb";
 
+TEST_F(FxTest, DrawsAPlayerAtTheSpotsAndLeavesThemWhereTheyAre) {
+  const std::unique_ptr<Fx> fx = Of(R"pb(
+    skills {
+      id: 1
+      name: "Flash"
+      level: 1
+      effect { damage: 9 reach: 5 cast_ms: 900 hit_ms: 300 }
+      look {
+        spots { at_ms: 200 around: 180 off: 1 up: 0.8 }
+        spots { at_ms: 600 home: true }
+      }
+    }
+  )pb");
+  const Figure wolf = {
+      .id = 7, .monster = true, .position = {0.0f, 0.0f, 3.0f}};
+  const auto drawn = [&](float time) {
+    Figure player = Casting(1, time);
+    player.target = 7;
+    std::vector<Figure> figures = {player, wolf};
+    fx->Update(figures, 0.1f);
+    fx->Hold(figures);
+    EXPECT_EQ(figures[0].position.z, 0.0f);
+    EXPECT_FALSE(figures[1].flit);
+    return figures[0].flit;
+  };
+
+  EXPECT_FALSE(drawn(0.1f));
+  const auto behind = drawn(0.4f);
+  ASSERT_TRUE(behind);
+  EXPECT_GT(behind->at.z, 4.0f);
+  EXPECT_GT(behind->at.y, 1.0f);
+  EXPECT_FALSE(drawn(0.8f));
+}
+
 TEST_F(FxTest, TellsOfABlowOnTheFrameItLands) {
   const std::unique_ptr<Fx> fx = Of(R"pb(
     skills {

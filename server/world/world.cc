@@ -81,6 +81,11 @@ void World::Join(uint32_t id, Player player) {
   if (player.health <= 0 || player.fights_at != 0) {
     player.health = MaxHealthOf(player);
   }
+  for (const auto& [old, now] : scene_.content().skills.replaced) {
+    if (player.skills.erase(old) > 0) {
+      player.skills.insert(now);
+    }
+  }
   player.skills.insert(scene_.content().skills.starting.begin(),
                        scene_.content().skills.starting.end());
   quests_.GiveStarting(id, player);

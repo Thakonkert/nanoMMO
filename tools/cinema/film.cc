@@ -371,7 +371,8 @@ Stage::Blow Stage::BlowOf(const Player& player, const Cast& cast) const {
           .reach = effect.reach(),
           .all = effect.all(),
           .arc = effect.arc(),
-          .blast = effect.blast()};
+          .blast = effect.blast(),
+          .hops = effect.hops()};
 }
 
 Vector2 Stage::PlayerAt(int player, float game) const {
@@ -437,7 +438,23 @@ void Stage::Land(int player, const Cast& cast, const Hit& hit, float game) {
         nearest = &foe;
       }
     }
-    if (Foe* only = target != nullptr ? target : nearest) {
+    Foe* only = target != nullptr ? target : nearest;
+    if (blow.hops && only != nullptr) {
+      std::vector<uint32_t> near;
+      for (const Foe& foe : foes_) {
+        if (alive(foe) && Vector2Distance(foe.at, from) <= blow.reach) {
+          near.push_back(foe.spec.id());
+        }
+      }
+      std::ranges::sort(near);
+      const auto beat = std::ranges::find(blow.hits, hit.lands, &Hit::lands) -
+                        blow.hits.begin();
+      const auto hop = HopAt(near, only->spec.id(), static_cast<int>(beat));
+      for (Foe& foe : foes_) {
+        only = hop && foe.spec.id() == *hop ? &foe : only;
+      }
+    }
+    if (only != nullptr) {
       struck.push_back(only);
     }
   }

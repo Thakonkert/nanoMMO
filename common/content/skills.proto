@@ -48,6 +48,9 @@ message Effect {
   // Meters. Hits all monsters this near to where the target was at the first
   // hit, instead of the target alone.
   float blast = 16;
+  // A blow hits one monster in reach, the target first and then the next by id.
+  // See HopAt().
+  bool hops = 17;
 }
 
 enum Joint {
@@ -252,6 +255,14 @@ message Fx {
     // `count` lines of light drawn in from `size` away over for_ms, to a glint
     // that grows.
     INRUSH = 48;
+    // Star at each spot, joined by thin lines, which falls into the target over
+    // stay_ms.
+    CONSTELLATION = 49;
+    // Arc of a skipped stone between the spots, with water rings of `size` under
+    // the targets.
+    RIPPLES = 50;
+    // Bamboo that grows under the spots, `size` thick. It falls over stay_ms.
+    BAMBOO = 51;
   }
   enum Piece {
     PETAL = 0;
@@ -303,6 +314,29 @@ message Fx {
   Piece piece = 13;
   // Meters in front of the player, or behind the target.
   float ahead = 14;
+  // Added to `up`, as a share of the target's height.
+  float high = 15;
+}
+
+// Place that the player strikes from, around the target as drawn. The figure
+// alone moves there. The server and the camera keep the player where they are.
+//
+//        up 1.0  - - - - - o      `up` is a share of the target's height
+//                    ____
+//   player   o --+  |    |  +-- o around 180
+//                off|____|off     from the edge of the body
+message Spot {
+  // Arrival. Lasts until the next spot.
+  uint32 at_ms = 1;
+  // Degrees around the target from the player's side, counterclockwise.
+  float around = 2;
+  // Meters from the body. Over the target, meters from its middle.
+  float off = 3;
+  float up = 4;
+  // Back at the player's place. Set for the last spot alone.
+  bool home = 5;
+  // Lands on the head at `up` 1, without the lean to the target.
+  bool upright = 6;
 }
 
 message Look {
@@ -324,6 +358,8 @@ message Look {
   repeated Move variants = 9;
   // Moves for the skills of the monsters that swing with this.
   repeated Cast casts = 10;
+  // In order of time. With Effect.hops, one for each blow and the way home.
+  repeated Spot spots = 11;
 }
 
 message Cast {
@@ -344,6 +380,8 @@ message Skill {
   // Next skill of a combo, if attacking within window_ms after this one ends.
   uint32 next = 7;
   uint32 window_ms = 8;
+  // Ids of removed skills. A player who knew one has this skill instead.
+  repeated uint32 replaces = 9;
 }
 
 // Multipliers of a designed skill. 0 means 1.

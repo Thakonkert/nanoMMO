@@ -41,17 +41,19 @@ void HeldPoses::Apply(std::vector<Figure>& figures, float seconds) {
     Held& held = entry->second;
     held.seen = true;
     held.left -= seconds;
+    const int spot = figure.flit ? figure.flit->spot : 0;
     const bool hit =
         !figure.npc &&
         std::ranges::contains(figure.monster ? monsters_hit_ : players_hit_,
                               figure.id);
-    const bool moved =
-        std::get<3>(held.pose) != figure.to ||
-        std::get<4>(held.pose) != figure.to_skill ||
-        held.casts != figure.casts || held.emote != figure.emote ||
-        held.stance != figure.stance || held.riding != figure.riding ||
-        std::get<Leap>(held.pose).aloft != figure.leap.aloft ||
-        std::get<Rush>(held.pose).count != figure.rush.count;
+    const bool moved = std::get<3>(held.pose) != figure.to ||
+                       std::get<4>(held.pose) != figure.to_skill ||
+                       held.casts != figure.casts ||
+                       held.emote != figure.emote ||
+                       held.stance != figure.stance ||
+                       held.riding != figure.riding || held.spot != spot ||
+                       std::get<Leap>(held.pose).aloft != figure.leap.aloft ||
+                       std::get<Rush>(held.pose).count != figure.rush.count;
     if (!fresh && !hit && !moved && held.left > 0.0f) {
       PoseOf(figure) = held.pose;
       continue;
@@ -66,6 +68,7 @@ void HeldPoses::Apply(std::vector<Figure>& figures, float seconds) {
     held.emote = figure.emote;
     held.stance = figure.stance;
     held.riding = figure.riding;
+    held.spot = spot;
   }
   std::erase_if(held_, [](const auto& entry) { return !entry.second.seen; });
   monsters_hit_.clear();

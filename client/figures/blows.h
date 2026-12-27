@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_FIGURES_BLOWS_H_
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "client/figures/animator.h"
@@ -26,10 +27,18 @@ std::vector<Beat> BeatsOf(const skills::Skill& skill,
 /// Ids of the monsters in reach, predicted on the client from the drawn
 /// positions. The server decides on the damage. Includes monsters that died
 /// within the last 0.2 s, since the death may arrive before the hit frame.
+/// `beat` picks the target of a skill that hops.
 std::vector<uint32_t> StruckBy(const skills::Skill& skill,
                                const items::Weapon* weapon,
                                const Figure& attacker,
-                               const std::vector<Figure>& figures);
+                               const std::vector<Figure>& figures,
+                               int beat = 0);
+
+/// Monster that a beat of a skill with Effect.hops goes to, by HopAt().
+/// Predicted as in StruckBy().
+std::optional<uint32_t> HopOf(const skills::Skill& skill,
+                              const Figure& attacker,
+                              const std::vector<Figure>& figures, int beat);
 
 /// True if the duel or war target is in reach.
 bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,

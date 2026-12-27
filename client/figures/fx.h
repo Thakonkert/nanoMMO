@@ -18,6 +18,7 @@
 #include "client/figures/billows.h"
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
+#include "client/figures/flits.h"
 #include "client/figures/pieces.h"
 #include "client/figures/streaks.h"
 #include "client/figures/strokes.h"
@@ -55,9 +56,17 @@ class Fx {
   Fx(const Fx&) = delete;
   Fx& operator=(const Fx&) = delete;
 
+  /// What spots are fitted to. Without `terrain`, to flat ground.
+  struct Around {
+    std::function<Stature(const Figure&)> mark;
+    std::function<const Terrain*(Vector3)> terrain;
+  };
+  void set_around(Around around) { around_ = std::move(around); }
+
   void Update(const std::vector<Figure>& figures, float seconds);
 
-  /// Holds the players and what they hit still for a moment, for weight.
+  /// Holds the players and what they hit still for a moment, for weight, and
+  /// moves the players to their spots.
   void Hold(std::vector<Figure>& figures) const;
 
   /// What the skills are drawn with, and where.
@@ -149,6 +158,14 @@ class Fx {
     std::set<uint32_t> struck;
     std::deque<std::pair<float, Vector3>> path;
     std::vector<BladeAt> blade;
+    /// One for each of the skill's spots.
+    std::vector<Perch> perches;
+
+    /// Where it's drawn at a time of the cast.
+    std::optional<Flit> At(float seconds) const {
+      return FlitAt(perches, {.at = figure.position, .yaw = figure.yaw},
+                    seconds);
+    }
   };
 
   struct Landing {
@@ -163,6 +180,17 @@ class Fx {
   /// In seconds.
   float Lag(const Cast& cast) const;
   std::optional<Color> ElementOf(uint32_t id, const skills::Skill& skill) const;
+  /// Fits the spots that are still to come to their targets, and the current
+  /// one, which follows its target.
+  void Perches(Cast& cast, const skills::Skill& skill,
+               const std::vector<Figure>& figures) const;
+  /// The target of a time in the cast. nullptr without spots.
+  static const Stature* StatureOf(const Cast& cast, float seconds);
+  /// Feet of the target of an fx, that of its hop for a skill with hops.
+  std::optional<Vector3> TargetOf(const Cast& cast, const skills::Fx& fx) const;
+  /// One afterimage for each spot that the cast has left.
+  void AddPerchGhosts(const Cast& cast, const skills::Fx& fx,
+                      const Characters& characters) const;
   /// Keeps up with where the cast's blade has been, and is about to go.
   static void Follow(Cast& cast, const skills::Look& look,
                      const Characters& characters);
@@ -173,6 +201,7 @@ class Fx {
   static Color OwnColor(const Cast& cast, const skills::Fx& fx);
   void AddRibbon(const Cast& cast, Canvas& canvas) const;
 
+  Around around_;
   std::map<uint32_t, skills::Skill> skills_;
   std::map<uint32_t, items::Weapon> weapons_;
   /// In seconds, by the skill's id.

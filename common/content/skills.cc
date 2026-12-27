@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -109,6 +111,35 @@ absl::Status CheckArt(std::string_view name, const skills::Look& look) {
           absl::StrCat("the ", name, " writes a letter \"", art.letter(),
                        "\" that isn't one of the glyphs"));
     }
+  }
+  return absl::OkStatus();
+}
+
+absl::Status CheckSpots(const skills::Skill& skill) {
+  const skills::Effect& effect = skill.effect();
+  const auto& spots = skill.look().spots();
+  if (effect.hops() &&
+      (effect.all() || effect.weapon() || effect.blast() > 0.0f)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", skill.name(),
+                     " hops, which goes with a target and damage alone"));
+  }
+  if (effect.hops() && spots.size() != effect.blows_size() + 1) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", skill.name(), " hops for ", effect.blows_size(),
+                     " blows with ", spots.size(), " spots"));
+  }
+  uint32_t last = 0;
+  for (int i = 0; i < spots.size(); ++i) {
+    if (spots[i].at_ms() < last || spots[i].at_ms() > effect.cast_ms()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", skill.name(), "'s spots go back in time or past its end"));
+    }
+    if (spots[i].home() != (i == spots.size() - 1)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", skill.name(), "'s last spot, and no other, is home"));
+    }
+    last = spots[i].at_ms();
   }
   return absl::OkStatus();
 }
@@ -237,6 +268,9 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
         !art.ok()) {
       return art;
     }
+    if (const absl::Status spots = CheckSpots(skill); !spots.ok()) {
+      return spots;
+    }
   }
   std::set<uint32_t> starting(file.starting().begin(), file.starting().end());
   for (const uint32_t id : starting) {
@@ -249,6 +283,16 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
     if (skill.next() != 0 && !by_id->contains(skill.next())) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", skill.name(), " goes on into a skill that isn't there"));
+    }
+  }
+  std::map<uint32_t, uint32_t> replaced;
+  for (const auto& [id, skill] : *by_id) {
+    for (const uint32_t old : skill.replaces()) {
+      if (by_id->contains(old) || !replaced.emplace(old, id).second) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", skill.name(), " replaces skill ", old,
+                         ", which is still there or replaced already"));
+      }
     }
   }
   if (file.attack() != 0) {
@@ -306,6 +350,7 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   }
   return SkillTable{.by_id = *std::move(by_id),
                     .starting = std::move(starting),
+                    .replaced = std::move(replaced),
                     .attack = file.attack(),
                     .parts = *std::move(parts),
                     .designs = std::move(designs),
@@ -386,6 +431,17 @@ float Eased(skills::Ease ease, float t) {
     default:
       return t * t * (3.0f - 2.0f * t);
   }
+}
+
+std::optional<uint32_t> HopAt(const std::vector<uint32_t>& near, uint32_t first,
+                              int blow) {
+  if (near.empty()) {
+    return std::nullopt;
+  }
+  const auto found = std::ranges::find(near, first);
+  const std::size_t start =
+      found != near.end() ? static_cast<std::size_t>(found - near.begin()) : 0;
+  return near[(start + static_cast<std::size_t>(blow)) % near.size()];
 }
 
 float AheadAt(const skills::Effect& effect, float ms) {

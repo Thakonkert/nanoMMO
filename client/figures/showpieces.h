@@ -19,6 +19,7 @@ void DrawPacket(const Moment& m, Canvas& canvas);
 void DrawBloom(const Moment& m, Canvas& canvas);
 void DrawPolygon(const Moment& m, Canvas& canvas);
 void DrawRose(const Moment& m, Canvas& canvas);
+void DrawConstellation(const Moment& m, Canvas& canvas);
 
 }  // namespace nanommo
 

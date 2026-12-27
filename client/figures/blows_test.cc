@@ -77,6 +77,27 @@ TEST(Blows, StrikeAroundTheTargetWithABlast) {
       nanommo::StruckBy(blast, nullptr, you, {you, beside, nearer}).empty());
 }
 
+TEST(Blows, HopFromTheTargetToTheOthersInReach) {
+  nanommo::skills::Skill skip;
+  skip.mutable_effect()->set_damage(20);
+  skip.mutable_effect()->set_reach(5.0f);
+  skip.mutable_effect()->set_hops(true);
+  const Figure you = {.id = 1, .target = kWolf};
+  Figure beside = Wolf(3.0f);
+  beside.id = 3;
+  Figure far = Wolf(5.4f);
+  far.id = 8;
+
+  std::vector<uint32_t> hops;
+  for (int beat = 0; beat < 3; ++beat) {
+    for (const uint32_t id : nanommo::StruckBy(
+             skip, nullptr, you, {you, Wolf(2.0f), beside, far}, beat)) {
+      hops.push_back(id);
+    }
+  }
+  EXPECT_EQ(hops, (std::vector<uint32_t>{kWolf, 3, kWolf}));
+}
+
 TEST(Blows, StrikeOneThatHasJustDied) {
   const nanommo::items::Weapon hammer = Hammer();
   const Figure you = {.id = 1, .target = kWolf};

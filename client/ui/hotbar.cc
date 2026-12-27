@@ -266,7 +266,12 @@ void Hotbar::Arrange(const std::vector<uint32_t>& order) {
   }
   for (std::size_t slot = 0; slot < order.size() && slot < slots_.size();
        ++slot) {
-    const uint32_t id = order[slot];
+    uint32_t id = order[slot];
+    if (const auto now = skills_->replaced.find(id);
+        now != skills_->replaced.end() &&
+        std::ranges::find(order, now->second) == order.end()) {
+      id = now->second;
+    }
     // The server sends designed skills with the world, not in the content.
     const bool known = skills_->by_id.contains(id) || id >= kDesigned;
     if (id != 0 && known && !barred_.contains(id) &&

@@ -9,6 +9,7 @@
 #include <raylib.h>
 
 #include "client/figures/billows.h"
+#include "client/figures/flits.h"
 #include "client/figures/pieces.h"
 #include "client/figures/strokes.h"
 #include "client/scenery/atmosphere.h"
@@ -22,8 +23,8 @@ struct BladeAt {
   float at = 0.0f;
   Vector3 hilt;
   Vector3 tip;
-  /// Of who holds it.
-  Vector3 feet;
+  /// Of who holds it, which the arms turn about.
+  Vector3 shoulders;
 };
 
 /// What the skills are drawn on, through one frame.
@@ -66,6 +67,8 @@ struct Moment {
   /// In seconds into the cast, when its blows land.
   std::span<const float> blows;
   std::span<const BladeAt> blade;
+  /// Of a skill with spots, those to come included.
+  std::span<const Perch> perches;
   /// The share of the pieces to draw, less from afar and in a crowd.
   float many = 1.0f;
   /// How bright it's let be, which a crowd takes down.

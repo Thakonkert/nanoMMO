@@ -108,7 +108,8 @@ class Hotbar {
   /// ```
   std::vector<uint32_t> FromNine(const std::vector<uint32_t>& order) const;
 
-  /// Restores Order(). Ignores ids missing from the content.
+  /// Restores Order(). Ignores ids missing from the content. A skill takes the
+  /// slot of one it `replaces`, unless it has one already.
   void Arrange(const std::vector<uint32_t>& order);
 
   bool TakeRearranged();
