@@ -3480,7 +3480,27 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: server/world/world_combat.cc
+msgid "You were slain by a fighter of $0."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "You were slain by $0."
+msgstr ""
+
+#: server/world/world_combat.cc
 msgid "A fighter of $0 killed a fighter of $1."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "You burned to death."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "You were slain by the corruption."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "You were slain by the $0."
 msgstr ""
 
 #: server/world/world_helpers.h

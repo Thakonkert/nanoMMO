@@ -1231,6 +1231,26 @@ TEST(World, ABattleGivesItsPlayersOneLevel) {
   EXPECT_EQ(nanommo::HealthOffTheField(veteran, veteran.health), away.health);
 }
 
+TEST(World, TellsAPlayerWhichMonsterKilledThem) {
+  nanommo::Content content;
+  content.monsters.kinds = {{1, nanommo::testing::Skeleton()}};
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  world.Join(1, {.x = 2.0f, .health = 5});
+  world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 3.0f, 0.0f));
+  RunOneSecond(world);
+  RunOneSecond(world);
+  ASSERT_EQ(world.players().at(1).motion, nanommo::Motion::kDead);
+
+  const std::vector<nanommo::Event> events = world.TakeEvents();
+  const auto death = std::ranges::find(events, nanommo::Event::Kind::kDeath,
+                                       &nanommo::Event::kind);
+  ASSERT_NE(death, events.end());
+  EXPECT_EQ(death->monster, 1u);
+  EXPECT_EQ(death->cause.english, "You were slain by the Skeleton.");
+}
+
 TEST(World, MonstersKillPlayersWhoComeBackInTheMiddleWhenTheyAsk) {
   nanommo::World world;
   world.Join(1, {.x = 2.0f});

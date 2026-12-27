@@ -484,8 +484,17 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
     player.motion = Motion::kDead;
     player.respawn = kRespawnTime;
     player.way.clear();
-    scene_.Record(Event::Kind::kDeath, id, player);
     const Player& killer = scene_.players().at(from);
+    const auto side = [this](uint32_t number) {
+      const auto faction = scene_.content().factions.find(number);
+      return faction != scene_.content().factions.end() ? Of(faction->second)
+                                                        : Name("");
+    };
+    // Rivals are told without names, as over their heads.
+    scene_.Record(Event::Kind::kDeath, id, player).cause =
+        Rivals(killer, player)
+            ? Msg("You were slain by a fighter of $0.", side(killer.faction))
+            : Msg("You were slain by $0.", Name(killer.name));
     if (const War* war = wars_.Between(killer, player); war != nullptr) {
       wars_.Count({.war = war->id,
                    .killer = from,
@@ -498,12 +507,6 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
       if (battlefield_.field() != nullptr) {
         battlefield_.field()->Score(killer.faction, Field::kKillScore);
       }
-      const auto side = [this](uint32_t number) {
-        const auto faction = scene_.content().factions.find(number);
-        return faction != scene_.content().factions.end() ? Of(faction->second)
-                                                          : Name("");
-      };
-      // Without names, as over their heads.
       const Sentence killed = Msg("A fighter of $0 killed a fighter of $1.",
                                   side(killer.faction), side(player.faction));
       for (const auto& [other, them] : scene_.players()) {
@@ -530,10 +533,28 @@ void World::Hit(uint32_t id, Player& player, uint32_t kind, int blow) {
   }
   scene_.Interrupt(id, player);
   scene_.Dismount(player);
-  Suffer(id, player, std::max(blow - player.stats.armour, 1), kind);
+  Suffer(id, player, std::max(blow - player.stats.armour, 1), Harm::kBlow,
+         kind);
 }
 
-void World::Suffer(uint32_t id, Player& player, int damage, uint32_t monster) {
+Sentence World::CauseOf(Harm harm, uint32_t monster) const {
+  switch (harm) {
+    case Harm::kFire:
+      return Msg("You burned to death.");
+    case Harm::kCorruption:
+      return Msg("You were slain by the corruption.");
+    case Harm::kBlow:
+      break;
+  }
+  const auto& kinds = scene_.content().monsters.kinds;
+  const auto kind = kinds.find(monster);
+  return kind != kinds.end()
+             ? Msg("You were slain by the $0.", Of(kind->second))
+             : Sentence();
+}
+
+void World::Suffer(uint32_t id, Player& player, int damage, Harm harm,
+                   uint32_t monster) {
   player.health = std::max(player.health - damage, 0);
   Event& hurt = scene_.Record(Event::Kind::kHurt, id, player);
   hurt.monster = monster;
@@ -545,7 +566,9 @@ void World::Suffer(uint32_t id, Player& player, int damage, uint32_t monster) {
   player.respawn = kRespawnTime;
   player.way.clear();
   player.burning = std::chrono::nanoseconds::zero();
-  scene_.Record(Event::Kind::kDeath, id, player).monster = monster;
+  Event& death = scene_.Record(Event::Kind::kDeath, id, player);
+  death.monster = monster;
+  death.cause = CauseOf(harm, monster);
 }
 
 void World::Ignite(uint32_t id, Player& player, int burn,
@@ -558,7 +581,7 @@ void World::Ignite(uint32_t id, Player& player, int burn,
   player.burn = lit ? burn : std::max(player.burn, burn);
   if (lit) {
     player.burnt = std::chrono::nanoseconds::zero();
-    Suffer(id, player, burn, 0);
+    Suffer(id, player, burn, Harm::kFire);
   }
 }
 
@@ -593,7 +616,7 @@ void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   player.burnt += time;
   if (player.burnt >= std::chrono::seconds(1)) {
     player.burnt -= std::chrono::seconds(1);
-    Suffer(id, player, player.burn, 0);
+    Suffer(id, player, player.burn, Harm::kFire);
   }
   if (player.burning <= std::chrono::nanoseconds::zero()) {
     player.burning = std::chrono::nanoseconds::zero();
@@ -619,7 +642,7 @@ void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   if (player.sickened >= each) {
     player.sickened -= each;
     Suffer(id, player, std::max(Times(MaxHealthOf(player), ground.hurts()), 1),
-           0);
+           Harm::kCorruption);
   }
 }
 

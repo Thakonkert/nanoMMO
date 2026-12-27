@@ -23,6 +23,7 @@
 #include "client/net/link.h"
 #include "client/net/prediction.h"
 #include "client/net/round_trip.h"
+#include "client/net/slow_time.h"
 #include "client/platform/args.h"
 #include "client/platform/double_tap.h"
 #include "client/platform/input.h"
@@ -267,6 +268,7 @@ class App {
   RoundTrip round_trip_;
   Prediction prediction_;
   Interpolation interpolation_;
+  SlowTime slow_time_;
   int64_t corrected_at_ = 0;
   // Of the last frame.
   Keys keys_;
@@ -283,7 +285,8 @@ class App {
   bool photo_ = false;
   NerdWindow nerd_;
   ViewerWindow viewer_window_;
-  // Seconds of the frame for the scene, which --view slows down and stops.
+  // Seconds of the frame for the scene, which --view slows down and stops, and
+  // slow_time_ slows down.
   float step_ = 0.0f;
   // Who() of the figure of --view that the camera has framed by its height, and
   // the zoom still due for it.

@@ -2,7 +2,9 @@
 #define NANOMMO_CLIENT_UI_DEATH_SCREEN_H_
 
 #include <cstdint>
+#include <string>
 
+#include "client/net/slow_time.h"
 #include "client/ui/proclamation.h"
 #include "client/ui/tips.h"
 
@@ -12,10 +14,14 @@ class DeathScreen {
  public:
   static constexpr float kDim = 0.6f;
   /// Seconds.
-  static constexpr float kDarken = 1.0f;
+  static constexpr float kDarken = SlowTime::kLasts;
   static constexpr float kReturn = 0.8f;
 
   void Update(float seconds, bool dead);
+
+  /// What the player died of, shown until they come back.
+  void Tell(std::string cause);
+  const std::string& cause() const { return cause_; }
 
   /// Opacity of the overlay, [0, 1].
   float dark() const { return dark_; }
@@ -26,6 +32,11 @@ class DeathScreen {
   float dark_ = 0.0f;
   bool was_dead_ = false;
   double clock_ = 0.0;
+  std::string cause_;
+  /// Opacity of the cause, [0, 1].
+  float told_ = 0.0f;
+  /// Opacity of the button and the tip, [0, 1].
+  float offered_ = 0.0f;
   Proclamation words_;
   Tips tips_{DeathTips()};
 };

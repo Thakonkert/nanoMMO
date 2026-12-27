@@ -175,6 +175,7 @@ void App::Frame() {
     if (auto* viewer = dynamic_cast<Viewer*>(&connection)) {
       step_ = viewer->Advance(step_);
     }
+    step_ = slow_time_.Advance(step_);
     UpdateWorld(connection, terrain);
     if (!args_.view) {
       Click(connection, terrain);
