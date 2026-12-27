@@ -128,10 +128,10 @@ float SwellAt(const Terrain& terrain, const SeaMix& sea, int i, int j,
   };
   const auto [north, own, south] = sea.Shares(corner.z);
   float height = own * swell(sea.own);
-  if (north > 0.0f) {
+  if (sea.north && north > 0.0f) {
     height += north * swell(sea.north->liquid);
   }
-  if (south > 0.0f) {
+  if (sea.south && south > 0.0f) {
     height += south * swell(sea.south->liquid);
   }
   return height;
@@ -255,10 +255,10 @@ Liquid SeaMix::At(float z) const {
     mix.pace = std::lerp(mix.pace, next.pace, share);
     mix.glint = std::lerp(mix.glint, next.glint, share);
   };
-  if (to_north > 0.0f) {
+  if (north && to_north > 0.0f) {
     add(north->liquid, to_north);
   }
-  if (to_south > 0.0f) {
+  if (south && to_south > 0.0f) {
     add(south->liquid, to_south);
   }
   return mix;
