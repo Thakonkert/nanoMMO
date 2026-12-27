@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "common/terrain/coordinate.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 #include "server/world/walking.h"
 
@@ -37,16 +38,16 @@ struct Dash {
   friend bool operator==(const Dash&, const Dash&) = default;
 };
 
-bool CanDash(const Terrain& terrain, Position at, const Dash& dash,
+bool CanDash(const WorldGround& ground, Position at, const Dash& dash,
              const Pace& pace);
 
 /// Compares Keys::dashes with the last input's. Starts a dash if `may`.
-void StartDash(const Terrain& terrain, Position at, Dash& dash,
+void StartDash(const WorldGround& ground, Position at, Dash& dash,
                uint32_t presses, float yaw, bool may, const Pace& pace);
 
 /// Moves by the dash alone, along obstacles as a walk does. In the air it keeps
 /// the level. Ends in deep water.
-void DashAlong(const Terrain& terrain, Position& at, Air& air, float seconds,
+void DashAlong(const WorldGround& ground, Position& at, Air& air, float seconds,
                const Built* built, const Pace& pace);
 
 /// Once per tick, before Move().

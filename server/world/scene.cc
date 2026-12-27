@@ -5,6 +5,7 @@
 #include <cmath>
 #include <memory>
 #include <random>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -35,15 +36,16 @@ void Add(Stats& stats, const items::Modifier& modifier) {
 
 }  // namespace
 
-Scene::Scene(uint32_t seed, Terrain terrain,
-             std::shared_ptr<const Content> content)
-    : terrain_(std::move(terrain)),
+Scene::Scene(uint32_t seed, Tiles tiles, std::shared_ptr<const Content> content)
+    : tiles_(std::move(tiles)),
+      ground_(std::span(*tiles_)),
       content_(std::move(content)),
       random_(seed) {}
 
 bool Scene::Reaches(Position from, Position to, float reach) const {
-  return DistanceBetween(terrain_.Within(from), terrain_.Within(to)) <= reach &&
-         (reach == kAnyDistance || terrain_.Meets(from, to));
+  return DistanceBetween(ground_.At(from).Within(from),
+                         ground_.At(to).Within(to)) <= reach &&
+         (reach == kAnyDistance || ground_.Meets(from, to));
 }
 
 void Scene::Tell(uint32_t player, Sentence said, protocol::Channel channel) {

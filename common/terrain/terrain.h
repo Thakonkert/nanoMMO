@@ -386,6 +386,7 @@ struct FlightRules {
   float over_town = 0.0f;
   float town_slope = 1.0f;
   float wades = 0.0f;
+  float settle = 0.0f;
 };
 
 /// See Dash in common/content/world.proto. Meters and seconds.
@@ -661,9 +662,6 @@ class Terrain {
   /// jumps, then the meters above it.
   Position Within(Position at) const;
 
-  /// Whether the storeys leave a line from one chest to the other.
-  bool Sees(Position a, Position b) const;
-
   /// Meters from a place over a boulder to its edge, which is as near as a body
   /// on foot gets. 0 elsewhere.
   float Inset(Position at) const;
@@ -684,10 +682,6 @@ class Terrain {
   }
   std::optional<int> Step(Position from, Coordinate x, Coordinate z,
                           float deepest) const;
-
-  /// Whether no floor, wall or depth of water separates two positions within
-  /// melee range.
-  bool Meets(Position a, Position b) const;
 
   /// Highest surface at or below y, with a tolerance of one step. Includes the
   /// tops of floating islands.
@@ -750,7 +744,7 @@ class Terrain {
 
   /// On a cliff of the crag, on the rock around the canyons or on a dyke.
   bool OnTheCliff(float x, float z) const;
-  /// On the black rock along a seam. See Dyke.
+  /// On the black rock along a seam, which flyers can cross. See Dyke.
   bool OnADyke(float x, float z) const;
   /// Includes the rooms of houses.
   bool InABuilding(float x, float z) const;
@@ -808,7 +802,7 @@ class Terrain {
   }
 
   /// Half extent of the walkable area around the middle, which keeps players on
-  /// the grid.
+  /// the grid. A tile is open up to its seams, see WorldGround.
   float edge() const { return half_size() - 0.5f; }
 
  private:
@@ -835,15 +829,21 @@ class Terrain {
   bool OnABoulder(float x, float z) const { return BoulderAt(x, z) != nullptr; }
   const Rock* BoulderAt(float x, float z) const;
   bool OnAFootprint(float x, float z, bool hollow) const;
+  /// Within meters of a seam. A trunk over it would be in the way on one of its
+  /// sides.
+  bool BySeam(float z, float within) const;
   bool OnTheGrid(float x, float z) const {
     const LocalPlace at = Local(x, z);
-    return std::abs(at.x) <= edge() && std::abs(at.z) <= edge();
+    return std::abs(at.x) <= edge() &&
+           (std::abs(at.z) <= edge() || BySeam(z, half_size() - edge()));
   }
   bool ByAFootprint(float x, float z) const {
     const LocalPlace at = Local(x, z);
     return std::abs(at.x) <= footprints_reach_ &&
            std::abs(at.z) <= footprints_reach_;
   }
+  /// OnTheCliff() without the dykes.
+  bool OnACrag(float x, float z) const;
   bool NearATrunk(float x, float z, float room) const;
   /// Puts the tops of the solids at x, z into the room. False if one of them is
   /// in the way at that level.

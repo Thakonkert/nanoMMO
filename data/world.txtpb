@@ -78,6 +78,7 @@ defaults {
     over_town: 4
     town_slope: 20
     wades: 0.5
+    settle: 8
   }
   # 5.1 m from a stand and 5.8 m with a run.
   dash {

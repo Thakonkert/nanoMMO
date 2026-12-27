@@ -28,24 +28,24 @@ constexpr std::size_t kMostPending = 100;
 
 }  // namespace
 
-void Prediction::Step(const Terrain& terrain, Position& at, Air& air,
+void Prediction::Step(const WorldGround& ground, Position& at, Air& air,
                       const Keys& keys, float seconds) const {
   CoolDown(air.dash, seconds);
-  Move(terrain, at, air, keys, seconds, &built_, pace_);
+  Move(ground, at, air, keys, seconds, &built_, pace_);
 }
 
-void Prediction::Walk(const Terrain& terrain, uint32_t sequence,
+void Prediction::Walk(const WorldGround& ground, uint32_t sequence,
                       const Keys& keys, float seconds) {
   pending_.push_back({sequence, keys});
   if (pending_.size() > kMostPending) {
     pending_.pop_front();
   }
   if (placed_) {
-    Step(terrain, at_, air_, keys, seconds);
+    Step(ground, at_, air_, keys, seconds);
   }
 }
 
-void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
+void Prediction::Correct(const WorldGround& ground, Position at, uint32_t acked,
                          float seconds, const Air& air) {
   while (!pending_.empty() && pending_.front().sequence <= acked) {
     pending_.pop_front();
@@ -56,7 +56,7 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
   at_ = at;
   air_ = air;
   for (const Sent& sent : pending_) {
-    Step(terrain, at_, air_, sent.keys, seconds);
+    Step(ground, at_, air_, sent.keys, seconds);
   }
   const float most = dashed || air_.dash.left > 0.0f ? kDashed : kJump;
   // Keep the drawn position and blend out the difference.
@@ -64,7 +64,7 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
     error_x_ += was.x - at_.x;
     error_z_ += was.z - at_.z;
     error_height_ += flew || Aloft(at_, air_)
-                         ? terrain.Level(was) - terrain.Level(at_)
+                         ? ground.At(was).Level(was) - ground.At(at_).Level(at_)
                          : was.height - at_.height;
   } else {
     error_x_ = error_z_ = error_height_ = 0.0f;
@@ -159,13 +159,14 @@ void Prediction::HoldDrawn() {
   closing_ = std::hypot(error_x_, error_z_, error_height_) / kClose;
 }
 
-void Prediction::Lead(const Terrain& terrain, const Keys& keys, float seconds) {
-  LookAhead(terrain, keys, seconds);
+void Prediction::Lead(const WorldGround& ground, const Keys& keys,
+                      float seconds) {
+  LookAhead(ground, keys, seconds);
   drawn_x_ = shown_x();
   drawn_z_ = shown_z();
 }
 
-void Prediction::LookAhead(const Terrain& terrain, const Keys& keys,
+void Prediction::LookAhead(const WorldGround& ground, const Keys& keys,
                            float seconds) {
   lead_x_ = lead_z_ = lead_height_ = 0.0f;
   lead_storey_ = 0;
@@ -175,14 +176,14 @@ void Prediction::LookAhead(const Terrain& terrain, const Keys& keys,
   if (!placed_ ||
       (keys.x == 0.0f && keys.z == 0.0f && !aloft_ &&
        keys.jumps == air_.presses && keys.dashes == air_.dash.presses &&
-       air_.dash.left <= 0.0f && !terrain.Swims(at_))) {
+       air_.dash.left <= 0.0f && !ground.At(at_).Swims(at_))) {
     dash_ = air_.dash;
     CoolDown(dash_, seconds);
     return;
   }
   Position ahead = at_;
   Air air = air_;
-  Step(terrain, ahead, air, keys, seconds);
+  Step(ground, ahead, air, keys, seconds);
   lead_x_ = ahead.x - at_.x;
   lead_z_ = ahead.z - at_.z;
   lead_height_ = ahead.height - at_.height;
@@ -200,10 +201,10 @@ void Prediction::LookAhead(const Terrain& terrain, const Keys& keys,
     closing_ = std::hypot(error_x_, error_z_, error_height_) / kClose;
   }
   // Level at the shown place.
-  const float level = terrain.Level(ahead) + error_height_;
-  const float rest = terrain.Rest({.x = ahead.x + error_x_,
-                                   .z = ahead.z + error_z_,
-                                   .storey = ahead.storey});
+  const float level = ground.At(ahead).Level(ahead) + error_height_;
+  const Position shown{
+      .x = ahead.x + error_x_, .z = ahead.z + error_z_, .storey = ahead.storey};
+  const float rest = ground.At(shown).Rest(shown);
   lead_height_ = level - rest - error_height_ - at_.height.metres();
 }
 

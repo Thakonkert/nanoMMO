@@ -7,7 +7,7 @@
 #include <utility>
 
 #include "common/protocol/nanommo.pb.h"
-#include "common/terrain/terrain.h"
+#include "common/terrain/ground.h"
 #include "server/world/air.h"
 #include "server/world/walking.h"
 
@@ -35,18 +35,18 @@ namespace nanommo {
 class Prediction {
  public:
   /// Applies one tick of input and queues it for replay.
-  void Walk(const Terrain& terrain, uint32_t sequence, const Keys& keys,
+  void Walk(const WorldGround& ground, uint32_t sequence, const Keys& keys,
             float seconds);
 
   /// Reconciles with a snapshot. Errors under 2 m blend out, larger ones snap.
-  void Correct(const Terrain& terrain, Position at, uint32_t acked,
+  void Correct(const WorldGround& ground, Position at, uint32_t acked,
                float seconds, const Air& air = {});
 
   void Settle(float seconds);
 
   /// Sets lead_, the move since the last tick with the keys held now. Swimmers
   /// drift without keys.
-  void Lead(const Terrain& terrain, const Keys& keys, float seconds);
+  void Lead(const WorldGround& ground, const Keys& keys, float seconds);
 
   /// Prediction, and the drawn position in meters.
   Coordinate x() const { return at_.x; }
@@ -82,9 +82,9 @@ class Prediction {
     uint32_t sequence = 0;
     Keys keys;
   };
-  void Step(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
+  void Step(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
             float seconds) const;
-  void LookAhead(const Terrain& terrain, const Keys& keys, float seconds);
+  void LookAhead(const WorldGround& ground, const Keys& keys, float seconds);
   // Takes the difference to the drawn position of the last frame as the error.
   void HoldDrawn();
 

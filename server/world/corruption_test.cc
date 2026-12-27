@@ -275,7 +275,7 @@ TEST(Corruption, PatchesKeepTheirDistances) {
     nanommo::SpawnMonsters(world, land, content.monsters);
     nanommo::SpawnNpcs(world, land, content.npcs);
     nanommo::SetBlights(world, land, content);
-    nanommo::Blights blights = world.blights();
+    nanommo::Blights blights = world.blights().front();
     std::mt19937 random(7);
     std::vector<nanommo::Blighted> seen;
     uint32_t newest = 0;

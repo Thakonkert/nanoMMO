@@ -23,6 +23,7 @@
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
@@ -104,6 +105,10 @@ class World {
       uint32_t seed = std::mt19937::default_seed, Terrain terrain = Terrain(),
       std::shared_ptr<const Content> content = std::make_shared<Content>(),
       std::shared_ptr<Paths> paths = nullptr);
+
+  /// Lands joined to one ground, on which Player::land follows the tile.
+  World(uint32_t seed, Tiles tiles, std::shared_ptr<const Content> content,
+        std::shared_ptr<Paths> paths = nullptr);
   World(const World&) = delete;
   World& operator=(const World&) = delete;
 
@@ -127,10 +132,14 @@ class World {
 
   void Join(uint32_t id, Player player);
 
-  void SetFires(std::vector<Position> fires) { fires_ = std::move(fires); }
+  void AddFire(Position at) { fires_.push_back(at); }
 
-  void SetBlights(Blights blights) { blights_ = std::move(blights); }
-  const Blights& blights() const { return blights_; }
+  /// `tile` is an index into the tiles of ground().
+  void SetBlights(Blights blights, std::size_t tile = 0) {
+    blights_.at(tile) = std::move(blights);
+  }
+  /// By tile.
+  const std::vector<Blights>& blights() const { return blights_; }
 
   /// burn is damage per second. Overlapping fires keep the higher values.
   void Ignite(uint32_t id, Player& player, int burn,
@@ -221,13 +230,17 @@ class World {
   /// nullptr on a battlefield.
   Paths* paths() { return paths_.get(); }
 
-  const Terrain& terrain() const { return scene_.terrain(); }
+  const WorldGround& ground() const { return scene_.ground(); }
+  /// Of a land on its own. CHECK-fails for joined ones.
+  const Terrain& terrain() const;
 
   void Build(Built built) { scene_.Build(std::move(built)); }
 
   const Thinking& thinking() const { return thinking_; }
 
  private:
+  /// Player::land of the tile that the player is on, in joined lands.
+  void Settle(Player& player) const;
   bool CanRide(const Player& player) const;
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Whether the dash of a new press starts in the next Move().
@@ -236,6 +249,9 @@ class World {
   /// x and z are the direction, clamped to length 1.
   void Go(Player& player, float x, float z, bool run,
           std::chrono::nanoseconds time);
+  /// Around the corrupted ground, which shuns it.
+  std::vector<Position> WayTo(const Player& player, Position to,
+                              Paths::Swims swims);
   /// Moves a dead swimmer with the current and up to the surface.
   void Drift(Player& player, std::chrono::nanoseconds time);
 
@@ -329,7 +345,7 @@ class World {
   Battlefield battlefield_{scene_};
 
   std::vector<Position> fires_;
-  Blights blights_;
+  std::vector<Blights> blights_;
   std::shared_ptr<Paths> paths_;
   IdMap<Monster> monsters_;
   /// Phase changes of this step. The adds spawn after the attacks.

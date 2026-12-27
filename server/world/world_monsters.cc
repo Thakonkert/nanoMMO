@@ -113,7 +113,7 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
     monster.motion = Motion::kIdle;
     return;
   }
-  Hunt(monster, scene_.players(), around, scene_.terrain(), time, scene_.rng(),
+  Hunt(monster, scene_.players(), around, ground(), time, scene_.rng(),
        paths_.get());
 }
 
@@ -135,7 +135,7 @@ void World::CallAdds(uint32_t id, std::size_t phase) {
       Position at{.x = boss.x + kAddsAround * std::sin(angle),
                   .z = boss.z + kAddsAround * std::cos(angle),
                   .storey = boss.storey};
-      if (!scene_.terrain().Walkable(at)) {
+      if (!ground().At(at).Walkable(at)) {
         at = At(boss);
       }
       Monster called = MonsterOf(kind->second, at.x, at.z, at.storey);
@@ -154,8 +154,14 @@ void World::Announce(const Monster& boss,
     return;
   }
   const Sentence line = news(Of(kind->second));
+  const auto tile_at = [this](Coordinate x, Coordinate z) {
+    return ground().IndexAt(x.metres(), z.metres());
+  };
+  const std::size_t tile = tile_at(boss.home_x, boss.home_z);
   for (const auto& [id, player] : scene_.players()) {
-    scene_.Tell(id, line, protocol::CHANNEL_LAND);
+    if (tile_at(player.x, player.z) == tile) {
+      scene_.Tell(id, line, protocol::CHANNEL_LAND);
+    }
   }
 }
 
@@ -208,16 +214,17 @@ Position World::Beside(Position at) const {
   if (Terrain::Aloft(at) || clear(at)) {
     return at;
   }
-  const Terrain& terrain = scene_.terrain();
   for (int ring = 1; ring <= kRings; ++ring) {
     for (int way = 0; way < kWays; ++way) {
       const float angle = 2.0f * std::numbers::pi_v<float> *
                           static_cast<float>(way) / static_cast<float>(kWays);
       const float out = static_cast<float>(ring) * kBetweenRings;
-      const Position to = terrain.Clamped({.x = at.x + out * std::sin(angle),
-                                           .z = at.z + out * std::cos(angle),
-                                           .storey = at.storey});
-      if (clear(to) && terrain.Placed(to) == to && terrain.Meets(at, to)) {
+      Position to{.x = at.x + out * std::sin(angle),
+                  .z = at.z + out * std::cos(angle),
+                  .storey = at.storey};
+      const Terrain& tile = ground().At(to);
+      to = tile.Clamped(to);
+      if (clear(to) && tile.Placed(to) == to && ground().Meets(at, to)) {
         return to;
       }
     }
@@ -241,8 +248,7 @@ void World::Shift(Monster& monster, float dx, float dz) {
     z *= most / away;
   }
   Position at = At(monster);
-  Prowl(scene_.terrain(), at, player.x + x, player.z + z,
-        DeepestFor(monster, scene_.terrain()));
+  Hurry(monster, ground(), at, player.x + x, player.z + z);
   MoveTo(monster, at);
   monster.yaw = std::atan2(player.x - monster.x, player.z - monster.z);
 }
@@ -254,8 +260,9 @@ void World::Hit(Monster& monster) {
   }
   Player& player = found->second;
   if (player.motion == Motion::kDead ||
-      !scene_.Reaches(At(monster), At(player),
-                      monster.reach + scene_.terrain().Inset(At(player)))) {
+      !scene_.Reaches(
+          At(monster), At(player),
+          monster.reach + ground().At(At(player)).Inset(At(player)))) {
     return;
   }
   Strike(found->first, player, monster, monster.damage, monster.low);
@@ -295,7 +302,7 @@ void World::Judge() {
     const Position at = At(player);
     const bool over = (saw || player.heard > blow.at) &&
                       at.height.metres() > blow.low &&
-                      nanommo::InTheAir(scene_.terrain(), at, player.air);
+                      nanommo::InTheAir(ground(), at, player.air);
     if (!over) {
       Hit(blow.player, player, blow.kind, blow.damage);
     }
@@ -310,9 +317,9 @@ void World::LandSkill(const Monster& monster, uint32_t side) {
     const Position at = At(player);
     if (player.motion != Motion::kDead && Fights(side, player.faction) &&
         InShape(monster.casting, aimed, monster.yaw, at) &&
-        (scene_.terrain().Meets(aimed, at) ||
+        (ground().Meets(aimed, at) ||
          Shoots(monster.casting, monster.casting.size(), aimed, at,
-                scene_.terrain()))) {
+                ground()))) {
       Strike(id, player, monster, static_cast<int>(monster.casting.damage()),
              monster.casting.low());
     }

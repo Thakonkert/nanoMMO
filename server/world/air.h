@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "common/terrain/coordinate.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 #include "server/world/dash.h"
 #include "server/world/walking.h"
@@ -77,11 +78,11 @@ inline bool Aloft(Position at, const Air& air) {
 }
 
 /// Aloft() without a solid underfoot.
-bool InTheAir(const Terrain& terrain, Position at, const Air& air);
+bool InTheAir(const WorldGround& ground, Position at, const Air& air);
 
 /// Whether a step on foot ends past the edge of a floating island, with a fall
 /// below. The way is in meters.
-bool StepsOff(const Terrain& terrain, Position at, float along_x,
+bool StepsOff(const WorldGround& ground, Position at, float along_x,
               float along_z);
 
 /// Moves a body that's Aloft(). Returns the seconds left once it's back on
@@ -96,12 +97,12 @@ bool StepsOff(const Terrain& terrain, Position at, float along_x,
 ///                    +-- on a top    walks, until past the edge
 ///                    +-- on the rest height 0, WalkAlong() takes over
 /// ```
-float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
-          float seconds, const Built* built = nullptr);
+float Fly(const WorldGround& ground, Position& at, Air& air,
+          const Flight& flight, float seconds, const Built* built = nullptr);
 
 /// One tick of a player's input, on foot, afloat or in the air. Shared with the
 /// client's prediction.
-void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
+void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
           float seconds, const Built* built = nullptr, const Pace& pace = {});
 
 }  // namespace nanommo

@@ -36,15 +36,15 @@ absl::Status World::Teleport(uint32_t id, Position to) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't go anywhere now."));
   }
-  const bool afloat = to.storey == 0 &&
-                      !scene_.terrain().shape().liquid.lava() &&
-                      scene_.terrain().Swimmable(to.x.metres(), to.z.metres());
-  if (!afloat && !paths_->Stands(scene_.terrain(), to)) {
+  const Terrain& tile = ground().At(to);
+  const bool afloat = to.storey == 0 && !tile.shape().liquid.lava() &&
+                      tile.Swimmable(to.x.metres(), to.z.metres());
+  if (!afloat && !paths_->Stands(ground(), to)) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("Nobody can stand there."));
   }
   Player& player = found->second;
-  SetDown(player, Beside(scene_.terrain().Clamped(to)));
+  SetDown(player, Beside(tile.Clamped(to)));
   player.way.clear();
   return absl::OkStatus();
 }

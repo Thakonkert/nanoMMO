@@ -339,7 +339,7 @@ void LocalConnection::Show() {
         });
   }
   if (full) {
-    for (const Blighted& patch : world_->blights().patches()) {
+    for (const Blighted& patch : world_->blights().front().patches()) {
       *world.add_blights() = ToProtocol(patch);
     }
   }

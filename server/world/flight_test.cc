@@ -45,7 +45,8 @@ nanommo::Terrain Plain(float town = 0.0f) {
                   .lift = 12.0f,
                   .thins = 14.0f,
                   .over_town = 6.0f,
-                  .town_slope = 20.0f};
+                  .town_slope = 20.0f,
+                  .settle = 8.0f};
   return nanommo::Terrain(1, shape);
 }
 

@@ -2546,7 +2546,7 @@ TEST(World, AMonsterNobodysNearStillComesBack) {
 
 TEST(World, AFireWalkedIntoBurnsForAWhileAfter) {
   nanommo::World world;
-  world.SetFires({{.x = 2.0f, .z = 0.0f}});
+  world.AddFire({.x = 2.0f});
   world.Join(1, {.name = "alice", .health = 50});
   world.SetInput(1, 1.0f, 0.0f, false);
   for (int tick = 0; tick < 40 && world.players().at(1).burning ==
@@ -2578,7 +2578,7 @@ TEST(World, AFireWalkedIntoBurnsForAWhileAfter) {
 
 TEST(World, AFireLeavesTheInvincibleAlone) {
   nanommo::World world;
-  world.SetFires({{.x = 0.0f, .z = 0.0f}});
+  world.AddFire({});
   world.Join(1, {.name = "alice", .health = 50, .invincible = true});
   RunOneSecond(world);
   EXPECT_EQ(world.players().at(1).health, 50);

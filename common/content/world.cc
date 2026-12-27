@@ -248,7 +248,8 @@ absl::Status CheckFlight(const world::Land& land) {
         std::pair{flight.lifting(), "lifting"},
         std::pair{flight.clearance(), "clearance"},
         std::pair{flight.lift(), "lift"}, std::pair{flight.thins(), "thins"},
-        std::pair{flight.town_slope(), "town_slope"}}) {
+        std::pair{flight.town_slope(), "town_slope"},
+        std::pair{flight.settle(), "settle"}}) {
     if (value <= 0.0f) {
       return wrong(name, " of ", value, ", which needs to be above 0");
     }
@@ -932,7 +933,8 @@ FlightRules FlightRulesOf(const world::Land& land) {
           .thins = flight.thins(),
           .over_town = flight.over_town(),
           .town_slope = flight.town_slope(),
-          .wades = flight.wades()};
+          .wades = flight.wades(),
+          .settle = flight.settle()};
 }
 
 Town TownFrom(const world::Town& town) {

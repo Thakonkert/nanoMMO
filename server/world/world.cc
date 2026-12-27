@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/check.h"
 #include "absl/strings/str_cat.h"
 #include "tracy/Tracy.hpp"
 
@@ -21,12 +22,33 @@
 
 namespace nanommo {
 
+namespace {
+
+Tiles Alone(Terrain terrain) {
+  auto tiles = std::make_shared<std::vector<Terrain>>();
+  tiles->push_back(std::move(terrain));
+  return tiles;
+}
+
+}  // namespace
+
 World::World(uint32_t seed, Terrain terrain,
              std::shared_ptr<const Content> content,
              std::shared_ptr<Paths> paths)
-    : scene_(seed, std::move(terrain), std::move(content)),
+    : World(seed, Alone(std::move(terrain)), std::move(content),
+            std::move(paths)) {}
+
+World::World(uint32_t seed, Tiles tiles, std::shared_ptr<const Content> content,
+             std::shared_ptr<Paths> paths)
+    : scene_(seed, std::move(tiles), std::move(content)),
+      blights_(scene_.ground().tiles().size()),
       paths_(paths != nullptr ? std::move(paths)
-                              : std::make_shared<Paths>(scene_.terrain())) {}
+                              : std::make_shared<Paths>(scene_.ground())) {}
+
+const Terrain& World::terrain() const {
+  CHECK(!ground().joined()) << "Joined lands have a terrain each";
+  return ground().tiles().front();
+}
 
 void World::Join(uint32_t id, Player player) {
   player.target = 0;
@@ -36,11 +58,10 @@ void World::Join(uint32_t id, Player player) {
   player.fishing.reset();
   // Afloat in the water. The saved position can be blocked if the terrain seed
   // has changed.
-  const Terrain& terrain = scene_.terrain();
-  SetDown(
-      player,
-      Beside(
-          terrain.Placed(At(player)).value_or(PositionOf(terrain.middle()))));
+  const Terrain& tile = ground().At(At(player));
+  SetDown(player,
+          Beside(tile.Placed(At(player)).value_or(PositionOf(tile.middle()))));
+  Settle(player);
   // Revision 0 is a new character, which gets the starting items.
   const ItemTable& items = scene_.content().items;
   if (player.inventory.revision() == 0) {
@@ -63,6 +84,12 @@ void World::Join(uint32_t id, Player player) {
                        scene_.content().skills.starting.end());
   quests_.GiveStarting(id, player);
   scene_.players().insert_or_assign(id, std::move(player));
+}
+
+void World::Settle(Player& player) const {
+  if (ground().joined()) {
+    player.land = ground().At(At(player)).shape().join.land;
+  }
 }
 
 void World::Leave(uint32_t id) {
@@ -89,7 +116,7 @@ void World::Respawn(uint32_t id) {
       player.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
-  const Place middle = scene_.terrain().middle();
+  const Place middle = ground().At(At(player)).middle();
   const Place back =
       Lands()[player.land].battle && scene_.built().walls.empty()
           ? BaseOf(scene_.content().campus, player.faction).value_or(middle)
@@ -103,9 +130,12 @@ void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
   scene_.Advance(time);
   bags_.Step();
-  blights_.Step(time, scene_.terrain(), scene_.rng());
+  for (std::size_t tile = 0; tile < blights_.size(); ++tile) {
+    blights_[tile].Step(time, ground().tiles()[tile], scene_.rng());
+  }
   for (auto& [id, player] : scene_.players()) {
     Act(id, player, time);
+    Settle(player);
     player.waits = false;
   }
   Judge();
@@ -202,7 +232,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
-  const bool on_foot = Stands(scene_.terrain(), player).ok();
+  const bool on_foot = Stands(ground(), player).ok();
   if (player.motion == Motion::kDead) {
     Drift(player, time);
     player.input_skill = 0;
@@ -297,7 +327,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   // A skill waits for the landing, and for the end of a dash.
   if (player.input_skill != 0 && !dashing &&
-      !nanommo::InTheAir(scene_.terrain(), At(player), player.air)) {
+      !nanommo::InTheAir(ground(), At(player), player.air)) {
     const skills::Skill* skill = Usable(player, player.input_skill);
     const skills::Effect effect =
         skill != nullptr ? EffectOf(player, *skill) : skills::Effect();
@@ -339,7 +369,7 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're using a skill."));
   }
-  if (absl::Status stands = Stands(scene_.terrain(), player); !stands.ok()) {
+  if (absl::Status stands = Stands(ground(), player); !stands.ok()) {
     return stands;
   }
   const items::Stack* pet = nullptr;

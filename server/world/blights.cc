@@ -60,8 +60,8 @@ const corruption::Ground* GroundOf(const corruption::Corruption& corruption,
 }
 
 Blights::Blights(corruption::Ground ground, const world::Land& land,
-                 std::vector<Circle> clear)
-    : ground_(std::move(ground)), clear_(std::move(clear)) {
+                 std::vector<Circle> clear, uint32_t first)
+    : ground_(std::move(ground)), clear_(std::move(clear)), next_(first) {
   for (const world::Road& road : land.roads()) {
     Road& kept = roads_.emplace_back(Road{.half = 0.5f * road.width()});
     for (const world::Place& point : road.through()) {

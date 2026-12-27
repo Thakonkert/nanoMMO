@@ -264,6 +264,8 @@ skill, dying or changing land cancel the walk.
 - A search visits 40,000 squares at most, then goes as near as it got. On Ember's Meadows a search from
   the middle to a point on the island takes about a quarter of a millisecond, the slowest about two and
   a half, against a 50 ms tick.
+- A way between [joined lands](island.md#one-world-for-joined-lands) goes in legs along the roads over the
+  necks, with a search each.
 - The way is straightened to its turning points by going from the current square to the farthest
   square still in sight, and again from there.
 - Square costs and predecessors persist between searches and count while stamped with the current

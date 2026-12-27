@@ -10,6 +10,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/storey_paths.h"
@@ -21,6 +22,7 @@ using nanommo::HouseRoom;
 using nanommo::Position;
 using nanommo::Storeys;
 using nanommo::Terrain;
+using nanommo::WorldGround;
 
 const Terrain& Town() {
   static const Terrain* const kTown = [] {
@@ -149,13 +151,14 @@ TEST(HouseRooms, KeepTheRainOut) {
 }
 
 TEST(HouseRooms, HideFightersBehindTheirWalls) {
+  const WorldGround ground(Town());
   for (const HouseRoom& room : Town().rooms()) {
     const Position in = In(room, room.door, 0.0f);
-    EXPECT_TRUE(Town().Sees(in, Before(room)));
-    EXPECT_TRUE(Town().Sees(in, In(room, 0.0f, -0.8f)));
-    EXPECT_FALSE(Town().Sees(in, In(room, room.door, -room.half_z - 0.8f, 0)));
-    EXPECT_FALSE(Town().Sees(in, In(room, room.half_x + 0.8f, 0.0f, 0)));
-    EXPECT_FALSE(Town().Sees(in, In(room, -room.half_x - 0.8f, 0.0f, 0)));
+    EXPECT_TRUE(ground.Sees(in, Before(room)));
+    EXPECT_TRUE(ground.Sees(in, In(room, 0.0f, -0.8f)));
+    EXPECT_FALSE(ground.Sees(in, In(room, room.door, -room.half_z - 0.8f, 0)));
+    EXPECT_FALSE(ground.Sees(in, In(room, room.half_x + 0.8f, 0.0f, 0)));
+    EXPECT_FALSE(ground.Sees(in, In(room, -room.half_x - 0.8f, 0.0f, 0)));
   }
 }
 

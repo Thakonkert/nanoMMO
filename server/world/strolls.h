@@ -8,8 +8,8 @@
 #include "absl/status/statusor.h"
 
 #include "common/content/npcs.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/paths.h"
-#include "common/terrain/terrain.h"
 #include "server/world/world.h"
 
 namespace nanommo {
@@ -17,7 +17,7 @@ namespace nanommo {
 /// Corners of the way from the place of an NPC through the stops of its route
 /// and back. Fails for a stop that no path reaches.
 absl::StatusOr<std::vector<Corner>> RoundOf(const npcs::Spawn& spawn,
-                                            const Terrain& terrain,
+                                            const WorldGround& ground,
                                             Paths& paths);
 
 /// One tick of an NPC. `with` is the player with the id Npc::with, or nullptr.

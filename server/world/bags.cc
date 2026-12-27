@@ -263,7 +263,7 @@ void Bags::Loot(uint32_t id, const Player& player, uint32_t monster_id,
     const float dz = player.z - around.z;
     const float away = std::max(std::hypot(dx, dz), 0.01f);
     const float share = std::min(kHeap / away, 1.0f);
-    Walk(scene_.terrain(), around, around.x + dx * share, around.z + dz * share,
+    Walk(scene_.ground(), around, around.x + dx * share, around.z + dz * share,
          &scene_.built());
   }
   const auto leave = [&](Dropped dropped) {
@@ -402,10 +402,9 @@ Position Bags::PlaceNear(Position around) {
     const float angle = turn + static_cast<float>(place) * kGoldenAngle;
     const float out = kApart * std::sqrt(static_cast<float>(place) + 1.0f);
     at = around;
-    const Position to =
-        InsideEdge(scene_.terrain(), around.x + std::cos(angle) * out,
-                   around.z + std::sin(angle) * out);
-    Walk(scene_.terrain(), at, to.x, to.z, &scene_.built());
+    const Position to = scene_.ground().Inside(
+        around.x + std::cos(angle) * out, around.z + std::sin(angle) * out);
+    Walk(scene_.ground(), at, to.x, to.z, &scene_.built());
     const bool free =
         std::ranges::none_of(drops_.all(), [&at](const auto& drop) {
           const Position& other = drop.second.at;

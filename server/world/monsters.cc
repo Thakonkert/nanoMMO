@@ -66,33 +66,37 @@ Position HomeOf(const Monster& monster) {
 }
 
 // sqrt makes the distribution uniform over the disk.
-void PickTarget(Monster& monster, const Terrain& terrain,
+void PickTarget(Monster& monster, const WorldGround& ground,
                 std::mt19937& random) {
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
   const float distance = monster.wander * std::sqrt(unit(random));
   const Position target =
-      InsideEdge(terrain, monster.home_x + distance * std::sin(angle),
-                 monster.home_z + distance * std::cos(angle));
+      ground.Inside(monster.home_x + distance * std::sin(angle),
+                    monster.home_z + distance * std::cos(angle));
   monster.target_x = target.x;
   monster.target_z = target.z;
 }
 
 // The target, or near floors above the ground the next corner of the path to
 // it.
-Position Ahead(Monster& monster, Position to, const Terrain& terrain,
+Position Ahead(Monster& monster, Position to, const WorldGround& ground,
                Paths* paths, std::chrono::nanoseconds time) {
-  if (paths == nullptr || terrain.storeys() == nullptr ||
-      !terrain.storeys()->Near(monster.x.metres(), monster.z.metres(),
-                               to.x.metres(), to.z.metres(), kDetour) ||
-      paths->Straight(terrain, At(monster), to)) {
+  const auto near = [&](const Terrain& tile) {
+    return tile.storeys() != nullptr &&
+           tile.storeys()->Near(monster.x.metres(), monster.z.metres(),
+                                to.x.metres(), to.z.metres(), kDetour);
+  };
+  if (paths == nullptr ||
+      (!near(ground.At(At(monster))) && !near(ground.At(to))) ||
+      paths->Straight(ground, At(monster), to)) {
     monster.way.clear();
     monster.way_left = std::chrono::nanoseconds::zero();
     return to;
   }
   monster.way_left -= time;
   if (monster.way_left <= std::chrono::nanoseconds::zero()) {
-    monster.way = paths->Route(terrain, At(monster), to);
+    monster.way = paths->Route(ground, At(monster), to);
     monster.way_left = kWayAgain;
   }
   const auto passed = [&](Position turn) {
@@ -113,10 +117,10 @@ bool Uses(const Monster& monster, uint32_t skill) {
 }
 
 // A blocked monster counts as home, or an obstacle could keep it evading.
-void GoHome(Monster& monster, const Terrain& terrain,
+void GoHome(Monster& monster, const WorldGround& ground,
             std::chrono::nanoseconds time, std::mt19937& random, Paths* paths) {
   const Position home = HomeOf(monster);
-  const Position next = Ahead(monster, home, terrain, paths, time);
+  const Position next = Ahead(monster, home, ground, paths, time);
   const float dx = next.x - monster.x;
   const float dz = next.z - monster.z;
   const float distance = std::hypot(dx, dz);
@@ -125,8 +129,8 @@ void GoHome(Monster& monster, const Terrain& terrain,
   const Position from = At(monster);
   Position at = from;
   if (distance > step) {
-    Prowl(terrain, at, from.x + dx / distance * step,
-          from.z + dz / distance * step, DeepestFor(monster, terrain));
+    Hurry(monster, ground, at, from.x + dx / distance * step,
+          from.z + dz / distance * step);
     MoveTo(monster, at);
     monster.yaw = std::atan2(dx, dz);
     monster.motion = Motion::kRun;
@@ -171,11 +175,12 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
                               : World::kRespawnTime};
 }
 
-void SpawnMonsters(World& land, int index, const MonsterTable& table) {
+void SpawnMonsters(World& world, int land, const MonsterTable& table) {
+  const Terrain& terrain = world.ground().Of(land);
   for (const monsters::Spawn& spawn : table.spawns) {
-    if (LandNamed(spawn.land()) == index) {
-      const Place at = land.terrain().InWorld({.x = spawn.x(), .z = spawn.z()});
-      land.Spawn(
+    if (LandNamed(spawn.land()) == land) {
+      const Place at = terrain.InWorld({.x = spawn.x(), .z = spawn.z()});
+      world.Spawn(
           MonsterOf(table.kinds.at(spawn.kind()), at.x, at.z, spawn.storey()));
     }
   }
@@ -183,7 +188,7 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
   // alone.
   std::vector<std::pair<float, std::uint32_t>> deal;
   for (const monsters::Camps& camps : table.camps) {
-    if (LandNamed(camps.land()) != index) {
+    if (LandNamed(camps.land()) != land) {
       continue;
     }
     for (std::uint32_t i = 0; i < camps.count(); ++i) {
@@ -194,7 +199,6 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
   }
   std::ranges::stable_sort(deal, {},
                            [](const auto& turn) { return turn.first; });
-  const Terrain& terrain = land.terrain();
   const std::vector<std::pair<float, float>> places =
       Camps(terrain, static_cast<int>(deal.size()));
   for (std::size_t i = 0; i < places.size(); ++i) {
@@ -202,7 +206,7 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
     const auto& [camp_x, camp_z] = places[i];
     for (const auto& [x, z] : kCampLayout) {
       if (terrain.Walkable(camp_x + x, camp_z + z)) {
-        land.Spawn(MonsterOf(kind, camp_x + x, camp_z + z));
+        world.Spawn(MonsterOf(kind, camp_x + x, camp_z + z));
       }
     }
   }
@@ -231,7 +235,8 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
     if (std::hypot(own.x, own.z) >= kCampsFromTheMiddle &&
         height >= kLowestCamp && height <= kHighestCamp &&
         terrain.Walkable(x, z) && !terrain.Guarded(x, z) &&
-        !by_the_town(x, z) && spaced(x, z)) {
+        terrain.FromNeckRoads(x, z) >= kHomeFromARoad && !by_the_town(x, z) &&
+        spaced(x, z)) {
       camps.emplace_back(x, z);
     }
   }
@@ -258,42 +263,50 @@ float DeepestFor(const Monster& monster, const Terrain& terrain) {
                              : std::max(shape.wading, shape.liquid.floats);
 }
 
+void Hurry(const Monster& monster, const WorldGround& ground, Position& at,
+           Coordinate to_x, Coordinate to_z) {
+  Prowl(ground, at, to_x, to_z,
+        DeepestFor(monster, ground.At(to_x.metres(), to_z.metres())));
+}
+
 namespace {
 
 // On wings, and too high for melee.
-bool High(const Player& player, const Terrain& terrain) {
-  return player.air.wings && Terrain::Aloft(terrain.Within(At(player)));
+bool High(const Player& player, const WorldGround& ground) {
+  const Position at = At(player);
+  return player.air.wings && Terrain::Aloft(ground.At(at).Within(at));
 }
 
 }  // namespace
 
 bool Shoots(const monsters::Skill& skill, float reach, Position from,
-            Position at, const Terrain& terrain) {
+            Position at, const WorldGround& ground) {
   return skill.low() <= 0.0f && DistanceBetween(from, at) <= reach &&
-         terrain.Sees(from, at);
+         ground.Sees(from, at);
 }
 
 bool OutOfReach(const Monster& monster, const Player& player,
-                const Terrain& terrain) {
+                const WorldGround& ground) {
   const Position from = At(monster);
   const Position at = At(player);
-  if (High(player, terrain)) {
+  const Terrain& tile = ground.At(at);
+  if (High(player, ground)) {
     return std::ranges::none_of(
         monster.skills, [&](const monsters::Skill& skill) {
           return Uses(monster, skill.id()) &&
-                 Shoots(skill, skill.range(), from, at, terrain);
+                 Shoots(skill, skill.range(), from, at, ground);
         });
   }
-  if (at.storey != 0 || terrain.Height(at.x.metres(), at.z.metres()) >=
-                            Terrain::kSeaLevel - DeepestFor(monster, terrain)) {
+  if (at.storey != 0 || tile.Height(at.x.metres(), at.z.metres()) >=
+                            Terrain::kSeaLevel - DeepestFor(monster, tile)) {
     return false;
   }
   float reach = monster.reach;
   for (const monsters::Skill& skill : monster.skills) {
     reach = std::max(reach, Uses(monster, skill.id()) ? skill.range() : 0.0f);
   }
-  return DistanceBetween(from, terrain.Within(at)) > reach ||
-         !terrain.Meets(from, at);
+  return DistanceBetween(from, tile.Within(at)) > reach ||
+         !ground.Meets(from, at);
 }
 
 // Whether a step brings the monster onto a player that it isn't on already.
@@ -313,14 +326,14 @@ bool TreadsOn(const Monster& monster, Position to, const IdMap<Player>& players,
 }
 
 void Wander(Monster& monster, const IdMap<Player>& players,
-            const std::vector<uint32_t>& around, const Terrain& terrain,
+            const std::vector<uint32_t>& around, const WorldGround& ground,
             std::chrono::nanoseconds time, std::mt19937& random) {
   if (monster.motion == Motion::kIdle) {
     monster.rest -= time;
     if (monster.rest > std::chrono::nanoseconds::zero()) {
       return;
     }
-    PickTarget(monster, terrain, random);
+    PickTarget(monster, ground, random);
     monster.motion = Motion::kWalk;
   }
 
@@ -331,14 +344,15 @@ void Wander(Monster& monster, const IdMap<Player>& players,
       monster.walk_speed * std::chrono::duration<float>(time).count();
   const Position from = At(monster);
   // Out of the water it hunted in, and no deeper.
-  const float deepest =
-      monster.swims ? Terrain::kAnyDepth
-                    : std::max(terrain.shape().wading, terrain.Depth(from));
+  const Terrain& tile = ground.At(from);
+  const float deepest = monster.swims
+                            ? Terrain::kAnyDepth
+                            : std::max(tile.shape().wading, tile.Depth(from));
   Position at = from;
   if (distance <= step) {
-    Prowl(terrain, at, monster.target_x, monster.target_z, deepest);
+    Prowl(ground, at, monster.target_x, monster.target_z, deepest);
   } else {
-    Prowl(terrain, at, from.x + dx / distance * step,
+    Prowl(ground, at, from.x + dx / distance * step,
           from.z + dz / distance * step, deepest);
     monster.yaw = std::atan2(dx, dz);
   }
@@ -360,12 +374,12 @@ float ChaseOf(const Monster& monster) {
 }
 
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
-              const std::vector<uint32_t>& around, const Terrain& terrain) {
+              const std::vector<uint32_t>& around, const WorldGround& ground) {
   const auto within = [&](const Player& player, float reach) {
     return !player.unseen && player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
                reach &&
-           !OutOfReach(monster, player, terrain);
+           !OutOfReach(monster, player, ground);
   };
   // Threat ignores line of sight, or hiding would reset the monster.
   uint32_t hated = 0;
@@ -387,7 +401,7 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
     const Player& player = players.at(id);
     const float away = std::hypot(player.x - monster.x, player.z - monster.z);
     if (within(player, monster.leash) && away <= closest &&
-        (High(player, terrain) || terrain.Meets(At(monster), At(player)))) {
+        (High(player, ground) || ground.Meets(At(monster), At(player)))) {
       nearest = id;
       closest = away;
     }
@@ -396,13 +410,13 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
 }
 
 void Hunt(Monster& monster, const IdMap<Player>& players,
-          const std::vector<uint32_t>& around, const Terrain& terrain,
+          const std::vector<uint32_t>& around, const WorldGround& ground,
           std::chrono::nanoseconds time, std::mt19937& random, Paths* paths) {
   if (monster.evading) {
-    GoHome(monster, terrain, time, random, paths);
+    GoHome(monster, ground, time, random, paths);
     return;
   }
-  monster.prey = Spot(monster, players, around, terrain);
+  monster.prey = Spot(monster, players, around, ground);
   // No attacker is left in reach. Bosses heal and walk home, and so do others
   // from an attacker in deep water or on wings, who could come back for more.
   if (!monster.threat.empty() && !monster.threat.contains(monster.prey)) {
@@ -410,7 +424,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
         std::ranges::any_of(monster.threat, [&](const auto& hit) {
           const auto player = players.find(hit.first);
           return player != players.end() &&
-                 OutOfReach(monster, player->second, terrain);
+                 OutOfReach(monster, player->second, ground);
         });
     monster.threat.clear();
     if (monster.prey == 0) {
@@ -422,7 +436,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
       monster.health = monster.max_health;
       monster.phase = 0;
       monster.prey = 0;
-      GoHome(monster, terrain, time, random, paths);
+      GoHome(monster, ground, time, random, paths);
       return;
     }
   }
@@ -431,7 +445,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
       monster.motion = Motion::kIdle;
       monster.rest = RandomRest(random);
     }
-    Wander(monster, players, around, terrain, time, random);
+    Wander(monster, players, around, ground, time, random);
     return;
   }
 
@@ -440,16 +454,16 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const float dz = player.z - monster.z;
   const Position prey = Terrain::Grounded(At(player));
   // Up to the boulder that the player stands on.
-  const float distance =
-      DistanceBetween(At(monster), terrain.Within(At(player))) -
-      terrain.Inset(At(player));
+  const Terrain& tile = ground.At(At(player));
+  const float distance = DistanceBetween(At(monster), tile.Within(At(player))) -
+                         tile.Inset(At(player));
   monster.yaw = std::atan2(dx, dz);
-  const bool meets = terrain.Meets(At(monster), At(player));
-  const bool high = High(player, terrain);
+  const bool meets = ground.Meets(At(monster), At(player));
+  const bool high = High(player, ground);
   // The monster stands still during the telegraph.
   for (const monsters::Skill& skill : monster.skills) {
     const bool reaches =
-        high ? Shoots(skill, skill.range(), At(monster), At(player), terrain)
+        high ? Shoots(skill, skill.range(), At(monster), At(player), ground)
              : meets && distance <= skill.range();
     if (reaches && Uses(monster, skill.id()) &&
         !monster.cooldowns.contains(skill.id())) {
@@ -469,7 +483,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
     monster.swing = std::chrono::nanoseconds::zero();
     return;
   }
-  const Position next = Ahead(monster, prey, terrain, paths, time);
+  const Position next = Ahead(monster, prey, ground, paths, time);
   const float ahead_x = next.x - monster.x;
   const float ahead_z = next.z - monster.z;
   const float ahead = std::hypot(ahead_x, ahead_z);
@@ -479,8 +493,8 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
       next == prey && meets ? ahead - monster.reach * World::kCloseIn : ahead);
   if (ahead > 0.0f) {
     Position at = At(monster);
-    Prowl(terrain, at, monster.x + ahead_x / ahead * step,
-          monster.z + ahead_z / ahead * step, DeepestFor(monster, terrain));
+    Hurry(monster, ground, at, monster.x + ahead_x / ahead * step,
+          monster.z + ahead_z / ahead * step);
     MoveTo(monster, at);
     monster.yaw = std::atan2(ahead_x, ahead_z);
   }

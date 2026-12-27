@@ -77,6 +77,8 @@ struct NeckRoad {
 /// What a tile has that the land on its own hasn't. Its places are in the
 /// world, which gives both tiles of a seam the same numbers to compute with.
 struct TileJoin {
+  /// Index into Lands().
+  int land = 0;
   /// Terrain::middle() of the tile.
   Place middle;
   /// Land::seed, which the seeds of the seams leave out.

@@ -1,11 +1,13 @@
 #ifndef NANOMMO_COMMON_TERRAIN_PATHS_H_
 #define NANOMMO_COMMON_TERRAIN_PATHS_H_
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
 
 #include "common/terrain/coordinate.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/storey_paths.h"
 #include "common/terrain/terrain.h"
@@ -32,7 +34,8 @@ struct Shunned {
 ///
 /// On a land with storeys, Route() joins such a path on the ground with those
 /// of StoreyPaths on the floors. The ways in of a site are linked by its
-/// floors, which leads a path over a bridge.
+/// floors, which leads a path over a bridge. Joined tiles have one grid, and
+/// their seams are open where a body gets over them.
 ///
 /// ```
 ///   ground squares          site of a bridge          ground squares
@@ -57,7 +60,7 @@ class Paths {
   /// the way out alone.
   enum class Swims { kNo, kYes };
 
-  explicit Paths(const Terrain& terrain);
+  explicit Paths(const WorldGround& ground);
 
   /// Corners of the path without `from`, up to the closest square if `to` is
   /// out of reach. Empty if `to` is blocked.
@@ -74,12 +77,18 @@ class Paths {
   /// Whether a path can swim there.
   bool Wet(Place place) const;
 
-  /// Find(), Clear() and Open() for positions with a storey.
-  std::vector<Position> Route(const Terrain& terrain, Position from,
+  /// Find(), Clear() and Open() for positions with a storey. A long route to
+  /// another tile goes along the roads over the necks.
+  ///
+  /// ```
+  ///   from o . . o crossing_[0] . . o crossing_[1] . . o to     a search each
+  ///   ----------- seam ------------ seam -----------
+  /// ```
+  std::vector<Position> Route(const WorldGround& ground, Position from,
                               Position to, Swims swims = Swims::kNo,
                               std::span<const Shunned> shunned = {});
-  bool Straight(const Terrain& terrain, Position from, Position to) const;
-  bool Stands(const Terrain& terrain, Position at) const;
+  bool Straight(const WorldGround& ground, Position from, Position to) const;
+  bool Stands(const WorldGround& ground, Position at) const;
 
   int searched() const { return searched_; }
 
@@ -101,7 +110,13 @@ class Paths {
     std::vector<Position> way;
   };
 
-  /// Row-major index, or -1 outside the land.
+  /// Route() with one search. Sets arrived_.
+  std::vector<Position> Leg(const WorldGround& ground, Position from,
+                            Position to, Swims swims,
+                            std::span<const Shunned> shunned);
+  /// Adds the sites of a tile, with the paths between their ways in.
+  void LinkSites(const Terrain& terrain, std::size_t tile);
+  /// Row-major index, or -1 outside the ground.
   int SquareOf(Place place) const;
   Place Middle(int square) const;
   float Estimate(int square, int goal) const;
@@ -113,7 +128,7 @@ class Paths {
                                const std::vector<Link>& links, Swims swims,
                                std::span<const Shunned> shunned);
   /// `at` on the ground and the ways in of the sites that lead to it.
-  std::vector<End> EndsOf(const Terrain& terrain, Position at, bool leaving,
+  std::vector<End> EndsOf(const WorldGround& ground, Position at, bool leaving,
                           Swims swims);
   /// Clear() over water too.
   bool ClearAfloat(Place from, Place to) const;
@@ -125,16 +140,21 @@ class Paths {
   /// Empty if none is near.
   std::vector<Place> OutOf(Place from) const;
   Place Point(int point) const;
+  bool Burns(int square) const { return lava_[square / across_]; }
 
-  int size_ = 0;
+  /// Squares to a row, and rows.
+  int across_ = 0;
+  int down_ = 0;
   /// Northwest corner of the grid.
   Place corner_;
   std::vector<bool> open_;
   /// Squares that aren't open_ and can be swum.
   std::vector<bool> water_;
-  bool lava_ = false;
-  /// Walkable points half a square apart, points_ to a row.
-  int points_ = 0;
+  /// By row, whether its liquid is lava.
+  std::vector<bool> lava_;
+  /// Walkable points half a square apart, points_across_ to a row.
+  int points_across_ = 0;
+  int points_down_ = 0;
   std::vector<bool> walkable_;
   // Entries are valid if stamp_ equals search_, which saves clearing them.
   std::vector<float> cost_;
@@ -145,9 +165,13 @@ class Paths {
   bool arrived_ = false;
   // By site.
   std::vector<StoreyPaths> storeys_;
+  /// Index into the tiles of the ground.
+  std::vector<std::size_t> tile_of_;
   /// The ways in of each site, or a place by them on an open square.
   std::vector<std::vector<Place>> gates_;
   std::vector<Link> links_;
+  /// Where the roads go over the seams, from north to south.
+  std::vector<Place> crossings_;
 };
 
 }  // namespace nanommo

@@ -28,16 +28,16 @@ float Down(float left, float seconds) {
 }
 
 // At the level of the soles, or along a top that they're on.
-void Across(const Terrain& terrain, Position& at, const Air& air,
+void Across(const WorldGround& ground, Position& at, const Air& air,
             Coordinate to_x, Coordinate to_z, const Built* built) {
-  float level = terrain.Level(at);
-  const auto room_at = [&terrain, built, level](
+  float level = ground.At(at).Level(at);
+  const auto room_at = [&ground, built, level](
                            int storey, Coordinate x,
                            Coordinate z) -> std::optional<Room> {
     if (built != nullptr && Blocks(*built, x.metres(), z.metres())) {
       return std::nullopt;
     }
-    return terrain.RoomAt(storey, x, z, level);
+    return ground.At(x.metres(), z.metres()).RoomAt(storey, x, z, level);
   };
   const std::optional<Room> from = room_at(at.storey, at.x, at.z);
   if (!from) {
@@ -64,19 +64,20 @@ void Across(const Terrain& terrain, Position& at, const Air& air,
 
 }  // namespace
 
-bool CanDash(const Terrain& terrain, Position at, const Dash& dash,
+bool CanDash(const WorldGround& ground, Position at, const Dash& dash,
              const Pace& pace) {
-  return terrain.shape().dash.distance * pace.dash > 0.0f &&
-         dash.cooldown <= 0.0f && !terrain.Swims(at);
+  const Terrain& tile = ground.At(at);
+  return tile.shape().dash.distance * pace.dash > 0.0f &&
+         dash.cooldown <= 0.0f && !tile.Swims(at);
 }
 
-void StartDash(const Terrain& terrain, Position at, Dash& dash,
+void StartDash(const WorldGround& ground, Position at, Dash& dash,
                uint32_t presses, float yaw, bool may, const Pace& pace) {
   if (std::exchange(dash.presses, presses) == presses || !may ||
-      !CanDash(terrain, at, dash, pace)) {
+      !CanDash(ground, at, dash, pace)) {
     return;
   }
-  const DashRules& rules = terrain.shape().dash;
+  const DashRules& rules = ground.At(at).shape().dash;
   dash = {.left = rules.lasts,
           .cooldown = rules.cooldown,
           .yaw = yaw,
@@ -84,10 +85,10 @@ void StartDash(const Terrain& terrain, Position at, Dash& dash,
           .count = dash.count + 1};
 }
 
-void DashAlong(const Terrain& terrain, Position& at, Air& air, float seconds,
+void DashAlong(const WorldGround& ground, Position& at, Air& air, float seconds,
                const Built* built, const Pace& pace) {
   Dash& dash = air.dash;
-  const DashRules& rules = terrain.shape().dash;
+  const DashRules& rules = ground.At(at).shape().dash;
   if (dash.left <= 0.0f || rules.lasts <= 0.0f) {
     dash.left = 0.0f;
     return;
@@ -99,26 +100,26 @@ void DashAlong(const Terrain& terrain, Position& at, Air& air, float seconds,
   float way = rules.distance * pace.dash * (before * before - after * after);
   const float along_x = std::sin(dash.yaw);
   const float along_z = std::cos(dash.yaw);
-  while (way > 0.0f && !terrain.Swims(at)) {
+  while (way > 0.0f && !ground.At(at).Swims(at)) {
     float step = std::min(way, kStep);
     way -= step;
     if (!Aloft(at, air) &&
-        StepsOff(terrain, at, along_x * step, along_z * step)) {
+        StepsOff(ground, at, along_x * step, along_z * step)) {
       at.height = Coordinate::FromMillimetres(1);
     }
     const bool aloft = Aloft(at, air);
     if (!aloft) {
-      step *= SpeedAt(terrain, at, true, pace) / pace.run;
+      step *= SpeedAt(ground, at, true, pace) / pace.run;
     }
     const Position to =
-        InsideEdge(terrain, at.x + along_x * step, at.z + along_z * step);
+        ground.Inside(at.x + along_x * step, at.z + along_z * step);
     if (aloft) {
-      Across(terrain, at, air, to.x, to.z, built);
+      Across(ground, at, air, to.x, to.z, built);
     } else {
-      Walk(terrain, at, to.x, to.z, built);
+      Walk(ground, at, to.x, to.z, built);
     }
   }
-  if (terrain.Swims(at)) {
+  if (ground.At(at).Swims(at)) {
     dash.left = 0.0f;
   }
 }

@@ -69,7 +69,7 @@ storey, a small integer that is 0 on the ground, for the reasons in
   both sides (`RoundOff`), since places are sent in centimeters. The client's prediction then starts from
   the server's own place and ends up in the same one, storey included. The 4 m take a rider over half
   a second, in which the client hears of a rounded place before a stair or a rail comes up.
-- `World::Reaches` asks `Terrain::Meets` for blows, skills, monsters' sight, talk, trades, picking up and
+- `World::Reaches` asks `WorldGround::Meets` for blows, skills, monsters' sight, talk, trades, picking up and
   duels. Two places meet on one storey or within 2 m in height, with no wall and no floor between them at
   the height of a chest. A swing on the first floor stops at the ceiling of the ground floor.
 - `Route` (`common/terrain/paths.h`) finds a way over the ground in squares of 1 m and through a castle in

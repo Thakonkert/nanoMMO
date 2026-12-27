@@ -19,6 +19,7 @@
 #include "common/content/world.h"
 #include "common/protocol/places.h"
 #include "common/terrain/bridges.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
@@ -605,7 +606,7 @@ TEST(Swimming, PassesUnderAFootbridgeAtTheSpotSomebodyWalksOver) {
     EXPECT_EQ(under.storey, 0);
     EXPECT_EQ(over.storey, Bridge::kStorey);
     EXPECT_GT(meadows.Level(over) - meadows.Level(under), 1.9f);
-    EXPECT_FALSE(meadows.Meets(under, over));
+    EXPECT_FALSE(WorldGround(meadows).Meets(under, over));
   }
 }
 
