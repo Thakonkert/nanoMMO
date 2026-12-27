@@ -1308,6 +1308,9 @@ bool Bot::WalkUp(Place place) {
 }
 
 bool Bot::Journey() {
+  if (!journey_) {
+    return false;
+  }
   const float left = std::hypot(journey_->x - x_, journey_->z - z_);
   if (left < kNearBehind) {
     return false;
