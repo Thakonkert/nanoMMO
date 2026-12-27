@@ -141,10 +141,7 @@ void main() {
     if (Printed()) {
       float full = max(StyleLuma(styleFull), 1e-3);
       water = PrintBands(water, world, full);
-      // Blue in the shade, where bare paper would look like sand.
-      float shade = 1.0 - lit;
-      white = mix(styleInks[kPaper], styleInks[kSky], 0.1 + 0.35 * shade) *
-              min(full, 1.0);
+      white = PrintFoam(full, 1.0 - lit);
       pale = mix(water, white, 0.42);
     }
     // The river's second ink, in broad strokes under the white ones.

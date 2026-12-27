@@ -98,7 +98,7 @@ vec3 PrintSpill(vec3 water, float carried) {
   float full = min(StyleLuma(styleFull), 1.0);
   vec3 lamps = Lamps(world.xz);
   float lit = clamp(2.0 * StyleLuma(lamps), 0.0, 1.0) * (1.0 - full);
-  vec3 paper = styleInks[kPaper] * full;
+  vec3 paper = PrintFoam(full, 0.0);
   vec3 warm = lamps / max(StyleLuma(lamps), 1e-3) * mix(full, 0.75, lit);
   return mix(printed, mix(paper, warm, lit), 0.75 * strokes);
 }
