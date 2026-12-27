@@ -97,12 +97,23 @@ off, a dark pane stands in each doorway in their place.
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
+- The courts and the bridge are paved in the cobbles of [a town's streets](buildings.md#streets), since
+  `LayCobbles` lays them on what a `CobbleBed` describes (`client/scenery/paving.h`). A bed gives it the height
+  of the ground, the places to leave out, such as lawns and walls, and the color and moss of a stone.
+  `AddCobbles` (`client/scenery/castle/cobbles.h`) turns the stones into parts of the castle that are drawn
+  within 95 m, with flagstones in their place further off. They cast no shadows.
+
+  ![The great court of Candlemere, paved in cobbles, with creepers up the columns of the cloister](screens/castle-court.webp)
+
+- Round shafts, such as the pillars of the cellar and the columns of [the lobby](factions.md#campus-martius), are
+  courses of beveled stones on a core of mortar (`AddShaft` in `client/scenery/castle/masonry.h`).
 - The ivy is the creeper of [a town's wall](buildings.md#the-towns-wall) on the faces of the castle, since
   `GrowCreepers` climbs what a `Trellis` describes (`client/scenery/creepers.h`). `CastleIvy`
-  (`client/scenery/castle/ivy.h`) gives it the outer walls, the ramparts and the towers with their
-  plinths and courses, and leaves out the leaves over doors and windows. It goes into the land's mesh.
+  (`client/scenery/castle/ivy.h`) gives it the outer walls, the ramparts, the fronts of the cloisters and the
+  towers with their plinths and courses. It leaves out the leaves over doors and windows and those far into an
+  open arch. It goes into the land's mesh.
 
-  ![Ivy up the wall of the west range in the castle's court, between a window and a buttress](screens/castle-ivy.webp)
+  ![Ivy on the arches of a rampart, on the columns of a cloister and up the wall of the west range, round a lawn with a tree](screens/castle-ivy.webp)
 
 - The trees in the courts are broad-leaved trees of the land, grown by `GrowTree` with the bark, roots and
   crowns of wild ones and drawn in the land's mesh (`CourtTrees` in
@@ -134,7 +145,8 @@ and counts the lake round the crag as fresh water, for bulrushes and cotton gras
 `castle.frag` is `world.frag` with `MASONRY` defined, which puts `masonry.glsl` in front of its lighting.
 A corner's alpha says what it's made of, and the shader lays courses of blocks, flagstones, slates or
 boards out from the corner's texture coordinates, with a color per block, mortar in the joints, moss at the
-feet of the walls and wear along the ways people walk. Joints widen with the size of a pixel and fade out
+feet of the walls and wear along the ways people walk. Stones that are in the mesh, such as cobbles and the
+courses of a shaft, are of `Stuff::kStone`, which keeps the color of the corner. Joints widen with the size of a pixel and fade out
 into the mean of the blocks, which keeps far walls from shimmering.
 
 ### What it costs

@@ -204,6 +204,51 @@ TEST_F(CastleScenery, KeepsGrassOutOfTheWayInAndTheRooms) {
   EXPECT_TRUE(courts.Grass(x - 24.0f, z - 4.0f));
 }
 
+TEST_F(CastleScenery, PavesTheCourtsInCobblesUpToTheLawns) {
+  const nanommo::Courts courts(*castle_);
+  int stones = 0;
+  int stray = 0;
+  for (const nanommo::CastleModel::Part& part : model_->parts) {
+    if (!part.flat) {
+      continue;
+    }
+    EXPECT_EQ(part.works.main.triangles(), part.works.shut.triangles());
+    const Masonry& cobbles = part.works.fine;
+    for (int k = 0; k + 2 < cobbles.corners(); k += 3) {
+      const Vector3 at =
+          Vector3Scale(Vector3Add(Vector3Add(cobbles.At(k), cobbles.At(k + 1)),
+                                  cobbles.At(k + 2)),
+                       1.0f / 3.0f);
+      if (at.z > courts.ground().y + courts.ground().height) {
+        continue;
+      }
+      ++stones;
+      stray +=
+          (courts.Grass(at.x, at.z) && courts.Grass(at.x + 0.3f, at.z) &&
+           courts.Grass(at.x - 0.3f, at.z) && courts.Grass(at.x, at.z + 0.3f) &&
+           courts.Grass(at.x, at.z - 0.3f)) ||
+          std::abs(at.y - courts.height()) > 0.12f;
+    }
+  }
+  EXPECT_GT(stones, 50000);
+  EXPECT_EQ(stray, 0);
+}
+
+TEST(Masonry, BuildsAShaftOfStonesWithinItsProfile) {
+  Masonry mesh;
+  const std::vector<Vector2> profile{{1.0f, 0.5f}, {0.8f, 6.0f}};
+  nanommo::AddShaft(mesh, {2.0f, 1.0f, 3.0f}, profile, nanommo::Dressed(), 4);
+  ASSERT_GT(mesh.triangles(), 500);
+  for (int k = 0; k < mesh.corners(); ++k) {
+    const Vector3 at = mesh.At(k);
+    const float from_axis = std::hypot(at.x - 2.0f, at.z - 3.0f);
+    EXPECT_GT(from_axis, 0.7f);
+    EXPECT_LT(from_axis, 1.03f);
+    EXPECT_GT(at.y, 1.49f);
+    EXPECT_LT(at.y, 7.01f);
+  }
+}
+
 TEST(CastleLights, ShowTheStoreyYouAreOnAndTheLanternsFromOutside) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

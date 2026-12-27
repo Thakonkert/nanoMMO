@@ -25,6 +25,7 @@ struct CastlePart {
   /// Drawn from this near alone, or 0 for a part seen from afar.
   float near = 0.0f;
   bool inside = false;
+  bool flat = false;
 };
 
 /// A castle's meshes and lights, made from the plan its walkers go by.
@@ -43,8 +44,9 @@ class Castle {
   Shader shader() const { return shader_; }
 
   /// The parts that `shown` takes, with their details within `fine` meters.
+  /// Shadows leave the flat ones out.
   void Draw(
-      Vector3 eye, float fine,
+      Vector3 eye, float fine, bool shadows,
       const std::function<bool(const BoundingBox&)>& shown,
       const std::function<void(const Mesh&, const Material&)>& draw) const;
 

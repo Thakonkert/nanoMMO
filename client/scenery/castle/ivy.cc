@@ -26,19 +26,29 @@ namespace nanommo {
 namespace {
 
 // In meters, how far up most stems grow.
-constexpr float kTall = 6.0f;
+constexpr float kTall = 7.5f;
+
+// In meters, and per square meter. Bigger and fewer than on a town's wall, for
+// the triangles of a castle to stay few.
+constexpr float kLeaf = 0.24f;
+constexpr float kDensity = 25.0f;
 
 // In meters, the molding round a window or a door.
 constexpr float kFrame = 0.2f;
 
+// In meters, how far leaves hang into an open arch.
+constexpr float kInto = 0.16f;
+
 // In meters of wall.
-constexpr float kPatch = 8.0f;
+constexpr float kPiece = 8.0f;
 
 world::Creeper CreeperOf(const castle::Look& look) {
   world::StoneWall wall;
   world::Creeper& creeper = *wall.mutable_creeper();
   creeper.set_share(look.ivied());
   creeper.set_height(kTall);
+  creeper.set_leaf(kLeaf);
+  creeper.set_density(kDensity);
   const Color ivy = GetColor(look.ivy());
   for (const float shade : {0.75f, 1.0f, 1.4f}) {
     creeper.add_leaves(static_cast<uint32_t>(ColorToInt(Shade(ivy, shade))));
@@ -51,7 +61,7 @@ class CastleFace : public Trellis {
  public:
   CastleFace(const castle::Castle& castle, const Courts& courts,
              const WallFrame& frame, float length, float top,
-             std::vector<Gap> gaps)
+             std::vector<Gap> gaps, bool arcade)
       : castle_(castle),
         courts_(courts),
         plinth_(frame.round() ? kTowerFoot : kWallFoot),
@@ -59,7 +69,8 @@ class CastleFace : public Trellis {
         foot_(castle.crag().height()),
         top_(top - foot_),
         run_{0.0f, length},
-        gaps_(std::move(gaps)) {}
+        gaps_(std::move(gaps)),
+        arcade_(arcade) {}
 
   float length() const override { return run_.to; }
   std::span<const WallLine::Run> runs() const override { return {&run_, 1}; }
@@ -71,6 +82,9 @@ class CastleFace : public Trellis {
 
   // Over the plinth and the courses between two storeys.
   float Face(float up) const override {
+    if (arcade_) {
+      return 0.05f;
+    }
     constexpr float kCourse = 0.15f;
     float plinth = up < plinth_.front().x ? plinth_.front().y : 0.0f;
     for (std::size_t k = 0; k + 1 < plinth_.size(); ++k) {
@@ -96,19 +110,23 @@ class CastleFace : public Trellis {
 
   // In the open, off the roofs of the cloisters.
   bool Stands(float along) const override {
+    // Off the round numbers that edges lie on, where the last bit of a float
+    // would decide.
+    constexpr float kIn = 0.013f;
     const Vector3 before = frame_.At(along, foot_, 0.8f);
     const float x = before.x - castle_.x();
     const float z = before.z - castle_.z();
-    return !courts_.Built(before.x, before.z, 0.0f) &&
-           std::ranges::none_of(castle_.cloisters(),
-                                [&](const castle::Cloister& cloister) {
-                                  const castle::Rect& in = cloister.in();
-                                  return x > in.x0() && x < in.x1() &&
-                                         z > in.z0() && z < in.z1();
-                                });
+    return !courts_.Built(before.x, before.z, kIn) &&
+           std::ranges::none_of(
+               castle_.cloisters(), [&](const castle::Cloister& cloister) {
+                 const castle::Rect& in = cloister.in();
+                 return x > in.x0() + kIn && x < in.x1() - kIn &&
+                        z > in.z0() + kIn && z < in.z1() - kIn;
+               });
   }
 
-  // Whether a leaf that grows at `along` hangs over a door or a window.
+  // Whether a leaf that grows at `along` hangs over a door or a window, or far
+  // into an open arch.
   bool Covers(float along, const Leaf& leaf) const {
     const Vector3 root = frame_.At(along, foot_, 0.0f);
     const Vector3 way = frame_.Along(along);
@@ -118,6 +136,10 @@ class CastleFace : public Trellis {
           [&](const Vector3& at) {
             const float u =
                 along + Vector3DotProduct(Vector3Subtract(at, root), way);
+            if (arcade_) {
+              return std::abs(u - gap.middle) < gap.half - kInto &&
+                     at.y < gap.High(u) - kInto;
+            }
             return std::abs(u - gap.middle) < gap.half + kFrame &&
                    at.y > gap.sill - kFrame && at.y < gap.top + kFrame;
           });
@@ -133,6 +155,7 @@ class CastleFace : public Trellis {
   float top_;
   WallLine::Run run_;
   std::vector<Gap> gaps_;
+  bool arcade_;
 };
 
 }  // namespace
@@ -147,18 +170,19 @@ std::vector<IvyPatch> CastleIvy(const castle::Castle& castle) {
   const world::Creeper creeper = CreeperOf(castle.look());
   uint32_t seed = 5000;
   const auto grow = [&](const WallFrame& frame, float length, float top,
-                        std::vector<Gap> gaps) {
+                        std::vector<Gap> gaps, bool arcade = false) {
     seed += 211;
-    const CastleFace face(castle, courts, frame, length, top, std::move(gaps));
+    const CastleFace face(castle, courts, frame, length, top, std::move(gaps),
+                          arcade);
     std::map<int, IvyPatch> grown;
     GrowCreepers(face, creeper, seed, [&](float along, const Leaf& leaf) {
       if (!face.Covers(along, leaf)) {
-        IvyPatch& patch = grown[static_cast<int>(std::floor(along / kPatch))];
+        IvyPatch& patch = grown[static_cast<int>(std::floor(along / kPiece))];
         patch.leaves.push_back(leaf);
       }
     });
     for (auto& [k, patch] : grown) {
-      patch.at = face.At((static_cast<float>(k) + 0.5f) * kPatch, 0.0f, 0.0f);
+      patch.at = face.At((static_cast<float>(k) + 0.5f) * kPiece, 0.0f, 0.0f);
       patches.push_back(std::move(patch));
     }
   };
@@ -177,6 +201,10 @@ std::vector<IvyPatch> CastleIvy(const castle::Castle& castle) {
     if (rampart) {
       grow(FaceOf(wall, false), wall.length(), top, gaps);
     }
+  }
+  for (const castle::Cloister& cloister : castle.cloisters()) {
+    const Arcade arcade = ArcadeOf(castle, cloister);
+    grow(arcade.front, arcade.length, arcade.top + 0.3f, arcade.gaps, true);
   }
   for (const CastleRing& ring : plan.rings) {
     std::vector<Gap> gaps;

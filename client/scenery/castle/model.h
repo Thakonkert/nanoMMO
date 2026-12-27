@@ -20,6 +20,8 @@ struct CastleModel {
     /// Drawn from this near alone, or 0 for a part seen from afar.
     float near = 0.0f;
     bool inside = false;
+    /// Lies on the ground, where its shadows are too short to draw.
+    bool flat = false;
   };
 
   std::vector<Part> parts;

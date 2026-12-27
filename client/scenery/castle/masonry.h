@@ -30,6 +30,8 @@ enum class Stuff {
   kLawn,
   kBooks,
   kDark,
+  /// One stone of a mesh that has its joints as geometry, in one color.
+  kStone,
 };
 
 struct Skin {
@@ -174,6 +176,25 @@ void AddBeam(Masonry& masonry, Vector3 from, Vector3 to, float half_across,
 void AddLathe(Masonry& masonry, Vector3 axis, std::span<const Vector2> profile,
               int sides, bool smooth, const Skin& skin, float from = 0.0f,
               float sweep = 1.0f);
+
+/// What the stones of one mesh have in common, whose tones are off `stone` by
+/// a dice each.
+struct Dressed {
+  Color stone = WHITE;
+  Color warm = WHITE;
+  Color cool = WHITE;
+  Color mortar = GRAY;
+  /// In meters, of a stone's face.
+  float wide = 1.2f;
+  float tall = 0.6f;
+
+  Color Tone(uint32_t seed, int i) const;
+};
+
+/// A round shaft in courses of beveled stones on a core of mortar, with the
+/// profile from its foot up, by radius and height.
+void AddShaft(Masonry& masonry, Vector3 axis, std::span<const Vector2> profile,
+              const Dressed& stones, uint32_t seed);
 
 struct Ring {
   Vector3 middle;

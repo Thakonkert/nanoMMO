@@ -861,7 +861,7 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
       constexpr float kOn = 1.0f;
       constexpr float kOff = 0.0f;
       SetShaderValue(castle_->shader(), casting, &kOn, SHADER_UNIFORM_FLOAT);
-      castle_->Draw(target, kCastleShadesFine, casts,
+      castle_->Draw(target, kCastleShadesFine, true, casts,
                     [&draws](const Mesh& mesh, const Material& material) {
                       DrawMesh(mesh, material, MatrixIdentity());
                       ++draws;
@@ -906,7 +906,7 @@ void LandScene::DrawMirrored(const RenderFrame& frame, const Mirror& mirror) {
     }
   }
   if (castle_) {
-    castle_->Draw(mirror.camera.position, 0.0f, shows,
+    castle_->Draw(mirror.camera.position, 0.0f, false, shows,
                   [&draws](const Mesh& mesh, const Material& material) {
                     DrawMesh(mesh, material, MatrixIdentity());
                     ++draws;
@@ -1077,7 +1077,7 @@ void LandScene::DrawLand(const RenderFrame& frame) {
       return frame.InView(box);
     };
     if (castle_) {
-      castle_->Draw(frame.steady.position, kCastleFine, shown,
+      castle_->Draw(frame.steady.position, kCastleFine, false, shown,
                     [&frame](const Mesh& mesh, const Material& material) {
                       DrawCounted(frame, mesh, material);
                     });

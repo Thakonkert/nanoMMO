@@ -104,6 +104,10 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.torchlight = 0.92 * torchTint * baked.y *
                     mix(1.0, 1.3 * lamplight, work.outdoors);
 
+  if (Is(17.0)) {
+    // One stone of a mesh, whose joints and tones are in its corners.
+    return work;
+  }
   bool wall = Is(0.0);
   bool flags = Is(1.0);
   if (wall || flags) {
@@ -113,20 +117,18 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     float seen = 1.0 - smoothstep(0.06, 0.26, soft);
     float dice = Dice(block.number + 3.0);
     float hue = Dice(block.number + 11.0);
-    vec3 tone = mix(vec3(0.92, 0.95, 1.0), vec3(1.07, 1.01, 0.92), hue) *
-                mix(0.82, 1.12, dice);
+    // Each block in one tone, as the stones that are in a mesh.
+    vec3 tone = mix(vec3(0.93, 0.96, 1.0), vec3(1.07, 1.01, 0.92), hue) *
+                mix(0.84, 1.11, dice);
     tone = mix(vec3(0.97), tone, mix(0.35, 1.0, seen));
-    float rough = 0.012 + 0.014 * fine.g;
+    float rough = 0.018;
     float joint = 1.0 - smoothstep(rough, rough + max(0.012, soft), edge);
-    // Chipped at the arrises.
-    float bevel = 1.0 - smoothstep(0.0, 0.055 + 0.04 * fine.r, edge);
+    float bevel = 1.0 - smoothstep(0.02, 0.075, edge);
     vec2 tilt = (vec2(Dice(block.number + 19.0), Dice(block.number + 23.0)) -
                  0.5) * (flags ? 0.05 : 0.14);
-    vec2 pits = (vec2(fine.r, grain.r) - 0.5) * 0.22 * (1.0 - smoothstep(0.02, 0.08, soft));
     work.facing = Bent(facing, across, up,
-                       (block.way * bevel * (flags ? 0.35 : 0.6) + tilt + pits) * seen);
-    float grit = 0.8 + 0.2 * grain.r + 0.2 * fine.r;
-    work.color = color.rgb * tone * grit;
+                       (block.way * bevel * (flags ? 0.35 : 0.6) + tilt) * seen);
+    work.color = color.rgb * tone;
     work.color = mix(work.color, color.rgb * vec3(0.6, 0.57, 0.53), 0.85 * joint * seen);
     if (flags) {
       // Paler where feet have worn it, by its own tint, and dark at the joints.
@@ -231,9 +233,12 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     return work;
   }
   if (Is(7.0)) {
-    float joint = 1.0 - smoothstep(0.008, 0.008 + max(0.012, soft), abs(fract(uv.x / 1.1) - 0.5) * 1.1);
+    float along = uv.x / 1.1 + 0.5;
+    float joint = 1.0 - smoothstep(0.012, 0.012 + max(0.012, soft), abs(fract(along - 0.5) - 0.5) * 1.1);
     joint *= 1.0 - smoothstep(0.04, 0.12, soft);
-    work.color = color.rgb * (0.8 + 0.22 * grain.r + 0.16 * fine.r) * (1.0 - 0.4 * joint);
+    float dice = Dice(vec2(floor(along), 29.0));
+    work.color = color.rgb * mix(1.0, 0.92 + 0.13 * dice, 1.0 - smoothstep(0.06, 0.26, soft)) *
+                 (1.0 - 0.4 * joint);
     if (work.outdoors > 0.5) {
       work.color *= 1.0 - 0.3 * smoothstep(0.45, 0.8, broad.r + 0.3 * (streak.g - 0.5));
       float green = smoothstep(0.62, 0.9, 0.6 * broad.b + 0.4 * grain.g + 0.16 * facing.y);

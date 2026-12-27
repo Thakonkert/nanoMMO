@@ -2505,7 +2505,7 @@ lands {
       slate: 0x47505EFF wood: 0x553C2AFF plaster: 0xB5A88EFF
       flags: 0x938D80FF moss: 0x5E6E3AFF ivy: 0x3F6B33FF
       glass: 0xF0B45AFF cloth: 0x7A2230FF gold: 0xC9A24BFF
-      ivied: 0.3
+      ivied: 0.55
     }
   }
   terminals { x: 24 z: 41.1 facing: 180 seed: 4 lean: 9 sunk: 0.2 cover: COVER_MOSS }

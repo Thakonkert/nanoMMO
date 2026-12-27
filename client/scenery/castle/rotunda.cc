@@ -12,9 +12,11 @@
 #include <raymath.h>
 
 #include "client/figures/emblems.h"
+#include "client/scenery/castle/cobbles.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/castle/parts.h"
 #include "client/scenery/castle/rooms.h"
+#include "client/scenery/paving.h"
 #include "common/content/castle.h"
 
 namespace nanommo {
@@ -24,6 +26,7 @@ namespace {
 constexpr float kEntablature = 1.8f;
 constexpr float kBeside = 1.15f;
 constexpr int kSides = 48;
+constexpr float kMedallion = 6.4f;
 constexpr float kShell = 0.8f;
 
 struct Plan {
@@ -128,9 +131,7 @@ void AddFlag(Works& works, const Quarry& quarry, const Plan& plan,
 }
 
 void AddColumn(Works& works, const Quarry& quarry, Vector3 at, float thick,
-               float tall, int sides) {
-  std::vector<Vector2> shaft =
-      Stepped({0.98f * thick, 0.75f}, {0.84f * thick, tall - 1.5f}, 1.6f);
+               float tall, int sides, uint32_t seed) {
   AddLathe(works.main, at,
            std::vector<Vector2>{{1.45f * thick, 0.0f},
                                 {1.45f * thick, 0.3f},
@@ -140,7 +141,11 @@ void AddColumn(Works& works, const Quarry& quarry, Vector3 at, float thick,
                                 {1.12f * thick, 0.7f},
                                 {0.98f * thick, 0.75f}},
            sides, true, quarry.trim);
-  AddLathe(works.main, at, shaft, sides, false, quarry.trim);
+  AddShaft(works.main, at,
+           std::vector<Vector2>{{0.98f * thick, 0.75f},
+                                {0.96f * thick, 0.4f * tall},
+                                {0.84f * thick, tall - 1.5f}},
+           quarry.stones, seed);
   AddLathe(works.main, at,
            std::vector<Vector2>{{0.84f * thick, tall - 1.5f},
                                 {0.98f * thick, tall - 1.44f},
@@ -179,28 +184,63 @@ void AddColumn(Works& works, const Quarry& quarry, Vector3 at, float thick,
          quarry.trim);
 }
 
-void AddFloor(Works& works, const Quarry& quarry, const Plan& plan,
-              const factions::Faction& faction) {
-  const Color cloth = GetColor(faction.color());
-  Skin band = quarry.trim;
-  band.tint = Tinted(cloth, 0.55f);
-  Skin dark = quarry.flags;
-  dark.tint = Tinted(dark.tint, 0.72f);
-  Skin pale = quarry.trim;
-  const float medallion = 6.4f;
-  const auto paved = [&](float outer, float inner, const Skin& skin) {
-    AddLathe(works.main, {0.0f, plan.heights.floor, 0.0f},
-             Stepped({outer, 0.0f}, {inner, 0.0f}, 1.8f), kSides, true, skin);
-  };
-  paved(plan.corner, plan.ring + 1.9f, quarry.flags);
-  paved(plan.ring + 1.9f, plan.ring + 1.5f, band);
-  paved(plan.ring + 1.5f, plan.ring - 1.5f, dark);
-  paved(plan.ring - 1.5f, plan.ring - 1.9f, band);
-  paved(plan.ring - 1.9f, medallion + 5.0f, quarry.flags);
-  paved(medallion + 5.0f, medallion + 0.9f, dark);
-  paved(medallion + 0.9f, medallion, pale);
-  paved(medallion, 0.0f, band);
-  Skin inlay = quarry.trim;
+// Rings of cobbles in the faction's color on both sides of the columns, and
+// darker ones between them and round the medallion.
+class FloorBed : public CobbleBed {
+ public:
+  FloorBed(const Plan& plan, const Quarry& quarry, Color band)
+      : plan_(plan), quarry_(quarry), band_(band) {}
+
+  float Height(float /*x*/, float /*z*/) const override {
+    return plan_.heights.floor;
+  }
+  bool Covered(Vector2 at) const override {
+    const float from_axis = Vector2Length(at);
+    return from_axis < kMedallion + 0.2f || from_axis > plan_.corner;
+  }
+  Color StoneAt(Vector2 at, Color usual) const override {
+    const float from_axis = Vector2Length(at);
+    const float from_ring = std::abs(from_axis - plan_.ring);
+    if (from_ring > 1.4f && from_ring < 2.2f) {
+      return band_;
+    }
+    if (from_axis < kMedallion + 0.9f) {
+      return quarry_.trim.tint;
+    }
+    return from_ring < 1.5f || from_axis < kMedallion + 5.0f
+               ? Tinted(usual, 0.76f)
+               : usual;
+  }
+
+ private:
+  const Plan& plan_;
+  const Quarry& quarry_;
+  Color band_;
+};
+
+void AddFloor(CastleModel& model, Works& works, const Quarry& quarry,
+              const Plan& plan, const factions::Faction& faction) {
+  constexpr float kCobble = 0.46f;
+  Skin band = quarry.plain;
+  band.tint = Tinted(GetColor(faction.color()), 0.55f);
+  const Color mortar = Tinted(quarry.stones.mortar, 0.72f);
+  world::Paving paving = PavingOf(quarry, kCobble);
+  paving.set_joint(static_cast<uint32_t>(ColorToInt(mortar)));
+  // Past the walls, for the cobbles along them to be whole ones.
+  paving.add_squares()->set_across(2.0f * (plan.corner + 1.5f));
+  AddCobbles(model, FloorBed(plan, quarry, band.tint), paving, {}, true);
+  Skin bed = quarry.plain;
+  bed.tint = mortar;
+  const Vector3 middle{0.0f, plan.heights.floor, 0.0f};
+  AddLathe(works.main, middle,
+           Stepped({plan.corner, -kBedUnder}, {kMedallion, -kBedUnder}, 1.8f),
+           kSides, true, bed);
+  AddLathe(works.main, middle,
+           std::vector<Vector2>{{kMedallion, -kBedUnder}, {kMedallion, 0.0f}},
+           kSides, true, band);
+  AddLathe(works.main, middle, Stepped({kMedallion, 0.0f}, {0.0f, 0.0f}, 1.8f),
+           kSides, true, band);
+  Skin inlay = quarry.plain;
   inlay.tint = EmblemInk(band.tint);
   TraceEmblem(faction.emblem(),
               [&](Vector2 a, Vector2 b, Vector2 c, Vector2 d) {
@@ -480,7 +520,7 @@ CastleModel RotundaOf(const campus::Campus& campus,
   CastleModel model;
   Works works;
   std::vector<Daylight> daylight;
-  AddFloor(works, quarry, plan, faction);
+  AddFloor(model, works, quarry, plan, faction);
   const auto glaze = [&](const WallFrame& frame, const Gap& gap) {
     constexpr float kDeep = 0.7f;
     const Gap glass = gap.Inside(0.25f);
@@ -506,7 +546,7 @@ CastleModel RotundaOf(const campus::Campus& campus,
     const Vector3 way = plan.Way(static_cast<float>(k));
     AddColumn(works, quarry,
               Vector3{plan.ring * way.x, floor, plan.ring * way.z}, plan.thick,
-              tall, 16);
+              tall, 16, 900u + static_cast<uint32_t>(k));
     const float face = plan.ring - 0.97f * plan.thick;
     AddTorch(works, quarry, {face * way.x, floor + 3.2f, face * way.z},
              Vector3Negate(way), model.lamps);
@@ -517,7 +557,8 @@ CastleModel RotundaOf(const campus::Campus& campus,
     const float angle = 2.0f * plan.half_side * (static_cast<float>(k) + 0.5f);
     const Vector3 way{std::sin(angle), 0.0f, std::cos(angle)};
     const float at = plan.corner - 0.15f;
-    AddColumn(works, quarry, {at * way.x, floor, at * way.z}, 0.6f, tall, 12);
+    AddColumn(works, quarry, {at * way.x, floor, at * way.z}, 0.6f, tall, 12,
+              950u + static_cast<uint32_t>(k));
     if (k % 2 == 0) {
       AddTorch(works, quarry,
                {(at - 0.58f) * way.x, floor + 3.2f, (at - 0.58f) * way.z},
@@ -539,9 +580,11 @@ CastleModel RotundaOf(const campus::Campus& campus,
                       .in = {0.0f, -1.0f, 0.0f},
                       .area = PI * plan.oculus * plan.oculus});
   const float whole = plan.heights.crown - floor;
-  Bake(works.main, model.lamps, daylight, CastlePlan(), whole);
-  Bake(works.fine, model.lamps, daylight, CastlePlan(), whole);
   model.parts.push_back({.works = std::move(works), .inside = true});
+  for (CastleModel::Part& part : model.parts) {
+    Bake(part.works.main, model.lamps, daylight, CastlePlan(), whole);
+    Bake(part.works.fine, model.lamps, daylight, CastlePlan(), whole);
+  }
   model.parts.push_back({.works = ShellOf(quarry, plan, bottom)});
   model.rooms.push_back({{-plan.corner, floor - 1.0f, -plan.corner},
                          {plan.corner, plan.heights.crown, plan.corner}});
