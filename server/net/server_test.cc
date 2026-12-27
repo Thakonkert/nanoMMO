@@ -38,6 +38,7 @@
 #include "common/terrain/lands.h"
 #include "server/login/accounts.h"
 #include "server/login/characters.h"
+#include "server/net/chat_feed.h"
 #include "server/testing/test_content.h"
 #include "server/testing/test_services.h"
 #include "server/world/battles.h"
@@ -2620,7 +2621,7 @@ TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
 }
 
 TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
-  nanommo::ChatLog log(*redis_);
+  nanommo::ChatLog log(*redis_, "one");
   nanommo::Server::Services services = Services();
   services.chat_log = &log;
   const std::unique_ptr<nanommo::Server> server = Start(content_, services);
@@ -2649,9 +2650,169 @@ TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
   };
   EXPECT_TRUE(RunUntil([&] { return heard("remember this", true); }));
   EXPECT_TRUE(RunUntil([&] { return heard("psst", false); }));
-  EXPECT_TRUE(redis_
-                  ->Command({"DEL", "chat:" + world_,
-                             absl::StrCat("whispers:", world_, ":",
-                                          absl::AsciiStrToLower(names_[bob_]))})
-                  .ok());
+  EXPECT_TRUE(
+      redis_
+          ->Command({"DEL", "chat:" + world_, "chat:" + world_ + ":live",
+                     absl::StrCat("whispers:", world_, ":",
+                                  absl::AsciiStrToLower(names_[bob_]))})
+          .ok());
+}
+
+class InstancesTest : public ServerTest {
+ protected:
+  void SetUp() override {
+    ServerTest::SetUp();
+    if (IsSkipped() || HasFatalFailure()) {
+      return;
+    }
+    for (Instance* const instance : {&one_, &two_}) {
+      const std::string name = instance == &one_ ? "one" : "two";
+      instance->log = std::make_unique<nanommo::ChatLog>(*redis_, name);
+      nanommo::Server::Services services = Services();
+      services.chat_log = instance->log.get();
+      instance->server = Start(content_, services);
+      instance->redis = nanommo::testing::TestRedis();
+      ASSERT_TRUE(instance->server && instance->redis);
+      instance->feed = std::make_unique<nanommo::ChatFeed>(
+          io_, *instance->redis, world_, name, metrics_,
+          [server = instance->server.get()](const nanommo::ChatNews& news) {
+            server->Hear(news);
+          });
+    }
+  }
+
+  void TearDown() override {
+    if (redis_) {
+      std::vector<std::string> del = {"DEL", "chat:" + world_,
+                                      "chat:" + world_ + ":live"};
+      for (const auto& [id, name] : names_) {
+        del.push_back(absl::StrCat("whispers:", world_, ":",
+                                   absl::AsciiStrToLower(name)));
+      }
+      EXPECT_TRUE(redis_->Command(del).ok());
+    }
+    ServerTest::TearDown();
+  }
+
+  std::unique_ptr<TestPlayer> Login(const nanommo::Server& server,
+                                    uint32_t id) {
+    auto player = std::make_unique<TestPlayer>(io_, *client_tls_, server.port(),
+                                               Token(id));
+    EXPECT_TRUE(RunUntil([&] { return player->guild().has_value(); }));
+    return player;
+  }
+
+  int Heard(const TestPlayer& player, const std::string& text) {
+    return static_cast<int>(
+        std::ranges::count_if(player.heard(), [&](const auto& line) {
+          return line.text() == text && !line.earlier() && line.to().empty();
+        }));
+  }
+
+  struct Instance {
+    std::unique_ptr<nanommo::ChatLog> log;
+    std::unique_ptr<nanommo::Server> server;
+    std::unique_ptr<nanommo::Redis> redis;
+    std::unique_ptr<nanommo::ChatFeed> feed;
+  };
+  Instance one_;
+  Instance two_;
+};
+
+TEST_F(InstancesTest, AWorldsLineReachesItsOtherInstanceOnce) {
+  const auto alice = Login(*one_.server, alice_);
+  const auto bob = Login(*two_.server, bob_);
+  nanommo::protocol::Input said;
+  said.set_say("the gate is open");
+  alice->Send(said);
+  EXPECT_TRUE(RunUntil([&] { return Heard(*bob, "the gate is open") > 0; }));
+  Settle();
+  EXPECT_EQ(Heard(*bob, "the gate is open"), 1);
+  EXPECT_EQ(Heard(*alice, "the gate is open"), 1);
+}
+
+TEST_F(InstancesTest, AGuildsLineReachesItsMembersOnTheOtherInstanceAlone) {
+  const uint32_t carol_id = NewAccount();
+  const auto alice = Login(*one_.server, alice_);
+  auto bob = Login(*one_.server, bob_);
+  nanommo::protocol::Input input;
+  input.mutable_guild()->set_create("Iron Wolves");
+  alice->Send(input);
+  ASSERT_TRUE(
+      RunUntil([&] { return alice->guild()->name() == "Iron Wolves"; }));
+  input.mutable_guild()->set_invite(names_[bob_]);
+  alice->Send(input);
+  ASSERT_TRUE(RunUntil([&] { return bob->invite().has_value(); }));
+  input.mutable_guild()->set_accept(true);
+  bob->Send(input);
+  ASSERT_TRUE(RunUntil([&] { return bob->guild()->name() == "Iron Wolves"; }));
+  bob->Leave();
+  ASSERT_TRUE(RunUntil([&] { return LeasedTo(bob_).empty(); }));
+
+  const auto there = Login(*two_.server, bob_);
+  const auto carol = Login(*two_.server, carol_id);
+  input.mutable_guild()->set_say("hold the tower");
+  alice->Send(input);
+  EXPECT_TRUE(RunUntil([&] { return Heard(*there, "hold the tower") > 0; }));
+  Settle();
+  EXPECT_EQ(Heard(*there, "hold the tower"), 1);
+  EXPECT_EQ(Heard(*carol, "hold the tower"), 0);
+  const std::string guild = there->guild()->name();
+  EXPECT_EQ(guild, "Iron Wolves");
+  EXPECT_TRUE(
+      redis_
+          ->Command({"EVAL",
+                     "for _, key in ipairs(redis.call('KEYS', ARGV[1])) do "
+                     "redis.call('DEL', key) end return 0",
+                     "0", "chat:" + world_ + ":guild:*"})
+          .ok());
+}
+
+TEST_F(InstancesTest, AWhisperReachesAPlayerOnTheOtherInstance) {
+  const auto alice = Login(*one_.server, alice_);
+  const auto bob = Login(*two_.server, bob_);
+  nanommo::protocol::Input whisper;
+  whisper.mutable_whisper()->set_name(names_[bob_]);
+  whisper.mutable_whisper()->set_text("psst");
+  alice->Send(whisper);
+  EXPECT_TRUE(RunUntil([&] { return Heard(*bob, "psst") > 0; }));
+  EXPECT_TRUE(RunUntil([&] {
+    return std::ranges::any_of(alice->heard(), [&](const auto& line) {
+      return line.text() == "psst" && line.to() == names_[bob_];
+    });
+  }));
+  Settle();
+  EXPECT_EQ(Heard(*bob, "psst"), 1);
+  EXPECT_TRUE(
+      std::ranges::none_of(alice->notices(), [](const std::string& notice) {
+        return absl::StrContains(notice, "is offline");
+      }));
+}
+
+TEST_F(InstancesTest, AMuteHoldsOnTheOtherInstance) {
+  one_.server->SetGameMasters({names_[alice_]});
+  const auto alice = Login(*one_.server, alice_);
+  auto bob = Login(*one_.server, bob_);
+  nanommo::protocol::Input input;
+  input.mutable_mute()->set_name(names_[bob_]);
+  input.mutable_mute()->set_minutes(30);
+  alice->Send(input);
+  ASSERT_TRUE(RunUntil([&] {
+    return std::ranges::any_of(alice->notices(), [](const std::string& notice) {
+      return absl::StartsWith(notice, "You've muted");
+    });
+  }));
+  bob->Leave();
+  ASSERT_TRUE(RunUntil([&] { return LeasedTo(bob_).empty(); }));
+
+  const auto there = Login(*two_.server, bob_);
+  nanommo::protocol::Input said;
+  said.set_say("can you hear me");
+  there->Send(said);
+  EXPECT_TRUE(RunUntil([&] {
+    return std::ranges::any_of(there->notices(), [](const std::string& notice) {
+      return absl::StartsWith(notice, "You're muted for ");
+    });
+  }));
+  EXPECT_EQ(Heard(*alice, "can you hear me"), 0);
 }

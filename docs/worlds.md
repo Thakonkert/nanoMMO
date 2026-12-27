@@ -250,6 +250,8 @@ behind the loading screen.
   out of Redis and MySQL and logs a player who logs out there back into their world. A world that finds
   a player saved in a land it doesn't run, which shouldn't happen, puts them in the middle of the
   Meadows.
+- Its players share the world chat, their guild's chat and whispers with the players in the other lands
+  ([Between instances](chat.md#between-instances)).
 - Each second while closed, it sends everyone there, including those arriving as it closes, back to
   its world's newest instance as Consul has it, and without one closes their sessions, which saves
   them by their herald.

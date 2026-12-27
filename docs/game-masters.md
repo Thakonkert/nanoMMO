@@ -16,7 +16,7 @@ these.
 | `/weather rain 0.8`, `storm`, `mist`, `ash`, `auto` | Pins a weather kind and strength from 0 to 1 over their land, or hands weather and wind back to the forecast |
 | `/wind 12 north` | Sets the wind over their land, up to 30 m/s, towards `north`, `east`, `south`, `west` or degrees from north |
 | `/kick bob` | Closes the session of the player of that name on this instance, which saves them as leaving does. Their client shows the lost connection, and they can log in again |
-| `/mute bob 30` | Keeps the player of that name on this instance from saying lines to the world, their guild or the players nearby, or whispering, for 1 to 1440 minutes, and each line they try gets the minutes left. The server holds mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
+| `/mute bob 30` | Keeps the player of that name, who has to be on this instance, from saying lines to the world, their guild or the players nearby, or whispering, for 1 to 1440 minutes, and each line they try gets the minutes left. The mute holds on the other instances of the world too, such as its Campus Martius ([Between instances](chat.md#between-instances)). The servers hold mutes in memory by character, which keeps them through a new login and loses them on a restart or a handover |
 | `/ban bob` | Sets `banned` (V19) on the account of the character of that name in this world, whether it plays or not, and kicks the character when it plays on this instance. The login server then turns the account away, with its password or a session from before (see [Accounts](accounts.md)) |
 | `/unban bob` | Clears `banned` on that account, which lets it log in again |
 

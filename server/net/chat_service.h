@@ -29,7 +29,11 @@ class ChatService {
 
   void GuildSay(uint32_t id, const protocol::Input& input);
 
+  /// On all instances of the world.
   void Mute(uint32_t id, std::chrono::minutes time);
+
+  /// What another instance of the world told.
+  void Hear(const ChatNews& news);
 
   /// The last lines, and the whispers that waited for this player.
   void SendEarlier(uint32_t id);
@@ -56,10 +60,14 @@ class ChatService {
 
   bool Muted(uint32_t id);
 
-  /// Looks the name up first, since MySQL has its spelling.
-  void SendOffline(uint32_t id, const std::string& name, protocol::Chat line);
+  /// To a player who isn't on this instance. Looks the name up first, since
+  /// MySQL has its spelling.
+  void SendAway(uint32_t id, const std::string& name, protocol::Chat line);
   void Deliver(uint32_t id, uint32_t heard, protocol::Chat line);
-  void KeepWhisper(uint32_t id, const std::string& to, protocol::Chat line);
+  /// `playing` is whether another instance has them.
+  void KeepWhisper(uint32_t id, const std::string& to, bool playing,
+                   protocol::Chat line);
+  void SendWaiting(uint32_t id);
   void RefuseUnknown(uint32_t id);
 
   void SendNearby(uint32_t id, const protocol::World& told);

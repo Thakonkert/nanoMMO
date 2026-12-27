@@ -50,6 +50,9 @@ class Metrics {
   /// "said", "whispered", "nearby" or "refused".
   void AddChatLine(const char* result);
 
+  /// Counts a line, whisper or mute from another instance. Thread-safe.
+  void ObserveChatRelay(std::chrono::nanoseconds time);
+
   /// "told", "refused" or "failed".
   void AddStory(const char* result);
 
@@ -95,6 +98,7 @@ class Metrics {
   prometheus::Family<prometheus::Counter>& pieces_;
   prometheus::Counter& messages_received_;
   prometheus::Family<prometheus::Counter>& chat_lines_;
+  prometheus::Histogram& chat_relay_seconds_;
   prometheus::Family<prometheus::Counter>& stories_;
   prometheus::Histogram& story_seconds_;
   prometheus::Histogram& storage_seconds_;
