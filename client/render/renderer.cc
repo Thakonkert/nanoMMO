@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <ranges>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -1041,6 +1042,10 @@ void Renderer::HangGates(const LandScene& scene) {
   std::ranges::move(GateCubes(scene.terrain(), scene.land()),
                     std::back_inserter(cubes_));
   knots_->Hang(scene.terrain(), scene.land());
+}
+
+void Renderer::OpenGates(int land, const std::set<std::string>& flags) {
+  knots_->Open(land, flags);
 }
 
 void Renderer::set_swallowed(bool swallowed) {

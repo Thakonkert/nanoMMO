@@ -3,7 +3,9 @@
 
 #include <functional>
 #include <optional>
+#include <set>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <raylib.h>
@@ -35,6 +37,8 @@ struct Knot {
   /// Seconds, faster with anger. `shown` follows it at the set rate.
   float phase = 0.0f;
   float shown = 0.0f;
+  /// Asleep if not, small and calm.
+  bool opens = true;
   /// Seconds since it took a player in, and where from.
   std::optional<float> swallowed;
   Vector3 from{};
@@ -63,6 +67,9 @@ class Knots {
   /// Adds the knots of a land's gates.
   void Hang(const Terrain& terrain, int land);
   void Clear() { knots_.clear(); }
+
+  /// Puts the knots of the gates to sleep that these flags don't open.
+  void Open(int land, const std::set<std::string>& flags);
 
   void Update(float seconds, Vector3 player);
 

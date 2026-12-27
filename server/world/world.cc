@@ -61,7 +61,7 @@ void World::Join(uint32_t id, Player player) {
   const Terrain& tile = ground().At(At(player));
   SetDown(player,
           Beside(tile.Placed(At(player)).value_or(PositionOf(tile.middle()))));
-  Settle(player);
+  Remember(player);
   // Revision 0 is a new character, which gets the starting items.
   const ItemTable& items = scene_.content().items;
   if (player.inventory.revision() == 0) {
@@ -86,9 +86,38 @@ void World::Join(uint32_t id, Player player) {
   scene_.players().insert_or_assign(id, std::move(player));
 }
 
-void World::Settle(Player& player) const {
-  if (ground().joined()) {
-    player.land = ground().At(At(player)).shape().join.land;
+void World::Settle(uint32_t id, Player& player) {
+  if (!ground().joined()) {
+    return;
+  }
+  const int land = ground().At(At(player)).shape().join.land;
+  if (land == player.land) {
+    return;
+  }
+  player.land = land;
+  if (player.flags.insert(ReachedFlag(Lands()[land])).second) {
+    ++player.quests_revision;
+    scene_.Tell(id, Msg("You've reached a new land, and the gates to it are "
+                        "open to you from now on."));
+  }
+}
+
+void World::Remember(Player& player) const {
+  if (!ground().joined()) {
+    return;
+  }
+  player.land = ground().At(At(player)).shape().join.land;
+  const auto reached = [&player](const auto& land) {
+    return land.joined && player.flags.contains(ReachedFlag(land));
+  };
+  // Characters from before the lands were joined went through the gates.
+  const bool all =
+      player.experience > 0 && !std::ranges::any_of(Lands(), reached);
+  for (int land = 0; land < std::ssize(Lands()); ++land) {
+    if (Lands()[land].joined && (all || land == player.land) &&
+        player.flags.insert(ReachedFlag(Lands()[land])).second) {
+      ++player.quests_revision;
+    }
   }
 }
 
@@ -135,7 +164,7 @@ void World::Step(std::chrono::nanoseconds time) {
   }
   for (auto& [id, player] : scene_.players()) {
     Act(id, player, time);
-    Settle(player);
+    Settle(id, player);
     player.waits = false;
   }
   Judge();

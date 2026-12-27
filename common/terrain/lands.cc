@@ -5,11 +5,14 @@
 #include <atomic>
 #include <cmath>
 #include <cstddef>
+#include <set>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "absl/base/no_destructor.h"
+#include "absl/strings/str_cat.h"
 
 #include "common/terrain/coordinate.h"
 
@@ -105,6 +108,16 @@ const Gate* GateInReach(int land, float x, float z, float reach) {
 const Gate& Twin(const Gate& gate) {
   // The content checks guarantee a twin.
   return *GateBetween(gate.to, gate.land);
+}
+
+std::string ReachedFlag(const Land& land) {
+  return absl::StrCat("reached_", land.name);
+}
+
+bool Opens(const Gate& gate, const std::set<std::string>& flags) {
+  const Land& to = Lands()[gate.to];
+  return !Lands()[gate.land].joined || !to.joined ||
+         flags.contains(ReachedFlag(to));
 }
 
 const Gate& WayOut(int dungeon) {

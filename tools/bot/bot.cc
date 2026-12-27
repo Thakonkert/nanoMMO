@@ -11,6 +11,7 @@
 #include <map>
 #include <optional>
 #include <random>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -658,13 +659,16 @@ void Bot::Plan() {
     left_ = std::numeric_limits<float>::infinity();
     return;
   }
+  const std::set<std::string> flags(quests_.flags().begin(),
+                                    quests_.flags().end());
   asking_ = storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
-  trip_ = asking_   ? Trip{.to_x = storyteller_->drawn_x(),
-                           .to_z = storyteller_->drawn_z()}
-          : stroll_ ? NearTrip(random_, kHuntReach, center)
-                    : RandomTrip(random_,
-                                 RandomGate(random_, static_cast<int>(land_)),
-                                 center);
+  trip_ = asking_ ? Trip{.to_x = storyteller_->drawn_x(),
+                         .to_z = storyteller_->drawn_z()}
+          : stroll_
+              ? NearTrip(random_, kHuntReach, center)
+              : RandomTrip(random_,
+                           RandomGate(random_, static_cast<int>(land_), flags),
+                           center);
 }
 
 void Bot::GoOn() {

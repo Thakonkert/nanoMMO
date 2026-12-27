@@ -2229,9 +2229,14 @@ msgstr "dragon, castle, gold"
 msgid "Tell me a story"
 msgstr "Vreau o poveste"
 
+#. On a gate, followed by the land behind it, as "The Ashlands".
 #: client/ui/threshold.cc
 msgid "Travel to"
 msgstr "Spre"
+
+#: client/ui/threshold.cc
+msgid "Opens once you reach"
+msgstr "Încă închisă spre"
 
 #: client/ui/tips.cc
 msgid "Hold the key of Strike (1) to chain three cuts. The third knocks a monster back."
@@ -2973,6 +2978,10 @@ msgstr "Poarta e prea departe."
 msgid "You can't, while you're dead."
 msgstr "Nu se poate cât timp personajul e mort."
 
+#: server/world/copies.cc
+msgid "This gate opens once you've reached the land behind it on foot or by air."
+msgstr "Poarta se deschide după primul drum până în ținutul din spatele ei, pe jos sau prin aer."
+
 #: server/world/dueling.cc server/world/trading.cc
 msgid "Nobody of that name is here."
 msgstr "Nu e nimeni cu acest nume aici."
@@ -3477,6 +3486,10 @@ msgstr "$0 a anulat schimbul."
 #: server/world/trading.cc
 msgid "$0 has gone, so the trade's off."
 msgstr "$0 a plecat, așa că schimbul se anulează."
+
+#: server/world/world.cc
+msgid "You've reached a new land, and the gates to it are open to you from now on."
+msgstr "Un ținut nou! De acum înainte, porțile spre el sunt deschise."
 
 #: server/world/world.cc
 msgid "There's no such emote."

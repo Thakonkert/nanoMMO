@@ -8,6 +8,7 @@
 #include <optional>
 #include <random>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -170,6 +171,31 @@ TEST(Wander, WalksToTheLandNextToItOnATripInFive) {
   EXPECT_EQ(north.begin()->first, 0.0f);
   EXPECT_NEAR(north.begin()->second, 200, 50);
   EXPECT_TRUE(none.empty());
+}
+
+TEST(Wander, LeavesOutTheGatesThatDoNotOpenYet) {
+  ASSERT_TRUE(nanommo::ReadWorld(NANOMMO_CONTENT).ok());
+  std::mt19937 random(1);
+  const int meadows = nanommo::LandNamed("Meadows");
+  const nanommo::Land& ashlands =
+      nanommo::Lands()[nanommo::LandNamed("Ashlands")];
+  const auto behind = [&](const std::set<std::string>& flags) {
+    std::set<std::string> lands;
+    for (int i = 0; i < 200; ++i) {
+      const nanommo::Gate* gate = nanommo::RandomGate(random, meadows, flags);
+      lands.insert(nanommo::Lands()[gate->to].name);
+    }
+    return lands;
+  };
+  const std::set<std::string> apart = behind({});
+  nanommo::JoinLands(true);
+  const std::set<std::string> before = behind({});
+  const std::set<std::string> after = behind({nanommo::ReachedFlag(ashlands)});
+  nanommo::JoinLands(false);
+
+  EXPECT_EQ(apart, (std::set<std::string>{"Ashlands", "Candlemere", "Crypt"}));
+  EXPECT_EQ(before, (std::set<std::string>{"Crypt"}));
+  EXPECT_EQ(after, (std::set<std::string>{"Ashlands", "Crypt"}));
 }
 
 TEST(Wander, GoesThroughTheGateOnATripInFive) {
