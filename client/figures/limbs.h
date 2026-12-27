@@ -18,7 +18,8 @@
 
 namespace nanommo {
 
-/// The parts that come off monsters as they're hurt and fall as rigid bodies.
+/// The parts that come off monsters and towers as they're hurt and fall as
+/// rigid bodies.
 /// A monster's share of its health says which are off, and the server knows
 /// of none of it.
 class Limbs {
@@ -26,6 +27,8 @@ class Limbs {
   /// In seconds, from when a piece comes off to when it crumbles as the dead
   /// do.
   static constexpr float kLies = 8.0f;
+  /// The same for the stones of a tower.
+  static constexpr float kRubbleLies = 20.0f;
   /// With this many on the ground, a new one has the oldest crumble early.
   static constexpr int kMany = Physics::kMost * 3 / 4;
 
@@ -36,6 +39,8 @@ class Limbs {
     /// In meters from the bone's joint, unturned.
     std::vector<Vector3> corners;
     Color color = WHITE;
+    /// In the color of its figure.
+    bool dyed = true;
   };
 
   /// Where a piece started to crumble, for its flakes.
@@ -44,6 +49,13 @@ class Limbs {
     /// In meters.
     float reach = 0.0f;
     Color color = WHITE;
+  };
+
+  /// A tower that fell.
+  struct Topple {
+    Vector3 foot{0.0f, 0.0f, 0.0f};
+    /// Of unit length, the way it went.
+    Vector3 way{0.0f, 0.0f, 0.0f};
   };
 
   /// Where a bone's joint of a figure is in the world.
@@ -56,6 +68,11 @@ class Limbs {
   /// off as the monster dies.
   void Learn(uint32_t kind, const std::vector<Part>& parts, bool falls_apart);
 
+  /// The stones of a tower topple as one away from the last blow. `stump` has
+  /// the corners of the convex shapes that stay, in meters from its foot.
+  void LearnTower(uint32_t kind, const std::vector<Part>& stones,
+                  const std::vector<std::vector<Vector3>>& stump);
+
   /// For kinds read again.
   void Forget();
 
@@ -67,6 +84,9 @@ class Limbs {
   /// Those of the last Update.
   const std::vector<Crumb>& crumbled() const { return crumbled_; }
 
+  /// Those of the last Update.
+  const std::vector<Topple>& toppled() const { return toppled_; }
+
   const Physics& physics() const { return physics_; }
 
  private:
@@ -74,6 +94,7 @@ class Limbs {
     int bone = 0;
     uint32_t health = 0;
     Color color = WHITE;
+    bool dyed = true;
     int shape = 0;
     /// In meters from its joint.
     float reach = 0.0f;
@@ -81,6 +102,10 @@ class Limbs {
   struct Kind {
     std::vector<Shaped> parts;
     bool falls_apart = false;
+    bool topples = false;
+    float lies = kLies;
+    /// Shapes of what stays of a tower.
+    std::vector<int> stump;
   };
   struct Lost {
     /// Its place among the kind's parts.
@@ -97,17 +122,21 @@ class Limbs {
     uint32_t kind = 0;
     Vector3 at{0.0f, 0.0f, 0.0f};
     std::vector<Lost> lost;
+    std::vector<Physics::Id> stump;
+    float lies = kLies;
     uint64_t seen = 0;
   };
 
+  std::vector<Shaped> ShapesOf(const std::vector<Part>& parts);
   void Drop(const Figure& figure, const Shaped& part, Vector3 velocity,
-            const Placer& placed, Lost& lost);
+            bool topples, const Placer& placed, Lost& lost);
   void Release(Monster& monster);
 
   std::map<uint32_t, Kind> kinds_;
   std::map<uint32_t, Monster> monsters_;
   Physics physics_;
   std::vector<Crumb> crumbled_;
+  std::vector<Topple> toppled_;
   uint64_t updates_ = 0;
   uint64_t drops_ = 0;
 };

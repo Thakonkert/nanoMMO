@@ -63,6 +63,9 @@ class Fx {
   };
   void set_around(Around around) { around_ = std::move(around); }
 
+  /// Draws the art on the ground at a place, `wait` seconds from now.
+  void Raise(const skills::Fx& dust, Vector3 at, float wait = 0.0f);
+
   void Update(const std::vector<Figure>& figures, float seconds);
 
   /// Holds the players and what they hit still for a moment, for weight, and
@@ -169,6 +172,7 @@ class Fx {
   };
 
   struct Landing {
+    skills::Fx dust;
     Vector3 at;
     /// Seconds.
     float age = 0.0f;

@@ -159,6 +159,46 @@ TEST(Physics, WakesWhatLayOnABodyThatIsRemoved) {
   EXPECT_NEAR(physics.At(over)->at.y, 0.05f, 0.006f);
 }
 
+TEST(Physics, LaysABodyOnOneThatStands) {
+  nanommo::Physics physics;
+  const nanommo::Terrain land;
+  const std::optional<int> box = physics.Shape(Box(0.5f, 0.5f, 0.5f));
+  ASSERT_TRUE(box.has_value());
+  EXPECT_FALSE(physics.Stand(*box, {}).has_value());
+  physics.set_lands(std::array{&land});
+  const std::optional<nanommo::Physics::Id> stands =
+      physics.Stand(*box, {.at = {0.0f, 0.5f, 0.0f}});
+  ASSERT_TRUE(stands.has_value());
+  EXPECT_EQ(physics.bodies(), 0);
+  const std::optional<nanommo::Physics::Id> dropped =
+      physics.Drop({.shape = *box, .from = {.at = {0.0f, 1.8f, 0.0f}}});
+  ASSERT_TRUE(dropped.has_value());
+
+  Pass(physics, 3.0f);
+  EXPECT_EQ(physics.awake(), 0);
+  EXPECT_NEAR(physics.At(*dropped)->at.y, 1.5f, 0.02f);
+
+  physics.Remove(*stands);
+  Pass(physics, 3.0f);
+  EXPECT_NEAR(physics.At(*dropped)->at.y, 0.5f, 0.02f);
+}
+
+TEST(Physics, StandsAsManyAsItHasRoomFor) {
+  nanommo::Physics physics;
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
+  const int box = *physics.Shape(Box(0.5f, 0.5f, 0.5f));
+  std::optional<nanommo::Physics::Id> last;
+  for (int i = 0; i < nanommo::Physics::kStands; ++i) {
+    last =
+        physics.Stand(box, {.at = {2.0f * static_cast<float>(i), 0.5f, 0.0f}});
+    ASSERT_TRUE(last.has_value());
+  }
+  EXPECT_FALSE(physics.Stand(box, {}).has_value());
+  physics.Remove(*last);
+  EXPECT_TRUE(physics.Stand(box, {}).has_value());
+}
+
 TEST(Physics, LaysABodyOnTheSlopesOfAnIsland) {
   const nanommo::Terrain island(7, nanommo::IslandShape());
   nanommo::Physics physics;

@@ -135,6 +135,10 @@ constexpr float kCarried = 0.3f;
 constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
 constexpr float kLimbFlakes = 0.25f;
+// Where the top of a tower lands, in meters from its foot, and in seconds after
+// it starts to fall.
+constexpr float kTopOut = 3.5f;
+constexpr float kTopDown = 1.1f;
 
 constexpr float kHalfBody = 0.5f;
 constexpr float kSaddle = 0.24f;
@@ -462,8 +466,11 @@ void Renderer::Dress() {
   }
   // Towers and spiders have no body.
   for (const auto& [id, kind] : content_.monsters.kinds) {
-    if (!kind.look().tower() &&
-        content_.monsters.bodies.contains(kind.look().body())) {
+    if (kind.look().tower()) {
+      limbs_.LearnTower(id,
+                        StonePartsOf(TowerStones(WHITE, TowerRock(nullptr))),
+                        StumpShapes());
+    } else if (content_.monsters.bodies.contains(kind.look().body())) {
       monsters_.Add(id, [this, id = id] { return MonsterLooks(id); });
     }
   }
@@ -1127,12 +1134,20 @@ void Renderer::AnimateFigures(float seconds) {
   for (const Figure& figure : figures_) {
     LooksFor(figure);
   }
+  const std::vector<TowerStone> stones = TowerStones(WHITE, WHITE);
   limbs_.Update(
       figures_,
-      [this](const Figure& figure, int bone) {
-        return monsters_.Find(figure.kind)->BoneAt(figure, bone);
+      [&](const Figure& figure, int bone) {
+        return figure.tower ? StoneIn(figure, stones[bone])
+                            : monsters_.Find(figure.kind)->BoneAt(figure, bone);
       },
       seconds);
+  for (const Limbs::Topple& tower : limbs_.toppled()) {
+    const skills::Fx dust =
+        TowerDust(TowerRock(SceneAt(tower.foot.x, tower.foot.z)));
+    fx_->Raise(dust, tower.foot);
+    fx_->Raise(dust, tower.foot + tower.way * kTopOut, kTopDown);
+  }
   for (const Limbs::Crumb& crumb : limbs_.crumbled()) {
     weather_->Scatter(crumb.at, crumb.reach, crumb.reach, crumb.color,
                       kLimbFlakes);
@@ -1795,17 +1810,20 @@ std::vector<Foot> Renderer::Feet() const {
                       .weight = kUnderLoot});
     }
   }
-  // Detached limbs, once landed. Fractions of the monster's height.
+  // Detached limbs, once landed. Fractions of the monster's height, or of
+  // kStoneNest for the stones of a tower.
   constexpr float kLimbNest = 0.3f;
   constexpr float kLimbLies = 0.2f;
+  constexpr float kStoneNest = 2.0f;
   for (const Figure& figure : figures_) {
+    const float tall = figure.tower ? kStoneNest : figure.height;
     for (const Loose& loose : figure.loose) {
       const Vector3& at = loose.where.at;
       const Terrain* terrain = TerrainAt(at.x, at.z);
       if (loose.dissolve < 1.0f && terrain != nullptr &&
-          at.y - terrain->Height(at.x, at.z) < kLimbLies * figure.height) {
+          at.y - terrain->Height(at.x, at.z) < kLimbLies * tall) {
         feet.push_back({.at = {at.x, at.z},
-                        .radius = kLimbNest * figure.height,
+                        .radius = kLimbNest * tall,
                         .weight = kUnderLoot});
       }
     }
@@ -2644,17 +2662,40 @@ void Renderer::AddCube(const Cube& cube, float dissolve,
             .stone = cube.stone});
 }
 
+Color Renderer::TowerRock(const LandScene* land) const {
+  const uint32_t stone = content_.campus.tower_look().stone();
+  return stone != 0        ? GetColor(stone)
+         : land != nullptr ? land->look().rock
+                           : LookOf(0).rock;
+}
+
 void Renderer::AddFigure(const Figure& figure, Instances& into,
                          Instances* cells) const {
   if (figure.tower) {
-    const LandScene* land = SceneAt(figure.position.x, figure.position.z);
-    const Color stone = content_.campus.tower_look().stone() != 0
-                            ? GetColor(content_.campus.tower_look().stone())
-                        : land != nullptr ? land->look().rock
-                                          : LookOf(0).rock;
-    for (const Cube& cube :
-         TowerCubes(figure, stone, content_.campus.tower_look().cut())) {
+    const Color rock = TowerRock(SceneAt(figure.position.x, figure.position.z));
+    const float cut = content_.campus.tower_look().cut();
+    for (const Cube& cube : TowerCubes(figure, rock, cut)) {
       AddCube(cube, figure.dissolve, into);
+    }
+    if (figure.loose.empty()) {
+      return;
+    }
+    const std::vector<TowerStone> stones = TowerStones(figure.color, rock, cut);
+    for (const Loose& loose : figure.loose) {
+      const float dissolve = std::max(figure.dissolve, loose.dissolve);
+      if (dissolve >= 1.0f) {
+        continue;
+      }
+      const Cube& cube = stones[loose.bone].cube;
+      const Vector3& at = loose.where.at;
+      into.Add(ModelOf(cube).meshes[0],
+               MatrixScale(cube.size.x, cube.size.y, cube.size.z) *
+                   QuaternionToMatrix(loose.where.turn) *
+                   MatrixTranslate(at.x, at.y, at.z),
+               {.color = cube.color,
+                .emission = cube.glow,
+                .dissolve = dissolve,
+                .stone = cube.stone});
     }
     return;
   }
