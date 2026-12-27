@@ -159,6 +159,8 @@ class Bot {
   void GoAbout();
   /// Asks for a path once the last one ended. False after a few in vain.
   bool WalkUp(Place place);
+  void SetOutFor(Place place);
+
   /// Goes on to journey_. False on arrival, or without a way there.
   bool Journey();
   void Attack(uint32_t monster);
@@ -218,7 +220,7 @@ class Bot {
   /// The land's in ground_.
   const Terrain* terrain_ = nullptr;
   std::optional<Trip> trip_;
-  /// The center of another land of the joined world, on a path there.
+  /// A place in another land of the joined world, on a path there.
   std::optional<Place> journey_;
   /// Meters to it at the last try for a path.
   float left_ = 0.0f;
@@ -279,6 +281,8 @@ class Bot {
   std::chrono::steady_clock::time_point roams_from_;
   /// While the bot goes about.
   std::optional<Outing> outing_;
+  /// Land of the outings of this turn.
+  uint32_t roams_ = 0;
   std::size_t stop_ = 0;
   uint32_t outings_ = 0;
   std::optional<std::chrono::steady_clock::time_point> arrived_;

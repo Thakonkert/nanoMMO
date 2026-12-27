@@ -12,6 +12,7 @@
 
 #include "common/terrain/ground.h"
 #include "tools/bot/crowd.h"
+#include "tools/bot/wander.h"
 
 namespace nanommo {
 
@@ -191,6 +192,14 @@ Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
             terrain.InTown(stop.at.x, stop.at.z));
   });
   return outing;
+}
+
+int LandOfTurn(int land, uint32_t number, uint32_t turn) {
+  std::vector<int> lands = LandsNextTo(land);
+  lands.push_back(land);
+  const float roll = Noise(SeatOf(number).group, 7000 + turn);
+  return lands[static_cast<std::size_t>(roll *
+                                        static_cast<float>(lands.size()))];
 }
 
 uint32_t Prey(const std::map<uint32_t, protocol::Monster>& monsters, Place at,

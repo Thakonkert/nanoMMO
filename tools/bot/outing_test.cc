@@ -89,6 +89,32 @@ TEST_F(OutingTest, KeepsAGroupTogether) {
   }
 }
 
+TEST_F(OutingTest, SpendsTurnsInTheLandsNextToItsOwn) {
+  ASSERT_TRUE(ReadWorld(NANOMMO_CONTENT).ok());
+  const int meadows = LandNamed("Meadows");
+  EXPECT_EQ(LandOfTurn(meadows, 2, 1), meadows);
+
+  JoinLands(true);
+  std::map<int, int> turns;
+  for (uint32_t number = 2; number < 102; ++number) {
+    for (uint32_t turn = 0; turn < 30; ++turn) {
+      const int land = LandOfTurn(meadows, number, turn);
+      ++turns[land];
+      if (SeatOf(number).group == SeatOf(number + 1).group) {
+        EXPECT_EQ(LandOfTurn(meadows, number + 1, turn), land);
+      }
+    }
+  }
+  const int crypt = LandNamed("Crypt");
+  EXPECT_EQ(LandOfTurn(crypt, 2, 1), crypt);
+  JoinLands(false);
+
+  EXPECT_EQ(turns.size(), 3u);
+  for (const char* name : {"Meadows", "Candlemere", "Ashlands"}) {
+    EXPECT_NEAR(turns[LandNamed(name)], 1000, 200) << name;
+  }
+}
+
 TEST_F(OutingTest, HuntsAroundTheTownOfALandWithoutALake) {
   const Terrain terrain = TerrainOf("Ashlands");
   const Sights sights = In("Ashlands", terrain);

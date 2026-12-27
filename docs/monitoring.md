@@ -127,8 +127,13 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   keeps between 48% and 68% of 25 bots with the player (`Follows`). The others hunt by the lake or in
   the old wood, watch the clockwork figures or the fountain, go from shop to shop or walk the
   streets, at places read from the land (`tools/bot/outing.h`). They then run back to where they last
-  saw the player, and count as lost after 50 s. A share of 1 keeps all with the player at all times.
-  Bots whose names come in later, and those told to `follow`, stay for four minutes first.
+  saw the player, and count as lost after 50 s and another second per 6 m of the way. A share of 1
+  keeps all with the player at all times. Bots whose names come in later, and those told to `follow`,
+  stay for four minutes first.
+- In [joined lands](worlds.md#joined-lands) a group spends its turn elsewhere in the land where it
+  starts or in one next to it, which are equally likely (`LandOfTurn`). From the Meadows, two groups in
+  three set out for Candlemere or the Ashlands on foot, which takes about a minute, and walk back over
+  the border when their turn ends. A bot that finds no way there spends the turn where it is.
 - `NANOMMO_TOWN_FLYERS` is the number of followers that fly with the player, 6 by default and 8 at
   most, while 0 keeps them on the ground (`tools/bot/escort.h`). The places go to the nearest
   followers who own a mount with wings (`FillWing`). They get on once the player sits on such a mount
