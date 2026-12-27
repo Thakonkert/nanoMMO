@@ -197,6 +197,14 @@ void App::Arrive(Link& connection) {
     arrived_ = true;
     renderer_.set_gates();
     windows_.land_map.Build(terrain, land_, own_land_);
+    for (const Terrain& tile : tiles_) {
+      if (&tile != &terrain) {
+        const int next = tile.shape().join.land;
+        windows_.land_map.Add(
+            tile, next,
+            LandAt(JoinedLandOf(content_.world, next), tile.middle()));
+      }
+    }
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
     turn_due_ = true;
@@ -272,7 +280,7 @@ void App::Cross(int land) {
   land_ = land;
   terrain_ = &ground_->Of(land);
   own_land_ = LandAt(JoinedLandOf(content_.world, land), terrain_->middle());
-  windows_.land_map.Build(*terrain_, land_, own_land_);
+  windows_.land_map.Show(*terrain_, land_);
   arrival_due_ = true;
   std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
 }

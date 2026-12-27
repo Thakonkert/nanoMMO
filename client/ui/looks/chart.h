@@ -44,8 +44,20 @@ struct Comrade {
   Place at;
 };
 
-struct ChartMarks {
+/// A land on the map.
+struct ChartSite {
   int land = 0;
+  Place middle;
+  /// Translated name of its town, empty for none, and the radius in meters.
+  std::string town;
+  float town_radius = 0.0f;
+  /// Translated name of its crossing, empty for none, and its place.
+  std::string crossing;
+  Crossing crossing_at;
+};
+
+struct ChartMarks {
+  std::vector<ChartSite> sites;
   uint32_t target = 0;
   std::optional<Vector3> destination;
   std::optional<Place> pin;
@@ -53,15 +65,10 @@ struct ChartMarks {
   std::vector<Comrade> party;
   /// Storey shown on a castle map. Figures on other storeys are left out.
   std::optional<float> level;
-  /// Translated town name, empty for none, its middle and its radius in meters.
-  std::string town;
-  Place town_at;
-  float town_radius = 0.0f;
-  /// Translated name of the crossing, empty for none, and its place.
-  std::string crossing;
-  Crossing crossing_at;
   /// Adds monsters and names, for the full map.
   bool all = false;
+  /// Names the lands in place of what is in them.
+  bool far = false;
 };
 
 /// World to screen. on converts a position in meters, way a direction.
@@ -72,7 +79,7 @@ struct ChartView {
   ImVec2 max;
 };
 
-/// The party without the player, in the land of the map. Those in sight stand
+/// The party without the player, in the lands of the map. Those in sight stand
 /// where `figures` have them. Other players in sight aren't on the map.
 std::vector<Comrade> ComradesOn(const std::vector<Figure>& figures,
                                 const ChartMarks& marks);
