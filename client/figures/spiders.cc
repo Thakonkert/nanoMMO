@@ -176,10 +176,11 @@ constexpr float kLying = 0.05f;
 constexpr float kDeadPitch = 0.12f;
 
 struct Ground {
-  const Terrain* terrain = nullptr;
+  const Grounds& grounds;
   float flat = 0.0f;
 
   float At(float x, float z) const {
+    const Terrain* terrain = grounds.At(x, z);
     return terrain != nullptr ? terrain->HeightUnder(x, flat, z) : flat;
   }
 };
@@ -938,13 +939,13 @@ Triangles SkullFaces() {
 }
 
 void Spiders::Update(const std::vector<Figure>& figures, float seconds,
-                     const Terrain* terrain) {
+                     const Grounds& grounds) {
   const auto start = std::chrono::steady_clock::now();
   seconds = std::clamp(seconds, 0.0f, kMostSeconds);
   for (auto& [id, s] : spiders_) s.seen = false;
   for (const Figure& figure : figures) {
     if (!figure.spider) continue;
-    const Ground ground{.terrain = terrain, .flat = figure.position.y};
+    const Ground ground{.grounds = grounds, .flat = figure.position.y};
     auto [it, fresh] = spiders_.try_emplace(figure.id);
     WalkingSpider& s = it->second;
     const Vector3 moved = Vector3Subtract(figure.position, s.last);
@@ -964,9 +965,11 @@ void Spiders::Update(const std::vector<Figure>& figures, float seconds,
 
 std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
   const auto found = spiders_.find(figure.id);
-  WalkingSpider s = found != spiders_.end()
-                        ? found->second
-                        : Placed(figure, Ground{.flat = figure.position.y});
+  const Grounds none;
+  WalkingSpider s =
+      found != spiders_.end()
+          ? found->second
+          : Placed(figure, Ground{.grounds = none, .flat = figure.position.y});
   const Fuss fuss = FussOf(figure);
   s.pitch += 0.14f * fuss.share;
   const Frame f = FrameOf(s, figure);

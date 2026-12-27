@@ -556,8 +556,13 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
     if (kind.leafless()) {
       break;
     }
+    const int nth = cloud++;
+    const Color color =
+        kind.leaves().empty()
+            ? leaves.colors[nth % 3]
+            : ColorOf(kind.leaves(nth % kind.leaves_size()), kLeafy);
     AddCloud(faces, dice, Vector3Add(tip.at, {0.0f, tip.size * 0.35f, 0.0f}),
-             tip.size, leaves.colors[cloud++ % 3]);
+             tip.size, color);
   }
 
   const Standing tree = StandUp(faces, trunk, metres, clear);

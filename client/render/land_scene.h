@@ -27,6 +27,7 @@
 #include "client/scenery/automatons.h"
 #include "client/scenery/blaze.h"
 #include "client/scenery/blight.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/chunks.h"
@@ -103,6 +104,9 @@ class LandScene {
   /// With the islands where they are now.
   const Terrain& terrain() const { return terrain_; }
   const Look& look() const { return look_; }
+  /// Between that of the land and those of its neighbors, see Borderland.
+  Look LookAt(float x, float z) const;
+  const SeaMix& water() const { return water_; }
   /// What the sun of sky_glow and the snow on leaves are in this land.
   const std::array<float, 3>& sea_glow() const { return sea_glow_; }
   const std::array<float, 4>& snowed() const { return snowed_; }
@@ -287,6 +291,8 @@ class LandScene {
   int land_;
   Look look_;
   Terrain terrain_;
+  Borderland borderland_;
+  SeaMix water_;
   std::array<float, 3> sea_glow_{};
   std::array<float, 4> snowed_{};
   Territory territory_;

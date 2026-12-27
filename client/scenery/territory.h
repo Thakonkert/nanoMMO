@@ -45,6 +45,25 @@ Territory SquareOf(const Terrain& terrain);
 /// ```
 std::vector<Territory> Divide(std::span<const Territory> tiles);
 
+/// The terrains of lands next to each other, for what crosses their borders.
+/// They outlive it.
+class Grounds {
+ public:
+  Grounds() = default;
+  explicit Grounds(const Terrain& terrain);
+  explicit Grounds(std::span<const Terrain* const> terrains);
+
+  bool empty() const { return terrains_.empty(); }
+  const std::vector<const Terrain*>& terrains() const { return terrains_; }
+
+  /// The one whose territory has the place, or null without terrains.
+  const Terrain* At(float x, float z) const;
+
+ private:
+  std::vector<const Terrain*> terrains_;
+  std::vector<Territory> territories_;
+};
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_SCENERY_TERRITORY_H_

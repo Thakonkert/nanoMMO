@@ -169,14 +169,14 @@ TEST_P(ContinentTest, KeepsWaterFromLavaWithADyke) {
       return tile.Passable(x, z, Terrain::kAnyDepth, tile.Height(x, z));
     };
     if (open(north, seam - 0.5f) || open(south, seam + 0.5f)) {
-      ASSERT_LT(north.FromNeckRoads(x, seam), 25.0f) << x;
+      ASSERT_LT(north.FromNeckRoads(x, seam), 28.0f) << x;
       way += 0.25f;
     }
   }
-  EXPECT_GT(way, 14.0f);
-  EXPECT_LT(way, 40.0f);
-  EXPECT_GT(highest, 6.0f);
-  EXPECT_LT(highest, 14.0f);
+  EXPECT_GT(way, 40.0f);
+  EXPECT_LT(way, 60.0f);
+  EXPECT_GT(highest, 10.0f);
+  EXPECT_LT(highest, 16.0f);
 }
 
 TEST_P(ContinentTest, ShowsTheDesertOverTheDyke) {
@@ -308,7 +308,7 @@ TEST(Continent, IsTheSameOnEachMachine) {
       }
     }
   }
-  EXPECT_EQ(hash, 2740055384u);
+  EXPECT_EQ(hash, 222563304u);
 }
 
 TEST(BlendAt, SharesAPlaceBetweenTheTwoClosestLands) {
@@ -337,10 +337,10 @@ TEST(BlendAt, GoesFromOneLandToTheOtherWithoutAJump) {
     const std::array<LandShare, 2> blend = BlendAt(tiles, {.z = z});
     return blend[0].land == 1 ? blend[0].share : blend[1].share;
   };
-  EXPECT_EQ(share(208.0f), 0.0f);
+  EXPECT_EQ(share(256.0f - kBlendBand / 2.0f), 0.0f);
   EXPECT_EQ(share(256.0f), 0.5f);
-  EXPECT_EQ(share(304.0f), 1.0f);
-  for (float z = 200.0f; z < 310.0f; z += 0.5f) {
+  EXPECT_EQ(share(256.0f + kBlendBand / 2.0f), 1.0f);
+  for (float z = 150.0f; z < 360.0f; z += 0.5f) {
     ASSERT_GE(share(z + 0.5f), share(z));
     ASSERT_LT(share(z + 0.5f) - share(z), 0.01f);
   }

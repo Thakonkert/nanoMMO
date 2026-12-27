@@ -1388,6 +1388,18 @@ world::Land LandAt(world::Land land, Place middle) {
   return land;
 }
 
+Grove GroveOf(const world::Land& land) {
+  Grove grove{.trees = TreeSizesOf(land, IslandShape()),
+              .wild = WeightsOf(land.wild()),
+              .wild_heights = HeightsOf(land.wild())};
+  // An old wood has all of the tall ones.
+  if (land.old_wood().across() > 0.0f) {
+    grove.trees.tall = 0.0f;
+    grove.trees.giants = 0.0f;
+  }
+  return grove;
+}
+
 IslandShape ShapeOf(const world::World& world, int land) {
   return ShapeFrom(LandOf(world, land));
 }

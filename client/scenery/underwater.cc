@@ -8,7 +8,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/scenery/sea.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -40,8 +39,11 @@ std::array<float, 3> HueOfHour(const Atmosphere& air) {
     return {1.0f, 1.0f, 1.0f};
   }
   const float dimmed = Luma(now) / Luma(noon);
-  return {now[0] / noon[0] / dimmed, now[1] / noon[1] / dimmed,
-          now[2] / noon[2] / dimmed};
+  std::array<float, 3> hue = {};
+  for (std::size_t i = 0; i < hue.size(); ++i) {
+    hue[i] = std::lerp(1.0f, now[i] / noon[i] / dimmed, air.inked);
+  }
+  return hue;
 }
 
 float Dice(int i, int j, int die) {
@@ -51,14 +53,14 @@ float Dice(int i, int j, int die) {
 
 }  // namespace
 
-float Submerged(const Terrain& terrain, const Liquid& liquid, Vector3 eye,
+float Submerged(const Terrain& terrain, const SeaMix& sea, Vector3 eye,
                 float seconds) {
-  if (eye.y > Terrain::kSeaLevel + liquid.height ||
+  if (eye.y > Terrain::kSeaLevel + sea.At(eye.z).height ||
       terrain.Height(eye.x, eye.z) > Terrain::kSeaLevel) {
     return 0.0f;
   }
   const float surface =
-      Terrain::kSeaLevel + WaterAt(terrain, liquid, eye.x, eye.z, seconds).y;
+      Terrain::kSeaLevel + WaterAt(terrain, sea, eye.x, eye.z, seconds).y;
   return std::max(surface - eye.y, 0.0f);
 }
 

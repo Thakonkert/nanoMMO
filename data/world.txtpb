@@ -15,6 +15,22 @@ species {
   }
 }
 species {
+  name: "golden"
+  broadleaf { height: 5 leaves: [0xC9A94EFF, 0xDDC063FF, 0xB98F45FF] }
+}
+species {
+  name: "dry"
+  broadleaf {
+    height: 5
+    trunk: 0x7A6450FF
+    leaves: [0xB98A4AFF, 0xA8703DFF, 0xCBA25CFF]
+  }
+}
+species {
+  name: "bare"
+  broadleaf { height: 5.5 trunk: 0x6E5C4EFF leafless: true }
+}
+species {
   name: "charred"
   broadleaf { height: 7 trunk: 0x2A2021FF bark: CHARRED leafless: true }
 }
@@ -202,7 +218,52 @@ continent {
       through { x: -25 z: 445 }
       through { x: -34 z: 456 }
     }
-    dyke { width: 20 lowest: 2.2 highest: 8 gap: 18 }
+    dyke { width: 8 lowest: 2.2 highest: 14 gap: 44 }
+    # Meadow that dries out, then dry grass, then tufts on sandy earth.
+    stretches {
+      at: 0.26
+      trees { share: 0.75 }
+      wild { species: "golden" weight: 5 }
+      wild { species: "broadleaf" weight: 3 }
+      soil: 0xA7AC4CFF
+      patches: 0xC6BA5AFF
+      turf {
+        cover: 0.97
+        tall: 0.42
+        tips: [0xB4B652FF, 0xD2C45EFF, 0x93A84CFF]
+        heads { share: 0.04 colors: [0xF0DC8CFF, 0xF6D860FF, 0xE0C070FF] }
+      }
+    }
+    stretches {
+      at: 0.5
+      trees { share: 0.36 }
+      wild { species: "dry" weight: 4 }
+      wild { species: "golden" weight: 1 }
+      soil: 0xCBAA59FF
+      patches: 0xDDBE70FF
+      turf {
+        cover: 0.72
+        tall: 0.34
+        tips: [0xDDBE63FF, 0xEAD07CFF, 0xC4A24EFF]
+        heads { share: 0.05 colors: [0xF2DC98FF, 0xE0BC6CFF] }
+        shine: 0.5
+      }
+    }
+    stretches {
+      at: 0.74
+      trees { share: 0.16 }
+      wild { species: "bare" weight: 3 }
+      wild { species: "charred" weight: 2 }
+      soil: 0xBE9560FF
+      patches: 0xD2AC76FF
+      turf {
+        cover: 0.26
+        tall: 0.2
+        tips: [0xC9A25CFF, 0xB58A4EFF, 0x9C7A4CFF]
+        heads { share: 0.02 colors: [0xE0BC6CFF] }
+        shine: 0.35
+      }
+    }
   }
 }
 # --8<-- [end:continent]

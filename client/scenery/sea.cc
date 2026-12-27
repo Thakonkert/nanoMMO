@@ -63,11 +63,40 @@ float Smooth(float share) {
   return share * share * (3.0f - 2.0f * share);
 }
 
+// The territory without the borders that waves go through.
+Territory Stilled(Territory territory, const SeaMix& sea) {
+  if (sea.north) {
+    territory.north = -Territory::kFar;
+  }
+  if (sea.south) {
+    territory.south = Territory::kFar;
+  }
+  return territory;
+}
+
 // From 0 on a border to 1 from kStills meters on.
 float SwellBy(const Territory& border, Vector2 at) {
   const float away = std::min({at.x - border.west, border.east - at.x,
                                at.y - border.north, border.south - at.y});
   return Smooth(away / kStills);
+}
+
+// From -1 to 1, the sum of the three waves.
+float WaveOf(const Liquid& liquid, Vector2 at, float seconds) {
+  struct Way {
+    Vector2 way;
+    float length;
+  };
+  constexpr std::array<Way, 3> kWaves = {
+      {{{1.0f, 0.35f}, 1.0f}, {{-0.45f, 1.0f}, 0.71f}, {{0.6f, -0.8f}, 0.53f}}};
+  float wave = 0.0f;
+  for (const Way& one : kWaves) {
+    const float k = 2.0f * PI / (liquid.wavelength * one.length);
+    wave += std::sin(Vector2DotProduct(Vector2Normalize(one.way), at) * k +
+                     seconds * liquid.pace * std::sqrt(9.8f * k)) /
+            3.0f;
+  }
+  return wave;
 }
 
 // The bottom at a corner of the ground's cells, or past them. See sea.vert.
@@ -87,26 +116,25 @@ float BottomAt(const Terrain& terrain, int i, int j) {
 }
 
 // At a corner of the ground's cells, where the sea has its corners too.
-float SwellAt(const Terrain& terrain, const Liquid& liquid, int i, int j,
-              float seconds, const Territory& territory) {
-  struct Way {
-    Vector2 way;
-    float length;
-  };
-  constexpr std::array<Way, 3> kWaves = {
-      {{{1.0f, 0.35f}, 1.0f}, {{-0.45f, 1.0f}, 0.71f}, {{0.6f, -0.8f}, 0.53f}}};
+float SwellAt(const Terrain& terrain, const SeaMix& sea, int i, int j,
+              float seconds, const Territory& stilled) {
   const Place corner = terrain.CornerAt(i, j);
   const Vector2 at{corner.x, corner.z};
-  float wave = 0.0f;
-  for (const Way& one : kWaves) {
-    const float k = 2.0f * PI / (liquid.wavelength * one.length);
-    wave += std::sin(Vector2DotProduct(Vector2Normalize(one.way), at) * k +
-                     seconds * liquid.pace * std::sqrt(9.8f * k)) /
-            3.0f;
-  }
   const float under = Terrain::kSeaLevel - BottomAt(terrain, i, j);
-  return liquid.height * std::lerp(0.25f, 1.0f, Smooth(under / 2.5f)) *
-         SwellBy(territory, at) * wave;
+  const float deep = std::lerp(0.25f, 1.0f, Smooth(under / 2.5f));
+  const float free = SwellBy(stilled, at);
+  const auto swell = [&](const Liquid& liquid) {
+    return liquid.height * deep * free * WaveOf(liquid, at, seconds);
+  };
+  const auto [north, own, south] = sea.Shares(corner.z);
+  float height = own * swell(sea.own);
+  if (north > 0.0f) {
+    height += north * swell(sea.north->liquid);
+  }
+  if (south > 0.0f) {
+    height += south * swell(sea.south->liquid);
+  }
+  return height;
 }
 
 // Flat squares from kReach to kWideReach, larger further out.
@@ -205,8 +233,52 @@ std::vector<BoundingBox> Waters(const Terrain& terrain) {
   return waters;
 }
 
-Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
+bool Mirrors(const Liquid& liquid) {
+  return liquid.glint > 0.0f && liquid.plate <= 0.0f;
+}
+
+std::array<float, 3> SeaMix::Shares(float z) const {
+  const float to_north = north ? 1.0f - SouthShare(north->z, z) : 0.0f;
+  const float to_south = south ? SouthShare(south->z, z) : 0.0f;
+  return {to_north, 1.0f - to_north - to_south, to_south};
+}
+
+Liquid SeaMix::At(float z) const {
+  const auto [to_north, stays, to_south] = Shares(z);
+  Liquid mix = own;
+  const auto add = [&mix](const Liquid& next, float share) {
+    mix.deep = ColorLerp(mix.deep, next.deep, share);
+    mix.shallow = ColorLerp(mix.shallow, next.shallow, share);
+    mix.edge = ColorLerp(mix.edge, next.edge, share);
+    mix.height = std::lerp(mix.height, next.height, share);
+    mix.wavelength = std::lerp(mix.wavelength, next.wavelength, share);
+    mix.pace = std::lerp(mix.pace, next.pace, share);
+    mix.glint = std::lerp(mix.glint, next.glint, share);
+  };
+  if (to_north > 0.0f) {
+    add(north->liquid, to_north);
+  }
+  if (to_south > 0.0f) {
+    add(south->liquid, to_south);
+  }
+  return mix;
+}
+
+SeaMix SeaMixOf(const Look& look, const Borderland& borderland) {
+  SeaMix sea{.own = look.sea};
+  for (const Borderland::Neighbor& neighbor : borderland.neighbors()) {
+    const Liquid next = LookOf(neighbor.land).sea;
+    if (Mirrors(look.sea) && Mirrors(next)) {
+      (neighbor.south ? sea.south : sea.north) =
+          SeaMix::Next{.liquid = next, .z = neighbor.seam};
+    }
+  }
+  return sea;
+}
+
+Vector3 WaterAt(const Terrain& terrain, const SeaMix& sea, float x, float z,
                 float seconds, const Territory& territory) {
+  const Territory stilled = Stilled(territory, sea);
   const Place corner = terrain.corner();
   const float across = (x - corner.x) / Terrain::kCell;
   const float along = (z - corner.z) / Terrain::kCell;
@@ -215,7 +287,7 @@ Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
   const float u = across - static_cast<float>(i);
   const float v = along - static_cast<float>(j);
   const auto swell = [&](int right, int down) {
-    return SwellAt(terrain, liquid, i + right, j + down, seconds, territory);
+    return SwellAt(terrain, sea, i + right, j + down, seconds, stilled);
   };
   const float near = swell(0, 0);
   const float far = swell(1, 1);
@@ -228,11 +300,13 @@ Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
           by_z / Terrain::kCell};
 }
 
-Sea::Sea(const Terrain& terrain, const Look& look)
-    : shader_(LoadGlslFiles("sea.vert", "sea.frag")),
-      haze_(look.sea.haze),
-      seam_glow_(look.sea.seam_glow),
-      mirrors_(look.sea.glint > 0.0f && look.sea.plate <= 0.0f),
+Sea::Sea(const Terrain& terrain, const SeaMix& sea)
+    : sea_(sea),
+      shader_(sea.mixed() ? LoadGlslFiles("sea_joined.vert", "sea_joined.frag")
+                          : LoadGlslFiles("sea.vert", "sea.frag")),
+      haze_(sea.own.haze),
+      seam_glow_(sea.own.seam_glow),
+      mirrors_(Mirrors(sea.own)),
       all_waters_(Waters(terrain)) {
   // On the ground's cells, which gives each pixel the right depth of water.
   const int cells = static_cast<int>(2.0f * kReach / Terrain::kCell);
@@ -256,7 +330,7 @@ Sea::Sea(const Terrain& terrain, const Look& look)
     AddRim();
   }
 
-  const Liquid& liquid = look.sea;
+  const Liquid& liquid = sea.own;
   SetColor(shader_, "deep", liquid.deep);
   SetColor(shader_, "shallow", liquid.shallow);
   SetColor(shader_, "edge", liquid.edge);
@@ -273,6 +347,9 @@ Sea::Sea(const Terrain& terrain, const Look& look)
   Set(shader_, "bubbles", &liquid.bubbles, SHADER_UNIFORM_FLOAT);
   Set(shader_, "bubbleSpacing", &kBubbleSpacing, SHADER_UNIFORM_FLOAT);
   Set(shader_, "haze", &liquid.haze, SHADER_UNIFORM_FLOAT);
+  if (sea.mixed()) {
+    ShadeMix();
+  }
 
   const int corners = terrain.cells() + 1;
   std::vector<float> heights(corners * corners);
@@ -314,6 +391,41 @@ void Sea::AddRim() {
   FreeCopies(&rim_->meshes[0]);
 }
 
+void Sea::ShadeMix() const {
+  const std::array<const Liquid*, 3> liquids = {
+      sea_.north ? &sea_.north->liquid : &sea_.own, &sea_.own,
+      sea_.south ? &sea_.south->liquid : &sea_.own};
+  std::array<Vector4, 3> deeps{};
+  std::array<Vector4, 3> shallows{};
+  std::array<Vector4, 3> edges{};
+  std::array<Vector4, 3> swells{};
+  float pace = 0.0f;
+  for (std::size_t k = 0; k < liquids.size(); ++k) {
+    const Liquid& liquid = *liquids[k];
+    deeps[k] = ColorNormalize(liquid.deep);
+    shallows[k] = ColorNormalize(liquid.shallow);
+    edges[k] = ColorNormalize(liquid.edge);
+    swells[k] = {liquid.height, liquid.wavelength, liquid.pace, liquid.glint};
+    pace = std::max(pace, liquid.pace);
+  }
+  const auto set = [this](const char* name,
+                          const std::array<Vector4, 3>& values) {
+    SetShaderValueV(shader_, GetShaderLocation(shader_, name), values.data(),
+                    SHADER_UNIFORM_VEC4, static_cast<int>(values.size()));
+  };
+  set("deeps", deeps);
+  set("shallows", shallows);
+  set("edges", edges);
+  set("swells", swells);
+  // Of the foam and the caustics. A pace that changes with the place would
+  // pull them longer and longer.
+  Set(shader_, "pace", &pace, SHADER_UNIFORM_FLOAT);
+  const Vector2 seams{sea_.north ? sea_.north->z : -Territory::kFar,
+                      sea_.south ? sea_.south->z : Territory::kFar};
+  Set(shader_, "seams", &seams, SHADER_UNIFORM_VEC2);
+  Set(shader_, "band", &kBlendBand, SHADER_UNIFORM_FLOAT);
+}
+
 void Sea::set_territory(const Territory& territory, bool wide) {
   if (wide && !rim_) {
     AddRim();
@@ -321,6 +433,9 @@ void Sea::set_territory(const Territory& territory, bool wide) {
   const Vector4 borders{territory.west, territory.north, territory.east,
                         territory.south};
   Set(shader_, "territory", &borders, SHADER_UNIFORM_VEC4);
+  const Territory still = Stilled(territory, sea_);
+  const Vector4 stilled{still.west, still.north, still.east, still.south};
+  Set(shader_, "stilled", &stilled, SHADER_UNIFORM_VEC4);
   waters_.clear();
   for (BoundingBox water : all_waters_) {
     water.min.x = std::max(water.min.x, territory.west);

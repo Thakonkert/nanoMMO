@@ -10,6 +10,7 @@
 
 #include "client/figures/animator.h"
 #include "client/render/triangles.h"
+#include "client/scenery/territory.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -85,7 +86,7 @@ class Spiders {
 
   /// Without a terrain, on flat ground at each figure's height.
   void Update(const std::vector<Figure>& figures, float seconds,
-              const Terrain* terrain = nullptr);
+              const Grounds& grounds = {});
 
   int walking() const { return static_cast<int>(spiders_.size()); }
   float milliseconds() const { return milliseconds_; }

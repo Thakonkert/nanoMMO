@@ -37,6 +37,9 @@ world::Land LandAt(world::Land land, Place middle);
 
 IslandShape ShapeOf(const world::World& world, int land);
 
+/// The wild trees of what LandOf() gave, without its old wood.
+Grove GroveOf(const world::Land& land);
+
 /// Round island without a lake, old wood or town, for tests.
 IslandShape PlainShape(const world::World& world);
 

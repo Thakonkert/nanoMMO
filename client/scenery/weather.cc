@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -14,6 +15,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/style.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/sea.h"
 #include "common/content/world.h"
@@ -176,16 +178,15 @@ Vector2 Gust(Vector2 wind, float clock, Vector3 at) {
   return Vector2Scale(Vector2Rotate(way, swing), speed * gust);
 }
 
-// What the drops of a fall share. See LandingAt() for `from`.
-struct Air {
-  const Terrain& terrain;
+// What the drops of a fall share. `from` is as LandingAt() takes it.
+struct Shower {
   float clock;
   Vector3 middle;
   float from;
-  float snow_line;
+  const std::function<Landing(float x, float z)>& lands;
 };
 
-Spot Falling(const Fall& fall, Landings& landings, int i, const Air& air,
+Spot Falling(const Fall& fall, Landings& landings, int i, const Shower& air,
              Vector2 wind) {
   const uint32_t h = Hash(static_cast<uint32_t>(i), fall.salt);
   const float period = fall.height / fall.speed;
@@ -197,7 +198,7 @@ Spot Falling(const Fall& fall, Landings& landings, int i, const Air& air,
     const uint32_t c = Hash(h, static_cast<uint32_t>(cycle));
     const float x = InBox(Unit(c) * fall.box, air.middle.x, fall.box);
     const float z = InBox(Unit(Hash(c, 7)) * fall.box, air.middle.z, fall.box);
-    return landings.At(i, cycle, air.terrain, x, z, air.from, air.snow_line);
+    return landings.At(i, cycle, x, z, air.from, air.lands);
   };
   const Landing lands = landing(k);
   const Vector2 gust = Gust(wind, air.clock, lands.at);
@@ -382,11 +383,25 @@ void SetFloat(Shader shader, const char* name, float value) {
                  SHADER_UNIFORM_FLOAT);
 }
 
+bool Wet(protocol::Weather weather) {
+  return weather == protocol::WEATHER_RAIN ||
+         weather == protocol::WEATHER_STORM;
+}
+
 bool FallAlike(protocol::Weather a, protocol::Weather b) {
-  const auto wet = [](protocol::Weather w) {
-    return w == protocol::WEATHER_RAIN || w == protocol::WEATHER_STORM;
-  };
-  return a == b || (wet(a) && wet(b));
+  return a == b || (Wet(a) && Wet(b));
+}
+
+// From 0 to 1, whether a thing with this lot belongs to the land whose part of
+// all of them goes from `from` to `to`. It fades over a tenth of them.
+float InPart(float lot, float from, float to) {
+  constexpr float kWhole = 0.999f;
+  constexpr float kFades = 0.1f;
+  const float after =
+      from <= 0.0f ? 1.0f : std::clamp((lot - from) / kFades, 0.0f, 1.0f);
+  const float before =
+      to >= kWhole ? 1.0f : std::clamp((to - lot) / kFades, 0.0f, 1.0f);
+  return after * before;
 }
 
 }  // namespace
@@ -404,8 +419,8 @@ Landing LandingAt(const Terrain& terrain, float x, float z, float from,
           .hits = top >= low};
 }
 
-Landing Landings::At(int i, int64_t cycle, const Terrain& terrain, float x,
-                     float z, float from, float snow_line) {
+Landing Landings::At(int i, int64_t cycle, float x, float z, float from,
+                     const std::function<Landing(float x, float z)>& lands) {
   // Meters. The place moves by the box when the camera leaves it behind.
   constexpr float kAside = 0.01f;
   constexpr float kAbove = 1.0f;
@@ -418,7 +433,7 @@ Landing Landings::At(int i, int64_t cycle, const Terrain& terrain, float x,
   if (std::abs(kept.from - from) > kAbove ||
       std::abs(kept.landing.at.x - x) > kAside ||
       std::abs(kept.landing.at.z - z) > kAside) {
-    kept = {.landing = LandingAt(terrain, x, z, from, snow_line), .from = from};
+    kept = {.landing = lands(x, z), .from = from};
   }
   return kept.landing;
 }
@@ -490,22 +505,45 @@ void Weather::Reshade() {
   shader_ = LoadGlslFiles("weather.vert", "weather.frag");
 }
 
-void Weather::set_land(const Terrain& terrain, int land) {
-  terrain_ = terrain;
+void Weather::set_lands(std::vector<Land> lands) {
+  airs_.clear();
   for (Landings* landings : {&rain_, &snow_, &ash_, &embers_}) {
     landings->clear();
   }
-  climate_ = BiomeOf(land).climate();
-  snow_line_ = BeltsOf(land).snow;
-  winter_ = BiomeOf(land).has_winter();
-  flakes_ = BiomeOf(land).flakes();
-  motes_ = BiomeOf(land).motes();
-  const Liquid sea = LookOf(land).sea;
-  bubbles_ = sea.bubbles;
-  spit_ = {sea.seam.r, sea.seam.g, sea.seam.b, 255};
-  spray_ = sea.edge;
-  molten_ = sea.plate > 0.0f;
-  plunges_.clear();
+  std::vector<const Terrain*> terrains;
+  for (Land& own : lands) {
+    const world::Biome& biome = BiomeOf(own.land);
+    const Liquid sea = LookOf(own.land).sea;
+    terrains.push_back(own.terrain);
+    airs_.push_back({.own = std::move(own),
+                     .climate = biome.climate(),
+                     .winter = biome.has_winter(),
+                     .motes = biome.motes(),
+                     .bubbles = sea.bubbles,
+                     .spit = {sea.seam.r, sea.seam.g, sea.seam.b, 255},
+                     .spray = sea.edge,
+                     .molten = sea.plate > 0.0f});
+    airs_.back().snow_line = BeltsOf(airs_.back().own.land).snow;
+  }
+  grounds_ = Grounds(terrains);
+}
+
+const Weather::Air* Weather::AirAt(float x, float z) const {
+  const Terrain* terrain = grounds_.At(x, z);
+  const auto found = std::ranges::find_if(
+      airs_, [&](const Air& air) { return air.own.terrain == terrain; });
+  return found != airs_.end() ? &*found : nullptr;
+}
+
+const Weather::Air* Weather::Falls() const {
+  const auto found = std::ranges::find_if(
+      airs_, [this](const Air& air) { return air.own.land == land_; });
+  return found != airs_.end() ? &*found : nullptr;
+}
+
+Landing Weather::Lands(float x, float z, float from) const {
+  const Air& air = *AirAt(x, z);
+  return LandingAt(*air.own.terrain, x, z, from, air.snow_line);
 }
 
 void Weather::Clear() {
@@ -515,7 +553,9 @@ void Weather::Clear() {
 
 void Weather::Scatter(Vector3 at, float radius, float height,
                       std::optional<Color> theme, float share) {
+  const Air* air = AirAt(at.x, at.z);
   bursts_.push_back({.at = at,
+                     .land = air != nullptr ? air->own.land : land_,
                      .radius = radius,
                      .height = height,
                      .start = clock_,
@@ -535,10 +575,11 @@ void Weather::Heart(Vector3 at) {
       {.at = at, .start = clock_, .seed = Hash(seed_, ++scattered_)});
 }
 
-void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
+void Weather::Update(float seconds, const protocol::Sky& sky, int land, bool on,
                      const Camera3D& camera) {
   clock_ += seconds;
   sky_ = sky;
+  land_ = land;
   on_ = on;
   std::erase_if(bursts_, [this](const Burst& burst) {
     return clock_ - burst.start > kRelease + kFlakeLife;
@@ -548,9 +589,10 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   });
 
   // Rain soaks the ground over a minute or so, and the sun dries it slower.
-  const bool raining = on && !winter_ && climate_ == world::CLIMATE_TEMPERATE &&
-                       (sky.weather() == protocol::WEATHER_RAIN ||
-                        sky.weather() == protocol::WEATHER_STORM);
+  const Air* falls = Falls();
+  const bool rains = on && falls != nullptr && !falls->winter &&
+                     falls->climate == world::CLIMATE_TEMPERATE;
+  const bool raining = rains && Wet(sky.weather());
   const float soaked = raining ? sky.strength() : 0.0f;
   if (!wetness_) {
     wetness_ = soaked;
@@ -560,8 +602,8 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
     wetness_ = std::max(soaked, *wetness_ - seconds / 180.0f);
   }
 
-  if (!on || winter_ || !terrain_ || climate_ != world::CLIMATE_TEMPERATE ||
-      sky.weather() != protocol::WEATHER_STORM || sky.strength() < 0.25f) {
+  if (!rains || sky.weather() != protocol::WEATHER_STORM ||
+      sky.strength() < 0.25f) {
     return;
   }
   next_bolt_ -= seconds;
@@ -575,8 +617,8 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   const float away = 110.0f + 230.0f * Unit(Hash(h, 1));
   const float x = camera.position.x + away * std::cos(turn);
   const float z = camera.position.z + away * std::sin(turn);
-  const float ground =
-      std::max(terrain_->Top(x, z, camera.target.y), Terrain::kSeaLevel);
+  const float ground = std::max(grounds_.At(x, z)->Top(x, z, camera.target.y),
+                                Terrain::kSeaLevel);
   constexpr int kSegments = 12;
   constexpr float kCloud = 115.0f;
   strike_.points.clear();
@@ -635,10 +677,11 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                    RainStrokes strokes) const {
   DrawFlakes(camera, atmosphere);
   DrawMotes(camera, atmosphere);
-  if (!terrain_ || (!on_ && plunges_.empty())) {
+  const bool falling = std::ranges::any_of(
+      airs_, [](const Air& air) { return !air.own.falls.empty(); });
+  if (airs_.empty() || (!on_ && !falling)) {
     return;
   }
-  const Terrain& terrain = *terrain_;
   SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
                  atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
   SetFloat(shader_, "fogNear", atmosphere.fog_near);
@@ -654,7 +697,7 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
       Vector3Add(camera.position, Vector3Scale(level, kAhead));
   rlBegin(RL_TRIANGLES);
   if (on_) {
-    DrawFalling(camera, atmosphere, terrain, middle, strokes);
+    DrawFalling(camera, atmosphere, middle, strokes);
     DrawSpouts(camera, atmosphere);
   }
   DrawSpray(camera, false);
@@ -664,8 +707,8 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   SetFloat(shader_, "added", 1.0f);
   rlBegin(RL_TRIANGLES);
   if (on_) {
-    DrawGlows(camera, terrain, middle);
-    DrawSpits(camera, terrain, middle);
+    DrawGlows(camera, middle);
+    DrawSpits(camera, middle);
   }
   DrawSpray(camera, true);
   rlEnd();
@@ -684,8 +727,14 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
 }
 
 void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
-                          const Terrain& terrain, Vector3 middle,
-                          RainStrokes strokes) const {
+                          Vector3 middle, RainStrokes strokes) const {
+  const Air* falls = Falls();
+  if (falls == nullptr) {
+    return;
+  }
+  const std::function<Landing(float, float)> lands = [&](float x, float z) {
+    return Lands(x, z, camera.target.y);
+  };
   const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
   const float strength = std::clamp(sky_.strength(), 0.0f, 1.0f);
   const Vector3 forward =
@@ -699,22 +748,20 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
              0.45f * (atmosphere.ambient[c] + 0.6f * atmosphere.sunlight[c]);
   }
   const InView in_view(camera);
-  const Air air{.terrain = terrain,
-                .clock = clock_,
-                .middle = middle,
-                .from = camera.target.y,
-                .snow_line = snow_line_};
+  const Shower air{.clock = clock_,
+                   .middle = middle,
+                   .from = camera.target.y,
+                   .lands = lands};
   const auto tinted = [&](std::array<float, 3> tint, float alpha) {
     return Shade({lit[0] * tint[0], lit[1] * tint[1], lit[2] * tint[2]}, alpha);
   };
 
-  if (climate_ == world::CLIMATE_TEMPERATE &&
-      (sky_.weather() == protocol::WEATHER_RAIN ||
-       sky_.weather() == protocol::WEATHER_STORM)) {
+  if (falls->climate == world::CLIMATE_TEMPERATE && Wet(sky_.weather())) {
     const bool storm = sky_.weather() == protocol::WEATHER_STORM;
     const RainLook look = LookOf(strokes);
     const int drops =
-        winter_ ? 0 : static_cast<int>(kRain.count * strength * look.share);
+        falls->winter ? 0
+                      : static_cast<int>(kRain.count * strength * look.share);
     const Color drop =
         tinted({1.0f, 1.05f, 1.18f}, look.alpha * (storm ? 1.0f : 0.8f));
     const bool carved = strokes == RainStrokes::kCarved;
@@ -750,7 +797,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
                     : tinted({1.1f, 1.15f, 1.25f}, alpha));
       }
     }
-    const bool cold = camera.target.y + kSnow.box > snow_line_;
+    const bool cold = camera.target.y + kSnow.box > falls->snow_line;
     const int flakes = cold ? static_cast<int>(kSnow.count * strength) : 0;
     constexpr float kDimmest = 0.74f;
     const Color flake = Shade(
@@ -768,7 +815,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     }
   }
 
-  if (climate_ == world::CLIMATE_VOLCANIC) {
+  if (falls->climate == world::CLIMATE_VOLCANIC) {
     const float ash = sky_.weather() == protocol::WEATHER_ASH ? strength
                       : sky_.weather() == protocol::WEATHER_FIRE
                           ? 0.45f * strength
@@ -788,16 +835,22 @@ void Weather::DrawSpouts(const Camera3D& camera,
                          const Atmosphere& atmosphere) const {
   // They run on for a while after the rain.
   const float running = std::clamp(2.0f * wetness() - 0.6f, 0.0f, 1.0f);
-  if (running <= 0.0f || climate_ != world::CLIMATE_TEMPERATE) {
+  if (running <= 0.0f) {
     return;
+  }
+  std::vector<Ray> spouts;
+  for (const Air& air : airs_) {
+    if (air.climate == world::CLIMATE_TEMPERATE) {
+      std::ranges::copy(air.own.spouts, std::back_inserter(spouts));
+    }
   }
   constexpr int kLengths = 16;
   constexpr float kFall = 1.5f;
   constexpr float kOut = 1.7f;
   constexpr float kGravity = 9.8f;
   constexpr float kSeen = 90.0f;
-  for (std::size_t s = 0; s < spouts_.size(); ++s) {
-    const Ray& spout = spouts_[s];
+  for (std::size_t s = 0; s < spouts.size(); ++s) {
+    const Ray& spout = spouts[s];
     if (Vector3Distance(spout.position, camera.position) > kSeen) {
       continue;
     }
@@ -847,8 +900,7 @@ void Weather::DrawSpouts(const Camera3D& camera,
   }
 }
 
-void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
-                        Vector3 middle) const {
+void Weather::DrawGlows(const Camera3D& camera, Vector3 middle) const {
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 right =
@@ -858,8 +910,13 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
   const float dark = Darkness(sky_.day());
   const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
 
-  const auto swarm = [&](const Swarm& s, float share, auto&& draw) {
-    if (share <= 0.0f) {
+  // Over the lands of a climate.
+  const auto swarm = [&](world::Climate climate, const Swarm& s, float share,
+                         auto&& draw) {
+    const auto has = [climate](const Air& air) {
+      return air.climate == climate;
+    };
+    if (share <= 0.0f || std::ranges::none_of(airs_, has)) {
       return;
     }
     const int x0 = static_cast<int>(std::floor((middle.x - s.reach) / s.cell));
@@ -876,50 +933,55 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
         }
         const float x = (static_cast<float>(cx) + Unit(Hash(h, 1))) * s.cell;
         const float z = (static_cast<float>(cz) + Unit(Hash(h, 2))) * s.cell;
-        draw(h, x, z, terrain.HeightUnder(x, middle.y + 1.0f, z));
+        const Air& air = *AirAt(x, z);
+        if (has(air)) {
+          draw(h, x, z, air.own.terrain->HeightUnder(x, middle.y + 1.0f, z));
+        }
       }
     }
   };
 
-  if (climate_ == world::CLIMATE_UNDERGROUND) {
-    swarm(kWisps, 1.0f, [&](uint32_t h, float x, float z, float ground) {
-      if (ground < Terrain::kSeaLevel) {
-        return;
-      }
-      const float a = 40.0f * Unit(Hash(h, 3));
-      const Vector3 at = {x + 2.0f * std::sin(clock_ * 0.15f + a),
-                          ground + 1.0f + 2.2f * Unit(Hash(h, 5)) +
-                              0.5f * std::sin(clock_ * 0.4f + a),
-                          z + 2.0f * std::cos(clock_ * 0.12f + a)};
-      const float pulse = 0.65f + 0.35f * std::sin(clock_ * 0.8f + a);
-      Glow(at, 0.2f, camera.position, right, up, {140, 190, 255, 255},
-           4.0f * pulse);
-    });
-  }
-  if (climate_ == world::CLIMATE_VOLCANIC) {
-    swarm(kSparksOffLava, 0.35f + 0.65f * dark,
-          [&](uint32_t h, float x, float z, float ground) {
-            if (ground > -0.05f) {
-              return;
-            }
-            const float rise = 0.7f + 0.6f * Unit(Hash(h, 3));
-            const float up_by =
-                Wrap(clock_ * rise + 9.0f * Unit(Hash(h, 4)), 5.0f);
-            const Vector3 at = {x + wind.x * up_by * 0.3f, 0.2f + up_by,
-                                z + wind.y * up_by * 0.3f};
-            const float fade = 1.0f - up_by / 5.0f;
-            Glow(at, 0.05f, camera.position, right, up,
-                 {255, 120, 30, static_cast<unsigned char>(255 * fade)},
-                 3.5f * fade);
-          });
+  swarm(world::CLIMATE_UNDERGROUND, kWisps, 1.0f,
+        [&](uint32_t h, float x, float z, float ground) {
+          if (ground < Terrain::kSeaLevel) {
+            return;
+          }
+          const float a = 40.0f * Unit(Hash(h, 3));
+          const Vector3 at = {x + 2.0f * std::sin(clock_ * 0.15f + a),
+                              ground + 1.0f + 2.2f * Unit(Hash(h, 5)) +
+                                  0.5f * std::sin(clock_ * 0.4f + a),
+                              z + 2.0f * std::cos(clock_ * 0.12f + a)};
+          const float pulse = 0.65f + 0.35f * std::sin(clock_ * 0.8f + a);
+          Glow(at, 0.2f, camera.position, right, up, {140, 190, 255, 255},
+               4.0f * pulse);
+        });
+  swarm(world::CLIMATE_VOLCANIC, kSparksOffLava, 0.35f + 0.65f * dark,
+        [&](uint32_t h, float x, float z, float ground) {
+          if (ground > -0.05f) {
+            return;
+          }
+          const float rise = 0.7f + 0.6f * Unit(Hash(h, 3));
+          const float up_by =
+              Wrap(clock_ * rise + 9.0f * Unit(Hash(h, 4)), 5.0f);
+          const Vector3 at = {x + wind.x * up_by * 0.3f, 0.2f + up_by,
+                              z + wind.y * up_by * 0.3f};
+          const float fade = 1.0f - up_by / 5.0f;
+          Glow(at, 0.05f, camera.position, right, up,
+               {255, 120, 30, static_cast<unsigned char>(255 * fade)},
+               3.5f * fade);
+        });
+  const Air* falls = Falls();
+  if (falls != nullptr && falls->climate == world::CLIMATE_VOLCANIC) {
+    const std::function<Landing(float, float)> lands = [&](float x, float z) {
+      return Lands(x, z, camera.target.y);
+    };
     if (sky_.weather() == protocol::WEATHER_FIRE) {
       const int embers = static_cast<int>(kEmbers.count * strength);
       const Vector3 down = Vector3Normalize({wind.x, -kEmbers.speed, wind.y});
-      const Air air{.terrain = terrain,
-                    .clock = clock_,
-                    .middle = middle,
-                    .from = camera.target.y,
-                    .snow_line = snow_line_};
+      const Shower air{.clock = clock_,
+                       .middle = middle,
+                       .from = camera.target.y,
+                       .lands = lands};
       for (int i = 0; i < embers; ++i) {
         const Spot spot = Falling(kEmbers, embers_, i, air, wind);
         const Vector3 tail = Vector3Subtract(spot.at, Vector3Scale(down, 1.3f));
@@ -951,9 +1013,9 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
   }
 }
 
-void Weather::DrawSpits(const Camera3D& camera, const Terrain& terrain,
-                        Vector3 middle) const {
-  if (bubbles_ <= 0.0f) {
+void Weather::DrawSpits(const Camera3D& camera, Vector3 middle) const {
+  if (std::ranges::none_of(airs_,
+                           [](const Air& air) { return air.bubbles > 0.0f; })) {
     return;
   }
   const Vector3 forward =
@@ -972,10 +1034,17 @@ void Weather::DrawSpits(const Camera3D& camera, const Terrain& terrain,
       static_cast<int>(std::floor((middle.z + kReach) / kBubbleSpacing));
   for (int cx = x0; cx <= x1; ++cx) {
     for (int cz = z0; cz <= z1; ++cz) {
+      const Air& air = *AirAt((static_cast<float>(cx) + 0.5f) * kBubbleSpacing,
+                              (static_cast<float>(cz) + 0.5f) * kBubbleSpacing);
+      if (air.bubbles <= 0.0f) {
+        continue;
+      }
       // On the renderer's clock, which the sea's shader draws the bubbles by.
-      const std::optional<Bubble> bubble = BubbleIn(cx, cz, bubbles_, clock_);
+      const std::optional<Bubble> bubble =
+          BubbleIn(cx, cz, air.bubbles, clock_);
       if (!bubble || bubble->since >= kSparks ||
-          terrain.Height(bubble->x, bubble->z) > Terrain::kSeaLevel - 0.8f) {
+          air.own.terrain->Height(bubble->x, bubble->z) >
+              Terrain::kSeaLevel - 0.8f) {
         continue;
       }
       const float t = bubble->since;
@@ -988,7 +1057,7 @@ void Weather::DrawSpits(const Camera3D& camera, const Terrain& terrain,
         const Vector3 at = {bubble->x + std::cos(a) * out * t / kSparks,
                             Terrain::kSeaLevel + 4.0f * t - 5.0f * t * t,
                             bubble->z + std::sin(a) * out * t / kSparks};
-        Glow(at, 0.04f, camera.position, right, up, spit_,
+        Glow(at, 0.04f, camera.position, right, up, air.spit,
              4.0f * (1.0f - t / kSparks));
       }
     }
@@ -996,9 +1065,15 @@ void Weather::DrawSpits(const Camera3D& camera, const Terrain& terrain,
 }
 
 void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
-  if (glowing != molten_) {
-    return;
+  for (const Air& air : airs_) {
+    if (air.molten == glowing) {
+      DrawSpray(camera, air);
+    }
   }
+}
+
+void Weather::DrawSpray(const Camera3D& camera, const Air& air) const {
+  const bool glowing = air.molten;
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 right =
@@ -1007,8 +1082,8 @@ void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
   constexpr float kSeen = 60.0f;
   constexpr int kDrops = 36;
   constexpr int kPuffs = 6;
-  for (std::size_t f = 0; f < plunges_.size(); ++f) {
-    const Plunge& plunge = plunges_[f];
+  for (std::size_t f = 0; f < air.own.falls.size(); ++f) {
+    const Plunge& plunge = air.own.falls[f];
     if (Vector3Distance(plunge.at, camera.position) > kSeen) {
       continue;
     }
@@ -1033,12 +1108,12 @@ void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
       }
       const float left = 1.0f - t / round;
       if (glowing) {
-        Glow(at, 0.05f, camera.position, right, up, spit_, 4.0f * left);
+        Glow(at, 0.05f, camera.position, right, up, air.spit, 4.0f * left);
       } else {
         const Vector3 going = {std::cos(turn) * out, rise - 9.8f * t,
                                std::sin(turn) * out};
         const Vector3 tail = Vector3Subtract(at, Vector3Scale(going, 0.05f));
-        const Color seen = Faded(spray_, left * 0.85f);
+        const Color seen = Faded(air.spray, left * 0.85f);
         Streak(at, tail, 0.04f, camera.position, seen,
                {seen.r, seen.g, seen.b, 0}, 1.0f);
       }
@@ -1061,7 +1136,7 @@ void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
                           from.z + std::sin(turn) * 1.2f * t};
       const float thick = std::sin(PI * t);
       Glow(at, 1.0f + 1.4f * t, camera.position, right, up,
-           Faded(spray_, 0.28f * thick), 1.0f);
+           Faded(air.spray, 0.28f * thick), 1.0f);
     }
   }
 }
@@ -1083,23 +1158,32 @@ void Weather::DrawStrike(const Camera3D& camera) const {
 
 std::vector<Weather::Mote> Weather::Motes(const Camera3D& camera,
                                           const Atmosphere& atmosphere) const {
+  std::vector<Mote> motes;
+  for (std::size_t k = 0; k < airs_.size(); ++k) {
+    AddMotes(k, camera, atmosphere, motes);
+  }
+  return motes;
+}
+
+void Weather::AddMotes(std::size_t nth, const Camera3D& camera,
+                       const Atmosphere& atmosphere,
+                       std::vector<Mote>& motes) const {
   // In meters.
   constexpr float kBox = 26.0f;
   constexpr float kHigh = 6.0f;
   // Closer to the camera they'd be plain discs.
   constexpr float kNearest = 2.0f;
   constexpr uint32_t kSalt = 71;
-  std::vector<Mote> motes;
-  if (!terrain_ || motes_.colors().empty() || motes_.count() == 0) {
-    return motes;
+  const world::Motes& own = airs_[nth].motes;
+  if (own.colors().empty() || own.count() == 0) {
+    return;
   }
   float thin = 1.0f;
-  if (on_ && (sky_.weather() == protocol::WEATHER_RAIN ||
-              sky_.weather() == protocol::WEATHER_STORM)) {
+  if (on_ && Wet(sky_.weather())) {
     thin = 1.0f - 0.85f * std::clamp(sky_.strength(), 0.0f, 1.0f);
   }
   const int count =
-      static_cast<int>(std::lround(static_cast<float>(motes_.count()) * thin));
+      static_cast<int>(std::lround(static_cast<float>(own.count()) * thin));
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 level = Vector3Normalize({forward.x, 0.0f, forward.z});
@@ -1111,9 +1195,9 @@ std::vector<Weather::Mote> Weather::Motes(const Camera3D& camera,
       0.11f * atmosphere.sunlight[2] +
       0.5f * (0.3f * atmosphere.ambient[0] + 0.59f * atmosphere.ambient[1] +
               0.11f * atmosphere.ambient[2]);
-  const float by_day = motes_.glow() + motes_.shine() * light;
-  const bool flies = motes_.night_colors_size() > 0;
-  const float wander = motes_.wander();
+  const float by_day = own.glow() + own.shine() * light;
+  const bool flies = own.night_colors_size() > 0;
+  const float wander = own.wander();
   for (int i = 0; i < count; ++i) {
     const uint32_t h = Hash(static_cast<uint32_t>(i), kSalt);
     const float a = 40.0f * Unit(Hash(h, 1));
@@ -1126,17 +1210,27 @@ std::vector<Weather::Mote> Weather::Motes(const Camera3D& camera,
     const bool fly =
         flies && Unit(Hash(h, 8)) < 1.4f * atmosphere.lamplight - 0.2f;
     const float high =
-        Wrap(kHigh * Unit(Hash(h, 5)) + motes_.rise() * clock_ +
+        Wrap(kHigh * Unit(Hash(h, 5)) + own.rise() * clock_ +
                  0.5f * wander * std::sin(clock_ * 0.31f + a + b),
              kHigh);
     const Vector3 at = {InBox(x, middle.x, kBox), 0.0f,
                         InBox(z, middle.z, kBox)};
-    const float ground = std::max(terrain_->Top(at.x, at.z, camera.target.y),
-                                  Terrain::kSeaLevel);
+    float before = 0.0f;
+    for (std::size_t k = 0; k < nth; ++k) {
+      before += ShareAt(*airs_[k].own.terrain, at.z);
+    }
+    const float part = InPart(Unit(Hash(h, 9)), before,
+                              before + ShareAt(*airs_[nth].own.terrain, at.z));
+    if (part <= 0.0f) {
+      continue;
+    }
+    const float ground =
+        std::max(grounds_.At(at.x, at.z)->Top(at.x, at.z, camera.target.y),
+                 Terrain::kSeaLevel);
     const float side =
         std::max(std::abs(at.x - middle.x), std::abs(at.z - middle.z));
     const float fade =
-        std::clamp((kBox / 2.0f - side) / (kBox / 8.0f), 0.0f, 1.0f) *
+        part * std::clamp((kBox / 2.0f - side) / (kBox / 8.0f), 0.0f, 1.0f) *
         std::clamp(std::min(high, kHigh - high) / 1.0f, 0.0f, 1.0f) *
         std::clamp(
             (std::hypot(at.x - camera.position.x, at.z - camera.position.z) -
@@ -1146,7 +1240,7 @@ std::vector<Weather::Mote> Weather::Motes(const Camera3D& camera,
     if (fade <= 0.0f) {
       continue;
     }
-    const auto& colors = fly ? motes_.night_colors() : motes_.colors();
+    const auto& colors = fly ? own.night_colors() : own.colors();
     const Color color = GetColor(colors[static_cast<int>(h % colors.size())]);
     const float beat = std::sin(clock_ * (1.0f + Unit(Hash(h, 6))) + a);
     // A firefly is dark for about a quarter of the time.
@@ -1154,12 +1248,11 @@ std::vector<Weather::Mote> Weather::Motes(const Camera3D& camera,
         fly ? std::max(0.0f, 0.4f + 0.6f * beat) : 0.6f + 0.4f * beat;
     motes.push_back(
         {.at = {at.x, ground + 0.15f + (fly ? 0.4f : 1.0f) * high, at.z},
-         .radius = (fly ? 1.1f : 0.5f) * motes_.size() *
+         .radius = (fly ? 1.1f : 0.5f) * own.size() *
                    (0.7f + 0.6f * Unit(Hash(h, 7))),
          .color = Faded(color, fade),
-         .glow = (fly ? motes_.night_glow() : by_day) * twinkle});
+         .glow = (fly ? own.night_glow() : by_day) * twinkle});
   }
-  return motes;
 }
 
 void Weather::Lights(const Camera3D& camera, const Atmosphere& atmosphere,
@@ -1167,10 +1260,16 @@ void Weather::Lights(const Camera3D& camera, const Atmosphere& atmosphere,
   // In meters.
   constexpr float kReach = 2.6f;
   constexpr float kShine = 0.085f;
-  if (motes_.night_colors().empty() || atmosphere.lamplight <= 0.0f) {
+  if (atmosphere.lamplight <= 0.0f) {
     return;
   }
-  for (const Mote& mote : Motes(camera, atmosphere)) {
+  std::vector<Mote> fireflies;
+  for (std::size_t k = 0; k < airs_.size(); ++k) {
+    if (!airs_[k].motes.night_colors().empty()) {
+      AddMotes(k, camera, atmosphere, fireflies);
+    }
+  }
+  for (const Mote& mote : fireflies) {
     const float shine = kShine * atmosphere.lamplight *
                         std::min(mote.glow, 2.0f) *
                         static_cast<float>(mote.color.a) / 255.0f;
@@ -1220,7 +1319,7 @@ void Weather::DrawMotes(const Camera3D& camera,
 
 void Weather::DrawFlakes(const Camera3D& camera,
                          const Atmosphere& atmosphere) const {
-  if ((bursts_.empty() || flakes_.colors().empty()) && hearts_.empty()) {
+  if (bursts_.empty() && hearts_.empty()) {
     return;
   }
   const Vector3 forward =
@@ -1229,8 +1328,6 @@ void Weather::DrawFlakes(const Camera3D& camera,
       Vector3Normalize(Vector3CrossProduct(forward, camera.up));
   const Vector3 up = Vector3CrossProduct(right, forward);
   const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
-  const Color edge = GetColor(flakes_.edge());
-  const float size = flakes_.size();
   std::array<float, 3> lit;
   for (int c = 0; c < 3; ++c) {
     lit[c] = atmosphere.ambient[c] + 0.7f * atmosphere.sunlight[c];
@@ -1246,12 +1343,15 @@ void Weather::DrawFlakes(const Camera3D& camera,
   SetFloat(shader_, "added", 0.0f);
   rlBegin(RL_TRIANGLES);
   for (const Burst& burst : bursts_) {
-    if (flakes_.colors().empty()) {
-      break;
+    const world::Flakes& flakes = BiomeOf(burst.land).flakes();
+    if (flakes.colors().empty()) {
+      continue;
     }
+    const Color edge = GetColor(flakes.edge());
+    const float size = flakes.size();
     const float age = clock_ - burst.start;
     const auto count = static_cast<uint32_t>(
-        std::ceil(burst.share * static_cast<float>(flakes_.count())));
+        std::ceil(burst.share * static_cast<float>(flakes.count())));
     for (uint32_t i = 0; i < count; ++i) {
       const uint32_t h = Hash(burst.seed, i);
       // One that gathers goes the way back, from the air to the body.
@@ -1283,8 +1383,8 @@ void Weather::DrawFlakes(const Camera3D& camera,
                           from.y + 0.8f * t - 0.3f * t * t,
                           from.z + puff * std::sin(turn) + gust.y * drift +
                               0.12f * std::cos(clock_ * 1.7f + phase)};
-      Color own = GetColor(flakes_.colors(static_cast<int>(
-          Hash(h, 8) % static_cast<uint32_t>(flakes_.colors_size()))));
+      Color own = GetColor(flakes.colors(static_cast<int>(
+          Hash(h, 8) % static_cast<uint32_t>(flakes.colors_size()))));
       // A copy, for clang-tidy's unchecked-optional-access.
       if (const std::optional<Color> theme = burst.theme) {
         const float shade = Unit(Hash(h, 9)) * 2.0f - 1.0f;
@@ -1300,7 +1400,7 @@ void Weather::DrawFlakes(const Camera3D& camera,
                          AwayFromTheEye(at, camera.position);
       const Color color = Faded(ColorLerp(shaded, edge, hot), fade);
       const float glow = 1.0f + 2.5f * hot;
-      if (flakes_.shape() == world::Flakes::LEAF) {
+      if (flakes.shape() == world::Flakes::LEAF) {
         const float spin = clock_ * (1.5f + 2.0f * Unit(Hash(h, 9))) + phase;
         const float flutter =
             0.15f + 0.35f * std::abs(std::cos(clock_ * 4.0f + phase));
@@ -1313,7 +1413,7 @@ void Weather::DrawFlakes(const Camera3D& camera,
         Quad({Vector3Add(at, along), Vector3Add(at, across),
               Vector3Subtract(at, along), Vector3Subtract(at, across)},
              color, glow);
-      } else if (flakes_.shape() == world::Flakes::DUST) {
+      } else if (flakes.shape() == world::Flakes::DUST) {
         Glow(at, size * (1.0f + 1.5f * t), camera.position, right, up, color,
              glow);
       } else {

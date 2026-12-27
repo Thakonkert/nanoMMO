@@ -11,7 +11,10 @@
 
 #include "absl/log/check.h"
 
+#include "common/terrain/dunes.h"
+#include "common/terrain/groves.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -22,10 +25,15 @@ namespace {
 constexpr uint32_t kShores = 6101;
 constexpr uint32_t kInlets = 6102;
 constexpr uint32_t kTops = 6103;
-constexpr uint32_t kBends = 6201;
+constexpr uint32_t kGroups = 6201;
 constexpr uint32_t kSpurs = 6202;
 constexpr uint32_t kCrests = 6203;
 constexpr uint32_t kStacks = 6204;
+constexpr uint32_t kNorthSide = 6205;
+constexpr uint32_t kSouthSide = 6206;
+constexpr uint32_t kRough = 6207;
+// Added to the seed of a land.
+constexpr uint32_t kWoods = 2000;
 
 // Meters from a seam over which its height gives way to that of the land.
 constexpr float kSewn = 32.0f;
@@ -45,27 +53,50 @@ constexpr float kShoreNoise = 0.3f;
 constexpr float kInletNoise = 2.5f;
 constexpr float kTopNoise = 0.45f;
 
-// Meters from the foot of a dyke to its crest, and down to the sea floor.
-constexpr float kDykeRises = 6.0f;
+// Share of a land's hills that a neck has, and the lowest that its top gets.
+constexpr float kNeckHills = 0.5f;
+constexpr float kLowestTop = 1.7f;
+// Meters from the road over which the hills and dunes of a neck come up to
+// their height, and the share of it that the road goes over.
+constexpr float kFromRoad = 18.0f;
+constexpr float kOnTheRoad = 0.3f;
+
+// Meters from the way through a dyke to where it has its full size.
+constexpr float kDykeGrows = 120.0f;
+// Meters along a dyke from one group of high rocks to the next, and between
+// the places where it goes far to the north or to the south, with how far.
+constexpr float kGroup = 43.0f;
+constexpr float kNorthBend = 34.0f;
+constexpr float kSouthBend = 29.0f;
+constexpr float kNorthReach = 20.0f;
+constexpr float kSouthReach = 30.0f;
+// Meters from the foot of a dyke to its crest and for each meter of its height,
+// and down to the sea floor.
+constexpr float kDykeRises = 2.5f;
+constexpr float kDykeLeans = 0.8f;
 constexpr float kDykeFalls = 16.0f;
-constexpr float kBendNoise = 20.0f;
-constexpr float kSpurNoise = 22.0f;
+constexpr float kSpurNoise = 13.0f;
+// Steps in the rock and the share of them in its height.
+constexpr float kStep = 2.1f;
+constexpr float kStepped = 0.6f;
 
 // Rocks beside a dyke, up to this many meters from it, where the noise is
-// higher. Meters from their foot to where it's higher by 1.
-constexpr float kStacksOut = 22.0f;
-constexpr float kStackNoise = 0.4f;
-constexpr float kStackSize = 24.0f;
+// higher than a limit that rises on the way out. Meters from their foot to
+// where the noise is higher by 1.
+constexpr float kStacksOut = 42.0f;
+constexpr float kStackNoise = 0.2f;
+constexpr float kFewerStacks = 0.5f;
+constexpr float kStackSize = 20.0f;
 
 // Half width of the rock along the seam that no noise cuts through, in meters,
 // and the share of the spurs' noise that it has on top.
 constexpr float kCore = 4.0f;
 constexpr float kCoreNoise = 0.5f;
-constexpr float kSlits = 12.0f;
+constexpr float kSlits = 8.0f;
 
 // Meters over which the rock comes up beside the gap for the road, and the
 // share of the spurs' noise that its sides have.
-constexpr float kGapRises = 8.0f;
+constexpr float kGapRises = 9.0f;
 constexpr float kGapNoise = 0.6f;
 
 // Meters above the ground from which a dyke stands in the way, and past its
@@ -92,6 +123,20 @@ float SmoothMax(float a, float b, float round) {
   return near > 0.0f ? higher + near * near / (4.0f * round) : higher;
 }
 
+// The hills and dunes of a land.
+float ReliefHeight(uint32_t world_seed, const NeckRelief& relief, Place at) {
+  const LocalPlace own{.x = at.x - relief.middle.x,
+                       .z = at.z - relief.middle.z};
+  const uint32_t seed = world_seed + relief.land_seed;
+  float height =
+      kNeckHills * relief.hills *
+      Fractal(seed, own.x / relief.hill_scale, own.z / relief.hill_scale, 5);
+  if (relief.dunes.height > 0.0f) {
+    height += DuneHeight(seed, relief.dunes, own);
+  }
+  return height;
+}
+
 float NeckHeight(uint32_t world_seed, const Seam& seam, Place at, float off) {
   const Neck& neck = seam.neck;
   const auto [x, z] = at;
@@ -107,17 +152,23 @@ float NeckHeight(uint32_t world_seed, const Seam& seam, Place at, float off) {
   if (inside < 0.0f) {
     return seam.sea_floor * Bow(-inside / kNeckFalls);
   }
-  const float top =
+  const float plain =
       neck.height *
       (1.0f + kTopNoise * Fractal(world_seed + kTops, x / 34.0f, z / 34.0f, 3));
+  const float south = SouthShare(seam.z, z);
+  const float relief =
+      (1.0f - south) * ReliefHeight(world_seed, seam.north, at) +
+      south * ReliefHeight(world_seed, seam.south, at);
+  const float over = kOnTheRoad + (1.0f - kOnTheRoad) * Smooth(off / kFromRoad);
+  const float top = std::max(plain + over * relief, kLowestTop);
   return top * Bow(inside / kNeckRises);
 }
 
 bool NearDyke(const Seam& seam, float z) {
   return seam.dyke.width > 0.0f &&
-         std::abs(z - seam.z) < 0.5f * seam.dyke.width + kBendNoise +
-                                    std::max(kSpurNoise, kStacksOut) +
-                                    kDykeFalls;
+         std::abs(z - seam.z) <
+             0.5f * seam.dyke.width + std::max(kNorthReach, kSouthReach) +
+                 std::max(kSpurNoise, kStacksOut) + kDykeFalls;
 }
 
 struct Wall {
@@ -128,6 +179,13 @@ struct Wall {
 };
 
 // `off` is the distance to the road, and `neck` the height of the neck.
+//
+//   north   . stack    ____                 .
+//             ______--'      '--.____    __          way through
+//   seam     |__core_____________________|      off = 0 at the road
+//               '--._______.-'     '----'
+//   south        group         saddle        .
+//
 Wall WallAt(uint32_t world_seed, const Seam& seam, Place at, float off,
             float neck) {
   const Dyke& dyke = seam.dyke;
@@ -136,20 +194,30 @@ Wall WallAt(uint32_t world_seed, const Seam& seam, Place at, float off,
   if (!NearDyke(seam, z)) {
     return wall;
   }
-  const float bend =
-      kBendNoise * Noise(world_seed + kBends, x / 80.0f, seam.z / 80.0f);
+  // From 0 to 1, the same across the whole dyke.
+  const auto along = [&](uint32_t noise, float across) {
+    return Smooth(
+        0.5f + 1.25f * Noise(world_seed + noise, x / across, seam.z / across));
+  };
+  const float grown = Smooth((off - 0.5f * dyke.gap) / kDykeGrows);
   const float spurs =
-      kSpurNoise * Fractal(world_seed + kSpurs, x / 26.0f, z / 26.0f, 4);
-  const float from_seam = std::abs(z - seam.z);
-  const float from_middle = std::abs(z - seam.z - bend);
-  const float stacks = Fractal(world_seed + kStacks, x / 14.0f, z / 14.0f, 2);
-  const float from_side = from_middle - 0.5f * dyke.width;
+      kSpurNoise * Fractal(world_seed + kSpurs, x / 24.0f, z / 24.0f, 4);
+  const float from_seam = z - seam.z;
+  const float reach = from_seam < 0.0f
+                          ? kNorthReach * along(kNorthSide, kNorthBend)
+                          : kSouthReach * along(kSouthSide, kSouthBend);
+  const float half = 0.5f * dyke.width + (0.15f + 0.85f * grown) * reach;
+  const float from_side = std::abs(from_seam) - half;
   // Rounded, which fills the slits between the two.
-  const float rock =
-      SmoothMax(spurs - from_side,
-                kCore + kCoreNoise * std::abs(spurs) - from_seam, kSlits);
-  wall.out = std::min(-rock, std::max(kStackSize * (kStackNoise - stacks),
-                                      from_side - kStacksOut));
+  const float rock = SmoothMax(
+      spurs - from_side,
+      kCore + kCoreNoise * std::abs(spurs) - std::abs(from_seam), kSlits);
+  const float stacks = Fractal(world_seed + kStacks, x / 13.0f, z / 13.0f, 2);
+  const float away = std::max(from_side, 0.0f) / kStacksOut;
+  const float stack =
+      away < 1.0f ? kStackSize * (stacks - kStackNoise - kFewerStacks * away)
+                  : -std::numeric_limits<float>::infinity();
+  wall.out = -std::max(rock, stack);
   const float closed =
       Smooth((off - 0.5f * dyke.gap - kGapNoise * std::abs(spurs)) / kGapRises);
   if (wall.out >= 0.0f) {
@@ -157,14 +225,22 @@ Wall WallAt(uint32_t world_seed, const Seam& seam, Place at, float off,
         closed * (seam.sea_floor * Bow(wall.out / kDykeFalls) - neck), 0.0f);
     return wall;
   }
-  const float crest =
-      dyke.lowest +
-      (dyke.highest - dyke.lowest) *
-          std::clamp(0.5f + 0.9f * Fractal(world_seed + kCrests, x / 19.0f,
-                                           z / 19.0f, 3),
-                     0.0f, 1.0f);
-  wall.rise =
-      closed * (crest * Bow(-wall.out / kDykeRises) - std::min(neck, 0.0f));
+  const float peaks = Smooth(
+      0.5f + 1.2f * Fractal(world_seed + kCrests, x / 30.0f, z / 30.0f, 3));
+  const float rough =
+      1.4f * Fractal(world_seed + kRough, x / 7.0f, z / 7.0f, 2);
+  const float tall = (0.25f + 0.75f * grown) *
+                     (0.12f + 0.88f * along(kGroups, kGroup)) * peaks *
+                     (1.0f - 0.6f * std::min(away, 1.0f));
+  const float crest = std::max(
+      dyke.lowest + (dyke.highest - dyke.lowest) * tall + rough, dyke.lowest);
+  const float up = crest * Bow(-wall.out / (kDykeRises + kDykeLeans * crest));
+  const float step = std::floor(up / kStep);
+  const float stepped =
+      kStep * (step + Smooth((up / kStep - step - 0.5f) / 0.5f));
+  wall.rise = closed * (std::max(up + kStepped * (stepped - up),
+                                 std::min(up, dyke.lowest)) -
+                        std::min(neck, 0.0f));
   return wall;
 }
 
@@ -181,6 +257,10 @@ bool Reaches(const Seam& seam, float z) {
 }
 
 }  // namespace
+
+float SouthShare(float seam, float z) {
+  return Smooth(0.5f + (z - seam) / kBlendBand);
+}
 
 std::array<LandShare, 2> BlendAt(std::span<const Tile> tiles, Place at) {
   CHECK(!tiles.empty()) << "BlendAt() needs a tile";
@@ -241,6 +321,36 @@ float DykeTop(uint32_t seed, const TileJoin& join, Place at) {
     }
   }
   return top;
+}
+
+float WoodsNoise(uint32_t seed, LocalPlace at) {
+  return Fractal(seed + kWoods, at.x / 60.0f, at.z / 60.0f, 3);
+}
+
+float JoinedWoods(uint32_t seed, const TileJoin& join, Place at) {
+  const Seam& seam = *std::ranges::min_element(
+      join.seams, {},
+      [at](const Seam& each) { return std::abs(each.z - at.z); });
+  const auto noise = [&](const NeckRelief& relief) {
+    return WoodsNoise(
+        seed - join.land_seed + relief.land_seed,
+        {.x = at.x - relief.middle.x, .z = at.z - relief.middle.z});
+  };
+  const float south = SouthShare(seam.z, at.z);
+  return (1.0f - south) * noise(seam.north) + south * noise(seam.south);
+}
+
+float FromDyke(uint32_t seed, const TileJoin& join, Place at) {
+  float closest = std::numeric_limits<float>::infinity();
+  for (const Seam& seam : join.seams) {
+    if (NearDyke(seam, at.z)) {
+      const uint32_t world_seed = seed - join.land_seed;
+      const float off = FromLine(seam.neck.line, at);
+      const float neck = NeckHeight(world_seed, seam, at, off);
+      closest = std::min(closest, WallAt(world_seed, seam, at, off, neck).out);
+    }
+  }
+  return closest;
 }
 
 float FromJoinRoads(const TileJoin& join, Place at) {

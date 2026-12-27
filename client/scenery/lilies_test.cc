@@ -59,10 +59,10 @@ TEST(Lilies, StayOutOfALakeWithoutThem) {
 
 TEST(WaterAt, SlopesAsItRises) {
   const nanommo::Terrain terrain = Meadows(1);
-  const nanommo::Liquid& sea = nanommo::LookOf(kMeadows).sea;
+  const nanommo::SeaMix sea{.own = nanommo::LookOf(kMeadows).sea};
   const Vector3 here = nanommo::WaterAt(terrain, sea, 300.3f, 250.2f, 4.0f);
   const Vector3 there = nanommo::WaterAt(terrain, sea, 300.4f, 250.2f, 4.0f);
-  EXPECT_LE(std::abs(here.y), sea.height);
+  EXPECT_LE(std::abs(here.y), sea.own.height);
   EXPECT_NEAR(there.y - here.y, 0.1f * here.x, 0.001f);
 }
 

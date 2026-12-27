@@ -7,6 +7,7 @@
 #include <span>
 #include <vector>
 
+#include "client/scenery/borderland.h"
 #include "client/scenery/brooks.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -19,8 +20,10 @@ class Survey {
   /// In meters, the furthest it looks for a tree, a road or fresh water.
   static constexpr float kFar = 12.0f;
 
-  /// The land is a place in Lands().
-  Survey(const Terrain& terrain, const world::Land& own, int land);
+  /// The land is a place in Lands(). Next to a seam, where the trees of the
+  /// neighbor are unknown, trees are further away.
+  Survey(const Terrain& terrain, const world::Land& own, int land,
+         const Borderland& borderland = {});
 
   /// Keeps what grows off the brooks, and by their water.
   void Add(std::span<const Brook> brooks);

@@ -159,7 +159,9 @@ absl::Status CheckShape(const world::Fir& fir, std::string_view what) {
 
 absl::Status CheckShape(const world::Broadleaf& broadleaf,
                         std::string_view what) {
-  return Above(what, "height", broadleaf.height());
+  return FirstWrong(
+      {Above(what, "height", broadleaf.height()),
+       Between(what, "colors of leaves", broadleaf.leaves_size(), 0, 16)});
 }
 
 template <typename Planted>
@@ -457,16 +459,22 @@ absl::Status CheckDecorations(const world::Building& filled,
   return absl::OkStatus();
 }
 
+absl::Status CheckWild(const world::World& world, const Wilds& wild,
+                       std::string_view where) {
+  return CheckWild(Names(world), wild, where);
+}
+
+void Named(const world::World& world, Wilds& wild) {
+  const Names names(world);
+  for (world::Wild& grows : wild) {
+    FillShape(grows, names.Species(grows.species()));
+  }
+}
+
 void Named(const world::World& world, world::Land& land) {
   const Names names(world);
-  const auto wild =
-      [&names](google::protobuf::RepeatedPtrField<world::Wild>& all) {
-        for (world::Wild& grows : all) {
-          FillShape(grows, names.Species(grows.species()));
-        }
-      };
-  wild(*land.mutable_wild());
-  wild(*land.mutable_old_wood()->mutable_wild());
+  Named(world, *land.mutable_wild());
+  Named(world, *land.mutable_old_wood()->mutable_wild());
   for (world::Building& building : *land.mutable_town()->mutable_buildings()) {
     if (building.has_tree()) {
       FillShape(*building.mutable_tree(),

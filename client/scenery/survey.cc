@@ -28,6 +28,7 @@ constexpr float kPostRoom = 0.6f;
 constexpr float kBuildingRoom = 0.7f;
 constexpr float kWallRoom = 1.5f;
 constexpr float kRagged = 0.5f;
+constexpr float kByASeam = 8.0f;
 
 }  // namespace
 
@@ -66,7 +67,8 @@ void Survey::Take(float x, float z, float reach) {
          [this](std::size_t k, float, float, float) { taken_[k] = 1; });
 }
 
-Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
+Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
+               const Borderland& borderland)
     : corner_(terrain.corner()),
       side_(static_cast<int>(2.0f * terrain.half_size())) {
   const std::size_t squares = static_cast<std::size_t>(side_) * side_;
@@ -81,8 +83,10 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
     const float bark = Terrain::TrunkReach(tree) - Terrain::kTrunk / 2.0f;
     Take(tree.x, tree.z, bark);
     Around(tree.x, tree.z, bark + kFar,
-           [&](std::size_t k, float, float, float away) {
-             Nearer(tree_[k], away - bark);
+           [&](std::size_t k, float, float z, float away) {
+             Nearer(
+                 tree_[k],
+                 away - bark + kFar * (1.0f - FromSeams(terrain, z, kByASeam)));
            });
   }
   for (const Rock& rock : terrain.rocks()) {
@@ -218,15 +222,23 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
     }
   }
 
+  const auto rough = [](const NoiseOrigin& origin, float x, float z) {
+    const LocalPlace at = origin.Local(x, z);
+    return Fractal(origin.seed + 5501, at.x / 3.0f, at.z / 3.0f, 2);
+  };
   for (const world::Road& road : own.roads()) {
     const float half = road.width() / 2.0f;
     for (const RoadStep& step : RoadPath(road)) {
       Around(step.at.x, step.at.y, half + kFar,
              [&](std::size_t k, float x, float z, float away) {
-               const LocalPlace at = terrain.Local(x, z);
-               const float edge =
-                   half + kRagged * Fractal(terrain.seed() + 5501, at.x / 3.0f,
-                                            at.z / 3.0f, 2);
+               float ragged = rough(OriginOf(terrain), x, z);
+               for (const Borderland::Neighbor& next : borderland.neighbors()) {
+                 const float share = borderland.Share(next, x, z);
+                 if (share > 0.0f) {
+                   ragged = std::lerp(ragged, rough(next.origin, x, z), share);
+                 }
+               }
+               const float edge = half + kRagged * ragged;
                if (Nearer(road_[k], away - edge)) {
                  earth_[k] = road.earth();
                }

@@ -22,6 +22,7 @@ nanommo::Atmosphere Noon() {
   air.sunlight = {0.9f, 0.8f, 0.6f};
   air.inks.fill({0.5f, 0.5f, 0.5f});
   air.inks_by_day = air.inks;
+  air.inked = 1.0f;
   return air;
 }
 
@@ -31,10 +32,12 @@ TEST(Underwater, BeginsAtTheSurfaceOfTheRiver) {
   const nanommo::Terrain terrain(
       1 + nanommo::Lands()[0].seed,
       nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
-  EXPECT_EQ(nanommo::Submerged(terrain, kWater, {-53.0f, 0.2f, 20.0f}, 0.0f),
-            0.0f);
-  EXPECT_FLOAT_EQ(
-      nanommo::Submerged(terrain, kWater, {-53.0f, -0.8f, 20.0f}, 0.0f), 0.8f);
+  EXPECT_EQ(
+      nanommo::Submerged(terrain, {.own = kWater}, {-53.0f, 0.2f, 20.0f}, 0.0f),
+      0.0f);
+  EXPECT_FLOAT_EQ(nanommo::Submerged(terrain, {.own = kWater},
+                                     {-53.0f, -0.8f, 20.0f}, 0.0f),
+                  0.8f);
 }
 
 TEST(Underwater, IsDarkerWithTheDepthAndTakesTheHueOfDusk) {

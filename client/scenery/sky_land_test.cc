@@ -196,7 +196,12 @@ TEST(SkyLand, KeepsALandingUntilItsPlaceOrTheCameraMoves) {
   const Overhead at;
   nanommo::Landings landings;
   const auto lands = [&](int64_t cycle, float x, float from) {
-    return landings.At(3, cycle, at.land, x, at.island.z, from, 1000.0f).at;
+    return landings
+        .At(3, cycle, x, at.island.z, from,
+            [&](float to_x, float to_z) {
+              return nanommo::LandingAt(at.land, to_x, to_z, from, 1000.0f);
+            })
+        .at;
   };
   EXPECT_FLOAT_EQ(lands(4, at.island.x, at.ground + 1.0f).y, at.ground);
   EXPECT_FLOAT_EQ(lands(4, at.island.x, at.ground + 1.5f).y, at.ground);

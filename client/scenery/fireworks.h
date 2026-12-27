@@ -13,6 +13,7 @@
 
 #include "client/figures/strokes.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/territory.h"
 #include "common/content/fireworks.h"
 #include "common/terrain/terrain.h"
 
@@ -66,7 +67,7 @@ class Fireworks {
   int triangles() const { return strokes_ ? strokes_->triangles() : 0; }
 
   /// Pools of light on the ground under the brightest bursts.
-  void Lights(const Terrain& terrain, std::vector<PointLight>& lights) const;
+  void Lights(const Grounds& grounds, std::vector<PointLight>& lights) const;
 
   /// Light of the bursts on the sky, the clouds and the ground around `eye`.
   void Shine(Vector3 eye, Atmosphere& atmosphere) const;

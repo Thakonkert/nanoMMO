@@ -34,9 +34,10 @@ float Roll(uint32_t seed, int die) {
 
 }  // namespace
 
-void Limbs::set_land(const Terrain& terrain) {
-  monsters_.clear();
-  physics_.set_land(terrain);
+void Limbs::set_lands(std::span<const Terrain* const> terrains) {
+  if (!physics_.set_lands(terrains)) {
+    monsters_.clear();
+  }
 }
 
 void Limbs::Learn(uint32_t kind, const std::vector<Part>& parts,

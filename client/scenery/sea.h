@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_SEA_H_
 #define NANOMMO_CLIENT_SCENERY_SEA_H_
 
+#include <array>
 #include <optional>
 #include <span>
 #include <vector>
@@ -8,6 +9,7 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/territory.h"
 #include "client/scenery/wake.h"
 #include "common/terrain/terrain.h"
@@ -34,13 +36,45 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
 /// Where the land's ground is under the sea, and the open sea round it.
 std::vector<BoundingBox> Waters(const Terrain& terrain);
 
+/// Whether the sky shows in it. Lava and ooze have a crust in its place.
+bool Mirrors(const Liquid& liquid);
+
+/// The liquid of a land, and the waters that it turns into at its seams. Water
+/// and lava don't mix, since a dyke is between them.
+///
+/// ```
+///   north        own        south
+///   -----.  .----------.  .------
+///         ><            ><           shares of BlendAt()
+///   -----'  '----------'  '------
+///        seam          seam
+/// ```
+struct SeaMix {
+  struct Next {
+    Liquid liquid;
+    /// Of the seam. Meters.
+    float z = 0.0f;
+  };
+
+  Liquid own;
+  std::optional<Next> north;
+  std::optional<Next> south;
+
+  bool mixed() const { return north || south; }
+  /// Of the northern water, its own and the southern one. They add up to 1.
+  std::array<float, 3> Shares(float z) const;
+  /// Its colors and waves at `z`, for what needs a single liquid.
+  Liquid At(float z) const;
+};
+SeaMix SeaMixOf(const Look& look, const Borderland& borderland);
+
 /// Meters from a border with another land over which the waves go down to the
-/// still height, where the two seas meet.
+/// still height. They go through a border where the waters mix.
 inline constexpr float kStills = 12.0f;
 
 /// How high the waves lift the water over its still height at a place, in y,
 /// and how much it slopes toward x and z. sea.vert has the same waves.
-Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
+Vector3 WaterAt(const Terrain& terrain, const SeaMix& sea, float x, float z,
                 float seconds, const Territory& territory = {});
 
 /// The sea around a land, in the land's look. Its grid follows the camera and
@@ -55,7 +89,7 @@ Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
 /// ```
 class Sea {
  public:
-  Sea(const Terrain& terrain, const Look& look);
+  Sea(const Terrain& terrain, const SeaMix& sea);
   ~Sea();
 
   Sea(const Sea&) = delete;
@@ -70,7 +104,6 @@ class Sea {
             unsigned int heat = 0, std::span<const Ripple> ripples = {},
             unsigned int reflection = 0, bool underwater = false) const;
 
-  /// Lava and ooze have a crust in place of a mirror.
   bool mirrors() const { return mirrors_; }
 
   Shader shader() const { return shader_; }
@@ -84,7 +117,10 @@ class Sea {
 
  private:
   void AddRim();
+  /// Sets the three liquids of a mixed sea.
+  void ShadeMix() const;
 
+  SeaMix sea_;
   Shader shader_;
   float haze_ = 0.0f;
   float seam_glow_ = 0.0f;

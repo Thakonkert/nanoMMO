@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/brooks.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -40,9 +41,11 @@ class Meadow {
     float highest = 0.0f;
   };
 
-  /// The land is a place in Lands().
+  /// The land is a place in Lands(). On the way to a neighbor the turf is that
+  /// of its grounds.
   Meadow(const Terrain& terrain, const world::Turf& turf,
-         const world::Land& own, int land, std::span<const Brook> brooks = {});
+         const world::Land& own, int land, std::span<const Brook> brooks = {},
+         const Borderland& borderland = {});
 
   /// Squares along each side.
   int side() const { return side_; }
@@ -55,7 +58,11 @@ class Meadow {
   const Tile& TileAt(int i, int j) const { return map_[j * tiles_ + i]; }
 
  private:
-  void Sow(const Terrain& terrain, const world::Turf& turf, const Belts& belts);
+  /// From the row `first` up to `last`, with the noise of `origin`.
+  void Sow(const Terrain& terrain, const world::Turf& turf, const Belts& belts,
+           const NoiseOrigin& origin, int first, int last,
+           std::vector<Spot>& spots) const;
+  void SowNeighbors(const Terrain& terrain, const Borderland& borderland);
   /// Thins and lowers it under trees.
   void Shade(const Terrain& terrain, const world::Turf& turf);
   void Fence(const world::Land& own);

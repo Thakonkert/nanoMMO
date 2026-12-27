@@ -16,6 +16,10 @@ namespace nanommo {
 
 Stones StonesOf(const world::Stones& stones);
 
+/// Rock of the dykes, on its sides and on top.
+inline constexpr Color kBasalt{42, 38, 46, 255};
+inline constexpr Color kBasaltTop{76, 69, 78, 255};
+
 /// The same for the same seed, with its foot under y = 0.
 std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones);
 

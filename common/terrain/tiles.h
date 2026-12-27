@@ -6,6 +6,8 @@
 #include <span>
 #include <vector>
 
+#include "common/terrain/dunes.h"
+#include "common/terrain/groves.h"
 #include "common/terrain/place.h"
 
 namespace nanommo {
@@ -21,8 +23,9 @@ struct Tile {
   Place middle;
 };
 
-/// Width of the band around a seam in which two lands blend. Meters.
-constexpr float kBlendBand = 96.0f;
+/// Width of the band around a seam in which two lands blend, which is about the
+/// length of a neck. Meters.
+constexpr float kBlendBand = 192.0f;
 
 struct LandShare {
   int land = 0;
@@ -44,6 +47,9 @@ struct LandShare {
 /// ```
 std::array<LandShare, 2> BlendAt(std::span<const Tile> tiles, Place at);
 
+/// Share of the southern land of a seam at `z`, as in BlendAt().
+float SouthShare(float seam, float z);
+
 /// See Continent.Dyke in common/content/world.proto. Meters.
 struct Dyke {
   /// 0 for none.
@@ -61,12 +67,28 @@ struct Neck {
   float height = 0.0f;
 };
 
+/// What a land has in its middle and by share on the necks to it too.
+struct NeckRelief {
+  /// Land::seed and Tile::middle of the land, which its noise starts from.
+  uint32_t land_seed = 0;
+  Place middle;
+  /// See Relief in common/content/world.proto.
+  float hills = 0.0f;
+  float hill_scale = 90.0f;
+  Dunes dunes;
+};
+
 /// Border of two tiles, from west to east at `z`.
 struct Seam {
   float z = 0.0f;
   float sea_floor = 0.0f;
   Neck neck;
   Dyke dyke;
+  NeckRelief north;
+  NeckRelief south;
+  /// From the northern land to the southern one, with a grove for each of them
+  /// at the ends.
+  std::vector<Grove> groves;
 };
 
 struct NeckRoad {
@@ -109,6 +131,15 @@ float JoinedHeight(uint32_t seed, const TileJoin& join, LocalPlace at,
 
 /// Height of the dyke where it's too steep to walk on, or minus infinity.
 float DykeTop(uint32_t seed, const TileJoin& join, Place at);
+
+/// Meters to the foot of a dyke's rock, negative on it. Infinity out of the
+/// reach of one.
+float FromDyke(uint32_t seed, const TileJoin& join, Place at);
+
+/// Noise of a land's woods, which grow where it's high.
+float WoodsNoise(uint32_t seed, LocalPlace at);
+/// The same in the band of a seam, from both of its lands.
+float JoinedWoods(uint32_t seed, const TileJoin& join, Place at);
 
 /// Meters to the edge of the closest road over a neck, negative on it.
 float FromJoinRoads(const TileJoin& join, Place at);

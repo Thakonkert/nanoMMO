@@ -5,6 +5,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
@@ -48,8 +49,8 @@ class Limbs {
   /// Where a bone's joint of a figure is in the world.
   using Placer = std::function<Placing(const Figure&, int)>;
 
-  /// Drops the pieces of the land before.
-  void set_land(const Terrain& terrain);
+  /// Drops the pieces if none of the lands before are among them.
+  void set_lands(std::span<const Terrain* const> terrains);
 
   /// What comes off a kind of monster. `falls_apart` has the last of it come
   /// off as the monster dies.

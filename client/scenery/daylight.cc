@@ -241,6 +241,71 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.aurora = biome.aurora().strength() * a.stars;
 }
 
+Atmosphere Blend(const Atmosphere& a, const Atmosphere& b, float share) {
+  const float t = share;
+  // For a color that comes with a strength, which has none to give at 0.
+  const auto by = [t](float strength_a, float strength_b) {
+    const float of_b = strength_b * t;
+    const float both = strength_a * (1.0f - t) + of_b;
+    return both > 0.0f ? of_b / both : t;
+  };
+  Atmosphere m = Mix(a, b, t);
+  m.sun = Normalized(Mix(a.sun, b.sun, t));
+  if (a.light_from && b.light_from) {
+    m.light_from = Normalized(Mix(*a.light_from, *b.light_from, t));
+  }
+  m.disc_low = Mix(a.disc_low, b.disc_low, t);
+  m.swell = Mix(a.swell, b.swell, t);
+  m.sky_glow = Mix(a.sky_glow, b.sky_glow, t);
+  if (a.rays == b.rays || a.rays == 0 || b.rays == 0) {
+    m.rays = std::max(a.rays, b.rays);
+    m.ray_glow =
+        Mix(a.rays > 0 ? a.ray_glow : 0.0f, b.rays > 0 ? b.ray_glow : 0.0f, t);
+  } else {
+    // Those of one land are gone before the other's come.
+    const Atmosphere& most = t < 0.5f ? a : b;
+    m.rays = most.rays;
+    m.ray_glow = most.ray_glow * std::abs(1.0f - 2.0f * t);
+  }
+  m.moon = Mix(a.moon, b.moon, t);
+  m.patches = Mix(a.patches, b.patches, t);
+  m.under = Mix(a.under, b.under, t);
+  const float lights = by(a.aurora, b.aurora);
+  m.aurora_low = Mix(a.aurora_low, b.aurora_low, lights);
+  m.aurora_high = Mix(a.aurora_high, b.aurora_high, lights);
+  m.aurora = Mix(a.aurora, b.aurora, t);
+  m.rainbow = Mix(a.rainbow, b.rainbow, t);
+  m.raining = Mix(a.raining, b.raining, t);
+  const float snow = by(a.snowed[3], b.snowed[3]);
+  for (std::size_t c = 0; c < 3; ++c) {
+    m.snowed[c] = Mix(a.snowed[c], b.snowed[c], snow);
+  }
+  m.snowed[3] = Mix(a.snowed[3], b.snowed[3], t);
+  m.lamplight = Mix(a.lamplight, b.lamplight, t);
+  m.wetness = Mix(a.wetness, b.wetness, t);
+  // A land without inks leaves those of the other one as they are.
+  const float inks = by(a.inked, b.inked);
+  for (std::size_t i = 0; i < m.inks.size(); ++i) {
+    m.inks[i] = Mix(a.inks[i], b.inks[i], inks);
+    m.inks_by_day[i] = Mix(a.inks_by_day[i], b.inks_by_day[i], inks);
+  }
+  m.sky_tint = Mix(a.sky_tint, b.sky_tint, t);
+  m.ground_tint = Mix(a.ground_tint, b.ground_tint, t);
+  m.bounce = Mix(a.bounce, b.bounce, t);
+  m.haze = Mix(a.haze, b.haze, t);
+  m.haze_height = Mix(a.haze_height, b.haze_height, by(a.haze, b.haze));
+  m.bloom = Mix(a.bloom, b.bloom, t);
+  m.soft_bloom = Mix(a.soft_bloom, b.soft_bloom, t);
+  m.bloom_reach = Mix(a.bloom_reach, b.bloom_reach, t);
+  m.sea_glow = Mix(a.sea_glow, b.sea_glow, t);
+  m.lift = Mix(a.lift, b.lift, t);
+  m.gamma = Mix(a.gamma, b.gamma, t);
+  m.gain = Mix(a.gain, b.gain, t);
+  m.vibrance = Mix(a.vibrance, b.vibrance, t);
+  m.contrast = Mix(a.contrast, b.contrast, t);
+  return m;
+}
+
 float Rainbow(float wetness, float raining, float height) {
   // The bow is under the horizon with the sun more than 42 degrees up.
   return Smooth(0.2f, 0.55f, wetness) * (1.0f - Smooth(0.1f, 0.6f, raining)) *

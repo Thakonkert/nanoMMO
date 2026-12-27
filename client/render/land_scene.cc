@@ -171,7 +171,11 @@ void DrawRuns(const Model& model, std::span<const std::pair<int, int>> runs) {
 
 LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                      Shader surface, bool aloft, const Progress& progress)
-    : land_(land), look_(LookOf(land)), terrain_(terrain) {
+    : land_(land),
+      look_(LookOf(land)),
+      terrain_(terrain),
+      borderland_(terrain, land, sources.world),
+      water_(SeaMixOf(look_, borderland_)) {
   const auto built = [&progress](std::string_view part) {
     if (progress) {
       progress(part);
@@ -200,17 +204,18 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                                 ? LandOf(sources.world, land)
                                 : JoinedLandOf(sources.world, land);
   const world::Land own = LandAt(local, terrain.middle());
-  Survey survey(terrain, own, land);
+  Survey survey(terrain, own, land, borderland_);
   const std::vector<Brook> brooks = BrooksOf(terrain, survey);
   survey.Add(brooks);
-  GroundPaint paint(terrain, look_, biome, survey);
+  GroundPaint paint(terrain, look_, biome, survey, borderland_);
   if (own.has_canyons()) {
     paint.AddRock(terrain, own.canyons());
   }
   built("ground colors");
-  if (!biome.plants().empty()) {
-    undergrowth_ =
-        std::make_unique<Undergrowth>(terrain, survey, biome, own.town());
+  const Plants kinds = PlantsOf(biome, borderland_);
+  if (!kinds.empty()) {
+    undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, biome,
+                                                 own.town(), borderland_);
   }
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
@@ -243,8 +248,8 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   flame_lights_ = FlameLights(flames_);
   built("buildings");
   Scenery scenery =
-      LoadChunks(terrain, look_, paint, own, land, biome, planted, placed,
-                 town.pieces, brooks, lamplight, surface, far);
+      LoadChunks(terrain, look_, borderland_, paint, own, land, kinds, planted,
+                 placed, town.pieces, brooks, lamplight, surface, far);
   chunks_ = std::move(scenery.chunks);
   trunks_ = std::move(scenery.trunks);
   built("chunks");
@@ -253,7 +258,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   for (const Chunk& chunk : chunks_) {
     meshes.push_back(chunk.model.meshes[0]);
   }
-  ground_map_ = std::make_unique<GroundMap>(terrain, meshes);
+  ground_map_ = std::make_unique<GroundMap>(terrain, meshes, borderland_);
   window_lights_ = WindowLights(meshes);
   // Town windows are among the static lights already.
   std::erase_if(window_lights_, [&](const PointLight& light) {
@@ -266,7 +271,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
     castle_ = std::make_unique<Castle>(local.castle(), terrain.middle(), look_);
   }
   built("castle");
-  sea_ = std::make_unique<Sea>(terrain, look_);
+  sea_ = std::make_unique<Sea>(terrain, water_);
   thrown_ =
       std::make_unique<Splashes>(look_.sea, own.liquid().has_burn(), surface);
   blaze_ = std::make_unique<Blaze>(surface);
@@ -303,8 +308,10 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
     low_clouds_ = std::make_unique<LowClouds>(terrain);
   }
   built("floating islands");
-  if (const world::Turf& turf = biome.turf(); turf.cover() > 0.0f) {
-    grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land, brooks);
+  if (const world::Turf& turf = biome.turf();
+      turf.cover() > 0.0f || !borderland_.empty()) {
+    grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land, brooks,
+                                     borderland_);
   }
   built("grass");
   if (!biome.flyers().empty()) {
@@ -398,8 +405,12 @@ float LandScene::LiftAt(Vector3 at) const {
   return sky_land_ ? sky_land_->Carry(at) : 0.0f;
 }
 
+Look LandScene::LookAt(float x, float z) const {
+  return borderland_.LookAt(look_, x, z);
+}
+
 Vector3 LandScene::WaterAt(float x, float z, float clock) const {
-  return nanommo::WaterAt(terrain_, look_.sea, x, z, clock, territory_);
+  return nanommo::WaterAt(terrain_, water_, x, z, clock, territory_);
 }
 
 std::vector<Shader> LandScene::WorldShaders() const {
@@ -528,8 +539,8 @@ Color LandScene::GroundUnder(float x, float z) const {
       {terrain_.Height(x - kApart, z) - terrain_.Height(x + kApart, z),
        2.0f * kApart,
        terrain_.Height(x, z - kApart) - terrain_.Height(x, z + kApart)});
-  const Color bare =
-      PatchyGroundColor(terrain_, look_, {x, terrain_.Height(x, z), z}, up.y);
+  const Color bare = PatchyGroundColor(terrain_, LookAt(x, z),
+                                       {x, terrain_.Height(x, z), z}, up.y);
   const world::Turf& turf = BiomeOf(land_).turf();
   if (!grass_ || turf.tips().empty()) {
     return bare;

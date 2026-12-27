@@ -266,6 +266,17 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   vec3 shade = own * styleShade;
   if (Printed()) {
     PrintInk(own, kGround, stylePrint.x, light, shade);
+#ifdef JOINED
+    // Dry grass on the way to another land isn't of the turf's ink.
+    float dry = smoothstep(-0.03, 0.06, own.r - own.g);
+    if (dry > 0.0) {
+      vec3 dry_light;
+      vec3 dry_shade;
+      PrintInks(own, stylePrint.x, dry_light, dry_shade);
+      light = mix(light, dry_light, dry);
+      shade = mix(shade, dry_shade, dry);
+    }
+#endif
   }
   return mix(shade, light, tone) + own * FlatGlow(lamps);
 }

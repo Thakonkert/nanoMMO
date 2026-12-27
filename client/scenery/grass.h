@@ -8,6 +8,7 @@
 #include <map>
 #include <span>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -15,6 +16,7 @@
 
 #include "client/render/graphics.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/brooks.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/meadow.h"
@@ -30,10 +32,11 @@ float GrassLeft(float metres, GrassDetail detail);
 /// The grass of a land, whose blades the vertex shader places and bends.
 class Grass {
  public:
-  /// The land is a place in Lands(), and own its entry in the world file.
+  /// The land is a place in Lands(), and own its entry in the world file. On
+  /// the way to a neighbor it turns into the grass of its grounds.
   Grass(const Terrain& terrain, const GroundPaint& paint,
         const world::Turf& turf, const world::Land& own, int land,
-        std::span<const Brook> brooks = {});
+        std::span<const Brook> brooks = {}, const Borderland& borderland = {});
   ~Grass();
 
   Grass(const Grass&) = delete;
@@ -71,6 +74,20 @@ class Grass {
     std::vector<float> lifts;
   };
 
+  /// The two turfs that the blades of a draw are between.
+  struct Turfs {
+    std::array<Vector4, 2> sizes{};
+    std::array<Vector3, 2> blades{};
+    std::array<Vector3, 6> tips{};
+    std::array<Vector3, 6> heads{};
+    std::array<Vector3, 2> head{};
+    /// As in grass.vert.
+    Vector4 band{0.0f, 0.0f, 0.0f, 1.0f};
+  };
+  static Turfs Between(const world::Turf& north, const world::Turf& south);
+
+  /// Sets turfs_ and between_.
+  void Join(const world::Turf& turf, const Borderland& borderland);
   void Gather(const Camera3D& camera, const Matrix& view_projection,
               const Atmosphere& atmosphere, GrassDetail detail);
   void Flush(int shape, int blades, const Batch& batch);
@@ -82,6 +99,10 @@ class Grass {
   /// The northwest one of the land.
   Vector2 corner_{};
   float tallest_ = 0.0f;
+  /// Those of a joined tile, with those of its land first, and which of them
+  /// each row of the meadow's tiles has.
+  std::vector<Turfs> turfs_;
+  std::vector<int> between_;
   Tread trodden_;
   Shader shader_{};
   std::map<std::string, int> places_;
@@ -99,8 +120,8 @@ class Grass {
   float force_ = 0.0f;
   Vector2 drift_{};
   float clock_ = 0.0f;
-  /// By the blades' shape, and then by how many a tile has.
-  std::map<std::pair<int, int>, Batch> batches_;
+  /// By the index in turfs_, the blades' shape, and how many a tile has.
+  std::map<std::tuple<int, int, int>, Batch> batches_;
   int draws_ = 0;
   int triangles_ = 0;
 };

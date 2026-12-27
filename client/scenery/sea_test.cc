@@ -57,7 +57,7 @@ TEST(Sea, MovesWithTheTime) {
   const nanommo::Sea sea(
       nanommo::Terrain(
           1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT))),
-      nanommo::LookOf(0));
+      {.own = nanommo::LookOf(0).sea});
 
   const std::vector<Color> now = Picture(sea, 10.0f);
 
@@ -70,7 +70,7 @@ TEST(Sea, ShowsWhatStandsOverItUpsideDown) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
-  const nanommo::Sea sea(nanommo::Terrain(), nanommo::LookOf(0));
+  const nanommo::Sea sea(nanommo::Terrain(), {.own = nanommo::LookOf(0).sea});
   const Vector3 eye = {0.0f, 4.0f, 0.0f};
 
   EXPECT_TRUE(sea.Shows({{-0.5f, 0.0f, 19.5f}, {0.5f, 2.0f, 20.5f}}, eye));
@@ -83,16 +83,16 @@ TEST(WaterAt, GoesDownToTheStillHeightAtABorder) {
       nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT));
   const nanommo::Terrain home(1, shape);
   const nanommo::Terrain next(2, shape, {.x = 0.0f, .z = 512.0f});
-  const nanommo::Liquid liquid = nanommo::LookOf(0).sea;
+  const nanommo::SeaMix sea{.own = nanommo::LookOf(0).sea};
   const nanommo::Territory north{.south = 256.0f};
   const nanommo::Territory south{.north = 256.0f};
   float highest = 0.0f;
   for (float x = -200.0f; x <= 200.0f; x += 7.0f) {
     const auto at = [&](float z, const nanommo::Territory& territory) {
-      return nanommo::WaterAt(home, liquid, x, z, 5.0f, territory);
+      return nanommo::WaterAt(home, sea, x, z, 5.0f, territory);
     };
     EXPECT_FLOAT_EQ(at(256.0f, north).y, 0.0f);
-    EXPECT_FLOAT_EQ(nanommo::WaterAt(next, liquid, x, 256.0f, 5.0f, south).y,
+    EXPECT_FLOAT_EQ(nanommo::WaterAt(next, sea, x, 256.0f, 5.0f, south).y,
                     0.0f);
     const float inland = 256.0f - nanommo::kStills - 2.0f;
     EXPECT_EQ(at(inland, north).y, at(inland, {}).y);
@@ -106,11 +106,11 @@ TEST(WaterAt, IsTheOpenSeasPastTheEndOfADyke) {
   const nanommo::Terrain joined(1, nanommo::JoinedShapeOf(world, 0));
   const nanommo::Terrain alone(1, nanommo::PlainShape(world));
   ASSERT_GT(joined.Corner(joined.cells(), joined.cells()), 0.0f);
-  const nanommo::Liquid liquid = nanommo::LookOf(0).sea;
+  const nanommo::SeaMix sea{.own = nanommo::LookOf(0).sea};
   float highest = 0.0f;
   for (float x = 262.0f; x <= 360.0f; x += 7.0f) {
-    const float wave = nanommo::WaterAt(joined, liquid, x, 256.0f, 5.0f).y;
-    EXPECT_EQ(wave, nanommo::WaterAt(alone, liquid, x, 256.0f, 5.0f).y);
+    const float wave = nanommo::WaterAt(joined, sea, x, 256.0f, 5.0f).y;
+    EXPECT_EQ(wave, nanommo::WaterAt(alone, sea, x, 256.0f, 5.0f).y);
     highest = std::max(highest, wave);
   }
   EXPECT_GT(highest, 0.05f);

@@ -15,6 +15,7 @@
 
 #include "client/render/graphics.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/survey.h"
 #include "client/scenery/tread.h"
 #include "common/content/world.pb.h"
@@ -27,6 +28,9 @@ class Habitat {
  public:
   Habitat(const Terrain& terrain, const Survey& survey,
           const world::Plant& plant);
+  /// `origin` is that of the plant's land, which is the terrain or a neighbor.
+  Habitat(const Terrain& terrain, const Survey& survey,
+          const world::Plant& plant, const NoiseOrigin& origin);
 
   /// How thick it grows there, from 0 to 1, whatever stands in the way.
   float At(float x, float z) const;
@@ -38,6 +42,7 @@ class Habitat {
   const Terrain& terrain_;
   const Survey& survey_;
   const world::Plant& plant_;
+  NoiseOrigin origin_;
   uint32_t seed_;
   /// The least noise of its drifts.
   float over_ = 0.0f;
@@ -56,10 +61,18 @@ struct Planted {
   int color = 0;
 };
 
-/// Over all of a land, the same for a seed on each machine.
-std::vector<Planted> PlacePlants(
-    const Terrain& terrain, const Survey& survey,
-    const google::protobuf::RepeatedPtrField<world::Plant>& plants);
+using Plants = google::protobuf::RepeatedPtrField<world::Plant>;
+
+/// The plants of a biome, and after them those of each neighbor in its order.
+Plants PlantsOf(const world::Biome& biome, const Borderland& borderland);
+
+/// Over all of a land, the same for a seed on each machine. `plants` are those
+/// of the land. The neighbors' grow by Borderland::Plants(), at the places that
+/// they have in the neighbor's own pattern, with the numbers that PlantsOf()
+/// gives them.
+std::vector<Planted> PlacePlants(const Terrain& terrain, const Survey& survey,
+                                 const Plants& plants,
+                                 const Borderland& borderland = {});
 
 /// Along the foot of a town's stone wall, as the wall's verges say.
 std::vector<Planted> PlaceVerges(
@@ -84,7 +97,8 @@ class Blight;
 class Undergrowth {
  public:
   Undergrowth(const Terrain& terrain, const Survey& survey,
-              const world::Biome& biome, const world::Town& town);
+              const world::Biome& biome, const world::Town& town,
+              const Borderland& borderland = {});
   ~Undergrowth();
 
   Undergrowth(const Undergrowth&) = delete;

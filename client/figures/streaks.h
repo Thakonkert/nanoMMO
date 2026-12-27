@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_FIGURES_STREAKS_H_
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <vector>
 
@@ -28,7 +29,8 @@ class Streaks {
 
   void Update(const std::vector<Figure>& figures, float seconds);
 
-  void Draw(Canvas& canvas) const;
+  /// `canvas_at` is called with the start of each path.
+  void Draw(const std::function<Canvas(Vector3 at)>& canvas_at) const;
 
  private:
   struct Path {

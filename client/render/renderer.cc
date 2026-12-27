@@ -28,16 +28,22 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/render/targets.h"
+#include "client/scenery/air_shares.h"
 #include "client/scenery/chunks.h"
+#include "client/scenery/daylight.h"
 #include "client/scenery/far_land.h"
 #include "client/scenery/gate.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
+#include "client/scenery/territory.h"
 #include "client/scenery/towers.h"
 #include "client/scenery/underwater.h"
+#include "client/scenery/weather.h"
+#include "common/content/continent.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/tiles.h"
 #include "server/world/duels.h"
 #include "server/world/walking.h"
 
@@ -559,8 +565,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
       progress_(part);
     }
   };
+  // Both read the terrains of the scenes.
+  weather_->set_lands({});
+  grounds_ = {};
   scenes_.clear();
-  followed_ = nullptr;
   Empty();
   built("the last land");
   Add(Build(terrain, land));
@@ -590,21 +598,16 @@ void Renderer::Add(std::unique_ptr<LandScene> scene) {
   }
   scenes_.push_back(std::move(scene));
   ShareOut();
-  FollowLand();
   if (gated_) {
     HangGates(added);
   }
 }
 
 void Renderer::Remove(int land) {
-  if (followed_ != nullptr && followed_->land() == land) {
-    followed_ = nullptr;
-  }
   std::erase_if(scenes_, [land](const std::unique_ptr<LandScene>& scene) {
     return scene->land() == land;
   });
   ShareOut();
-  FollowLand();
   if (gated_) {
     set_gates();
   }
@@ -612,11 +615,18 @@ void Renderer::Remove(int land) {
 
 void Renderer::ShareOut() {
   std::vector<Territory> tiles;
+  std::vector<const Terrain*> terrains;
+  std::vector<Weather::Land> lands;
   std::vector<Sight> sights;
   std::vector<SkyIsland> islands;
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
     const Terrain& terrain = scene->terrain();
     tiles.push_back(SquareOf(terrain));
+    terrains.push_back(&terrain);
+    lands.push_back({.terrain = &terrain,
+                     .land = scene->land(),
+                     .falls = scene->plunges(),
+                     .spouts = scene->spouts()});
     scene->set_first_sight(static_cast<int>(sights.size()));
     std::ranges::copy(scene->sights(), std::back_inserter(sights));
     std::ranges::copy(terrain.shape().sky_islands, std::back_inserter(islands));
@@ -627,18 +637,9 @@ void Renderer::ShareOut() {
   }
   glow_map_->set_sights(sights);
   sky_dome_->Gather(cloud_seed_, std::move(islands));
-}
-
-void Renderer::FollowLand() {
-  const LandScene* here = Here();
-  if (here == nullptr || here == followed_) {
-    return;
-  }
-  followed_ = here;
-  weather_->set_land(here->terrain(), here->land());
-  weather_->set_falls(here->plunges());
-  weather_->set_spouts(here->spouts());
-  limbs_.set_land(here->terrain());
+  weather_->set_lands(std::move(lands));
+  grounds_ = Grounds(terrains);
+  limbs_.set_lands(terrains);
 }
 
 LandScene* Renderer::SceneAt(float x, float z) const {
@@ -670,6 +671,8 @@ void Renderer::Empty() {
   new_land_ = true;
   wake_ = Wake{};
   blend_.Reset();
+  skies_.clear();
+  shares_.Reset();
   gated_ = false;
 }
 
@@ -1102,9 +1105,7 @@ void Renderer::AnimateFigures(float seconds) {
       weather_->Scatter(at, 0.4f * reach, 0.5f);
     }
   }
-  const LandScene* here = Here();
-  spiders_.Update(figures_, seconds,
-                  here != nullptr ? &here->terrain() : nullptr);
+  spiders_.Update(figures_, seconds, grounds_);
   // Those that come into view are built here, and the limbs learn of them.
   for (const Figure& figure : figures_) {
     LooksFor(figure);
@@ -1267,16 +1268,41 @@ void Renderer::ComeAndGo(float seconds) {
                 [](const Figure& figure) { return figure.dissolve >= 1.0f; });
 }
 
+std::vector<LandShare> Renderer::SharesHere() const {
+  const LandScene* here = Here();
+  if (here == nullptr || here->terrain().shape().join.empty()) {
+    return {{.land = here != nullptr ? here->land() : 0, .share = 1.0f}};
+  }
+  const Vector3& at = camera_.target;
+  const auto shares = BlendAt(TilesOf(content_.world), {.x = at.x, .z = at.z});
+  return {shares.begin(), shares.end()};
+}
+
 void Renderer::UpdateWeather(float seconds) {
+  const LandScene* here = Here();
+  const int land = here != nullptr ? here->land() : 0;
+  shares_.Update(SharesHere(), {.x = camera_.target.x, .z = camera_.target.z},
+                 seconds);
+  std::erase_if(skies_, [&](const auto& entry) {
+    return entry.first != land && shares_.Of(entry.first) <= 0.0f;
+  });
+  const int most = shares_.Most();
   if (sky_) {
     blend_.Update(seconds, *sky_);
+    skies_[land].Update(seconds, *sky_);
+    falling_ = blend_.falling();
+    const auto over = skies_.find(most);
+    const protocol::Sky& own =
+        over != skies_.end() ? over->second.falling() : protocol::Sky();
+    falling_.set_weather(own.weather());
+    falling_.set_strength(own.strength() * WeatherShare(shares_.Of(most)));
   }
   // Noon if the day and night cycle is off.
-  protocol::Sky shown = sky_ ? blend_.falling() : protocol::Sky();
+  protocol::Sky shown = sky_ ? falling_ : protocol::Sky();
   if (!sky_ || !showing_.day_night) {
     shown.set_day(0.5f);
   }
-  weather_->Update(seconds, shown, sky_.has_value() && showing_.weather,
+  weather_->Update(seconds, shown, most, sky_.has_value() && showing_.weather,
                    camera_);
   shown_ = std::move(shown);
 }
@@ -1321,25 +1347,48 @@ float Renderer::DarknessIn(int land) const {
              : 0.0f;
 }
 
-void Renderer::UpdateAtmosphere(float seconds) {
-  const LandScene* here = Here();
-  const int land = here != nullptr ? here->land() : 0;
+Atmosphere Renderer::AirOver(int land) const {
   const world::Biome& biome = BiomeOf(land);
-  atmosphere_ =
-      sky_ ? AtmosphereUnder(land, blend_.coming(), showing_, blend_.going())
-           : LookOf(land).atmosphere;
-  atmosphere_ = Nearer(atmosphere_, sight_);
-  atmosphere_.wetness = weather_->wetness();
+  Atmosphere air = LookOf(land).atmosphere;
+  if (sky_) {
+    protocol::Sky coming;
+    protocol::Sky going;
+    if (const auto over = skies_.find(land); over != skies_.end()) {
+      const float out = WeatherShare(shares_.Of(land));
+      coming = over->second.coming();
+      coming.set_strength(coming.strength() * out);
+      going = over->second.going();
+      going.set_strength(going.strength() * out);
+    }
+    coming.set_day(blend_.coming().day());
+    air = AtmosphereUnder(land, coming, showing_, going);
+  }
+  air = Nearer(air, sight_);
+  // Rain doesn't reach past the land that it falls in.
+  const bool dries =
+      shares_.all().size() > 1 && biome.climate() != world::CLIMATE_TEMPERATE;
+  air.wetness = dries ? 0.0f : weather_->wetness();
   // Wall clock, as for the server's days.
-  atmosphere_.moon_phase =
+  air.moon_phase =
       MoonPhase(std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
                     .count());
   if (adjust_) {
-    adjust_(atmosphere_);
+    adjust_(air);
   }
-  const float dark = DarknessIn(land);
-  Paint(atmosphere_, biome, dark);
+  Paint(air, biome, DarknessIn(land));
+  return air;
+}
+
+void Renderer::UpdateAtmosphere(float seconds) {
+  float mixed = 0.0f;
+  for (const LandShare& one : shares_.all()) {
+    const Atmosphere air = AirOver(one.land);
+    atmosphere_ = mixed > 0.0f
+                      ? Blend(atmosphere_, air, one.share / (mixed + one.share))
+                      : air;
+    mixed += one.share;
+  }
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
     scene->AnimateFlocks(seconds, camera_.position, DarknessIn(scene->land()),
                          figures_);
@@ -1347,9 +1396,10 @@ void Renderer::UpdateAtmosphere(float seconds) {
   if (!soft_light_) {
     atmosphere_.haze = 0.0f;
   }
-  if (here != nullptr) {
+  if (const LandScene* here = Here()) {
     TakeAir(*here, atmosphere_);
   }
+  const world::Biome& biome = BiomeOf(shares_.Most());
   const bool rainy = showing_.weather && !biome.has_winter() &&
                      (shown_.weather() == protocol::WEATHER_RAIN ||
                       shown_.weather() == protocol::WEATHER_STORM);
@@ -1362,7 +1412,6 @@ void Renderer::UpdateAtmosphere(float seconds) {
 }
 
 void Renderer::Animate(float seconds) {
-  FollowLand();
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
     scene->Follow(camera_, follows_, seconds);
   }
@@ -1818,8 +1867,8 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
          .reach = 6.0f});
   }
   weather_->Lights(camera_, atmosphere, lights);
-  fireworks_->Lights(here->terrain(), lights);
-  fx_->Lights(camera_, here->terrain(), lights);
+  fireworks_->Lights(grounds_, lights);
+  fx_->Lights(camera_, grounds_, lights);
   return lights;
 }
 
@@ -1854,13 +1903,13 @@ RenderFrame Renderer::StartFrame() const {
   const LandScene* around = SceneAt(eye.x, eye.z);
   const float down =
       around != nullptr && parts_.water
-          ? Submerged(around->terrain(), around->look().sea, eye, clock_)
+          ? Submerged(around->terrain(), around->water(), eye, clock_)
           : 0.0f;
   frame.underwater = down > 0.0f;
   const Atmosphere air =
       AirAloft(StyledAir(Lifted(atmosphere_, clear_)), frame.aloft);
   frame.atmosphere =
-      frame.underwater ? Underwater(air, around->look().sea, down) : air;
+      frame.underwater ? Underwater(air, around->water().At(eye.z), down) : air;
   frame.seen = parts_.fog ? frame.atmosphere : Unfogged(frame.atmosphere);
   frame.strength = ShadowStrength(frame.atmosphere);
   GatherEffects(frame.atmosphere);
@@ -1873,15 +1922,17 @@ RenderFrame Renderer::StartFrame() const {
 }
 
 void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
-  const LandScene* here = Here();
-  if (here == nullptr) {
+  if (scenes_.empty()) {
     return;
   }
   GatherEffects(*fx_,
-                {.terrain = here->terrain(),
+                {.grounds = grounds_,
                  .characters = *characters_,
                  .atmosphere = atmosphere,
-                 .look = here->look(),
+                 .look =
+                     [this](Vector3 at) {
+                       return SceneAt(at.x, at.z)->LookAt(at.x, at.z);
+                     },
                  .wind = {shown_.wind_x(), shown_.wind_z()}},
                 camera_);
   fireworks_->Gather(camera_);
@@ -1942,6 +1993,16 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
   for (const Shader& shader : FrameShaders()) {
     wires_.Shade(shader, TargetHeight());
     ShadeStyle(shader, frame.atmosphere, camera_, clock_);
+  }
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    if (!scene->sea().mirrors() && shares_.Of(scene->land()) < 1.0f) {
+      // The inks of a meadow have no orange for lava.
+      const Atmosphere own = AirOver(scene->land());
+      Atmosphere air = frame.atmosphere;
+      air.inks = own.inks;
+      air.inks_by_day = own.inks_by_day;
+      ShadeStyle(scene->sea().shader(), air, camera_, clock_);
+    }
   }
   CastLights(frame);
   const float below = frame.underwater ? LightUnder(frame.atmosphere) : 0.0f;
@@ -2328,10 +2389,10 @@ void Renderer::DrawPreview(const std::vector<Figure>& figures, Fx& fx,
                            const Camera3D& camera) const {
   const Look look = LookOf(0);
   GatherEffects(fx,
-                {.terrain = ground,
+                {.grounds = Grounds(ground),
                  .characters = *characters_,
                  .atmosphere = look.atmosphere,
-                 .look = look},
+                 .look = [&look](Vector3) { return look; }},
                 camera);
   BeginPreview(camera);
   for (const Figure& figure : figures) {
@@ -2699,7 +2760,7 @@ void Renderer::DrawSubmerged(const LandScene& land,
   if (std::ranges::none_of(figures_, swims)) {
     return;
   }
-  const Liquid& sea = land.look().sea;
+  const Liquid sea = land.water().At(camera_.target.z);
   const Vector4 deep = ColorNormalize(sea.deep);
   const auto set = [this](const char* name, const void* value, int type) {
     SetShaderValue(submerged_shader_,

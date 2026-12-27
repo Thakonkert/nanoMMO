@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <limits>
 #include <span>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -19,6 +20,7 @@
 #include "client/scenery/chunks.h"
 #include "client/scenery/ground.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/tiles.h"
 
 namespace nanommo {
 
@@ -187,6 +189,11 @@ std::vector<uint8_t> WrappedNoise() {
   return pixels;
 }
 
+float TallestOf(const world::Turf& turf) {
+  return std::max(turf.size().smallest() + turf.size().spread(),
+                  turf.tall_size().smallest() + turf.tall_size().spread());
+}
+
 unsigned int Texture(const void* data, int width, int height, int format,
                      bool smooth) {
   const unsigned int id = rlLoadTexture(data, width, height, format, 1);
@@ -211,14 +218,14 @@ float GrassLeft(float metres, GrassDetail detail) {
 
 Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
              const world::Turf& turf, const world::Land& own, int land,
-             std::span<const Brook> brooks)
-    : meadow_(terrain, turf, own, land, brooks),
+             std::span<const Brook> brooks, const Borderland& borderland)
+    : meadow_(terrain, turf, own, land, brooks, borderland),
       seed_(terrain.seed()),
       corner_{terrain.corner().x, terrain.corner().z},
-      tallest_(
-          std::max(turf.size().smallest() + turf.size().spread(),
-                   turf.tall_size().smallest() + turf.tall_size().spread())),
-      shader_(LoadGlslFiles("grass.vert", "grass.frag")) {
+      tallest_(TallestOf(turf)),
+      shader_(borderland.empty()
+                  ? LoadGlslFiles("grass.vert", "grass.frag")
+                  : LoadGlslFiles("grass_joined.vert", "grass_joined.frag")) {
   vertices_ = rlLoadVertexArray();
   rlEnableVertexArray(vertices_);
   corners_buffer_ =
@@ -278,24 +285,66 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
   const float half_size = terrain.half_size();
   Set("halfSize", &half_size, SHADER_UNIFORM_FLOAT);
   Set("northwest", &corner_, SHADER_UNIFORM_VEC2);
-  const Vector4 sizes{turf.size().smallest(), turf.size().spread(),
-                      turf.tall_size().smallest(), turf.tall_size().spread()};
-  Set("sizes", &sizes, SHADER_UNIFORM_VEC4);
-  const Vector3 blade{turf.width(), turf.lean(), turf.shine()};
-  Set("blade", &blade, SHADER_UNIFORM_VEC3);
-  const auto colors = [&](const char* name, const auto& given) {
-    std::array<Vector3, 3> three{};
-    for (int k = 0; k < 3 && !given.empty(); ++k) {
-      const Vector4 color = ColorNormalize(GetColor(given[k % given.size()]));
-      three[k] = {color.x, color.y, color.z};
+  if (!borderland.empty()) {
+    Join(turf, borderland);
+    return;
+  }
+  const Turfs one = Between(turf, turf);
+  Set("sizes", one.sizes.data(), SHADER_UNIFORM_VEC4);
+  Set("blade", one.blades.data(), SHADER_UNIFORM_VEC3);
+  Set("tips", one.tips.data(), SHADER_UNIFORM_VEC3, 3);
+  Set("heads", one.heads.data(), SHADER_UNIFORM_VEC3, 3);
+  Set("head", one.head.data(), SHADER_UNIFORM_VEC3);
+}
+
+Grass::Turfs Grass::Between(const world::Turf& north,
+                            const world::Turf& south) {
+  Turfs both;
+  std::size_t nth = 0;
+  for (const world::Turf* turf : {&north, &south}) {
+    both.sizes[nth] = {turf->size().smallest(), turf->size().spread(),
+                       turf->tall_size().smallest(),
+                       turf->tall_size().spread()};
+    both.blades[nth] = {turf->width(), turf->lean(), turf->shine()};
+    both.head[nth] = {turf->heads().share(), turf->heads().size(),
+                      turf->heads().glow()};
+    const auto colors = [nth](const auto& given, std::array<Vector3, 6>& of) {
+      for (int k = 0; k < 3 && !given.empty(); ++k) {
+        const Vector4 color = ColorNormalize(GetColor(given[k % given.size()]));
+        of[3 * nth + k] = {color.x, color.y, color.z};
+      }
+    };
+    colors(turf->tips(), both.tips);
+    colors(turf->heads().colors(), both.heads);
+    ++nth;
+  }
+  return both;
+}
+
+void Grass::Join(const world::Turf& turf, const Borderland& borderland) {
+  turfs_ = {Between(turf, turf)};
+  between_.assign(meadow_.tiles(), 0);
+  for (const Borderland::Neighbor& next : borderland.neighbors()) {
+    const int first = static_cast<int>(turfs_.size());
+    for (std::size_t k = 0; k + 1 < next.grounds.size(); ++k) {
+      const Borderland::Ground& north = next.grounds[k];
+      const Borderland::Ground& south = next.grounds[k + 1];
+      tallest_ =
+          std::max({tallest_, TallestOf(north.turf), TallestOf(south.turf)});
+      Turfs both = Between(north.turf, south.turf);
+      both.band = {next.seam, 1.0f / kBlendBand, north.at, south.at};
+      turfs_.push_back(both);
     }
-    Set(name, three.data(), SHADER_UNIFORM_VEC3, 3);
-  };
-  colors("tips", turf.tips());
-  colors("heads", turf.heads().colors());
-  const Vector3 head{turf.heads().share(), turf.heads().size(),
-                     turf.heads().glow()};
-  Set("head", &head, SHADER_UNIFORM_VEC3);
+    for (int j = 0; j < meadow_.tiles(); ++j) {
+      const float share =
+          SouthShare(next.seam, corner_.y + (static_cast<float>(j) + 0.5f) *
+                                                Meadow::kTile);
+      if (share > 0.0f && share < 1.0f) {
+        between_[j] =
+            first + static_cast<int>(Borderland::MixAt(next, share).north);
+      }
+    }
+  }
 }
 
 Grass::~Grass() {
@@ -395,7 +444,8 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
         ++shape;
       }
       const uint32_t hash = Hash(seed_ + 6007, i, j);
-      Batch& batch = batches_[{shape, -blades}];
+      Batch& batch =
+          batches_[{between_.empty() ? 0 : between_[j], shape, -blades}];
       batch.places.push_back({x, z, static_cast<float>(hash & 3), Unit(hash)});
       constexpr float kHalf = Meadow::kTile / 2.0f;
       batch.lifts.push_back(lift_ ? lift_(x + kHalf, z + kHalf) : 0.0f);
@@ -455,8 +505,20 @@ void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
   }
   rlDisableBackfaceCulling();
   rlEnableVertexArray(vertices_);
+  int set = -1;
   for (const auto& [key, batch] : batches_) {
-    Flush(key.first, -key.second, batch);
+    const auto [between, shape, blades] = key;
+    if (!turfs_.empty() && between != set && !batch.places.empty()) {
+      const Turfs& both = turfs_[between];
+      Set("bothSizes", both.sizes.data(), SHADER_UNIFORM_VEC4, 2);
+      Set("bothBlades", both.blades.data(), SHADER_UNIFORM_VEC3, 2);
+      Set("bothTips", both.tips.data(), SHADER_UNIFORM_VEC3, 6);
+      Set("bothHeads", both.heads.data(), SHADER_UNIFORM_VEC3, 6);
+      Set("bothHead", both.head.data(), SHADER_UNIFORM_VEC3, 2);
+      Set("band", &both.band, SHADER_UNIFORM_VEC4);
+      set = between;
+    }
+    Flush(shape, -blades, batch);
   }
   rlDisableVertexArray();
   rlEnableBackfaceCulling();

@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <Jolt/Jolt.h>
@@ -30,7 +31,9 @@ constexpr JPH::ObjectLayer kStill = 0;
 constexpr JPH::ObjectLayer kMoving = 1;
 constexpr int kLayers = 2;
 
-// Limits for body pairs and contacts, and the scratch memory per step in bytes.
+// Limits for lands, body pairs and contacts, and the scratch memory per step in
+// bytes.
+constexpr int kLands = 8;
 constexpr int kPairs = 1024;
 constexpr int kContacts = 1024;
 constexpr int kScratch = 1024 * 1024;
@@ -115,6 +118,11 @@ JPH::ShapeRefC GroundOf(const Terrain& terrain) {
   return ground.IsValid() ? ground.Get() : nullptr;
 }
 
+bool Same(const Terrain& a, const Terrain& b) {
+  return a.seed() == b.seed() && a.middle().x == b.middle().x &&
+         a.middle().z == b.middle().z;
+}
+
 }  // namespace
 
 struct Physics::World {
@@ -155,27 +163,62 @@ Physics::Physics() {
 
 Physics::~Physics() = default;
 
-void Physics::set_land(const Terrain& terrain) {
+void Physics::Start() {
   dropped_.clear();
-  land_ = terrain;
   world_->system = std::make_unique<JPH::PhysicsSystem>();
-  world_->system->Init(kMost + 1, 0, kPairs, kContacts, world_->phases,
+  world_->system->Init(kMost + kLands, 0, kPairs, kContacts, world_->phases,
                        *world_->meets, world_->pairs);
   JPH::PhysicsSettings settings = world_->system->GetPhysicsSettings();
   settings.mPenetrationSlop = kSlop;
   settings.mSpeculativeContactDistance = kSlop;
   world_->system->SetPhysicsSettings(settings);
-  const JPH::ShapeRefC ground = GroundOf(terrain);
-  if (ground == nullptr) {
+}
+
+bool Physics::set_lands(std::span<const Terrain* const> terrains) {
+  const auto among = [&](const Land& land) {
+    return std::ranges::any_of(terrains, [&](const Terrain* terrain) {
+      return Same(*terrain, land.terrain);
+    });
+  };
+  const bool stays = std::ranges::any_of(lands_, among);
+  if (!stays) {
+    lands_.clear();
+    dropped_.clear();
     world_->system.reset();
-    return;
   }
-  JPH::BodyCreationSettings still(ground, JPH::RVec3::sZero(),
-                                  JPH::Quat::sIdentity(),
-                                  JPH::EMotionType::Static, kStill);
-  still.mFriction = kGrip;
-  world_->system->GetBodyInterface().CreateAndAddBody(
-      still, JPH::EActivation::DontActivate);
+  std::erase_if(lands_, [&](const Land& land) {
+    if (among(land)) {
+      return false;
+    }
+    JPH::BodyInterface& bodies = world_->system->GetBodyInterface();
+    bodies.RemoveBody(JPH::BodyID(land.ground));
+    bodies.DestroyBody(JPH::BodyID(land.ground));
+    return true;
+  });
+  for (const Terrain* terrain : terrains) {
+    if (std::ssize(lands_) >= kLands ||
+        std::ranges::any_of(lands_, [&](const Land& land) {
+          return Same(*terrain, land.terrain);
+        })) {
+      continue;
+    }
+    const JPH::ShapeRefC ground = GroundOf(*terrain);
+    if (ground == nullptr) {
+      continue;
+    }
+    if (world_->system == nullptr) {
+      Start();
+    }
+    JPH::BodyCreationSettings still(ground, JPH::RVec3::sZero(),
+                                    JPH::Quat::sIdentity(),
+                                    JPH::EMotionType::Static, kStill);
+    still.mFriction = kGrip;
+    const JPH::BodyID id = world_->system->GetBodyInterface().CreateAndAddBody(
+        still, JPH::EActivation::DontActivate);
+    lands_.push_back(
+        {.terrain = *terrain, .ground = id.GetIndexAndSequenceNumber()});
+  }
+  return stays;
 }
 
 std::optional<int> Physics::Shape(const std::vector<Vector3>& points) {
@@ -262,6 +305,15 @@ int Physics::awake() const {
              : 0;
 }
 
+float Physics::HeightAt(float x, float z) const {
+  const auto outside = [&](const Land& land) {
+    const Place middle = land.terrain.middle();
+    return std::max(std::abs(x - middle.x), std::abs(z - middle.z)) -
+           land.terrain.half_size();
+  };
+  return std::ranges::min_element(lands_, {}, outside)->terrain.Height(x, z);
+}
+
 void Physics::Update(float seconds) {
   if (seconds <= 0.0f || awake() == 0) {
     return;
@@ -270,12 +322,8 @@ void Physics::Update(float seconds) {
   const int steps = static_cast<int>(std::ceil(seconds / kStep));
   world_->system->Update(seconds, steps, &world_->scratch, &world_->jobs);
   steps_ += steps;
-  if (!land_) {
-    return;
-  }
   // The height field stops bodies from above only. Put back those whose center
   // of mass rotated below it.
-  const Terrain& land = *land_;
   JPH::BodyInterface& bodies = world_->system->GetBodyInterface();
   for (const Id id : dropped_) {
     const JPH::BodyID body(id);
@@ -283,7 +331,7 @@ void Physics::Update(float seconds) {
       continue;
     }
     const JPH::Vec3 middle(bodies.GetCenterOfMassPosition(body));
-    const float ground = land.Height(middle.GetX(), middle.GetZ());
+    const float ground = HeightAt(middle.GetX(), middle.GetZ());
     if (middle.GetY() > ground - kSunk) {
       continue;
     }

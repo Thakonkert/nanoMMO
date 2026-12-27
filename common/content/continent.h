@@ -34,6 +34,15 @@ IslandShape JoinedShapeOf(const world::World& world, int land);
 /// The terrains of the continent from north to south, for a WorldGround. `seed`
 /// is the world's.
 std::vector<Terrain> JoinedTerrainsOf(const world::World& world, uint32_t seed);
+/// Species of the groves at the seams of a land's tile, in the order of
+/// Tree::wild, which goes on with them after those of the land.
+struct GroveWild {
+  world::Wild wild;
+  /// Index of its seam in TileJoin::seams, and of its grove in Seam::groves.
+  int seam = 0;
+  int grove = 0;
+};
+std::vector<GroveWild> GroveWildsOf(const world::World& world, int land);
 
 }  // namespace nanommo
 

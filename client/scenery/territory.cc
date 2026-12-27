@@ -88,4 +88,26 @@ std::vector<Territory> Divide(std::span<const Territory> tiles) {
   return divided;
 }
 
+Grounds::Grounds(const Terrain& terrain)
+    : terrains_{&terrain}, territories_{Territory{}} {}
+
+Grounds::Grounds(std::span<const Terrain* const> terrains)
+    : terrains_(terrains.begin(), terrains.end()) {
+  std::vector<Territory> tiles;
+  tiles.reserve(terrains.size());
+  for (const Terrain* terrain : terrains) {
+    tiles.push_back(SquareOf(*terrain));
+  }
+  territories_ = Divide(tiles);
+}
+
+const Terrain* Grounds::At(float x, float z) const {
+  for (std::size_t k = 0; k < terrains_.size(); ++k) {
+    if (territories_[k].Has(x, z)) {
+      return terrains_[k];
+    }
+  }
+  return terrains_.empty() ? nullptr : terrains_.front();
+}
+
 }  // namespace nanommo

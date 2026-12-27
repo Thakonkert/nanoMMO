@@ -46,8 +46,10 @@ std::vector<Vector2> Homes(const Terrain& terrain, const Survey& survey,
   std::vector<std::pair<float, Vector2>> spots;
   if (!kind.among().empty()) {
     for (const Planted& plant : planted) {
-      if (std::ranges::find(kind.among(), biome.plants(plant.plant).name()) !=
-          kind.among().end()) {
+      // Those of a neighbor come after the biome's.
+      if (plant.plant < biome.plants_size() &&
+          std::ranges::find(kind.among(), biome.plants(plant.plant).name()) !=
+              kind.among().end()) {
         spots.emplace_back(plant.dice, Flat(plant.at));
       }
     }
