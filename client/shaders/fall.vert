@@ -25,6 +25,8 @@ out float side;
 out float spring;
 out float thinned;
 out float foot;
+// 1 on the closed body of a fall, 0 on a sheet over the ground.
+out float closed;
 out float depth;
 out vec3 corner;
 
@@ -36,6 +38,7 @@ void main() {
   spring = vertexColor.a;
   thinned = vertexColor.b;
   foot = vertexTexCoord2.x;
+  closed = vertexTexCoord2.y;
   flow = vertexTexCoord;
   float surge = vertexTangent.w * (2.0 * Strands(flow, seconds) - 1.0);
   vec3 at = vertexPosition + surge * vertexNormal;

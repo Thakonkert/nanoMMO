@@ -90,10 +90,15 @@ many strokes there are and how wide they get from it.
 | 5 m down a fall | 9.5 m/s | 0.6 | Broad strokes and a third, paler blue |
 | At the end of a long fall | 15 m/s | 1 | White over most of the width, with slots of blue |
 
-White that lies in the shade is mixed with the blue of the sky. The sides of a fall are ragged by a
-noise that travels down with the water. On lava and ooze the strokes are molten and the rest is
-crust. The falls write 0.96 into the frame's alpha, which gives them an outline and keeps lines off
+White that lies in the shade is mixed with the blue of the sky. A stream over the ground is a sheet,
+whose sides the shader trims at 85% of its width, ragged where it runs fast. The body of a fall begins
+at that width and keeps its sides whole (`closed`), since a cut along them would leave its front and
+its back as two sheets. Its strokes are counted by the way around the body, depth included, which
+keeps them as wide on its sides as on its front. On lava and ooze the strokes are molten and the rest
+is crust. The falls write 0.96 into the frame's alpha, which gives them an outline and keeps lines off
 the folds inside them.
+
+![The fall of an island seen from its side, as one body of water with strokes around it](screens/island-side.webp)
 
 ## Post-processing
 
