@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
@@ -32,8 +33,9 @@ class Physics {
   Physics(const Physics&) = delete;
   Physics& operator=(const Physics&) = delete;
 
-  /// Uses the terrain as the static ground and removes all bodies.
-  void set_land(const Terrain& terrain);
+  /// Uses the terrains as the static ground. The bodies stay as long as one of
+  /// the terrains does, by its seed and its middle. Returns whether they did.
+  bool set_lands(std::span<const Terrain* const> terrains);
 
   /// Convex hull of points in body space, in meters. nullopt if degenerate.
   std::optional<int> Shape(const std::vector<Vector3>& points);
@@ -69,8 +71,18 @@ class Physics {
 
  private:
   struct World;
+  struct Land {
+    Terrain terrain;
+    /// Its static body.
+    Id ground = 0;
+  };
+
+  void Start();
+  /// Of the closest land.
+  float HeightAt(float x, float z) const;
+
   std::unique_ptr<World> world_;
-  std::optional<Terrain> land_;
+  std::vector<Land> lands_;
   /// Oldest first.
   std::vector<Id> dropped_;
   int steps_ = 0;

@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include "absl/status/status.h"
+#include "google/protobuf/repeated_ptr_field.h"
 
 #include "common/content/world.pb.h"
 
@@ -26,6 +27,13 @@ absl::Status CheckDecorations(const world::Building& filled,
 
 /// Resolves the names of species and decorations. Requires CheckTrees().
 void Named(const world::World& world, world::Land& land);
+
+using Wilds = google::protobuf::RepeatedPtrField<world::Wild>;
+/// The same for wild trees outside of a land, which CheckWild() has checked.
+/// `where` names their place in error messages.
+void Named(const world::World& world, Wilds& wild);
+absl::Status CheckWild(const world::World& world, const Wilds& wild,
+                       std::string_view where);
 
 }  // namespace nanommo
 

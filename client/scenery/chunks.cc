@@ -37,6 +37,7 @@
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/tiles.h"
 
 namespace nanommo {
 
@@ -218,9 +219,11 @@ struct Square {
 class ChunkBuilder {
  public:
   ChunkBuilder(const Terrain& terrain, const Look& look,
-               const GroundPaint& paint, const world::Land& own, bool sketched)
+               const Borderland& borderland, const GroundPaint& paint,
+               const world::Land& own, bool sketched)
       : terrain_(terrain),
         look_(look),
+        borderland_(borderland),
         own_(own),
         sketched_(sketched),
         across_((terrain.cells() + kChunkCells - 1) / kChunkCells),
@@ -273,7 +276,7 @@ class ChunkBuilder {
     for (Crown& crown : crowns_) {
       Square& square = squares_[crown.square];
       Stand(square.land, square.stands, crown.leaves, MatrixIdentity(),
-            look_.trees);
+            crown.tint);
       crown.leaves = {};
     }
   }
@@ -283,7 +286,7 @@ class ChunkBuilder {
     const Stones colours = StonesOf(own_.stones());
     for (const std::vector<Rock>* rocks : {&terrain_.rocks(), &stones}) {
       for (const Rock& rock : *rocks) {
-        AddRock(rock, colours);
+        AddRock(rock, borderland_.empty() ? colours : StonesAt(rock, colours));
       }
     }
   }
@@ -320,6 +323,35 @@ class ChunkBuilder {
               Stone(stone, seed, k));
       AddFaces(At(x, z).land, boulder, MatrixIdentity(), WHITE);
     }
+  }
+
+  // Those of both lands by share, and basalt around a dyke.
+  Stones StonesAt(const Rock& rock, Stones stones) const {
+    constexpr float kRubble = 34.0f;
+    constexpr Stones kBlack{.color = {58, 53, 62, 255},
+                            .top = kBasaltTop,
+                            .top_share = 0.4f,
+                            .foot = kBasalt,
+                            .foot_share = 0.4f};
+    for (const Borderland::Neighbor& next : borderland_.neighbors()) {
+      const float share = borderland_.Share(next, rock.x, rock.z);
+      if (share > 0.0f) {
+        stones = Between(stones, StonesOf(next.stones), share);
+      }
+    }
+    const float out = FromDyke(terrain_.seed(), terrain_.shape().join,
+                               {.x = rock.x, .z = rock.z});
+    const float black = 1.0f - std::clamp(out / kRubble, 0.0f, 1.0f);
+    return black > 0.0f ? Between(stones, kBlack, std::min(2.0f * black, 1.0f))
+                        : stones;
+  }
+
+  static Stones Between(const Stones& a, const Stones& b, float share) {
+    return {.color = ColorLerp(a.color, b.color, share),
+            .top = ColorLerp(a.top, b.top, share),
+            .top_share = std::lerp(a.top_share, b.top_share, share),
+            .foot = ColorLerp(a.foot, b.foot, share),
+            .foot_share = std::lerp(a.foot_share, b.foot_share, share)};
   }
 
   // Wet earth and pebbles along their banks.
@@ -496,9 +528,9 @@ class ChunkBuilder {
   }
 
   // Under the plants that are too big to stand on the ground without a trace.
-  void MarkPlants(std::span<const Planted> plants, const world::Biome& biome) {
+  void MarkPlants(std::span<const Planted> plants, const Plants& kinds) {
     for (const Planted& plant : plants) {
-      const world::Plant& kind = biome.plants(plant.plant);
+      const world::Plant& kind = kinds[plant.plant];
       const float grown = plant.scale * UsualSize(kind);
       const Vector2 at{plant.at.x, plant.at.z};
       const Vector2 way{std::cos(plant.yaw), std::sin(plant.yaw)};
@@ -580,6 +612,7 @@ class ChunkBuilder {
 
   struct Crown {
     int square = 0;
+    Color tint = WHITE;
     std::vector<Face> leaves;
   };
   // A Chunk::Patch to be.
@@ -652,7 +685,19 @@ class ChunkBuilder {
     }
   }
 
+  // Null for a species of the land.
+  const Borderland::Grown* GrownBy(const Tree& planted) const {
+    const int past =
+        planted.wild - own_.wild_size() - own_.old_wood().wild_size();
+    return past < 0 || past >= std::ssize(borderland_.grown())
+               ? nullptr
+               : &borderland_.grown()[past];
+  }
+
   const world::Wild& WildOf(const Tree& planted) const {
+    if (const Borderland::Grown* grown = GrownBy(planted)) {
+      return grown->wild;
+    }
     const int own_wild = own_.wild_size();
     return planted.wild < 0 ? plain_
            : planted.wild < own_wild
@@ -665,20 +710,23 @@ class ChunkBuilder {
     Square& square = squares_[index];
     std::vector<Face> grown;
     const Butt butt = AddWildTree(grown, WildOf(planted), planted, terrain_);
+    const Borderland::Grown* from = GrownBy(planted);
+    const Color tint = from == nullptr ? look_.trees : from->tint;
     const Vector3 at{planted.x, 0.0f, planted.z};
     const Bed bed(at, butt);
     bed.AddTo(square.marks, soil_);
     if (sketched_) {
-      square.sketches.push_back(SketchOf(grown, at, butt.girth, look_.trees));
+      square.sketches.push_back(SketchOf(grown, at, butt.girth, tint));
     }
     const int first = square.land.size();
     const std::vector<Face> bark = TakeBark(grown);
-    Stand(square.land, square.stands, bark, MatrixIdentity(), look_.trees,
-          false, static_cast<int>(trunks_.size()));
+    Stand(square.land, square.stands, bark, MatrixIdentity(), tint, false,
+          static_cast<int>(trunks_.size()));
     trunks_.push_back(
         TrunkOf(bark, {at.x, terrain_.Height(at.x, at.z), at.z}, butt.girth));
     Blend(square.land, first, at, butt, bed, soil_);
-    crowns_.push_back({.square = index, .leaves = std::move(grown)});
+    crowns_.push_back(
+        {.square = index, .tint = tint, .leaves = std::move(grown)});
   }
 
   void AddRock(const Rock& rock, const Stones& colours) {
@@ -785,6 +833,7 @@ class ChunkBuilder {
 
   const Terrain& terrain_;
   const Look& look_;
+  const Borderland& borderland_;
   const world::Land& own_;
   // For FarLand.
   bool sketched_;
@@ -828,13 +877,14 @@ void EachModel(const std::vector<Chunk>& chunks, const Visit& visit) {
 }  // namespace
 
 Scenery LoadChunks(const Terrain& terrain, const Look& look,
-                   const GroundPaint& paint, const world::Land& own, int land,
-                   const world::Biome& biome, std::span<const Planted> plants,
+                   const Borderland& borderland, const GroundPaint& paint,
+                   const world::Land& own, int land, const Plants& kinds,
+                   std::span<const Planted> plants,
                    const std::vector<Placed>& placed,
                    const std::vector<Raised>& town,
                    std::span<const Brook> brooks, const Lamplight& lamplight,
                    Shader shader, bool sketched) {
-  ChunkBuilder builder(terrain, look, paint, own, sketched);
+  ChunkBuilder builder(terrain, look, borderland, paint, own, sketched);
   // The bark comes first in a mesh, as its places on the limbs are in a buffer
   // that ends with it.
   builder.AddTrees();
@@ -849,7 +899,7 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
   builder.AddFootbridges();
   builder.AddCanyons();
   builder.AddLandmarks();
-  builder.MarkPlants(plants, biome);
+  builder.MarkPlants(plants, kinds);
   builder.AddLanterns();
   builder.MarkGathering(land);
   builder.AddPanes(town);

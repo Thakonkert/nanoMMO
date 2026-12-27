@@ -1,6 +1,7 @@
 #include "client/figures/limbs.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -55,7 +56,8 @@ nanommo::Placing AtTheShoulder(const nanommo::Figure& figure, int) {
 class Fallen : public testing::Test {
  protected:
   Fallen() {
-    limbs_.set_land(nanommo::Terrain());
+    const nanommo::Terrain land;
+    limbs_.set_lands(std::array{&land});
     Learn(false);
   }
 

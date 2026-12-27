@@ -216,7 +216,8 @@ TEST_F(FxTest, KeepsABlastWhereItsFirstBlowWas) {
   fx->Update({player, wolf}, 0.1f);
 
   std::vector<nanommo::PointLight> lights;
-  fx->Lights({}, nanommo::Terrain(), lights);
+  const nanommo::Terrain terrain;
+  fx->Lights({}, nanommo::Grounds(terrain), lights);
   ASSERT_EQ(lights.size(), 1u);
   EXPECT_EQ(lights[0].at.x, 4.0f);
 }
@@ -244,7 +245,7 @@ TEST_F(FxTest, LightsTheGroundByAFewOfTheCastsInACrowd) {
   std::vector<Figure> crowd = {Casting(1, 0.35f), Casting(2, 0.35f)};
   fx->Update(crowd, 0.0f);
   std::vector<nanommo::PointLight> two;
-  fx->Lights(camera, terrain, two);
+  fx->Lights(camera, nanommo::Grounds(terrain), two);
   EXPECT_EQ(two.size(), 2u);
 
   for (uint32_t id = 3; id < 40; ++id) {
@@ -253,7 +254,7 @@ TEST_F(FxTest, LightsTheGroundByAFewOfTheCastsInACrowd) {
   }
   fx->Update(crowd, 0.0f);
   std::vector<nanommo::PointLight> few;
-  fx->Lights(camera, terrain, few);
+  fx->Lights(camera, nanommo::Grounds(terrain), few);
   ASSERT_EQ(few.size(), 4u);
   for (const nanommo::PointLight& light : few) {
     EXPECT_LT(light.at.x, 0.45f);

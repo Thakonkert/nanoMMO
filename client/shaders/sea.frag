@@ -7,9 +7,21 @@ in float gap;
 in float under;
 flat in float crest;
 in vec3 corner;
+#ifdef JOINED
+// Of the northern water, the land's own and the southern one, and their mix.
+uniform vec4 deeps[3];
+uniform vec4 shallows[3];
+uniform vec4 edges[3];
+vec4 deep;
+vec4 shallow;
+vec4 edge;
+float glint;
+#else
 uniform vec4 deep;
 uniform vec4 shallow;
 uniform vec4 edge;
+uniform float glint;
+#endif
 uniform vec3 sun;
 uniform vec3 sunlight;
 uniform vec3 ambient;
@@ -21,14 +33,10 @@ uniform vec3 glowPlace;
 uniform float fogNear;
 uniform float fogFar;
 uniform float emission;
-uniform float glint;
-uniform float pace;
-uniform float seconds;
 uniform vec3 eye;
 uniform float reach;
 // From 0 to 1, the share of the view from above.
 uniform float above;
-uniform float wavelength;
 uniform vec4 crust;
 uniform float plate;
 uniform vec4 seam;
@@ -47,7 +55,6 @@ uniform float heatPass;
 // What the camera would see in still water, turned left to right.
 uniform mediump sampler2D reflection;
 uniform float reflecting;
-uniform float height;
 uniform mat4 matView;
 uniform mat4 matProjection;
 // 1 for a camera under water.
@@ -60,6 +67,7 @@ uniform float shadowDepth;
 uniform float shadowStrength;
 out vec4 pixel;
 
+#include "waves.glsl"
 #include "light_net.glsl"
 #include "wires.glsl"
 #include "style.glsl"
@@ -72,10 +80,6 @@ const float kAway = 10.0;
 const float kClearness = 0.7;
 // In meters along the ground, the foam's average width.
 const float kFoam = 0.3;
-// The vertex shader's waves.
-const vec2 kWays[3] = vec2[](vec2(1.0, 0.35), vec2(-0.45, 1.0),
-                             vec2(0.6, -0.8));
-const float kLengths[3] = float[](1.0, 0.71, 0.53);
 // In seconds, for a bubble to swell, and for the molten rock to show.
 const float kSwelling = 2.0;
 const float kBurst = 0.6;
@@ -90,24 +94,22 @@ const float kShaded = 0.55;
 
 // From 0 to 1, the vertex shader's waves, but smooth across each face.
 float Swell(vec2 at) {
-  float wave = 0.0;
-  for (int i = 0; i < 3; ++i) {
-    vec2 way = normalize(kWays[i]);
-    float k = 6.2831853 / (wavelength * kLengths[i]);
-    wave += sin(dot(way, at) * k + seconds * pace * sqrt(9.8 * k)) / 3.0;
-  }
-  return 0.5 + 0.5 * wave;
+  return 0.5 + 0.5 * WaveOf(at, wavelength, pace);
 }
 
 // Of the same waves, with small ones over them that the faces are too large for.
 vec2 Slope(vec2 at) {
+#ifdef JOINED
+  vec3 shares = SharesAt(at.y);
   vec2 slope = vec2(0.0);
   for (int i = 0; i < 3; ++i) {
-    vec2 way = normalize(kWays[i]);
-    float k = 6.2831853 / (wavelength * kLengths[i]);
-    slope += way * k * cos(dot(way, at) * k + seconds * pace * sqrt(9.8 * k));
+    if (shares[i] > 0.0) {
+      slope += shares[i] * SlopeOf(at, swells[i].x, swells[i].y, swells[i].z);
+    }
   }
-  slope *= height / 3.0;
+#else
+  vec2 slope = SlopeOf(at, height, wavelength, pace);
+#endif
   float t = seconds * pace;
   slope += 0.05 * vec2(sin(at.x * 2.3 + at.y * 1.1 + t * 1.9),
                        cos(at.y * 3.1 - at.x * 0.8 + t * 2.3));
@@ -261,6 +263,13 @@ vec3 FromBelow() {
 }
 
 void main() {
+#ifdef JOINED
+  vec3 shares = SharesAt(world.z);
+  deep = mat3x4(deeps[0], deeps[1], deeps[2]) * shares;
+  shallow = mat3x4(shallows[0], shallows[1], shallows[2]) * shares;
+  edge = mat3x4(edges[0], edges[1], edges[2]) * shares;
+  glint = dot(vec3(swells[0].w, swells[1].w, swells[2].w), shares);
+#endif
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   // From high up the sea goes on to the horizon, where haze takes it.
   float off = distance(world.xz, eye.xz);

@@ -231,3 +231,17 @@ TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
   EXPECT_EQ(renderer_->plunges().size(),
             scenes[0]->plunges().size() + scenes[1]->plunges().size());
 }
+
+TEST_F(LandSceneTest, PrintsLavaInTheInksOfItsLandFromTheMeadows) {
+  renderer_->set_terrain(Land(kMeadows), kMeadows);
+  Add(kAshlands);
+  // The camera looks at the sea by the border, with lava past it, which is in
+  // the last rows of a picture from the GPU.
+  const std::vector<Color> picture =
+      Picture({{200.0f, 60.0f, 190.0f}, {200.0f, 0.0f, 250.0f}});
+  int warm = 0;
+  for (int k = 3 * kSide * kSide / 4; k < kSide * kSide; ++k) {
+    warm += picture[k].r > picture[k].b + 40 ? 1 : 0;
+  }
+  EXPECT_GT(warm, kSide * kSide / 6);
+}

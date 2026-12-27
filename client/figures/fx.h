@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <optional>
 #include <set>
@@ -23,6 +24,7 @@
 #include "client/render/instances.h"
 #include "client/render/style.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/territory.h"
 #include "client/scenery/tread.h"
 #include "common/content/items.h"
 #include "common/content/skills.h"
@@ -60,10 +62,12 @@ class Fx {
 
   /// What the skills are drawn with, and where.
   struct Scene {
-    const Terrain& terrain;
+    /// With a terrain.
+    const Grounds& grounds;
     const Characters& characters;
     const Atmosphere& atmosphere;
-    Look look;
+    /// Colors of the ground at a place.
+    std::function<Look(Vector3 at)> look;
     /// In m/s, east and south.
     Vector2 wind{0.0f, 0.0f};
   };
@@ -92,7 +96,7 @@ class Fx {
   void DrawLight(const Atmosphere& atmosphere);
 
   /// The few that matter most to who's looking.
-  void Lights(const Camera3D& camera, const Terrain& terrain,
+  void Lights(const Camera3D& camera, const Grounds& grounds,
               std::vector<PointLight>& lights) const;
 
   /// In meters, for the caster alone. The strongest of the casts.

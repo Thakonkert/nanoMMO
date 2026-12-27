@@ -15,6 +15,7 @@
 #include "google/protobuf/repeated_ptr_field.h"
 
 #include "common/content/roads.h"
+#include "common/content/trees.h"
 #include "common/content/world.h"
 
 namespace nanommo {
@@ -62,6 +63,8 @@ struct NeckOf {
   float seam = 0.0f;
   // The road from one land to the other.
   std::vector<Place> line;
+  const world::Continent::Tile& north;
+  const world::Continent::Tile& south;
 };
 
 // From north to south.
@@ -76,7 +79,9 @@ std::vector<NeckOf> NecksOf(const world::World& world, const Tile& tile) {
           {.neck = neck,
            .road = tile.middle.z < seam ? neck.north() : neck.south(),
            .seam = seam,
-           .line = LineOf(neck)});
+           .line = LineOf(neck),
+           .north = continent.tiles(k),
+           .south = continent.tiles(k + 1)});
     }
   }
   return necks;
@@ -95,6 +100,41 @@ std::vector<Place> Raised(const NeckOf& mine) {
     }
   }
   return points;
+}
+
+NeckRelief ReliefBy(const world::World& world,
+                    const world::Continent::Tile& tile,
+                    const world::Land& land) {
+  const IslandShape shape = ShapeOf(world, IndexOf(world, tile.land()));
+  return {.land_seed = land.seed(),
+          .middle = {.x = tile.x(), .z = tile.z()},
+          .hills = shape.relief.hills,
+          .hill_scale = shape.relief.hill_scale,
+          .dunes = shape.dunes};
+}
+
+// The lands that the trees of a neck are from, with a made up one for each of
+// its stretches.
+struct Wooded {
+  world::Land land;
+  float at = 0.0f;
+};
+
+std::vector<Wooded> WoodedOf(const world::World& world, const NeckOf& mine) {
+  std::vector<Wooded> all;
+  const int north = IndexOf(world, mine.north.land());
+  const int south = IndexOf(world, mine.south.land());
+  all.push_back({.land = LandOf(world, north)});
+  for (const world::Continent::Stretch& stretch : mine.neck.stretches()) {
+    world::Land between = all.front().land;
+    between.clear_old_wood();
+    between.mutable_trees()->MergeFrom(stretch.trees());
+    *between.mutable_wild() = stretch.wild();
+    Named(world, *between.mutable_wild());
+    all.push_back({.land = std::move(between), .at = stretch.at()});
+  }
+  all.push_back({.land = LandOf(world, south), .at = 1.0f});
+  return all;
 }
 
 // A few points past the seam, for the road to be whole up to it.
@@ -169,6 +209,30 @@ absl::Status CheckNeck(const world::World& world, int index) {
     return wrong(" goes from ", neck.north_z(), " to ", neck.south_z(),
                  ", which needs to be along its road from ", first, " to ",
                  last, " and over the seam at ", seam);
+  }
+  float before_it = 0.0f;
+  for (const world::Continent::Stretch& stretch : neck.stretches()) {
+    if (!(stretch.at() > before_it) || !(stretch.at() < 1.0f)) {
+      return wrong(" has a stretch at ", stretch.at(),
+                   ", which needs to be between 0 and 1 and in order");
+    }
+    before_it = stretch.at();
+    if (stretch.wild().empty() || stretch.soil() == 0 ||
+        stretch.patches() == 0) {
+      return wrong(" has a stretch at ", stretch.at(),
+                   ", which needs a species, soil and patches");
+    }
+    if (absl::Status wild = CheckWild(world, stretch.wild(), where);
+        !wild.ok()) {
+      return wild;
+    }
+    const world::Turf& turf = stretch.turf();
+    if (turf.cover() < 0.0f || turf.cover() > 1.0f || turf.tall() < 0.0f ||
+        turf.tall() > 1.0f || turf.tips_size() > 3) {
+      return wrong(" has a stretch at ", stretch.at(),
+                   " whose turf has a cover or a share of tall grass out of 0 "
+                   "to 1, or more than 3 colors of tips");
+    }
   }
   const auto burns = [&world](const world::Continent::Tile& tile) {
     return LandOf(world, IndexOf(world, tile.land())).liquid().burn().afloat() >
@@ -309,15 +373,25 @@ IslandShape JoinedShapeOf(const world::World& world, int land) {
   join.land_seed = world.lands(land).seed();
   for (const NeckOf& mine : NecksOf(world, *tile)) {
     const world::Continent::Dyke& dyke = mine.neck.dyke();
-    join.seams.push_back({.z = mine.seam,
-                          .sea_floor = world.continent().sea_floor(),
-                          .neck = {.line = Raised(mine),
-                                   .width = mine.neck.width(),
-                                   .height = mine.neck.height()},
-                          .dyke = {.width = dyke.width(),
-                                   .lowest = dyke.lowest(),
-                                   .highest = dyke.highest(),
-                                   .gap = dyke.gap()}});
+    const std::vector<Wooded> wooded = WoodedOf(world, mine);
+    std::vector<Grove> groves;
+    for (const Wooded& between : wooded) {
+      groves.push_back(GroveOf(between.land));
+      groves.back().at = between.at;
+    }
+    join.seams.push_back(
+        {.z = mine.seam,
+         .sea_floor = world.continent().sea_floor(),
+         .neck = {.line = Raised(mine),
+                  .width = mine.neck.width(),
+                  .height = mine.neck.height()},
+         .dyke = {.width = dyke.width(),
+                  .lowest = dyke.lowest(),
+                  .highest = dyke.highest(),
+                  .gap = dyke.gap()},
+         .north = ReliefBy(world, mine.north, wooded.front().land),
+         .south = ReliefBy(world, mine.south, wooded.back().land),
+         .groves = std::move(groves)});
     join.roads.push_back({.half = 0.5f * mine.road.width(),
                           .through = InTile(mine.line, *tile)});
   }
@@ -332,6 +406,24 @@ std::vector<Terrain> JoinedTerrainsOf(const world::World& world,
                           JoinedShapeOf(world, tile.land), tile.middle);
   }
   return terrains;
+}
+
+std::vector<GroveWild> GroveWildsOf(const world::World& world, int land) {
+  std::vector<GroveWild> wilds;
+  if (const std::optional<Tile> tile = TileOf(world, land)) {
+    int seam = 0;
+    for (const NeckOf& mine : NecksOf(world, *tile)) {
+      int grove = 0;
+      for (const Wooded& between : WoodedOf(world, mine)) {
+        for (const world::Wild& wild : between.land.wild()) {
+          wilds.push_back({.wild = wild, .seam = seam, .grove = grove});
+        }
+        ++grove;
+      }
+      ++seam;
+    }
+  }
+  return wilds;
 }
 
 }  // namespace nanommo

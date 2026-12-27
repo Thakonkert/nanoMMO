@@ -17,6 +17,7 @@
 #include "common/content/crossing.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/tiles.h"
 
 namespace nanommo {
 
@@ -59,7 +60,8 @@ float Over(uint32_t seed, float share) {
 }  // namespace
 
 Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
-               const world::Land& own, int land, std::span<const Brook> brooks)
+               const world::Land& own, int land, std::span<const Brook> brooks,
+               const Borderland& borderland)
     : middle_(terrain.middle()),
       corner_(terrain.corner()),
       seed_(terrain.seed()),
@@ -67,10 +69,13 @@ Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
       tiles_(static_cast<int>(std::ceil(2.0f * terrain.half_size() / kTile))),
       spots_(static_cast<std::size_t>(side_) * side_),
       map_(static_cast<std::size_t>(tiles_) * tiles_) {
-  if (turf.cover() <= 0.0f) {
+  if (turf.cover() <= 0.0f && borderland.empty()) {
     return;
   }
-  Sow(terrain, turf, BeltsOf(land));
+  if (turf.cover() > 0.0f) {
+    Sow(terrain, turf, BeltsOf(land), OriginOf(terrain), 0, side_, spots_);
+  }
+  SowNeighbors(terrain, borderland);
   Shade(terrain, turf);
   Fence(own);
   Wear(terrain, own, land);
@@ -79,13 +84,14 @@ Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
 }
 
 void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
-                 const Belts& belts) {
+                 const Belts& belts, const NoiseOrigin& origin, int first,
+                 int last, std::vector<Spot>& spots) const {
   constexpr float kSoft = 0.1f;
   // In meters, over which it thickens above its lowest and thins out on top.
   constexpr float kThickens = 0.12f;
   constexpr float kThins = 1.5f;
   const float share = turf.tall();
-  const float over = Over(seed_ + kPatches, share);
+  const float over = Over(origin.seed + kPatches, share);
   const int corners = terrain.cells() + 1;
   std::vector<float> ups(static_cast<std::size_t>(corners) * corners);
   for (int j = 0; j < corners; ++j) {
@@ -93,7 +99,7 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
       ups[j * corners + i] = GroundNormal(terrain, i, j).y;
     }
   }
-  for (int j = 0; j < side_; ++j) {
+  for (int j = first; j < last; ++j) {
     for (int i = 0; i < side_; ++i) {
       const auto [x, z] = Middle(i, j);
       if (!terrain.HasGround(x, z)) {
@@ -121,21 +127,55 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
       if (green <= 0.0f) {
         continue;
       }
-      Spot& spot = spots_[j * side_ + i];
-      const LocalPlace own = terrain.Local(x, z);
-      const float bald =
-          Fractal(seed_ + kBald, own.x / kBaldAcross, own.z / kBaldAcross, 2);
+      Spot& spot = spots[j * side_ + i];
+      const LocalPlace own = origin.Local(x, z);
+      const float bald = Fractal(origin.seed + kBald, own.x / kBaldAcross,
+                                 own.z / kBaldAcross, 2);
       const float cover =
           turf.cover() +
           1.6f * std::min(turf.cover(), 1.0f - turf.cover()) * bald;
       spot.cover = green * std::clamp(cover, 0.0f, 1.0f);
       spot.vigor = std::lerp(0.6f, 1.0f, green);
       if (share > 0.0f) {
-        const float patch = Fractal(seed_ + kPatches, own.x / turf.patch(),
-                                    own.z / turf.patch(), 2);
+        const float patch =
+            Fractal(origin.seed + kPatches, own.x / turf.patch(),
+                    own.z / turf.patch(), 2);
         spot.tall =
             share >= 1.0f ? 1.0f : Ramp(patch, over - kSoft, over + kSoft);
         spot.tall *= green;
+      }
+    }
+  }
+}
+
+void Meadow::SowNeighbors(const Terrain& terrain,
+                          const Borderland& borderland) {
+  for (const Borderland::Neighbor& next : borderland.neighbors()) {
+    const auto row = [&](float z) {
+      return std::clamp(static_cast<int>((z - corner_.z) / kCell), 0, side_);
+    };
+    const int first = row(next.seam - 0.5f * kBlendBand);
+    const int last = row(next.seam + 0.5f * kBlendBand);
+    std::vector<std::vector<Spot>> spots;
+    for (const Borderland::Ground& ground : next.grounds) {
+      spots.emplace_back(spots_.size());
+      if (ground.turf.cover() > 0.0f) {
+        Sow(terrain, ground.turf, ground.look.belts, ground.origin, first, last,
+            spots.back());
+      }
+    }
+    for (int j = first; j < last; ++j) {
+      for (int i = 0; i < side_; ++i) {
+        const auto [x, z] = Middle(i, j);
+        const Borderland::Mix mix =
+            Borderland::MixAt(next, borderland.South(next, x, z));
+        const std::size_t k = static_cast<std::size_t>(j) * side_ + i;
+        const Spot& north = spots[mix.north][k];
+        const Spot& south = spots[mix.north + 1][k];
+        Spot& spot = spots_[k];
+        spot.cover = std::lerp(north.cover, south.cover, mix.next);
+        spot.tall = std::lerp(north.tall, south.tall, mix.next);
+        spot.vigor = std::lerp(north.vigor, south.vigor, mix.next);
       }
     }
   }

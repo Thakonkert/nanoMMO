@@ -11,12 +11,13 @@
 #include <limits>
 #include <memory>
 #include <numbers>
-#include <numeric>
 #include <optional>
 #include <ranges>
 #include <utility>
 #include <vector>
 
+#include "common/terrain/dunes.h"
+#include "common/terrain/groves.h"
 #include "common/terrain/height_field.h"
 #include "common/terrain/noise.h"
 #include "common/terrain/sky_islands.h"
@@ -254,38 +255,6 @@ float CanyonHeight(uint32_t seed, const Canyons& canyons, float x, float z,
   return rock + (land - rock) * Smooth((out - kPlateau) / kPlateauFalls);
 }
 
-// Over the ground between the rows.
-//
-//                .-'|  crest
-//   wind ->  .-'    |
-//        .-'         \
-//    _.-'             \_ the next row
-//    |<- kWindward ->|<->| lee
-float DuneHeight(uint32_t seed, const Dunes& dunes, float x, float z) {
-  constexpr float kWindward = 0.66f;
-  // Of the height, over which the crest is rounded for the grid.
-  constexpr float kRound = 0.25f;
-  const float cosine = SineOfTurn(dunes.turn + 0.25f);
-  const float sine = SineOfTurn(dunes.turn);
-  const float with = (x * cosine + z * sine) / dunes.apart;
-  const float across = (z * cosine - x * sine) / dunes.apart;
-  // The crests wind along the rows.
-  const float rows =
-      with + 0.55f * Fractal(seed + 410, across / 2.2f, with / 5.0f, 2);
-  const float row = std::floor(rows);
-  const float along = rows - row;
-  // Of the row alone, as the height is 0 where one ends and the next begins.
-  // Low places are the ways through.
-  const float size = std::clamp(
-      0.72f + 0.7f * Noise(seed + 411, across / 1.9f, 7.3f * row), 0.1f, 1.0f);
-  const float side = along / kWindward;
-  const float windward = side * side * (1.6f - 0.6f * side);
-  const float lee = (1.0f - along) / (1.0f - kWindward);
-  const float near = std::max(kRound - std::abs(windward - lee), 0.0f) / kRound;
-  return dunes.height * size *
-         (std::min(windward, lee) - kRound * near * near / 4.0f);
-}
-
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
                    const IslandShape& shape) {
   const float from_middle = std::sqrt(x * x + z * z);
@@ -305,7 +274,7 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     height += shape.ridges * own * ridge * ridge * ridge;
   }
   if (shape.dunes.height > 0.0f) {
-    height += DuneHeight(seed, shape.dunes, x, z);
+    height += DuneHeight(seed, shape.dunes, {.x = x, .z = z});
   }
   if (shape.ring > 0.0f) {
     // Noise sampled on a circle, which makes the ring continuous.
@@ -514,6 +483,52 @@ bool OnCliff(uint32_t seed, const IslandShape& shape, float x, float z) {
          });
 }
 
+// The grove of a tree in the band of a seam.
+struct InGrove {
+  // Null outside of the bands.
+  const Grove* grove = nullptr;
+  // Tree::wild of its first species.
+  int first = 0;
+  // Of the usual number of trees there.
+  float share = 0.0f;
+  Place at;
+};
+
+InGrove GroveAt(const IslandShape& shape, LocalPlace at, float roll) {
+  const TileJoin& join = shape.join;
+  const Place place{.x = join.middle.x + at.x, .z = join.middle.z + at.z};
+  auto first = static_cast<int>(shape.wild.size() + shape.old_wood.wild.size());
+  for (const Seam& seam : join.seams) {
+    const float south = SouthShare(seam.z, place.z);
+    const bool within = south > 0.0f && south < 1.0f;
+    const GroveMix mix = within ? MixAt(seam.groves, south) : GroveMix();
+    const int picked = mix.north + (roll < mix.next ? 1 : 0);
+    for (int k = 0; k < static_cast<int>(seam.groves.size()); ++k) {
+      if (within && k == picked) {
+        return {.grove = &seam.groves[k],
+                .first = first,
+                .share = mix.share,
+                .at = place};
+      }
+      first += static_cast<int>(seam.groves[k].wild.size());
+    }
+  }
+  return {};
+}
+
+// Chance of a rock beside a dyke, on top of those of the land.
+float Rubble(uint32_t seed, const TileJoin& join, LocalPlace at) {
+  constexpr float kBeside = 0.45f;
+  constexpr float kReach = 30.0f;
+  if (join.empty()) {
+    return 0.0f;
+  }
+  const float out = FromDyke(
+      seed, join, {.x = join.middle.x + at.x, .z = join.middle.z + at.z});
+  const float near = 1.0f - Smooth(out / kReach);
+  return kBeside * near * near;
+}
+
 bool InAnOpening(const IslandShape& shape, float x, float z) {
   return std::ranges::any_of(shape.pads, [x, z](const Pad& pad) {
     const float dx = x - pad.x;
@@ -694,18 +709,6 @@ std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
     start += length;
   }
   return {off, along};
-}
-
-int PickWild(const std::vector<uint32_t>& weights, float roll) {
-  const uint32_t sum = std::accumulate(weights.begin(), weights.end(), 0u);
-  float left = roll * static_cast<float>(sum);
-  for (std::size_t k = 0; k < weights.size(); ++k) {
-    left -= static_cast<float>(weights[k]);
-    if (left < 0.0f) {
-      return static_cast<int>(k);
-    }
-  }
-  return static_cast<int>(weights.size()) - 1;
 }
 
 // All up to MoveTo() is around (0, 0).
@@ -915,24 +918,29 @@ void Terrain::Plant() {
                       kTreeSpacing * (0.2f + 0.6f * roll(0));
       const float z = j * kTreeSpacing - half_size() +
                       kTreeSpacing * (0.2f + 0.6f * roll(1));
+      const InGrove among = GroveAt(shape_, {.x = x, .z = z}, roll(8));
+      const TreeSizes& sizes =
+          among.grove == nullptr ? shape_.trees : among.grove->trees;
       // Woods where the noise is high, with sparse trees elsewhere.
-      const float woods = Fractal(seed_ + 2000, x / 60.0f, z / 60.0f, 3);
-      const float chance = shape_.trees.share * 0.45f *
-                           std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
+      const float woods = among.grove == nullptr
+                              ? WoodsNoise(seed_, {.x = x, .z = z})
+                              : JoinedWoods(seed_, shape_.join, among.at);
+      const float share = among.grove == nullptr ? sizes.share : among.share;
+      const float chance =
+          share * 0.45f * std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
       const float height = Height(x, z);
-      if (roll(2) >= chance || height < shape_.trees.lowest ||
-          height > shape_.trees.highest ||
+      if (roll(2) >= chance || height < sizes.lowest ||
+          height > sizes.highest ||
           std::sqrt(x * x + z * z) < shape_.clearing ||
           InFallsWay(shape_, x, z) || Built(seed_, shape_, x, z) ||
           InAnOpening(shape_, x, z)) {
         continue;
       }
-      const TreeSizes& sizes = shape_.trees;
-      const bool old = wood_reach_ == 0.0f ||
-                       std::hypot(x - wood_.x, z - wood_.z) < wood_reach_;
-      const float giants =
-          wood_reach_ > 0.0f ? shape_.old_wood.giants : sizes.giants;
-      const float tall = wood_reach_ > 0.0f ? shape_.old_wood.tall : sizes.tall;
+      const bool has_wood = wood_reach_ > 0.0f && among.grove == nullptr;
+      const bool old =
+          !has_wood || std::hypot(x - wood_.x, z - wood_.z) < wood_reach_;
+      const float giants = has_wood ? shape_.old_wood.giants : sizes.giants;
+      const float tall = has_wood ? shape_.old_wood.tall : sizes.tall;
       const float size = roll(5);
       float scale = sizes.size.smallest + sizes.size.spread * roll(4);
       if (old && size < giants) {
@@ -943,13 +951,15 @@ void Terrain::Plant() {
       if (BySeam(shape_.join.middle.z + z, TrunkReach({.scale = scale}))) {
         continue;
       }
-      const bool in_wood = wood_reach_ > 0.0f &&
-                           std::hypot(x - wood_.x, z - wood_.z) < wood_reach_ &&
-                           !shape_.old_wood.wild.empty();
-      const std::vector<uint32_t>& wild =
-          in_wood ? shape_.old_wood.wild : shape_.wild;
+      const bool in_wood = has_wood && old && !shape_.old_wood.wild.empty();
+      const std::vector<uint32_t>& wild = among.grove != nullptr
+                                              ? among.grove->wild
+                                          : in_wood ? shape_.old_wood.wild
+                                                    : shape_.wild;
       int species = PickWild(wild, roll(7));
-      if (species >= 0 && in_wood) {
+      if (species >= 0 && among.grove != nullptr) {
+        species += among.first;
+      } else if (species >= 0 && in_wood) {
         species += static_cast<int>(shape_.wild.size());
       }
       grown.push_back({{.x = x,
@@ -1029,7 +1039,8 @@ void Terrain::Scatter() {
           0.5f);
       const float chance = std::min(
           (scatter.chance + scatter.steep * rocky + scatter.high * high +
-           scatter.coast * coast) *
+           scatter.coast * coast +
+           Rubble(seed_, shape_.join, {.x = x, .z = z})) *
               (0.25f + 1.5f * field) * Smooth((out - scatter.out) / 20.0f),
           scatter.most);
       if (roll(2) >= chance) {
@@ -1167,15 +1178,25 @@ float Terrain::TrunkReach(const Tree& tree) {
 }
 
 float Terrain::TreeHeight(const Tree& tree) const {
-  auto wild = static_cast<std::size_t>(std::max(tree.wild, 0));
-  const std::vector<float>* heights = &shape_.wild_heights;
-  if (wild >= shape_.wild.size()) {
-    wild -= shape_.wild.size();
-    heights = &shape_.old_wood.wild_heights;
+  float height = kTreeHeight;
+  // Below 0 once a list has had the species.
+  int left = tree.wild;
+  const auto look = [&](const std::vector<uint32_t>& species,
+                        const std::vector<float>& heights) {
+    if (left >= 0 && left < std::ssize(species) && left < std::ssize(heights)) {
+      height = heights[left];
+    }
+    left = left < std::ssize(species) ? -1
+                                      : left - static_cast<int>(species.size());
+  };
+  look(shape_.wild, shape_.wild_heights);
+  look(shape_.old_wood.wild, shape_.old_wood.wild_heights);
+  for (const Seam& seam : shape_.join.seams) {
+    for (const Grove& grove : seam.groves) {
+      look(grove.wild, grove.wild_heights);
+    }
   }
-  return tree.scale * (tree.wild >= 0 && wild < heights->size()
-                           ? (*heights)[wild]
-                           : kTreeHeight);
+  return tree.scale * height;
 }
 
 float Fall::back() const { return std::max(1.5f * height, 14.0f); }
@@ -1446,7 +1467,7 @@ bool Terrain::BySeam(float z, float within) const {
 bool Terrain::OnADyke(float x, float z) const {
   // The land can be higher than a dyke that reaches it. A cell flattens the
   // rock by less than this.
-  constexpr float kOverIt = 1.5f;
+  constexpr float kOverIt = 2.5f;
   return !shape_.join.empty() &&
          Height(x, z) < DykeTop(seed_, shape_.join, {.x = x, .z = z}) + kOverIt;
 }

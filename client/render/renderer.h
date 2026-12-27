@@ -44,6 +44,7 @@
 #include "client/render/style.h"
 #include "client/render/tally.h"
 #include "client/render/wires.h"
+#include "client/scenery/air_shares.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/castle/castle.h"
@@ -90,6 +91,17 @@ namespace nanommo {
 /// The world shaders have the ground map of one land at a time. Enter() sets it
 /// before the draws of a land, and before those of the figures and props that
 /// stand in it.
+///
+/// The sky, the light, the fog and the weather are the same for the whole
+/// frame. Close to a seam they are between those of both lands, by the shares
+/// of BlendAt() at the camera's target. Each land has its own weather, which
+/// clears up to the seam, see WeatherShare().
+///
+/// ```
+///   BlendAt(target) --> AirShares --> AirOver(land) of each land --> Blend()
+///                                          ^                           |
+///   set_sky() --> SkyBlend of the land ----'                     atmosphere_
+/// ```
 class Renderer {
  public:
   explicit Renderer(const Content& content = Content());
@@ -134,8 +146,11 @@ class Renderer {
 
   Weather& weather() { return *weather_; }
   Fireworks& fireworks() { return *fireworks_; }
-  /// Interpolated between weather changes. Also drives the sounds.
-  const protocol::Sky& shown_sky() const { return blend_.falling(); }
+  /// Interpolated between weather changes and between lands. Also drives the
+  /// sounds.
+  const protocol::Sky& shown_sky() const { return falling_; }
+  /// Shares of the lands in the air. For the sounds.
+  const std::vector<LandShare>& shares() const { return shares_.all(); }
 
   /// Of all lands.
   std::vector<Vector3> campfires() const;
@@ -317,10 +332,9 @@ class Renderer {
   void Dress();
   void UseShaders();
   static std::array<Shader, 3> LoadCellShaders();
-  /// Shares the plane, the light map and the sky out among the lands.
+  /// Shares the plane, the light map, the sky, the weather and the physics out
+  /// among the lands.
   void ShareOut();
-  /// Moves the weather and the physics into the land of the camera's target.
-  void FollowLand();
   /// The land whose territory has the place. Null without lands.
   LandScene* SceneAt(float x, float z) const;
   const Terrain* TerrainAt(float x, float z) const;
@@ -375,7 +389,9 @@ class Renderer {
   void Follow(Figure& pet, const Figure& owner, float seconds) const;
   /// Figures in arriving_, leaving_ and swallowed_.
   void ComeAndGo(float seconds);
-  /// Sets shown_.
+  /// Shares of the lands at the camera's target.
+  std::vector<LandShare> SharesHere() const;
+  /// Sets falling_ and shown_.
   void UpdateWeather(float seconds);
   /// What the wind and the time of day move.
   void AnimateScenery(float seconds);
@@ -384,6 +400,8 @@ class Renderer {
   /// See Darkness(). 0 for a land without nights.
   float DarknessIn(int land) const;
   void UpdateAtmosphere(float seconds);
+  /// The air of a land under its weather, as much as is out of it.
+  Atmosphere AirOver(int land) const;
   /// Moves swimmers up and down with the waves.
   void Float(std::vector<Figure>& figures) const;
   void Ride(Figure& rider);
@@ -474,7 +492,13 @@ class Renderer {
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
   std::optional<protocol::Sky> sky_;
+  /// Its wind and its time of day are those of all lands.
   SkyBlend blend_;
+  AirShares shares_;
+  /// The weather of the lands in shares_, by land. That of a land stays as it
+  /// was once the camera's target has left it.
+  std::map<int, SkyBlend> skies_;
+  protocol::Sky falling_;
   Showing showing_;
   std::function<void(Atmosphere&)> adjust_;
   std::function<void(std::string_view part)> progress_;
@@ -566,10 +590,10 @@ class Renderer {
   Model taper_;
   Model abdomen_;
   std::vector<std::unique_ptr<LandScene>> scenes_;
+  /// Of scenes_, in their order.
+  Grounds grounds_;
   /// That the shared shaders are set for.
   mutable const LandScene* entered_ = nullptr;
-  /// That the weather and the physics are in.
-  const LandScene* followed_ = nullptr;
   /// Of the first land. The clouds keep their places as lands come and go.
   uint32_t cloud_seed_ = 0;
   /// Whether cubes_ and knots_ have the gates of the lands.

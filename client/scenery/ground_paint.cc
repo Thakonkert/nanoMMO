@@ -11,9 +11,11 @@
 #include "client/scenery/canyons.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/plants.h"
+#include "client/scenery/rocks.h"
 #include "client/scenery/shapes.h"
 #include "client/scenery/undergrowth.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/tiles.h"
 
 namespace nanommo {
 
@@ -52,69 +54,200 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look)
   }
 }
 
-GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
-                         const world::Biome& biome, const Survey& survey)
-    : GroundPaint(terrain, look) {
-  const world::Floor& floor = biome.floor();
-  const Color woods = ColorOf(floor.woods(), 255);
-  const Color soil = ColorOf(floor.soil(), 255);
-  const Color mud = ColorOf(floor.mud(), 255);
-  const Color patches = ColorOf(floor.patches(), 255);
+namespace {
+
+// The floor and the drifts of a biome over the colors of its heights.
+class FloorPaint {
+ public:
+  FloorPaint(const Terrain& terrain, const Survey& survey,
+             const NoiseOrigin& origin, const Look& look,
+             const world::Floor& floor, const Plants& plants)
+      : terrain_(terrain),
+        survey_(survey),
+        origin_(origin),
+        look_(look),
+        floor_(floor),
+        woods_(ColorOf(floor_.woods(), 255)),
+        soil_(ColorOf(floor_.soil(), 255)),
+        mud_(ColorOf(floor_.mud(), 255)),
+        patches_(ColorOf(floor_.patches(), 255)) {
+    for (const world::Plant& plant : plants) {
+      if (plant.blush() > 0.0f) {
+        blushes_.push_back({.habitat = Habitat(terrain, survey, plant, origin),
+                            .color = PlantColor(plant),
+                            .share = plant.blush()});
+      }
+    }
+  }
+
+  // Color of the ground at `at`, where `up` is the y of its normal. `floored`
+  // leaves out what's under the sea or past the edge of an island.
+  Color At(Vector3 at, float up, bool floored) const {
+    const Color color = PatchyGroundColor(terrain_, origin_, look_, at, up);
+    return floored ? Over(color, at, up) : color;
+  }
+
+ private:
+  Color Over(Color color, Vector3 at, float up) const {
+    const float height = BeltHeight(terrain_, at.y);
+    const LocalPlace own = origin_.Local(at.x, at.z);
+    const float grassy = GrassShare(height, up, look_.belts);
+    color = Toward(color, soil_, floor_.soil_share() * grassy);
+    if (floor_.patches_share() > 0.0f) {
+      const float patch = Fractal(origin_.seed + 5601, own.x / floor_.patch(),
+                                  own.z / floor_.patch(), 3);
+      color = Toward(color, patches_,
+                     floor_.patches_share() *
+                         (1.0f - SnowShare(height, look_.belts)) *
+                         Ramp(patch, -0.05f, 0.3f));
+    }
+    if (floor_.woods_share() > 0.0f) {
+      const float shaded = 1.0f - Ramp(survey_.ToTree(at.x, at.z), 0.8f, 4.5f);
+      const float uneven =
+          0.75f +
+          0.5f * Fractal(origin_.seed + 5602, own.x / 6.0f, own.z / 6.0f, 2);
+      color = Toward(
+          color, woods_,
+          std::min(floor_.woods_share() * shaded * grassy * uneven, 1.0f));
+    }
+    if (floor_.mud_share() > 0.0f) {
+      const float wet = (1.0f - Ramp(survey_.ToWater(at.x, at.z), 1.0f, 9.0f)) *
+                        (1.0f - Ramp(height, 0.5f, 1.8f));
+      color = Toward(color, mud_, floor_.mud_share() * wet);
+    }
+    for (const Blush& blush : blushes_) {
+      color = Toward(color, blush.color,
+                     blush.share * grassy * blush.habitat.At(at.x, at.z));
+    }
+    return color;
+  }
+
   struct Blush {
     Habitat habitat;
     Color color;
     float share;
   };
-  std::vector<Blush> blushes;
-  for (const world::Plant& plant : biome.plants()) {
-    if (plant.blush() > 0.0f) {
-      blushes.push_back({.habitat = Habitat(terrain, survey, plant),
-                         .color = PlantColor(plant),
-                         .share = plant.blush()});
+
+  const Terrain& terrain_;
+  const Survey& survey_;
+  NoiseOrigin origin_;
+  const Look& look_;
+  const world::Floor& floor_;
+  Color woods_;
+  Color soil_;
+  Color mud_;
+  Color patches_;
+  std::vector<Blush> blushes_;
+};
+
+}  // namespace
+
+GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
+                         const world::Biome& biome, const Survey& survey,
+                         const Borderland& borderland)
+    : GroundPaint(terrain, look) {
+  const FloorPaint own(terrain, survey, OriginOf(terrain), look, biome.floor(),
+                       biome.plants());
+  // For each neighbor, in the order of its grounds.
+  std::vector<std::vector<FloorPaint>> floors;
+  const Plants none;
+  for (const Borderland::Neighbor& next : borderland.neighbors()) {
+    std::vector<FloorPaint>& way = floors.emplace_back();
+    way.reserve(next.grounds.size());
+    for (const Borderland::Ground& ground : next.grounds) {
+      way.emplace_back(terrain, survey, ground.origin, ground.look,
+                       ground.floor,
+                       ground.biome == nullptr ? none : ground.biome->plants());
     }
   }
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
-      const float height = BeltHeight(terrain, terrain.Corner(i, j));
-      if (height < -1.0f || terrain.OutAt(i, j) > kPastEdge) {
-        continue;
-      }
+      const float height = terrain.Corner(i, j);
+      const bool floored = BeltHeight(terrain, height) >= -1.0f &&
+                           terrain.OutAt(i, j) <= kPastEdge;
       const auto [x, z] = terrain.CornerAt(i, j);
-      const LocalPlace own = terrain.Local(x, z);
+      const Vector3 at{x, height, z};
+      const float up = GroundNormal(terrain, i, j).y;
       Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
-      const float grassy =
-          GrassShare(height, GroundNormal(terrain, i, j).y, look.belts);
-      color = Toward(color, soil, floor.soil_share() * grassy);
-      if (floor.patches_share() > 0.0f) {
-        const float patch =
-            Fractal(terrain.seed() + 5601, own.x / floor.patch(),
-                    own.z / floor.patch(), 3);
-        color = Toward(color, patches,
-                       floor.patches_share() *
-                           (1.0f - SnowShare(height, look.belts)) *
-                           Ramp(patch, -0.05f, 0.3f));
+      if (floored) {
+        color = own.At(at, up, true);
       }
-      if (floor.woods_share() > 0.0f) {
-        const float shaded = 1.0f - Ramp(survey.ToTree(x, z), 0.8f, 4.5f);
-        const float uneven =
-            0.75f + 0.5f * Fractal(terrain.seed() + 5602, own.x / 6.0f,
-                                   own.z / 6.0f, 2);
-        color = Toward(
-            color, woods,
-            std::min(floor.woods_share() * shaded * grassy * uneven, 1.0f));
-      }
-      if (floor.mud_share() > 0.0f) {
-        const float wet = (1.0f - Ramp(survey.ToWater(x, z), 1.0f, 9.0f)) *
-                          (1.0f - Ramp(height, 0.5f, 1.8f));
-        color = Toward(color, mud, floor.mud_share() * wet);
-      }
-      for (const Blush& blush : blushes) {
-        color = Toward(color, blush.color,
-                       blush.share * grassy * blush.habitat.At(x, z));
+      const uint32_t earth = floored ? survey.earth(x, z) : 0;
+      Color dust = ColorOf(earth, 255);
+      for (std::size_t k = 0; k < floors.size(); ++k) {
+        const Borderland::Neighbor& next = borderland.neighbors()[k];
+        const float share = borderland.Share(next, x, z);
+        if (share <= 0.0f) {
+          continue;
+        }
+        const Borderland::Mix mix =
+            Borderland::MixAt(next, borderland.South(next, x, z));
+        color = Toward(floors[k][mix.north].At(at, up, floored),
+                       floors[k][mix.north + 1].At(at, up, floored), mix.next);
+        dust = Toward(dust, ColorOf(next.road, 255), share);
       }
       const float road = 1.0f - Ramp(survey.ToRoad(x, z), -0.9f, 1.3f);
-      if (road > 0.0f && height > -0.2f) {
-        color = Toward(color, ColorOf(survey.earth(x, z), 255), 0.92f * road);
+      if (floored && road > 0.0f && BeltHeight(terrain, height) > -0.2f) {
+        color = Toward(color, dust, 0.92f * road);
+      }
+    }
+  }
+  if (!terrain.shape().join.empty()) {
+    AddDykes(terrain);
+  }
+}
+
+void GroundPaint::AddDykes(const Terrain& terrain) {
+  // Meters to a dyke's furthest rock, and across a patch of its paint.
+  constexpr float kReach = 112.0f;
+  constexpr float kPatch = 6.0f;
+  const TileJoin& join = terrain.shape().join;
+  const uint32_t seed = terrain.seed() - join.land_seed;
+  const int last = across_ - 1;
+  // Past the edge of the tile too, where the land gives way to the seam.
+  const auto on = [&](int i, int j) {
+    const auto [x, z] = terrain.CornerAt(std::clamp(i, 0, last), j);
+    return j >= 0 && j <= last ? terrain.OnADyke(x, z)
+                               : DykeTop(terrain.seed(), join,
+                                         {.x = x, .z = z}) > Terrain::kSeaLevel;
+  };
+  for (const Seam& seam : join.seams) {
+    if (seam.dyke.width <= 0.0f) {
+      continue;
+    }
+    const float top = terrain.corner().z;
+    const auto row = [&](float z) {
+      return std::clamp(static_cast<int>((z - top) / Terrain::kCell), 0, last);
+    };
+    const int first = row(seam.z - kReach);
+    const int end = row(seam.z + kReach);
+    const int side = last + 3;
+    std::vector<uint8_t> rock(static_cast<std::size_t>(end - first + 3) * side);
+    for (int j = first - 1; j <= end + 1; ++j) {
+      for (int i = -1; i <= last + 1; ++i) {
+        rock[(j - first + 1) * side + i + 1] = on(i, j) ? 1 : 0;
+      }
+    }
+    for (int j = first; j <= end; ++j) {
+      for (int i = 0; i <= last; ++i) {
+        int near = 0;
+        for (int down = 0; down <= 2; ++down) {
+          for (int right = 0; right <= 2; ++right) {
+            near += rock[(j - first + down) * side + i + right];
+          }
+        }
+        if (near == 0) {
+          continue;
+        }
+        const auto [x, z] = terrain.CornerAt(i, j);
+        const float level = Ramp(GroundNormal(terrain, i, j).y, 0.5f, 0.95f);
+        const float patch =
+            Ramp(Fractal(seed + 6311, x / kPatch, z / kPatch, 2), -0.1f, 0.2f);
+        const Color basalt =
+            ColorLerp(kBasalt, kBasaltTop, 0.6f * level + 0.4f * patch);
+        Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
+        color =
+            Toward(color, basalt, Ramp(static_cast<float>(near), 0.0f, 5.0f));
       }
     }
   }

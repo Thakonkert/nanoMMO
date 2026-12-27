@@ -7,6 +7,7 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -26,7 +27,8 @@ struct GroundSpot {
 /// The whole land in rows of that many spots across, from the northwest.
 /// The meshes are what stands on it, and may have its ground in them.
 std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
-                                std::span<const Mesh> meshes, int across);
+                                std::span<const Mesh> meshes, int across,
+                                const Borderland& borderland = {});
 
 /// The lights in the windows of the meshes, outside of each, at full shine.
 std::vector<PointLight> WindowLights(std::span<const Mesh> meshes);
@@ -36,7 +38,8 @@ class GroundMap {
  public:
   static constexpr int kSlot = 15;
 
-  GroundMap(const Terrain& terrain, std::span<const Mesh> meshes);
+  GroundMap(const Terrain& terrain, std::span<const Mesh> meshes,
+            const Borderland& borderland = {});
   ~GroundMap();
 
   GroundMap(const GroundMap&) = delete;

@@ -14,6 +14,7 @@
 #include "client/render/triangles.h"
 #include "client/scenery/shapes.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/tiles.h"
 
 namespace nanommo {
 
@@ -24,28 +25,29 @@ constexpr std::array<float, 3> kWindow = {1.0f, 0.5f, 0.17f};
 
 // Row by row and then column by column, over 2 * reach + 1 spots.
 void Blur(std::vector<float>& values, int across, int reach) {
-  std::vector<float> line(across);
-  const auto pass = [&](int first, int step) {
+  const int down = static_cast<int>(values.size()) / across;
+  std::vector<float> line(std::max(across, down));
+  const auto pass = [&](int first, int step, int count) {
     float sum = 0.0f;
     const auto at = [&](int i) {
-      return values[first + std::clamp(i, 0, across - 1) * step];
+      return values[first + std::clamp(i, 0, count - 1) * step];
     };
     for (int i = -reach; i <= reach; ++i) {
       sum += at(i);
     }
-    for (int i = 0; i < across; ++i) {
+    for (int i = 0; i < count; ++i) {
       line[i] = sum / static_cast<float>(2 * reach + 1);
       sum += at(i + reach + 1) - at(i - reach);
     }
-    for (int i = 0; i < across; ++i) {
+    for (int i = 0; i < count; ++i) {
       values[first + i * step] = line[i];
     }
   };
-  for (int k = 0; k < across; ++k) {
-    pass(k * across, 1);
+  for (int k = 0; k < down; ++k) {
+    pass(k * across, 1, across);
   }
   for (int k = 0; k < across; ++k) {
-    pass(k, across);
+    pass(k, across, down);
   }
 }
 
@@ -67,21 +69,40 @@ void EachFace(const Mesh& mesh, Visit visit) {
 }  // namespace
 
 std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
-                                std::span<const Mesh> meshes, int across) {
+                                std::span<const Mesh> meshes, int across,
+                                const Borderland& borderland) {
   const Place from = terrain.corner();
   const float spot = 2.0f * terrain.half_size() / static_cast<float>(across);
   const auto middle = [&](int i, int j) {
     return Place{.x = from.x + (static_cast<float>(i) + 0.5f) * spot,
                  .z = from.z + (static_cast<float>(j) + 0.5f) * spot};
   };
+  const auto spots_in = [spot](float meters) {
+    return std::max(1, static_cast<int>(std::lround(meters / spot)));
+  };
+  constexpr float kRound = 7.0f;
   std::vector<GroundSpot> spots(across * across);
-  std::vector<float> round(spots.size());
-  for (int j = 0; j < across; ++j) {
+  // With rows past the seams, for both tiles to have the same round ground.
+  const TileJoin& join = terrain.shape().join;
+  const int past = join.empty() ? 0 : 2 * spots_in(kRound);
+  const int kept = past * across;
+  std::vector<float> round(spots.size() + 2 * kept);
+  for (int j = -past; j < across + past; ++j) {
+    const bool own = j >= 0 && j < across;
     for (int i = 0; i < across; ++i) {
       const int k = j * across + i;
-      const auto [x, z] = middle(i, j);
-      spots[k].height = std::max(terrain.Height(x, z), Terrain::kSeaLevel);
-      round[k] = spots[k].height;
+      const auto [x, z] = middle(i, own ? j : std::clamp(j, 0, across - 1));
+      float height = terrain.Height(x, z);
+      if (own) {
+        spots[k].height = std::max(height, Terrain::kSeaLevel);
+      } else if (const auto seam = std::ranges::find(
+                     join.seams, from.z + (j < 0 ? 0.0f : 1.0f) * kTileSize,
+                     &Seam::z);
+                 seam != join.seams.end()) {
+        height =
+            SeamHeight(terrain.seed() - join.land_seed, *seam, middle(i, j));
+      }
+      round[kept + k] = std::max(height, Terrain::kSeaLevel);
     }
   }
 
@@ -114,26 +135,35 @@ std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
       }
     });
   }
-  const auto spots_in = [spot](float meters) {
-    return std::max(1, static_cast<int>(std::lround(meters / spot)));
-  };
   Blur(covered, across, spots_in(1.0f));
   Blur(covered, across, spots_in(1.8f));
-  Blur(round, across, spots_in(7.0f));
-  Blur(round, across, spots_in(7.0f));
+  Blur(round, across, spots_in(kRound));
+  Blur(round, across, spots_in(kRound));
 
   constexpr float kDeep = 2.5f;
+  // Meters from a seam over which the cover comes up, since that of the
+  // neighbor ends there.
+  constexpr float kUncovered = 4.0f;
+  const auto pools_of = [](const NoiseOrigin& origin, Place at) {
+    const auto [x, z] = origin.Local(at.x, at.z);
+    return 0.5f + 0.33f * Noise(origin.seed + 811, x / 3.6f, z / 3.6f) +
+           0.17f * Noise(origin.seed + 812, x / 1.7f, z / 1.7f);
+  };
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
       const int k = j * across + i;
-      spots[k].covered = std::clamp(covered[k], 0.0f, 1.0f);
-      spots[k].hollow =
-          std::clamp((round[k] - spots[k].height) / kDeep, 0.0f, 1.0f);
       const Place at = middle(i, j);
-      const auto [x, z] = terrain.Local(at.x, at.z);
-      const float pools =
-          0.5f + 0.33f * Noise(terrain.seed() + 811, x / 3.6f, z / 3.6f) +
-          0.17f * Noise(terrain.seed() + 812, x / 1.7f, z / 1.7f);
+      spots[k].covered = std::clamp(covered[k], 0.0f, 1.0f) *
+                         FromSeams(terrain, at.z, kUncovered);
+      spots[k].hollow =
+          std::clamp((round[kept + k] - spots[k].height) / kDeep, 0.0f, 1.0f);
+      float pools = pools_of(OriginOf(terrain), at);
+      for (const Borderland::Neighbor& next : borderland.neighbors()) {
+        const float share = borderland.Share(next, at.x, at.z);
+        if (share > 0.0f) {
+          pools = std::lerp(pools, pools_of(next.origin, at), share);
+        }
+      }
       spots[k].puddle =
           std::clamp(0.85f * pools + 0.4f * spots[k].hollow, 0.0f, 1.0f);
     }
@@ -209,12 +239,13 @@ std::vector<PointLight> WindowLights(std::span<const Mesh> meshes) {
   return lights;
 }
 
-GroundMap::GroundMap(const Terrain& terrain, std::span<const Mesh> meshes)
+GroundMap::GroundMap(const Terrain& terrain, std::span<const Mesh> meshes,
+                     const Borderland& borderland)
     : half_size_(terrain.half_size()),
       middle_{terrain.middle().x, terrain.middle().z} {
   std::vector<uint16_t> pixels;
   pixels.reserve(static_cast<std::size_t>(4) * kSpots * kSpots);
-  for (const GroundSpot& spot : SpotsOf(terrain, meshes, kSpots)) {
+  for (const GroundSpot& spot : SpotsOf(terrain, meshes, kSpots, borderland)) {
     for (const float value :
          {spot.covered, spot.puddle, spot.height, spot.hollow}) {
       pixels.push_back(meshopt_quantizeHalf(value));

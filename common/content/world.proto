@@ -479,6 +479,9 @@ message Broadleaf {
   optional Bark.Kind bark = 3;
   // Trunk and branches alone.
   optional bool leafless = 4;
+  // [1, 16] colors of the leaves, repeating over the parts of a crown. Greens
+  // with a few in autumn colors if unset.
+  repeated uint32 leaves = 5;
 }
 
 message Species {
@@ -1675,15 +1678,33 @@ message Continent {
     float x = 2;
     float z = 3;
   }
-  // Black rock in the sea along a seam, which no one walks or swims through.
+  // Black rock in the sea along a seam, which no one walks or swims through. It
+  // stands in groups with low rock between them, wider and higher with the
+  // distance from the road, and with single rocks around it.
   message Dyke {
-    // Mean width at sea level.
+    // At sea level where it's at its narrowest.
     float width = 1;
     // Range of its crest, which noise picks.
     float lowest = 2;
     float highest = 3;
     // Width of the way through it for the road.
     float gap = 4;
+  }
+  // Ground, grass and wild trees on the way between the two lands of a neck. A
+  // place has those of the two stretches next to it, or of the land at the end,
+  // by how close they are.
+  message Stretch {
+    // From 0 in the northern land to 1 in the southern one, without the ends.
+    float at = 1;
+    // Unset fields are those of the northern land.
+    Trees trees = 2;
+    repeated Wild wild = 3;
+    // In place of the colors for grass and patches, see Floor.
+    uint32 soil = 4;
+    uint32 patches = 5;
+    // Unset fields are those of the northern land, and colors replace all of
+    // its own.
+    Turf turf = 6;
   }
   // Raised ground from one tile to the next one south of it.
   message Neck {
@@ -1700,6 +1721,8 @@ message Continent {
     Road south = 6;
     // For a sea of water beside one of lava.
     Dyke dyke = 7;
+    // In the order of `at`.
+    repeated Stretch stretches = 8;
   }
   repeated Tile tiles = 1;
   // One between each two tiles, in the order of the tiles.

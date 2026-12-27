@@ -7,6 +7,7 @@
 
 #include "client/render/triangles.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/paving.h"
 #include "common/terrain/terrain.h"
@@ -42,6 +43,9 @@ Vector3 GroundNormal(const Terrain& terrain, int i, int j);
 /// place.
 Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
                         float up);
+/// For the look and the origin of a neighbor.
+Color PatchyGroundColor(const Terrain& terrain, const NoiseOrigin& origin,
+                        const Look& look, Vector3 at, float up);
 
 /// An oval that fades out to its rim, along and across in meters.
 void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,

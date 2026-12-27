@@ -4,12 +4,13 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/sea.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
 /// Meters that the eye is under the waves, or 0 over them and on land.
-float Submerged(const Terrain& terrain, const Liquid& liquid, Vector3 eye,
+float Submerged(const Terrain& terrain, const SeaMix& sea, Vector3 eye,
                 float seconds);
 
 /// The atmosphere for an eye `down` meters under the surface. The fog is near

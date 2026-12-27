@@ -12,6 +12,7 @@
 #include "client/scenery/canyons.h"
 #include "client/scenery/ground_paint.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/tiles.h"
 
 namespace nanommo {
 
@@ -94,9 +95,20 @@ Color Trodden(Color ground, Color earth, float inside) {
 
 Vector3 GroundNormal(const Terrain& terrain, int i, int j) {
   const int last = terrain.cells();
+  const float z = terrain.corner().z + static_cast<float>(j) * Terrain::kCell;
+  const TileJoin& join = terrain.shape().join;
+  const auto seam = std::ranges::find(join.seams, z, &Seam::z);
   const auto height = [&](int across, int down) {
-    return terrain.Corner(std::clamp(across, 0, last),
-                          std::clamp(down, 0, last));
+    across = std::clamp(across, 0, last);
+    // Both tiles of a seam have the same normals on it.
+    if (seam != join.seams.end() && down != j) {
+      const Place corner = terrain.corner();
+      return SeamHeight(
+          terrain.seed() - join.land_seed, *seam,
+          {.x = corner.x + static_cast<float>(across) * Terrain::kCell,
+           .z = z + static_cast<float>(down - j) * Terrain::kCell});
+    }
+    return terrain.Corner(across, std::clamp(down, 0, last));
   };
   return Vector3Normalize({height(i - 1, j) - height(i + 1, j),
                            2.0f * Terrain::kCell,
@@ -105,9 +117,14 @@ Vector3 GroundNormal(const Terrain& terrain, int i, int j) {
 
 Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
                         float up) {
-  const auto [x, z] = terrain.Local(at.x, at.z);
+  return PatchyGroundColor(terrain, OriginOf(terrain), look, at, up);
+}
+
+Color PatchyGroundColor(const Terrain& terrain, const NoiseOrigin& origin,
+                        const Look& look, Vector3 at, float up) {
+  const auto [x, z] = origin.Local(at.x, at.z);
   const float shade =
-      1.0f + 0.04f * Fractal(terrain.seed() + 77, x / 9.0f, z / 9.0f, 2);
+      1.0f + 0.04f * Fractal(origin.seed + 77, x / 9.0f, z / 9.0f, 2);
   return Vary(GroundColor(look, BeltHeight(terrain, at.y), up), shade);
 }
 

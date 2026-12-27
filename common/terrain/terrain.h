@@ -14,6 +14,8 @@
 
 #include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
+#include "common/terrain/dunes.h"
+#include "common/terrain/groves.h"
 #include "common/terrain/house_rooms.h"
 #include "common/terrain/place.h"
 #include "common/terrain/rock_shape.h"
@@ -51,7 +53,8 @@ struct Tree {
   float yaw = 0.0f;
   /// 1 is the usual size, a giant is up to 6.
   float scale = 1.0f;
-  /// Index into the wild species of the land, then of the old wood, or -1.
+  /// Index into the wild species of the land, then of the old wood, then of
+  /// the groves at the seams, or -1.
   int wild = -1;
   /// Seed of the client's tree mesh.
   uint32_t seed = 0;
@@ -68,11 +71,6 @@ struct Rock {
   float yaw = 0.0f;
   /// Seed of the client's rock mesh.
   uint32_t seed = 0;
-};
-
-struct Size {
-  float smallest = 0.0f;
-  float spread = 0.0f;
 };
 
 /// See Canyons in common/content/world.proto.
@@ -133,19 +131,6 @@ struct Town {
   float wall_height = 0.0f;
 };
 
-/// See Trees in common/content/world.proto.
-struct TreeSizes {
-  float tall = 0.0f;
-  float giants = 0.0f;
-  Size size;
-  Size tall_size;
-  Size giant_size;
-  float lowest = 1.0f;
-  float highest = 11.0f;
-  /// Of the usual number of trees.
-  float share = 1.0f;
-};
-
 /// See Rocks in common/content/world.proto.
 struct RockScatter {
   /// Cell size of the scatter grid in meters. 0 disables rocks.
@@ -175,14 +160,6 @@ struct Relief {
   float sea_floor = -12.0f;
   /// Base height of the terraces.
   float beach_top = 1.5f;
-};
-
-/// See Dunes in common/content/world.proto. Height 0 for none.
-struct Dunes {
-  float height = 0.0f;
-  float apart = 36.0f;
-  /// Fraction of a full turn from east.
-  float turn = 0.0f;
 };
 
 /// Meters.
@@ -473,10 +450,6 @@ struct IslandShape {
 /// Distance to a route, and position along it from its first place.
 std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
                                   float z);
-
-/// Index picked in proportion to the weights by a roll in [0, 1), or -1 without
-/// weights.
-int PickWild(const std::vector<uint32_t>& weights, float roll);
 
 class SkyIslands;
 /// Height of the land before the bridges level it.

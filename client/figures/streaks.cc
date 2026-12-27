@@ -151,12 +151,13 @@ void Streaks::Update(const std::vector<Figure>& figures, float seconds) {
   paths_ = std::move(paths);
 }
 
-void Streaks::Draw(Canvas& canvas) const {
+void Streaks::Draw(const std::function<Canvas(Vector3 at)>& canvas_at) const {
   for (const auto& [id, path] : paths_) {
     const Vector3 way = path.points.back() - path.points.front();
     if (path.points.size() < 2 || Vector3Length(way) < 0.1f) {
       continue;
     }
+    Canvas canvas = canvas_at(path.points.front());
     const float gone = std::clamp((path.age - kDries) / kGoes, 0.0f, 1.0f);
     const Vector3 right = Vector3Normalize(Vector3CrossProduct(way, kUp));
     if (path.dusty) {

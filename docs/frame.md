@@ -52,7 +52,8 @@ renderer.Remove(1);                               // frees its GPU memory
 - A terrain with necks and seams ([Necks and seams](island.md#necks-and-seams)) gets the roads and landmarks of
   `JoinedLandOf`.
 - `Renderer::Over` gives a pass the air over a land, which differs by the snow on the leaves and the glow of
-  the lava. Fog, light and weather are those of the land that the camera's target is in.
+  the lava. Fog, light and weather are mixed from those of the lands around the camera's target
+  ([From one land to the next](island.md#from-one-land-to-the-next)).
 - Another land beside the Meadows adds 0.15 to 0.2 ms to the main thread's part of a frame.
 
 | What | One for | With several lands |

@@ -437,26 +437,30 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
       scene.atmosphere.sunlight[1] + 0.5f * scene.atmosphere.ambient[1], 0.0f,
       1.0f);
   shine_ = std::lerp(1.6f, 0.7f, daylight);
-  Canvas canvas{.strokes = strokes_,
-                .pieces = pieces_,
-                .billows = billows_,
-                .terrain = scene.terrain,
-                .eye = camera.position,
-                .right = {},
-                .up = {},
-                .forward = Vector3Normalize(
-                    Vector3Subtract(camera.target, camera.position)),
-                .wind = scene.wind,
-                .daylight = daylight,
-                .look = scene.look};
-  canvas.right =
-      Vector3Normalize(Vector3CrossProduct(canvas.forward, camera.up));
-  canvas.up = Vector3CrossProduct(canvas.right, canvas.forward);
+  const Vector3 forward =
+      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  const Vector3 right =
+      Vector3Normalize(Vector3CrossProduct(forward, camera.up));
+  // For what stands at a place.
+  const auto canvas_at = [&](Vector3 at) {
+    return Canvas{.strokes = strokes_,
+                  .pieces = pieces_,
+                  .billows = billows_,
+                  .terrain = *scene.grounds.At(at.x, at.z),
+                  .eye = camera.position,
+                  .right = right,
+                  .up = Vector3CrossProduct(right, forward),
+                  .forward = forward,
+                  .wind = scene.wind,
+                  .daylight = daylight,
+                  .look = scene.look(at)};
+  };
   for (const Figure& angler : anglers_) {
     if (Using(angler, casting_)) {
       continue;
     }
     const Vector3 bob = FloatOf(angler, biting_);
+    Canvas canvas = canvas_at(bob);
     AddFishingLine(angler, bob, scene.characters, canvas);
     const auto ball = [&](Vector3 at, Vector3 size, Color color) {
       pieces_.Add(Pieces::Shape::kGem, Laid(at, {0.0f, 0.0f, 1.0f}, kUp, size),
@@ -467,6 +471,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
          RAYWHITE);
   }
   for (const Landing& landing : landings_) {
+    Canvas canvas = canvas_at(landing.at);
     DrawArt({.fx = dust_,
              .at = landing.at,
              .feet = landing.at,
@@ -476,7 +481,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
              .seed = landing.seed},
             canvas);
   }
-  streaks_.Draw(canvas);
+  streaks_.Draw(canvas_at);
   // In a crowd our own stands out, while everyone else's is told more briefly.
   constexpr float kFew = 4.0f;
   constexpr float kMany = 24.0f;
@@ -501,6 +506,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     for (const Beat& beat : BeatsOf(skill, WeaponOf(cast.figure))) {
       blows.push_back(beat.at);
     }
+    Canvas canvas = canvas_at(cast.figure.position);
     bool brushed = false;
     const auto& arts = Drawn(skill.look());
     for (int index = 0; index < arts.size(); ++index) {
@@ -512,14 +518,14 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
       if (age < 0.0f || age > Seconds(fx.for_ms() + fx.stay_ms())) {
         continue;
       }
-      const std::optional<Vector3> at = PlaceOf(cast, fx, scene.terrain);
+      const std::optional<Vector3> at = PlaceOf(cast, fx, canvas.terrain);
       if (!at) {
         continue;
       }
       brushed = brushed || fx.kind() == skills::Fx::BRUSH;
       DrawArt({.fx = fx,
                .at = *at,
-               .feet = OnGround(scene.terrain, cast.figure.position,
+               .feet = OnGround(canvas.terrain, cast.figure.position,
                                 {0.0f, 0.0f}, 0.0f),
                .yaw = cast.figure.yaw,
                .now = now,
@@ -622,12 +628,14 @@ void Fx::Press(std::vector<Foot>& feet) const {
   }
 }
 
-void Fx::Lights(const Camera3D& camera, const Terrain& terrain,
+void Fx::Lights(const Camera3D& camera, const Grounds& grounds,
                 std::vector<PointLight>& lights) const {
   // A fight's worth of them would light the ground like a stage.
   constexpr std::size_t kMost = 4;
   std::vector<std::pair<float, PointLight>> found;
   for (const auto& [id, cast] : casts_) {
+    const Vector3& feet = cast.figure.position;
+    const Terrain& terrain = *grounds.At(feet.x, feet.z);
     for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().art()) {
       const float age = cast.clock - Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());

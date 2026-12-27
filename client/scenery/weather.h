@@ -1,16 +1,19 @@
 #ifndef NANOMMO_CLIENT_SCENERY_WEATHER_H_
 #define NANOMMO_CLIENT_SCENERY_WEATHER_H_
 
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <optional>
-#include <utility>
 #include <vector>
 
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/falls.h"
+#include "client/scenery/territory.h"
+#include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -75,10 +78,11 @@ Landing LandingAt(const Terrain& terrain, float x, float z, float from,
 /// surface under a place rarely moves.
 class Landings {
  public:
-  /// LandingAt() for the drop `i` in its fall number `cycle`. The one before
-  /// is kept as well, for its splash.
-  Landing At(int i, int64_t cycle, const Terrain& terrain, float x, float z,
-             float from, float snow_line);
+  /// The landing of the drop `i` in its fall number `cycle`, from `lands` if it
+  /// isn't kept. The one before is kept as well, for its splash. `from` is as
+  /// LandingAt() takes it.
+  Landing At(int i, int64_t cycle, float x, float z, float from,
+             const std::function<Landing(float x, float z)>& lands);
 
   void clear() { kept_.clear(); }
 
@@ -102,22 +106,27 @@ class Weather {
 
   void Reshade();
 
+  struct Land {
+    /// Outlives the weather or its next set_lands().
+    const Terrain* terrain = nullptr;
+    /// Index into Lands().
+    int land = 0;
+    std::vector<Plunge> falls;
+    /// Where water leaves a roof in the rain, and which way.
+    std::vector<Ray> spouts;
+  };
   /// Keeps what Scatter() and Heart() have sent off.
-  void set_land(const Terrain& terrain, int land);
+  void set_lands(std::vector<Land> lands);
   /// Removes it.
   void Clear();
-  void set_falls(std::vector<Plunge> plunges) { plunges_ = std::move(plunges); }
-
-  /// Where water leaves a roof in the rain, and which way.
-  void set_spouts(std::vector<Ray> spouts) { spouts_ = std::move(spouts); }
 
   /// A film's bolts strike in the same places with the same seed.
   void set_seed(uint32_t seed) { seed_ = seed; }
 
   void set_wetness(float wetness) { wetness_ = wetness; }
 
-  /// With on false, the ground dries.
-  void Update(float seconds, const protocol::Sky& sky, bool on,
+  /// `land` is the one that `sky` is from. With on false, the ground dries.
+  void Update(float seconds, const protocol::Sky& sky, int land, bool on,
               const Camera3D& camera);
 
   /// A burst of the biome's flakes, or of a share of them for something small.
@@ -157,8 +166,24 @@ class Weather {
     float near = 1.0f;
   };
 
+  /// A land with what its content says of its weather.
+  struct Air {
+    Land own;
+    world::Climate climate = world::CLIMATE_CALM;
+    /// Over which rain falls as snow. Meters.
+    float snow_line = 0.0f;
+    bool winter = false;
+    world::Motes motes;
+    float bubbles = 0.0f;
+    Color spit{};
+    Color spray{};
+    bool molten = false;
+  };
+
   struct Burst {
     Vector3 at;
+    /// Whose flakes it has.
+    int land = 0;
     float radius = 0.0f;
     float height = 0.0f;
     float start = 0.0f;
@@ -174,16 +199,22 @@ class Weather {
     uint32_t seed = 0;
   };
 
+  /// The land of a place. Null without lands.
+  const Air* AirAt(float x, float z) const;
+  /// The land that the weather is from. Null if it isn't among them.
+  const Air* Falls() const;
+  /// LandingAt() in the land of the place.
+  Landing Lands(float x, float z, float from) const;
+
   void DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
-                   const Terrain& terrain, Vector3 middle,
-                   RainStrokes strokes) const;
-  void DrawGlows(const Camera3D& camera, const Terrain& terrain,
-                 Vector3 middle) const;
-  void DrawSpits(const Camera3D& camera, const Terrain& terrain,
-                 Vector3 middle) const;
+                   Vector3 middle, RainStrokes strokes) const;
+  void DrawGlows(const Camera3D& camera, Vector3 middle) const;
+  void DrawSpits(const Camera3D& camera, Vector3 middle) const;
   void DrawSpouts(const Camera3D& camera, const Atmosphere& atmosphere) const;
   void DrawStrike(const Camera3D& camera) const;
+  /// Of the lands with lava, or of those with water.
   void DrawSpray(const Camera3D& camera, bool glowing) const;
+  void DrawSpray(const Camera3D& camera, const Air& air) const;
   void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   void DrawHearts(Vector3 right, Vector3 up,
                   const std::array<float, 3>& lit) const;
@@ -193,22 +224,24 @@ class Weather {
     Color color;
     float glow;
   };
-  /// Round the camera.
+  /// Round the camera. Lands that blend have a part of them each.
   std::vector<Mote> Motes(const Camera3D& camera,
                           const Atmosphere& atmosphere) const;
+  /// Adds those of airs_[nth].
+  void AddMotes(std::size_t nth, const Camera3D& camera,
+                const Atmosphere& atmosphere, std::vector<Mote>& motes) const;
   void DrawMotes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   float StrikeLight() const;
 
   Shader shader_;
-  std::optional<Terrain> terrain_;
+  std::vector<Air> airs_;
+  Grounds grounds_;
+  /// Of sky_, an index into Lands().
+  int land_ = 0;
   mutable Landings rain_;
   mutable Landings snow_;
   mutable Landings ash_;
   mutable Landings embers_;
-  world::Climate climate_ = world::CLIMATE_CALM;
-  /// Over which rain falls as snow, in meters.
-  float snow_line_ = 0.0f;
-  bool winter_ = false;
   uint32_t seed_ = 1;
   protocol::Sky sky_;
   bool on_ = true;
@@ -220,14 +253,6 @@ class Weather {
   uint32_t bolts_struck_ = 0;
   Strike strike_;
   std::vector<Bolt> bolts_;
-  world::Flakes flakes_;
-  world::Motes motes_;
-  float bubbles_ = 0.0f;
-  Color spit_{};
-  std::vector<Plunge> plunges_;
-  std::vector<Ray> spouts_;
-  Color spray_{};
-  bool molten_ = false;
   std::vector<Burst> bursts_;
   std::vector<Rising> hearts_;
   uint32_t scattered_ = 0;

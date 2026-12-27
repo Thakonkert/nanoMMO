@@ -64,7 +64,11 @@ a land.
 | `necks.width`, `necks.height` | m | Its mean width at sea level and the mean height of its top |
 | `necks.north_z`, `necks.south_z` | m | Where the raised ground ends, inside of both lands |
 | `necks.north`, `necks.south` | | The road from one land to the other, in the middle of the neck. Its two parts meet at the seam and have a `width`, an `earth` color and a spacing of `lanterns` each, as other roads do |
-| `necks.dyke` (`width`, `lowest`, `highest`, `gap`) | m | A wall of rock along the seam, with its mean width, the range of its crest and the width of the way through it |
+| `necks.dyke` (`width`, `lowest`, `highest`, `gap`) | m | Rock along the seam, with its width at the narrowest places, the range of its crest and the width of the way through it |
+| `necks.stretches` | | The ground, the grass and the trees on the way between the two lands, in the order of `at` ([From one land to the next](island.md#from-one-land-to-the-next)). A neck without them goes from one land to the other directly |
+| `stretches.at` | share | Where a stretch is on its own, from 0 in the northern land to 1 in the southern one |
+| `stretches.trees`, `stretches.wild` | | Sizes and number of its trees, with what is left out as in the northern land, and their species |
+| `stretches.soil`, `stretches.patches`, `stretches.turf` | | The colors of its ground, and its grass, as in a biome's `floor` and `turf` |
 
 ## Fields of an island
 
@@ -535,6 +539,7 @@ from the names, so that the terrain, the server and the client read the filled o
 | | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED`, `BANDED` or `CHARRED` ([Bark](scenery.md#bark)) |
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
 | | `trunk`, `bark` | brown, `GROOVED` | the color and the pattern of its bark, such as `trunk: 0xE4DFD2FF bark: BANDED` for a birch |
+| | `leaves` | greens, a few in autumn colors | the colors of the parts of its crown in turn, from 1 to 16 |
 | | `leafless` | false | leaves out the leaves, as on the charred trees of the Ashlands |
 
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
@@ -767,6 +772,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   place, stay inside of both tiles and have its two parts meet at the seam.
 - A neck between water and lava without a `dyke`, a dyke without a width or a height, or one whose `gap` isn't
   wider than the road and narrower than the neck.
+- A stretch without a species, `soil` or `patches`, with an `at` outside of 0 to 1 or before that of the one ahead of
+  it, or with a turf whose `cover` or `tall` is outside of 0 to 1 or that has more than three colors of tips.
 - A road with a `bridge` that crosses no channel with a route, ends on the way over or bends by more
   than a meter there. The same goes for a bridge that is too narrow, too short, too long or steeper than
   0.6 m a meter, that ends less than 0.4 m over the sea or has its middle less than 1.5 m over it, that

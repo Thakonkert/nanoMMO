@@ -176,13 +176,15 @@ const world::Land content = LandAt(JoinedLandOf(world, land), tile->middle);
   world's seed and the place in the world. Both tiles use it for their corners at the seam, which gives them
   the same bits, and it gives way to the ground of the land over 32 m on each side (`JoinedHeight`).
 - A neck is a strip of land along its road. Noise moves each shore by up to about 14 m and the top by up to
-  about 2 m. Where it meets the ground of a land, the higher one wins, with the crease
-  between them rounded over 3 m.
-- The dyke is a wall of rock across the southern sea, which keeps water and lava apart. Noise bends it, cuts
-  spurs into its sides, picks its crest and puts single rocks beside it. A core of 8 m along the seam stays
-  closed. Players, monsters and paths can't cross it on foot or swimming (`Terrain::OnTheCliff`), and the
-  way through is a gap where the road goes. A player on the Meadows' shore sees the dunes and the volcano
-  over about half of its length.
+  about 2 m. It also has half of the height of the hills on both sides and the dunes of the Ashlands, each
+  by the share of its land, and they come up over 18 m beside the road. Where a neck meets the ground of a land,
+  the higher one wins, with the crease between them rounded over 3 m.
+- The dyke is rock across the southern sea, which keeps water and lava apart. It stands in groups with low
+  rock between them, bends up to 20 m to the north and 30 m to the south, and gets wider and higher over
+  120 m from the road on. Noise cuts spurs into its sides and puts single rocks beside it. A core of 8 m along the
+  seam stays closed. Players, monsters and paths can't cross it on foot or swimming (`Terrain::OnTheCliff`), and
+  the way through is a gap of 52 to 56 m where the road goes. A player on the Meadows' shore sees the dunes and
+  the volcano over about half of its length.
 - The necks are part of the heights before trees, rocks and bridges are placed. Trees and rocks keep 3 m off
   their roads and stay off the dyke. `Terrain::FromNeckRoads` gives the distance to these roads.
 - `JoinedLandOf` adds the roads over the necks to the land's own, up to 6 m past the seam, and takes away
@@ -191,12 +193,42 @@ const world::Land content = LandAt(JoinedLandOf(world, land), tile->middle);
   writes the corners at the seams again after the bridges.
 - The ground is the same as that of the land on its own from about 120 m beside the middle of a neck and
   80 m from a seam.
-- `BlendAt` gives the shares of the two closest lands at a place, which go from 1 to 0 over a band of 96 m
-  around a seam and add up to 1. It's meant for the colors of the ground, the plants, the fog, the light, the
-  weather and the music, and the client doesn't use it yet.
+- `BlendAt` gives the shares of the two closest lands at a place, which go from 1 to 0 over a band of 192 m
+  around a seam and add up to 1. The client draws [the way from one land to the next](#from-one-land-to-the-next)
+  by them.
 
 `tiles_test.cc` compares the seams bit by bit and walks from the gates of the Meadows to those of both other
 lands with the path search of the monsters, on the world seeds 1 and 2.
+
+### From one land to the next
+
+The [world file](world.md#the-continent) lists three `stretches` between the meadows and the desert, with their
+ground, grass and trees. The meadow dries out, dry grass follows, and then tufts on sandy earth. The way north
+goes from the one land to the other directly.
+
+![The neck between the Meadows and the Ashlands, with green grass at the front, dry grass behind it and the dunes at the back](screens/border.webp)
+
+```
+   Meadows       0.26        0.5        0.74       Ashlands     share of the southern land
+  |-----------|-----------|----------|----------|------------|
+   green grass  dry meadow  dry grass  sand with   dunes
+                                       tufts
+  |<------------------------ kBlendBand ------------------->|
+```
+
+| What | How it goes over |
+|---|---|
+| Ground, sand, rock and leaves | `Borderland` (`client/scenery/borderland.h`) mixes the colors of the two grounds around a place. `Borderland::South` gives the share with a ragged edge from the seed of the world, which is the same in both tiles |
+| Grass | `grass.vert` with `JOINED` defined mixes the sizes, the colors and the number of blades of the two grounds, and a flower takes its color from one of the two by a die roll. A land without a neighbor uses the shader without it |
+| Wild plants | The kinds of a land grow in full where it has 88 % of a place and end at 42 %, which leaves a few of both lands in the middle, in the pattern of the land that they are from |
+| Trees | `Terrain` plants them on the server as well. `MixAt` (`common/terrain/groves.h`) picks from the species of the two stretches around a place, or of the land at the end |
+| Sea | The waves, the glint and the color of up to three waters are mixed in the shader (`waves.glsl`). Lava and water stay apart behind the dyke |
+| Sky, light and fog | `AirShares` (`client/scenery/air_shares.h`) has the shares at the camera's target. The air of each land is worked out for the hour and mixed by them, and the shares follow the camera with a lag of 0.8 s, which a fast flyer would otherwise change within a moment |
+| Weather | Two lands have separate weather, which clears toward the border on both sides (`WeatherShare`) |
+| Loose pieces, rain and sparks | `Physics::set_lands` has the ground of all drawn lands, and the rain, the sparks and the legs of spiders ask `Grounds` (`client/scenery/territory.h`) for the land that a place is in |
+
+Lava keeps the inks of the Ashlands in the [print style](art-styles.md), since those of the Meadows have no orange
+in them.
 
 ### One world for joined lands
 

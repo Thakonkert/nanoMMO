@@ -9,6 +9,7 @@
 
 #include "client/figures/animator.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/sea.h"
 #include "client/scenery/wake.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -65,7 +66,7 @@ class Lilies {
   void Add(const Pad& pad, float now, const Terrain& terrain);
 
   std::vector<Pad> pads_;
-  Liquid sea_;
+  SeaMix sea_;
   Model model_{};
   std::vector<float> positions_;
   std::vector<float> normals_;

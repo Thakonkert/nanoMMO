@@ -303,7 +303,7 @@ TEST(Spiders, StandsOnTheSlopeOfTheGround) {
   figure.position = at;
   figure.yaw = 0.4f;
   for (int frame = 0; frame < 60; ++frame) {
-    spiders.Update({figure}, kFrame, &island);
+    spiders.Update({figure}, kFrame, nanommo::Grounds(island));
   }
   const std::vector<SpiderPart> parts = spiders.Parts(figure);
   float feet = 0.0f;

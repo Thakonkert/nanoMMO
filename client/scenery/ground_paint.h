@@ -6,6 +6,7 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/survey.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -19,8 +20,11 @@ class GroundPaint {
   GroundPaint(const Terrain& terrain, const Look& look);
 
   /// With the biome's floor and drifts and the land's roads over them.
+  /// Blends into the ground of the neighbors, and paints the dykes of the seams
+  /// black.
   GroundPaint(const Terrain& terrain, const Look& look,
-              const world::Biome& biome, const Survey& survey);
+              const world::Biome& biome, const Survey& survey,
+              const Borderland& borderland = {});
 
   /// In the colors of the rock behind the walls of the canyons.
   void AddRock(const Terrain& terrain, const world::Canyons& canyons);
@@ -29,6 +33,8 @@ class GroundPaint {
   Color At(int i, int j) const { return colors_[j * across_ + i]; }
 
  private:
+  void AddDykes(const Terrain& terrain);
+
   int across_ = 0;
   std::vector<Color> colors_;
 };

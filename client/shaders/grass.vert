@@ -32,14 +32,26 @@ uniform float halfSize;
 uniform vec2 northwest;
 uniform vec2 middle;
 
-// The least height and its spread, of short grass and of tall.
+// The least height and its spread, of short grass and of tall. Then the width,
+// the lean and the shine of a blade, and the share, the size and the glow of
+// the heads.
+#ifdef JOINED
+// Of the grounds that a draw is between, the northern one first.
+uniform vec4 bothSizes[2];
+uniform vec3 bothBlades[2];
+uniform vec3 bothTips[6];
+uniform vec3 bothHeads[6];
+uniform vec3 bothHead[2];
+// The z of the seam and 1 over the width of its band, then the shares of the
+// southern land at which each of the grounds is alone.
+uniform vec4 band;
+#else
 uniform vec4 sizes;
-// The width, the lean and the shine.
 uniform vec3 blade;
 uniform vec3 tips[3];
 uniform vec3 heads[3];
-// The share, the size and the glow.
 uniform vec3 head;
+#endif
 
 // The way it blows, and from 0 to 1, how hard.
 uniform vec3 wind;
@@ -216,6 +228,20 @@ void main() {
     return;
   }
 
+  vec4 patches = textureLod(noise, at / 55.0, 0.0);
+#ifdef JOINED
+  float south = smoothstep(0.0, 1.0, 0.5 + (at.y - band.x) * band.y);
+  south += 0.9 * (patches.r - 0.5) * south * (1.0 - south);
+  float next = clamp((south - band.z) / (band.w - band.z), 0.0, 1.0);
+  vec4 sizes = mix(bothSizes[0], bothSizes[1], next);
+  vec3 blade = mix(bothBlades[0], bothBlades[1], next);
+  vec3 head = mix(bothHead[0], bothHead[1], next);
+  vec3 tips[3];
+  for (int i = 0; i < 3; ++i) {
+    tips[i] = mix(bothTips[i], bothTips[i + 3], next);
+  }
+#endif
+
   // The ground's own triangle under the blade.
   highp vec4 high = texelFetch(ground, cell + ivec2(1), 0);
   high.r += lifts[tile];
@@ -306,7 +332,6 @@ void main() {
   leaf = normalize(leaf + broad * vertexPosition.x * 0.4);
   vec3 face = normalize(under + leaf * 0.5 * t * (1.0 - far));
 
-  vec4 patches = textureLod(noise, at / 55.0, 0.0);
   vec3 color = mix(tips[0], tips[1], smoothstep(0.35, 0.75, patches.b));
   color = mix(color, tips[2], smoothstep(0.6, 0.9, patches.a) * 0.8);
   vec3 turf = color;
@@ -343,7 +368,13 @@ void main() {
   lit *= 1.0 - 0.14 * wetness;
   lit *= 1.0 - 0.3 * trodden.b * mapped * mix(0.4, 1.0, tall);
   if (crown) {
-    lit = heads[int(3.0 * fract(clump * 7.0))] * (light + near + head.z);
+    int kind = int(3.0 * fract(clump * 7.0));
+#ifdef JOINED
+    vec3 crowned = bothHeads[fract(dice * 5.0) < next ? kind + 3 : kind];
+#else
+    vec3 crowned = heads[kind];
+#endif
+    lit = crowned * (light + near + head.z);
   }
 
   gl_Position = mvp * vec4(point, 1.0);

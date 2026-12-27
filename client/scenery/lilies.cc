@@ -129,7 +129,7 @@ std::vector<Lily> PlaceLilies(const Terrain& terrain, const world::Lake& lake) {
 
 Lilies::Lilies(const Terrain& terrain, const world::Lake& lake,
                const Look& look, Shader shader)
-    : sea_(look.sea) {
+    : sea_{.own = look.sea} {
   int faces = 0;
   for (const Lily& lily : PlaceLilies(terrain, lake)) {
     pads_.push_back({.lily = lily, .at = lily.home, .phase = 7.0f * lily.yaw});

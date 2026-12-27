@@ -18,6 +18,7 @@
 #include "client/render/glsl.h"
 #include "client/render/shadows.h"
 #include "client/scenery/blight.h"
+#include "client/scenery/borderland.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground.h"
@@ -114,10 +115,15 @@ Color GlowColor(const world::Plant& plant, int color) {
 
 Habitat::Habitat(const Terrain& terrain, const Survey& survey,
                  const world::Plant& plant)
+    : Habitat(terrain, survey, plant, OriginOf(terrain)) {}
+
+Habitat::Habitat(const Terrain& terrain, const Survey& survey,
+                 const world::Plant& plant, const NoiseOrigin& origin)
     : terrain_(terrain),
       survey_(survey),
       plant_(plant),
-      seed_(terrain.seed() + SeedOf(plant.name())) {
+      origin_(origin),
+      seed_(origin.seed + SeedOf(plant.name())) {
   if (plant.drift() <= 0.0f) {
     return;
   }
@@ -155,73 +161,138 @@ float Habitat::At(float x, float z) const {
     return 1.0f;
   }
   constexpr float kHem = 0.14f;
-  const LocalPlace own = terrain_.Local(x, z);
+  const LocalPlace own = origin_.Local(x, z);
   return Ramp(Fractal(seed_, own.x / plant_.drift(), own.z / plant_.drift(), 2),
               over_ - kHem, over_ + kHem);
 }
 
-std::vector<Planted> PlacePlants(
-    const Terrain& terrain, const Survey& survey,
-    const google::protobuf::RepeatedPtrField<world::Plant>& plants) {
-  std::vector<Planted> planted;
-  const Place corner = terrain.corner();
-  for (int p = 0; p < plants.size(); ++p) {
-    const world::Plant& plant = plants[p];
-    const Habitat habitat(terrain, survey, plant);
-    const uint32_t seed = habitat.seed();
-    const auto colors = static_cast<int>(PlantColors(plant).size());
-    const float usual = UsualSize(plant);
-    const Lying lying = LyingOf(plant);
-    const float steepest = plant.has_crystals() ? kSteepestRock : kSteepest;
-    const auto across =
-        static_cast<int>(2.0f * terrain.half_size() / plant.spacing());
-    for (int j = 0; j < across; ++j) {
-      for (int i = 0; i < across; ++i) {
-        const auto roll = [&](uint32_t die) {
-          return static_cast<float>(Hash(seed + die, i, j) >> 8) / 16777216.0f;
-        };
-        const float chance = roll(1);
-        if (chance >= plant.share()) {
-          continue;
-        }
-        const float x =
-            corner.x + (static_cast<float>(i) + roll(2)) * plant.spacing();
-        const float z =
-            corner.z + (static_cast<float>(j) + roll(3)) * plant.spacing();
-        if (chance >= plant.share() * habitat.At(x, z) || !survey.Free(x, z)) {
-          continue;
-        }
-        const float reach = std::max({0.5f, 0.4f * usual, lying.reach});
-        const Vector2 slope{
-            (terrain.Height(x + reach, z) - terrain.Height(x - reach, z)) /
-                (2.0f * reach),
-            (terrain.Height(x, z + reach) - terrain.Height(x, z - reach)) /
-                (2.0f * reach)};
-        if (Vector2Length(slope) > steepest) {
-          continue;
-        }
-        const float middle = 2.0f * terrain.Height(x, z);
-        if (lying.reach > 0.0f &&
-            std::max(std::abs(terrain.Height(x + reach, z) +
-                              terrain.Height(x - reach, z) - middle),
-                     std::abs(terrain.Height(x, z + reach) +
-                              terrain.Height(x, z - reach) - middle)) >
-                2.0f * lying.bend) {
-          continue;
-        }
-        planted.push_back(
-            {.at = {x, terrain.Height(x, z), z},
-             .slope = slope,
-             .scale =
-                 (plant.size().smallest() + plant.size().spread() * roll(4)) /
-                 usual,
-             .yaw = kTurn * roll(5),
-             .dice = roll(6),
-             .plant = p,
-             .color = colors > 0 ? std::min(static_cast<int>(roll(7) * colors),
-                                            colors - 1)
-                                 : 0});
+namespace {
+
+// Of one kind, in the pattern of the land that it's from.
+struct Sowing {
+  const Terrain& terrain;
+  const Survey& survey;
+  const world::Plant& plant;
+  /// In the numbers of PlantsOf().
+  int number = 0;
+  NoiseOrigin origin;
+  /// Rows of the pattern.
+  int first = 0;
+  int last = 0;
+};
+
+// `room` is the share of a place that the kind has, from 0 to 1.
+template <typename Room>
+void Sow(const Sowing& sowing, const Room& room,
+         std::vector<Planted>& planted) {
+  const auto& [terrain, survey, plant, number, origin, first, last] = sowing;
+  const Habitat habitat(terrain, survey, plant, origin);
+  const uint32_t seed = habitat.seed();
+  const auto colors = static_cast<int>(PlantColors(plant).size());
+  const float usual = UsualSize(plant);
+  const Lying lying = LyingOf(plant);
+  const float steepest = plant.has_crystals() ? kSteepestRock : kSteepest;
+  const Place corner{.x = origin.middle.x - terrain.half_size(),
+                     .z = origin.middle.z - terrain.half_size()};
+  const auto across =
+      static_cast<int>(2.0f * terrain.half_size() / plant.spacing());
+  for (int j = first; j < last; ++j) {
+    for (int i = 0; i < across; ++i) {
+      const auto roll = [&](uint32_t die) {
+        return static_cast<float>(Hash(seed + die, i, j) >> 8) / 16777216.0f;
+      };
+      const float chance = roll(1);
+      if (chance >= plant.share()) {
+        continue;
       }
+      const float x =
+          corner.x + (static_cast<float>(i) + roll(2)) * plant.spacing();
+      const float z =
+          corner.z + (static_cast<float>(j) + roll(3)) * plant.spacing();
+      if (chance >= plant.share() * habitat.At(x, z) * room(x, z) ||
+          !survey.Free(x, z)) {
+        continue;
+      }
+      const float reach = std::max({0.5f, 0.4f * usual, lying.reach});
+      const Vector2 slope{
+          (terrain.Height(x + reach, z) - terrain.Height(x - reach, z)) /
+              (2.0f * reach),
+          (terrain.Height(x, z + reach) - terrain.Height(x, z - reach)) /
+              (2.0f * reach)};
+      if (Vector2Length(slope) > steepest) {
+        continue;
+      }
+      const float middle = 2.0f * terrain.Height(x, z);
+      if (lying.reach > 0.0f &&
+          std::max(std::abs(terrain.Height(x + reach, z) +
+                            terrain.Height(x - reach, z) - middle),
+                   std::abs(terrain.Height(x, z + reach) +
+                            terrain.Height(x, z - reach) - middle)) >
+              2.0f * lying.bend) {
+        continue;
+      }
+      planted.push_back(
+          {.at = {x, terrain.Height(x, z), z},
+           .slope = slope,
+           .scale =
+               (plant.size().smallest() + plant.size().spread() * roll(4)) /
+               usual,
+           .yaw = kTurn * roll(5),
+           .dice = roll(6),
+           .plant = number,
+           .color = colors > 0 ? std::min(static_cast<int>(roll(7) * colors),
+                                          colors - 1)
+                               : 0});
+    }
+  }
+}
+
+}  // namespace
+
+Plants PlantsOf(const world::Biome& biome, const Borderland& borderland) {
+  Plants plants = biome.plants();
+  for (const Borderland::Neighbor& next : borderland.neighbors()) {
+    plants.MergeFrom(next.biome->plants());
+  }
+  return plants;
+}
+
+std::vector<Planted> PlacePlants(const Terrain& terrain, const Survey& survey,
+                                 const Plants& plants,
+                                 const Borderland& borderland) {
+  std::vector<Planted> planted;
+  const auto rows = [](float meters, const world::Plant& plant) {
+    return static_cast<int>(meters / plant.spacing());
+  };
+  const float across = 2.0f * terrain.half_size();
+  int number = 0;
+  for (const world::Plant& plant : plants) {
+    Sow(
+        {.terrain = terrain,
+         .survey = survey,
+         .plant = plant,
+         .number = number++,
+         .origin = OriginOf(terrain),
+         .last = rows(across, plant)},
+        [&borderland](float x, float z) { return borderland.OwnPlants(x, z); },
+        planted);
+  }
+  constexpr float kHalf = 0.5f * kBlendBand;
+  for (const Borderland::Neighbor& next : borderland.neighbors()) {
+    for (const world::Plant& plant : next.biome->plants()) {
+      Sow(
+          {.terrain = terrain,
+           .survey = survey,
+           .plant = plant,
+           .number = number++,
+           .origin = next.origin,
+           .first = next.south ? -rows(kHalf, plant) - 1 : rows(across, plant),
+           .last = next.south ? 0 : rows(across + kHalf, plant) + 1},
+          [&](float x, float z) {
+            const bool past = next.south ? z >= next.seam : z < next.seam;
+            return past ? 0.0f : borderland.Plants(next, x, z);
+          },
+          planted);
     }
   }
   return planted;
@@ -308,14 +379,16 @@ std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
 }
 
 Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
-                         const world::Biome& biome, const world::Town& town)
-    : planted_(PlacePlants(terrain, survey, biome.plants())),
+                         const world::Biome& biome, const world::Town& town,
+                         const Borderland& borderland)
+    : planted_(PlacePlants(terrain, survey, biome.plants(), borderland)),
       shader_(LoadGlslFiles("plants.vert", "plants.frag")) {
+  const Plants plants = PlantsOf(biome, borderland);
   const std::vector<Planted> verges =
       PlaceVerges(terrain, town, biome.plants());
   planted_.insert(planted_.end(), verges.begin(), verges.end());
   std::vector<PlantCorner> corners;
-  for (const world::Plant& plant : biome.plants()) {
+  for (const world::Plant& plant : plants) {
     Kind kind{.seen = plant.has_seen() ? plant.seen() : kSeen,
               .glow = plant.glow(),
               .bends = Bends(plant),
@@ -340,7 +413,7 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
   }
 
   for (const Planted& plant : planted_) {
-    const world::Plant& kind = biome.plants(plant.plant);
+    const world::Plant& kind = plants[plant.plant];
     if (kind.light() > 0.0f) {
       // A seam lies flat and is all light.
       const bool seam = kind.has_crack();
@@ -371,8 +444,7 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
                 {-kMostEver, -kMostEver, -kMostEver}};
     for (; k < planted_.size() && tile_of(planted_[k]) == square; ++k) {
       const Planted& plant = planted_[k];
-      const float size =
-          1.5f * plant.scale * UsualSize(biome.plants(plant.plant));
+      const float size = 1.5f * plant.scale * UsualSize(plants[plant.plant]);
       const Vector3 room{size, size, size};
       tile.box.min = Vector3Min(tile.box.min, Vector3Subtract(plant.at, room));
       tile.box.max = Vector3Max(tile.box.max, Vector3Add(plant.at, room));

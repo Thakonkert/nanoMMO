@@ -504,7 +504,7 @@ void Fireworks::Draw(const Atmosphere& atmosphere) {
   strokes_->Draw(clear, static_cast<float>(TargetHeight()));
 }
 
-void Fireworks::Lights(const Terrain& terrain,
+void Fireworks::Lights(const Grounds& grounds,
                        std::vector<PointLight>& lights) const {
   constexpr std::size_t kMost = 4;
   // Meters over the ground, which is also the height that the walls are lit to.
@@ -517,8 +517,8 @@ void Fireworks::Lights(const Terrain& terrain,
       continue;
     }
     const Vector3 at = shell.rocket.burst;
-    const float ground =
-        std::max(terrain.Height(at.x, at.z), Terrain::kSeaLevel);
+    const float ground = std::max(grounds.At(at.x, at.z)->Height(at.x, at.z),
+                                  Terrain::kSeaLevel);
     found.emplace_back(
         most,
         PointLight{

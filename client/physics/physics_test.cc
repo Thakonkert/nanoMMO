@@ -1,5 +1,6 @@
 #include "client/physics/physics.h"
 
+#include <array>
 #include <cmath>
 #include <optional>
 #include <vector>
@@ -34,7 +35,8 @@ void Pass(nanommo::Physics& physics, float seconds) {
 
 TEST(Physics, DropsABodyThatComesToRestOnTheGround) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   const std::optional<int> bone = physics.Shape(Box(0.15f, 0.02f, 0.02f));
   ASSERT_TRUE(bone.has_value());
 
@@ -65,7 +67,8 @@ TEST(Physics, DropsABodyThatComesToRestOnTheGround) {
 
 TEST(Physics, TakesNoStepsWhileItsBodiesSleep) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   Pass(physics, 0.5f);
   EXPECT_EQ(physics.steps(), 0);
 
@@ -92,7 +95,8 @@ TEST(Physics, TakesNoStepsWhileItsBodiesSleep) {
 
 TEST(Physics, TakesTwoStepsInALongFrameAndNoneOfMoreThanItsLongest) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   const int box = *physics.Shape(Box(0.1f, 0.1f, 0.1f));
   const nanommo::Physics::Id falling =
       *physics.Drop({.shape = box, .from = {.at = {0.0f, 50.0f, 0.0f}}});
@@ -107,7 +111,8 @@ TEST(Physics, TakesTwoStepsInALongFrameAndNoneOfMoreThanItsLongest) {
 
 TEST(Physics, TakesTheOldestAwayAtItsMost) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   const int box = *physics.Shape(Box(0.05f, 0.05f, 0.05f));
   std::vector<nanommo::Physics::Id> dropped;
   for (int i = 0; i < nanommo::Physics::kMost; ++i) {
@@ -133,7 +138,8 @@ TEST(Physics, TakesTheOldestAwayAtItsMost) {
 
 TEST(Physics, WakesWhatLayOnABodyThatIsRemoved) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   const int slab = *physics.Shape(Box(0.3f, 0.1f, 0.3f));
   const int box = *physics.Shape(Box(0.05f, 0.05f, 0.05f));
   const nanommo::Physics::Id under =
@@ -156,7 +162,7 @@ TEST(Physics, WakesWhatLayOnABodyThatIsRemoved) {
 TEST(Physics, LaysABodyOnTheSlopesOfAnIsland) {
   const nanommo::Terrain island(7, nanommo::IslandShape());
   nanommo::Physics physics;
-  physics.set_land(island);
+  physics.set_lands(std::array{&island});
   const int box = *physics.Shape(Box(0.1f, 0.03f, 0.06f));
   std::vector<nanommo::Physics::Id> dropped;
   for (const float x : {-60.0f, -20.0f, 20.0f, 60.0f}) {
@@ -179,7 +185,8 @@ TEST(Physics, LaysABodyOnTheSlopesOfAnIsland) {
 
 TEST(Physics, PutsABodyBackOnTheGroundWhoseMiddleIsUnderIt) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   const int bone = *physics.Shape(Box(0.15f, 0.02f, 0.02f));
   const nanommo::Physics::Id over =
       *physics.Drop({.shape = bone, .from = {.at = {0.0f, 0.3f, 0.0f}}});
@@ -196,7 +203,8 @@ TEST(Physics, PutsABodyBackOnTheGroundWhoseMiddleIsUnderIt) {
 
 TEST(Physics, TurnsABodyTwiceASecondAtItsFastest) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   const int bone = *physics.Shape(Box(0.15f, 0.02f, 0.02f));
   const nanommo::Physics::Id slow = *physics.Drop(
       {.shape = bone, .from = {.at = {0.0f, 50.0f, 0.0f}}, .spin = {6.0f}});
@@ -228,14 +236,16 @@ TEST(Physics, MakesNoShapeOfPointsInALineAndDropsNoneWithoutALand) {
   physics.Update(kFrame);
   EXPECT_EQ(physics.steps(), 0);
 
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   EXPECT_TRUE(physics.Drop({.shape = *box}).has_value());
   EXPECT_FALSE(physics.Drop({.shape = *box + 1}).has_value());
 }
 
 TEST(Physics, ForgetsItsShapesWithTheirBodies) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
   const int box = *physics.Shape(Box(0.1f, 0.1f, 0.1f));
   const nanommo::Physics::Id dropped =
       *physics.Drop({.shape = box, .from = {.at = {0.0f, 1.0f, 0.0f}}});
@@ -251,17 +261,39 @@ TEST(Physics, ForgetsItsShapesWithTheirBodies) {
   EXPECT_TRUE(physics.Drop({.shape = again}).has_value());
 }
 
-TEST(Physics, DropsTheBodiesOfTheLandBefore) {
+TEST(Physics, DropsTheBodiesOfTheLandsBefore) {
   nanommo::Physics physics;
-  physics.set_land(nanommo::Terrain());
+  const nanommo::Terrain land;
+  const nanommo::Terrain other(2, nanommo::IslandShape());
+  EXPECT_FALSE(physics.set_lands(std::array{&land}));
   const int box = *physics.Shape(Box(0.1f, 0.1f, 0.1f));
   const nanommo::Physics::Id before =
       *physics.Drop({.shape = box, .from = {.at = {0.0f, 1.0f, 0.0f}}});
 
-  physics.set_land(nanommo::Terrain());
+  EXPECT_FALSE(physics.set_lands(std::array{&other}));
   EXPECT_EQ(physics.bodies(), 0);
   EXPECT_EQ(physics.awake(), 0);
   EXPECT_FALSE(physics.At(before).has_value());
   EXPECT_TRUE(physics.Drop({.shape = box, .from = {.at = {0.0f, 1.0f, 0.0f}}})
                   .has_value());
+}
+
+TEST(Physics, KeepsTheBodiesWhileOneOfTheirLandsStays) {
+  nanommo::Physics physics;
+  const nanommo::Terrain west(1, nanommo::IslandShape());
+  const float across = 2.0f * west.half_size();
+  const nanommo::Terrain east(2, nanommo::IslandShape(), {.x = across});
+  physics.set_lands(std::array{&west, &east});
+  const int box = *physics.Shape(Box(0.1f, 0.1f, 0.1f));
+  const float high = east.Height(across, 0.0f);
+  const nanommo::Physics::Id dropped = *physics.Drop(
+      {.shape = box, .from = {.at = {across, high + 1.0f, 0.0f}}});
+  for (int frame = 0; frame < 240; ++frame) {
+    physics.Update(kFrame);
+  }
+  EXPECT_NEAR(physics.At(dropped)->at.y, high, 0.5f);
+
+  EXPECT_TRUE(physics.set_lands(std::array{&east}));
+  EXPECT_EQ(physics.bodies(), 1);
+  EXPECT_NEAR(physics.At(dropped)->at.y, high, 0.5f);
 }
