@@ -112,11 +112,8 @@ batch's transaction, timed from its stream entry id. The trade id is the primary
 saver, as on a dropped connection, is retried. A record leaves the stream once it is in MySQL.
 Deleting a character keeps their trades.
 
-After each flush the saver counts serials shared by more than one `player_items` row, as an item and
-its copy are the one way to share one. MySQL reads them from their index, a
-[B-tree](https://algs4.cs.princeton.edu/62btree/BTree.java.html) with equal serials side by side.
-Prometheus gets the count as `nanommo_duplicate_items`, and `ItemsDuplicated` fires once it has been
-above zero for a minute (see [Alerts](monitoring.md#alerts)).
+After each flush the saver counts serials shared by more than one `player_items` row, which finds
+[copied items](anti-cheat.md#copied-items).
 
 Redis writes its append-only file to disk once a second, which bounds a crash's loss at about a
 second, and a game server crash leaves Redis with the players as of the last tick. On join the game
@@ -137,11 +134,9 @@ docker compose logs saver
 
 During a handover a world runs as two instances (see
 [Deploying without downtime](deployment.md#deploying-without-downtime)), each knowing its own
-players, and a character could say hello to both and be saved by each over the other. `twice`, the
-red-team client, gave its sword away on one instance while the other saved the bag from before,
-leaving both players with the sword (see
-[What a modified client can try](networking.md#what-a-modified-client-can-try)). A character
-therefore plays on the one instance that holds their lease.
+players, and a character could say hello to both and be saved by each over the other, which copied
+items (`twice` in [Anti-cheat](anti-cheat.md#the-red-team-client)). A character therefore plays on the
+one instance that holds their lease.
 
 | | |
 |---|---|

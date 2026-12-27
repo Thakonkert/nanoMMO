@@ -23,11 +23,10 @@ these.
 The server sends the client of a game master `World`'s `game_master` (34) in all datagrams, with
 their invisible and invincible flags, and that client turns the commands into `Input`'s `teleport`,
 `summon` (43), `side` (44), `vanish`, `invincible`, `battle` with `lobby` (42), `time`, `weather`,
-`kick`, `mute`, `ban` and `unban`. For other players the same text goes out as a chat line, and a
-modified client that sends the fields anyway has them dropped silently, as the server checks the
-name of the character. What a game master pins over a land stays until a game master releases it or
-the server restarts. Offline, the world belongs to the client, and its player is a game master who
-starts able to be hurt.
+`kick`, `mute`, `ban` and `unban`. For other players the same text goes out as a chat line, and the
+server drops the fields from their clients ([Anti-cheat](anti-cheat.md#what-the-server-checks)). What a
+game master pins over a land stays until a game master releases it or the server restarts. Offline, the
+world belongs to the client, and its player is a game master who starts able to be hurt.
 
 ## Reports
 
