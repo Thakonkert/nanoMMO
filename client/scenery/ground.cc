@@ -38,11 +38,6 @@ Surface SurfaceAt(float height, float up, const Belts& belts) {
   return Surface::kGrass;
 }
 
-float BeltHeight(const Terrain& terrain, float height) {
-  constexpr float kGrassy = 4.0f;
-  return terrain.hovering() ? kGrassy : height;
-}
-
 namespace {
 
 float Band(float value, float edge, float width) {

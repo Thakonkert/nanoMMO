@@ -2840,3 +2840,111 @@ items {
   look { tint: 0xC98A4BFF }
 }
 # --8<-- [end:griffin]
+# --8<-- [start:pickaxe]
+items {
+  id: 55
+  name: "Pickaxe"
+  equip { slot: SLOT_MAIN_HAND }
+  tool { kind: "pickaxe" }
+  look {
+    pickaxe { steel: 0xE2D8BEFF }
+    length: 0.85
+    grip: 0.14
+  }
+}
+# --8<-- [end:pickaxe]
+items {
+  id: 56
+  name: "Quartz Pickaxe"
+  equip { slot: SLOT_MAIN_HAND }
+  tool { kind: "pickaxe" speed: 1.6 }
+  look {
+    pickaxe { head: 0.62 bend: 0.11 steel: 0xDCE6F6FF band: 0x6A7284FF }
+    length: 0.9
+    grip: 0.14
+  }
+}
+items {
+  id: 57
+  name: "Quartz Shard"
+  stack: 50
+  look {
+    plant {
+      name: "quartz"
+      crystals { colors: 0xE4ECF8FF count: 4 }
+      size { smallest: 0.3 }
+    }
+    length: 0.3
+    grip: 0.2
+  }
+}
+items {
+  id: 58
+  name: "Obsidian Shard"
+  stack: 50
+  look {
+    plant {
+      name: "obsidian"
+      crystals { colors: 0x40386AFF count: 3 }
+      size { smallest: 0.3 }
+    }
+    length: 0.3
+    grip: 0.2
+  }
+}
+items {
+  id: 59
+  name: "Crypt Crystal"
+  stack: 50
+  look {
+    plant {
+      name: "crypt crystal"
+      crystals { colors: 0xB48CFFFF count: 5 }
+      size { smallest: 0.32 }
+    }
+    length: 0.32
+    grip: 0.2
+  }
+}
+items {
+  id: 60
+  name: "Foxglove"
+  stack: 50
+  look {
+    plant {
+      name: "foxglove"
+      flower { head: SPIKE petals: 6 across: 0.12 colors: 0xD86AA8FF stem: 0x5C8440FF stalks: 1 }
+      size { smallest: 0.5 }
+    }
+    length: 0.5
+    grip: 0.15
+  }
+}
+items {
+  id: 61
+  name: "Fire Lily"
+  stack: 50
+  look {
+    plant {
+      name: "fire lily"
+      flower { petals: 6 across: 0.3 colors: 0xFF6A2CFF heart: 0xFFE070FF stem: 0x5C8440FF stalks: 1 }
+      size { smallest: 0.32 }
+    }
+    length: 0.32
+    grip: 0.15
+  }
+}
+items {
+  id: 62
+  name: "Glowcap"
+  stack: 50
+  look {
+    plant {
+      name: "glowcap"
+      mushrooms { caps: 0x38D8C6FF stem: 0xC4D8DAFF count: 3 }
+      size { smallest: 0.26 }
+    }
+    length: 0.26
+    grip: 0.2
+  }
+}

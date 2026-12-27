@@ -203,6 +203,8 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
 - Browsers and phones have the memory for one land and draw the tile that the player is on. They load the next one
   behind the loading screen as the player crosses a seam, while the server walks them on.
 - The maps have a sheet for each tile ([The map and the minimap](interface.md#the-map-and-the-minimap)).
+- The [crystals and plants to harvest](crafting.md#harvesting) have ids over all lands and are harvested over a
+  seam too.
 - `NANOMMO_JOINED=1 ./build/bin/nanommo_client --offline` has the joined lands without a server.
 - The bots walk to the middle of a neighboring land on one trip in five (`NextLand` in `tools/bot/wander.h`)
   and take a gate on one in five of the others.

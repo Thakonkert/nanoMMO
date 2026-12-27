@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -88,6 +89,7 @@ class LandScene {
     const automatons::Automatons& clockwork;
     const rig::Rig& rig;
     const std::map<std::string, monsters::Body>& bodies;
+    const ResourceTable& resources;
   };
 
   /// `land` is an index into Lands(). `surface` is SharedShading::surface.
@@ -188,6 +190,12 @@ class LandScene {
   void AnimateFlocks(float seconds, Vector3 eye, float dark,
                      const std::vector<Figure>& figures);
 
+  /// See Undergrowth. Corrupted ground hides its nodes.
+  void set_harvested(const std::set<uint32_t>& gone, bool at_once);
+  std::optional<Harvestable> PickNode(Ray ray, Vector3 from, float far) const;
+  std::optional<Harvestable> NearestNode(Vector3 from, float reach) const;
+  std::optional<Harvestable> NodeOf(uint32_t id) const;
+
   // The steps of Renderer::Draw(), in its order.
 
   /// Collects what Parting, HouseCut and RockCut change in this frame.
@@ -285,6 +293,8 @@ class LandScene {
   void DrawCut(const RenderFrame& frame) const;
   void DrawGrass(Grass& grass, const Blight& blight,
                  const RenderFrame& frame) const;
+  /// nullopt for a node on corrupted ground.
+  std::optional<Harvestable> Clear(std::optional<Harvestable> node) const;
   void DrawPlants(Undergrowth& undergrowth, const Grass* grass,
                   const Blight& blight, const RenderFrame& frame) const;
 

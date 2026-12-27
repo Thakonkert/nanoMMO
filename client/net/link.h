@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "common/protocol/drops.h"
+#include "common/protocol/harvests.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -63,6 +64,8 @@ class Link {
 
   /// Oldest first. Clears the queue.
   virtual std::vector<SeenDrops::Taken> TakeTaken() = 0;
+
+  virtual const SeenHarvests& harvests() const = 0;
 
   /// Oldest first. Clears the queue.
   virtual std::vector<protocol::Event> TakeEvents() = 0;

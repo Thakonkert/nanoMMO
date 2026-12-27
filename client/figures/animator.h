@@ -103,6 +103,12 @@ struct Rush {
   float due = 0.0f;
 };
 
+/// The foot of the plant or crystal that a player harvests, and its color.
+struct Reaped {
+  Vector3 at{};
+  Color color{};
+};
+
 struct Figure {
   uint32_t id = 0;
   std::string name;
@@ -153,6 +159,9 @@ struct Figure {
   /// What's in the main hand, and in the other.
   std::array<Stow, 2> stows;
   bool body = true;
+  /// ResourceNode id, or 0. The app fills in where it is.
+  uint32_t harvesting = 0;
+  std::optional<Reaped> harvested;
   /// A monster's id, or in a duel, a player's.
   uint32_t target = 0;
   uint32_t target_player = 0;

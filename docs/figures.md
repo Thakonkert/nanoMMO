@@ -446,8 +446,9 @@ recomputed.
 #### Fx
 
 A skill's fx (`Fx` in `skills.proto`) have a `kind`, a place `at` (`PLAYER` feet, `BLADE` tip,
-`TARGET` feet, skipped without a target, or `FLOAT`, where a player fishing has their line in the
-water, skipped while they're not), `from_ms` and `for_ms` into the skill, a `color`, a `size`
+`TARGET` feet, skipped without a target, `FLOAT`, where a player fishing has their line in the
+water, skipped while they're not, or `HARVEST`, the foot of the plant or crystal that a player harvests, whose
+color the art takes unless it has a `color`), `from_ms` and `for_ms` into the skill, a `color`, a `size`
 in metres, a `count` and an `up` offset. They come in two lists. A look's `fx` are what a skill sounds
 like and how it moves the camera, and its `art` is what a skill looks like.
 

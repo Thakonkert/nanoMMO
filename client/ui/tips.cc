@@ -24,7 +24,7 @@ constexpr float kGap = 6.0f;
 constexpr float kWidest = 820.0f;
 constexpr float kSides = 24.0f;
 
-constexpr std::array<Tip, 20> kLoading = {{
+constexpr std::array<Tip, 22> kLoading = {{
     {N_("Hold the key of Strike (1) to chain three cuts. The third knocks a "
         "monster back."),
      true},
@@ -45,6 +45,11 @@ constexpr std::array<Tip, 20> kLoading = {{
     {N_("A second weapon in the off hand adds half its damage to your blows.")},
     {N_("Keep the bones you find. Crafting turns them into swords, bucklers "
         "and potions.")},
+    {N_("With a pickaxe in your bag, press F beside a crystal to mine it. "
+        "Crafting (K) makes the pickaxe from bones."),
+     true},
+    {N_("Foxgloves, fire lilies and glowcaps come off by hand, and make "
+        "potions. Those you pick grow back after a few minutes.")},
     {N_("With a fishing rod in your bag, click the water to cast a line, and "
         "click again when the float dips."),
      true},

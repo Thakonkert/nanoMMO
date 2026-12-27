@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -214,8 +215,9 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   built("ground colors");
   const Plants kinds = PlantsOf(biome, borderland_);
   if (!kinds.empty()) {
-    undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, biome,
-                                                 own.town(), borderland_);
+    const ResourceNodes nodes(terrain, land, sources.resources);
+    undergrowth_ = std::make_unique<Undergrowth>(
+        terrain, survey, biome, own.town(), borderland_, &nodes);
   }
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
@@ -524,6 +526,33 @@ void LandScene::Animate(const Motion& motion) {
     sky_land_->Update(motion.seconds, motion.wind, middle, motion.feet);
     terrain_.set_drift(sky_land_->Lifts());
   }
+}
+
+void LandScene::set_harvested(const std::set<uint32_t>& gone, bool at_once) {
+  if (undergrowth_) {
+    undergrowth_->set_harvested(gone, at_once);
+  }
+}
+
+std::optional<Harvestable> LandScene::PickNode(Ray ray, Vector3 from,
+                                               float far) const {
+  return undergrowth_ ? Clear(undergrowth_->PickNode(ray, from, far))
+                      : std::nullopt;
+}
+
+std::optional<Harvestable> LandScene::NearestNode(Vector3 from,
+                                                  float reach) const {
+  return undergrowth_ ? Clear(undergrowth_->NearestNode(from, reach))
+                      : std::nullopt;
+}
+
+std::optional<Harvestable> LandScene::NodeOf(uint32_t id) const {
+  return undergrowth_ ? undergrowth_->NodeOf(id) : std::nullopt;
+}
+
+std::optional<Harvestable> LandScene::Clear(
+    std::optional<Harvestable> node) const {
+  return node && blight_.Covers(node->at.x, node->at.z) ? std::nullopt : node;
 }
 
 void LandScene::AnimateFlocks(float seconds, Vector3 eye, float dark,

@@ -306,7 +306,7 @@ Characters::ItemFaces Copied(const Characters::ItemFaces& one, int copies) {
 bool IsWeapon(const items::Item& item) {
   const items::Look& look = item.look();
   return look.has_sword() || look.has_polearm() || look.has_axe() ||
-         look.has_mace() || look.has_staff();
+         look.has_mace() || look.has_staff() || look.has_pickaxe();
 }
 
 }  // namespace

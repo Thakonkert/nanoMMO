@@ -1,5 +1,6 @@
 #include "server/net/shown.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <optional>
@@ -44,13 +45,15 @@ protocol::Player ToProtocol(uint32_t id, const Player& player) {
   sent.set_level(level);
   sent.set_health(player.health);
   sent.set_max_health(MaxHealthOf(player));
-  sent.set_weapon(MainHandOf(player));
+  sent.set_weapon(player.harvest.tool != 0 ? player.harvest.tool
+                                           : MainHandOf(player));
   for (const uint32_t item : WornOf(player)) {
     sent.add_wearing(item);
   }
   if (player.fishing) {
     *sent.mutable_fishing() = ToProtocol(*player.fishing);
   }
+  sent.set_harvesting(player.harvest.node);
   if (player.motion == Motion::kSkill) {
     sent.set_skill(player.skill);
     sent.set_target(player.target);
@@ -152,6 +155,17 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
     you.mutable_crafting()->set_done(static_cast<uint32_t>(
         std::chrono::duration_cast<std::chrono::milliseconds>(player.crafted)
             .count()));
+  }
+  if (player.harvest.node != 0) {
+    const uint32_t swing = player.effect.cast_ms();
+    const auto swung =
+        std::chrono::duration_cast<std::chrono::milliseconds>(player.cast);
+    protocol::Harvesting& sent = *you.mutable_harvesting();
+    sent.set_done(
+        static_cast<uint32_t>(player.harvest.takes - player.harvest.swings) *
+            swing +
+        std::min(static_cast<uint32_t>(swung.count()), swing));
+    sent.set_takes(static_cast<uint32_t>(player.harvest.takes) * swing);
   }
   you.set_seed(seed);
   you.set_land(static_cast<uint32_t>(land));
@@ -259,6 +273,7 @@ std::optional<protocol::Event> ForPlayers(const Event& event) {
     case Event::Kind::kCapture:
     case Event::Kind::kTower:
     case Event::Kind::kCatch:
+    case Event::Kind::kHarvest:
       return std::nullopt;
   }
   return std::nullopt;

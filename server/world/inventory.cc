@@ -105,6 +105,22 @@ float RodReach(const ItemTable& table, const protocol::Inventory& carried) {
   return reach;
 }
 
+const items::Item* ToolIn(const ItemTable& table,
+                          const protocol::Inventory& carried,
+                          std::string_view kind) {
+  const items::Item* best = nullptr;
+  for (const auto* slots : {&carried.bag(), &carried.worn()}) {
+    for (const auto& [slot, stack] : *slots) {
+      const items::Item* item = Find(table, stack.item());
+      if (item != nullptr && item->tool().kind() == kind &&
+          (best == nullptr || SpeedOf(*item) > SpeedOf(*best))) {
+        best = item;
+      }
+    }
+  }
+  return best;
+}
+
 uint64_t NewSerial() {
   // Not from the world's generator, since two copies can have the same seed.
   std::random_device device;

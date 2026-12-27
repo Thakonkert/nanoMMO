@@ -116,6 +116,7 @@ TEST(ContentGraph, ARecipeNeedsAllItTakes) {
                                    "Bone Sword, an item",
                                    "Silver Ingot, an item",
                                    "Bind a Bone Sword, a recipe",
+                                   "Edge an Ash Blade with Obsidian, a recipe",
                                    "Forge a Battle Axe, a recipe",
                                    "Forge a War Hammer, a recipe",
                                    "Temper an Ash Blade, a recipe",
@@ -125,6 +126,20 @@ TEST(ContentGraph, ARecipeNeedsAllItTakes) {
   drop->set_item(99);
   drop->set_chance(0.1f);
   EXPECT_EQ(Problems(content), std::vector<std::string>{});
+}
+
+TEST(ContentGraph, AResourceNeedsItsTool) {
+  Content content = GamesContent();
+  content.recipes.erase(26);
+  EXPECT_EQ(CheckContent(content), absl::OkStatus());
+  const std::vector<std::string> problems = Problems(content);
+  for (const char* missing :
+       {"Pickaxe, an item", "Quartz Shard, an item",
+        "Quartz Cluster, a resource", "Swing a Pickaxe, a skill",
+        "Set a Crystal Sword, a recipe"}) {
+    EXPECT_TRUE(std::ranges::contains(problems, missing)) << missing;
+  }
+  EXPECT_FALSE(std::ranges::contains(problems, "Foxglove, an item"));
 }
 
 TEST(ContentGraph, RefusesAnItemThatGoesBackIntoItself) {

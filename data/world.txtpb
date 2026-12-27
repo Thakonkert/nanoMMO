@@ -2691,6 +2691,13 @@ biomes {
     size { smallest: 0.09 spread: 0.12 }
     spacing: 1.5 share: 0.6 drift: 11 drifts: 0.3 lowest: 7 highest: 40 seen: 32
   }
+  # Mined, see resources.txtpb.
+  plants {
+    name: "quartz"
+    crystals { colors: [0xE4ECF8FF, 0xD6E2F4FF, 0xF2E2EAFF] count: 5 }
+    size { smallest: 0.45 spread: 0.6 }
+    spacing: 6 share: 0.4 drift: 24 drifts: 0.3 lowest: 1.4 highest: 40 nearest: 1.2 glow: 0.12 seen: 75
+  }
   plants {
     name: "tussock"
     reeds { color: 0xC2AE6CFF blades: 15 }
@@ -3343,6 +3350,13 @@ biomes {
     flower { head: SPIKE petals: 3 across: 0.08 colors: [0xA24E92FF, 0xBC66AEFF, 0x84428AFF] stem: 0x5E6040FF stalks: 9 }
     size { smallest: 0.28 spread: 0.22 }
     spacing: 0.72 share: 0.75 drift: 30 drifts: 0.42 lowest: 1.2 highest: 46 nearest: 0.8 blush: 0.45
+  }
+  # Mined, see resources.txtpb.
+  plants {
+    name: "quartz"
+    crystals { colors: [0xE4ECF8FF, 0xD6E2F4FF, 0xDCDCF6FF] count: 5 }
+    size { smallest: 0.5 spread: 0.7 }
+    spacing: 6 share: 0.4 drift: 26 drifts: 0.3 lowest: 1.4 highest: 44 nearest: 1.2 glow: 0.12 seen: 75
   }
   plants {
     name: "tussock"

@@ -13,15 +13,19 @@
 
 namespace nanommo {
 
-void Updates::Add(uint32_t id, bool drops) {
+void Updates::Add(uint32_t id, bool drops, bool harvests) {
   if (drops) {
     take_drops_.insert(id);
+  }
+  if (harvests) {
+    told_harvests_[id].reset();
   }
 }
 
 void Updates::Remove(uint32_t id) {
   take_drops_.erase(id);
   told_drops_.erase(id);
+  told_harvests_.erase(id);
   sent_bags_.erase(id);
   sent_quests_.erase(id);
 }
@@ -67,6 +71,28 @@ void Updates::SendDrops() {
       }
       protocol::World message;
       *message.mutable_drops() = *std::move(news);
+      clients_.Send(id, message);
+    }
+  }
+}
+
+void Updates::SendHarvests() {
+  ZoneScoped;
+  const std::map<uint32_t, std::vector<HarvestChange>> changes =
+      copies_.TakeHarvestChanges();
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    for (const auto& [id, player] : copy.world.players()) {
+      const auto told = told_harvests_.find(id);
+      if (!clients_.Has(id) || told == told_harvests_.end()) {
+        continue;
+      }
+      std::optional<protocol::Harvests> news =
+          HarvestNews(copy.world, copy_id, changes.at(copy_id), told->second);
+      if (!news) {
+        continue;
+      }
+      protocol::World message;
+      *message.mutable_harvests() = *std::move(news);
       clients_.Send(id, message);
     }
   }

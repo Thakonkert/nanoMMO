@@ -36,6 +36,27 @@ msgstr "Atingere"
 msgid "Standing glass"
 msgstr "Sticlă stătătoare"
 
+#. What the F key does to a crystal, which its name follows.
+#: client/app/hud.cc
+msgid "Mine"
+msgstr "Extragere"
+
+#. What the F key does to a plant, which its name follows.
+#: client/app/hud.cc
+msgid "Pick"
+msgstr "Cules"
+
+#. $0 is a profession, as "Mining".
+#: client/app/hud.cc client/ui/player_frame.cc
+msgid "$0, level $1"
+msgstr "$0, nivelul $1"
+
+# To check: "Făurit:" before the item, as "S-a făcut" would agree with its count.
+#. $0 is a tool, as "a Pickaxe".
+#: client/app/hud.cc
+msgid "You need $0"
+msgstr "E nevoie de $0"
+
 #: client/app/session.cc
 msgid "Traveller"
 msgstr "Călător"
@@ -118,6 +139,14 @@ msgstr "Alchimie"
 #: client/i18n/names.cc server/world/professions.cc
 msgid "Fishing"
 msgstr "Pescuit"
+
+#: client/i18n/names.cc server/world/professions.cc
+msgid "Mining"
+msgstr "Minerit"
+
+#: client/i18n/names.cc server/world/professions.cc
+msgid "Herbalism"
+msgstr "Herborizare"
 
 # To check: or "Armurărie"?
 #: client/i18n/names.cc server/world/professions.cc
@@ -255,6 +284,10 @@ msgstr "Un obiect pe care acest client nu-l cunoaște"
 #: client/ui/bag_window.cc
 msgid "$0, rolled"
 msgstr "$0, la noroc"
+
+#: client/ui/bag_window.cc
+msgid "Harvests $0% faster"
+msgstr "Recoltează cu $0% mai repede"
 
 #: client/ui/bag_window.cc
 msgid "Heals $0, one every $1 s"
@@ -981,6 +1014,14 @@ msgstr "Un obiect tras afară din rucsac se aruncă."
 #: client/ui/help.cc
 msgid "Crafting (K) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
 msgstr "Meșteșugul (K) face ceva din ce e în rucsac, în câteva secunde. Mișcarea sau o lovitură îl oprește, și nu se pierde nimic."
+
+#: client/ui/help.cc
+msgid "Tap a crystal to mine it, with a pickaxe in your bag, or a foxglove, a fire lily or a glowcap to pick it."
+msgstr "O atingere pe un cristal îl extrage, cu un târnăcop în rucsac, iar pe un degețel roșu, un crin de foc sau o ciupercă luminoasă le culege."
+
+#: client/ui/help.cc
+msgid "Press F beside a crystal to mine it, with a pickaxe in your bag, or beside a foxglove, a fire lily or a glowcap to pick it."
+msgstr "F lângă un cristal îl extrage, cu un târnăcop în rucsac, iar lângă un degețel roșu, un crin de foc sau o ciupercă luminoasă le culege."
 
 #: client/ui/help.cc
 msgid "To trade with someone, type /trade and their name in the chat."
@@ -1909,10 +1950,6 @@ msgid "$0 asks you to join their party."
 msgstr "Invitație de la $0 în grupul său."
 
 #: client/ui/player_frame.cc
-msgid "$0, level $1"
-msgstr "$0, nivelul $1"
-
-#: client/ui/player_frame.cc
 msgid "$0 of $1, level $2"
 msgstr "$0 din $1, nivelul $2"
 
@@ -2277,6 +2314,14 @@ msgstr "O a doua armă, în mâna cealaltă, adaugă jumătate din daunele ei la
 #: client/ui/tips.cc
 msgid "Keep the bones you find. Crafting turns them into swords, bucklers and potions."
 msgstr "Oasele găsite merită păstrate. Din ele se fac săbii, scuturi și poțiuni."
+
+#: client/ui/tips.cc
+msgid "With a pickaxe in your bag, press F beside a crystal to mine it. Crafting (K) makes the pickaxe from bones."
+msgstr "Cu un târnăcop în rucsac, F lângă un cristal îl extrage. Târnăcopul se face din oase, la Meșteșug (K)."
+
+#: client/ui/tips.cc
+msgid "Foxgloves, fire lilies and glowcaps come off by hand, and make potions. Those you pick grow back after a few minutes."
+msgstr "Degețelul roșu, crinul de foc și ciupercile luminoase se culeg cu mâna și sunt bune de poțiuni. Cresc la loc în câteva minute."
 
 #: client/ui/tips.cc
 msgid "With a fishing rod in your bag, click the water to cast a line, and click again when the float dips."
@@ -2851,6 +2896,10 @@ msgstr "Se făurește prea repede."
 msgid "You're fishing too fast."
 msgstr "Se pescuiește prea repede."
 
+#: server/net/player_actions.cc
+msgid "You're harvesting too fast."
+msgstr "Se recoltează prea repede."
+
 #: server/net/server.cc
 msgid "The duel's off, as the world moves to its next instance."
 msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
@@ -2864,7 +2913,7 @@ msgid "You can't, while it's offered in your trade."
 msgstr "Nu se poate cât timp e oferit la schimb."
 
 #. $0 is what didn't fit, as "2 Bones and a Sword".
-#: server/world/bags.cc
+#: server/world/bags.cc server/world/professions.cc
 msgid "Your bag is full, so you left $0 behind."
 msgstr "Rucsacul e plin, așa că a rămas pe jos: $0."
 
@@ -2880,7 +2929,7 @@ msgstr "Nu e nimeni care să-l arunce."
 msgid "There's nobody to drop it."
 msgstr "Nu e nimeni care să-l lase pe jos."
 
-#: server/world/bags.cc server/world/inventory.cc server/world/trades.cc
+#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/trades.cc
 msgid "There's nothing there."
 msgstr "Acolo nu e nimic."
 
@@ -3252,6 +3301,32 @@ msgstr "Rucsacul e plin, așa că a fost lăsat liber: $0."
 msgid "You caught $0."
 msgstr "Prins: $0."
 
+#: server/world/professions.cc server/world/world.cc
+msgid "You can't, while you're using a skill."
+msgstr "Nu se poate în timpul unei abilități."
+
+#: server/world/professions.cc
+msgid "You're too far away to harvest that."
+msgstr "Prea departe pentru a recolta asta."
+
+#: server/world/professions.cc
+msgid "That hasn't grown back yet."
+msgstr "Încă nu a crescut la loc."
+
+#. $0 is what grows there, as "Obsidian Cluster", and $2 a profession, as "Mining".
+#: server/world/professions.cc
+msgid "You can harvest $0 from level $1 in $2."
+msgstr "Pentru a recolta $0 e nevoie de nivelul $1 în $2."
+
+#. $0 is a tool, as "a Pickaxe".
+#: server/world/professions.cc
+msgid "You need $0 to harvest that."
+msgstr "Pentru recoltare e nevoie de $0."
+
+#: server/world/professions.cc server/world/townsfolk.cc server/world/world_masters.cc
+msgid "Your bag is full. Make room for $0 first."
+msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru $0."
+
 #. $1 is why, a whole sentence.
 #: server/world/professions.cc
 msgid "You couldn't make $0. $1"
@@ -3270,14 +3345,18 @@ msgstr "Mușcă un pește! Undița trebuie scoasă acum."
 msgid "The fish got away."
 msgstr "Peștele a scăpat."
 
+#: server/world/professions.cc
+msgid "Somebody else harvested that first."
+msgstr "Altcineva a recoltat asta mai întâi."
+
+#: server/world/professions.cc
+msgid "You harvested $0."
+msgstr "Recoltat: $0."
+
 #. $0 is so many of an item, as "10 Bones", and $1 what's made, as "a Bone Sword".
 #: server/world/professions.cc
 msgid "You need $0 in your bag to make $1."
 msgstr "Pentru $1 e nevoie în rucsac de $0."
-
-#: server/world/professions.cc server/world/townsfolk.cc server/world/world_masters.cc
-msgid "Your bag is full. Make room for $0 first."
-msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru $0."
 
 #. $1 is a profession, as "Alchemy".
 #: server/world/professions.cc
@@ -3494,10 +3573,6 @@ msgstr "Un ținut nou! De acum înainte, porțile spre el sunt deschise."
 #: server/world/world.cc
 msgid "There's no such emote."
 msgstr "Gestul acesta nu există."
-
-#: server/world/world.cc
-msgid "You can't, while you're using a skill."
-msgstr "Nu se poate în timpul unei abilități."
 
 #: server/world/world.cc
 msgid "You need a pet in your pet slot for that."
@@ -4594,6 +4669,126 @@ msgstr[0] "un Grifon"
 msgstr[1] "$0 Grifoni"
 msgstr[2] "$0 de Grifoni"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 55"
+msgid "Pickaxe"
+msgstr "Târnăcop"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 55"
+msgid "a Pickaxe"
+msgid_plural "$0 Pickaxes"
+msgstr[0] "un Târnăcop"
+msgstr[1] "$0 Târnăcoape"
+msgstr[2] "$0 de Târnăcoape"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 56"
+msgid "Quartz Pickaxe"
+msgstr "Târnăcop de cuarț"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 56"
+msgid "a Quartz Pickaxe"
+msgid_plural "$0 Quartz Pickaxes"
+msgstr[0] "un Târnăcop de cuarț"
+msgstr[1] "$0 Târnăcoape de cuarț"
+msgstr[2] "$0 de Târnăcoape de cuarț"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 57"
+msgid "Quartz Shard"
+msgstr "Ciob de cuarț"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 57"
+msgid "a Quartz Shard"
+msgid_plural "$0 Quartz Shards"
+msgstr[0] "un Ciob de cuarț"
+msgstr[1] "$0 Cioburi de cuarț"
+msgstr[2] "$0 de Cioburi de cuarț"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 58"
+msgid "Obsidian Shard"
+msgstr "Ciob de obsidian"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 58"
+msgid "an Obsidian Shard"
+msgid_plural "$0 Obsidian Shards"
+msgstr[0] "un Ciob de obsidian"
+msgstr[1] "$0 Cioburi de obsidian"
+msgstr[2] "$0 de Cioburi de obsidian"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 59"
+msgid "Crypt Crystal"
+msgstr "Cristal din criptă"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 59"
+msgid "a Crypt Crystal"
+msgid_plural "$0 Crypt Crystals"
+msgstr[0] "un Cristal din criptă"
+msgstr[1] "$0 Cristale din criptă"
+msgstr[2] "$0 de Cristale din criptă"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 60"
+msgid "Foxglove"
+msgstr "Degețel roșu"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 60"
+msgid "a Foxglove"
+msgid_plural "$0 Foxgloves"
+msgstr[0] "un Degețel roșu"
+msgstr[1] "$0 Degețele roșii"
+msgstr[2] "$0 de Degețele roșii"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 61"
+msgid "Fire Lily"
+msgstr "Crin de foc"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 61"
+msgid "a Fire Lily"
+msgid_plural "$0 Fire Lilies"
+msgstr[0] "un Crin de foc"
+msgstr[1] "$0 Crini de foc"
+msgstr[2] "$0 de Crini de foc"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 62"
+msgid "Glowcap"
+msgstr "Ciupercă luminoasă"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 62"
+msgid "a Glowcap"
+msgid_plural "$0 Glowcaps"
+msgstr[0] "o Ciupercă luminoasă"
+msgstr[1] "$0 Ciuperci luminoase"
+msgstr[2] "$0 de Ciuperci luminoase"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -4846,6 +5041,18 @@ msgstr "Pământ pârjolit"
 msgctxt "skill 40"
 msgid "Heart of Stone"
 msgstr "Inimă de piatră"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 43"
+msgid "Swing a Pickaxe"
+msgstr "Lovitură de târnăcop"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 44"
+msgid "Pick a Plant"
+msgstr "Culesul unei plante"
 
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
@@ -5547,6 +5754,96 @@ msgctxt "recipe 25"
 msgid "Link Mail Leggings"
 msgstr "Împletirea unor pantaloni de zale"
 
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 26"
+msgid "Bind a Pickaxe"
+msgstr "Legarea unui târnăcop"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 27"
+msgid "Tip a Pickaxe with Quartz"
+msgstr "Întărirea unui târnăcop cu cuarț"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 28"
+msgid "Edge an Ash Blade with Obsidian"
+msgstr "Ascuțirea unei lame de cenușă cu obsidian"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 29"
+msgid "Face an Ash Buckler with Obsidian"
+msgstr "Placarea unui scut de cenușă cu obsidian"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 30"
+msgid "Set a Crystal Staff"
+msgstr "Montarea unui toiag de cristal"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 31"
+msgid "Set a Crystal Sword"
+msgstr "Montarea unei săbii de cristal"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 32"
+msgid "Steep a Health Potion"
+msgstr "Infuzarea unei poțiuni de viață"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 33"
+msgid "Steep a Strength Potion"
+msgstr "Infuzarea unei poțiuni de forță"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 34"
+msgid "Steep a Greater Health Potion"
+msgstr "Infuzarea unei poțiuni mari de viață"
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 1"
+msgid "Quartz Cluster"
+msgstr "Druză de cuarț"
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 2"
+msgid "Obsidian Cluster"
+msgstr "Druză de obsidian"
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 3"
+msgid "Crypt Cluster"
+msgstr "Druză din criptă"
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 4"
+msgid "Wild Foxglove"
+msgstr "Degețel roșu sălbatic"
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 5"
+msgid "Wild Fire Lily"
+msgstr "Crin de foc sălbatic"
+
+#. A crystal or a plant in the wild, which players harvest.
+#: data/resources.txtpb
+msgctxt "resource 6"
+msgid "Wild Glowcap"
+msgstr "Ciupercă luminoasă sălbatică"
+
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb
 msgctxt "faction 1"
@@ -5727,9 +6024,6 @@ msgstr "Masiv"
 #~ msgstr[0] "încă $0"
 #~ msgstr[1] "încă $0"
 #~ msgstr[2] "încă $0"
-
-#~ msgid "Pick up"
-#~ msgstr "Ridicare"
 
 #~ msgid "The fight in Campus Martius has started, and I send nobody there until it opens again at $0 UTC."
 #~ msgstr "Lupta din Câmpul lui Marte a început, iar până la redeschidere, la ora $0 UTC, nu mai trimit pe nimeni acolo."

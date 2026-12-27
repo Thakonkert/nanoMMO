@@ -220,7 +220,7 @@ goes from the one land to the other directly.
 |---|---|
 | Ground, sand, rock and leaves | `Borderland` (`client/scenery/borderland.h`) mixes the colors of the two grounds around a place. `Borderland::South` gives the share with a ragged edge from the seed of the world, which is the same in both tiles |
 | Grass | `grass.vert` with `JOINED` defined mixes the sizes, the colors and the number of blades of the two grounds, and a flower takes its color from one of the two by a die roll. A land without a neighbor uses the shader without it |
-| Wild plants | The kinds of a land grow in full where it has 88 % of a place and end at 42 %, which leaves a few of both lands in the middle, in the pattern of the land that they are from |
+| Wild plants | The kinds of a land grow in full where it has 88 % of a place and end at 42 %, which leaves a few of both lands in the middle, in the pattern of the land that they are from. Those that players [harvest](crafting.md#harvesting) stay on their side of the seam |
 | Trees | `Terrain` plants them on the server as well. `MixAt` (`common/terrain/groves.h`) picks from the species of the two stretches around a place, or of the land at the end |
 | Sea | The waves, the glint and the color of up to three waters are mixed in the shader (`waves.glsl`). Lava and water stay apart behind the dyke |
 | Sky, light and fog | `AirShares` (`client/scenery/air_shares.h`) has the shares at the camera's target. The air of each land is worked out for the hour and mixed by them, and the shares follow the camera with a lag of 0.8 s, which a fast flyer would otherwise change within a moment |

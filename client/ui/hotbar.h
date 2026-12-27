@@ -50,7 +50,8 @@ class Hotbar {
   /// skills must outlive the hotbar. Emotes use their EmoteSkill ids. Starts
   /// as Arrange({}).
   explicit Hotbar(const SkillTable& skills,
-                  const std::map<uint32_t, skills::Emote>& emotes = {});
+                  const std::map<uint32_t, skills::Emote>& emotes = {},
+                  const ResourceTable& resources = {});
 
   const std::map<uint32_t, skills::Skill>& emotes() const { return emotes_; }
 

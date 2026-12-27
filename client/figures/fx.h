@@ -142,6 +142,8 @@ class Fx {
     /// The clock as of the last Update.
     float heard = -1.0f;
     std::optional<Vector3> target;
+    /// The last that the figure had, for what flies on after a harvest.
+    std::optional<Reaped> harvested;
     uint32_t seed = 0;
     std::vector<bool> landed;
     std::set<uint32_t> struck;
@@ -167,6 +169,8 @@ class Fx {
   /// Where an art is, or nothing while its target or its blade is missing.
   std::optional<Vector3> PlaceOf(const Cast& cast, const skills::Fx& fx,
                                  const Terrain& terrain) const;
+  /// Of an art that names none.
+  static Color OwnColor(const Cast& cast, const skills::Fx& fx);
   void AddRibbon(const Cast& cast, Canvas& canvas) const;
 
   std::map<uint32_t, skills::Skill> skills_;

@@ -50,6 +50,7 @@ Part Of(const quests::Quest& quest);
 Part Of(const skills::Skill& skill);
 Part Of(const factions::Faction& faction);
 Part Of(const campus::Point& point);
+Part Of(const resources::Resource& resource);
 Part Of(items::Slot slot);
 
 /// Nested message, translated separately.

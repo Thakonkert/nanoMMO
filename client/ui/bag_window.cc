@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cfloat>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -28,6 +29,7 @@
 #include "client/ui/looks/pages.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
+#include "common/content/resources.h"
 #include "common/protocol/places.h"
 #include "server/world/inventory.h"
 
@@ -164,6 +166,10 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   }
   for (const items::Modifier& roll : stack.rolls()) {
     lines.push_back(absl::Substitute(Tr("$0, rolled"), Added(roll)));
+  }
+  if (const float speed = SpeedOf(*item); speed != 1.0f) {
+    lines.push_back(absl::Substitute(Tr("Harvests $0% faster"),
+                                     std::lround(100.0f * (speed - 1.0f))));
   }
   if (item->has_use()) {
     const items::Use& use = item->use();

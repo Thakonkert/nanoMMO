@@ -21,20 +21,23 @@
 namespace nanommo {
 namespace {
 
-// Relationships where one edge is enough. Craft() handles INTO and CATCHES.
+// Relationships where one edge is enough. Craft() handles INTO, CATCHES and
+// GROWS.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|SWINGS|"
     "GIVES|REWARDS|TEACHES|SELLS|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|"
-    "POSES";
+    "HARVESTS|YIELDS|POSES";
 
 struct Kind {
   std::string_view label;
   std::string_view called;
 };
 constexpr Kind kKinds[] = {
-    {"Land", "a land"},     {"Monster", "a monster"}, {"Npc", "an NPC"},
-    {"Quest", "a quest"},   {"Item", "an item"},      {"Skill", "a skill"},
-    {"Recipe", "a recipe"}, {"Faction", "a faction"},
+    {"Land", "a land"},         {"Monster", "a monster"},
+    {"Npc", "an NPC"},          {"Quest", "a quest"},
+    {"Item", "an item"},        {"Skill", "a skill"},
+    {"Recipe", "a recipe"},     {"Faction", "a faction"},
+    {"Resource", "a resource"},
 };
 
 class Builder {
@@ -99,9 +102,36 @@ absl::StatusOr<std::set<std::string>> Reached(const smollergraph::Graph& graph,
   return Names(*reached);
 }
 
+bool Overlap(const std::set<std::string>& some,
+             const std::set<std::string>& others) {
+  return std::ranges::any_of(some, [&others](const std::string& name) {
+    return others.contains(name);
+  });
+}
+
+/// Items with a rod, and those with the tool of each resource that takes one.
+struct Tools {
+  std::set<std::string> rods;
+  std::map<std::string, std::set<std::string>> by_resource;
+};
+
+// Lands by what is in them, such as an item that is caught.
+absl::StatusOr<std::map<std::string, std::set<std::string>>> LandsWith(
+    const smollergraph::Graph& graph, std::string_view type) {
+  absl::StatusOr<smollergraph::Result> found = smollergraph::Execute(
+      graph,
+      absl::StrCat("MATCH (l:Land)-[:", type, "]->(x) RETURN x.name, l.name"));
+  if (!found.ok()) return found.status();
+  std::map<std::string, std::set<std::string>> lands;
+  for (const std::vector<smollergraph::Cell>& row : found->rows) {
+    lands[Text(row[0])].insert(Text(row[1]));
+  }
+  return lands;
+}
+
 // Runs to a fixed point, since an output can be an input of another recipe.
-absl::Status Craft(const smollergraph::Graph& graph,
-                   const std::set<std::string>& rods, Builder& add) {
+absl::Status Craft(const smollergraph::Graph& graph, const Tools& tools,
+                   Builder& add) {
   absl::StatusOr<smollergraph::Result> inputs = smollergraph::Execute(
       graph, "MATCH (i:Item)-[:INTO]->(r:Recipe) RETURN r.name, i.name");
   if (!inputs.ok()) return inputs.status();
@@ -109,13 +139,12 @@ absl::Status Craft(const smollergraph::Graph& graph,
   for (const std::vector<smollergraph::Cell>& row : inputs->rows) {
     takes[Text(row[0])].insert(Text(row[1]));
   }
-  absl::StatusOr<smollergraph::Result> waters = smollergraph::Execute(
-      graph, "MATCH (l:Land)-[:CATCHES]->(i:Item) RETURN i.name, l.name");
-  if (!waters.ok()) return waters.status();
-  std::map<std::string, std::set<std::string>> catches;
-  for (const std::vector<smollergraph::Cell>& row : waters->rows) {
-    catches[Text(row[0])].insert(Text(row[1]));
-  }
+  absl::StatusOr<std::map<std::string, std::set<std::string>>> catches =
+      LandsWith(graph, "CATCHES");
+  if (!catches.ok()) return catches.status();
+  absl::StatusOr<std::map<std::string, std::set<std::string>>> grows =
+      LandsWith(graph, "GROWS");
+  if (!grows.ok()) return grows.status();
   while (true) {
     absl::StatusOr<std::set<std::string>> items = Reached(graph, "Item");
     if (!items.ok()) return items.status();
@@ -125,24 +154,32 @@ absl::Status Craft(const smollergraph::Graph& graph,
     for (const auto& [recipe, needs] : takes) {
       if (std::ranges::includes(*items, needs)) crafted.push_back(recipe);
     }
-    const bool rod = std::ranges::any_of(
-        rods, [&](const std::string& name) { return items->contains(name); });
     std::vector<std::string> caught;
-    for (const auto& [item, in] : catches) {
-      if (rod && std::ranges::any_of(in, [&](const std::string& land) {
-            return lands->contains(land);
-          })) {
-        caught.push_back(item);
+    if (Overlap(tools.rods, *items)) {
+      for (const auto& [item, in] : *catches) {
+        if (Overlap(in, *lands)) caught.push_back(item);
       }
     }
-    if (crafted.empty() && caught.empty()) break;
+    std::vector<std::string> harvested;
+    for (const auto& [resource, in] : *grows) {
+      const auto with = tools.by_resource.find(resource);
+      if (Overlap(in, *lands) &&
+          (with == tools.by_resource.end() || Overlap(with->second, *items))) {
+        harvested.push_back(resource);
+      }
+    }
+    if (crafted.empty() && caught.empty() && harvested.empty()) break;
     for (const std::string& recipe : crafted) {
       add.Relationship(kNewPlayer, "CRAFTS", recipe);
       takes.erase(recipe);
     }
     for (const std::string& item : caught) {
       add.Relationship(kNewPlayer, "FISHES", item);
-      catches.erase(item);
+      catches->erase(item);
+    }
+    for (const std::string& resource : harvested) {
+      add.Relationship(kNewPlayer, "HARVESTS", resource);
+      grows->erase(resource);
     }
   }
   return add.status();
@@ -177,6 +214,9 @@ absl::Status AddContentGraph(const Content& content,
   }
   for (const auto& [id, faction] : content.factions) {
     add.Node(faction.name(), "Faction");
+  }
+  for (const auto& [id, resource] : content.resources) {
+    add.Node(resource.name(), "Resource");
   }
   if (!add.status().ok()) return add.status();
 
@@ -300,11 +340,31 @@ absl::Status AddContentGraph(const Content& content,
       }
     }
   }
-  std::set<std::string> rods;
+  Tools tools;
+  for (const auto& [id, resource] : content.resources) {
+    for (const resources::Growth& growth : resource.grows()) {
+      for (const world::Land& land : content.world.lands()) {
+        if (land.biome() == growth.biome()) {
+          add.Relationship(land.name(), "GROWS", resource.name());
+        }
+      }
+    }
+    for (const resources::Yield& yield : resource.yields()) {
+      add.Relationship(resource.name(), "YIELDS",
+                       content.items.by_id.at(yield.item()).name());
+    }
+    add.Relationship(resource.name(), "POSES",
+                     content.skills.by_id.at(resource.pose()).name());
+    if (resource.tool().empty()) continue;
+    std::set<std::string>& with = tools.by_resource[resource.name()];
+    for (const auto& [number, item] : content.items.by_id) {
+      if (item.tool().kind() == resource.tool()) with.insert(item.name());
+    }
+  }
   const skills::Fishing& fishing = content.skills.fishing;
   for (const auto& [id, item] : content.items.by_id) {
     if (!item.has_rod()) continue;
-    rods.insert(item.name());
+    tools.rods.insert(item.name());
     for (const uint32_t pose :
          {fishing.cast(), fishing.wait(), fishing.bite(), fishing.reel()}) {
       if (pose != 0) {
@@ -314,7 +374,7 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
   if (!add.status().ok()) return add.status();
-  return Craft(graph, rods, add);
+  return Craft(graph, tools, add);
 }
 
 absl::StatusOr<std::vector<std::string>> Unreachable(

@@ -98,6 +98,23 @@ TEST(Soundboard, PlaysABlowOnTheFrameOfItsContact) {
   }
 }
 
+TEST(Soundboard, PlaysAHarvestOncePerSwing) {
+  for (const uint32_t pose : {43u, 44u}) {
+    Soundboard board(Data(), Takes::On::kWork);
+    Figure harvester = You();
+    harvester.to = nanommo::protocol::MOTION_SKILL;
+    harvester.to_skill = pose;
+    Heard(board, {.figures = {harvester}});
+    EXPECT_EQ(board.mixer().Count(Role::kYourHit), 1u);
+    harvester.to_time = 0.3f;
+    Heard(board, {.figures = {harvester}});
+    EXPECT_EQ(board.mixer().Count(Role::kYourHit), 1u);
+    harvester.to_time = 0.0f;
+    Heard(board, {.figures = {harvester}});
+    EXPECT_EQ(board.mixer().Count(Role::kYourHit), 2u);
+  }
+}
+
 TEST(Soundboard, PlaysNoBlowForAMiss) {
   Soundboard board(Data(), Takes::On::kWork);
   const std::vector<Figure> figures = {You(), Monster(7, kHorse, 30.0f)};

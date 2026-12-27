@@ -133,6 +133,7 @@ void Scene::Dismount(Player& player) const {
 
 void Scene::Interrupt(uint32_t id, Player& player) {
   player.emote = 0;
+  player.harvest = {};
   if (player.fishing) {
     player.fishing.reset();
     Tell(id, Msg("You stopped fishing."));

@@ -446,6 +446,7 @@ void Parts::Add(const protocol::World& part) {
   changes_ = part.changes();
   sky_ = part.sky();
   crafting_ = part.crafting();
+  harvesting_ = part.harvesting();
   battle_ = part.battle();
   game_master_ =
       part.has_game_master() ? std::optional(part.game_master()) : std::nullopt;
@@ -547,6 +548,7 @@ protocol::World Parts::world() const {
   }
   *world.mutable_sky() = sky_;
   *world.mutable_crafting() = crafting_;
+  *world.mutable_harvesting() = harvesting_;
   *world.mutable_battle() = battle_;
   if (game_master_) {
     *world.mutable_game_master() = *game_master_;

@@ -13,6 +13,7 @@ import "common/content/monsters.proto";
 import "common/content/npcs.proto";
 import "common/content/quests.proto";
 import "common/content/recipes.proto";
+import "common/content/resources.proto";
 import "common/content/rig.proto";
 import "common/content/skills.proto";
 import "common/content/world.proto";
@@ -35,4 +36,5 @@ message Pack {
   corruption.Corruption corruption = 14;
   automatons.Automatons automatons = 15;
   fireworks.Fireworks fireworks = 16;
+  resources.Resources resources = 17;
 }

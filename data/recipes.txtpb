@@ -298,3 +298,111 @@ recipes {
   profession: ARMOURSMITHING
   experience: 100
 }
+
+recipes {
+  id: 26
+  name: "Bind a Pickaxe"
+  inputs { item: 3 count: 10 }
+  output { item: 55 count: 1 }
+  seconds: 5
+  level: 1
+  profession: MINING
+  experience: 25
+}
+
+recipes {
+  id: 27
+  name: "Tip a Pickaxe with Quartz"
+  inputs { item: 55 count: 1 }
+  inputs { item: 57 count: 8 }
+  output { item: 56 count: 1 }
+  seconds: 10
+  level: 2
+  profession: MINING
+  experience: 75
+}
+
+recipes {
+  id: 28
+  name: "Edge an Ash Blade with Obsidian"
+  inputs { item: 13 count: 1 }
+  inputs { item: 58 count: 4 }
+  output { item: 6 count: 1 }
+  seconds: 12
+  level: 2
+  profession: WEAPONSMITHING
+  experience: 100
+}
+
+recipes {
+  id: 29
+  name: "Face an Ash Buckler with Obsidian"
+  inputs { item: 12 count: 1 }
+  inputs { item: 58 count: 4 }
+  output { item: 7 count: 1 }
+  seconds: 12
+  level: 2
+  profession: ARMOURSMITHING
+  experience: 100
+}
+
+recipes {
+  id: 30
+  name: "Set a Crystal Staff"
+  inputs { item: 24 count: 1 }
+  inputs { item: 57 count: 6 }
+  inputs { item: 59 count: 2 }
+  output { item: 27 count: 1 }
+  seconds: 10
+  level: 2
+  profession: WEAPONSMITHING
+  experience: 125
+}
+
+recipes {
+  id: 31
+  name: "Set a Crystal Sword"
+  inputs { item: 28 count: 1 }
+  inputs { item: 57 count: 8 }
+  inputs { item: 59 count: 4 }
+  output { item: 38 count: 1 }
+  seconds: 16
+  level: 3
+  profession: WEAPONSMITHING
+  experience: 225
+}
+
+recipes {
+  id: 32
+  name: "Steep a Health Potion"
+  inputs { item: 60 count: 4 }
+  output { item: 2 count: 1 }
+  seconds: 5
+  level: 1
+  profession: ALCHEMY
+  experience: 50
+}
+
+recipes {
+  id: 33
+  name: "Steep a Strength Potion"
+  inputs { item: 2 count: 1 }
+  inputs { item: 61 count: 3 }
+  output { item: 16 count: 1 }
+  seconds: 6
+  level: 2
+  profession: ALCHEMY
+  experience: 100
+}
+
+recipes {
+  id: 34
+  name: "Steep a Greater Health Potion"
+  inputs { item: 2 count: 1 }
+  inputs { item: 62 count: 3 }
+  output { item: 15 count: 1 }
+  seconds: 6
+  level: 3
+  profession: ALCHEMY
+  experience: 150
+}

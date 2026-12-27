@@ -48,6 +48,7 @@ class Crowd {
 ///   figures --Footsteps--> step ----------------+--Takes--> Shot --> Mixer
 ///   figures --Leap-------> step on landing -----+
 ///   figures --Rush-------> rush of air ---------+
+///   figures --Harvest----> impact or rustle ----+
 ///   figures --Stow-------> slide ---------------+
 ///   contacts ------------> impact or hit sound -+
 ///   reports -------------> liftoff, boom -------+
@@ -99,6 +100,12 @@ class Soundboard {
     int health = 0;
     int lost = 0;
   };
+  /// The sound of a Resource.pose.
+  struct Harvesting {
+    /// Seconds from the start of the pose.
+    float at = 0.0f;
+    bool mines = false;
+  };
   /// Selects a CastSound or a HitSound.
   struct Voicing {
     uint32_t skill = 0;
@@ -111,6 +118,7 @@ class Soundboard {
   void Expect(const Figure& figure);
   void WantImpacts(Arm arm, monsters::Material material);
   void WantSwings(Arm arm);
+  void WantSteps(Ground ground);
   Takes::Key WantCast(const Voicing& voicing);
   Takes::Key WantHit(const Voicing& voicing, int beat);
   Voicing VoicingOf(const skills::Skill& skill, const Figure& figure) const;
@@ -122,6 +130,9 @@ class Soundboard {
   bool Falls(const Figure& monster) const;
 
   void Cast(const Scene& scene, const Figure& figure);
+  /// A blow on a crystal, or a plant that comes off.
+  void Harvest(const Figure& figure, const Harvesting& harvesting,
+               const Heard& heard);
   /// The ball of a tower, where and when it lands.
   void Burst(const Scene& scene, const Figure& tower);
   void Swish(Arm arm, const Heard& heard, float volume, Role role, float in);
@@ -146,6 +157,8 @@ class Soundboard {
   /// By item id.
   std::map<uint32_t, Held> held_;
   std::map<uint32_t, skills::Skill> skills_;
+  /// By Resource.pose.
+  std::map<uint32_t, Harvesting> harvests_;
   /// Position of each basic attack in the combo, [0, 1].
   std::map<uint32_t, float> runs_;
 

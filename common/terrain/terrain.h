@@ -729,6 +729,9 @@ class Terrain {
 
   static float TrunkReach(const Tree& tree);
 
+  /// Meters from the bark of the nearest tree, or `far` if there's none nearer.
+  float FromTrunks(float x, float z, float far) const;
+
   /// Meters from the foot to the tip.
   float TreeHeight(const Tree& tree) const;
 
@@ -859,6 +862,13 @@ class Terrain {
   std::vector<int> boulder_in_;
   int rock_squares_ = 0;
 };
+
+/// For the belts of colors, grass and plants. Floating islands are in the grass
+/// belt at all heights.
+inline float BeltHeight(const Terrain& terrain, float height) {
+  constexpr float kGrassy = 4.0f;
+  return terrain.hovering() ? kGrassy : height;
+}
 
 }  // namespace nanommo
 

@@ -84,6 +84,12 @@ class TestPlayer {
 
   const std::map<uint32_t, uint32_t>& takers() const { return takers_; }
 
+  const std::optional<nanommo::protocol::Harvests>& harvests() const {
+    return harvests_;
+  }
+
+  void set_takes_harvests(bool takes) { takes_harvests_ = takes; }
+
   const std::optional<nanommo::protocol::Quests>& quests() const {
     return quests_;
   }
@@ -149,6 +155,7 @@ class TestPlayer {
     nanommo::protocol::Hello hello;
     hello.set_token(token);
     hello.set_drops(true);
+    hello.set_harvests(takes_harvests_);
     hello_ = nanommo::Frame(hello);
     asio::async_write(stream_, asio::buffer(hello_),
                       [](std::error_code, std::size_t) {});
@@ -186,6 +193,8 @@ class TestPlayer {
             }
             if (world.has_drops()) {
               Take(world.drops());
+            } else if (world.has_harvests()) {
+              harvests_ = world.harvests();
             } else if (world.has_inventory()) {
               bag_ = world.inventory();
             } else if (world.has_guild()) {
@@ -228,6 +237,8 @@ class TestPlayer {
   nanommo::protocol::Inventory bag_;
   std::map<uint32_t, nanommo::protocol::GroundItem> drops_;
   std::map<uint32_t, uint32_t> takers_;
+  std::optional<nanommo::protocol::Harvests> harvests_;
+  bool takes_harvests_ = true;
   std::optional<nanommo::protocol::Quests> quests_;
   std::optional<nanommo::protocol::Guild> guild_;
   std::optional<nanommo::protocol::GuildInvite> invite_;
@@ -2006,6 +2017,26 @@ TEST_F(ServerTest, AThrownSwordEndsUpInOneBag) {
                                        Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice->bag().revision() > 0; }));
   EXPECT_EQ(Swords(alice->bag()), kept);
+}
+
+TEST_F(ServerTest, TellsOfTheHarvestedNodesToClientsThatTakeThem) {
+  const std::unique_ptr<nanommo::Server> server = Start(content_);
+  ASSERT_TRUE(server);
+  TestPlayer alice(io_, *client_tls_, server->port(), Token(alice_));
+  TestPlayer bob(io_, *client_tls_, server->port(), Token(bob_));
+  bob.set_takes_harvests(false);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.harvests().has_value() && alice.Sees(bob_) && bob.Sees(alice_);
+  }));
+  EXPECT_TRUE(alice.harvests()->fresh());
+  EXPECT_TRUE(alice.harvests()->gone().empty());
+  EXPECT_FALSE(bob.harvests().has_value());
+
+  nanommo::protocol::Input harvest;
+  harvest.set_harvest(1);
+  alice.Send(harvest);
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices().back(), "There's nothing there.");
 }
 
 TEST_F(ServerTest, ASwordWhoseThrowIsntSavedLeavesTheGround) {

@@ -8,22 +8,12 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "common/content/scatter.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 #include "common/terrain/tiles.h"
 
 namespace nanommo {
-
-/// Seed and origin of the noise in a land's ground and plants.
-struct NoiseOrigin {
-  uint32_t seed = 0;
-  Place middle;
-
-  LocalPlace Local(float x, float z) const {
-    return {.x = x - middle.x, .z = z - middle.z};
-  }
-};
-NoiseOrigin OriginOf(const Terrain& terrain);
 
 /// The way from a tile into its neighbors. It reads the content, since a
 /// neighbor may not be loaded, and it's empty for a land on its own.

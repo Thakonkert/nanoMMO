@@ -56,6 +56,7 @@ void World::Join(uint32_t id, Player player) {
   player.way.clear();
   player.crafting = 0;
   player.fishing.reset();
+  player.harvest = {};
   // Afloat in the water. The saved position can be blocked if the terrain seed
   // has changed.
   const Terrain& tile = ground().At(At(player));
@@ -159,6 +160,7 @@ void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
   scene_.Advance(time);
   bags_.Step();
+  professions_.Regrow();
   for (std::size_t tile = 0; tile < blights_.size(); ++tile) {
     blights_[tile].Step(time, ground().tiles()[tile], scene_.rng());
   }

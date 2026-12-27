@@ -34,6 +34,7 @@
 #include "client/scenery/stone_wall.h"
 #include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
+#include "common/content/scatter.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"

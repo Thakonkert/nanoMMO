@@ -1,0 +1,95 @@
+# proto-file: common/content/resources.proto
+# proto-message: nanommo.resources.Resources
+
+# Item ids from items.txtpb, poses from skills.txtpb, and plants from the biomes
+# in world.txtpb, where the spacing and the drifts set how many there are.
+
+# --8<-- [start:quartz]
+resources {
+  id: 1
+  name: "Quartz Cluster"
+  grows { biome: "meadows" plant: "quartz" }
+  grows { biome: "highlands" plant: "quartz" }
+  profession: MINING
+  level: 1
+  experience: 20
+  tool: "pickaxe"
+  seconds: 4.5
+  yields { item: 57 least: 1 most: 3 }
+  regrows_seconds: 240
+  pose: 43
+  stub: 0.22
+}
+# --8<-- [end:quartz]
+
+resources {
+  id: 2
+  name: "Obsidian Cluster"
+  grows { biome: "ashlands" plant: "obsidian" }
+  profession: MINING
+  level: 2
+  experience: 35
+  tool: "pickaxe"
+  seconds: 5.4
+  yields { item: 58 least: 1 most: 2 }
+  regrows_seconds: 300
+  pose: 43
+  stub: 0.22
+}
+
+resources {
+  id: 3
+  name: "Crypt Cluster"
+  grows { biome: "crypt" plant: "crystal" }
+  grows { biome: "crypt" plant: "high crystal" }
+  profession: MINING
+  level: 3
+  experience: 60
+  tool: "pickaxe"
+  seconds: 6.3
+  yields { item: 59 }
+  yields { item: 57 chance: 0.35 }
+  regrows_seconds: 420
+  pose: 43
+  stub: 0.22
+}
+
+resources {
+  id: 4
+  name: "Wild Foxglove"
+  grows { biome: "meadows" plant: "foxglove" }
+  grows { biome: "highlands" plant: "foxglove" }
+  profession: HERBALISM
+  level: 1
+  experience: 15
+  seconds: 2
+  yields { item: 60 least: 1 most: 2 }
+  regrows_seconds: 180
+  pose: 44
+}
+
+resources {
+  id: 5
+  name: "Wild Fire Lily"
+  grows { biome: "ashlands" plant: "fire lily" }
+  profession: HERBALISM
+  level: 2
+  experience: 30
+  seconds: 3
+  yields { item: 61 }
+  regrows_seconds: 240
+  pose: 44
+}
+
+resources {
+  id: 6
+  name: "Wild Glowcap"
+  grows { biome: "crypt" plant: "glowcap" }
+  profession: HERBALISM
+  level: 3
+  experience: 45
+  seconds: 3
+  yields { item: 62 }
+  regrows_seconds: 240
+  pose: 44
+}

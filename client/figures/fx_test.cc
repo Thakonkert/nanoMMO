@@ -238,6 +238,32 @@ TEST_F(FxTest, ShakesTheCameraOfTheCasterAlone) {
   EXPECT_FLOAT_EQ(Vector3Length(fx->Shake()), alone);
 }
 
+TEST_F(FxTest, PutsAHarvestsArtOnItsNode) {
+  const std::unique_ptr<Fx> fx = Of(R"pb(
+    skills {
+      id: 1
+      name: "Swing"
+      level: 1
+      effect { cast_ms: 900 }
+      look { art { kind: LIGHT at: HARVEST from_ms: 0 for_ms: 400 size: 6 } }
+    }
+  )pb");
+  const nanommo::Terrain terrain;
+  const Camera3D camera{.target = {0.0f, 0.0f, 0.0f}};
+  Figure miner = Casting(1, 0.1f);
+  std::vector<nanommo::PointLight> lights;
+  fx->Update({miner}, 0.0f);
+  fx->Lights(camera, nanommo::Grounds(terrain), lights);
+  EXPECT_TRUE(lights.empty());
+
+  miner.harvested = nanommo::Reaped{.at = {2.0f, 0.0f, 1.0f}, .color = WHITE};
+  fx->Update({miner}, 0.0f);
+  fx->Lights(camera, nanommo::Grounds(terrain), lights);
+  ASSERT_EQ(lights.size(), 1u);
+  EXPECT_FLOAT_EQ(lights[0].at.x, 2.0f);
+  EXPECT_FLOAT_EQ(lights[0].at.z, 1.0f);
+}
+
 TEST_F(FxTest, LightsTheGroundByAFewOfTheCastsInACrowd) {
   const std::unique_ptr<Fx> fx = Of(kNova);
   const nanommo::Terrain terrain;

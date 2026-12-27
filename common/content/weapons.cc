@@ -356,6 +356,17 @@ items::Axe Filled(const items::Axe& axe) {
   return filled;
 }
 
+items::Pickaxe Filled(const items::Pickaxe& pickaxe) {
+  items::Pickaxe filled = pickaxe;
+  if (!pickaxe.has_head()) filled.set_head(0.56f);
+  if (!pickaxe.has_bend()) filled.set_bend(0.09f);
+  if (!pickaxe.has_haft()) filled.set_haft(0.036f);
+  if (!pickaxe.has_wood()) filled.set_wood(0x6B4423FF);
+  if (!pickaxe.has_steel()) filled.set_steel(0x5D6375FF);
+  if (!pickaxe.has_band()) filled.set_band(0x3E2A1EFF);
+  return filled;
+}
+
 items::Mace Filled(const items::Mace& mace) {
   float size = 0.2f;
   uint32_t points = 0;

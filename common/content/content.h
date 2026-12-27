@@ -18,6 +18,7 @@
 #include "common/content/npcs.h"
 #include "common/content/quests.h"
 #include "common/content/recipes.h"
+#include "common/content/resources.h"
 #include "common/content/rig.h"
 #include "common/content/skills.h"
 #include "common/content/world.h"
@@ -56,6 +57,7 @@ struct Content {
   NpcTable npcs;
   std::map<uint32_t, quests::Quest> quests;
   std::map<uint32_t, recipes::Recipe> recipes;
+  ResourceTable resources;
   rig::Rig rig;
   SkillTable skills;
   world::World world;

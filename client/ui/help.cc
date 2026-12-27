@@ -116,6 +116,16 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(
           Tr("Crafting (K) makes something from what's in your bag, over a few "
              "seconds. Moving, or being hit, stops it, and nothing's lost."));
+      if (touch) {
+        add(
+            Tr("Tap a crystal to mine it, with a pickaxe in your bag, or a "
+               "foxglove, a fire lily or a glowcap to pick it."));
+      } else {
+        add(
+            Tr("Press F beside a crystal to mine it, with a pickaxe in your "
+               "bag, or beside a foxglove, a fire lily or a glowcap to pick "
+               "it."));
+      }
       add(Tr("To trade with someone, type /trade and their name in the chat."));
       break;
     case HelpPage::kQuests:

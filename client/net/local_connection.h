@@ -17,6 +17,7 @@
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
 #include "server/net/drop_news.h"
+#include "server/net/harvest_news.h"
 #include "server/net/interest.h"
 #include "server/world/inputs.h"
 #include "server/world/weather.h"
@@ -51,6 +52,7 @@ class LocalConnection final : public Link {
   std::vector<SeenDrops::Taken> TakeTaken() override {
     return drops_.TakeTaken();
   }
+  const SeenHarvests& harvests() const override { return harvests_; }
   std::vector<protocol::Event> TakeEvents() override;
   std::optional<protocol::GuildInvite> TakeInvite() override;
 
@@ -90,6 +92,8 @@ class LocalConnection final : public Link {
   Parts parts_;
   SeenDrops drops_;
   std::optional<DropsTold> told_drops_;
+  SeenHarvests harvests_;
+  std::optional<uint32_t> told_harvests_;
   protocol::World shown_;
   std::deque<protocol::Chat> chat_;
   std::optional<protocol::Move> move_;

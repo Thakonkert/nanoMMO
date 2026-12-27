@@ -63,7 +63,7 @@ struct Thinking {
 ///    +-- Dueling       requests, the flag, the winner
 ///    +-- GuildWars     wars here, and kills in them
 ///    +-- Bags          items worn, used, dropped and picked up
-///    +-- Professions   crafting and fishing
+///    +-- Professions   crafting, fishing and harvests
 ///    +-- Townsfolk     NPCs, lessons, wares       <-- Quests
 ///    +-- Quests        taken, counted, turned in
 ///    +-- Battlefield   standards and towers of Campus Martius

@@ -25,6 +25,7 @@
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
+#include "client/ui/craft_window.h"
 #include "client/ui/drop_names.h"
 #include "client/ui/key_prompt.h"
 #include "client/ui/looks/dark.h"
@@ -35,7 +36,10 @@
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
+#include "common/content/resources.h"
+#include "common/protocol/drops.h"
 #include "common/terrain/lands.h"
+#include "server/world/inventory.h"
 
 namespace nanommo {
 
@@ -263,8 +267,8 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
                                       ? TerminalNear(own_land_, now_.here)
                                       : std::nullopt;
   const bool pressed = !input_.Typing() && IsKeyPressed(KEY_F);
-  // Drops are the last to take the key.
   PickUp(pressed && !to && !near);
+  ReachForNode(connection);
   if (to) {
     const Gate* gate = GateBetween(land_, *to);
     const bool opens = gate != nullptr && Opens(*gate, flags_);
@@ -282,10 +286,72 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
     if (DrawKeyPrompt("Glass", verb, name, over, layout.touch) || pressed) {
       Touch(*near);
     }
+  } else if (now_.reached.empty() && !now_.dead) {
+    OfferHarvest(connection, over, pressed);
   }
   if (now_.pointing == Pointing::kTerminal) {
     CentredTooltip(Tr("Standing glass"), {});
+  } else if (now_.pointing == Pointing::kNode) {
+    DrawNodeTooltip(connection);
   }
+}
+
+void App::OfferHarvest(Link& connection, Vector2 over, bool pressed) {
+  const protocol::Harvesting& harvesting = connection.world().harvesting();
+  const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
+  if (you == renderer_.figures().end() || you->storey != 0 || swims_ ||
+      prediction_.flies()) {
+    return;
+  }
+  const std::optional<Harvestable> node =
+      harvesting.takes() > 0 ? renderer_.NodeOf(you->harvesting)
+                             : renderer_.NearestNode(now_.here, kPromptReach);
+  if (!node) {
+    return;
+  }
+  const auto found = content_.resources.find(node->resource);
+  if (found == content_.resources.end()) {
+    return;
+  }
+  const resources::Resource& resource = found->second;
+  if (harvesting.takes() > 0) {
+    DrawMakingBar(static_cast<float>(harvesting.done()) /
+                      static_cast<float>(harvesting.takes()),
+                  NameOf(resource));
+    return;
+  }
+  // Translators: What the F key does to a crystal, which its name follows.
+  const std::string mine = Tr("Mine");
+  // Translators: What the F key does to a plant, which its name follows.
+  const std::string pick = Tr("Pick");
+  if (DrawKeyPrompt("Harvest",
+                    resource.profession() == recipes::MINING ? mine : pick,
+                    NameOf(resource), over, now_.layout.touch) ||
+      pressed) {
+    Harvest(connection, node->node);
+  }
+}
+
+void App::DrawNodeTooltip(Link& connection) const {
+  if (!now_.pointed_node) {
+    return;
+  }
+  const auto found = content_.resources.find(now_.pointed_node->resource);
+  if (found == content_.resources.end()) {
+    return;
+  }
+  const resources::Resource& resource = found->second;
+  // Translators: $0 is a profession, as "Mining".
+  std::vector<std::string> lines{absl::Substitute(
+      Tr("$0, level $1"), NameOf(resource.profession()), resource.level())};
+  const items::Item* tool = FirstToolOf(content_.items, resource.tool());
+  if (!resource.tool().empty() && tool != nullptr &&
+      ToolIn(content_.items, connection.inventory(), resource.tool()) ==
+          nullptr) {
+    // Translators: $0 is a tool, as "a Pickaxe".
+    lines.push_back(absl::Substitute(Tr("You need $0"), NameOf(*tool, 1)));
+  }
+  CentredTooltip(NameOf(resource), lines);
 }
 
 void App::DrawPinnedCompass() {

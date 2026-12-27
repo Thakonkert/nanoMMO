@@ -15,8 +15,8 @@ namespace {
 
 // kBarAbove clears both hotbar rows.
 constexpr float kBarWidth = 300.0f;
-constexpr float kBarHeight = 18.0f;
-constexpr float kBarAbove = 230.0f;
+constexpr float kBarHeight = 38.0f;
+constexpr float kBarAbove = 250.0f;
 
 }  // namespace
 
@@ -52,6 +52,10 @@ void CraftWindow::DrawProgress(const protocol::Crafting& making) const {
   const auto item = content_.items.by_id.find(recipe->second.output().item());
   const char* name =
       item != content_.items.by_id.end() ? NameOf(item->second) : "";
+  DrawMakingBar(MadeShare(recipe->second, making.done()), name);
+}
+
+void DrawMakingBar(float share, const char* name) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   const float width = Ui(kBarWidth);
@@ -60,8 +64,7 @@ void CraftWindow::DrawProgress(const protocol::Crafting& making) const {
   const float around = Ui(10.0f);
   DrawPanel(draw, {min.x - around, min.y - around},
             {max.x + around, max.y + around});
-  DrawBar(draw, min, max, MadeShare(recipe->second, making.done()),
-          colors::kFlame, colors::kCrimson, name);
+  DrawBar(draw, min, max, share, colors::kFlame, colors::kCrimson, name);
 }
 
 }  // namespace nanommo

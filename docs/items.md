@@ -125,7 +125,7 @@ off.
 | Living Armor | Bone 0.5 (1–3), Greater Health Potion 0.25, Ash Buckler 0.15, Steel Breastplate 0.04, Steel Leg Plates 0.06, Steel Boots 0.06, Steel Helm 0.06 |
 | Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
-- Bones are what recipes are made from (see [Crafting](crafting.md)).
+- Bones, crystals and herbs are what recipes are made from (see [Crafting](crafting.md)).
 - Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
   two Ash Blades seldom alike, and a serial unique to it.
 - A chat line names the drops at the kill. The world collects those lines as it steps and the server
@@ -162,7 +162,7 @@ off.
 
 An item is an entry in `data/items.txtpb`, in protobuf text format, whose schema is
 `common/content/items.proto`. It has parts and no type. The server reads the parts that change the
-game (`weapon`, `use`, `equip`, `rolls`, `stack`, `rod`), and the client reads its `look`, which makes an
+game (`weapon`, `use`, `equip`, `rolls`, `stack`, `rod`, `tool`), and the client reads its `look`, which makes an
 item that combines existing parts a new entry without new code. The pictures of all items, drawn by
 the client from this file, are on the website's [About page](https://nanommo.github.io/about/).
 
@@ -181,6 +181,7 @@ the client from this file, are on the website's [About page](https://nanommo.git
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](crafting.md#fishing)) |
+| `tool` | both | The `kind` of tool that it is, which a resource asks for by name, and its `speed`, by which the time of a harvest is divided ([Harvesting](crafting.md#harvesting)). A tool works from the bag too |
 | `mount` | both | The body of a monster from the monsters file, its `height` in meters, how fast it walks and runs in m/s ([Mounts](pets-and-mounts.md#mounts)), and with `wings` how fast it flies `ahead`, `climb`s and `sink`s ([Flying](pets-and-mounts.md#flying)) |
 | `look` | client | How it is drawn, below |
 
@@ -202,6 +203,8 @@ The model of an item comes from the first of these that its look has.
 | `flask` | A potion's flask turned round its middle, two thirds full of `liquid`, with a neck of `glass` and a `cork` | `ForgeFlask` |
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
 | `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
+| `pickaxe` | A haft with a curved head of two points, `head` meters wide, with a `band` that holds it | `ForgePickaxe`, `client/figures/weapons.cc` |
+| `plant` | A plant or a cluster of crystals, with the fields that a biome's plants have ([World](world.md#biomes)) and `length` meters tall | `ForgePlant`, `client/figures/swords.cc` |
 | `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](pets-and-mounts.md#pets)) | `Heel`, `client/figures/animator.cc` |
 | `cloak` | Cloth from the shoulders, `length` and `width` in meters, a `stiffness` from 0 to 1 and the colors of its `lining` and `trim`, with `parts` for its clasp ([Cloaks](#cloaks)) | `client/figures/cloaks.cc` |
 | `fish` | A body with fins and a tail in `color` and `fins`, `depth` tall as a share of its `length`, which bends from side to side by `winds` | `ForgeFish`, `client/figures/swords.cc` |

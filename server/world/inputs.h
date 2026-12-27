@@ -66,6 +66,8 @@ absl::Status DoCraft(World& land, uint32_t id,
 absl::Status DoFish(World& land, uint32_t id,
                     const protocol::FishAction& action);
 
+absl::Status DoHarvest(World& land, uint32_t id, uint32_t node);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_SERVER_WORLD_INPUTS_H_

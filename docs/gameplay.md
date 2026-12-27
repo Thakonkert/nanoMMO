@@ -13,7 +13,7 @@ ground, while the other rules of the game have a page per topic.
 | [Items](items.md) | Weapons, potions, armor and cloaks, the bag, and the loot that monsters drop |
 | [Pets and mounts](pets-and-mounts.md) | Pets, the horse, and flying on the Griffin |
 | [Quests](quests.md) | Who gives them, what they ask for and what they give |
-| [Crafting and fishing](crafting.md) | The recipes, the four professions and the fish |
+| [Crafting, harvesting and fishing](crafting.md) | The recipes, the professions, the crystals and plants to harvest, and the fish |
 | [Chat](chat.md) | The channels, whispers, speech bubbles, emotes, links and dice |
 | [Parties](parties.md) | Playing together, in up to 40 players |
 | [Guilds](guilds.md) | Founding and running a guild, and wars between guilds |

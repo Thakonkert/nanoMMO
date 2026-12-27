@@ -1,6 +1,6 @@
 # Content
 
-The game content is data in `data/`, fifteen files in protobuf text format that the world servers,
+The game content is data in `data/`, sixteen files in protobuf text format that the world servers,
 the client, the bots and the tools read. Their schemas are in `common/content`, beside the C++ that
 reads and checks them, and the first two lines of each file, `# proto-file:` and `# proto-message:`,
 name its schema for editors and tools that check text protos and complete their fields.
@@ -14,7 +14,8 @@ name its schema for editors and tools that check text protos and complete their 
 | `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
 | `emotes.txtpb` | `skills.proto` | 6 emotes, their commands, sentences and moves | [Emotes](chat.md#emotes) |
 | `quests.txtpb` | `quests.proto` | 4 quests | [Quests](quests.md#the-quests-file) |
-| `recipes.txtpb` | `recipes.proto` | 13 recipes | [Crafting and fishing](crafting.md#the-recipes-file) |
+| `recipes.txtpb` | `recipes.proto` | 34 recipes | [Crafting](crafting.md#the-recipes-file) |
+| `resources.txtpb` | `resources.proto` | 6 crystals and plants that players harvest | [Harvesting](crafting.md#the-resources-file) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md#the-factions-file) |
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md#the-campus-file) |
 | `corruption.txtpb` | `corruption.proto` | how often a monster comes up corrupted and how strong it is then, and the corrupted patches of ground per land | [Corrupted monsters](monsters.md#corrupted-monsters), [Corrupted ground](gameplay.md#corrupted-ground) |
@@ -93,6 +94,8 @@ entries share (`ById`, `common/content/checks.h`). Spawns and camps name a kind 
   clearing of the field, with standards held by boss kinds without adds and towers of a kind whose
   look is a tower.
 - The catches of a biome are items in the items file.
+- Resources grow as plants of biomes in the world file, give items of the items file, take a tool that an
+  item is and have a pose in the skills file.
 
 ## Text and references
 
@@ -104,7 +107,7 @@ server sentences.
 
 Fixed-home monsters, camps and NPCs name their kind by id and their land by name. A quest names its
 giver's NPC kind, its monster kind and its prizes by id, a recipe names its items, and a faction its
-herald's NPC kind.
+herald's NPC kind. A resource names its items and its pose by id, and its plants by name.
 
 ## Ids, bags and the wire
 
@@ -134,14 +137,14 @@ serialization of what the client reads, which covers the following.
   the idles, and so does the `material` of a body or a look
   ([Monsters](monsters.md#what-a-monster-is-made-of)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
-- Quests, recipes, factions and the campus file in full.
+- Quests, recipes, resources, factions and the campus file in full.
 - Skills and parts without their `effect` and `art`, and skills without the `move`, the `variants` and
   the `casts` of their look, which change the picture alone, with the skills' `fishing` poses.
 - The emotes in full.
 - The world file, from which the clients build the islands as the servers do. It leaves out the biomes'
   catches, which the servers alone read, and what the clients alone read without a change to an
-  island's shape, such as the biomes' `turf`, `plants`, `floor` and `flyers` and the lands' `pastures`,
-  `roads` and `landmarks`.
+  island's shape, such as the biomes' `turf`, `floor` and `flyers`, the `plants` that no resource names, and
+  the lands' `pastures`, `roads` and `landmarks`.
 
 The world registers the hash with Consul, and the login server lists it with the world. A client
 marks a world whose hash differs from its own and doesn't log in to it. Servers and client print
@@ -168,7 +171,7 @@ has its field's standards and towers and the player starts at the first base, in
 |---|---|
 | The folder reads and checks | Makes the offline world again from it (`LocalConnection::Reload`), with the player where they stood and with what they had, spawns the monsters and NPCs again, and names the saved files in the events window |
 | A file fails to parse or to check | Keeps the content it had, and shows the error with its file and line in the events window and on standard error |
-| `world.txtpb` is among the saved files | Builds the land again behind the loading screen as well |
+| `world.txtpb` or `resources.txtpb` is among the saved files | Builds the land again behind the loading screen as well |
 
 The windows hold the content by reference, while the client makes these again from the new content,
 which shows a saved file's changes without a restart.
@@ -190,6 +193,7 @@ which shows a saved file's changes without a restart.
 | `emotes.txtpb` | The commands, the sentences and the poses | |
 | `factions.txtpb`, `campus.txtpb` | All they hold | |
 | `world.txtpb` | The sky and the weather | The land's shape and colours, town walls, campfires and shoals |
+| `resources.txtpb` | What a harvest takes and gives | Which plants and crystals can be harvested |
 | `automatons.txtpb` | | The clockwork figures |
 | `figures.txtpb`, `rig.txtpb` | The figures | |
 
@@ -280,14 +284,14 @@ database from its own series, which the build fetches at a pinned version
 ([decision 40](decisions/0040-check-the-content-as-a-graph-with-smollergraph.md)).
 
 `AddContentGraph` (`common/content/graph.h`) adds nodes for a new player and for each land, monster
-kind, NPC kind, quest, item, skill, recipe and faction, and a relationship for each way a player
+kind, NPC kind, quest, item, skill, recipe, resource and faction, and a relationship for each way a player
 gets from one to the next.
 
 | Group | Names |
 |---|---|
-| Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction` |
-| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `SELLS`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `POSES` (an item with a `rod` to the skills of `fishing`) |
-| Not ways | `ASKS_FOR` (quest to its monster or to the people to meet), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives) |
+| Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction`, `Resource` |
+| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `SELLS`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `HARVESTS` (new player to a resource), `YIELDS` (resource to an item), `POSES` (an item with a `rod` to the skills of `fishing`, and a resource to its pose) |
+| Not ways | `ASKS_FOR` (quest to its monster or to the people to meet), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives), `GROWS` (land to a resource) |
 
 - Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn
   in the monsters file has.
@@ -295,7 +299,8 @@ gets from one to the next.
   `AddContentGraph` ends in rounds. A round asks for the items a new player reaches, by the shortest
   paths `Unreachable` uses, and adds a `CRAFTS` from the new player to each recipe whose inputs are
   all reached, which reaches what it `MAKES`, and a `FISHES` to each catch of a land reached, once a
-  rod is reached too. Rounds repeat until one adds no recipe or catch, since an output or a catch
+  rod is reached too. A resource gets its `HARVESTS` in the same way, once a land where it grows and an item with
+  its tool are reached. Rounds repeat until one adds none of these, since an output or a catch
   can feed another recipe, as the Bone Sword feeds the Ash Blade and Minnows a Health Potion.
 - `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster or person
   to meet is out of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on

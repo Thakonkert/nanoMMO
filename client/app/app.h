@@ -112,6 +112,7 @@ class App {
     // Index of the terminal under the pointer.
     int terminal = 0;
     std::optional<LyingDrop> pointed_drop;
+    std::optional<Harvestable> pointed_node;
     std::vector<LyingDrop> reached;
     std::optional<protocol::ItemAction> pick_up;
     // Faction in a battle land, 0 elsewhere.
@@ -174,11 +175,15 @@ class App {
   void DropTargets(Link& connection, std::span<const Figure> figures);
   void ShowBlights(const protocol::World& world);
   void UpdateDrops(Link& connection, const Terrain& terrain);
+  void UpdateHarvests(Link& connection);
   void Click(Link& connection, const Terrain& terrain);
   /// Starts the wave at a terminal of the land, by index.
   void Touch(int terminal);
   /// Those in reach, or the clicked one once it is.
   void PickUp(bool all);
+  /// The clicked plant or crystal, once it's in reach.
+  void ReachForNode(Link& connection);
+  void Harvest(Link& connection, uint32_t node);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   bool InReach(const Figure& target) const;
   bool Attacking() const;
@@ -194,8 +199,13 @@ class App {
   void DrawTouchControls(float dash_cooling) const;
   /// Nameplates, speech bubbles, damage numbers and names of drops.
   void DrawOverWorld(Link& connection, const Terrain& terrain);
-  /// Gates, standing glass and drops share the F key, in this order.
+  /// Gates, standing glass, drops, and plants and crystals share the F key, in
+  /// this order.
   void OfferKey(Link& connection, const Terrain& terrain);
+  /// The progress of a harvest, or a prompt for the nearest one.
+  void OfferHarvest(Link& connection, Vector2 over, bool pressed);
+  /// What the plant or crystal under the pointer takes to harvest.
+  void DrawNodeTooltip(Link& connection) const;
   void DrawPinnedCompass();
   /// Player on touch screens, target, battle or war, and boss.
   void DrawFrames(Link& connection);
@@ -315,6 +325,11 @@ class App {
   std::optional<Vector3> destination_;
   // A drop that the player walks to, to pick it up. 0 if none.
   uint32_t fetching_ = 0;
+  // ResourceNode id that the player walks to, to harvest it. 0 if none.
+  uint32_t gathering_ = 0;
+  // SeenHarvests::revision() and starts() that the renderer shows.
+  std::optional<uint32_t> harvests_shown_;
+  uint32_t harvests_started_ = 0;
   float walking_for_ = 0.0f;
   Threshold threshold_;
   // Set by quests, and by the lands that the player has been to.

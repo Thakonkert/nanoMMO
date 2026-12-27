@@ -515,6 +515,27 @@ in `Player`'s `skill`, which the client knows from the `fishing` poses of its sk
 goes into the bag, and the experience in Fishing comes with the quests' `professions`, as a craft's
 does.
 
+## What harvesting sends
+
+A client works out where the resources of a land are from its seed ([Harvesting](crafting.md#harvesting)), as the
+server does. The messages name a node by its id, which has the plant of the resource in the upper 8 bits,
+numbered over all lands, and the square of the land in the lower 24.
+
+| Message | Field | What |
+|---|---|---|
+| `Hello` | `harvests`, 4 | The client takes `World.harvests`. Without it, the server leaves that message out |
+| `Input` | `harvest`, 62 | The node to harvest, once, over TCP, under crafting's limit of three at once and then one a second |
+| `World` | `harvests`, 48 | A `Harvests`, on its own in the message and over TLS, when it changes |
+| `Harvests` | `fresh`, 1 | The list starts over, as after joining or in another land |
+| `Harvests` | `gone`, 2, and `back`, 3 | The nodes that were harvested, and those that grew back |
+| `World` | `harvesting`, 49 | While you're harvesting, a `Harvesting` with the milliseconds `done` and those that it `takes`, in the own part of all worlds, as `crafting` is |
+| `Player` | `harvesting`, 27 | The node that a player harvests, to which the clients draw the chips and the petals. The `weapon` is the tool meanwhile |
+
+- A client hears of the harvested nodes of its whole land, or of all [joined lands](worlds.md#joined-lands).
+  `HarvestNews` (`server/net/harvest_news.h`) makes the message from the changes in a tick.
+- The pose of a swing goes as a skill does, in `Player`'s `skill`. The reason for a refusal, what a harvest
+  gave and what didn't fit in the bag are lines from nobody.
+
 ## A character's looks
 
 Looks are chosen once, at character creation ([Making a character](gameplay.md#making-a-character)), and go as

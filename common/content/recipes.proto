@@ -13,6 +13,8 @@ enum Profession {
   WEAPONSMITHING = 1;
   ALCHEMY = 2;
   FISHING = 3;
+  MINING = 4;
+  HERBALISM = 5;
 }
 
 message Recipe {
