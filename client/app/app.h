@@ -148,8 +148,11 @@ class App {
   void PressDash(Vector3 direction);
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
-  /// Draws the land that the player is in, and the others of a joined world.
+  /// Draws the land that the player is in and lists the others in coming_.
   void DrawLands();
+  /// Draws one of them. Blocks for up to a second or so, and the loading
+  /// screen moves in between.
+  void DrawNeighbor();
   /// Takes the player's land from the ground, without a loading screen.
   void Cross(int land);
   /// Builds the hall of a battle's lobby, or removes it.
@@ -264,6 +267,8 @@ class App {
   std::optional<WorldGround> ground_;
   // Among tiles_, nullptr without them.
   const Terrain* terrain_ = nullptr;
+  // Among tiles_ as well, still to be drawn.
+  std::vector<const Terrain*> coming_;
   int land_ = 0;
   // Its content, around the middle of terrain_.
   world::Land own_land_;

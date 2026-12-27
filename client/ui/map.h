@@ -56,10 +56,10 @@ class LandMap {
   LandMap(const LandMap&) = delete;
   LandMap& operator=(const LandMap&) = delete;
 
-  /// Cuts the sheet of a land in place of all others, and shows it.
-  void Build(const Terrain& terrain, int land, const world::Land& entry);
-  /// Cuts that of a land around it in a joined world.
+  /// Cuts the sheet of a land, beside those of the lands joined to it.
   void Add(const Terrain& terrain, int land, const world::Land& entry);
+  bool Has(int land) const;
+  void Clear();
   /// Puts the land that the player is in, whose sheet is cut, in the middle.
   void Show(const Terrain& terrain, int land);
 
@@ -121,8 +121,6 @@ class LandMap {
   void DropCastles(std::size_t kept);
   void DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                   ImVec2 max) const;
-
-  void DropSheets();
 
   std::vector<Sheet> sheets_;
   // LRU cache of castle maps by storey, most recent first.

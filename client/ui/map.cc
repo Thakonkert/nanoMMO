@@ -48,16 +48,20 @@ void DrawSquare(ImDrawList* draw, const Texture2D& texture, Place middle,
 
 }  // namespace
 
-LandMap::~LandMap() {
-  DropSheets();
-  DropCastles(0);
-}
+LandMap::~LandMap() { Clear(); }
 
-void LandMap::DropSheets() {
+void LandMap::Clear() {
   for (const Sheet& sheet : sheets_) {
     UnloadRenderTexture(sheet.print);
   }
   sheets_.clear();
+  DropCastles(0);
+  level_.reset();
+}
+
+bool LandMap::Has(int land) const {
+  return std::ranges::any_of(
+      sheets_, [land](const Sheet& sheet) { return sheet.site.land == land; });
 }
 
 looks::ChartMarks LandMap::MarksOf(uint32_t target,
@@ -79,15 +83,6 @@ looks::ChartMarks LandMap::MarksOf(uint32_t target,
           .level = level_,
           .all = all,
           .far = all && wide_ < 0.7f};
-}
-
-void LandMap::Build(const Terrain& terrain, int land,
-                    const world::Land& entry) {
-  DropSheets();
-  DropCastles(0);
-  level_.reset();
-  Add(terrain, land, entry);
-  Show(terrain, land);
 }
 
 void LandMap::Add(const Terrain& terrain, int land, const world::Land& entry) {

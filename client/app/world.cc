@@ -196,15 +196,10 @@ void App::Arrive(Link& connection) {
         world.joined());
     arrived_ = true;
     renderer_.set_gates();
-    windows_.land_map.Build(terrain, land_, own_land_);
-    for (const Terrain& tile : tiles_) {
-      if (&tile != &terrain) {
-        const int next = tile.shape().join.land;
-        windows_.land_map.Add(
-            tile, next,
-            LandAt(JoinedLandOf(content_.world, next), tile.middle()));
-      }
+    if (!windows_.land_map.Has(land_)) {
+      windows_.land_map.Add(terrain, land_, own_land_);
     }
+    windows_.land_map.Show(terrain, land_);
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
     turn_due_ = true;
@@ -216,9 +211,10 @@ void App::Arrive(Link& connection) {
     }
     lying_drops_ = LyingDrops();
     fetching_ = 0;
-    loading_.Lift();
   } else if (!arrived || new_land || session_.moving()) {
     loading_.Cover();
+  } else if (!coming_.empty()) {
+    DrawNeighbor();
   } else if (loading_.covering()) {
     loading_.Lift();
   }
@@ -242,7 +238,9 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
   land_ = land;
   if (!next_tile) {
     ground_.reset();
+    coming_.clear();
     tiles_.clear();
+    windows_.land_map.Clear();
     if (joined) {
       tiles_ = JoinedTerrainsOf(world, of_world);
     } else {
@@ -263,17 +261,29 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
 
 void App::DrawLands() {
   renderer_.set_terrain(*terrain_, land_);
-#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-  // Browsers and phones have the memory for one land.
-  const bool aloft = std::ranges::any_of(tiles_, [](const Terrain& tile) {
-    return !tile.shape().sky_islands.empty();
-  });
+  coming_.clear();
   for (const Terrain& tile : tiles_) {
     if (&tile != terrain_) {
-      renderer_.Add(renderer_.Build(tile, tile.shape().join.land, aloft));
+      coming_.push_back(&tile);
     }
   }
+}
+
+void App::DrawNeighbor() {
+  const Terrain& tile = *coming_.back();
+  coming_.pop_back();
+  const int land = tile.shape().join.land;
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+  // Browsers and phones have the memory for one land.
+  const bool aloft = std::ranges::any_of(tiles_, [](const Terrain& one) {
+    return !one.shape().sky_islands.empty();
+  });
+  renderer_.Add(renderer_.Build(tile, land, aloft));
 #endif
+  if (!windows_.land_map.Has(land)) {
+    windows_.land_map.Add(
+        tile, land, LandAt(JoinedLandOf(content_.world, land), tile.middle()));
+  }
 }
 
 void App::Cross(int land) {
