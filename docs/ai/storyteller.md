@@ -6,13 +6,14 @@ with a small language model that runs beside the servers.
 A storyteller tells a story from a few words a player types into its window, such as
 `dragon castle gold`. The story comes back in chat under the storyteller name, to that player alone.
 The name is translated, since the server sends the storyteller's kind, while the story stays
-English, as mvGPT writes it ([Translations](../translations.md#what-stays-english)).
+English, as the model writes it ([Translations](../translations.md#what-stays-english)).
 
-The stories come from [mvGPT](https://github.com/nenuadrian/mvGPT), a small language model built from
-scratch in its own series, trained to write short children's stories from a few words, on the
-Hugging Face Hub at its `ep003-sft` tag. `storyteller/` is mvGPT's completions server from its
-`ep014/end` tag, an OpenAI-style `POST /v1/completions` on port 8000 that batches concurrent
-requests, up to 16 at once (`storyteller/README.md`).
+The stories come from [nanoMMO-storyteller](https://huggingface.co/nenuadrian/nanoMMO-storyteller), a language model
+with 110 million parameters on the Hugging Face Hub, at its `v1` tag. It started from a model of
+[mvGPT](https://github.com/nenuadrian/mvGPT), which is built from scratch in its own series, and learned to write
+about the lands of the game from three words ([Trained models](models.md#the-storyteller)). `storyteller/` is mvGPT's
+completions server from its `ep014/end` tag, an OpenAI-style `POST /v1/completions` on port 8000 that batches
+concurrent requests, up to 16 at once (`storyteller/README.md`).
 
 ## Turning it on
 
@@ -60,12 +61,14 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
 - The words go to the server with your input, as `talk` with the NPC id. The server checks that the
   NPC is in your land, talks and is within 4 m, and cleans the words like a chat line
   ([Chat](../chat.md)).
-- The prompt is the one mvGPT learned from, `Words: dragon, castle, gold\nStory:`
-  (`server/world/stories.h`). Its vocabulary is the 10,000 commonest words of its stories, which has
-  dragon, castle and sword, while words such as warden or healer reach it as unknown.
+- The prompt is the one that the model learned from, `Words: dragon, castle, gold\nStory:`
+  (`server/world/stories.h`). Its vocabulary has 32,768 pieces of words, with single bytes among them, which spell
+  each word that a player types.
+- `MVGPT_REPO` and `MVGPT_REVISION`, set in `storyteller/Dockerfile`, name another model on the Hub.
 - A player who is too far away or asks too soon gets an unnamed line saying so.
 - The server asks from its own 16 threads, which keeps the tick from waiting on the model. A story
-  takes a second or two. One that runs past 10 s fails, as do all requests while the storyteller is
+  takes 3.5 to 4.3 s on one core of an AMD EPYC server, eight asked for at the same moment take up to 9.1 s, and the
+  service uses up to 475 MB of memory. One that runs past 10 s fails, as do all requests while the storyteller is
   down, and the NPC then says it can't think of a story. A client from before `tells_stories` gets the
   same answer from a world without a storyteller.
 - A story cut off by its token limit ends at its last full stop. The server breaks it into chat
