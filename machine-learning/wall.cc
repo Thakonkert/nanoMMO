@@ -21,11 +21,10 @@
 #include <raylib.h>
 #include <raymath.h>
 #include <rlgl.h>
-
-#include "common/reinforcement-learning/body.h"
-#include "common/reinforcement-learning/walker.h"
-#include "tools/reinforcement-learning/drawing.h"
-#include "tools/reinforcement-learning/run_folder.h"
+#include "machine-learning/body.h"
+#include "machine-learning/drawing.h"
+#include "machine-learning/run_folder.h"
+#include "machine-learning/walker.h"
 
 namespace nanommo {
 namespace {

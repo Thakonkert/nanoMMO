@@ -11,8 +11,7 @@
 #include <string>
 
 #include "hne/hne.hpp"
-
-#include "tools/reinforcement-learning/environment.h"
+#include "machine-learning/environment.h"
 
 int main(int argc, char** argv) {
   if (argc < 2) {

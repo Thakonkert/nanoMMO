@@ -22,6 +22,16 @@ FROM build AS test
 # The client's tests open a window, so they need a virtual display.
 RUN xvfb-run --auto-servernum ctest --preset release
 
+FROM toolchain AS machine-learning
+WORKDIR /src
+COPY . .
+RUN --mount=type=cache,target=/root/.cache/ccache \
+    ccache --zero-stats \
+ && cmake --preset machine-learning \
+ && cmake --build --preset machine-learning \
+ && ccache --show-stats
+RUN ctest --preset machine-learning
+
 # The sanitizers need Clang's runtime. Clang 18 crashes on a lambda that passes its own object to
 # Asio.
 FROM toolchain AS clang
@@ -247,6 +257,7 @@ COPY client client
 COPY tools/bot tools/bot
 COPY tools/cheat tools/cheat
 COPY tools/cinema tools/cinema
+COPY machine-learning machine-learning
 RUN mkdocs build --strict --site-dir /site
 
 FROM scratch AS docs
@@ -258,7 +269,7 @@ RUN pip install --no-cache-dir clang-format==18.1.3 cpplint==2.0.2
 WORKDIR /nanommo
 COPY . .
 # po.py checks that the translations match the sources.
-RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/reinforcement-learning tools/sounds tools/bench/client tools/bench/spiders -name '*.cc' -o -name '*.h' \
+RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema machine-learning tools/sounds tools/bench/client tools/bench/spiders -name '*.cc' -o -name '*.h' \
  | xargs clang-format --dry-run --Werror \
- && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema tools/reinforcement-learning tools/sounds tools/bench/client tools/bench/spiders \
+ && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema machine-learning tools/sounds tools/bench/client tools/bench/spiders \
  && python3 scripts/po.py check

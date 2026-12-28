@@ -1,10 +1,9 @@
-#ifndef NANOMMO_TOOLS_REINFORCEMENT_LEARNING_DRAWING_H_
-#define NANOMMO_TOOLS_REINFORCEMENT_LEARNING_DRAWING_H_
+#ifndef NANOMMO_MACHINE_LEARNING_DRAWING_H_
+#define NANOMMO_MACHINE_LEARNING_DRAWING_H_
 
 #include <raylib.h>
-
-#include "common/reinforcement-learning/body.h"
-#include "common/reinforcement-learning/observation.h"
+#include "machine-learning/body.h"
+#include "machine-learning/observation.h"
 
 namespace nanommo {
 
@@ -40,4 +39,4 @@ SpiderCommand FromKeys();
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_TOOLS_REINFORCEMENT_LEARNING_DRAWING_H_
+#endif  // NANOMMO_MACHINE_LEARNING_DRAWING_H_

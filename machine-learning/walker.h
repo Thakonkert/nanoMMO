@@ -1,13 +1,12 @@
-#ifndef NANOMMO_COMMON_REINFORCEMENT_LEARNING_WALKER_H_
-#define NANOMMO_COMMON_REINFORCEMENT_LEARNING_WALKER_H_
+#ifndef NANOMMO_MACHINE_LEARNING_WALKER_H_
+#define NANOMMO_MACHINE_LEARNING_WALKER_H_
 
 #include <array>
 #include <string>
 
 #include "hne/core/policy_net.hpp"
-
-#include "common/reinforcement-learning/body.h"
-#include "common/reinforcement-learning/observation.h"
+#include "machine-learning/body.h"
+#include "machine-learning/observation.h"
 
 namespace nanommo {
 
@@ -41,4 +40,4 @@ class SpiderWalker {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_COMMON_REINFORCEMENT_LEARNING_WALKER_H_
+#endif  // NANOMMO_MACHINE_LEARNING_WALKER_H_

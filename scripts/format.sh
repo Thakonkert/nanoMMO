@@ -16,7 +16,7 @@ esac
 
 # Same folders as the lint stage in the Dockerfile.
 folders="server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema
-  tools/reinforcement-learning tools/sounds tools/bench/client tools/bench/spiders"
+  machine-learning tools/sounds tools/bench/client tools/bench/spiders"
 
 if [ "${1:-}" = --all ]; then
   # shellcheck disable=SC2086

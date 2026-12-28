@@ -8,6 +8,5 @@
 | [cinema](cinema/README.md) | Renders films from text files of shots, with the client's renderer and sounds |
 | [fuzz](fuzz/README.md) | Fuzzes the world and the storyteller's text with libFuzzer |
 | [patches](patches/README.md) | Holds the fixes that CMake applies to the libraries it fetches |
-| [reinforcement-learning](reinforcement-learning/README.md) | Trains, shows and measures a policy that walks a spider in MuJoCo |
 | [runner](runner/README.md) | Runs the GitHub Actions runner that deploys pushes to `main` |
 | [sounds](sounds/README.md) | Plays the game's sounds outside the game, or writes them as WAV files |

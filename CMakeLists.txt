@@ -189,13 +189,22 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(entt)
 
-# Threads on the web need headers that GitHub Pages can't send.
+FetchContent_Declare(
+  json
+  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+  URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+  SYSTEM
+)
+FetchContent_MakeAvailable(json)
+
+option(NANOMMO_TRAINING "Build the trainer of machine-learning/, with LibTorch" OFF)
+option(NANOMMO_MACHINE_LEARNING "Build machine-learning/, with MuJoCo and Hades Neural Engine" ${NANOMMO_TRAINING})
+if(NANOMMO_MACHINE_LEARNING)
+
 set(MUJOCO_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(MUJOCO_BUILD_SIMULATE OFF CACHE BOOL "" FORCE)
 set(MUJOCO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(MUJOCO_BUILD_TESTS_WASM OFF CACHE BOOL "" FORCE)
 set(MUJOCO_TEST_PYTHON_UTIL OFF CACHE BOOL "" FORCE)
-set(MUJOCO_WASM_THREADS OFF CACHE BOOL "" FORCE)
 # With LTO the static library is LLVM bitcode, which the sanitizer builds can't link.
 set(MUJOCO_ENABLE_LTO OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
@@ -209,16 +218,7 @@ FetchContent_MakeAvailable(mujoco)
 # The header assumes a shared library otherwise.
 target_compile_definitions(mujoco PUBLIC MJ_STATIC)
 
-FetchContent_Declare(
-  json
-  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
-  URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
-  SYSTEM
-)
-FetchContent_MakeAvailable(json)
-
-option(NANOMMO_RL_TRAINING "Build the reinforcement learning trainer, with LibTorch" OFF)
-set(HNE_BUILD_TRAINING ${NANOMMO_RL_TRAINING} CACHE BOOL "" FORCE)
+set(HNE_BUILD_TRAINING ${NANOMMO_TRAINING} CACHE BOOL "" FORCE)
 FetchContent_Declare(
   hne
   URL https://github.com/nenuadrian/hades-neural-engine/archive/3dac9058a6a8735aa90588055d5c5139cd8e5f87.tar.gz
@@ -226,6 +226,8 @@ FetchContent_Declare(
   SYSTEM
 )
 FetchContent_MakeAvailable(hne)
+
+endif()
 
 # Rigid bodies for monster debris in the client. RTTI is on because our classes derive from Jolt's.
 # Jolt's -m flags reach the files that include it, and with SSE4.2 absl::Hash
@@ -403,7 +405,6 @@ endif()
 add_subdirectory(common/protocol)
 add_subdirectory(common/content)
 add_subdirectory(common/terrain)
-add_subdirectory(common/reinforcement-learning)
 add_subdirectory(server)
 add_subdirectory(client)
 if(NOT NANOMMO_CLIENT_ONLY)
@@ -411,11 +412,13 @@ if(NOT NANOMMO_CLIENT_ONLY)
   add_subdirectory(tools/bot)
   add_subdirectory(tools/cheat)
   add_subdirectory(tools/cinema)
-  add_subdirectory(tools/reinforcement-learning)
   add_subdirectory(tools/sounds)
   add_subdirectory(tools/bench/client)
   add_subdirectory(tools/bench/network)
   add_subdirectory(tools/bench/spiders)
+endif()
+if(NANOMMO_MACHINE_LEARNING)
+  add_subdirectory(machine-learning)
 endif()
 if(NANOMMO_FUZZ)
   add_subdirectory(tools/fuzz)

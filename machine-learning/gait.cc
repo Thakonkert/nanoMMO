@@ -1,4 +1,4 @@
-#include "common/reinforcement-learning/gait.h"
+#include "machine-learning/gait.h"
 
 #include <array>
 #include <cmath>

@@ -1,4 +1,4 @@
-#include "tools/reinforcement-learning/environment.h"
+#include "machine-learning/environment.h"
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "common/reinforcement-learning/gait.h"
+#include "machine-learning/gait.h"
 
 namespace nanommo {
 namespace {

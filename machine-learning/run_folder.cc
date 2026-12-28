@@ -1,4 +1,4 @@
-#include "tools/reinforcement-learning/run_folder.h"
+#include "machine-learning/run_folder.h"
 
 #include <algorithm>
 #include <array>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include "common/reinforcement-learning/walker.h"
+#include "machine-learning/walker.h"
 
 namespace nanommo {
 
