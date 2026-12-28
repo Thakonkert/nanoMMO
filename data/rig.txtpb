@@ -2259,42 +2259,6 @@ idles {
     }
   }
 }
-idles {
-  name: "look at the sky"
-  weight: 2
-  either_side: true
-  move {
-    keys {}
-    keys {
-      at_ms: 700
-      turns { joint: SPINE pitch: -7 }
-      turns { joint: CHEST pitch: -12 }
-      turns { joint: HEAD pitch: -32 yaw: 18 }
-      turns { joint: LEFT_ARM pitch: 8 }
-      turns { joint: RIGHT_ARM pitch: 8 }
-      ahead: -0.02
-    }
-    keys {
-      at_ms: 1700
-      turns { joint: SPINE pitch: -7 }
-      turns { joint: CHEST pitch: -12 }
-      turns { joint: HEAD pitch: -36 yaw: -6 }
-      turns { joint: LEFT_ARM pitch: 8 }
-      turns { joint: RIGHT_ARM pitch: 8 }
-      ahead: -0.02
-    }
-    keys {
-      at_ms: 2700
-      turns { joint: SPINE pitch: -7 }
-      turns { joint: CHEST pitch: -12 }
-      turns { joint: HEAD pitch: -32 yaw: -24 }
-      turns { joint: LEFT_ARM pitch: 8 }
-      turns { joint: RIGHT_ARM pitch: 8 }
-      ahead: -0.02
-    }
-    keys { at_ms: 3400 }
-  }
-}
 
 # --8<-- [start:npc-idles]
 idles {
