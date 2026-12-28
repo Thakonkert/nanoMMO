@@ -1390,8 +1390,45 @@ body {
   margin-inline: 0;
 }
 .md-content__inner:has(.docs-essay) {
-  max-width: 46.4rem;
+  max-width: 48rem;
   margin-inline: auto;
+  padding-inline: 0.8rem;
+}
+
+/* Pictures without a frame, whose edges fade to transparent and take the color of the page in both schemes. They
+   reach past the text, which leaves the clear middle about as wide as the column. */
+.md-typeset .docs-essay figure {
+  --fade:
+    transparent, rgb(0 0 0 / 0.016) 3%, rgb(0 0 0 / 0.104) 6%, rgb(0 0 0 / 0.275) 9%, rgb(0 0 0 / 0.5) 12%,
+    rgb(0 0 0 / 0.725) 15%, rgb(0 0 0 / 0.896) 18%, rgb(0 0 0 / 0.984) 21%, #000 24%, #000 76%,
+    rgb(0 0 0 / 0.984) 79%, rgb(0 0 0 / 0.896) 82%, rgb(0 0 0 / 0.725) 85%, rgb(0 0 0 / 0.5) 88%,
+    rgb(0 0 0 / 0.275) 91%, rgb(0 0 0 / 0.104) 94%, rgb(0 0 0 / 0.016) 97%, transparent;
+  width: auto;
+  max-width: none;
+  margin: 1rem -0.8rem 1.6rem;
+}
+.md-typeset .docs-essay figure p {
+  margin: 0;
+}
+.md-typeset .docs-essay figure :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-mask: linear-gradient(to right, var(--fade)), linear-gradient(var(--fade));
+  mask: linear-gradient(to right, var(--fade)), linear-gradient(var(--fade));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.md-typeset .docs-essay figcaption {
+  margin-top: 0;
+}
+@media screen and (min-width: 76.25em) {
+  .md-typeset .docs-essay figure {
+    margin-inline: -6rem;
+  }
 }
 
 /* About the page, apart from the story below it. */
