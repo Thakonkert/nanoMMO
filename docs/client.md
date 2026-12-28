@@ -33,6 +33,5 @@ there's no screen.
 
 The app is the library `nanommo_client_app`, which the client links on computers, in browsers and on
 Android alike, while `client/main.cc` reads the arguments and the content, opens the window and makes
-the `App` ([A frame of the client](frame.md#a-frame-of-the-client)). The website of the series draws
-the whole game, from the clients to the storage and the monitoring, on
-[its home page](https://nanommo.github.io).
+the `App` ([A frame of the client](frame.md#a-frame-of-the-client)). The [home page](index.md) draws the
+whole game, from the clients to the storage and the monitoring.

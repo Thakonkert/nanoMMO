@@ -173,7 +173,7 @@ written as `{.x = 2.5f}`, under a `NOLINTNEXTLINE` for both cpplint and clang-ti
 `docker compose run --rm coverage` builds with Clang's counters, runs all tests against MySQL, Redis
 and Consul, and writes the report to `site/coverage`. It includes the servers, the bot and the
 client, which counts code that no test reaches at zero. CI publishes it with the docs at
-[nanommo.github.io/nanoMMO/coverage](https://nanommo.github.io/nanoMMO/coverage/), from the
+[nanommo.github.io/coverage](https://nanommo.github.io/coverage/), from the
 public repository, since Pages would expose a private copy's code.
 
 The `coverage` preset links one program at a time (`CMAKE_JOB_POOLS`), which keeps the memory in use
@@ -210,13 +210,15 @@ rm -rf build*/_deps/raylib-* build*/_deps/prometheus-cpp-*
 
 ## The docs site
 
-The pages in `docs/` are also a site at
-[nanommo.github.io/nanoMMO](https://nanommo.github.io/nanoMMO/), built by MkDocs from
-`mkdocs.yml` with Material for MkDocs.
+The pages in `docs/` are also the website, [nanommo.github.io](https://nanommo.github.io), built by
+MkDocs from `mkdocs.yml` with Material for MkDocs.
 
 | File | Role |
 |---|---|
 | `docs/theme/overrides`, `docs/assets/stylesheets/theme.css` | the look, in the game colours, with fonts from `client/assets/fonts` and `docs/theme/fonts` |
+| `docs/index.md`, `docs/theme/overrides/home.html` | the home page, whose words, links and episodes are in the front matter of `index.md` |
+| `docs/theme/overrides/essay.html` | the layout of a page that is read from top to bottom, such as [About](about.md), chosen with `template: essay.html` in its front matter |
+| `docs/theme/diagrams.py` | the diagrams, drawn as SVG when the site is built |
 | `docs/theme/hooks.py` | adds the postmortems and decisions to the menu, from their folders and the decision index groups, adds the API reference, points links that leave `docs/` at GitHub, and links the files and folders that the text names in backticks |
 | `docs/theme/api.py` | makes the API reference, a page per area of the code, from the headers' comments through Doxygen's XML |
 | `docs/theme/api.yml` | the API reference's areas, with each area's headers and the guide page that explains it |
@@ -234,11 +236,10 @@ new tab, as long as it exists. A name without its folder, such as `session.h`, d
 has that name, or when one is in the folder of the file named before it on the page.
 
 A broken link, to a page or a heading, fails the build. `docker build --target docs --output site .`
-builds the site, which CI publishes with the coverage report from the public repository. The build in
-Docker has no git and leaves some folders out, which is why CI writes the list of files to
-`docs/theme/files.txt` before it, with `git ls-files`. To preview
-while writing, run MkDocs from its own virtual environment, with Doxygen installed for the API
-reference.
+builds the site with the coverage report left out. The build in Docker has no git and leaves some
+folders out, which is why CI writes the list of files to `docs/theme/files.txt` before it, with
+`git ls-files`. To preview while writing, run MkDocs from its own virtual environment, with Doxygen
+installed for the API reference.
 
 ```bash
 python3 -m venv ~/.venvs/mkdocs
@@ -246,3 +247,13 @@ python3 -m venv ~/.venvs/mkdocs
 brew install doxygen  # or apt install doxygen
 ~/.venvs/mkdocs/bin/mkdocs serve
 ```
+
+The website is deployed from a repository of its own,
+[nanoMMO/nanommo.github.io](https://github.com/nanoMMO/nanommo.github.io), because GitHub serves an
+organization's main address from there. After the checks pass on `main`, the `docs` job of
+`.github/workflows/ci.yml` pushes the built docs and the coverage report to the branch `docs` of that
+repository, with a deploy key that the environment `website` holds. The branch `main` there has the pages of
+the videos, which are built from the files the videos are made of. A push to either branch runs
+`.github/compose.py` there, which joins the two, puts the newest three episodes on the home page, and
+stops the deployment when an address that the videos link to is missing. Pages that lived under
+`nanommo.github.io/nanoMMO/` until December 2026 redirect to their new address.

@@ -1,6 +1,6 @@
 """SVG diagrams for the docs, the series' website and its live streams.
 
-DIAGRAMS has the parts of the client and the servers. Boxes are in columns from left to right and link to
+DIAGRAMS has the whole game and the parts of the client and the servers. Boxes are in columns from left to right and link to
 their page. Lines turn on vertical tracks in the gap before a column, one track per target box, so lines
 that share a track have the same target.
 
@@ -18,6 +18,77 @@ W, H = 150, 52  # Size of a box.
 PAD, LABEL = 10, 26  # Margin of a group around its boxes, and the height of its label.
 R = 9  # Corner radius of the lines.
 LANE = 44  # Height of the lane for lines above the columns.
+
+GAME = {
+    "label": "nanoMMO's architecture",
+    "columns": ["Clients", "", "Servers", "", "", "Storage"],
+    "gaps": [48, 56, 76, 52, 52],
+    "height": 640,
+    "nodes": [
+        {"id": "desktop", "col": 0, "y": 92, "title": "Desktop client", "sub": "C++ and raylib", "page": "client.md"},
+        {"id": "bots", "col": 0, "y": 158, "title": "Bots", "sub": "the load test", "page": "benchmarking.md"},
+        {"id": "browser", "col": 0, "y": 324, "title": "Browser client", "sub": "WebAssembly, WebGL 2", "page": "web.md"},
+        {"id": "gateway", "col": 1, "y": 324, "title": "Gateway", "sub": "WebSocket, port 8090", "page": "web.md#online-through-the-gateway"},
+        {"id": "website", "col": 1, "y": 596, "title": "Website", "sub": "Laravel, port 8080", "page": "website.md"},
+        {"id": "login", "col": 2, "y": 92, "title": "Login server", "sub": "accounts, port 7778", "page": "accounts.md"},
+        {"id": "ember", "col": 2, "y": 192, "title": "Ember", "sub": "a world, port 7777", "page": "worlds.md", "group": "worlds"},
+        {"id": "frost", "col": 2, "y": 258, "title": "Frost", "sub": "a world, port 7787", "page": "worlds.md", "group": "worlds"},
+        {"id": "campus", "col": 2, "y": 324, "title": "Campus Martius", "sub": "a battle per world", "page": "factions.md#campus-martius", "group": "worlds"},
+        {"id": "next", "col": 2, "y": 390, "title": "Next instance", "sub": "takes over at a deploy", "page": "deployment.md", "group": "worlds"},
+        {"id": "mvgpt", "col": 2, "y": 478, "title": "mvGPT", "sub": "stories, port 8000", "url": "https://mvgpt.nenuadrian.com"},
+        {"id": "smollergraph", "col": 2, "y": 544, "title": "smollerGraph", "sub": "checks the content", "url": "https://smollergraph.nenuadrian.com"},
+        {"id": "redis", "col": 3, "y": 283, "title": "Redis", "sub": "tokens, saves, streams", "page": "saving.md"},
+        {"id": "consul", "col": 3, "y": 356, "title": "Consul", "sub": "the worlds that are up", "page": "worlds.md"},
+        {"id": "saver", "col": 4, "y": 150, "title": "Saver", "sub": "Redis to MySQL", "page": "saving.md"},
+        {"id": "recorder", "col": 4, "y": 350, "title": "Recorder", "sub": "events to ClickHouse", "page": "monitoring.md#analytics"},
+        {"id": "mysql", "col": 5, "y": 150, "title": "MySQL", "sub": "the source of truth", "page": "saving.md"},
+        {"id": "clickhouse", "col": 5, "y": 350, "title": "ClickHouse", "sub": "analytics", "page": "monitoring.md#analytics"},
+        {"id": "prometheus", "col": 3, "y": 456, "title": "Prometheus", "sub": "metrics", "page": "monitoring.md", "group": "watching"},
+        {"id": "alloy", "col": 3, "y": 518, "title": "Alloy", "sub": "gathers logs, traces", "page": "monitoring.md", "group": "watching"},
+        {"id": "pyroscope", "col": 3, "y": 580, "title": "Pyroscope", "sub": "profiles", "page": "benchmarking.md", "group": "watching"},
+        {"id": "alertmanager", "col": 4, "y": 456, "title": "Alertmanager", "sub": "emails the alerts", "page": "reliability.md", "group": "watching"},
+        {"id": "loki", "col": 4, "y": 518, "title": "Loki", "sub": "logs", "page": "monitoring.md", "group": "watching"},
+        {"id": "tempo", "col": 4, "y": 580, "title": "Tempo", "sub": "traces", "page": "monitoring.md#tracing", "group": "watching"},
+        {"id": "grafana", "col": 5, "y": 518, "title": "Grafana", "sub": "dashboards", "page": "monitoring.md"},
+    ],
+    "groups": [
+        {"id": "worlds", "title": "Worlds", "label": "Worlds", "page": "worlds.md"},
+        {"id": "watching", "title": "Monitoring", "page": "monitoring.md"},
+    ],
+    "tracks": {
+        "clients": (2, 26),
+        "up": (3, 46),
+        "redis": (3, 32),
+        "consul": (3, 18),
+        "workers": (4, 26),
+        "right-mysql": (6, 42),
+    },
+    "edges": [
+        {"a": "desktop", "b": "login", "track": "clients"},
+        {"a": "desktop", "b": "worlds", "track": "clients"},
+        {"a": "bots", "b": "login", "track": "clients"},
+        {"a": "bots", "b": "worlds", "track": "clients"},
+        {"a": "browser", "b": "gateway"},
+        {"a": "gateway", "b": "login", "track": "clients"},
+        {"a": "gateway", "b": "worlds", "track": "clients"},
+        {"a": "login", "b": "mysql", "lane": ["up", "right-mysql"]},
+        {"a": "worlds", "b": "mysql", "lane": ["up", "right-mysql"]},
+        {"a": "website", "b": "mysql", "lane": ["up", "right-mysql"]},
+        {"a": "login", "b": "redis", "track": "redis"},
+        {"a": "worlds", "b": "redis", "track": "redis"},
+        {"a": "website", "b": "redis", "track": "redis"},
+        {"a": "login", "b": "consul", "track": "consul"},
+        {"a": "worlds", "b": "consul", "track": "consul"},
+        {"a": "worlds", "b": "mvgpt", "down": True},
+        {"a": "worlds", "b": "smollergraph", "around": 12},
+        {"a": "redis", "b": "saver", "track": "workers"},
+        {"a": "redis", "b": "recorder", "track": "workers"},
+        {"a": "saver", "b": "mysql"},
+        {"a": "recorder", "b": "clickhouse"},
+        {"a": "clickhouse", "b": "grafana", "down": True},
+        {"a": "watching", "b": "grafana"},
+    ],
+}
 
 CLIENT = {
     "label": "The client's architecture",
@@ -332,6 +403,7 @@ BLADE = {
 }
 
 DIAGRAMS = {
+    "game": GAME,
     "client": CLIENT,
     "servers": SERVERS,
     "services": SERVICES,
@@ -525,6 +597,10 @@ def _route(e, box, tracks, groups):
     if e.get("down"):
         x = (a[0] + a[2] / 2) if a[2] <= b[2] else (b[0] + b[2] / 2)
         return [(x, a[1] + a[3]), (x, b[1])]
+    if "around" in e:  # Down past the boxes between the two, on their left.
+        x, y = a[0] + a[2] / 2, a[1] + a[3]
+        side, middle = b[0] - e["around"], b[1] + b[3] / 2
+        return [(x, y), (x, y + e["around"]), (side, y + e["around"]), (side, middle), (b[0], middle)]
     ya = e.get("ay", a[1] + a[3] / 2)
     yb = e.get("by", b[1] + b[3] / 2)
     if "track" not in e and "lane" not in e:
@@ -699,13 +775,14 @@ def steps(name):
 def columns(name, link):
     """Boxes by column, for the list shown on phones."""
     d = DIAGRAMS[name]
-    return [
-        {
-            "name": column,
-            "items": [{"title": n["title"], "sub": n["sub"], "href": _href(n, link)} for n in d["nodes"] if n["col"] == i],
-        }
-        for i, column in enumerate(d["columns"])
-    ]
+    listed = []
+    for i, column in enumerate(d["columns"]):
+        items = [{"title": n["title"], "sub": n["sub"], "href": _href(n, link)} for n in d["nodes"] if n["col"] == i]
+        if column or not listed:
+            listed.append({"name": column, "items": items})
+        else:  # A column without a name goes with the one before it.
+            listed[-1]["items"] += items
+    return listed
 
 
 def html(name, link):
