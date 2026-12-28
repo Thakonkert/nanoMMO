@@ -119,7 +119,8 @@ Creature Build() {
   c.easy = {.forward = 0.8, .left = 0.2, .turn = 0.6};
   c.easy_back = 0.3;
   c.arc = {.forward = 0.6, .turn = 0.5};
-  c.speed_tolerance = 0.15;
+  c.speed_tolerance = 0.05;
+  c.turn_weight = 2;
   c.view_distance = 3.5;
   c.view_height = 0.9;
   return c;

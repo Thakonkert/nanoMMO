@@ -60,6 +60,8 @@ struct Creature {
   WalkCommand arc;
   /// Squared error of the speed that lowers its reward to 1/e.
   double speed_tolerance = 0;
+  /// Most that a step earns for following the turn. The speed earns up to 2.
+  double turn_weight = 1;
 
   /// Of the camera, compared to the spider's, and the height it looks at.
   double view_distance = 1;
