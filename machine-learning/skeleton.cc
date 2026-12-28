@@ -11,8 +11,10 @@ namespace {
 constexpr std::string_view kBone = R"(rgba=".90 .86 .78 1")";
 constexpr std::string_view kDark = R"(rgba=".68 .63 .54 1")";
 constexpr std::string_view kEye = R"(rgba=".28 .9 1 1")";
+/// Without contacts and without mass.
 constexpr std::string_view kLook = R"(contype="0" conaffinity="0" mass="0")";
 
+/// Of the pelvis above the ground, with the knees a little bent.
 constexpr double kHeight = 0.84;
 
 std::string Leg(std::string_view name, double side) {
@@ -46,6 +48,7 @@ std::string Leg(std::string_view name, double side) {
                      name, 0.085 * side, side, kBone, kDark, kLook);
 }
 
+/// Stretched out ahead. A part of the body, without joints.
 std::string Arm(double side) {
   return std::format(R"(
       <geom type="capsule" fromto="0 0 0.50 0 {0:.3f} 0.51" size="0.014" {2} {1}/>
@@ -60,6 +63,7 @@ std::string Arm(double side) {
                      0.18 * side, 0.12 * side);
 }
 
+/// Pairs of ribs from the spine round to the breastbone.
 std::string Ribs() {
   std::string ribs;
   for (int i = 0; i < 5; i++) {
@@ -116,8 +120,8 @@ Creature Build() {
   c.easy_back = 0.3;
   c.arc = {.forward = 0.6, .turn = 0.5};
   c.speed_tolerance = 0.15;
-  c.view_distance = 3;
-  c.view_height = 0.75;
+  c.view_distance = 3.5;
+  c.view_height = 0.9;
   return c;
 }
 

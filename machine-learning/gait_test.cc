@@ -33,6 +33,11 @@ TEST(GaitTest, TheDiagonalsOfTheBoneHoundTrade) {
   EXPECT_THAT(InTheAir(BoneHound(), 0.725), ElementsAre("HR", "FL"));
 }
 
+TEST(GaitTest, TheLegsOfTheSkeletonTakeTurns) {
+  EXPECT_THAT(InTheAir(Skeleton(), 0.225), ElementsAre("L"));
+  EXPECT_THAT(InTheAir(Skeleton(), 0.725), ElementsAre("R"));
+}
+
 TEST(GaitTest, AFootIsHighestInTheMiddleOfItsSwing) {
   EXPECT_DOUBLE_EQ(Planned(Spider(), 0, 0.225, true).height, 0.035);
   EXPECT_LT(Planned(Spider(), 0, 0.1, true).height, 0.035);
@@ -49,7 +54,7 @@ TEST(GaitTest, AFootSwingsAheadAndGoesBackOnTheGround) {
 }
 
 TEST(GaitTest, AllDownBetweenTheHalvesAndStandingStill) {
-  for (const Creature* creature : {&Spider(), &BoneHound()}) {
+  for (const Creature* creature : {&Spider(), &BoneHound(), &Skeleton()}) {
     EXPECT_THAT(InTheAir(*creature, 0.47), IsEmpty());
     EXPECT_THAT(InTheAir(*creature, 0.97), IsEmpty());
     EXPECT_THAT(InTheAir(*creature, 0.225, false), IsEmpty());

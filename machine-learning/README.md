@@ -1,9 +1,10 @@
 # Machine learning
 
-Trains policies that walk a spider and the Bone Hound in MuJoCo, with PPO from
+Trains policies that walk a spider, the Bone Hound and a skeleton in MuJoCo, with PPO from
 [Hades Neural Engine](https://github.com/nenuadrian/hades-neural-engine), and shows and measures the result.
-`environment.cc` has the commands and the reward, while `spider.cc` and `bone_hound.cc` have the bodies. The
-folders `spider/` and `bone-hound/` have the trained policy of the two and the progress of its training.
+`environment.cc` has the commands and the reward, while `spider.cc`, `bone_hound.cc` and
+`skeleton.cc` have the bodies. The folders `spider/`, `bone-hound/` and `skeleton/` have their trained policies and the
+progress of the training.
 
 | Program | Arguments | What it does |
 |---|---|---|

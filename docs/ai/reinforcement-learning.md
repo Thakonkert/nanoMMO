@@ -1,7 +1,7 @@
 # Reinforcement learning
 
-A spider of eight legs and the four-legged Bone Hound learn to walk by reinforcement learning, in
-`machine-learning/`. The game's spiders walked this way in 0.118.0 to 0.118.2, and since 0.118.3 they walk
+A spider of eight legs, the four-legged Bone Hound and a skeleton on two legs learn to walk by reinforcement
+learning, in `machine-learning/`. The game's spiders walked this way in 0.118.0 to 0.118.2, and since 0.118.3 they walk
 on a controller written by hand ([Spiders](spiders.md)), while the learning stays in the repository as
 tooling. [MuJoCo](https://github.com/google-deepmind/mujoco), a physics engine, simulates the body, and a
 small neural network, its policy, sets the angle that each of its joints pulls towards, 50 times a second,
@@ -71,7 +71,7 @@ the floor is the way that the creature came. W A S D, Q and E steer all of them.
 | Curve | What it shows |
 |---|---|
 | Reward per episode | The mean from `training.csv`, averaged into 250 points |
-| Speed when asked for 0.4 m/s, or 0.8 for the hound | Measured once per checkpoint, over four seconds on flat ground |
+| Speed when asked for 0.4 m/s, or 0.8 for the hound and the skeleton | Measured once per checkpoint, over four seconds on flat ground |
 | Legs that step | The legs that land at least once a second in the same four seconds |
 
 Eight spiders take about a quarter of a core on an M4 Pro, drawing included.
@@ -79,23 +79,26 @@ Eight spiders take about a quarter of a core on an M4 Pro, drawing included.
 ## The bodies
 
 A `Creature` (`machine-learning/creature.h`) describes a body with the numbers that its gait, its commands
-and its reward depend on. Its model is MuJoCo's XML, in `spider.cc` and `bone_hound.cc`, to which
-`ModelXml` adds the parts that both share.
+and its reward depend on. Its model is MuJoCo's XML, in `spider.cc`, `bone_hound.cc` and
+`skeleton.cc`, to which `ModelXml` adds the parts that all share.
 
-| | Spider | Bone Hound |
-|---|---|---|
-| Legs and joints | 8 and 24 | 4 and 12 |
-| Joints of a leg | Yaw and lift at the hip, knee | Out and forward at the hip, knee |
-| Weight | 1.9 kg | 11 kg |
-| Height of the body's origin | 12 cm | 46 cm |
-| Spring of a joint, and its limit | 15 N m a radian, 3 N m | 80 N m a radian, 40 N m |
-| Gait | Alternating tetrapod | Trot |
-| Lift of a foot | 3.5 cm | 7 cm |
-| Commands forward, back, to the side | 0.6, 0.2 and 0.3 m/s | 1.2, 0.4 and 0.4 m/s |
+| | Spider | Bone Hound | Skeleton |
+|---|---|---|---|
+| Legs and joints | 8 and 24 | 4 and 12 | 2 and 10 |
+| Joints of a leg | Yaw and lift at the hip, knee | Out and forward at the hip, knee | Turn, out and forward at the hip, knee, ankle |
+| Weight | 1.9 kg | 11 kg | 21 kg |
+| Height of the body's origin | 12 cm | 46 cm | 84 cm |
+| Spring of a joint, and its limit | 15 N m a radian, 3 N m | 80 N m a radian, 40 N m | 180 N m a radian, 120 N m |
+| Gait | Alternating tetrapod, 2 Hz | Trot, 2 Hz | Walk, 1.25 Hz |
+| Lift of a foot | 3.5 cm | 7 cm | 9 cm |
+| Commands forward, back, to the side | 0.6, 0.2 and 0.3 m/s | 1.2, 0.4 and 0.4 m/s | 1.2, 0.4 and 0.3 m/s |
 
 The spider's body is two ellipsoids, with a femur of 16 cm and a tibia of 24 cm per leg. The hound has the
 proportions of its rig in the game (`hound-rig` in `data/monsters.txtpb`), where the part of a leg below the
 knee is stiff with the bend of its ankle, and its ribs, jaw, ears and tail have neither weight nor contacts.
+
+A foot of the skeleton stands on four spheres, two at the heel and two at the toes, which keeps it upright on stiff
+ankles before it has learned a step. Its arms are part of the body and stretch out ahead.
 
 A position actuator turns each joint, and a touch sensor on each foot tells when it presses on the ground.
 The ground is a height field, flat until something writes heights into it. MuJoCo steps the world 5 ms at a
@@ -107,7 +110,7 @@ It fetches its own libraries with git.
 
 ## What the policy sees
 
-Each control step, the policy gets 87 numbers from the spider and 51 from the hound
+Each control step, the policy gets 87 numbers from the spider, 51 from the hound and 45 from the skeleton
 (`machine-learning/observation.cc`), each scaled to be about one at most. They are which way is down, how fast the body moves and turns in its
 own frame, each joint's angle and speed, the action it took last, the command (metres a second forward
 and to its left, and radians a second of turn), how high the body is above the ground under it, and the
@@ -120,8 +123,8 @@ with HNE's `PolicyNet`, which needs no LibTorch.
 The gait that the reward asks for is a phase per leg at which its foot lifts (`machine-learning/gait.cc`).
 The spider has an alternating tetrapod, as most spiders walk, in which L1, R2, L3 and R4 swing while the
 other four hold the body up. The hound trots, with a hind leg and the front leg across from it in the air
-together. The halves trade twice a second, with a moment between them when all feet are down. A foot is
-highest at the middle of its swing. Asked to stand still, all feet stay down.
+together, while the legs of the skeleton take turns. The halves trade at the rate of the gait, with a moment
+between them when all feet are down. A foot is highest at the middle of its swing. Asked to stand still, all feet stay down.
 
 The gait also places the feet. While a foot is down, the body passes over the spot where it stands, from half a step
 ahead of the foot's place under the body to half a step behind it, and in the air the foot swings back to the front. The
@@ -230,10 +233,30 @@ The final policy walks at 1.16 m/s when asked for 1.2, and at 0.27 back when ask
 reaches four fifths of the speed asked for, and it turns at 0.7 radians a second when asked for 0.8. On bumps
 the numbers are within 0.03 of these. It falls in none of the 14 walks of `nanommo_rl_walk`.
 
+### The skeleton
+
+The skeleton learned with the same reward as the spider. The policy in `machine-learning/skeleton/policy.json` took 22
+minutes for 50 million steps on an M4 Pro.
+
+![Eight checkpoints of the skeleton, untrained and from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall-skeleton.webp)
+
+| Steps | Asked to walk ahead at 0.8 m/s |
+|---|---|
+| Untrained | Falls over, after 1.4 seconds on average |
+| 2 million | Stays up and steps in place, at 0.09 m/s |
+| 6 million | Steps in time with the gait, at 0.25 m/s |
+| 12 million | Walks at 0.61 m/s |
+| 20 million | Walks at 0.81 m/s |
+| 50 million | Walks at 0.80 m/s, and turns on the spot more than twice as fast as after 30 million |
+
+Asked for 1.2 m/s, the final policy walks at 1.12, and at 0.31 back when asked for 0.3. To the side it reaches two thirds
+of the speed asked for. Turning is its weak side, with 0.40 radians a second when asked for 0.6. It fell in 3 of 560 walks of
+eight seconds, over seven commands on flat ground and on bumps, all three at 1.2 m/s.
+
 ## Adding a creature
 
 1. Write a file such as `bone_hound.cc`, which fills in a `Creature` and builds the parts of its model with
-   three joints a leg and a site called `<leg>_tip` at each foot.
+   `joints_per_leg` joints a leg, three by default, and a site called `<leg>_tip` at each foot.
 2. Declare its function in `creature.h` and add it to `FindCreature`, which makes its name known to the tools.
 3. Look at it with `nanommo_rl_view <name>`, which holds all joints at the middle of their range.
 4. Add it to the parameters of `body_test.cc`, which checks that it stands on all its feet.
