@@ -259,6 +259,7 @@ struct Curve {
   std::string format = "{:.0f}";
   std::string last_format = "{:.0f}";
   bool dots = false;
+  bool whole = false;
   std::optional<float> asked;
 };
 
@@ -276,7 +277,8 @@ void DrawCurve(const Letters& letters, const Curve& curve, float millions,
   const auto label = [&](double v) {
     return std::vformat(curve.format, std::make_format_args(v));
   };
-  const double step_y = Tick(curve.top - curve.bottom, 3);
+  double step_y = Tick(curve.top - curve.bottom, 3);
+  if (curve.whole) step_y = std::max(step_y, 1.0);
   const int lowest = static_cast<int>(std::ceil(curve.bottom / step_y));
   for (int i = lowest; i * step_y <= curve.top * 1.001; i++) {
     const double v = i * step_y;
@@ -354,7 +356,18 @@ class Wall {
     const float width = GetScreenWidth();
     const float height = GetScreenHeight();
     ClearBackground(kBackground);
-    letters.Bold("Checkpoints of the training run", 2 * kGap, 18, 28, kText);
+    std::string name = creature().name;
+    std::ranges::replace(name, '-', ' ');
+    const std::string title =
+        std::format("Reinforcement learning, a {} learns to walk", name);
+    letters.Bold(title, 2 * kGap, 18, 28, kText);
+    const double millions =
+        run_.progress().empty() ? 0 : run_.progress().back().millions;
+    const double hours = millions * 1e6 * CreatureBody::kControlStep / 3600;
+    letters.Regular(
+        std::format("{:.1f} million steps, {:.0f} hours of practice", millions,
+                    hours),
+        5 * kGap + letters.Width(title, 28), 20, 24, kCurve);
     const std::string all = "All are told to " + order;
     letters.Regular(all, width - 2 * kGap - letters.Width(all, 24), 20, 24,
                     kText);
@@ -388,8 +401,9 @@ class Wall {
       walking->Draw(painter, part);
       if (i == count) DrawRectangleLinesEx(part, 3, kNewest);
       const Walk& walk = run_.known().at(millions).walk;
-      letters.Bold(millions == 0 ? std::string("Untrained")
-                                 : std::format("{} million steps", millions),
+      letters.Bold(millions == 0
+                       ? std::string("Untrained")
+                       : std::format("After {} million steps", millions),
                    part.x + 16, part.y + 12, 26, kFloorText);
       letters.Regular(
           std::format("{:.2f} m/s, {} of {} legs stepping", walking->speed(),
@@ -425,7 +439,8 @@ class Wall {
                 .asked = static_cast<float>(asked)};
     Curve legs{.title = "Legs that step",
                .top = static_cast<float>(creature().legs.size()),
-               .dots = true};
+               .dots = true,
+               .whole = true};
     for (const auto& [millions, known] : run_.known()) {
       const auto x = static_cast<float>(millions);
       speed.points.push_back({x, static_cast<float>(known.walk.speed)});

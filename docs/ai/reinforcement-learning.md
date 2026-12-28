@@ -61,9 +61,10 @@ second, and walks up to eight checkpoints side by side under the same commands.
 ./build-machine-learning/bin/nanommo_rl_wall runs/mine 8 --picture wall.png 11    # a picture after 11 seconds of walking
 ```
 
-![Eight checkpoints of a run, from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall.webp)
+![Eight checkpoints of a spider, untrained and from 2 to 30 million steps, above the curves of its reward, speed and legs](../screens/training-wall.webp)
 
-The untrained policy and the newest checkpoint are there at all times, and the others are spaced by ratio, since a
+The title names the creature, with the steps of the run and the hours that they last at 50 steps a second. The
+untrained policy and the newest checkpoint are there at all times, and the others are spaced by ratio, since a
 policy changes most early in a run. A green foot is on the ground, a red one is in the air, and the line on
 the floor is the way that the creature came. W A S D, Q and E steer all of them.
 
