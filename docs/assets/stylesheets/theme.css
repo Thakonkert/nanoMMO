@@ -430,6 +430,22 @@ body {
     background: var(--docs-panel);
   }
 }
+/* The full bar needs 1433 px, and a scroll bar takes up to 17 px of the window. */
+@media screen and (min-width: 76.25em) and (max-width: 91.9375em) {
+  .md-header__inner {
+    gap: 1rem;
+  }
+  .docs-sections {
+    gap: 0.7rem;
+  }
+  .docs-repo span {
+    display: none;
+  }
+  .md-search,
+  .md-search__inner {
+    width: 9rem;
+  }
+}
 .md-search__overlay {
   background: color-mix(in srgb, var(--docs-ink) 20%, transparent);
 }
