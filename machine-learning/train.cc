@@ -1,5 +1,5 @@
-// Trains the spider's policy with HNE's PPO and writes it as JSON.
-//   nanommo_rl_train <folder> [steps]
+// Trains a creature to walk with HNE's PPO and writes its policy as JSON.
+//   nanommo_rl_train <folder> [steps] [creature]
 //
 //   <folder>/00M.json      the untrained policy
 //   <folder>/02M.json ...  the policy each two million steps
@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>  // NOLINT(build/c++17)
 #include <format>
 #include <fstream>
@@ -21,6 +22,7 @@
 
 #include "hne/hne.hpp"
 #include "machine-learning/environment.h"
+#include "machine-learning/policy.h"
 
 namespace {
 
@@ -42,11 +44,15 @@ std::vector<std::string> LinesUpTo(const std::filesystem::path& csv,
 /// Writes the files of the folder while the policy trains.
 class Writer : public hne::ITrainerCallback {
  public:
-  explicit Writer(std::filesystem::path folder) : folder_(std::move(folder)) {}
+  Writer(std::filesystem::path folder, const nanommo::Creature& creature,
+         std::shared_ptr<nanommo::TrainedSteps> trained)
+      : folder_(std::move(folder)),
+        creature_(creature),
+        trained_(std::move(trained)) {}
 
   void on_training_start(const hne::Trainer& trainer) override {
     steps_before_ = trainer.total_timesteps();
-    nanommo::SpiderEnvironment::SetTrained(steps_before_);
+    trained_->store(steps_before_);
     next_ = (steps_before_ / kInterval + 1) * kInterval;
     const std::filesystem::path csv = folder_ / "training.csv";
     // The lines after the checkpoint are of steps that train again.
@@ -96,9 +102,14 @@ class Writer : public hne::ITrainerCallback {
   }
 
   void Export(const hne::Trainer& trainer, const std::string& name) const {
-    if (!trainer.export_policy_json((folder_ / name).string())) {
+    // Renamed once complete, since nanommo_rl_wall reads the folder meanwhile.
+    const std::filesystem::path partial = folder_ / (name + ".partial");
+    if (!trainer.export_policy_json(partial.string())) {
       std::cerr << "could not write " << name << "\n";
+      return;
     }
+    nanommo::NameCreature(partial, creature_);
+    std::filesystem::rename(partial, folder_ / name);
   }
 
   void Save(const hne::Trainer& trainer) const {
@@ -109,6 +120,8 @@ class Writer : public hne::ITrainerCallback {
 
  private:
   std::filesystem::path folder_;
+  const nanommo::Creature& creature_;
+  std::shared_ptr<nanommo::TrainedSteps> trained_;
   std::ofstream log_;
   std::chrono::steady_clock::time_point start_;
   int64_t next_ = kInterval;
@@ -116,14 +129,36 @@ class Writer : public hne::ITrainerCallback {
   double seconds_before_ = 0;
 };
 
+/// The creature of a run that goes on, or null for a folder without one.
+const nanommo::Creature* CreatureOf(const std::filesystem::path& folder) {
+  try {
+    return nanommo::LoadPolicy(folder / "00M.json").creature;
+  } catch (const std::exception&) {
+    return nullptr;
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::cerr << "usage: nanommo_rl_train <folder> [steps]\n";
+    std::cerr << "usage: nanommo_rl_train <folder> [steps] [creature]\n";
     return 2;
   }
   const std::filesystem::path out = argv[1];
+  const nanommo::Creature* before = CreatureOf(out);
+  const nanommo::Creature* creature =
+      before != nullptr ? before : &nanommo::Spider();
+  if (argc > 3) creature = nanommo::FindCreature(argv[3]);
+  if (creature == nullptr) {
+    std::cerr << "no creature is called " << argv[3] << "\n";
+    return 2;
+  }
+  if (before != nullptr && before != creature) {
+    std::cerr << std::format("{} has a run of the creature {}\n", out.string(),
+                             before->name);
+    return 2;
+  }
   std::filesystem::create_directories(out);
 
   hne::TrainerConfig config;
@@ -161,9 +196,12 @@ int main(int argc, char** argv) {
 
   hne::Trainer trainer(config);
   uint32_t seed = 1000 + static_cast<uint32_t>(updates);
-  trainer.set_environment_factory(
-      [&] { return std::make_unique<nanommo::SpiderEnvironment>(seed++); });
-  const auto writer = std::make_shared<Writer>(out);
+  const auto trained = std::make_shared<nanommo::TrainedSteps>(0);
+  trainer.set_environment_factory([&] {
+    return std::make_unique<nanommo::CreatureEnvironment>(*creature, seed++,
+                                                          trained);
+  });
+  const auto writer = std::make_shared<Writer>(out, *creature, trained);
   trainer.add_callback(writer);
   if (resumes && !trainer.load_checkpoint(resume)) return 1;
   trainer.train();

@@ -1,29 +1,25 @@
 #ifndef NANOMMO_MACHINE_LEARNING_OBSERVATION_H_
 #define NANOMMO_MACHINE_LEARNING_OBSERVATION_H_
 
-#include <array>
+#include <span>
 #include <vector>
 
 #include "machine-learning/body.h"
+#include "machine-learning/creature.h"
 
 namespace nanommo {
 
-/// Body frame, m/s and rad/s.
-struct SpiderCommand {
-  double forward = 0;
-  double left = 0;
-  double turn = 0;
-};
-
 /// Gravity, velocity, spin, joint positions and velocities, last action,
 /// command, height, sine and cosine of the phase.
-inline constexpr int kSpiderObservation =
-    3 + 3 + 3 + 3 * kSpiderJoints + 3 + 1 + 2;
+constexpr int ObservationSize(const Creature& creature) {
+  return 3 + 3 + 3 + 3 * creature.joints() + 3 + 1 + 2;
+}
 
-/// Policy input, shared by training and the game to keep the two identical.
-std::vector<float> Observe(const SpiderBody& body,
-                           const std::array<float, kSpiderJoints>& last,
-                           const SpiderCommand& command, double height,
+/// Policy input, shared by training and CreatureWalker to keep the two
+/// identical. `last` is the last action.
+std::vector<float> Observe(const CreatureBody& body,
+                           std::span<const float> last,
+                           const WalkCommand& command, double height,
                            double phase);
 
 }  // namespace nanommo

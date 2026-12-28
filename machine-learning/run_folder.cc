@@ -1,7 +1,6 @@
 #include "machine-learning/run_folder.h"
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <cmath>
 #include <exception>
@@ -94,21 +93,22 @@ std::vector<Progress> Averaged(const std::vector<Progress>& rows, int count) {
   return means;
 }
 
-Walk MeasureWalk(const hne::PolicyNet& policy) {
+Walk MeasureWalk(const Policy& policy) {
   constexpr int kSkipped = 100;
   constexpr int kMeasured = 200;
-  constexpr double kSeconds = kMeasured * SpiderBody::kControlStep;
-  SpiderWalker walker(policy);
+  constexpr double kSeconds = kMeasured * CreatureBody::kControlStep;
+  const Creature& creature = *policy.creature;
+  CreatureWalker walker(policy);
   walker.Reset(0, 0, 0);
-  std::array<bool, 8> was{};
-  std::array<int, 8> landed{};
+  PerLeg<bool> was(creature.legs.size());
+  PerLeg<int> landed(creature.legs.size());
   Walk walk;
   for (int t = 0; t < kSkipped + kMeasured; t++) {
-    walker.Step({.forward = kMeasuredSpeed});
-    const std::array<bool, 8> now = walker.body().FeetDown();
+    walker.Step({.forward = creature.easy.forward});
+    const PerLeg<bool> now = walker.body().FeetDown();
     if (t >= kSkipped) {
       walk.speed += walker.body().Sense().velocity[0] / kMeasured;
-      for (int i = 0; i < 8; i++) landed[i] += now[i] && !was[i];
+      for (size_t i = 0; i < now.size(); i++) landed[i] += now[i] && !was[i];
     }
     was = now;
   }
@@ -127,7 +127,7 @@ bool RunFolder::Read() {
   for (const Checkpoint& c : Checkpoints(folder_)) {
     if (known_.contains(c.millions)) continue;
     try {
-      hne::PolicyNet policy = hne::PolicyNet::load(c.path.string());
+      Policy policy = LoadPolicy(c.path);
       const Walk walk = MeasureWalk(policy);
       known_.emplace(c.millions, Known{c, std::move(policy), walk});
       return true;
@@ -136,6 +136,10 @@ bool RunFolder::Read() {
     }
   }
   return false;
+}
+
+const Creature& RunFolder::creature() const {
+  return known_.empty() ? Spider() : *known_.begin()->second.policy.creature;
 }
 
 std::vector<Checkpoint> RunFolder::Chosen(int count) const {

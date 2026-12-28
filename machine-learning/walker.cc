@@ -1,42 +1,36 @@
 #include "machine-learning/walker.h"
 
+#include <algorithm>
 #include <cmath>
-#include <span>
-#include <string>
 #include <utility>
 #include <vector>
 
 #include <mujoco/mujoco.h>
-#include "absl/log/check.h"
-#include "machine-learning/gait.h"
-#include "nlohmann/json.hpp"
+#include "machine-learning/observation.h"
 
 namespace nanommo {
 
-SpiderWalker::SpiderWalker(const std::string& policy_json)
-    : SpiderWalker(
-          hne::PolicyNet::from_json(nlohmann::json::parse(policy_json))) {}
+CreatureWalker::CreatureWalker(Policy policy)
+    : body_(*policy.creature),
+      net_(std::move(policy.net)),
+      last_(body_.creature().joints()) {}
 
-SpiderWalker::SpiderWalker(hne::PolicyNet policy) : policy_(std::move(policy)) {
-  CHECK_EQ(policy_.obs_size(), kSpiderObservation);
-  CHECK_EQ(policy_.act_size(), kSpiderJoints);
-}
-
-void SpiderWalker::Reset(double x, double y, double yaw) {
+void CreatureWalker::Reset(double x, double y, double yaw) {
   body_.Reset(x, y, 0, yaw);
-  last_.fill(0);
+  std::ranges::fill(last_, 0.0f);
   phase_ = 0;
 }
 
-void SpiderWalker::Step(const SpiderCommand& command) {
+void CreatureWalker::Step(const WalkCommand& command) {
   const std::vector<float> seen =
       Observe(body_, last_, command, body_.data().qpos[2], phase_);
-  policy_.forward(seen, last_);
+  net_.forward(seen, last_);
   body_.Step(last_);
-  phase_ = std::fmod(phase_ + kGaitHz * SpiderBody::kControlStep, 1.0);
+  phase_ = std::fmod(
+      phase_ + body_.creature().gait_hz * CreatureBody::kControlStep, 1.0);
 }
 
-void SpiderWalker::Recentre() {
+void CreatureWalker::Recentre() {
   mjData& d = body_.data();
   d.qpos[0] = 0;
   d.qpos[1] = 0;

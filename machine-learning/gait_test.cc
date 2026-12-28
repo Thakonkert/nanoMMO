@@ -1,29 +1,50 @@
 #include "machine-learning/gait.h"
 
-#include <array>
+#include <string>
+#include <vector>
 
+#include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
 namespace nanommo {
 namespace {
-TEST(GaitTest, TheTwoHalvesTrade) {
-  const std::array<double, 8> first = PlannedHeights(0.225, true);
-  const std::array<double, 8> second = PlannedHeights(0.725, true);
-  for (int i : kGaitFirst) {
-    EXPECT_DOUBLE_EQ(first[i], kGaitSwingHeight);
-    EXPECT_EQ(second[i], 0);
-    EXPECT_FALSE(PlannedDown(0.225, true)[i]);
-    EXPECT_TRUE(PlannedDown(0.725, true)[i]);
+
+using ::testing::ElementsAre;
+using ::testing::IsEmpty;
+
+std::vector<std::string> InTheAir(const Creature& creature, double phase,
+                                  bool moving = true) {
+  std::vector<std::string> legs;
+  for (size_t i = 0; i < creature.legs.size(); i++) {
+    const PlannedFoot foot =
+        Planned(creature, static_cast<int>(i), phase, moving);
+    if (!foot.down) legs.push_back(creature.legs[i].name);
   }
-  for (int i : kGaitSecond) {
-    EXPECT_EQ(first[i], 0);
-    EXPECT_DOUBLE_EQ(second[i], kGaitSwingHeight);
-  }
+  return legs;
+}
+
+TEST(GaitTest, TheTwoHalvesOfTheSpiderTrade) {
+  EXPECT_THAT(InTheAir(Spider(), 0.225), ElementsAre("L1", "L3", "R2", "R4"));
+  EXPECT_THAT(InTheAir(Spider(), 0.725), ElementsAre("L2", "L4", "R1", "R3"));
+}
+
+TEST(GaitTest, TheDiagonalsOfTheBoneHoundTrade) {
+  EXPECT_THAT(InTheAir(BoneHound(), 0.225), ElementsAre("HL", "FR"));
+  EXPECT_THAT(InTheAir(BoneHound(), 0.725), ElementsAre("HR", "FL"));
+}
+
+TEST(GaitTest, AFootIsHighestInTheMiddleOfItsSwing) {
+  EXPECT_DOUBLE_EQ(Planned(Spider(), 0, 0.225, true).height, 0.035);
+  EXPECT_LT(Planned(Spider(), 0, 0.1, true).height, 0.035);
+  EXPECT_EQ(Planned(Spider(), 0, 0.725, true).height, 0);
 }
 
 TEST(GaitTest, AllDownBetweenTheHalvesAndStandingStill) {
-  for (bool down : PlannedDown(0.47, true)) EXPECT_TRUE(down);
-  for (bool down : PlannedDown(0.225, false)) EXPECT_TRUE(down);
+  for (const Creature* creature : {&Spider(), &BoneHound()}) {
+    EXPECT_THAT(InTheAir(*creature, 0.47), IsEmpty());
+    EXPECT_THAT(InTheAir(*creature, 0.97), IsEmpty());
+    EXPECT_THAT(InTheAir(*creature, 0.225, false), IsEmpty());
+  }
   EXPECT_FALSE(Moving({}));
   EXPECT_TRUE(Moving({.forward = 0.4}));
   EXPECT_TRUE(Moving({.turn = 0.8}));

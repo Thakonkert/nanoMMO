@@ -128,5 +128,5 @@ sections:
       - page: reinforcement-learning
         title: Reinforcement learning
         guide: ai/reinforcement-learning.md
-        intro: The spider that learned to walk in MuJoCo by reinforcement learning, with its body, its gait, the environment it trains in and the policy that moves its legs.
+        intro: The spider and the Bone Hound that learned to walk in MuJoCo by reinforcement learning, with their bodies, their gaits, the environment they train in and the policies that move their legs.
         headers: [machine-learning/*]
