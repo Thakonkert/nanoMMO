@@ -137,7 +137,7 @@ circle around the body.
 | Height | 2 | `exp(-(off / tolerance)²)` per foot, with 2 cm for the spider |
 | Place | 2 | `exp(-(distance / lift)²)` per foot, with the lift of a foot, 3.5 cm for the spider |
 
-Following the command earns up to 2 for the speed and 1 for the turn.
+Following the command earns up to 2 for the speed and 1 for the turn, or 2 for the turn of the skeleton (`turn_weight`).
 
 ## The algorithm
 
@@ -237,23 +237,31 @@ about 16 million, fell in 3 of the same 560 walks, and turned at 0.71 radians a 
 
 ### The skeleton
 
-The skeleton learned with the same reward as the other two. The policy in `machine-learning/skeleton/policy.json` took 22
-minutes for 50 million steps on an M4 Pro.
+The policy in `machine-learning/skeleton/policy.json` took 20 minutes for 50 million steps on an M4 Pro. Its reward is
+that of the other two, with twice as much for the turn.
 
 ![Eight checkpoints of the skeleton, untrained and from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall-skeleton.webp)
 
 | Steps | Asked to walk ahead at 0.8 m/s |
 |---|---|
-| Untrained | Falls over, after 1.4 seconds on average |
-| 2 million | Stays up and steps in place, at 0.09 m/s |
-| 6 million | Steps in time with the gait, at 0.25 m/s |
-| 12 million | Walks at 0.61 m/s |
-| 20 million | Walks at 0.81 m/s |
-| 50 million | Walks at 0.80 m/s, and turns on the spot more than twice as fast as after 30 million |
+| Untrained | Falls over |
+| 2 million | Stays up and steps in place, at 0.03 m/s |
+| 6 million | Steps in time with the gait, at 0.34 m/s |
+| 12 million | Walks at 0.75 m/s |
+| 20 million | Walks at 0.84 m/s |
+| 50 million | Walks at 0.82 m/s |
 
-Asked for 1.2 m/s, the final policy walks at 1.12, and at 0.31 back when asked for 0.3. To the side it reaches two thirds
-of the speed asked for. Turning is its weak side, with 0.40 radians a second when asked for 0.6. It fell in 3 of 560 walks of
-eight seconds, over seven commands on flat ground and on bumps, all three at 1.2 m/s.
+The first policy earned 1 for the turn and turned slowly, which more steps didn't change. The second row has the turn at 2
+and a `speed_tolerance` of 0.05 m²/s² in place of 0.15. Both ran 1,680 walks of eight seconds, over seven commands on flat
+ground and on bumps.
+
+| Reward | Turns when asked for 0.6 rad/s | Ahead, asked for 1.2 m/s | Back, asked for 0.3 m/s | To the side, asked for 0.2 m/s | Falls |
+|---|---|---|---|---|---|
+| 1 for the turn | 0.40 | 1.12 | 0.31 | 0.13 | 6 |
+| 2 for the turn, closer to the speed | 0.56 | 1.18 | 0.27 | 0.12 | 1 |
+
+Steps to the side are the weak side of the final policy. Training asks for them mixed with walking and turning, where a turn or a
+walk straight ahead also comes up alone.
 
 ## Adding a creature
 

@@ -151,7 +151,7 @@ hne::StepResult CreatureEnvironment::step(const hne::Action& action) {
   phase_ =
       std::fmod(phase_ + creature_.gait_hz * CreatureBody::kControlStep, 1.0);
 
-  double reward = 2 * follow + turn +
+  double reward = 2 * follow + creature_.turn_weight * turn +
                   kGaitWeight * (gait / 1.5 + heights + placed) -
                   (penalties + 0.5 * slip + 0.02 * pose) + 0.2;
 
