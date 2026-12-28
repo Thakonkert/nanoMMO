@@ -451,6 +451,14 @@ to have. [CONTRIBUTING.md](CONTRIBUTING.md) lists where to find a small task, sh
 monster with the game open and without a compiler, and says what happens to a pull request once you
 open it.
 
+### Contributors
+
+- [ak5352](https://github.com/ak5352) limited how long a mount can fly
+  ([#250](https://github.com/nanoMMO/nanoMMO/pull/250)).
+- [nenuadrian](https://github.com/nenuadrian) builds nanoMMO and the series.
+
+Your name goes here once your pull request is merged.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE), and the fonts are under the SIL Open Font License,
