@@ -8,7 +8,7 @@ folders `spider/` and `bone-hound/` have the trained policy of the two and the p
 | Program | Arguments | What it does |
 |---|---|---|
 | `nanommo_rl_view` | `[policy.json or creature]` | Shows a creature in a window, with W A S D to walk, Q and E to turn and R to reset. A name in place of a policy, such as `bone-hound`, shows it standing still |
-| `nanommo_rl_walk` | `<policy.json>` | Prints how the legs take part and how well the creature follows each command |
+| `nanommo_rl_walk` | `<policy.json>` | Prints how the legs take part, over 30 starts, and how well the creature follows each command |
 | `nanommo_rl_wall` | `<folder> [checkpoints]`, 8 by default, and `--picture <file.png> [seconds]` | Walks the checkpoints of a run side by side above its curves, also while it trains |
 | `nanommo_rl_train` | `<folder> [steps] [creature]`, 40 million and `spider` by default | Trains a policy, and writes it to the folder at the start, each two million steps and at the end. A second start in the same folder goes on with the run |
 

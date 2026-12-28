@@ -204,7 +204,8 @@ tenths of what it's asked for.
 
 A foot that hovers a centimeter above the ground earns 78% of the reward for its height, and one that is held far up gets
 no hint from it of which way is down. Speed and reward looked fine in such runs, while the feet showed the fault, which
-is why the report of `nanommo_rl_walk` begins with them.
+is why the report of `nanommo_rl_walk` begins with them. It averages 30 walks of eight seconds, each from another pose
+and another moment of the gait, since a single walk can show a foot landing twice as often as the next one does.
 
 Why it took the first four runs is in [decision 64](../decisions/0064-the-spider-walks-with-a-policy-trained-by-ppo-in-mujoco-with-hne-and-run-without-libtorch.md).
 
