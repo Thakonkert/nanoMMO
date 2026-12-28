@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <deque>
 #include <optional>
 #include <vector>
 
@@ -336,4 +337,26 @@ TEST(Physics, KeepsTheBodiesWhileOneOfTheirLandsStays) {
   EXPECT_TRUE(physics.set_lands(std::array{&east}));
   EXPECT_EQ(physics.bodies(), 1);
   EXPECT_NEAR(physics.At(dropped)->at.y, high, 0.5f);
+}
+
+TEST(Physics, StandsAndRemovesBodiesForHoursWithNothingAwake) {
+  nanommo::Physics physics;
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
+  const std::optional<int> stone = physics.Shape(Box(1.0f, 0.5f, 1.0f));
+  ASSERT_TRUE(stone.has_value());
+
+  std::deque<nanommo::Physics::Id> standing;
+  for (int frame = 0; frame < 20000; ++frame) {
+    const std::optional<nanommo::Physics::Id> stands = physics.Stand(
+        *stone, {.at = {4.0f * static_cast<float>(frame % 8), 0.5f, 4.0f}});
+    ASSERT_TRUE(stands.has_value());
+    standing.push_back(*stands);
+    if (standing.size() > 8) {
+      physics.Remove(standing.front());
+      standing.pop_front();
+    }
+    physics.Update(kFrame);
+  }
+  EXPECT_EQ(physics.awake(), 0);
 }

@@ -93,6 +93,8 @@ class Physics {
   std::vector<Id> dropped_;
   std::vector<Id> standing_;
   int steps_ = 0;
+  /// Bodies came or went since the last update of Jolt.
+  bool changed_ = false;
 };
 
 }  // namespace nanommo
