@@ -1,7 +1,6 @@
 #ifndef NANOMMO_MACHINE_LEARNING_CREATURE_H_
 #define NANOMMO_MACHINE_LEARNING_CREATURE_H_
 
-#include <array>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,8 +18,6 @@ struct WalkCommand {
 inline constexpr int kGroundSamples = 160;
 inline constexpr double kGroundSize = 8.0;
 
-inline constexpr int kJointsPerLeg = 3;
-
 struct CreatureLeg {
   /// The site at its foot is <name>_tip in the model.
   std::string name;
@@ -37,6 +34,7 @@ struct Creature {
   /// touch sensors follow the order of the legs.
   std::string xml;
   std::vector<CreatureLeg> legs;
+  int joints_per_leg = 3;
 
   /// Of the body's origin above the ground, with all joints at 0.
   double standing_height = 0;
@@ -67,11 +65,12 @@ struct Creature {
   double view_distance = 1;
   double view_height = 0;
 
-  int joints() const { return kJointsPerLeg * static_cast<int>(legs.size()); }
+  int joints() const { return joints_per_leg * static_cast<int>(legs.size()); }
 };
 
 const Creature& Spider();
 const Creature& BoneHound();
+const Creature& Skeleton();
 
 /// Null for a name that none has.
 const Creature* FindCreature(std::string_view name);
@@ -84,7 +83,7 @@ struct ModelParts {
   /// Attributes of the position actuators.
   std::string_view actuators;
   /// Names of the joints of a leg, after the name of the leg.
-  std::array<std::string_view, kJointsPerLeg> leg_joints;
+  std::vector<std::string_view> leg_joints;
   /// Inside <worldbody>.
   std::string body;
 };

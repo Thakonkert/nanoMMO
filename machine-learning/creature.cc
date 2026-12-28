@@ -8,7 +8,7 @@
 namespace nanommo {
 
 const Creature* FindCreature(std::string_view name) {
-  for (const Creature* creature : {&Spider(), &BoneHound()}) {
+  for (const Creature* creature : {&Spider(), &BoneHound(), &Skeleton()}) {
     if (creature->name == name) return creature;
   }
   return nullptr;
