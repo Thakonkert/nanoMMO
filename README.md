@@ -7,6 +7,7 @@ To accomplish this, A.I. is used throughout the development project, including t
 <p align="center">
   <a href="https://github.com/nanoMMO/nanoMMO/releases/latest"><img src="https://img.shields.io/github/v/release/nanoMMO/nanoMMO?style=for-the-badge&amp;label=Download&amp;color=e8553e" alt="Download the latest release"></a>
   <a href="https://nanommo.github.io/play/"><img src="https://img.shields.io/badge/LIVE-Web%20Client-2ea44f?style=for-the-badge" alt="LIVE Web Client"></a>
+  <a href="https://discord.gg/VN4FYCXth5"><img src="https://img.shields.io/badge/Discord-Join%20the%20chat-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the chat on Discord"></a>
 </p>
 
 <p align="center">
