@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <Jolt/Jolt.h>
@@ -203,6 +204,7 @@ bool Physics::set_lands(std::span<const Terrain* const> terrains) {
     JPH::BodyInterface& bodies = world_->system->GetBodyInterface();
     bodies.RemoveBody(JPH::BodyID(land.ground));
     bodies.DestroyBody(JPH::BodyID(land.ground));
+    changed_ = true;
     return true;
   });
   for (const Terrain* terrain : terrains) {
@@ -225,6 +227,7 @@ bool Physics::set_lands(std::span<const Terrain* const> terrains) {
     still.mFriction = kGrip;
     const JPH::BodyID id = world_->system->GetBodyInterface().CreateAndAddBody(
         still, JPH::EActivation::DontActivate);
+    changed_ = true;
     lands_.push_back(
         {.terrain = *terrain, .ground = id.GetIndexAndSequenceNumber()});
   }
@@ -303,6 +306,7 @@ std::optional<Physics::Id> Physics::Stand(int shape, const Placing& where) {
   if (id.IsInvalid()) {
     return std::nullopt;
   }
+  changed_ = true;
   standing_.push_back(id.GetIndexAndSequenceNumber());
   return standing_.back();
 }
@@ -317,6 +321,7 @@ void Physics::Remove(Id id) {
   room.ExpandBy(JPH::Vec3::sReplicate(kTouching));
   bodies.RemoveBody(body);
   bodies.DestroyBody(body);
+  changed_ = true;
   bodies.ActivateBodiesInAABox(room, {}, {});
 }
 
@@ -349,9 +354,18 @@ float Physics::HeightAt(float x, float z) const {
 }
 
 void Physics::Update(float seconds) {
-  if (seconds <= 0.0f || awake() == 0) {
+  if (seconds <= 0.0f || world_->system == nullptr) {
     return;
   }
+  if (awake() == 0) {
+    // Jolt frees the nodes of its broad phase in an update alone, and aborts
+    // when they run out.
+    if (std::exchange(changed_, false)) {
+      world_->system->Update(kStep, 1, &world_->scratch, &world_->jobs);
+    }
+    return;
+  }
+  changed_ = false;
   seconds = std::min(seconds, kLongest);
   const int steps = static_cast<int>(std::ceil(seconds / kStep));
   world_->system->Update(seconds, steps, &world_->scratch, &world_->jobs);

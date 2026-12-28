@@ -648,7 +648,8 @@ the one file that includes the library.
   further in a step than it is thick. The height field holds what is over it, which is why
   `Physics::Update` puts a body whose middle got under the ground back on it, at rest.
 - A piece that has lain still for half a second goes to sleep, and `Physics::Update` returns before
-  it steps while all of them sleep. A frame takes as many steps of 1/55 s or shorter as it needs,
+  it steps while all of them sleep. Jolt frees the nodes of its broad phase in an update alone, which is why
+  `Physics::Update` still updates it once after a body came or went. A frame takes as many steps of 1/55 s or shorter as it needs,
   which is one at 60 frames a second, and moves the bodies on by 0.05 s at most.
 - A piece within a fifth of its monster's height of the ground presses the grass flat round it
   (`Renderer::Feet`), over 0.3 m per meter of that height, which shows a bone that lies in a meadow.
