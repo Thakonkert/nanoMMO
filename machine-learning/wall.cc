@@ -356,7 +356,18 @@ class Wall {
     const float width = GetScreenWidth();
     const float height = GetScreenHeight();
     ClearBackground(kBackground);
-    letters.Bold("Checkpoints of the training run", 2 * kGap, 18, 28, kText);
+    std::string name = creature().name;
+    std::ranges::replace(name, '-', ' ');
+    const std::string title =
+        std::format("Reinforcement learning, a {} learns to walk", name);
+    letters.Bold(title, 2 * kGap, 18, 28, kText);
+    const double millions =
+        run_.progress().empty() ? 0 : run_.progress().back().millions;
+    const double hours = millions * 1e6 * CreatureBody::kControlStep / 3600;
+    letters.Regular(
+        std::format("{:.1f} million steps, {:.0f} hours of practice", millions,
+                    hours),
+        5 * kGap + letters.Width(title, 28), 20, 24, kCurve);
     const std::string all = "All are told to " + order;
     letters.Regular(all, width - 2 * kGap - letters.Width(all, 24), 20, 24,
                     kText);
@@ -390,8 +401,9 @@ class Wall {
       walking->Draw(painter, part);
       if (i == count) DrawRectangleLinesEx(part, 3, kNewest);
       const Walk& walk = run_.known().at(millions).walk;
-      letters.Bold(millions == 0 ? std::string("Untrained")
-                                 : std::format("{} million steps", millions),
+      letters.Bold(millions == 0
+                       ? std::string("Untrained")
+                       : std::format("After {} million steps", millions),
                    part.x + 16, part.y + 12, 26, kFloorText);
       letters.Regular(
           std::format("{:.2f} m/s, {} of {} legs stepping", walking->speed(),
