@@ -151,6 +151,8 @@ that is the same in all states. The critic estimates the discounted reward that 
 body senses, and is dropped once training ends. A run of 50 million steps makes 4,883 updates, which go
 through the same steps.
 
+<!-- diagram: learning -->
+
 1. The actor walks ten bodies for 1,024 steps, drawing its actions from the distribution, which
    collects 10,240 steps with their rewards.
 2. [Generalized advantage estimation](https://arxiv.org/abs/1506.02438) goes back from the last step and

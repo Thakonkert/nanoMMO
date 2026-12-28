@@ -569,6 +569,44 @@ FLOWS = {
             [{"at": "world", "title": "Judges the jump", "sub": "within 200 ms of the blow"}],
         ],
     },
+    "story": {
+        "label": "How a story is written",
+        "page": "ai/storyteller.md#how-a-story-is-told",
+        "spread": 280,
+        "lanes": [
+            {"id": "client", "title": "Your client", "sub": "words for an NPC", "page": "client.md"},
+            {"id": "world", "title": "World server", "sub": "20 ticks a second", "page": "servers.md"},
+            {"id": "teller", "title": "Storyteller", "sub": "a language model", "page": "ai/storyteller.md"},
+        ],
+        "steps": [
+            [{"from": "client", "to": "world", "title": "Input", "sub": "drake helm ash, over TCP"}],
+            [{"at": "world", "title": "Checks the request", "sub": "4 m, one story per 10 s"}],
+            [{"from": "world", "to": "teller", "title": "POST /v1/completions", "sub": "Words: drake, helm, ash"}],
+            [{"at": "teller", "title": "Picks the next token", "sub": "from the 50 likeliest"}],
+            [{"at": "teller", "title": "Adds it and goes on", "sub": "for 100 tokens at most"}],
+            [{"from": "teller", "to": "world", "title": "The story", "sub": "as JSON"}],
+            [{"at": "world", "title": "Cuts it into lines", "sub": "of up to 200 bytes"}],
+            [{"from": "world", "to": "client", "title": "Chat", "sub": "to you alone, over TCP"}],
+        ],
+    },
+    "learning": {
+        "label": "How a creature learns to walk",
+        "page": "ai/reinforcement-learning.md#the-algorithm",
+        "spread": 280,
+        "lanes": [
+            {"id": "policy", "title": "Policy", "sub": "a neural network", "page": "ai/reinforcement-learning.md#what-the-policy-sees"},
+            {"id": "body", "title": "MuJoCo", "sub": "ten bodies at a time", "page": "ai/reinforcement-learning.md#the-bodies"},
+            {"id": "ppo", "title": "PPO", "sub": "Hades Neural Engine", "page": "ai/reinforcement-learning.md#the-algorithm"},
+        ],
+        "steps": [
+            [{"from": "policy", "to": "body", "title": "Action", "sub": "an angle for each joint"}],
+            [{"at": "body", "title": "Moves the body", "sub": "for 20 ms"}],
+            [{"from": "body", "to": "policy", "title": "Observation", "sub": "joints, speed and command"}],
+            [{"from": "body", "to": "ppo", "title": "10,240 steps", "sub": "with their rewards"}],
+            [{"at": "ppo", "title": "Compares the actions", "sub": "with what the critic expected"}],
+            [{"from": "ppo", "to": "policy", "title": "New weights", "sub": "a clipped change"}],
+        ],
+    },
 }
 
 
