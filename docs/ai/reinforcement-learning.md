@@ -3,10 +3,12 @@
 A spider of eight legs learns to walk by reinforcement learning, in `common/reinforcement-learning`
 and `tools/reinforcement-learning`. The game's spiders walked this way in 0.118.0 to 0.118.2, and
 since 0.118.3 they walk on a controller written by hand ([Spiders](spiders.md)), while the learning
-stays in the repository as tooling. MuJoCo, a physics engine, simulates the body, and a small neural
-network, its policy, sets the angle that each of its 24 joints pulls towards, 50 times a second, from
-what the body feels and the command it's following. The policy was trained with Hades Neural Engine
-(HNE), a C++ library for reinforcement learning, with PPO, on ten spiders at a time.
+stays in the repository as tooling. [MuJoCo](https://github.com/google-deepmind/mujoco), a physics
+engine, simulates the body, and a small neural network, its policy, sets the angle that each of its 24
+joints pulls towards, 50 times a second, from what the body feels and the command it's following. The
+policy was trained with [Hades Neural Engine](https://github.com/nenuadrian/hades-neural-engine) (HNE),
+a C++ library for reinforcement learning ([docs](https://nenuadrian.github.io/hades-neural-engine/)),
+by [PPO](#the-algorithm), on ten spiders at a time.
 
 The tools build as `nanommo_rl_view`, `nanommo_rl_walk` and, with the `rl` preset, `nanommo_rl_train`,
 from the `nanommo_rl` library, which `nanommo_rl_tests` tests.
@@ -65,14 +67,49 @@ The walk the reward asks for is an alternating tetrapod, as most spiders walk
 up, then they trade, twice a second, with a moment between the halves when all eight are down. A
 swinging foot rises 3.5 cm at the middle of its swing. Asked to stand still, all eight stay down.
 
+## The algorithm
+
+[Proximal policy optimization](https://arxiv.org/abs/1707.06347) (PPO) trains two networks together. The
+actor is the policy, which gives the mean of a normal distribution per joint, with a learned spread
+that is the same in all states. The critic estimates the discounted reward that follows from what the
+spider sees, and is dropped once training ends. A run of 50 million steps makes 4,883 updates, which go
+through the same steps.
+
+1. The actor walks ten spiders for 1,024 steps, drawing its actions from the distribution, which
+   collects 10,240 steps with their rewards.
+2. [Generalized advantage estimation](https://arxiv.org/abs/1506.02438) goes back from the last step and
+   measures how much better or worse an action turned out than the critic had estimated. Where the 20
+   seconds ran out before the spider fell, the critic's estimate stands in for the rest.
+3. Adam changes both networks in passes over the 10,240 steps, in shuffled mini-batches. The loss
+   compares how likely an action is now with how likely it was when it was taken, and clips that ratio
+   to between 0.8 and 1.2, which removes the gain from moving the policy further on the same data.
+4. The passes end early once the policy has moved further than the KL limit from the one that walked.
+
+The settings are in `tools/reinforcement-learning/train.cc`, and the update is in HNE's
+[`ppo.cpp`](https://github.com/nenuadrian/hades-neural-engine/blob/main/src/algorithms/ppo.cpp).
+
+| Setting | Value | Meaning |
+|---|---|---|
+| Steps per update | 10 × 1,024 | Spiders by steps |
+| Networks | 256 and 128 wide, ELU | The layers of the actor, and of the critic |
+| Discount, γ | 0.99 | A reward one second later counts for 61% |
+| GAE, λ | 0.95 | How far the advantages rely on rewards over the critic |
+| Clip range, ε | 0.2 | The bounds of the ratio, 1 ± ε |
+| Learning rate | 0.0003 | Adam, constant through the run |
+| Passes and mini-batch | 5 and 2,560 | Up to 20 gradient steps per update |
+| KL limit | 0.03 | Ends the passes of an update |
+| Entropy bonus | 0 | The spread is free to shrink |
+| Critic's loss | × 0.5 | Its weight beside the actor's loss |
+| Gradient norm | 1.0 at most | Clipped over both networks |
+| Spread at the start | 0.5 | The standard deviation of an action, where 1 is half a radian |
+| Scaling | Clipped to ±10 | Observations by their running mean and deviation, rewards by the deviation of the return |
+
 ## Training
 
 `SpiderEnvironment` (`tools/reinforcement-learning/environment.cc`) gives a spider a command, a new one
 after four seconds, within 0.6 m/s forward, 0.2 back, 0.3 to the side and a radian a second of turn, a
 tenth of the time standing still, on ground that's bumpy half the time, with bumps of up to 4 cm. An
-episode lasts 20 seconds, or until the spider falls. The trainer runs ten of them on ten threads, with
-an actor and a critic of two layers each, 256 and 128 wide, observations and rewards scaled by their
-running averages, and the critic's guess standing in for what's left of an episode the clock ended.
+episode lasts 20 seconds, or until the spider falls. The trainer runs ten of them on ten threads.
 
 The reward is where the work was. Each of these was a training run, kept at the step it was made in
 (`ep117/step-2` to `ep117/step-5`), with its policy and its progress in `tools/spider/`, the folder's
