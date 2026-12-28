@@ -37,6 +37,9 @@ paths:
     links:
       - label: Build locally
         page: getting-started.md
+      - label: Set it up with a coding agent
+        page: getting-started.md
+        anchor: with-a-coding-agent
       - label: Code style and checks
         page: checks.md
       - label: Ask on Discord
