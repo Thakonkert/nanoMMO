@@ -52,6 +52,7 @@
   --docs-accent: #94121f;
   --docs-accent-low: #f6dcd8;
   --docs-link: #a3141f;
+  --docs-mark: rgb(148 18 31 / 0.11);
   --docs-note: #94121f;
   --docs-caution: #a8700a;
   --docs-danger: #b42318;
@@ -92,6 +93,7 @@
   --docs-accent: #ffa04a;
   --docs-accent-low: #3d1c0d;
   --docs-link: #ffb26b;
+  --docs-mark: rgb(196 29 41 / 0.34);
   --docs-note: #ffa04a;
   --docs-caution: #ffd34d;
   --docs-danger: #ff6a5a;
@@ -805,6 +807,20 @@ body {
 }
 .md-typeset :is(h1, h2, h3, h4, h5, h6) a {
   text-decoration: none;
+}
+/* Links in the text, on a patch of ink that fills in under the pointer. Links with code keep the box of the code. */
+.md-typeset :is(p, li, td, th, dd, figcaption) a:not([class], :has(code, img, svg), .docs-home-section *, .docs-foot *, .docs-diagram *) {
+  padding: 0.06em 0.3em 0.04em;
+  border-radius: 0.1em 0.3em 0.15em 0.35em / 0.35em 0.12em 0.3em 0.1em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  background: var(--docs-mark);
+  text-decoration: none;
+  transition: background-color 125ms, color 125ms;
+}
+.md-typeset :is(p, li, td, th, dd, figcaption) a:not([class], :has(code, img, svg), .docs-home-section *, .docs-foot *, .docs-diagram *):is(:hover, :focus-visible) {
+  background: var(--docs-crimson);
+  color: var(--docs-gold-light);
 }
 
 .md-typeset :is(ul, ol) li {
