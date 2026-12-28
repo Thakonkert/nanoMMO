@@ -43,8 +43,8 @@ under `creature`, from which the tools know the body, and a file without that na
 
 A run that was stopped goes on when the same command starts again, from the last multiple of two million
 steps, which costs at most a minute of training. The lines of `training.csv` after that point are dropped,
-since those steps train again, and the weight of the gait follows the steps of the whole run. A finished run
-goes on with a higher number of steps, while a run from the start takes a new folder.
+since those steps train again. A finished run goes on with a higher number of steps, while a run from the start takes
+a new folder.
 
 On a Mac with Homebrew's PyTorch installed as well, CMake can find Homebrew's LibTorch first, and the
 trainer then needs `DYLD_LIBRARY_PATH=$PWD/.venv/lib/python3.12/site-packages/torch/lib` to load the one it
@@ -74,9 +74,7 @@ the floor is the way that the creature came. W A S D, Q and E steer all of them.
 | Speed when asked for 0.4 m/s, or 0.8 for the hound | Measured once per checkpoint, over four seconds on flat ground |
 | Legs that step | The legs that land at least once a second in the same four seconds |
 
-The reward also rises because the gait counts for more between 8 and 24 million steps, while the speed and
-the legs are measured the same way for all checkpoints. Eight spiders take about a quarter of a core on an
-M4 Pro, drawing included.
+Eight spiders take about a quarter of a core on an M4 Pro, drawing included.
 
 ## The bodies
 
@@ -124,6 +122,19 @@ The spider has an alternating tetrapod, as most spiders walk, in which L1, R2, L
 other four hold the body up. The hound trots, with a hind leg and the front leg across from it in the air
 together. The halves trade twice a second, with a moment between them when all feet are down. A foot is
 highest at the middle of its swing. Asked to stand still, all feet stay down.
+
+The gait also places the feet. While a foot is down, the body passes over the spot where it stands, from half a step
+ahead of the foot's place under the body to half a step behind it, and in the air the foot swings back to the front. The
+length of a step is the speed asked for times the seconds that a foot stays down, and a turn moves each foot along its
+circle around the body.
+
+| Part of the gait | At most | Measured as |
+|---|---|---|
+| Down or up as planned | 2 | The share of the feet that should be down and are, and half of the same share in the air, over 1.5 |
+| Height | 2 | `exp(-(off / tolerance)²)` per foot, with 2 cm for the spider |
+| Place | 2 | `exp(-(distance / lift)²)` per foot, with the lift of a foot, 3.5 cm for the spider |
+
+Following the command earns up to 2 for the speed and 1 for the turn.
 
 ## The algorithm
 

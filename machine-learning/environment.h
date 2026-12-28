@@ -18,6 +18,7 @@ namespace nanommo {
 /// comes to the edge of the ground.
 class CreatureEnvironment : public hne::IEnvironment {
  public:
+  /// The creature has to outlive the environment.
   CreatureEnvironment(const Creature& creature, uint32_t seed);
 
   hne::SpaceSpec observation_space() const override;
@@ -38,6 +39,8 @@ class CreatureEnvironment : public hne::IEnvironment {
   double Uniform(double lo, double hi);
   WalkCommand NewCommand();
   void MakeGround(double height);
+  /// Meters along the ground between the foot and the spot that the gait
+  /// wants, `ahead` steps in front of its place under the body.
   double Misplaced(int leg, const std::array<double, 3>& foot,
                    double ahead) const;
   hne::Tensor Seen() const;
@@ -52,6 +55,7 @@ class CreatureEnvironment : public hne::IEnvironment {
   std::optional<double> held_ground_;
   std::vector<float> last_;
   PerLeg<std::array<double, 3>> feet_;
+  /// Of the feet from the body, forward and left, with all joints at 0.
   PerLeg<std::array<double, 2>> places_;
   double phase_ = 0;
   int steps_ = 0;

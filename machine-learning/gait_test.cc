@@ -39,6 +39,15 @@ TEST(GaitTest, AFootIsHighestInTheMiddleOfItsSwing) {
   EXPECT_EQ(Planned(Spider(), 0, 0.725, true).height, 0);
 }
 
+TEST(GaitTest, AFootSwingsAheadAndGoesBackOnTheGround) {
+  const double swing = Spider().swing;
+  EXPECT_DOUBLE_EQ(Planned(Spider(), 0, 0, true).ahead, -0.5);
+  EXPECT_NEAR(Planned(Spider(), 0, swing / 2, true).ahead, 0, 1e-9);
+  EXPECT_DOUBLE_EQ(Planned(Spider(), 0, swing, true).ahead, 0.5);
+  EXPECT_NEAR(Planned(Spider(), 0, (1 + swing) / 2, true).ahead, 0, 1e-9);
+  EXPECT_EQ(Planned(Spider(), 0, 0, false).ahead, 0);
+}
+
 TEST(GaitTest, AllDownBetweenTheHalvesAndStandingStill) {
   for (const Creature* creature : {&Spider(), &BoneHound()}) {
     EXPECT_THAT(InTheAir(*creature, 0.47), IsEmpty());

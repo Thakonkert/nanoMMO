@@ -1,7 +1,6 @@
 #include "machine-learning/environment.h"
 
 #include <cmath>
-#include <memory>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -13,35 +12,35 @@ namespace {
 
 TEST(CreatureEnvironmentTest, HasTheSpacesOfItsCreature) {
   for (const Creature* creature : {&Spider(), &BoneHound()}) {
-    CreatureEnvironment env(*creature, 1, std::make_shared<TrainedSteps>(0));
+    CreatureEnvironment env(*creature, 1);
     EXPECT_EQ(env.reset(-1).data.size(), ObservationSize(*creature));
   }
   EXPECT_EQ(ObservationSize(Spider()), 87);
   EXPECT_EQ(ObservationSize(BoneHound()), 51);
 }
 
-TEST(CreatureEnvironmentTest, TheGaitCountsForMoreLaterInARun) {
+TEST(CreatureEnvironmentTest, FeetInTheirPlacesEarnMostWhenAskedToStand) {
   std::vector<float> rewards;
-  for (int64_t steps : {0, 30'000'000}) {
-    const auto trained = std::make_shared<TrainedSteps>(steps);
-    CreatureEnvironment env(BoneHound(), 1, trained);
+  for (const float apart : {0.0f, 0.4f}) {
+    CreatureEnvironment env(Spider(), 1);
     env.Hold({});
     env.HoldGround(0);
     env.reset(-1);
-    const std::vector<float> still(BoneHound().joints());
+    std::vector<float> action(Spider().joints());
+    for (size_t i = 0; i < action.size(); i += 3) action[i] = apart;
     float reward = 0;
-    for (int t = 0; t < 50; t++) {
-      reward = env.step(hne::Action::continuous(still)).reward;
+    for (int t = 0; t < 100; t++) {
+      reward = env.step(hne::Action::continuous(action)).reward;
     }
     rewards.push_back(reward);
-    EXPECT_EQ(*trained, steps + 50);
   }
-  EXPECT_GT(rewards[1], rewards[0] + 1);
+  EXPECT_GT(rewards[0], 8);
+  EXPECT_LT(rewards[1], rewards[0] - 1);
 }
 
 TEST(CreatureEnvironmentTest, AnEpisodeEndsBeforeTheEdgeOfTheGround) {
   const Policy policy = LoadPolicy(NANOMMO_RL_FOLDER "/spider/policy.json");
-  CreatureEnvironment env(Spider(), 3, std::make_shared<TrainedSteps>(0));
+  CreatureEnvironment env(Spider(), 3);
   env.Hold({.forward = Spider().fastest.forward});
   env.HoldGround(0);
   hne::StepResult r{.observation = env.reset(-1)};
