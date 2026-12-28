@@ -145,24 +145,6 @@ jobs:
       - name: Build the runner's image
         run: docker build tools/runner
 
-      # GitHub Pages is published from the public repository.
-      - name: Build the docs
-        if: needs.gate.outputs.private == 'false'
-        run: |
-          git ls-files > docs/theme/files.txt
-          docker build --target docs --output site .
-
-      - name: Measure what the tests cover
-        if: needs.gate.outputs.private == 'false'
-        run: docker compose run --rm coverage
-
-      - if: needs.gate.outputs.private == 'false'
-        uses: actions/upload-artifact@v7
-        with:
-          name: docs
-          path: site
-          retention-days: 3
-
       - run: touch .passed
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-build-${{ needs.gate.outputs.tree }}" }
@@ -406,39 +388,80 @@ jobs:
           git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x -C nanommo.next
           nanommo.next/scripts/release.sh
 
-  # The website is a repository of its own, where the docs are the branch `docs` and the pages of the
-  # videos are the branch `main`. A push to either one joins them and deploys the site. The branch
-  # `docs` keeps a single commit, since each build can be made again from here.
+  # The docs have a job of their own, which puts a change on the website within minutes of a merge.
   docs:
-    if: github.ref == 'refs/heads/main' && github.repository == 'nanoMMO/nanoMMO'
-    needs: build
+    needs: gate
+    if: needs.gate.outputs.build == 'true' && needs.gate.outputs.private == 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency: website
-    permissions: {}
-    environment:
-      name: website
-      url: https://nanommo.github.io/
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-docs
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          repository: nanoMMO/nanommo.github.io
-          ssh-key: ${{ secrets.WEBSITE_KEY }}
-          path: website
-      - uses: actions/download-artifact@v8
+      - name: Build the docs
+        run: |
+          git ls-files > docs/theme/files.txt
+          docker build --target docs --output site .
+      - uses: actions/upload-artifact@v7
         with:
           name: docs
-          path: docs
-      - name: Push the docs to the website
-        env:
-          GIT_AUTHOR_NAME: github-actions[bot]
-          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-          GIT_COMMITTER_NAME: github-actions[bot]
-          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-          GIT_INDEX_FILE: ${{ runner.temp }}/index
+          path: site
+          retention-days: 3
+
+  # Compiles all of the code again, with Clang's counters.
+  coverage:
+    needs: gate
+    if: needs.gate.outputs.build == 'true' && needs.gate.outputs.private == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-coverage
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    steps:
+      - name: Make room on the disk
         run: |
-          cp -R website/.github docs/
-          cd website
-          git --work-tree=../docs add --all --force
-          commit=$(git commit-tree "$(git write-tree)" -m "Docs of nanoMMO/nanoMMO@${GITHUB_SHA::7}")
-          git push --force origin "$commit:refs/heads/docs"
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v7
+
+      - id: ccache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-coverage-${{ github.sha }}
+          restore-keys: ccache-coverage-
+      - uses: reproducible-containers/buildkit-cache-dance@v3.4.0
+        with:
+          cache-map: '{"${{ runner.temp }}/ccache": "/root/.cache/ccache"}'
+          scratch-dir: ${{ runner.temp }}/ccache-dance
+          skip-extraction: ${{ steps.ccache.outputs.cache-hit }}
+
+      - name: Fetch the history of the published report
+        run: curl -fsSL --create-dirs -o site/coverage/history.json https://nanommo.github.io/coverage/history.json
+
+      - name: Measure what the tests cover
+        run: docker compose run --rm coverage
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: site/coverage
+          retention-days: 3
+
+  docs-website:
+    needs: docs
+    if: github.ref == 'refs/heads/main' && github.repository == 'nanoMMO/nanoMMO'
+    uses: ./.github/workflows/website.yml
+    with:
+      part: docs
+    secrets: inherit
+
+  coverage-website:
+    needs: coverage
+    if: github.ref == 'refs/heads/main' && github.repository == 'nanoMMO/nanoMMO'
+    uses: ./.github/workflows/website.yml
+    with:
+      part: coverage
+    secrets: inherit

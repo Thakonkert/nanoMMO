@@ -250,10 +250,16 @@ brew install doxygen  # or apt install doxygen
 
 The website is deployed from a repository of its own,
 [nanoMMO/nanommo.github.io](https://github.com/nanoMMO/nanommo.github.io), because GitHub serves an
-organization's main address from there. After the checks pass on `main`, the `docs` job of
-`.github/workflows/ci.yml` pushes the built docs and the coverage report to the branch `docs` of that
-repository, with a deploy key that the environment `website` holds. The branch `main` there has the pages of
-the videos, which are built from the files the videos are made of. A push to either branch runs
-`.github/compose.py` there, which joins the two, puts the newest three episodes on the home page, and
-stops the deployment when an address that the videos link to is missing. Pages that lived under
+organization's main address from there. Three branches of it hold the parts of the website.
+
+| Branch | What it has | Pushed by |
+|---|---|---|
+| `docs` | the home page and the docs | the `docs` job of `.github/workflows/ci.yml`, minutes after a merge |
+| `coverage` | the coverage report | the `coverage` job, which compiles all of the code again and takes longer |
+| `main` | the pages of the videos | the repository the videos are made in |
+
+Both jobs run on pull requests as well, and push from `main` alone, through `.github/workflows/website.yml`
+with a deploy key that the environment `website` holds. A push to a branch there runs its
+`.github/compose.py`, which joins the parts, puts the newest three episodes on the home page, and stops the
+deployment when an address that the videos link to is missing. Pages that lived under
 `nanommo.github.io/nanoMMO/` until December 2026 redirect to their new address.
