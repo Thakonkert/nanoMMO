@@ -17,6 +17,7 @@ using ::testing::ElementsAre;
 
 std::vector<Checkpoint> EachTwoMillion(int count) {
   std::vector<Checkpoint> all;
+  all.reserve(count);
   for (int i = 1; i <= count; i++) all.push_back({.millions = 2 * i});
   return all;
 }
@@ -49,6 +50,13 @@ TEST(SpreadTest, IsAllOfAFew) {
 TEST(SpreadTest, HasTheFirstTheLastAndMoreOfTheEarlyOnes) {
   EXPECT_THAT(Millions(Spread(EachTwoMillion(25), 6)),
               ElementsAre(2, 4, 8, 14, 26, 50));
+}
+
+TEST(SpreadTest, AddsTheUntrainedPolicyToTheSpread) {
+  std::vector<Checkpoint> all = EachTwoMillion(25);
+  all.insert(all.begin(), Checkpoint{.millions = 0});
+  EXPECT_THAT(Millions(Spread(all, 7)), ElementsAre(0, 2, 4, 8, 14, 26, 50));
+  EXPECT_THAT(Millions(Spread(all, 2)), ElementsAre(0, 50));
 }
 
 TEST(SpreadTest, HasNoneTwice) {

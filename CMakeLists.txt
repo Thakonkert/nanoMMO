@@ -221,8 +221,8 @@ target_compile_definitions(mujoco PUBLIC MJ_STATIC)
 set(HNE_BUILD_TRAINING ${NANOMMO_TRAINING} CACHE BOOL "" FORCE)
 FetchContent_Declare(
   hne
-  URL https://github.com/nenuadrian/hades-neural-engine/archive/3dac9058a6a8735aa90588055d5c5139cd8e5f87.tar.gz
-  URL_HASH SHA256=f594109ba616e19ced1fc447cb27b87edb2a29d1d6bc90e60272cb269e3c3f8f
+  URL https://github.com/nenuadrian/hades-neural-engine/archive/43f6819aee8d73f3c08a1d81b90853cb2a52b888.tar.gz
+  URL_HASH SHA256=aa035b1197ee645626b48ee98d0d0f4fb4294732eb3def723642e4ccf783ba9c
   SYSTEM
 )
 FetchContent_MakeAvailable(hne)
