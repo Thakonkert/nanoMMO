@@ -35,6 +35,8 @@ paths:
         page: checks.md
       - label: Visit the repository
         url: https://github.com/nanoMMO/nanoMMO
+      - label: Ask on Discord
+        url: https://discord.gg/VN4FYCXth5
   - title: I want to run a server
     summary: Start a world locally, then learn how to deploy and monitor it.
     links:
