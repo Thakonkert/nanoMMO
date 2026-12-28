@@ -2,6 +2,7 @@
 // ground.
 //   nanommo_rl_walk <policy.json>
 
+#include <algorithm>
 #include <array>
 #include <exception>
 #include <format>
@@ -27,37 +28,43 @@ std::vector<float> Act(const hne::PolicyNet& policy, const hne::Tensor& seen) {
 void Legs(const Policy& policy) {
   const Creature& creature = *policy.creature;
   const size_t legs = creature.legs.size();
-  CreatureEnvironment env(creature, 11);
-  env.Hold({.forward = creature.easy.forward});
-  env.HoldGround(0);
-  hne::Tensor seen = env.reset(11);
   PerLeg<int> down(legs);
   PerLeg<int> landed(legs);
-  PerLeg<bool> was(legs);
+  const int starts = 30;
   const int steps = 400;
   const int skip = 100;
-  for (int t = 0; t < steps; t++) {
-    seen = env.step(hne::Action::continuous(Act(policy.net, seen))).observation;
-    const PerLeg<bool> now = env.body().FeetDown();
-    for (size_t i = 0; i < legs; i++) {
+  int walked = 0;
+  for (int start = 0; start < starts; start++) {
+    CreatureEnvironment env(creature, start);
+    env.Hold({.forward = creature.easy.forward});
+    env.HoldGround(0);
+    hne::StepResult r{.observation = env.reset(-1)};
+    PerLeg<bool> was(legs);
+    for (int t = 0; t < steps && !r.terminated && !r.truncated; t++) {
+      r = env.step(hne::Action::continuous(Act(policy.net, r.observation)));
+      const PerLeg<bool> now = env.body().FeetDown();
       if (t >= skip) {
-        down[i] += now[i];
-        if (t > skip) landed[i] += now[i] && !was[i];
+        walked++;
+        for (size_t i = 0; i < legs; i++) {
+          down[i] += now[i];
+          landed[i] += now[i] && !was[i];
+        }
       }
-      was[i] = now[i];
+      was = now;
     }
   }
+  walked = std::max(walked, 1);
   std::string names;
   std::string share;
   std::string rate;
   for (size_t i = 0; i < legs; i++) {
     names += std::format(" {:>5}", creature.legs[i].name);
-    share +=
-        std::format(" {:5.2f}", down[i] / static_cast<double>(steps - skip));
-    rate += std::format(" {:5.1f}", landed[i] / ((steps - skip - 1) * 0.02));
+    share += std::format(" {:5.2f}", down[i] / static_cast<double>(walked));
+    rate += std::format(" {:5.1f}",
+                        landed[i] / (walked * CreatureBody::kControlStep));
   }
-  std::cout << std::format("walking ahead at {:.1f} m/s\n",
-                           creature.easy.forward)
+  std::cout << std::format("walking ahead at {:.1f} m/s, from {} starts\n",
+                           creature.easy.forward, starts)
             << "  leg        " << names << "\n"
             << "  foot down  " << share << "\n"
             << "  steps/s    " << rate << "\n";
