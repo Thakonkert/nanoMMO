@@ -10,8 +10,9 @@ policy was trained with [Hades Neural Engine](https://github.com/nenuadrian/hade
 a C++ library for reinforcement learning ([docs](https://nenuadrian.github.io/hades-neural-engine/)),
 by [PPO](#the-algorithm), on ten spiders at a time.
 
-The tools build as `nanommo_rl_view`, `nanommo_rl_walk` and, with the `rl` preset, `nanommo_rl_train`,
-from the `nanommo_rl` library, which `nanommo_rl_tests` tests.
+The tools build as `nanommo_rl_view`, `nanommo_rl_walk`, `nanommo_rl_wall` and, with the `rl` preset,
+`nanommo_rl_train`, from the `nanommo_rl` library. `nanommo_rl_tests` tests the library, and
+`nanommo_rl_tools_tests` the tools.
 
 ```sh
 cmake --preset release && cmake --build --preset release
@@ -34,6 +35,33 @@ The trainer writes the policy each two million steps (`runs/mine/02M.json` and o
 well, CMake can find Homebrew's LibTorch first, and the trainer then needs
 `DYLD_LIBRARY_PATH=$PWD/.venv/lib/python3.12/site-packages/torch/lib` to load the one it was built
 against.
+
+## The wall of checkpoints
+
+`nanommo_rl_wall` shows a run while it trains, or once it has ended. It reads the folder of the run once a
+second, and walks up to eight checkpoints side by side under the same commands.
+
+```sh
+./build/bin/nanommo_rl_wall runs/mine
+./build/bin/nanommo_rl_wall runs/mine 6                          # six spiders
+./build/bin/nanommo_rl_wall runs/mine 8 --picture wall.png 11    # a picture after 11 seconds of walking
+```
+
+![Eight checkpoints of a run, from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall.webp)
+
+The first and the newest checkpoint are there at all times, and the others are spaced by ratio, since a
+policy changes most early in a run. A green foot is on the ground, a red one is in the air, and the line on
+the floor is the way that the spider came. W A S D, Q and E steer all of them.
+
+| Curve | What it shows |
+|---|---|
+| Reward per episode | The mean from `training.csv`, averaged into 250 points |
+| Speed when asked for 0.4 m/s | Measured once per checkpoint, over four seconds on flat ground |
+| Legs that step | The legs that land at least once a second in the same four seconds |
+
+The reward also rises because the gait counts for more between 8 and 24 million steps, while the speed and
+the legs are measured the same way for all checkpoints. Eight spiders take about a quarter of a core on an
+M4 Pro, drawing included.
 
 ## The body
 
