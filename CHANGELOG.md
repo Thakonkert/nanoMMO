@@ -7,6 +7,21 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.72 (2026-12-28)
+
+The Griffin gets tired. The clients and the servers have to be updated together, since the content of the two has changed.
+
+Mounts
+
+- A Griffin stays in the air for 90 seconds, and then sinks and lands even while Space is held. The rider stays in the
+  saddle and reads about it in the chat. Over deep water it goes on a meter above the surface until it can land
+  ([Flying](docs/pets-and-mounts.md#flying)).
+- It recovers on the ground in 30 seconds, and its wings open again once a tenth is back. Getting off or a teleport
+  doesn't change how tired it is, while a new login starts with a rested one.
+- The thin line under the health shows a rider how much flight time is left.
+- The content has both numbers, as `lasts` of a mount's wings in `data/items.txtpb` and `rest` of a land's flight in
+  `data/world.txtpb`.
+
 ## 0.118.71 (2026-12-27)
 
 Players who wait for Campus Martius wear the uniform of their faction, the towers there break into stones, and the chat
