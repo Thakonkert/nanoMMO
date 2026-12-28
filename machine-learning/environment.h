@@ -33,6 +33,9 @@ class SpiderEnvironment : public hne::IEnvironment {
   /// Meters from the lowest to the highest point.
   void HoldGround(double height) { held_ground_ = height; }
   const SpiderBody& body() const { return body_; }
+
+  /// Steps of all environments so far, for the schedule of the gait's weight.
+  static void SetTrained(int64_t steps);
   double Ground(double x, double y) const;
 
  private:

@@ -29,11 +29,22 @@ PATH=$PWD/.venv/bin:$PATH cmake --preset training && cmake --build --preset trai
 ./build-training/bin/nanommo_rl_walk runs/mine/policy.json
 ```
 
-The trainer writes the policy each two million steps (`runs/mine/02M.json` and on) and at the end
-(`policy.json`), with its progress in `training.csv`. On a Mac with Homebrew's PyTorch installed as
-well, CMake can find Homebrew's LibTorch first, and the trainer then needs
-`DYLD_LIBRARY_PATH=$PWD/.venv/lib/python3.12/site-packages/torch/lib` to load the one it was built
-against.
+| File in `runs/mine` | What it has |
+|---|---|
+| `00M.json` | The untrained policy, with the statistics of the first 10,240 observations |
+| `02M.json`, `04M.json` and on | The policy each two million steps |
+| `resume.pt` | The networks, the state of Adam, the normalization and the step count, replaced each two million steps |
+| `training.csv` | The steps, the reward and length of an episode, and the seconds, a line per update |
+| `policy.json` | The policy at the end |
+
+A run that was stopped goes on when the same command starts again, from the last multiple of two million
+steps, which costs at most a minute of training. The lines of `training.csv` after that point are dropped,
+since those steps train again, and the weight of the gait follows the steps of the whole run. A finished run
+goes on with a higher number of steps, while a run from the start takes a new folder.
+
+On a Mac with Homebrew's PyTorch installed as well, CMake can find Homebrew's LibTorch first, and the
+trainer then needs `DYLD_LIBRARY_PATH=$PWD/.venv/lib/python3.12/site-packages/torch/lib` to load the one it
+was built against.
 
 ## The wall of checkpoints
 
@@ -48,7 +59,7 @@ second, and walks up to eight checkpoints side by side under the same commands.
 
 ![Eight checkpoints of a run, from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall.webp)
 
-The first and the newest checkpoint are there at all times, and the others are spaced by ratio, since a
+The untrained policy and the newest checkpoint are there at all times, and the others are spaced by ratio, since a
 policy changes most early in a run. A green foot is on the ground, a red one is in the air, and the line on
 the floor is the way that the spider came. W A S D, Q and E steer all of them.
 

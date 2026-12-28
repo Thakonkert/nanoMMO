@@ -379,8 +379,9 @@ class Wall {
       walking->Draw(painter, part);
       if (i == count) DrawRectangleLinesEx(part, 3, kNewest);
       const Walk& walk = run_.known().at(millions).walk;
-      letters.Bold(std::format("{} million steps", millions), part.x + 16,
-                   part.y + 12, 26, kFloorText);
+      letters.Bold(millions == 0 ? std::string("Untrained")
+                                 : std::format("{} million steps", millions),
+                   part.x + 16, part.y + 12, 26, kFloorText);
       letters.Regular(std::format("{:.2f} m/s, {} of 8 legs stepping",
                                   walking->speed(), walk.legs),
                       part.x + 16, part.y + 42, 20, kFloorText);

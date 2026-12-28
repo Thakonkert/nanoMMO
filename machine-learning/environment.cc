@@ -29,6 +29,8 @@ double GaitWeight() {
 
 }  // namespace
 
+void SpiderEnvironment::SetTrained(int64_t steps) { trained = steps; }
+
 SpiderEnvironment::SpiderEnvironment(uint32_t seed, double rough, double bumps)
     : random_(seed),
       rough_(rough),

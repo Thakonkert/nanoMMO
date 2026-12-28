@@ -35,12 +35,19 @@ std::vector<Checkpoint> Spread(const std::vector<Checkpoint>& all, int count) {
   const int size = static_cast<int>(all.size());
   if (size <= count) return all;
   if (count < 2) return {all.back()};
-  const double first = std::max(all.front().millions, 1);
+  // The untrained policy, at 0, has no ratio to the others.
+  const bool untrained = all.front().millions == 0;
+  const double first = all[untrained ? 1 : 0].millions;
   const double ratio = all.back().millions / first;
   std::vector<Checkpoint> chosen;
   int next = 0;
   for (int i = 0; i < count; i++) {
-    const double wanted = first * std::pow(ratio, i / (count - 1.0));
+    const double wanted =
+        untrained && i == 0
+            ? 0
+            : first *
+                  std::pow(ratio, (i - untrained) /
+                                      std::max(count - 1.0 - untrained, 1.0));
     const int last = size - (count - i);
     while (next < last && std::abs(all[next + 1].millions - wanted) <=
                               std::abs(all[next].millions - wanted)) {

@@ -10,7 +10,7 @@ its progress.
 | `nanommo_rl_view` | `[policy.json]` | Shows the spider in a window, with W A S D to walk, Q and E to turn and R to reset. It stands still without a policy |
 | `nanommo_rl_walk` | `<policy.json>` | Prints how the legs take part and how well the spider follows each command |
 | `nanommo_rl_wall` | `<folder> [spiders]`, 8 by default, and `--picture <file.png> [seconds]` | Walks the checkpoints of a run side by side above its curves, also while it trains |
-| `nanommo_rl_train` | `<folder> [steps]`, 40 million by default | Trains a policy, and writes it to the folder each two million steps and at the end |
+| `nanommo_rl_train` | `<folder> [steps]`, 40 million by default | Trains a policy, and writes it to the folder at the start, each two million steps and at the end. A second start in the same folder goes on with the run |
 
 The folder builds with the option `NANOMMO_MACHINE_LEARNING`, which the preset `machine-learning` turns on.
 
