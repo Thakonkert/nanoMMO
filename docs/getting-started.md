@@ -3,6 +3,16 @@
 A release's binaries play the game straight away on Linux, Windows, macOS or in a browser, while
 building from source, on macOS or Ubuntu 24.04, runs your own servers too.
 
+## With a coding agent
+
+An agent such as Claude Code or Codex can take you through this page. Give it the prompt below, and it asks if you want
+to play, run a server or contribute, then follows `skills/nanommo/SKILL.md`.
+
+```text
+Set up nanoMMO with me from https://github.com/nanoMMO/nanoMMO
+and read skills/nanommo/SKILL.md first.
+```
+
 ## Binaries
 
 GitHub releases carry the clients beside the servers
@@ -84,7 +94,8 @@ the missing packages, which on a new machine is the following.
 | Ubuntu 24.04's compiler | GCC 13 is too old for C++23, which needs GCC 14 via `echo 'export CXX=g++-14' >> ~/.bashrc` and a new terminal |
 | Ubuntu, once | `sudo usermod -aG docker $USER`, then log out and in again |
 
-Rerun `scripts/doctor.sh` until all lines are ticks.
+Rerun `scripts/doctor.sh` until it ends without a missing tool. A line with `!` is a note, such as the certificates,
+which [step 4](#4-start-the-servers) makes.
 
 ### 3. Build and test
 
@@ -151,7 +162,7 @@ The client logs in at `localhost`.
 | Login | New account the first time, a name and a password, then Create account. Log in after that |
 | New character | A name, a build, a skin and hair, then Create. An account without characters comes here at once |
 | Characters | Enter Ember with the one played last, or pick another with the arrow keys or a click. A drag turns the one in front |
-| Choose a world | Change world lists the worlds that are up, with who plays there |
+| Choose a world | With a second world up, Change world lists them, with who plays there |
 
 On a computer these keys play it, and Help (H) lists them in the game too.
 

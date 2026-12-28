@@ -155,8 +155,15 @@ has the full list).
 ## Get started
 
 [Getting started](docs/getting-started.md) goes from a clone to playing, a step at a time, on macOS
-and Ubuntu 24.04, with what each error means. The short version takes you as far as the login
-server.
+and Ubuntu 24.04, with what each error means. A coding agent can take you through it, whether you
+want to play, run a server or contribute, once you give it this prompt.
+
+```text
+Set up nanoMMO with me from https://github.com/nanoMMO/nanoMMO
+and read skills/nanommo/SKILL.md first.
+```
+
+The short version takes you as far as the login server.
 
 ```bash
 git clone https://github.com/nanoMMO/nanoMMO.git

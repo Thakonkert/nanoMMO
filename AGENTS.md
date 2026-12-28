@@ -5,6 +5,8 @@ in the world and run on Asio, and the two exchange Protocol Buffers. MySQL and R
 
 This page has the commands, the rules of the codebase and its known pitfalls. The full guides are in
 [docs/](docs/index.md), and [CONTRIBUTING.md](CONTRIBUTING.md) goes from an issue to a pull request.
+[skills/nanommo/SKILL.md](skills/nanommo/SKILL.md) is for helping a person who is new to play, run a server or
+contribute.
 
 ## Build, test and check
 
