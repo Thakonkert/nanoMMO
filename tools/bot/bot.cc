@@ -468,8 +468,7 @@ void Bot::Receive(std::string_view bytes) {
     terrain_ = &ground_->Of(static_cast<int>(world.land()));
   }
   for (const protocol::Npc& npc : world.npcs()) {
-    const auto kind = content_.npcs.kinds.find(npc.kind());
-    if (kind != content_.npcs.kinds.end() && kind->second.talks()) {
+    if (npc.tells_stories()) {
       storyteller_ = npc;
     }
   }

@@ -159,10 +159,6 @@ msgid "Reloaded $0."
 msgstr ""
 
 #: client/net/local_connection.cc
-msgid "The stories come from a server's storyteller, and there's none offline."
-msgstr ""
-
-#: client/net/local_connection.cc
 msgid "Guilds are kept by the servers, so there are none offline."
 msgstr ""
 
@@ -2808,6 +2804,10 @@ msgstr ""
 msgid "$0 left the party."
 msgstr ""
 
+#: server/net/player_actions.cc
+msgid "I can't think of a story right now."
+msgstr ""
+
 #. $0 is an NPC, as "Guard".
 #: server/net/player_actions.cc server/world/quests.cc server/world/townsfolk.cc
 msgid "You're too far away to talk to the $0."
@@ -2816,10 +2816,6 @@ msgstr ""
 #. $0 is an NPC who tells stories.
 #: server/net/player_actions.cc
 msgid "The $0 needs a moment before the next story."
-msgstr ""
-
-#: server/net/player_actions.cc
-msgid "I can't think of a story right now."
 msgstr ""
 
 #: server/net/player_actions.cc

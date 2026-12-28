@@ -326,7 +326,6 @@ class ServerTest : public ::testing::Test {
         io_, *storage_database_, *storage_redis_, metrics_);
     guilds_ = std::make_unique<nanommo::Guilds>(*database_, *redis_);
     events_ = std::make_unique<nanommo::Events>(*redis_);
-    storyteller_ = std::make_unique<nanommo::Storyteller>(io_, "127.0.0.1");
     server_tls_ = nanommo::ServerTls(absl::StrCat(kTls, "server.crt"),
                                      absl::StrCat(kTls, "server.key"));
     client_tls_ = nanommo::ClientTls(absl::StrCat(kTls, "ca.crt"));
@@ -460,7 +459,6 @@ class ServerTest : public ::testing::Test {
             .players = *players_,
             .events = *events_,
             .storage = *storage_,
-            .storyteller = *storyteller_,
             .battles = battles};
   }
 
@@ -536,7 +534,6 @@ class ServerTest : public ::testing::Test {
   std::unique_ptr<nanommo::PlayerCache> players_;
   std::unique_ptr<nanommo::Guilds> guilds_;
   std::unique_ptr<nanommo::Events> events_;
-  std::unique_ptr<nanommo::Storyteller> storyteller_;
   const std::string world_ = nanommo::testing::TestName();
   const nanommo::Content content_{};
   nanommo::Metrics metrics_;
@@ -1540,6 +1537,44 @@ TEST_F(ServerTest, StopsAnNpcForThePlayerWhoTalksToIt) {
   alice.Send(talk);
   ASSERT_TRUE(RunUntil([&] { return guard().heeds() == alice_; }));
   EXPECT_EQ(guard().arrives_in(), 0u);
+}
+
+TEST_F(ServerTest, OffersStoriesWithAStorytellerAlone) {
+  nanommo::Content content;
+  content.npcs = *nanommo::ParseNpcs(R"pb(
+    kinds {
+      id: 5
+      name: "Storyteller"
+      talks: true
+      look { skin: 0xF1C49CFF }
+    }
+    spawns { kind: 5 land: "Meadows" x: 1 z: 0 }
+  )pb");
+  nanommo::Storyteller storyteller(io_, "127.0.0.1");
+  nanommo::Server::Services services = Services();
+  const std::unique_ptr<nanommo::Server> silent = Start(content, services);
+  services.storyteller = &storyteller;
+  const std::unique_ptr<nanommo::Server> telling = Start(content, services);
+  ASSERT_TRUE(silent && telling);
+  TestPlayer alice(io_, *client_tls_, silent->port(), Token(alice_), content);
+  TestPlayer bob(io_, *client_tls_, telling->port(), Token(bob_), content);
+  ASSERT_TRUE(RunUntil([&] {
+    return !alice.world().npcs().empty() && !bob.world().npcs().empty();
+  }));
+  EXPECT_FALSE(alice.world().npcs(0).tells_stories());
+  EXPECT_TRUE(bob.world().npcs(0).tells_stories());
+
+  nanommo::protocol::Input ask;
+  ask.mutable_talk()->set_npc(alice.world().npcs(0).id());
+  ask.mutable_talk()->set_words("dragon castle gold");
+  alice.Send(ask);
+  EXPECT_TRUE(RunUntil([&] {
+    return std::ranges::any_of(
+        alice.heard(), [](const nanommo::protocol::Chat& line) {
+          return line.npc() == 5 &&
+                 line.message().text() == "I can't think of a story right now.";
+        });
+  }));
 }
 
 TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {

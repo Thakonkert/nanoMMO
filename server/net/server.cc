@@ -85,7 +85,8 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls, Settings settings,
                   .guilds = guilds_,
                   .campus = campus_,
                   .updates = updates_,
-                  .game_masters = game_masters_},
+                  .game_masters = game_masters_,
+                  .stories = services.storyteller != nullptr},
                  udp_, metrics_) {
   // Export the counters from 0, or rate() would miss the first increment.
   if (campus_.runs_here()) {

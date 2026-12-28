@@ -12,15 +12,34 @@ The stories come from [mvGPT](https://github.com/nenuadrian/mvGPT), a small lang
 scratch in its own series, trained to write short children's stories from a few words, on the
 Hugging Face Hub at its `ep003-sft` tag. `storyteller/` is mvGPT's completions server from its
 `ep014/end` tag, an OpenAI-style `POST /v1/completions` on port 8000 that batches concurrent
-requests, up to 16 at once (`storyteller/README.md`). Compose runs it as the `storyteller` service,
-with the model it downloads on first start kept in a volume. These commands start it and ask for a
-story.
+requests, up to 16 at once (`storyteller/README.md`).
+
+## Turning it on
+
+The storyteller is off by default, since its image has PyTorch in it and its first start downloads the
+model. Compose leaves the `storyteller` service out unless the `stories` profile is on, and a world asks
+for stories once `NANOMMO_STORYTELLER_HOST` names the machine that writes them.
 
 ```bash
-docker compose up -d --build storyteller
+NANOMMO_STORYTELLER_HOST=storyteller docker compose --profile stories up -d --build
+```
+
+| The worlds run | Do |
+|---|---|
+| Under Compose | The command above, or `COMPOSE_PROFILES=stories` and `NANOMMO_STORYTELLER_HOST=storyteller` in `.env`, which keep it on |
+| From `build/` | `docker compose up -d --build storyteller`, then `NANOMMO_STORYTELLER_HOST=127.0.0.1 ./build/bin/nanommo_server` |
+| From a [release](../deployment.md#from-a-release) | A storyteller on the `nanommo_default` network, with its name there as `NANOMMO_STORYTELLER_HOST` in `.env` |
+
+A world with a storyteller logs `stories from` and the host as it starts, and sets `tells_stories` on the
+NPCs that tell them. Without one the client doesn't offer the window for a story, while the Storyteller
+still stands in the town and gives its quests. This asks the service for a story without the game.
+
+```bash
 curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
   -d '{"prompt": "Words: dragon, castle, gold\nStory:", "max_tokens": 100}'
 ```
+
+## How a story is told
 
 | Setting | Value | Where |
 |---|---|---|
@@ -31,12 +50,13 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
 | Requests in flight | 16 server threads | `kThreads`, `server/world/storyteller.cc` (class in `server/world/storyteller.h`) |
 | Timeout | 10 s | `kTimeoutSeconds`, `server/world/storyteller.cc` |
 | Chat line | at most 200 bytes | `kMaxChatLength`, `common/protocol/chat.h` |
-| Host | `NANOMMO_STORYTELLER_HOST`, `127.0.0.1` by default, `storyteller` under Compose | |
+| Host | `NANOMMO_STORYTELLER_HOST`, empty by default, which turns stories off | `server/main.cc` |
 
 - A click casts a ray from the camera through the mouse (raylib's `GetScreenToWorldRay`), and the
   client picks the nearest talking NPC along it, by a box around where a person stands
   (`GetRayCollisionBox`, `client/render/picking.h`), when you're within talking reach. The cursor turns
-  into a hand over one. Whether an NPC talks comes from its kind.
+  into a hand over one. Whether an NPC tells stories comes from the server, as `Npc.tells_stories`, for
+  the kinds with `talks` in `data/npcs.txtpb`.
 - The words go to the server with your input, as `talk` with the NPC id. The server checks that the
   NPC is in your land, talks and is within 4 m, and cleans the words like a chat line
   ([Chat](../chat.md)).
@@ -46,7 +66,8 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
 - A player who is too far away or asks too soon gets an unnamed line saying so.
 - The server asks from its own 16 threads, which keeps the tick from waiting on the model. A story
   takes a second or two. One that runs past 10 s fails, as do all requests while the storyteller is
-  down, and the NPC then says it can't think of a story.
+  down, and the NPC then says it can't think of a story. A client from before `tells_stories` gets the
+  same answer from a world without a storyteller.
 - A story cut off by its token limit ends at its last full stop. The server breaks it into chat
   lines after the last sentence that fits, cleans each like a player's, and sends them over TCP
   like chat.

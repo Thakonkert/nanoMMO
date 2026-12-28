@@ -366,6 +366,7 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   figure.id = npc.id();
   figure.npc = true;
   figure.kind = npc.kind();
+  figure.talks = npc.tells_stories();
   const auto kind = table.kinds.find(npc.kind());
   if (kind != table.kinds.end()) {
     const npcs::Look& look = kind->second.look();
@@ -377,7 +378,6 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
                                .hair = static_cast<int>(look.hair())};
     figure.weapon = look.weapon();
     figure.wearing = {look.wearing().begin(), look.wearing().end()};
-    figure.talks = kind->second.talks();
     figure.teaches = {kind->second.teaches().begin(),
                       kind->second.teaches().end()};
     figure.sells = {kind->second.sells().begin(), kind->second.sells().end()};

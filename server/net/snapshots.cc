@@ -141,7 +141,8 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
     }
     for (const auto& [id, npc] : land.townsfolk().all()) {
       if (full || npc.news) {
-        const protocol::Npc entry = ToProtocol(id, npc);
+        protocol::Npc entry = ToProtocol(id, npc);
+        entry.set_tells_stories(npc.talks && sources_.stories);
         npcs.emplace(id, std::pair(entry, Unplaced(entry)));
       }
     }

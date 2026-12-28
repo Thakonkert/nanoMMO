@@ -38,6 +38,8 @@ class Snapshots {
     const CampusMartius& campus;
     const Updates& updates;
     GameMasters& game_masters;
+    /// The server has a storyteller.
+    bool stories = false;
   };
 
   Snapshots(uint32_t seed, Copies& copies, Clients& clients, Sources sources,

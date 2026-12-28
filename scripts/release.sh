@@ -20,8 +20,9 @@ else
 fi
 grep -q "^NANOMMO_PUBLIC_HOST=" nanommo.next/.env ||
   echo "NANOMMO_PUBLIC_HOST=$public_host" >> nanommo.next/.env
-# A failed build or test leaves the running release untouched.
-(cd nanommo.next && docker compose --profile next build)
+# A failed build or test leaves the running release untouched. The flag replaces COMPOSE_PROFILES of
+# .env, whose services the second build adds.
+(cd nanommo.next && docker compose --profile next build && docker compose build)
 if [ -d nanommo ]; then
   rm -rf nanommo.previous
   mv nanommo nanommo.previous
