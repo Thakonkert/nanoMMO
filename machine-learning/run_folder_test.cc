@@ -15,6 +15,8 @@ namespace {
 
 using ::testing::ElementsAre;
 
+constexpr char kSpidersPolicy[] = NANOMMO_RL_FOLDER "/spider/policy.json";
+
 std::vector<Checkpoint> EachTwoMillion(int count) {
   std::vector<Checkpoint> all;
   all.reserve(count);
@@ -24,6 +26,7 @@ std::vector<Checkpoint> EachTwoMillion(int count) {
 
 std::vector<int> Millions(const std::vector<Checkpoint>& checkpoints) {
   std::vector<int> millions;
+  millions.reserve(checkpoints.size());
   for (const Checkpoint& c : checkpoints) millions.push_back(c.millions);
   return millions;
 }
@@ -103,7 +106,7 @@ TEST(RunFolderTest, LoadsACheckpointOnceItIsWholeAndOneAtATime) {
   EXPECT_FALSE(run.Read());
 
   std::filesystem::create_directories(folder);
-  std::ifstream file(NANOMMO_RL_POLICY);
+  std::ifstream file(kSpidersPolicy);
   std::stringstream policy;
   policy << file.rdbuf();
   std::ofstream(folder / "02M.json") << policy.str().substr(0, 1000);
@@ -120,10 +123,14 @@ TEST(RunFolderTest, LoadsACheckpointOnceItIsWholeAndOneAtATime) {
   EXPECT_EQ(run.known().at(4).walk.legs, 8);
 }
 
-TEST(MeasureWalkTest, FindsTheTrainedPolicyWalkingOnEightLegs) {
-  const Walk walk = MeasureWalk(hne::PolicyNet::load(NANOMMO_RL_POLICY));
-  EXPECT_NEAR(walk.speed, kMeasuredSpeed, 0.1);
-  EXPECT_EQ(walk.legs, 8);
+TEST(MeasureWalkTest, FindsTheTrainedPoliciesWalkingOnAllTheirLegs) {
+  for (const char* path :
+       {kSpidersPolicy, NANOMMO_RL_FOLDER "/bone-hound/policy.json"}) {
+    const Policy policy = LoadPolicy(path);
+    const Walk walk = MeasureWalk(policy);
+    EXPECT_NEAR(walk.speed, policy.creature->easy.forward, 0.1) << path;
+    EXPECT_EQ(walk.legs, policy.creature->legs.size()) << path;
+  }
 }
 
 }  // namespace

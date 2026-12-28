@@ -1,40 +1,36 @@
 #ifndef NANOMMO_MACHINE_LEARNING_WALKER_H_
 #define NANOMMO_MACHINE_LEARNING_WALKER_H_
 
-#include <array>
-#include <string>
+#include <vector>
 
-#include "hne/core/policy_net.hpp"
 #include "machine-learning/body.h"
-#include "machine-learning/observation.h"
+#include "machine-learning/policy.h"
 
 namespace nanommo {
 
-/// Runs a trained policy on a simulated spider, 50 times a second.
+/// Runs a trained policy on a simulated creature, 50 times a second.
 ///
 /// ```
-///   SpiderCommand --> Observe() --> PolicyNet --> SpiderBody::Step()
-///                        ^                            | 4 steps of 5 ms
-///                        +---- SpiderSense, joints ---+
+///   WalkCommand --> Observe() --> PolicyNet --> CreatureBody::Step()
+///                      ^                            | 4 steps of 5 ms
+///                      +---- BodySense, joints -----+
 /// ```
-class SpiderWalker {
+class CreatureWalker {
  public:
-  /// policy_json is HNE's JSON export.
-  explicit SpiderWalker(const std::string& policy_json);
-  /// Copies of one policy can drive many spiders.
-  explicit SpiderWalker(hne::PolicyNet policy);
+  /// Copies of one policy can drive many creatures.
+  explicit CreatureWalker(Policy policy);
 
   void Reset(double x, double y, double yaw);
-  void Step(const SpiderCommand& command);
+  void Step(const WalkCommand& command);
   /// Moves it back to the center of the ground plane without changing its pose.
   void Recentre();
 
-  const SpiderBody& body() const { return body_; }
+  const CreatureBody& body() const { return body_; }
 
  private:
-  SpiderBody body_;
-  hne::PolicyNet policy_;
-  std::array<float, kSpiderJoints> last_{};
+  CreatureBody body_;
+  hne::PolicyNet net_;
+  std::vector<float> last_;
   double phase_ = 0;
 };
 

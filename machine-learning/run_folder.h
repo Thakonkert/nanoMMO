@@ -6,7 +6,7 @@
 #include <map>
 #include <vector>
 
-#include "hne/core/policy_net.hpp"
+#include "machine-learning/policy.h"
 
 namespace nanommo {
 
@@ -43,18 +43,16 @@ struct Walk {
   int legs = 0;
 };
 
-inline constexpr double kMeasuredSpeed = 0.4;
-
-/// Walks a spider ahead at kMeasuredSpeed for 6 s and measures the last 4.
-/// Takes about 30 ms.
-Walk MeasureWalk(const hne::PolicyNet& policy);
+/// Walks ahead at the easy speed of the creature for 6 s and measures the last
+/// 4. Takes about 30 ms.
+Walk MeasureWalk(const Policy& policy);
 
 /// The folder that nanommo_rl_train writes to, read again as it grows.
 class RunFolder {
  public:
   struct Known {
     Checkpoint checkpoint;
-    hne::PolicyNet policy;
+    Policy policy;
     Walk walk;
   };
 
@@ -67,6 +65,8 @@ class RunFolder {
   /// By their millions of steps.
   const std::map<int, Known>& known() const { return known_; }
   const std::vector<Progress>& progress() const { return progress_; }
+  /// The spider until the first checkpoint is known.
+  const Creature& creature() const;
   std::vector<Checkpoint> Chosen(int count) const;
 
  private:

@@ -1,7 +1,10 @@
-#include "machine-learning/model.h"
-
+#include <array>
 #include <format>
 #include <string>
+#include <string_view>
+
+#include "absl/base/no_destructor.h"
+#include "machine-learning/creature.h"
 
 namespace nanommo {
 namespace {
@@ -43,49 +46,53 @@ std::string Leg(std::string_view name, const Mount& mount) {
                      name, mount.x, mount.y, mount.angle);
 }
 
-}  // namespace
-
-std::string SpiderXml() {
+Creature Build() {
+  Creature c;
+  c.name = "spider";
+  // An alternating tetrapod, in which L1, R2, L3 and R4 swing first.
+  c.legs = {{"L1", 0},   {"L2", 0.5}, {"L3", 0},   {"L4", 0.5},
+            {"R1", 0.5}, {"R2", 0},   {"R3", 0.5}, {"R4", 0}};
   std::string legs;
-  std::string actuators;
-  std::string sensors;
-  for (size_t i = 0; i < kSpiderLegs.size(); i++) {
-    const std::string_view leg = kSpiderLegs[i];
-    legs += Leg(leg, kMounts[i]);
-    // PD position control, 15 N m/rad, clamped to 3 N m.
-    for (std::string_view joint : {"yaw", "lift", "knee"}) {
-      actuators += std::format(
-          R"(<position joint="{}_{}" kp="15" kv="0.3" forcerange="-3 3" ctrlrange="-1.2 1.2"/>)",
-          leg, joint);
-    }
-    sensors += std::format(R"(<touch name="{0}_touch" site="{0}_tip"/>)", leg);
+  for (size_t i = 0; i < kMounts.size(); i++) {
+    legs += Leg(c.legs[i].name, kMounts[i]);
   }
-  return std::format(R"(<mujoco model="spider">
-  <compiler angle="degree"/>
-  <option timestep="0.005" integrator="implicitfast"/>
-  <default>
-    <joint damping="0.05" armature="0.01" limited="true"/>
-    <geom contype="0" conaffinity="1" friction="1.0 0.02 0.01" condim="3"/>
-  </default>
-  <asset>
-    <hfield name="terrain" nrow="{0}" ncol="{0}" size="{1:.1f} {1:.1f} 0.1 0.05"/>
-  </asset>
-  <worldbody>
-    <geom name="terrain" type="hfield" hfield="terrain" contype="1" conaffinity="0"/>
-    <body name="body" pos="0 0 0.2">
+  c.xml = ModelXml(
+      {.name = c.name,
+       .joints = R"(damping="0.05" armature="0.01")",
+       .actuators =
+           R"(kp="15" kv="0.3" forcerange="-3 3" ctrlrange="-1.2 1.2")",
+       .leg_joints = {"yaw", "lift", "knee"},
+       .body = std::format(R"(    <body name="body" pos="0 0 0.2">
       <freejoint name="root"/>
       <geom name="thorax" type="ellipsoid" size="0.08 0.07 0.04" mass="0.6" rgba=".28 .22 .18 1"/>
       <geom name="abdomen" type="ellipsoid" size="0.11 0.09 0.075" pos="-0.17 0 0.03" mass="0.8" rgba=".33 .26 .2 1"/>
       <geom type="sphere" size="0.012" pos="0.07 0.025 0.02" mass="0" rgba=".05 .05 .05 1"/>
-      <geom type="sphere" size="0.012" pos="0.07 -0.025 0.02" mass="0" rgba=".05 .05 .05 1"/>{2}
-    </body>
-  </worldbody>
-  <actuator>{3}</actuator>
-  <sensor>{4}</sensor>
-</mujoco>
-)",
-                     kSpiderGroundSamples, kSpiderGroundSize, legs, actuators,
-                     sensors);
+      <geom type="sphere" size="0.012" pos="0.07 -0.025 0.02" mass="0" rgba=".05 .05 .05 1"/>{}
+    </body>)",
+                           legs)},
+      c.legs);
+  // Drop of the tibia minus the rise of the femur.
+  c.standing_height = 0.2255 - 0.1028;
+  c.low_height = 0.07;
+  c.fallen_height = 0.02;
+  c.foot_radius = 0.008;
+  c.strength = 3;
+  c.swing_height = 0.035;
+  c.fastest = {.forward = 0.6, .left = 0.3, .turn = 1.0};
+  c.fastest_back = 0.2;
+  c.easy = {.forward = 0.4, .left = 0.25, .turn = 0.8};
+  c.easy_back = 0.15;
+  c.arc = {.forward = 0.3, .turn = 0.5};
+  c.speed_tolerance = 0.05;
+  c.view_height = 0.15;
+  return c;
+}
+
+}  // namespace
+
+const Creature& Spider() {
+  static const absl::NoDestructor<Creature> creature(Build());
+  return *creature;
 }
 
 }  // namespace nanommo

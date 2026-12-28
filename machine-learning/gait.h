@@ -1,25 +1,22 @@
 #ifndef NANOMMO_MACHINE_LEARNING_GAIT_H_
 #define NANOMMO_MACHINE_LEARNING_GAIT_H_
 
-#include <array>
-
-#include "machine-learning/observation.h"
+#include "machine-learning/creature.h"
 
 namespace nanommo {
 
-/// Alternating tetrapod gait. Indexes into kSpiderLegs.
-inline constexpr double kGaitHz = 2.0;
-inline constexpr std::array<int, 4> kGaitFirst = {0, 5, 2, 7};
-inline constexpr std::array<int, 4> kGaitSecond = {4, 1, 6, 3};
-/// Peak height of a foot in the swing phase. Meters.
-inline constexpr double kGaitSwingHeight = 0.035;
+bool Moving(const WalkCommand& command);
 
-bool Moving(const SpiderCommand& command);
+/// Where the gait wants a foot.
+struct PlannedFoot {
+  bool down = true;
+  /// Above the ground, meters.
+  double height = 0;
+};
 
-/// Target foot heights above the ground at `phase`, in [0, 1).
-std::array<double, 8> PlannedHeights(double phase, bool moving);
-
-std::array<bool, 8> PlannedDown(double phase, bool moving);
+/// `phase` is in [0, 1). The feet of a creature that isn't moving stay down.
+PlannedFoot Planned(const Creature& creature, int leg, double phase,
+                    bool moving);
 
 }  // namespace nanommo
 

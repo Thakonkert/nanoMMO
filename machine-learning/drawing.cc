@@ -100,9 +100,9 @@ void Painter::Draw(const Mesh& mesh, const Matrix& m, Color color) {
   DrawMesh(mesh, material_, m);
 }
 
-void DrawSpider(Painter& painter, const SpiderBody& spider) {
-  const mjModel& m = spider.model();
-  const mjData& d = spider.data();
+void DrawCreature(Painter& painter, const CreatureBody& body) {
+  const mjModel& m = body.model();
+  const mjData& d = body.data();
   for (int g = 0; g < m.ngeom; g++) {
     const double* p = d.geom_xpos + 3 * g;
     const double* r = d.geom_xmat + 9 * g;
@@ -131,21 +131,38 @@ void DrawSpider(Painter& painter, const SpiderBody& spider) {
         break;
     }
   }
-  const auto feet = spider.Feet();
-  const auto down = spider.FeetDown();
-  for (int i = 0; i < 8; i++) {
-    painter.Ball(ToScreen(feet[i].data()), 0.014f, down[i] ? kDown : kUp);
+  const PerLeg<std::array<double, 3>> feet = body.Feet();
+  const PerLeg<bool> down = body.FeetDown();
+  // Large enough to cover the foot of the model.
+  const auto radius = static_cast<float>(body.creature().foot_radius + 0.006);
+  for (size_t i = 0; i < feet.size(); i++) {
+    painter.Ball(ToScreen(feet[i].data()), radius, down[i] ? kDown : kUp);
   }
 }
 
-SpiderCommand FromKeys() {
-  SpiderCommand c;
-  if (IsKeyDown(KEY_W)) c.forward += 0.4;
-  if (IsKeyDown(KEY_S)) c.forward -= 0.15;
-  if (IsKeyDown(KEY_A)) c.left += 0.25;
-  if (IsKeyDown(KEY_D)) c.left -= 0.25;
-  if (IsKeyDown(KEY_Q)) c.turn += 0.8;
-  if (IsKeyDown(KEY_E)) c.turn -= 0.8;
+Camera3D CameraAt(const CreatureBody& body) {
+  const Creature& creature = body.creature();
+  const Vector3 at = ToScreen(body.data().qpos);
+  const auto away = static_cast<float>(creature.view_distance);
+  const auto height = static_cast<float>(creature.view_height);
+  Camera3D camera = {};
+  camera.up = {0, 1, 0};
+  camera.fovy = 30;
+  camera.projection = CAMERA_PERSPECTIVE;
+  camera.target = {at.x, height, at.z};
+  camera.position = {at.x + 0.95f * away, height + 0.6f * away,
+                     at.z + 0.95f * away};
+  return camera;
+}
+
+WalkCommand FromKeys(const Creature& creature) {
+  WalkCommand c;
+  if (IsKeyDown(KEY_W)) c.forward += creature.easy.forward;
+  if (IsKeyDown(KEY_S)) c.forward -= creature.easy_back;
+  if (IsKeyDown(KEY_A)) c.left += creature.easy.left;
+  if (IsKeyDown(KEY_D)) c.left -= creature.easy.left;
+  if (IsKeyDown(KEY_Q)) c.turn += creature.easy.turn;
+  if (IsKeyDown(KEY_E)) c.turn -= creature.easy.turn;
   return c;
 }
 

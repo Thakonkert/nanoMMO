@@ -3,17 +3,17 @@
 //   nanommo_rl_walk <policy.json>
 
 #include <array>
+#include <exception>
 #include <format>
-#include <fstream>
 #include <iostream>
-#include <sstream>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "hne/core/policy_net.hpp"
 #include "machine-learning/environment.h"
-#include "machine-learning/model.h"
+#include "machine-learning/policy.h"
 
 namespace nanommo {
 namespace {
@@ -25,20 +25,22 @@ std::vector<float> Act(const hne::PolicyNet& policy, const hne::Tensor& seen) {
 }
 
 // Duty factor and steps per second of each foot.
-void Legs(const hne::PolicyNet& policy) {
-  SpiderEnvironment env(11);
-  env.Hold({0.4, 0, 0});
+void Legs(const Policy& policy) {
+  const Creature& creature = *policy.creature;
+  const size_t legs = creature.legs.size();
+  CreatureEnvironment env(creature, 11, std::make_shared<TrainedSteps>(0));
+  env.Hold({.forward = creature.easy.forward});
   env.HoldGround(0);
   hne::Tensor seen = env.reset(11);
-  std::array<int, 8> down{};
-  std::array<int, 8> landed{};
-  std::array<bool, 8> was{};
+  PerLeg<int> down(legs);
+  PerLeg<int> landed(legs);
+  PerLeg<bool> was(legs);
   const int steps = 400;
   const int skip = 100;
   for (int t = 0; t < steps; t++) {
-    seen = env.step(hne::Action::continuous(Act(policy, seen))).observation;
-    const std::array<bool, 8> now = env.body().FeetDown();
-    for (int i = 0; i < 8; i++) {
+    seen = env.step(hne::Action::continuous(Act(policy.net, seen))).observation;
+    const PerLeg<bool> now = env.body().FeetDown();
+    for (size_t i = 0; i < legs; i++) {
       if (t >= skip) {
         down[i] += now[i];
         if (t > skip) landed[i] += now[i] && !was[i];
@@ -49,30 +51,38 @@ void Legs(const hne::PolicyNet& policy) {
   std::string names;
   std::string share;
   std::string rate;
-  for (int i = 0; i < 8; i++) {
-    names += std::format(" {:>5}", kSpiderLegs[i]);
+  for (size_t i = 0; i < legs; i++) {
+    names += std::format(" {:>5}", creature.legs[i].name);
     share +=
         std::format(" {:5.2f}", down[i] / static_cast<double>(steps - skip));
     rate += std::format(" {:5.1f}", landed[i] / ((steps - skip - 1) * 0.02));
   }
-  std::cout << "walking ahead at 0.4 m/s\n"
+  std::cout << std::format("walking ahead at {:.1f} m/s\n",
+                           creature.easy.forward)
             << "  leg        " << names << "\n"
             << "  foot down  " << share << "\n"
             << "  steps/s    " << rate << "\n";
 }
 
 // Commanded and mean measured velocity.
-void Commands(const hne::PolicyNet& policy) {
-  const std::vector<std::pair<std::string, SpiderCommand>> commands = {
-      {"forward 0.4", {0.4, 0, 0}}, {"forward 0.6", {0.6, 0, 0}},
-      {"back 0.15", {-0.15, 0, 0}}, {"sideways 0.25", {0, 0.25, 0}},
-      {"turn 0.8", {0, 0, 0.8}},    {"arc", {0.3, 0, 0.5}},
-      {"stand", {0, 0, 0}},
+void Commands(const Policy& policy) {
+  const Creature& creature = *policy.creature;
+  const WalkCommand& easy = creature.easy;
+  const double fastest = creature.fastest.forward;
+  const std::vector<std::pair<std::string, WalkCommand>> commands = {
+      {std::format("forward {}", easy.forward), {.forward = easy.forward}},
+      {std::format("forward {}", fastest), {.forward = fastest}},
+      {std::format("back {}", creature.easy_back),
+       {.forward = -creature.easy_back}},
+      {std::format("sideways {}", easy.left), {.left = easy.left}},
+      {std::format("turn {}", easy.turn), {.turn = easy.turn}},
+      {"arc", creature.arc},
+      {"stand", {}},
   };
   std::cout << std::format("{:<6} {:<14} {:>21}  {:>21}\n", "ground", "command",
                            "asked (fwd left turn)", "got");
   for (double bumps : {0.0, 0.04}) {
-    SpiderEnvironment env(7);
+    CreatureEnvironment env(creature, 7, std::make_shared<TrainedSteps>(0));
     env.HoldGround(bumps);
     for (const auto& [name, command] : commands) {
       env.Hold(command);
@@ -82,17 +92,17 @@ void Commands(const hne::PolicyNet& policy) {
       bool fell = false;
       for (int t = 0; t < 500; t++) {
         const hne::StepResult r =
-            env.step(hne::Action::continuous(Act(policy, seen)));
+            env.step(hne::Action::continuous(Act(policy.net, seen)));
         seen = r.observation;
         if (t >= 100) {
-          const SpiderSense s = env.body().Sense();
+          const BodySense s = env.body().Sense();
           sum[0] += s.velocity[0];
           sum[1] += s.velocity[1];
           sum[2] += s.spin[2];
           counted++;
         }
-        if (r.terminated) {
-          fell = true;
+        if (r.terminated || r.truncated) {
+          fell = r.terminated;
           break;
         }
       }
@@ -114,8 +124,13 @@ int main(int argc, char** argv) {
     std::cerr << "usage: nanommo_rl_walk <policy.json>\n";
     return 2;
   }
-  const hne::PolicyNet policy = hne::PolicyNet::load(argv[1]);
-  nanommo::Legs(policy);
-  std::cout << "\n";
-  nanommo::Commands(policy);
+  try {
+    const nanommo::Policy policy = nanommo::LoadPolicy(argv[1]);
+    nanommo::Legs(policy);
+    std::cout << "\n";
+    nanommo::Commands(policy);
+  } catch (const std::exception& error) {
+    std::cerr << error.what() << "\n";
+    return 2;
+  }
 }

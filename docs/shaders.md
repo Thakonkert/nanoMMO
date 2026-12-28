@@ -59,7 +59,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `pieces.vert`, `pieces.frag` | Pieces that fall off monsters | `client/figures/pieces.cc` |
 | `print.frag` | The pictures of items, printed on paper | `client/figures/item_previews.cc` |
 | `chalk.frag`, `chalked.frag`, `smoke.frag` | Announcements, the map and the smoke behind the text of the HUD, in chalk | `client/ui/announcements.cc`, `client/ui/looks/` |
-| `spider.vert`, `spider.frag` | The spider in the viewer for reinforcement learning | `machine-learning/drawing.cc` |
+| `spider.vert`, `spider.frag` | The creatures in the viewer for reinforcement learning | `machine-learning/drawing.cc` |
 
 | Shared part | What it has | Included by |
 |---|---|---|

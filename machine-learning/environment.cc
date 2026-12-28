@@ -4,11 +4,13 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <memory>
 #include <numbers>
 #include <utility>
 #include <vector>
 
 #include "machine-learning/gait.h"
+#include "machine-learning/observation.h"
 
 namespace nanommo {
 namespace {
@@ -17,43 +19,48 @@ constexpr double kPi = std::numbers::pi;
 /// 20 s at 50 Hz.
 constexpr int kEpisodeSteps = 1000;
 constexpr int kCommandSteps = 200;
-
-/// Steps of all environments, for the schedule of GaitWeight().
-std::atomic<int64_t> trained{0};
-
-double GaitWeight() {
-  const double t = std::clamp(
-      (trained.load(std::memory_order_relaxed) - 8e6) / 16e6, 0.0, 1.0);
-  return 0.5 + 2.0 * t;
-}
+/// Fraction of episodes on bumpy ground, and the greatest height of the bumps
+/// in meters.
+constexpr double kRough = 0.5;
+constexpr double kBumps = 0.04;
 
 }  // namespace
 
-void SpiderEnvironment::SetTrained(int64_t steps) { trained = steps; }
+CreatureEnvironment::CreatureEnvironment(const Creature& creature,
+                                         uint32_t seed,
+                                         std::shared_ptr<TrainedSteps> trained)
+    : creature_(creature),
+      body_(creature),
+      random_(seed),
+      trained_(std::move(trained)),
+      ground_(kGroundSamples * kGroundSamples, 0.0),
+      last_(creature.joints()) {}
 
-SpiderEnvironment::SpiderEnvironment(uint32_t seed, double rough, double bumps)
-    : random_(seed),
-      rough_(rough),
-      bumps_(bumps),
-      ground_(kSpiderGroundSamples * kSpiderGroundSamples, 0.0) {}
-
-hne::SpaceSpec SpiderEnvironment::observation_space() const {
-  return hne::BoxSpace{.shape = {kSpiderObservation}, .low = {}, .high = {}};
+double CreatureEnvironment::GaitWeight() const {
+  const double t = std::clamp(
+      (trained_->load(std::memory_order_relaxed) - 8e6) / 16e6, 0.0, 1.0);
+  return 0.5 + 2.0 * t;
 }
 
-hne::SpaceSpec SpiderEnvironment::action_space() const {
-  return hne::BoxSpace{.shape = {kSpiderJoints},
-                       .low = std::vector<float>(kSpiderJoints, -1.0f),
-                       .high = std::vector<float>(kSpiderJoints, 1.0f)};
+hne::SpaceSpec CreatureEnvironment::observation_space() const {
+  return hne::BoxSpace{
+      .shape = {ObservationSize(creature_)}, .low = {}, .high = {}};
 }
 
-double SpiderEnvironment::Uniform(double lo, double hi) {
+hne::SpaceSpec CreatureEnvironment::action_space() const {
+  const int joints = creature_.joints();
+  return hne::BoxSpace{.shape = {joints},
+                       .low = std::vector<float>(joints, -1.0f),
+                       .high = std::vector<float>(joints, 1.0f)};
+}
+
+double CreatureEnvironment::Uniform(double lo, double hi) {
   return std::uniform_real_distribution<double>(lo, hi)(random_);
 }
 
-hne::Tensor SpiderEnvironment::reset(int32_t seed) {
+hne::Tensor CreatureEnvironment::reset(int32_t seed) {
   if (seed >= 0) random_.seed(static_cast<uint32_t>(seed));
-  const double ground = Uniform(0, 1) > rough_ ? 0.0 : Uniform(0, bumps_);
+  const double ground = Uniform(0, 1) > kRough ? 0.0 : Uniform(0, kBumps);
   MakeGround(held_ground_.value_or(ground));
   const double yaw = Uniform(-kPi, kPi);
   const double x = Uniform(-2, 2);
@@ -61,11 +68,11 @@ hne::Tensor SpiderEnvironment::reset(int32_t seed) {
   body_.Reset(x, y, Ground(x, y), yaw);
   // Noise per joint, to vary the starting pose.
   std::normal_distribution<double> joint(0.0, 0.05);
-  for (int i = 0; i < kSpiderJoints; i++) {
+  for (int i = 0; i < creature_.joints(); i++) {
     body_.data().qpos[7 + i] = joint(random_);
   }
   mj_forward(&body_.model(), &body_.data());
-  last_.fill(0);
+  std::ranges::fill(last_, 0.0f);
   feet_ = body_.Feet();
   steps_ = 0;
   command_ = NewCommand();
@@ -73,80 +80,85 @@ hne::Tensor SpiderEnvironment::reset(int32_t seed) {
   return Seen();
 }
 
-hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
-  std::array<float, kSpiderJoints> act{};
-  const std::vector<float>& a = action.as_continuous();
-  for (int i = 0; i < kSpiderJoints; i++) act[i] = std::clamp(a[i], -1.f, 1.f);
+hne::StepResult CreatureEnvironment::step(const hne::Action& action) {
+  std::vector<float> act = action.as_continuous();
+  for (float& a : act) a = std::clamp(a, -1.f, 1.f);
   body_.Step(act);
   steps_++;
 
-  const SpiderSense s = body_.Sense();
+  const BodySense s = body_.Sense();
   const mjData& d = body_.data();
-  const SpiderCommand& c = command_;
+  const WalkCommand& c = command_;
+  const int joints = creature_.joints();
   // Wide enough to reward a slow first step in the right direction.
   const double miss =
       (s.velocity[0] - c.forward) * (s.velocity[0] - c.forward) +
       (s.velocity[1] - c.left) * (s.velocity[1] - c.left);
-  const double follow = std::exp(-miss / 0.05);
+  const double follow = std::exp(-miss / creature_.speed_tolerance);
   const double turn =
       std::exp(-(s.spin[2] - c.turn) * (s.spin[2] - c.turn) / 0.25);
   const double height = d.qpos[2] - Ground(d.qpos[0], d.qpos[1]);
   double twitch = 0;
   double strain = 0;
   double swing = 0;
-  for (int i = 0; i < kSpiderJoints; i++) {
+  for (int i = 0; i < joints; i++) {
     twitch += (act[i] - last_[i]) * (act[i] - last_[i]);
-    strain += d.actuator_force[i] * d.actuator_force[i];
+    const double share = d.actuator_force[i] / creature_.strength;
+    strain += share * share;
     swing += d.qvel[6 + i] * d.qvel[6 + i];
   }
   const double penalties =
       s.velocity[2] * s.velocity[2] +
       0.05 * (s.spin[0] * s.spin[0] + s.spin[1] * s.spin[1]) +
       2.0 * (s.down[0] * s.down[0] + s.down[1] * s.down[1]) + 0.02 * twitch +
-      0.0005 * strain + 0.00005 * swing + 2.0 * std::max(0.0, 0.07 - height);
+      0.0045 * strain + 0.00005 * swing +
+      2.0 * std::max(0.0, creature_.low_height - height);
 
   // A planned foot on the ground counts twice as much as a planned lift.
   const bool moving = Moving(c);
-  const std::array<bool, 8> plan = PlannedDown(phase_, moving);
-  const std::array<double, 8> planned = PlannedHeights(phase_, moving);
-  const std::array<bool, 8> down = body_.FeetDown();
-  const std::array<std::array<double, 3>, 8> feet = body_.Feet();
+  const PerLeg<bool> down = body_.FeetDown();
+  const PerLeg<std::array<double, 3>> feet = body_.Feet();
+  const int legs = static_cast<int>(feet.size());
+  // 2 cm for the spider, whose feet rise 3.5 cm.
+  const double tolerance = creature_.swing_height / 1.75;
   double holding = 0;
   double held = 0;
   double swinging = 0;
   double lifted = 0;
   double heights = 0;
   double slip = 0;
-  for (int i = 0; i < 8; i++) {
-    if (plan[i]) {
+  for (int i = 0; i < legs; i++) {
+    const PlannedFoot plan = Planned(creature_, i, phase_, moving);
+    if (plan.down) {
       holding++;
       held += down[i];
     } else {
       swinging++;
       lifted += !down[i];
     }
-    const double h =
-        feet[i][2] - Ground(feet[i][0], feet[i][1]) - SpiderBody::kFootRadius;
-    heights += std::exp(-(h - planned[i]) * (h - planned[i]) / 0.0004) / 8;
+    const double off = feet[i][2] - Ground(feet[i][0], feet[i][1]) -
+                       creature_.foot_radius - plan.height;
+    heights += std::exp(-off * off / (tolerance * tolerance)) / legs;
     if (down[i]) {
-      const double vx = (feet[i][0] - feet_[i][0]) / SpiderBody::kControlStep;
-      const double vy = (feet[i][1] - feet_[i][1]) / SpiderBody::kControlStep;
+      const double vx = (feet[i][0] - feet_[i][0]) / CreatureBody::kControlStep;
+      const double vy = (feet[i][1] - feet_[i][1]) / CreatureBody::kControlStep;
       slip += vx * vx + vy * vy;
     }
   }
   feet_ = feet;
   double pose = 0;
-  for (int i = 0; i < kSpiderJoints; i++) pose += d.qpos[7 + i] * d.qpos[7 + i];
+  for (int i = 0; i < joints; i++) pose += d.qpos[7 + i] * d.qpos[7 + i];
   const double gait =
       held / holding + (swinging > 0 ? 0.5 * lifted / swinging : 0.5);
-  phase_ = std::fmod(phase_ + kGaitHz * SpiderBody::kControlStep, 1.0);
+  phase_ =
+      std::fmod(phase_ + creature_.gait_hz * CreatureBody::kControlStep, 1.0);
 
-  trained.fetch_add(1, std::memory_order_relaxed);
+  trained_->fetch_add(1, std::memory_order_relaxed);
   double reward = 2 * follow + turn + GaitWeight() * (gait / 1.5 + heights) -
                   (penalties + 0.5 * slip + 0.02 * pose) + 0.2;
 
-  last_ = act;
-  const bool fell = s.down[2] > -0.4 || height < 0.02;
+  last_ = std::move(act);
+  const bool fell = body_.Fallen(height);
   if (fell) reward -= 10;
   if (steps_ % kCommandSteps == 0) command_ = NewCommand();
 
@@ -154,22 +166,28 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
   r.observation = Seen();
   r.reward = static_cast<float>(reward);
   r.terminated = fell;
-  r.truncated = !fell && steps_ >= kEpisodeSteps;
+  const bool at_edge =
+      std::max(std::abs(d.qpos[0]), std::abs(d.qpos[1])) > kGroundSize - 1;
+  r.truncated = !fell && (steps_ >= kEpisodeSteps || at_edge);
   return r;
 }
 
-hne::Tensor SpiderEnvironment::Seen() const {
+hne::Tensor CreatureEnvironment::Seen() const {
   const mjData& d = body_.data();
   return hne::Tensor::from_flat(
       Observe(body_, last_, command_, d.qpos[2] - Ground(d.qpos[0], d.qpos[1]),
               phase_));
 }
 
-SpiderCommand SpiderEnvironment::NewCommand() {
+WalkCommand CreatureEnvironment::NewCommand() {
   if (held_) return *held_;
   // m/s and rad/s. A tenth of the commands is to stand still.
   if (Uniform(0, 1) < 0.1) return {};
-  SpiderCommand c{Uniform(-0.2, 0.6), Uniform(-0.3, 0.3), Uniform(-1.0, 1.0)};
+  const WalkCommand& most = creature_.fastest;
+  WalkCommand c;
+  c.forward = Uniform(-creature_.fastest_back, most.forward);
+  c.left = Uniform(-most.left, most.left);
+  c.turn = Uniform(-most.turn, most.turn);
   const double r = Uniform(0, 1);
   if (r < 0.15) {
     c.forward = c.left = 0;
@@ -179,8 +197,8 @@ SpiderCommand SpiderEnvironment::NewCommand() {
   return c;
 }
 
-void SpiderEnvironment::MakeGround(double height) {
-  const int n = kSpiderGroundSamples;
+void CreatureEnvironment::MakeGround(double height) {
+  const int n = kGroundSamples;
   std::fill(ground_.begin(), ground_.end(), 0.0);
   if (height > 0) {
     // Six products of sine waves, plus pebbles of 8x8 samples.
@@ -218,9 +236,9 @@ void SpiderEnvironment::MakeGround(double height) {
   ground_height_ = height;
 }
 
-double SpiderEnvironment::Ground(double x, double y) const {
-  const int n = kSpiderGroundSamples;
-  const double size = kSpiderGroundSize;
+double CreatureEnvironment::Ground(double x, double y) const {
+  const int n = kGroundSamples;
+  const double size = kGroundSize;
   const int i =
       std::clamp(static_cast<int>((y + size) / (2 * size) * (n - 1)), 0, n - 1);
   const int j =

@@ -1,53 +1,24 @@
 #include "machine-learning/gait.h"
 
-#include <array>
 #include <cmath>
 #include <numbers>
 
 namespace nanommo {
-namespace {
 
-/// Legs in the swing phase and its progress in [0, 1), or nullptr in stance.
-const std::array<int, 4>* Swinging(double phase, double& through) {
-  if (phase < 0.45) {
-    through = phase / 0.45;
-    return &kGaitFirst;
-  }
-  if (phase >= 0.5 && phase < 0.95) {
-    through = (phase - 0.5) / 0.45;
-    return &kGaitSecond;
-  }
-  return nullptr;
-}
-
-}  // namespace
-
-bool Moving(const SpiderCommand& command) {
+bool Moving(const WalkCommand& command) {
   return std::abs(command.forward) + std::abs(command.left) > 0.05 ||
          std::abs(command.turn) > 0.1;
 }
 
-std::array<double, 8> PlannedHeights(double phase, bool moving) {
-  std::array<double, 8> heights{};
-  double through = 0;
-  const std::array<int, 4>* legs = moving ? Swinging(phase, through) : nullptr;
-  if (legs != nullptr) {
-    for (int i : *legs) {
-      heights[i] = kGaitSwingHeight * std::sin(std::numbers::pi * through);
-    }
-  }
-  return heights;
-}
-
-std::array<bool, 8> PlannedDown(double phase, bool moving) {
-  std::array<bool, 8> down;
-  down.fill(true);
-  double through = 0;
-  const std::array<int, 4>* legs = moving ? Swinging(phase, through) : nullptr;
-  if (legs != nullptr) {
-    for (int i : *legs) down[i] = false;
-  }
-  return down;
+PlannedFoot Planned(const Creature& creature, int leg, double phase,
+                    bool moving) {
+  double since = phase - creature.legs[leg].lifts;
+  if (since < 0) since += 1;
+  if (!moving || since >= creature.swing) return {};
+  const double through = since / creature.swing;
+  return {
+      .down = false,
+      .height = creature.swing_height * std::sin(std::numbers::pi * through)};
 }
 
 }  // namespace nanommo

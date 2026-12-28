@@ -1,7 +1,7 @@
 // The checkpoints of a training run side by side, above its curves. Reads the
 // folder again each second, which shows a run while it trains.
-//   nanommo_rl_wall <folder> [spiders]
-//   nanommo_rl_wall <folder> [spiders] --picture <file.png> [seconds]
+//   nanommo_rl_wall <folder> [checkpoints]
+//   nanommo_rl_wall <folder> [checkpoints] --picture <file.png> [seconds]
 
 #include <algorithm>
 #include <array>
@@ -45,34 +45,42 @@ constexpr Color kShadow = {40, 26, 22, 9};
 constexpr float kGap = 12;
 constexpr float kHeader = 64;
 constexpr float kCurves = 260;
-/// Meters between the lines on the floor.
+/// Meters between the lines on the floor, and from the creature to its edge,
+/// at the view distance of the spider.
 constexpr float kSquare = 0.25f;
 constexpr float kFloorReach = 5;
 
 struct Order {
   double seconds;
-  SpiderCommand command;
-  const char* text;
+  WalkCommand command;
+  std::string text;
 };
 
-/// The same for all spiders, over and over.
-constexpr std::array<Order, 5> kOrders = {{
-    {8, {0.4, 0, 0}, "walk ahead at 0.4 m/s"},
-    {5, {0.3, 0, 0.5}, "turn left while walking"},
-    {8, {0.6, 0, 0}, "walk ahead at 0.6 m/s"},
-    {5, {0.3, 0, -0.5}, "turn right while walking"},
-    {3, {0, 0, 0}, "stand still"},
-}};
-
-const Order& OrderAt(double seconds) {
+/// The same for all checkpoints, over and over.
+Order OrderAt(const Creature& creature, double seconds) {
+  const auto ahead = [](double length, double speed) {
+    return Order{length,
+                 {.forward = speed},
+                 std::format("walk ahead at {:.1f} m/s", speed)};
+  };
+  const WalkCommand& arc = creature.arc;
+  const std::array<Order, 5> orders = {{
+      ahead(8, creature.easy.forward),
+      {5, arc, "turn left while walking"},
+      ahead(8, creature.fastest.forward),
+      {5,
+       {.forward = arc.forward, .turn = -arc.turn},
+       "turn right while walking"},
+      {3, {}, "stand still"},
+  }};
   double round = 0;
-  for (const Order& o : kOrders) round += o.seconds;
+  for (const Order& o : orders) round += o.seconds;
   double left = std::fmod(seconds, round);
-  for (const Order& o : kOrders) {
+  for (const Order& o : orders) {
     if (left < o.seconds) return o;
     left -= o.seconds;
   }
-  return kOrders.back();
+  return orders.back();
 }
 
 class Letters {
@@ -142,23 +150,24 @@ void EndPart() {
   rlViewport(0, 0, GetRenderWidth(), GetRenderHeight());
 }
 
-/// One spider on a checkpoint's policy.
+/// One creature on a checkpoint's policy.
 class Walking {
  public:
-  explicit Walking(const hne::PolicyNet& policy) : walker_(policy) {
+  explicit Walking(const Policy& policy)
+      : walker_(policy),
+        scale_(static_cast<float>(policy.creature->view_distance)) {
     walker_.Reset(0, 0, 0);
   }
 
-  void Step(const SpiderCommand& command) {
+  void Step(const WalkCommand& command) {
     walker_.Step(command);
     const mjData& d = walker_.body().data();
-    const SpiderSense sense = walker_.body().Sense();
+    const BodySense sense = walker_.body().Sense();
     // Averages over about a second.
     speed_ += (std::hypot(sense.velocity[0], sense.velocity[1]) - speed_) / 50;
     if (++steps_ % 5 == 0) trail_.push_back(ToScreen(d.qpos));
     if (trail_.size() > 100) trail_.pop_front();
-    const bool down = sense.down[2] > -0.4 || d.qpos[2] < 0.02;
-    lying_ = down ? lying_ + 1 : 0;
+    lying_ = walker_.body().Fallen(d.qpos[2]) ? lying_ + 1 : 0;
     if (lying_ == 1) falls_++;
     if (lying_ > 75) {
       walker_.Reset(0, 0, 0);
@@ -170,18 +179,14 @@ class Walking {
 
   void Draw(Painter& painter, const Rectangle& part) const {
     const Vector3 body = ToScreen(walker_.body().data().qpos);
-    Camera3D camera = {};
-    camera.up = {0, 1, 0};
-    camera.fovy = 30;
-    camera.target = {body.x, 0.15f, body.z};
-    camera.position = {body.x + 0.95f, 0.75f, body.z + 0.95f};
-    BeginPart(part, camera);
-    DrawPlane({body.x, -0.002f, body.z}, {2 * kFloorReach, 2 * kFloorReach},
-              kFloor);
+    BeginPart(part, CameraAt(walker_.body()));
+    const float side = 2 * kFloorReach * scale_;
+    DrawPlane({body.x, -0.002f, body.z}, {side, side}, kFloor);
     DrawFloorLines(body);
     // Discs that add up to a soft shadow.
+    const float step = 0.011f * scale_;
     for (int i = 1; i <= 25; i++) {
-      DrawCylinder({body.x, 0.0001f * i, body.z}, 0.011f * i, 0.011f * i, 0, 32,
+      DrawCylinder({body.x, 0.0001f * i, body.z}, step * i, step * i, 0, 32,
                    kShadow);
     }
     for (size_t i = 1; i < trail_.size(); i++) {
@@ -191,7 +196,7 @@ class Walking {
       const Vector3 b = {trail_[i].x, 0.002f, trail_[i].z};
       DrawCylinderEx(a, b, 0.006f, 0.006f, 6, faded);
     }
-    DrawSpider(painter, walker_.body());
+    DrawCreature(painter, walker_.body());
     EndMode3D();
     EndPart();
   }
@@ -205,25 +210,27 @@ class Walking {
     const Vector3 was = ToScreen(walker_.body().data().qpos);
     walker_.Recentre();
     for (Vector3& p : trail_) p = {p.x - was.x, p.y, p.z - was.z};
-    lines_.x = std::fmod(lines_.x - was.x, kSquare);
-    lines_.y = std::fmod(lines_.y - was.z, kSquare);
+    lines_.x = std::fmod(lines_.x - was.x, kSquare * scale_);
+    lines_.y = std::fmod(lines_.y - was.z, kSquare * scale_);
   }
 
   void DrawFloorLines(const Vector3& body) const {
-    const auto first = [](float center, float offset) {
-      return std::floor((center - kFloorReach) / kSquare) * kSquare + offset;
+    const float square = kSquare * scale_;
+    const float reach = 2 * kFloorReach * scale_;
+    const auto first = [&](float center, float offset) {
+      return std::floor((center - reach / 2) / square) * square + offset;
     };
-    const float reach = 2 * kFloorReach;
     const float x0 = first(body.x, lines_.x);
     const float z0 = first(body.z, lines_.y);
-    for (int i = 0; i <= static_cast<int>(reach / kSquare); i++) {
-      const float v = static_cast<float>(i) * kSquare;
+    for (int i = 0; i <= static_cast<int>(reach / square); i++) {
+      const float v = static_cast<float>(i) * square;
       DrawLine3D({x0 + v, 0, z0}, {x0 + v, 0, z0 + reach}, kFloorLine);
       DrawLine3D({x0, 0, z0 + v}, {x0 + reach, 0, z0 + v}, kFloorLine);
     }
   }
 
-  SpiderWalker walker_;
+  CreatureWalker walker_;
+  float scale_;
   std::deque<Vector3> trail_;
   Vector2 lines_ = {};
   double speed_ = 0;
@@ -336,7 +343,9 @@ class Wall {
     return true;
   }
 
-  void Step(const SpiderCommand& command) {
+  const Creature& creature() const { return run_.creature(); }
+
+  void Step(const WalkCommand& command) {
     for (auto& [millions, walking] : walking_) walking->Step(command);
   }
 
@@ -356,12 +365,12 @@ class Wall {
       letters.Regular(text, (width - letters.Width(text, 28)) / 2,
                       place.y + place.height / 2 - 14, 28, kMuted);
     }
-    DrawSpiders(painter, letters, place);
+    DrawWalking(painter, letters, place);
     DrawCurves(letters, {kGap, height - kCurves - kGap, place.width, kCurves});
   }
 
  private:
-  void DrawSpiders(Painter& painter, const Letters& letters,
+  void DrawWalking(Painter& painter, const Letters& letters,
                    const Rectangle& place) const {
     const int count = static_cast<int>(walking_.size());
     if (count == 0) return;
@@ -382,12 +391,15 @@ class Wall {
       letters.Bold(millions == 0 ? std::string("Untrained")
                                  : std::format("{} million steps", millions),
                    part.x + 16, part.y + 12, 26, kFloorText);
-      letters.Regular(std::format("{:.2f} m/s, {} of 8 legs stepping",
-                                  walking->speed(), walk.legs),
-                      part.x + 16, part.y + 42, 20, kFloorText);
+      letters.Regular(
+          std::format("{:.2f} m/s, {} of {} legs stepping", walking->speed(),
+                      walk.legs, creature().legs.size()),
+          part.x + 16, part.y + 42, 20, kFloorText);
       if (walking->falls() > 0) {
-        letters.Regular(std::format("fell {}×", walking->falls()), part.x + 16,
-                        part.y + 66, 20, kFloorText);
+        letters.Regular(walking->falls() == 1
+                            ? std::string("fell once")
+                            : std::format("fell {} times", walking->falls()),
+                        part.x + 16, part.y + 66, 20, kFloorText);
       }
       if (i == count) {
         letters.Bold("newest", part.x + part.width - 84, part.y + 14, 20,
@@ -404,13 +416,16 @@ class Wall {
       reward.bottom = std::min(reward.bottom, y * 1.1f);
       reward.top = std::max(reward.top, y * 1.1f);
     }
-    Curve speed{.title = "Speed when asked for 0.4 m/s",
-                .top = 0.6f,
+    const double asked = creature().easy.forward;
+    Curve speed{.title = std::format("Speed when asked for {:.1f} m/s", asked),
+                .top = static_cast<float>(1.5 * asked),
                 .format = "{:.1f}",
                 .last_format = "{:.2f}",
                 .dots = true,
-                .asked = static_cast<float>(kMeasuredSpeed)};
-    Curve legs{.title = "Legs that step", .top = 8, .dots = true};
+                .asked = static_cast<float>(asked)};
+    Curve legs{.title = "Legs that step",
+               .top = static_cast<float>(creature().legs.size()),
+               .dots = true};
     for (const auto& [millions, known] : run_.known()) {
       const auto x = static_cast<float>(millions);
       speed.points.push_back({x, static_cast<float>(known.walk.speed)});
@@ -445,7 +460,7 @@ struct Picture {
 void Run(Wall& wall, const std::optional<Picture>& picture) {
   Painter painter;
   const Letters letters;
-  const auto draw = [&](const char* order) {
+  const auto draw = [&](const std::string& order) {
     BeginDrawing();
     wall.Draw(painter, letters, order);
     EndDrawing();
@@ -454,13 +469,14 @@ void Run(Wall& wall, const std::optional<Picture>& picture) {
     while (wall.Read()) {
     }
     const int steps =
-        static_cast<int>(picture->seconds / SpiderBody::kControlStep);
+        static_cast<int>(picture->seconds / CreatureBody::kControlStep);
     for (int i = 0; i < steps; i++) {
-      wall.Step(OrderAt(i * SpiderBody::kControlStep).command);
+      wall.Step(
+          OrderAt(wall.creature(), i * CreatureBody::kControlStep).command);
     }
-    const double t = steps * SpiderBody::kControlStep;
-    draw(OrderAt(t).text);
-    draw(OrderAt(t).text);
+    const double t = steps * CreatureBody::kControlStep;
+    draw(OrderAt(wall.creature(), t).text);
+    draw(OrderAt(wall.creature(), t).text);
     Image image = LoadImageFromScreen();
     ExportImage(image, picture->path.c_str());
     UnloadImage(image);
@@ -475,15 +491,16 @@ void Run(Wall& wall, const std::optional<Picture>& picture) {
       more = wall.Read();
       read = GetTime();
     }
-    const SpiderCommand keys = FromKeys();
+    const WalkCommand keys = FromKeys(wall.creature());
     const bool steered = keys.forward != 0 || keys.left != 0 || keys.turn != 0;
-    ahead = std::min(ahead + GetFrameTime(), 5 * SpiderBody::kControlStep);
-    while (ahead >= SpiderBody::kControlStep) {
-      ahead -= SpiderBody::kControlStep;
-      walked += SpiderBody::kControlStep;
-      wall.Step(steered ? keys : OrderAt(walked).command);
+    ahead = std::min(ahead + GetFrameTime(), 5 * CreatureBody::kControlStep);
+    while (ahead >= CreatureBody::kControlStep) {
+      ahead -= CreatureBody::kControlStep;
+      walked += CreatureBody::kControlStep;
+      wall.Step(steered ? keys : OrderAt(wall.creature(), walked).command);
     }
-    draw(steered ? "follow the keyboard" : OrderAt(walked).text);
+    draw(steered ? "follow the keyboard"
+                 : OrderAt(wall.creature(), walked).text);
   }
 }
 
@@ -506,7 +523,7 @@ int main(int argc, char** argv) {
           ? static_cast<int>(std::strtol(args[1].c_str(), nullptr, 10))
           : 8;
   if (args.empty() || args.size() > 2 || count < 1) {
-    std::cerr << "usage: nanommo_rl_wall <folder> [spiders] "
+    std::cerr << "usage: nanommo_rl_wall <folder> [checkpoints] "
                  "[--picture <file.png> [seconds]]\n";
     return 2;
   }

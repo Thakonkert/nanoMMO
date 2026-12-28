@@ -3,7 +3,7 @@
 
 #include <raylib.h>
 #include "machine-learning/body.h"
-#include "machine-learning/observation.h"
+#include "machine-learning/creature.h"
 
 namespace nanommo {
 
@@ -32,10 +32,13 @@ class Painter {
 };
 
 /// Feet on the ground are green, the others red.
-void DrawSpider(Painter& painter, const SpiderBody& spider);
+void DrawCreature(Painter& painter, const CreatureBody& body);
 
-/// W A S D to walk and Q E to turn, in m/s and rad/s.
-SpiderCommand FromKeys();
+/// Looks at the creature from ahead and from its side.
+Camera3D CameraAt(const CreatureBody& body);
+
+/// W A S D to walk and Q E to turn, at the easy speeds of the creature.
+WalkCommand FromKeys(const Creature& creature);
 
 }  // namespace nanommo
 

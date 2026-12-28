@@ -1,7 +1,10 @@
-add_library(nanommo_rl_walker model.cc body.cc gait.cc observation.cc walker.cc)
+add_library(nanommo_rl_walker
+  creature.cc spider.cc bone_hound.cc body.cc gait.cc observation.cc policy.cc walker.cc
+)
 target_include_directories(nanommo_rl_walker PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_rl_walker PUBLIC
-  mujoco::mujoco hne_core nlohmann_json::nlohmann_json absl::check
+  mujoco::mujoco hne_core nlohmann_json::nlohmann_json absl::check absl::inlined_vector
+  absl::no_destructor
 )
 
 add_library(nanommo_rl_environment environment.cc)
@@ -24,10 +27,14 @@ add_dependencies(nanommo_rl_wall nanommo_client_assets)
 add_executable(nanommo_rl_walk walk.cc)
 target_link_libraries(nanommo_rl_walk PRIVATE nanommo_rl_environment)
 
-add_executable(nanommo_rl_tests body_test.cc gait_test.cc run_folder_test.cc)
-target_link_libraries(nanommo_rl_tests PRIVATE nanommo_rl_run_folder GTest::gmock GTest::gtest_main)
+add_executable(nanommo_rl_tests
+  body_test.cc environment_test.cc gait_test.cc policy_test.cc run_folder_test.cc
+)
+target_link_libraries(nanommo_rl_tests PRIVATE
+  nanommo_rl_environment nanommo_rl_run_folder GTest::gmock GTest::gtest_main
+)
 target_compile_definitions(nanommo_rl_tests PRIVATE
-  NANOMMO_RL_POLICY="${CMAKE_CURRENT_SOURCE_DIR}/policy.json"
+  NANOMMO_RL_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}"
 )
 include(GoogleTest)
 gtest_discover_tests(nanommo_rl_tests PROPERTIES LABELS machine-learning)
