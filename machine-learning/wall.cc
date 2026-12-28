@@ -259,6 +259,7 @@ struct Curve {
   std::string format = "{:.0f}";
   std::string last_format = "{:.0f}";
   bool dots = false;
+  bool whole = false;
   std::optional<float> asked;
 };
 
@@ -276,7 +277,8 @@ void DrawCurve(const Letters& letters, const Curve& curve, float millions,
   const auto label = [&](double v) {
     return std::vformat(curve.format, std::make_format_args(v));
   };
-  const double step_y = Tick(curve.top - curve.bottom, 3);
+  double step_y = Tick(curve.top - curve.bottom, 3);
+  if (curve.whole) step_y = std::max(step_y, 1.0);
   const int lowest = static_cast<int>(std::ceil(curve.bottom / step_y));
   for (int i = lowest; i * step_y <= curve.top * 1.001; i++) {
     const double v = i * step_y;
@@ -425,7 +427,8 @@ class Wall {
                 .asked = static_cast<float>(asked)};
     Curve legs{.title = "Legs that step",
                .top = static_cast<float>(creature().legs.size()),
-               .dots = true};
+               .dots = true,
+               .whole = true};
     for (const auto& [millions, known] : run_.known()) {
       const auto x = static_cast<float>(millions);
       speed.points.push_back({x, static_cast<float>(known.walk.speed)});
