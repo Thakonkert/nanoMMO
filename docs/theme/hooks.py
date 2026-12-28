@@ -1,7 +1,7 @@
 """MkDocs hooks, registered in mkdocs.yml.
 
 - Add the postmortems, the decisions and the API reference (api.py) to the navigation.
-- Replace <!-- diagram: name --> with the SVG from diagrams.py.
+- Replace <!-- diagram: name --> with the SVG from diagrams.py, and draw the one that a page's front matter names.
 - Point links to files outside of docs/ at GitHub, and link the paths in the text to their files there.
 - Copy the fonts from client/assets/fonts and docs/theme/fonts."""
 
@@ -191,6 +191,9 @@ def on_page_content(html, page, config, files):
         if heading:
             HEADINGS.append((page.file.src_uri, file, heading))
         return file.url_relative_to(page.file) + ("#" + heading if heading else "")
+
+    if "diagram" in page.meta:
+        page.meta["drawing"] = drawings.html(page.meta["diagram"], link)
 
     def draw(match):
         name = match.group(1)

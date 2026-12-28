@@ -32,8 +32,7 @@ For now, while they're tried out, all twenty-two in `data/skills.txtpb` are from
 Each level after the first adds five to the damage of a skill, as it does to a weapon. There is no
 skill tree, and a trainer teaches its skills to players who have reached their level.
 
-The [About page](https://nanommo.github.io/about/) of the website has the skills in motion, drawn by the
-client.
+The [catalogue](https://nanommo.github.io/catalogue/) has the skills in motion, drawn by the client.
 
 ## Strike
 

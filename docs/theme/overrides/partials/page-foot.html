@@ -1,8 +1,8 @@
 {#- The end of a page, with the previous and the next page, then where to edit this one and the series'
-    links. The home page isn't a step in the sequence. -#}
-{% set previous = page.previous_page if page.previous_page and not page.previous_page.is_homepage %}
+    links. The home page and those beside it, such as About, aren't steps in the sequence. -#}
+{% set previous = page.previous_page if page.previous_page and page.previous_page.parent %}
 <footer class="docs-foot">
-  {% if (previous or page.next_page) and not page.is_homepage %}
+  {% if (previous or page.next_page) and page.parent %}
     <nav class="docs-pager" aria-label="Previous and next page">
       {% if previous %}
         <a href="{{ page.previous_page.url | url }}" rel="prev">

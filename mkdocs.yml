@@ -1,6 +1,6 @@
 site_name: nanoMMO
 site_description: An MMO built from scratch in C++, with its servers, its client and the engineering around them
-site_url: https://nanommo.github.io/nanoMMO/
+site_url: https://nanommo.github.io/
 repo_name: nanoMMO
 repo_url: https://github.com/nanoMMO/nanoMMO
 edit_uri: edit/main/docs/
@@ -8,6 +8,9 @@ edit_uri: edit/main/docs/
 # docs/theme/hooks.py adds the postmortems, the decisions and the API reference.
 nav:
   - Home: index.md
+  - About: about.md
+  - Story: story.md
+  - Book: book.md
   - Guide:
       - Getting started: getting-started.md
       - The island: island.md
@@ -134,34 +137,21 @@ theme:
 
 extra:
   generator: false
-  sections:
-    - title: Guide
-      summary: How to go from a clone to playing, the island its worlds stand on, and the rules of the game, with a page each for monsters, skills, items, quests, chat and more.
-    - title: Content
-      summary: The data files that define the game, how they are read, checked and edited, and the files of the lands, the castles and the figures.
-    - title: Client
-      summary: How the client draws the game and plays its sound, in a window, in a browser or on a phone, in the languages it speaks.
-    - title: Servers
-      summary: The servers a player passes through on the way in, how they talk to the clients, what they check against cheating and where the players are saved.
-    - title: AI
-      summary: The language model behind the storyteller, the spider that learned to walk by reinforcement learning, and the plan for agents that change a world as it runs.
-    - title: Operations
-      summary: Putting the game on a server and watching it there, with its benchmarks and the postmortems of the times it broke.
-    - title: Code
-      summary: How the code is checked and debugged, the design patterns it follows, the algorithms it uses, and how its versions and dependencies move forward.
-    - title: Decisions
-      summary: The records of the choices that shaped the game, each with what forced it and what it cost.
-    - title: API
-      summary: The C++ code's classes and functions, from the comments in their headers, by the part of the game they make.
+  # Where the pages beside the docs are, such as the episodes and the web client.
+  website: https://nanommo.github.io/
   links:
     - label: GitHub
       url: https://github.com/nanoMMO/nanoMMO
     - label: Discord
       url: https://discord.gg/VN4FYCXth5
+    - label: Test coverage
+      url: https://nanommo.github.io/coverage/
     - label: The series on YouTube
       url: https://www.youtube.com/playlist?list=PLJcOiy0pkaG4
-    - label: The series' website
-      url: https://nanommo.github.io
+    - label: mvGPT
+      url: https://mvgpt.nenuadrian.com
+    - label: smollerGraph
+      url: https://smollergraph.nenuadrian.com
 
 extra_css:
   - assets/stylesheets/theme.css

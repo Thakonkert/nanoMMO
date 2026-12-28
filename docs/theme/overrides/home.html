@@ -1,6 +1,6 @@
-{#- The home page has the game's logo, the page's own text as the lead, its actions, the game playing, then
-    each section of the navigation with what it covers (extra.sections in mkdocs.yml) and its pages, a
-    group of pages inside one, such as the decisions', as a single link to its first. -#}
+{#- The home page. Its front matter has the tagline, the buttons, the ways in, the diagram and the episodes, and
+    its text is the lead. The pages of the docs come from the navigation, a group of pages inside a section as a
+    single link to its first. -#}
 {% extends "main.html" %}
 
 {% macro first_page(item) -%}
@@ -13,42 +13,50 @@
   {%- endfor -%}
 {%- endmacro %}
 
-{#- Where a button leads, to a page of the docs, named by its file, or to an address, such as a heading further down
-    the home page or a site elsewhere. -#}
+{#- Where a button leads, to a page of the docs, named by its file, or to an address. -#}
 {% macro href(action) -%}
   {%- if action.page -%}
     {%- for p in nav.pages if p.file.src_uri == action.page -%}{{ p.url | url }}{%- endfor -%}
   {%- else -%}{{ action.url }}{%- endif -%}
 {%- endmacro %}
 
-{% block htmltitle %}
-  <title>{{ page.meta.title }}</title>
-{% endblock %}
-
 {% block content %}
+  {#- Addresses of the website before it was the docs. -#}
+  <script>
+    if (location.hash === "#episodes" || /[?&](topic|order)=/.test(location.search)) location.replace("{{ config.extra.website }}episodes/" + location.search);
+    if (location.hash === "#observability") location.replace("{{ 'monitoring/' | url }}");
+  </script>
   <div class="docs-home">
-    <h1 class="docs-home-title">
+    <p class="docs-home-title">
       <img src="{{ 'assets/logo-letters.svg' | url }}" alt="{{ config.site_name }}" width="1200" height="164">
-    </h1>
+    </p>
+    <h1 class="docs-home-tagline">{{ page.meta.tagline }}</h1>
     <div class="docs-home-lead">{{ page.content }}</div>
     <div class="docs-home-actions">
       {% for action in page.meta.actions %}
         <a{% if loop.first %} class="docs-primary"{% endif %} href="{{ href(action) }}">{{ action.label }}</a>
       {% endfor %}
     </div>
-    {% if page.meta.screen %}
-      <figure class="docs-screen">
-        <img src="{{ page.meta.screen.src | url }}" alt="{{ page.meta.screen.alt }}">
-      </figure>
-    {% endif %}
+    <figure class="docs-home-picture">
+      <script>
+        // Snow lies on the town as long as it falls on the page (winter.js).
+        const month = new Date().getMonth() + 1;
+        document.currentScript.parentNode.dataset.season = month === 12 || month <= 2 ? "snow" : "green";
+      </script>
+      {% for season in ["snow", "green"] %}
+        <picture data-season="{{ season }}">
+          <source media="(max-width: 40em)" srcset="{{ ('screens/cranes-' ~ season ~ '-tall.webp') | url }}">
+          <img src="{{ ('screens/cranes-' ~ season ~ '.webp') | url }}" alt="Riders on white cranes over the town of Kindlewick at sunset" width="2240" height="1400" loading="lazy">
+        </picture>
+      {% endfor %}
+    </figure>
+
     <h2 id="find-your-way">Find your way</h2>
-    <div class="docs-home-sections">
+    <div class="docs-home-columns">
       {% for path in page.meta.paths %}
-        <section class="docs-home-section">
-          <div>
-            <h2>{{ path.title }}</h2>
-            <p>{{ path.summary }}</p>
-          </div>
+        <section>
+          <h3>{{ path.title }}</h3>
+          <p>{{ path.summary }}</p>
           <ul>
             {% for link in path.links %}
               <li><a href="{{ href(link) }}">{{ link.label }}</a></li>
@@ -57,16 +65,27 @@
         </section>
       {% endfor %}
     </div>
-    <h2>Browse the documentation</h2>
-    <div class="docs-home-sections">
+
+    <section class="docs-home-band">
+      <h2 id="architecture">Architecture</h2>
+      {{ page.meta.drawing }}
+    </section>
+
+    <h2 id="latest-episodes">Episodes</h2>
+    <div class="docs-home-episodes">
+      <!-- episodes -->
+      {% for episode in page.meta.episodes %}
+        <a href="{{ config.extra.website }}{{ episode.id }}/"><img src="{{ config.extra.website }}thumbs/{{ episode.id }}.webp" alt="" width="1280" height="720" loading="lazy">{{ episode.title }}</a>
+      {% endfor %}
+      <!-- /episodes -->
+    </div>
+    <p class="docs-home-more"><a href="{{ config.extra.website }}episodes/">All episodes, by topic</a></p>
+
+    <h2 id="documentation">Browse the documentation</h2>
+    <div class="docs-home-columns docs-home-pages">
       {% for item in nav.items if item.children %}
-        <section class="docs-home-section">
-          <div>
-            <h2><a href="{{ first_page(item) }}">{{ item.title }}</a></h2>
-            {% for section in config.extra.sections if section.title == item.title %}
-              <p>{{ section.summary }}</p>
-            {% endfor %}
-          </div>
+        <section>
+          <h3><a href="{{ first_page(item) }}">{{ item.title }}</a></h3>
           <ul>{{ pages(item) }}</ul>
         </section>
       {% endfor %}
