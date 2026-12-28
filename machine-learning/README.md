@@ -4,7 +4,8 @@ Trains policies that walk a spider, the Bone Hound and a skeleton in MuJoCo, wit
 [Hades Neural Engine](https://github.com/nenuadrian/hades-neural-engine), and shows and measures the result.
 `environment.cc` has the commands and the reward, while `spider.cc`, `bone_hound.cc` and
 `skeleton.cc` have the bodies. The folders `spider/`, `bone-hound/` and `skeleton/` have their trained policies and the
-progress of the training.
+progress of the training. The policies are also on the Hugging Face Hub, as
+[nanoMMO-creatures](https://huggingface.co/nenuadrian/nanoMMO-creatures), with code that runs them in Python.
 
 | Program | Arguments | What it does |
 |---|---|---|

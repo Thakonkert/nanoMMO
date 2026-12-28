@@ -69,6 +69,7 @@ nav:
       - Overview: ai/README.md
       - The storyteller: ai/storyteller.md
       - Reinforcement learning: ai/reinforcement-learning.md
+      - Trained models: ai/models.md
       - Spiders: ai/spiders.md
       - Agents in the world: ai/agents.md
   - Operations:
@@ -144,6 +145,8 @@ extra:
       url: https://github.com/nanoMMO/nanoMMO
     - label: Discord
       url: https://discord.gg/VN4FYCXth5
+    - label: Hugging Face
+      url: https://huggingface.co/nenuadrian
     - label: Test coverage
       url: https://nanommo.github.io/coverage/
     - label: The series on YouTube
