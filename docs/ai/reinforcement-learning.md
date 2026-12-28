@@ -9,6 +9,10 @@ from what the body feels and the command it's following. The policies were train
 a C++ library for reinforcement learning ([docs](https://nenuadrian.github.io/hades-neural-engine/)),
 by [PPO](#the-algorithm), on ten bodies at a time.
 
+The policies are in the folder of their creature in `machine-learning/`, and on the Hugging Face Hub as
+[nanoMMO-creatures](https://huggingface.co/nenuadrian/nanoMMO-creatures), which also runs them in Python
+([Trained models](models.md#the-creatures)).
+
 The game builds without this folder. The option `NANOMMO_MACHINE_LEARNING`, which the preset
 `machine-learning` turns on, fetches MuJoCo and HNE and adds the tools with their tests.
 

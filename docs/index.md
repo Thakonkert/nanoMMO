@@ -32,6 +32,8 @@ paths:
         page: networking.md
       - label: Read the design decisions
         page: decisions/README.md
+      - label: Try the trained models
+        page: ai/models.md
   - title: I want to contribute
     summary: Build the project, read its code and run the checks that CI runs.
     links:

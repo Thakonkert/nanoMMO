@@ -28,6 +28,7 @@ To accomplish this, A.I. is used throughout the development project, including t
   <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=sanitize%20%28asan%29&amp;label=ASan%20%2B%20UBSan" alt="AddressSanitizer and UBSan"></a>
   <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=sanitize%20%28tsan%29&amp;label=TSan" alt="ThreadSanitizer"></a>
   <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=fuzz&amp;label=fuzzing" alt="Fuzzing"></a>
+  <a href="https://huggingface.co/nenuadrian"><img src="https://img.shields.io/badge/Hugging%20Face-trained%20models-FFD21E?logo=huggingface&amp;logoColor=black" alt="The trained models on Hugging Face"></a>
   <a href="https://nanommo.github.io/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnanommo.github.io%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
 </div>
 
@@ -237,7 +238,7 @@ reasons behind each design choice.
 - [Code style and checks](docs/checks.md) covers tests, static analysis, sanitizers and fuzzing.
 - [Patterns in the code](docs/patterns.md) lists the design patterns that the code follows, with the book chapters and articles that explain them.
 - [Algorithms in the code](docs/algorithms.md) lists the algorithms and data structures from Sedgewick and Wayne's *Algorithms, 4th Edition* that the code uses, with links to the book's site.
-- [AI](docs/ai/README.md) covers the storyteller, the reinforcement learning that taught a spider to walk, and the plan for agents that change a world as it runs.
+- [AI](docs/ai/README.md) covers the storyteller, the reinforcement learning that taught a spider to walk, and the plan for agents that change a world as it runs. The [trained models](docs/ai/models.md) are on Hugging Face.
 - [Architecture decisions](docs/decisions/README.md) record the choices behind the game and their trade-offs.
 - [Postmortems](docs/postmortems/README.md) document failures and what was learned from them.
 
