@@ -454,11 +454,8 @@ open it.
 
 ### Contributors
 
-- [ak5352](https://github.com/ak5352) limited how long a mount can fly
-  ([#250](https://github.com/nanoMMO/nanoMMO/pull/250)).
-- [nenuadrian](https://github.com/nenuadrian) builds nanoMMO and the series.
-
-Your name goes here once your pull request is merged.
+- [ak5352](https://github.com/ak5352), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Aak5352)
+- [nenuadrian](https://github.com/nenuadrian), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Anenuadrian)
 
 ## Licence
 
