@@ -11,12 +11,13 @@ namespace nanommo {
 namespace {
 
 TEST(CreatureEnvironmentTest, HasTheSpacesOfItsCreature) {
-  for (const Creature* creature : {&Spider(), &BoneHound()}) {
+  for (const Creature* creature : {&Spider(), &BoneHound(), &Skeleton()}) {
     CreatureEnvironment env(*creature, 1);
     EXPECT_EQ(env.reset(-1).data.size(), ObservationSize(*creature));
   }
   EXPECT_EQ(ObservationSize(Spider()), 87);
   EXPECT_EQ(ObservationSize(BoneHound()), 51);
+  EXPECT_EQ(ObservationSize(Skeleton()), 45);
 }
 
 TEST(CreatureEnvironmentTest, FeetInTheirPlacesEarnMostWhenAskedToStand) {

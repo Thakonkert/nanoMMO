@@ -1,5 +1,6 @@
 add_library(nanommo_rl_walker
-  creature.cc spider.cc bone_hound.cc body.cc gait.cc observation.cc policy.cc walker.cc
+  creature.cc spider.cc bone_hound.cc skeleton.cc body.cc gait.cc observation.cc policy.cc
+  walker.cc
 )
 target_include_directories(nanommo_rl_walker PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_rl_walker PUBLIC
