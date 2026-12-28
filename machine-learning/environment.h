@@ -2,9 +2,7 @@
 #define NANOMMO_MACHINE_LEARNING_ENVIRONMENT_H_
 
 #include <array>
-#include <atomic>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <random>
 #include <string>
@@ -16,17 +14,11 @@
 
 namespace nanommo {
 
-/// Steps of all environments of a run, which train on separate threads.
-using TrainedSteps = std::atomic<int64_t>;
-
 /// Training environment. Episodes last 20 s, or until the creature falls or
 /// comes to the edge of the ground.
 class CreatureEnvironment : public hne::IEnvironment {
  public:
-  /// The creature has to outlive the environment. The weight of the gait
-  /// follows `trained`, to which each step adds one.
-  CreatureEnvironment(const Creature& creature, uint32_t seed,
-                      std::shared_ptr<TrainedSteps> trained);
+  CreatureEnvironment(const Creature& creature, uint32_t seed);
 
   hne::SpaceSpec observation_space() const override;
   hne::SpaceSpec action_space() const override;
@@ -45,14 +37,14 @@ class CreatureEnvironment : public hne::IEnvironment {
  private:
   double Uniform(double lo, double hi);
   WalkCommand NewCommand();
-  double GaitWeight() const;
   void MakeGround(double height);
+  double Misplaced(int leg, const std::array<double, 3>& foot,
+                   double ahead) const;
   hne::Tensor Seen() const;
 
   const Creature& creature_;
   CreatureBody body_;
   std::mt19937 random_;
-  std::shared_ptr<TrainedSteps> trained_;
   std::vector<double> ground_;
   double ground_height_ = 0;
   WalkCommand command_;
@@ -60,6 +52,7 @@ class CreatureEnvironment : public hne::IEnvironment {
   std::optional<double> held_ground_;
   std::vector<float> last_;
   PerLeg<std::array<double, 3>> feet_;
+  PerLeg<std::array<double, 2>> places_;
   double phase_ = 0;
   int steps_ = 0;
 };

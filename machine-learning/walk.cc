@@ -6,7 +6,6 @@
 #include <exception>
 #include <format>
 #include <iostream>
-#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -28,7 +27,7 @@ std::vector<float> Act(const hne::PolicyNet& policy, const hne::Tensor& seen) {
 void Legs(const Policy& policy) {
   const Creature& creature = *policy.creature;
   const size_t legs = creature.legs.size();
-  CreatureEnvironment env(creature, 11, std::make_shared<TrainedSteps>(0));
+  CreatureEnvironment env(creature, 11);
   env.Hold({.forward = creature.easy.forward});
   env.HoldGround(0);
   hne::Tensor seen = env.reset(11);
@@ -82,7 +81,7 @@ void Commands(const Policy& policy) {
   std::cout << std::format("{:<6} {:<14} {:>21}  {:>21}\n", "ground", "command",
                            "asked (fwd left turn)", "got");
   for (double bumps : {0.0, 0.04}) {
-    CreatureEnvironment env(creature, 7, std::make_shared<TrainedSteps>(0));
+    CreatureEnvironment env(creature, 7);
     env.HoldGround(bumps);
     for (const auto& [name, command] : commands) {
       env.Hold(command);
