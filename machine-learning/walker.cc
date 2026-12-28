@@ -1,4 +1,4 @@
-#include "common/reinforcement-learning/walker.h"
+#include "machine-learning/walker.h"
 
 #include <cmath>
 #include <span>
@@ -8,9 +8,8 @@
 
 #include <mujoco/mujoco.h>
 #include "absl/log/check.h"
+#include "machine-learning/gait.h"
 #include "nlohmann/json.hpp"
-
-#include "common/reinforcement-learning/gait.h"
 
 namespace nanommo {
 

@@ -102,14 +102,20 @@
       }
     },
     {
-      "name": "rl",
-      "displayName": "The reinforcement learning trainer too, with LibTorch from a Python that has PyTorch, as HNE finds it",
+      "name": "machine-learning",
+      "displayName": "The tools and tests of machine-learning/, with MuJoCo and Hades Neural Engine",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build-${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "NANOMMO_RL_TRAINING": "ON"
+        "NANOMMO_MACHINE_LEARNING": "ON"
       }
+    },
+    {
+      "name": "training",
+      "inherits": "machine-learning",
+      "displayName": "Its trainer too, with LibTorch from a Python that has PyTorch, as Hades Neural Engine finds it",
+      "cacheVariables": { "NANOMMO_TRAINING": "ON" }
     },
     {
       "name": "web",
@@ -169,10 +175,11 @@
     },
     { "name": "protoc", "configurePreset": "protoc", "targets": ["protoc"] },
     {
-      "name": "rl",
-      "configurePreset": "rl",
-      "targets": ["nanommo_rl_train", "nanommo_rl_walk", "nanommo_rl_view"]
+      "name": "machine-learning",
+      "configurePreset": "machine-learning",
+      "targets": ["nanommo_rl"]
     },
+    { "name": "training", "configurePreset": "training", "targets": ["nanommo_rl"] },
     { "name": "web", "configurePreset": "web", "targets": ["nanommo_client"] },
     {
       "name": "android",
@@ -190,6 +197,12 @@
     { "name": "release", "inherits": "tests", "configurePreset": "release" },
     { "name": "windows", "inherits": "tests", "configurePreset": "windows" },
     { "name": "asan", "inherits": "tests", "configurePreset": "asan" },
+    {
+      "name": "machine-learning",
+      "inherits": "tests",
+      "configurePreset": "machine-learning",
+      "filter": { "include": { "label": "machine-learning" } }
+    },
     {
       "name": "debug",
       "inherits": "tests",

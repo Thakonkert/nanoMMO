@@ -1,7 +1,6 @@
 # Reinforcement learning
 
-A spider of eight legs learns to walk by reinforcement learning, in `common/reinforcement-learning`
-and `tools/reinforcement-learning`. The game's spiders walked this way in 0.118.0 to 0.118.2, and
+A spider of eight legs learns to walk by reinforcement learning, in `machine-learning/`. The game's spiders walked this way in 0.118.0 to 0.118.2, and
 since 0.118.3 they walk on a controller written by hand ([Spiders](spiders.md)), while the learning
 stays in the repository as tooling. [MuJoCo](https://github.com/google-deepmind/mujoco), a physics
 engine, simulates the body, and a small neural network, its policy, sets the angle that each of its 24
@@ -10,24 +9,24 @@ policy was trained with [Hades Neural Engine](https://github.com/nenuadrian/hade
 a C++ library for reinforcement learning ([docs](https://nenuadrian.github.io/hades-neural-engine/)),
 by [PPO](#the-algorithm), on ten spiders at a time.
 
-The tools build as `nanommo_rl_view`, `nanommo_rl_walk`, `nanommo_rl_wall` and, with the `rl` preset,
-`nanommo_rl_train`, from the `nanommo_rl` library. `nanommo_rl_tests` tests the library, and
-`nanommo_rl_tools_tests` the tools.
+The game builds without this folder. The option `NANOMMO_MACHINE_LEARNING`, which the preset
+`machine-learning` turns on, fetches MuJoCo and HNE and adds the tools with their tests.
 
 ```sh
-cmake --preset release && cmake --build --preset release
-./build/bin/nanommo_rl_view tools/reinforcement-learning/policy.json    # W A S D to walk, Q E to turn, R to reset
-./build/bin/nanommo_rl_walk tools/reinforcement-learning/policy.json    # how each leg takes part, and each command
+cmake --preset machine-learning && cmake --build --preset machine-learning
+./build-machine-learning/bin/nanommo_rl_view machine-learning/policy.json    # W A S D to walk, Q E to turn, R to reset
+./build-machine-learning/bin/nanommo_rl_walk machine-learning/policy.json    # how each leg takes part, and each command
+ctest --preset machine-learning
 ```
 
-Training needs LibTorch, which HNE finds through a Python that has PyTorch, so build it with that
-Python first on the path, in a separate build folder.
+Training needs LibTorch, which HNE finds through a Python that has PyTorch. The preset `training`
+builds the trainer too, in a separate build folder, with that Python first on the path.
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install torch
-PATH=$PWD/.venv/bin:$PATH cmake --preset rl && cmake --build --preset rl
-./build-rl/bin/nanommo_rl_train runs/mine 50000000   # 21 minutes on an M4 Pro
-./build-rl/bin/nanommo_rl_walk runs/mine/policy.json
+PATH=$PWD/.venv/bin:$PATH cmake --preset training && cmake --build --preset training
+./build-training/bin/nanommo_rl_train runs/mine 50000000   # 21 minutes on an M4 Pro
+./build-training/bin/nanommo_rl_walk runs/mine/policy.json
 ```
 
 The trainer writes the policy each two million steps (`runs/mine/02M.json` and on) and at the end
@@ -42,9 +41,9 @@ against.
 second, and walks up to eight checkpoints side by side under the same commands.
 
 ```sh
-./build/bin/nanommo_rl_wall runs/mine
-./build/bin/nanommo_rl_wall runs/mine 6                          # six spiders
-./build/bin/nanommo_rl_wall runs/mine 8 --picture wall.png 11    # a picture after 11 seconds of walking
+./build-machine-learning/bin/nanommo_rl_wall runs/mine
+./build-machine-learning/bin/nanommo_rl_wall runs/mine 6                          # six spiders
+./build-machine-learning/bin/nanommo_rl_wall runs/mine 8 --picture wall.png 11    # a picture after 11 seconds of walking
 ```
 
 ![Eight checkpoints of a run, from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall.webp)
@@ -65,7 +64,7 @@ M4 Pro, drawing included.
 
 ## The body
 
-The model is MuJoCo's XML, which `common/reinforcement-learning/model.cc` builds from a table of where
+The model is MuJoCo's XML, which `machine-learning/model.cc` builds from a table of where
 each leg meets the body. The body is two ellipsoids, 1.4 kg together, and each leg is a hip that swings
 it forward and back, a femur 16 cm long that lifts it, and a tibia 24 cm long that bends at the knee,
 with a position actuator on each joint, a spring of 15 newton metres a radian with a damper, up to 3
@@ -74,24 +73,23 @@ field, flat until something writes heights into it. MuJoCo steps the world 5 ms 
 `SpiderBody` takes four of those steps a control step, with an action from -1 to 1 for each joint, half
 a radian a unit from the middle of its range.
 
-MuJoCo comes in through FetchContent, built as a static library by `tools/patches/mujoco-static.patch`,
-and without its threads, which in a browser need headers GitHub Pages can't send. It fetches its own
-libraries with git.
+MuJoCo comes in through FetchContent, built as a static library by `tools/patches/mujoco-static.patch`.
+It fetches its own libraries with git.
 
 ## What the policy sees
 
-Each control step, the policy gets 87 numbers (`common/reinforcement-learning/observation.cc`), each
+Each control step, the policy gets 87 numbers (`machine-learning/observation.cc`), each
 scaled to be about one at most. They are which way is down, how fast the body moves and turns in its
 own frame, each joint's angle and speed, the action it took last, the command (metres a second forward
 and to its left, and radians a second of turn), how high the body is above the ground under it, and the
-gait's clock, as the sine and cosine of its phase. Training and the game build them with the same
-function, so a policy sees the same numbers in both. `SpiderWalker` runs a policy on a flat ground,
+gait's clock, as the sine and cosine of its phase. Training and `SpiderWalker` build them with the
+same function, which gives a policy the same numbers in both. `SpiderWalker` runs a policy on a flat ground,
 with HNE's `PolicyNet`, which needs no LibTorch.
 
 ## The gait
 
 The walk the reward asks for is an alternating tetrapod, as most spiders walk
-(`common/reinforcement-learning/gait.cc`). L1, R2, L3 and R4 swing while the other four hold the body
+(`machine-learning/gait.cc`). L1, R2, L3 and R4 swing while the other four hold the body
 up, then they trade, twice a second, with a moment between the halves when all eight are down. A
 swinging foot rises 3.5 cm at the middle of its swing. Asked to stand still, all eight stay down.
 
@@ -113,7 +111,7 @@ through the same steps.
    to between 0.8 and 1.2, which removes the gain from moving the policy further on the same data.
 4. The passes end early once the policy has moved further than the KL limit from the one that walked.
 
-The settings are in `tools/reinforcement-learning/train.cc`, and the update is in HNE's
+The settings are in `machine-learning/train.cc`, and the update is in HNE's
 [`ppo.cpp`](https://github.com/nenuadrian/hades-neural-engine/blob/main/src/algorithms/ppo.cpp).
 
 | Setting | Value | Meaning |
@@ -134,7 +132,7 @@ The settings are in `tools/reinforcement-learning/train.cc`, and the update is i
 
 ## Training
 
-`SpiderEnvironment` (`tools/reinforcement-learning/environment.cc`) gives a spider a command, a new one
+`SpiderEnvironment` (`machine-learning/environment.cc`) gives a spider a command, a new one
 after four seconds, within 0.6 m/s forward, 0.2 back, 0.3 to the side and a radian a second of turn, a
 tenth of the time standing still, on ground that's bumpy half the time, with bumps of up to 4 cm. An
 episode lasts 20 seconds, or until the spider falls. The trainer runs ten of them on ten threads.
@@ -150,7 +148,7 @@ name at those tags.
 | Following the command first, worth three, and the gait one | Walks at the speed asked for, on L1, L4, R3 and R4, and turns at a third of the rate |
 | Each foot scored alone, and the gait worth five once it walks | Walks on all eight, at the speed asked for, and falls in none of the tests |
 
-The last is the policy in `tools/reinforcement-learning/policy.json`. Walking ahead at 0.4 m/s, each
+The last is the policy in `machine-learning/policy.json`. Walking ahead at 0.4 m/s, each
 foot is down for between 7% and 60% of the time, and comes down from 1.7 to 4 times a second, L2 and R2
 the least. It walks at 0.43 m/s when asked for 0.4 and 0.60 for 0.6, on flat ground and on bumps, and
 turns at 0.68 radians a second when asked for 0.8. Sideways and backwards it reaches about two thirds

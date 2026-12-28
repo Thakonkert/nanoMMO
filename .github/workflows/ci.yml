@@ -112,6 +112,9 @@ jobs:
       - name: Build and run the tests
         run: docker build --target test .
 
+      - name: Build and test the machine learning
+        run: docker build --target machine-learning .
+
       - name: Run the tests against MySQL and Redis
         run: docker compose run --rm tests
 

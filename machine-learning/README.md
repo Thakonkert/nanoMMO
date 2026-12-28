@@ -1,4 +1,4 @@
-# Reinforcement learning
+# Machine learning
 
 Trains a policy that walks a spider of eight legs in MuJoCo, with PPO from
 [Hades Neural Engine](https://github.com/nenuadrian/hades-neural-engine), and shows and measures the result.
@@ -12,19 +12,21 @@ its progress.
 | `nanommo_rl_wall` | `<folder> [spiders]`, 8 by default, and `--picture <file.png> [seconds]` | Walks the checkpoints of a run side by side above its curves, also while it trains |
 | `nanommo_rl_train` | `<folder> [steps]`, 40 million by default | Trains a policy, and writes it to the folder each two million steps and at the end |
 
+The folder builds with the option `NANOMMO_MACHINE_LEARNING`, which the preset `machine-learning` turns on.
+
 ```bash
-cmake --preset release && cmake --build --preset release --target nanommo_rl_view nanommo_rl_walk
-./build/bin/nanommo_rl_view tools/reinforcement-learning/policy.json
-./build/bin/nanommo_rl_walk tools/reinforcement-learning/policy.json
+cmake --preset machine-learning && cmake --build --preset machine-learning
+./build-machine-learning/bin/nanommo_rl_view machine-learning/policy.json
+./build-machine-learning/bin/nanommo_rl_walk machine-learning/policy.json
 ```
 
-The trainer needs LibTorch, from a Python that has PyTorch, and the `rl` preset.
+The trainer needs LibTorch, from a Python that has PyTorch, and the preset `training`.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install torch
-PATH=$PWD/.venv/bin:$PATH cmake --preset rl && cmake --build --preset rl
-./build-rl/bin/nanommo_rl_train runs/mine
+PATH=$PWD/.venv/bin:$PATH cmake --preset training && cmake --build --preset training
+./build-training/bin/nanommo_rl_train runs/mine
 ```
 
-[Reinforcement learning](../../docs/ai/reinforcement-learning.md) describes the body, the observations,
+[Reinforcement learning](../docs/ai/reinforcement-learning.md) describes the body, the observations,
 the algorithm with its settings, and the reward.

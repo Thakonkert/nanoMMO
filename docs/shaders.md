@@ -13,7 +13,7 @@ post-processing. Until 0.118.27 they were string literals in the C++ files that 
 - `LoadGlslFiles(vertex, fragment)` loads a pair by their names through `LoadGlsl`, which heads
   them for a browser or Android, and takes raylib's own shader for a null name, as the
   post-processing does for its vertex shader. The renderer, the sky, the sea, the weather, the fx,
-  the post-processing and the reinforcement learning viewer (`tools/reinforcement-learning/view.cc`)
+  the post-processing and the reinforcement learning viewer (`machine-learning/drawing.cc`)
   load theirs this way.
 - With `--watch`, the client reads the shaders from the `client/shaders` beside the content folder
   it watches, such as `data`, and looks at their modification times twice a second. Once a `.vert`
@@ -59,7 +59,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `pieces.vert`, `pieces.frag` | Pieces that fall off monsters | `client/figures/pieces.cc` |
 | `print.frag` | The pictures of items, printed on paper | `client/figures/item_previews.cc` |
 | `chalk.frag`, `chalked.frag`, `smoke.frag` | Announcements, the map and the smoke behind the text of the HUD, in chalk | `client/ui/announcements.cc`, `client/ui/looks/` |
-| `spider.vert`, `spider.frag` | The spider in the viewer for reinforcement learning | `tools/reinforcement-learning/view.cc` |
+| `spider.vert`, `spider.frag` | The spider in the viewer for reinforcement learning | `machine-learning/drawing.cc` |
 
 | Shared part | What it has | Included by |
 |---|---|---|

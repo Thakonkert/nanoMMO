@@ -1,4 +1,4 @@
-#include "common/reinforcement-learning/observation.h"
+#include "machine-learning/observation.h"
 
 #include <array>
 #include <cmath>

@@ -8,7 +8,7 @@ The Spider is a monster of the Meadows (kind 8 in `data/monsters.txtpb`), which 
 moves the skeletons, at 2.2 m/s when it walks and 4.66 when it runs. Its look is `spider`, which the
 server doesn't read. The client walks it with `Spiders` (`client/figures/spiders.cc`), which needs
 neither MuJoCo nor the policy. Its hips and the lengths of its legs are those of
-`common/reinforcement-learning/model.cc` at five times the size, which makes it about 2.8 m across. A
+`machine-learning/model.cc` at five times the size, which makes it about 2.8 m across. A
 kind's height scales its spider, which makes the Brood Mother, at a height of 3.2, about 8 m across.
 Its lengths below grow with the height, and its times with the square root of the height, which gives a
 big spider slower, heavier steps.

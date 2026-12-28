@@ -1,10 +1,10 @@
-#ifndef NANOMMO_COMMON_REINFORCEMENT_LEARNING_OBSERVATION_H_
-#define NANOMMO_COMMON_REINFORCEMENT_LEARNING_OBSERVATION_H_
+#ifndef NANOMMO_MACHINE_LEARNING_OBSERVATION_H_
+#define NANOMMO_MACHINE_LEARNING_OBSERVATION_H_
 
 #include <array>
 #include <vector>
 
-#include "common/reinforcement-learning/body.h"
+#include "machine-learning/body.h"
 
 namespace nanommo {
 
@@ -28,4 +28,4 @@ std::vector<float> Observe(const SpiderBody& body,
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_COMMON_REINFORCEMENT_LEARNING_OBSERVATION_H_
+#endif  // NANOMMO_MACHINE_LEARNING_OBSERVATION_H_

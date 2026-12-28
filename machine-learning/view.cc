@@ -10,10 +10,9 @@
 #include <string>
 
 #include <raylib.h>
-
-#include "common/reinforcement-learning/body.h"
-#include "common/reinforcement-learning/walker.h"
-#include "tools/reinforcement-learning/drawing.h"
+#include "machine-learning/body.h"
+#include "machine-learning/drawing.h"
+#include "machine-learning/walker.h"
 
 namespace nanommo {
 namespace {
