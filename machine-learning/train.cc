@@ -44,15 +44,11 @@ std::vector<std::string> LinesUpTo(const std::filesystem::path& csv,
 /// Writes the files of the folder while the policy trains.
 class Writer : public hne::ITrainerCallback {
  public:
-  Writer(std::filesystem::path folder, const nanommo::Creature& creature,
-         std::shared_ptr<nanommo::TrainedSteps> trained)
-      : folder_(std::move(folder)),
-        creature_(creature),
-        trained_(std::move(trained)) {}
+  Writer(std::filesystem::path folder, const nanommo::Creature& creature)
+      : folder_(std::move(folder)), creature_(creature) {}
 
   void on_training_start(const hne::Trainer& trainer) override {
     steps_before_ = trainer.total_timesteps();
-    trained_->store(steps_before_);
     next_ = (steps_before_ / kInterval + 1) * kInterval;
     const std::filesystem::path csv = folder_ / "training.csv";
     // The lines after the checkpoint are of steps that train again.
@@ -121,7 +117,6 @@ class Writer : public hne::ITrainerCallback {
  private:
   std::filesystem::path folder_;
   const nanommo::Creature& creature_;
-  std::shared_ptr<nanommo::TrainedSteps> trained_;
   std::ofstream log_;
   std::chrono::steady_clock::time_point start_;
   int64_t next_ = kInterval;
@@ -196,12 +191,10 @@ int main(int argc, char** argv) {
 
   hne::Trainer trainer(config);
   uint32_t seed = 1000 + static_cast<uint32_t>(updates);
-  const auto trained = std::make_shared<nanommo::TrainedSteps>(0);
   trainer.set_environment_factory([&] {
-    return std::make_unique<nanommo::CreatureEnvironment>(*creature, seed++,
-                                                          trained);
+    return std::make_unique<nanommo::CreatureEnvironment>(*creature, seed++);
   });
-  const auto writer = std::make_shared<Writer>(out, *creature, trained);
+  const auto writer = std::make_shared<Writer>(out, *creature);
   trainer.add_callback(writer);
   if (resumes && !trainer.load_checkpoint(resume)) return 1;
   trainer.train();

@@ -43,8 +43,8 @@ under `creature`, from which the tools know the body, and a file without that na
 
 A run that was stopped goes on when the same command starts again, from the last multiple of two million
 steps, which costs at most a minute of training. The lines of `training.csv` after that point are dropped,
-since those steps train again, and the weight of the gait follows the steps of the whole run. A finished run
-goes on with a higher number of steps, while a run from the start takes a new folder.
+since those steps train again. A finished run goes on with a higher number of steps, while a run from the start takes
+a new folder.
 
 On a Mac with Homebrew's PyTorch installed as well, CMake can find Homebrew's LibTorch first, and the
 trainer then needs `DYLD_LIBRARY_PATH=$PWD/.venv/lib/python3.12/site-packages/torch/lib` to load the one it
@@ -74,9 +74,7 @@ the floor is the way that the creature came. W A S D, Q and E steer all of them.
 | Speed when asked for 0.4 m/s, or 0.8 for the hound | Measured once per checkpoint, over four seconds on flat ground |
 | Legs that step | The legs that land at least once a second in the same four seconds |
 
-The reward also rises because the gait counts for more between 8 and 24 million steps, while the speed and
-the legs are measured the same way for all checkpoints. Eight spiders take about a quarter of a core on an
-M4 Pro, drawing included.
+Eight spiders take about a quarter of a core on an M4 Pro, drawing included.
 
 ## The bodies
 
@@ -125,6 +123,19 @@ other four hold the body up. The hound trots, with a hind leg and the front leg 
 together. The halves trade twice a second, with a moment between them when all feet are down. A foot is
 highest at the middle of its swing. Asked to stand still, all feet stay down.
 
+The gait also places the feet. While a foot is down, the body passes over the spot where it stands, from half a step
+ahead of the foot's place under the body to half a step behind it, and in the air the foot swings back to the front. The
+length of a step is the speed asked for times the seconds that a foot stays down, and a turn moves each foot along its
+circle around the body.
+
+| Part of the gait | At most | Measured as |
+|---|---|---|
+| Down or up as planned | 2 | The share of the feet that should be down and are, and half of the same share in the air, over 1.5 |
+| Height | 2 | `exp(-(off / tolerance)²)` per foot, with 2 cm for the spider |
+| Place | 2 | `exp(-(distance / lift)²)` per foot, with the lift of a foot, 3.5 cm for the spider |
+
+Following the command earns up to 2 for the speed and 1 for the turn.
+
 ## The algorithm
 
 [Proximal policy optimization](https://arxiv.org/abs/1707.06347) (PPO) trains two networks together. The
@@ -172,8 +183,8 @@ of them on ten threads.
 
 ### The spider
 
-The reward is where the work was. Each of these was a training run, kept at the step it was made in
-(`ep117/step-2` to `ep117/step-5`), with its policy and its progress in `tools/spider/`, the folder's
+The reward is where the work was. Each of these was a training run. The first four are kept at the steps they were made in
+(`ep117/step-2` to `ep117/step-5`), with their policies and their progress in `tools/spider/`, the folder's
 name at those tags.
 
 | Reward | What the spider learned |
@@ -181,19 +192,25 @@ name at those tags.
 | Follow the command, less bobbing, tilting, twitching, straining and sinking | Follows each command closely, on its four corner legs at 7.5 steps a second, the other four held up |
 | And the gait, each foot down or up as planned and all of them near their planned heights | The gait, at two steps a second, while walking nowhere, at 0.02 m/s |
 | Following the command first, worth three, and the gait one | Walks at the speed asked for, on L1, L4, R3 and R4, and turns at a third of the rate |
-| Each foot scored alone, and the gait worth five once it walks | Walks on all eight, at the speed asked for, and falls in none of the tests |
+| Each foot scored alone, and the gait worth five once it walks | Walks on all eight, at the speed asked for, and falls in none of the tests, with L2 and R2 down for 7% of the time |
+| A place for each foot too, and the same weight for the gait from the first step | Steps with all eight from 2 million steps on, and has each foot down for about half of the time |
 
-The last is the policy in `machine-learning/spider/policy.json`. Walking ahead at 0.4 m/s, each
-foot is down for between 7% and 60% of the time, and comes down from 1.7 to 4 times a second, L2 and R2
-the least. It walks at 0.43 m/s when asked for 0.4 and 0.60 for 0.6, on flat ground and on bumps, and
-turns at 0.68 radians a second when asked for 0.8. Sideways and backwards it reaches about two thirds
-of what it's asked for.
+The last is the policy in `machine-learning/spider/policy.json`, which took 15 minutes for 30 million steps on an
+M4 Pro. Walking ahead at 0.4 m/s, each foot is down for between 45% and 57% of the time. Seven of the eight
+come down 2 to 2.4 times a second, where the gait has 2, and R1 comes down 4.2 times, since it often taps the ground
+twice. It walks at 0.40 m/s when asked for 0.4 and 0.57 for 0.6, on flat ground and within 0.01 of
+that on bumps, and turns at 0.74 radians a second when asked for 0.8. Sideways and backwards it reaches more than nine
+tenths of what it's asked for.
 
-Why it took four runs is in [decision 64](../decisions/0064-the-spider-walks-with-a-policy-trained-by-ppo-in-mujoco-with-hne-and-run-without-libtorch.md).
+A foot that hovers a centimeter above the ground earns 78% of the reward for its height, and one that is held far up gets
+no hint from it of which way is down. Speed and reward looked fine in such runs, while the feet showed the fault, which
+is why the report of `nanommo_rl_walk` begins with them.
+
+Why it took the first four runs is in [decision 64](../decisions/0064-the-spider-walks-with-a-policy-trained-by-ppo-in-mujoco-with-hne-and-run-without-libtorch.md).
 
 ### The Bone Hound
 
-The hound learned with the reward of the spider's last run. The numbers that depend on the size of a body,
+The hound learned with the reward of the spider's fourth run, before the feet had places. The numbers that depend on the size of a body,
 such as the height at which it crouches, are in its `Creature`. The policy in
 `machine-learning/bone-hound/policy.json` took 19 minutes for 50 million steps on an M4 Pro, although its
 reward levels out at about 25 million.

@@ -2,9 +2,7 @@
 
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cmath>
-#include <memory>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -23,23 +21,19 @@ constexpr int kCommandSteps = 200;
 /// in meters.
 constexpr double kRough = 0.5;
 constexpr double kBumps = 0.04;
+constexpr double kGaitWeight = 2;
 
 }  // namespace
 
 CreatureEnvironment::CreatureEnvironment(const Creature& creature,
-                                         uint32_t seed,
-                                         std::shared_ptr<TrainedSteps> trained)
+                                         uint32_t seed)
     : creature_(creature),
       body_(creature),
       random_(seed),
-      trained_(std::move(trained)),
       ground_(kGroundSamples * kGroundSamples, 0.0),
-      last_(creature.joints()) {}
-
-double CreatureEnvironment::GaitWeight() const {
-  const double t = std::clamp(
-      (trained_->load(std::memory_order_relaxed) - 8e6) / 16e6, 0.0, 1.0);
-  return 0.5 + 2.0 * t;
+      last_(creature.joints()) {
+  body_.Reset(0, 0, 0, 0);
+  for (const auto& foot : body_.Feet()) places_.push_back({foot[0], foot[1]});
 }
 
 hne::SpaceSpec CreatureEnvironment::observation_space() const {
@@ -121,11 +115,13 @@ hne::StepResult CreatureEnvironment::step(const hne::Action& action) {
   const int legs = static_cast<int>(feet.size());
   // 2 cm for the spider, whose feet rise 3.5 cm.
   const double tolerance = creature_.swing_height / 1.75;
+  const double reach = creature_.swing_height;
   double holding = 0;
   double held = 0;
   double swinging = 0;
   double lifted = 0;
   double heights = 0;
+  double placed = 0;
   double slip = 0;
   for (int i = 0; i < legs; i++) {
     const PlannedFoot plan = Planned(creature_, i, phase_, moving);
@@ -139,6 +135,8 @@ hne::StepResult CreatureEnvironment::step(const hne::Action& action) {
     const double off = feet[i][2] - Ground(feet[i][0], feet[i][1]) -
                        creature_.foot_radius - plan.height;
     heights += std::exp(-off * off / (tolerance * tolerance)) / legs;
+    const double misplaced = Misplaced(i, feet[i], plan.ahead);
+    placed += std::exp(-misplaced * misplaced / (reach * reach)) / legs;
     if (down[i]) {
       const double vx = (feet[i][0] - feet_[i][0]) / CreatureBody::kControlStep;
       const double vy = (feet[i][1] - feet_[i][1]) / CreatureBody::kControlStep;
@@ -153,8 +151,8 @@ hne::StepResult CreatureEnvironment::step(const hne::Action& action) {
   phase_ =
       std::fmod(phase_ + creature_.gait_hz * CreatureBody::kControlStep, 1.0);
 
-  trained_->fetch_add(1, std::memory_order_relaxed);
-  double reward = 2 * follow + turn + GaitWeight() * (gait / 1.5 + heights) -
+  double reward = 2 * follow + turn +
+                  kGaitWeight * (gait / 1.5 + heights + placed) -
                   (penalties + 0.5 * slip + 0.02 * pose) + 0.2;
 
   last_ = std::move(act);
@@ -170,6 +168,22 @@ hne::StepResult CreatureEnvironment::step(const hne::Action& action) {
       std::max(std::abs(d.qpos[0]), std::abs(d.qpos[1])) > kGroundSize - 1;
   r.truncated = !fell && (steps_ >= kEpisodeSteps || at_edge);
   return r;
+}
+
+double CreatureEnvironment::Misplaced(int leg,
+                                      const std::array<double, 3>& foot,
+                                      double ahead) const {
+  const mjData& d = body_.data();
+  const auto [x, y] = places_[leg];
+  const double seconds = ahead * (1 - creature_.swing) / creature_.gait_hz;
+  double forward = -x - seconds * (command_.forward - command_.turn * y);
+  double left = -y - seconds * (command_.left + command_.turn * x);
+  const mjtNum* turned = d.xmat + 9;
+  for (int k = 0; k < 3; k++) {
+    forward += turned[3 * k] * (foot[k] - d.qpos[k]);
+    left += turned[3 * k + 1] * (foot[k] - d.qpos[k]);
+  }
+  return std::hypot(forward, left);
 }
 
 hne::Tensor CreatureEnvironment::Seen() const {

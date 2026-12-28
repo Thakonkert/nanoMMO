@@ -12,6 +12,8 @@ struct PlannedFoot {
   bool down = true;
   /// Above the ground, meters.
   double height = 0;
+  /// Of its place under the body, in lengths of a step, from -0.5 to 0.5.
+  double ahead = 0;
 };
 
 /// `phase` is in [0, 1). The feet of a creature that isn't moving stay down.
