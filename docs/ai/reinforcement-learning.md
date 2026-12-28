@@ -214,28 +214,30 @@ Why it took the first four runs is in [decision 64](../decisions/0064-the-spider
 
 ### The Bone Hound
 
-The hound learned with the reward of the spider's fourth run, before the feet had places. The numbers that depend on the size of a body,
-such as the height at which it crouches, are in its `Creature`. The policy in
-`machine-learning/bone-hound/policy.json` took 19 minutes for 50 million steps on an M4 Pro, although its
-reward levels out at about 25 million.
+The hound learned with the same reward as the spider. The numbers that depend on the size of a body, such as the height
+at which it crouches, are in its `Creature`. The policy in `machine-learning/bone-hound/policy.json` took 13 minutes for
+30 million steps on an M4 Pro.
 
-![Eight checkpoints of the hound, untrained and from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall-hound.webp)
+![Eight checkpoints of the hound, untrained and from 2 to 30 million steps, above the curves of its reward, speed and legs](../screens/training-wall-hound.webp)
 
 | Steps | Asked to walk ahead at 0.8 m/s |
 |---|---|
 | Untrained | Stands |
-| 4 million | Goes down on its front legs and stays there |
-| 6 million | Walks at 0.8 m/s, with steps that ignore the gait |
-| 16 million | Trots at two steps a second, with each foot down for half of the time |
-| 50 million | Trots at 0.83 m/s |
+| 2 million | Trots at two steps a second, nearly in place, at 0.14 m/s |
+| 4 million | Trots at 0.50 m/s |
+| 6 million | Trots at 0.79 m/s |
+| 30 million | Trots at 0.77 m/s, with each foot down for half of the time |
 
-The final policy walks at 1.16 m/s when asked for 1.2, and at 0.27 back when asked for 0.3. To the side it
-reaches four fifths of the speed asked for, and it turns at 0.7 radians a second when asked for 0.8. On bumps
-the numbers are within 0.03 of these. It falls in none of the 14 walks of `nanommo_rl_walk`.
+Asked for 1.2 m/s, the final policy trots at 1.13, and at 0.29 back when asked for 0.3. To the side it reaches 0.28 of
+0.3 m/s, and it turns at 0.84 radians a second when asked for 0.8. It fell in none of 560 walks of eight seconds, over seven
+commands on flat ground and on bumps.
+
+With the reward of the spider's fourth run, before the feet had places, a policy of 50 million steps ignored the gait until
+about 16 million, fell in 3 of the same 560 walks, and turned at 0.71 radians a second.
 
 ### The skeleton
 
-The skeleton learned with the same reward as the spider. The policy in `machine-learning/skeleton/policy.json` took 22
+The skeleton learned with the same reward as the other two. The policy in `machine-learning/skeleton/policy.json` took 22
 minutes for 50 million steps on an M4 Pro.
 
 ![Eight checkpoints of the skeleton, untrained and from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall-skeleton.webp)
