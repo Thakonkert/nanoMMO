@@ -17,6 +17,16 @@ quests, items and recipes are text files in `data/` that you can change while th
   write the code. A fix for a bug or a typo can go straight to a pull request.
 - For a question, or company while you build, join us on [Discord](https://discord.gg/VN4FYCXth5).
 
+More labels say what a task takes.
+
+| Label | What to expect |
+|---|---|
+| [no compiler needed](https://github.com/nanoMMO/nanoMMO/issues?q=is%3Aissue+is%3Aopen+label%3A%22no+compiler+needed%22) | Content, text, a script or the website, without building the game |
+| [intermediate](https://github.com/nanoMMO/nanoMMO/issues?q=is%3Aissue+is%3Aopen+label%3A%22intermediate%22) | Several files in one or two parts of the game |
+| [advanced](https://github.com/nanoMMO/nanoMMO/issues?q=is%3Aissue+is%3Aopen+label%3A%22advanced%22) | A design to agree on first, or a task that goes deep into one part |
+| [full stack](https://github.com/nanoMMO/nanoMMO/issues?q=is%3Aissue+is%3Aopen+label%3A%22full+stack%22) | A feature that goes from the content and the server to the database and the client |
+| [accessibility](https://github.com/nanoMMO/nanoMMO/issues?q=is%3Aissue+is%3Aopen+label%3A%22accessibility%22) | Makes the game easier to play for people with a disability |
+
 ## Add a monster with the game open
 
 A change to the content takes the download and a text editor, without a compiler.
