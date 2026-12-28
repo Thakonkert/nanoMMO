@@ -96,13 +96,14 @@ class Server {
     PlayerCache& players;
     Events& events;
     StorageThread& storage;
-    Storyteller& storyteller;
     /// Makes the server run Campus Martius in place of a regular world.
     Battles* battles = nullptr;
     /// Runs /battle in a regular world.
     Battles* caller = nullptr;
     Deliveries* deliveries = nullptr;
     ChatLog* chat_log = nullptr;
+    /// Without one, NPCs tell no stories.
+    Storyteller* storyteller = nullptr;
   };
 
   static absl::StatusOr<std::unique_ptr<Server>> Create(

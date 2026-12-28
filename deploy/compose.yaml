@@ -106,7 +106,6 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  # Without the storyteller, which downloads a model, NPCs have no stories to tell.
   server:
     image: ${NANOMMO_IMAGES:?set it in .env}/server:${NANOMMO_VERSION:?set it in .env}
     logging: *logs
@@ -115,6 +114,8 @@ services:
       NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
       NANOMMO_REDIS_HOST: redis
       NANOMMO_CONSUL_HOST: consul
+      # A storyteller runs apart from this file, as in docs/ai/storyteller.md.
+      NANOMMO_STORYTELLER_HOST: ${NANOMMO_STORYTELLER_HOST:-}
       NANOMMO_PUBLIC_HOST: ${NANOMMO_PUBLIC_HOST:?set it in .env}
       NANOMMO_TLS_CERTIFICATE: /tls/server.crt
       NANOMMO_TLS_KEY: /tls/server.key

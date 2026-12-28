@@ -219,6 +219,30 @@ TEST(Animator, DressesAnNpcAsItsKind) {
   EXPECT_EQ(figures[0].wearing, (std::vector<uint32_t>{4, 5}));
 }
 
+TEST(Animator, TakesStoriesFromTheServerAndNotFromTheKind) {
+  nanommo::protocol::World world;
+  for (uint32_t id = 1; id <= 2; ++id) {
+    nanommo::protocol::Npc* npc = world.add_npcs();
+    npc->set_id(id);
+    npc->set_kind(5);
+    npc->set_tells_stories(id == 2);
+  }
+  nanommo::Content content;
+  content.npcs = *nanommo::ParseNpcs(R"pb(
+    kinds {
+      id: 5
+      name: "Storyteller"
+      talks: true
+      look { skin: 0xF1C49CFF }
+    }
+  )pb");
+
+  const auto figures = nanommo::Animator(content).Update(world, 0.1f);
+  ASSERT_EQ(figures.size(), 2u);
+  EXPECT_FALSE(figures[0].talks);
+  EXPECT_TRUE(figures[1].talks);
+}
+
 TEST(Animator, MarksPlayersAndHeraldsWithTheirFactions) {
   nanommo::protocol::World world =
       WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);

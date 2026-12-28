@@ -300,8 +300,8 @@ compares and trusts the new one.
 
 The storyteller, the website, ClickHouse with the recorder, and the monitoring stay in the
 repository's `compose.yaml`, as the storyteller downloads a model and the rest are tools for whoever
-runs the game. Without the storyteller, an NPC asked for a story answers that it can't think of one
-right now, and the world logs why.
+runs the game. NPCs tell stories once `NANOMMO_STORYTELLER_HOST` in `.env` names a storyteller on the
+same Docker network ([Turning it on](ai/storyteller.md#turning-it-on)).
 
 A newer release runs once `.env` names its version, with its `compose.yaml` replacing the old one. The
 volumes keep the accounts and players, and migrations run before the servers start. The worlds

@@ -253,11 +253,6 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.mark() && (!input.say().empty() || !input.nearby().empty())) {
     *chat_.back().mutable_mark() = MarkOf(world_->players().at(kYou));
   }
-  if (input.has_talk()) {
-    Refuse(
-        Tr("The stories come from a server's storyteller, and there's none "
-           "offline."));
-  }
   if (input.has_guild()) {
     Refuse(Tr("Guilds are kept by the servers, so there are none offline."));
   }

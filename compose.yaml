@@ -146,7 +146,7 @@ services:
       NANOMMO_MYSQL_HOST: mysql
       NANOMMO_REDIS_HOST: redis
       NANOMMO_CONSUL_HOST: consul
-      NANOMMO_STORYTELLER_HOST: storyteller
+      NANOMMO_STORYTELLER_HOST: ${NANOMMO_STORYTELLER_HOST:-}
       NANOMMO_PUBLIC_HOST: ${NANOMMO_PUBLIC_HOST:-localhost}
       NANOMMO_TLS_CERTIFICATE: /tls/server.crt
       NANOMMO_TLS_KEY: /tls/server.key
@@ -305,8 +305,12 @@ services:
       redis:
         condition: service_healthy
 
+  # Off by default, since it downloads PyTorch and a model. The worlds ask it once
+  # NANOMMO_STORYTELLER_HOST names it, as in docs/ai/storyteller.md.
   storyteller:
     build: storyteller
+    profiles:
+      - stories
     volumes:
       - huggingface:/root/.cache/huggingface
     ports:

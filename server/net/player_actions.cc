@@ -20,9 +20,21 @@
 
 namespace nanommo {
 
+namespace {
+
+protocol::World NoStory(uint32_t kind) {
+  protocol::World told;
+  protocol::Chat* said = told.add_chat();
+  said->set_npc(kind);
+  *said->mutable_message() = Msg("I can't think of a story right now.").message;
+  return told;
+}
+
+}  // namespace
+
 PlayerActions::PlayerActions(Copies& copies, Clients& clients,
                              HeldPlayers& held, const PartyService& parties,
-                             Storyteller& storyteller, Deliveries* deliveries,
+                             Storyteller* storyteller, Deliveries* deliveries,
                              Metrics& metrics)
     : copies_(copies),
       clients_(clients),
@@ -123,10 +135,15 @@ void PlayerActions::Talk(uint32_t id, const protocol::Talk& talk) {
         id, Msg("The $0 needs a moment before the next story.", Of(npc)));
     return;
   }
+  if (storyteller_ == nullptr) {
+    metrics_.AddStory("refused");
+    clients_.Send(id, NoStory(npc.kind));
+    return;
+  }
   LOG(INFO) << player.name << " asked the " << npc.name
             << " for a story: " << *words;
-  storyteller_.Tell(*prompt, [this, id, asked, kind = npc.kind](
-                                 const absl::StatusOr<std::string>& story) {
+  storyteller_->Tell(*prompt, [this, id, asked, kind = npc.kind](
+                                  const absl::StatusOr<std::string>& story) {
     // Clients translate the NPC's name. The story stays in English.
     protocol::World told;
     if (story.ok()) {
@@ -142,10 +159,7 @@ void PlayerActions::Talk(uint32_t id, const protocol::Talk& talk) {
     } else {
       metrics_.AddStory("failed");
       LOG(ERROR) << "no story for player " << id << ": " << story.status();
-      protocol::Chat* said = told.add_chat();
-      said->set_npc(kind);
-      *said->mutable_message() =
-          Msg("I can't think of a story right now.").message;
+      told = NoStory(kind);
     }
     // The player may have disconnected during inference.
     if (!told.chat().empty()) {

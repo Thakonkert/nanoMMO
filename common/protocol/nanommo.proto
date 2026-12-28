@@ -376,6 +376,8 @@ message Npc {
   uint32 arrives_in = 15;
   // Player that it stopped for.
   uint32 heeds = 16;
+  // Answers Input.talk. Unset on a server without a storyteller.
+  bool tells_stories = 17;
 }
 
 // revision increases with each change.

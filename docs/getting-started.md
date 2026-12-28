@@ -133,7 +133,7 @@ Start a world in another terminal.
 
 | To also have | Run |
 |---|---|
-| The storyteller's stories | `docker compose up -d --build storyteller`. More in [The storyteller](ai/storyteller.md) |
+| The storyteller's stories, which are off by default | `docker compose up -d --build storyteller`, then the world with `NANOMMO_STORYTELLER_HOST=127.0.0.1` in front. More in [The storyteller](ai/storyteller.md#turning-it-on) |
 | A second world | `NANOMMO_WORLD=Frost NANOMMO_METRICS_PORT=9465 ./build/bin/nanommo_server 7787`. More in [Worlds](worlds.md) |
 | Ten bots, playing | `./build/bin/nanommo_bot localhost localhost 10 10`. More in [Monitoring](monitoring.md) |
 | Playing in a browser, online | `./build/bin/nanommo_gateway`, on port 8090, and the web build. More in [The client in a browser](web.md#online-through-the-gateway) |
@@ -283,6 +283,7 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 | `couldn't serve metrics on port 9464` | Another world runs on this machine | Give this one its own port and `NANOMMO_METRICS_PORT` |
 | `This client is 0.64.0, and the servers are 0.65.0` | The client and servers were built at different versions | Build both at the same tag |
 | `No route to host`, on macOS | The terminal may not use the local network | System Settings, Privacy & Security, Local Network |
+| The storyteller doesn't offer a story | Stories are off by default | [Turning it on](ai/storyteller.md#turning-it-on) |
 | The storyteller says it can't think of a story | It isn't running | `docker compose up -d --build storyteller` |
 
 [Debugging](debugging.md) covers gdb on a debug build, attached to a running server, and reading a

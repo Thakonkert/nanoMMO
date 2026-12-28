@@ -19,7 +19,7 @@ namespace nanommo {
 class PlayerActions {
  public:
   PlayerActions(Copies& copies, Clients& clients, HeldPlayers& held,
-                const PartyService& parties, Storyteller& storyteller,
+                const PartyService& parties, Storyteller* storyteller,
                 Deliveries* deliveries, Metrics& metrics);
 
   /// Refuses item changes, once the next instance loads the bags.
@@ -54,7 +54,8 @@ class PlayerActions {
   Clients& clients_;
   HeldPlayers& held_;
   const PartyService& parties_;
-  Storyteller& storyteller_;
+  /// May be null.
+  Storyteller* storyteller_;
   Deliveries* deliveries_;
   Metrics& metrics_;
   /// Deliveries whose player was told that the bag is full.

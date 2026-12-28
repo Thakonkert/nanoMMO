@@ -586,6 +586,7 @@ and at each change of its leg, and the client moves it along the leg in between.
 | `Npc` | `to_x_cm`, 13, and `to_z_cm`, 14 | The corner it walks to in a straight line, from `x_cm` and `z_cm` |
 | `Npc` | `arrives_in`, 15 | Milliseconds until it is there. Absent for one that stands |
 | `Npc` | `heeds`, 16 | The player it has stopped for |
+| `Npc` | `tells_stories`, 17 | Whether it answers `Input.talk` with a story, which takes a server with a [storyteller](ai/storyteller.md#turning-it-on) |
 
 A client from before these fields shows an NPC at its last place, which moves once a second.
 

@@ -265,8 +265,12 @@ absl::Status Run(const Options& options) {
       nanommo::InstanceId({.name = options.name, .port = options.port});
   nanommo::ChatLog chat_log(redis, instance);
   asio::io_context io;
-  nanommo::Storyteller storyteller(
-      io, nanommo::Setting("NANOMMO_STORYTELLER_HOST", "127.0.0.1"));
+  std::optional<nanommo::Storyteller> storyteller;
+  if (const std::string host = nanommo::Setting("NANOMMO_STORYTELLER_HOST", "");
+      !host.empty()) {
+    storyteller.emplace(io, host);
+    LOG(INFO) << "stories from " << host;
+  }
   nanommo::StorageThread storage(io, *connections->database,
                                  *connections->storage_redis, metrics);
   nanommo::Deliveries deliveries(io, *connections->shop);
@@ -280,11 +284,11 @@ absl::Status Run(const Options& options) {
            .players = players,
            .events = events,
            .storage = storage,
-           .storyteller = storyteller,
            .battles = options.campus ? &battles : nullptr,
            .caller = &battles,
            .deliveries = &deliveries,
-           .chat_log = &chat_log});
+           .chat_log = &chat_log,
+           .storyteller = storyteller ? &*storyteller : nullptr});
   if (!server.ok()) {
     return server.status();
   }
