@@ -41,6 +41,8 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
 
 ## How a story is told
 
+<!-- diagram: story -->
+
 | Setting | Value | Where |
 |---|---|---|
 | Talking reach | 4 m, checked by client and server | `kTalkReach`, `common/content/npcs.h` |
