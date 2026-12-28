@@ -54,6 +54,7 @@
       "inherits": "clang",
       "displayName": "The lines the tests run",
       "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
         "NANOMMO_COVERAGE": "ON",
         "CMAKE_JOB_POOLS": "link=1",
         "CMAKE_JOB_POOL_LINK": "link"
