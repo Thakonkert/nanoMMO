@@ -1,6 +1,7 @@
 # Reinforcement learning
 
-Trains a policy with PPO that walks a spider of eight legs in MuJoCo, and shows and measures the result.
+Trains a policy that walks a spider of eight legs in MuJoCo, with PPO from
+[Hades Neural Engine](https://github.com/nenuadrian/hades-neural-engine), and shows and measures the result.
 `environment.cc` has the commands and the reward, `policy.json` the trained policy and `training.csv`
 its progress.
 
@@ -24,5 +25,5 @@ PATH=$PWD/.venv/bin:$PATH cmake --preset rl && cmake --build --preset rl
 ./build-rl/bin/nanommo_rl_train runs/mine
 ```
 
-[Reinforcement learning](../../docs/ai/reinforcement-learning.md) describes the body, the observations
-and the reward.
+[Reinforcement learning](../../docs/ai/reinforcement-learning.md) describes the body, the observations,
+the algorithm with its settings, and the reward.
