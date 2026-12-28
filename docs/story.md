@@ -185,9 +185,9 @@ bodies. About ten breaths later the ring came back to the glass, and the shore l
 
 <figure markdown>
 
-![A traveler in a black cape at a standing glass on a shore at dusk, while a bright ring spreads over the land and leaves a net of pale lines behind it, with a lighthouse beyond](screens/story/glass-touched.webp)
+<video src="../screens/story/glass-touched.mp4" poster="../screens/story/glass-touched.webp" width="1280" height="720" autoplay loop muted playsinline aria-label="A traveler in a black cape touches a standing glass on a shore, and a bright ring spreads from it over the sand, the sea and a wood with a lighthouse, which turn into a net of pale lines until the ring comes back"></video>
 
-<figcaption>The shore around a standing glass, a moment after a traveler touched it.</figcaption>
+<figcaption>The shore around a standing glass, when a traveler touches it.</figcaption>
 
 </figure>
 
