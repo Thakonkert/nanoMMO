@@ -1214,6 +1214,34 @@ msgid "The game stopped last time, as happens when the browser runs out of memor
 msgstr "Jocul s-a oprit data trecută, cum se întâmplă când browserul rămâne fără memorie. O grafică mai scăzută consumă mai puțină."
 
 #: client/ui/login_screen.cc
+msgid "About"
+msgstr "Despre"
+
+#: client/ui/login_screen.cc
+msgid "About nanoMMO"
+msgstr "Despre nanoMMO"
+
+#: client/ui/login_screen.cc
+msgid "An open source MMORPG in C++, under the MIT license. The code is on GitHub, where you can report a bug or change the game yourself."
+msgstr "Un MMORPG open source în C++, sub licența MIT. Codul este pe GitHub, unde se pot raporta erori și se poate schimba jocul."
+
+#: client/ui/login_screen.cc
+msgid "Open the GitHub page"
+msgstr "Pagina de GitHub"
+
+#: client/ui/login_screen.cc
+msgid "Contributors"
+msgstr "Contribuitori"
+
+#: client/ui/login_screen.cc
+msgid "Back"
+msgstr "Înapoi"
+
+#: client/ui/login_screen.cc
+msgid "Website"
+msgstr "Site web"
+
+#: client/ui/login_screen.cc
 msgid "Another authority"
 msgstr "Altă autoritate"
 
@@ -1302,10 +1330,6 @@ msgstr "Reîncărcare"
 #: client/ui/login_screen.cc
 msgid "Download"
 msgstr "Descărcare"
-
-#: client/ui/login_screen.cc
-msgid "Back"
-msgstr "Înapoi"
 
 #: client/ui/login_screen.cc
 msgid "No worlds are up."

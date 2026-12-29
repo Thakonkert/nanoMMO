@@ -63,6 +63,21 @@ writes the picture that the client shows over the login and on the loading scree
 
 ![The icon at 16, 32 and 200 pixels, on a light and on a dark tab](screens/icon.webp)
 
+## The login screen
+
+`LoginScreen` (`client/ui/login_screen.h`) has the account, the worlds, the characters and the making of one as
+steps in a column of 420 points, which starts at 41% of the height of the window, or higher where a step
+needs the room.
+
+![The credits behind About on the login screen](screens/login-about.webp)
+
+- The links under the main button spread over the width of the column (`LinkRow`). Where they don't fit on
+  one line they wrap from the left, 26 points apart.
+- The version of the client is under the form, next to About. That opens the credits, with the page on
+  GitHub, the contributors, the website and the chat. The names are in `client/ui/credits.cc`, and
+  `client/ui/credits_test.cc` checks them against the list in `README.md`.
+- Server and Graphics open under the links, one of them at a time, and Escape closes what's open.
+
 ## The login scene
 
 Behind the login screens is the Meadows in the evening, seen from the road outside its town
