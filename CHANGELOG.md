@@ -7,6 +7,15 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.78 (2026-12-29)
+
+A fix of the campfires. The version before was tagged without downloads, and all of its changes are in this one as well.
+The content is that of 0.118.77, and the clients and the servers of the two work together.
+
+Graphics
+
+- The smoke of campfires no longer hides the flames behind shapes with outlines.
+
 ## 0.118.77 (2026-12-29)
 
 The story begins, with ten quests and three cinematics, characters have faces, guilds have a bank, and the lands have
