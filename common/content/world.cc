@@ -1065,11 +1065,6 @@ IslandShape ShapeFrom(const world::Land& land) {
           land.has_clearing_fade() ? land.clearing_fade() : plain.clearing_fade,
       .clearing_flat =
           land.has_clearing_flat() ? land.clearing_flat() : plain.clearing_flat,
-      .islet = land.islet(),
-      .causeway = land.has_causeway()
-                      ? Causeway{.width = land.causeway().width(),
-                                 .height = land.causeway().height()}
-                      : plain.causeway,
       .warp = coast.warp(),
       .stretch = coast.has_stretch() ? coast.stretch() : 1.0f,
       .skerries = coast.skerries(),

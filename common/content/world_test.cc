@@ -85,7 +85,6 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
   EXPECT_FLOAT_EQ(meadows.wading, 0.4f);
   EXPECT_FLOAT_EQ(meadows.clearing, 42.0f);
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).clearing, 16.0f);
-  EXPECT_FLOAT_EQ(meadows.islet, 80.0f);
   EXPECT_FLOAT_EQ(meadows.lake.across, 26.0f);
   EXPECT_FLOAT_EQ(meadows.lake.bed, -2.8f);
   EXPECT_FLOAT_EQ(meadows.old_wood.across, 120.0f);
@@ -831,7 +830,6 @@ TEST(World, ShapesAWorldWithoutAFileWithTheCodesNumbers) {
   EXPECT_EQ(shape.relief.hill_scale, plain.relief.hill_scale);
   EXPECT_EQ(shape.relief.peak_scale, plain.relief.peak_scale);
   EXPECT_EQ(shape.relief.sea_floor, plain.relief.sea_floor);
-  EXPECT_EQ(shape.causeway.width, plain.causeway.width);
   EXPECT_EQ(shape.clearing_fade, plain.clearing_fade);
   EXPECT_EQ(shape.clearing_flat, plain.clearing_flat);
   EXPECT_EQ(shape.trees.lowest, plain.trees.lowest);

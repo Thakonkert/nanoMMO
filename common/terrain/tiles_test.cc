@@ -308,7 +308,7 @@ TEST(Continent, IsTheSameOnEachMachine) {
       }
     }
   }
-  EXPECT_EQ(hash, 222563304u);
+  EXPECT_EQ(hash, 1429000277u);
 }
 
 TEST(BlendAt, SharesAPlaceBetweenTheTwoClosestLands) {

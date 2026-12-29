@@ -66,25 +66,6 @@ float Smooth(float t) {
   return clamped * clamped * (3.0f - 2.0f * clamped);
 }
 
-float IsletHeight(uint32_t seed, float x, float z, float half_size,
-                  const IslandShape& shape) {
-  const float middle = 0.72f * half_size;
-  const float shore = 0.42f * half_size;
-  const float radius = shape.islet / 2.0f;
-  const float from_islet = std::hypot(x - middle, z - middle);
-  const float mound =
-      1.0f - Smooth((from_islet - 0.6f * radius) / (0.4f * radius));
-  const float hills = Fractal(seed + 303, x / 40.0f, z / 40.0f, 3);
-  const float along = std::clamp((x + z) / 2.0f, shore, middle);
-  const float from_causeway = std::hypot(x - along, z - along);
-  const float sea_floor = shape.relief.sea_floor;
-  const float top = shape.causeway.height;
-  const float causeway =
-      top - (top - sea_floor) *
-                Smooth((from_causeway - shape.causeway.width / 2.0f) / 8.0f);
-  return std::max(sea_floor + mound * (16.5f + 3.0f * hills), causeway);
-}
-
 // Noise sampled on a circle, which makes the edge continuous.
 float TownEdgeOf(uint32_t seed, const Town& town, LocalPlace at) {
   const auto [x, z] = at;
@@ -418,9 +399,6 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     const float dz = z - pad.z;
     const float out = std::sqrt(dx * dx + dz * dz) - pad.radius;
     land = pad.height + (land - pad.height) * Smooth(out / pad.fade);
-  }
-  if (shape.islet > 0.0f) {
-    land = std::max(land, IsletHeight(seed, x, z, half_size, shape));
   }
   return shape.join.empty()
              ? land

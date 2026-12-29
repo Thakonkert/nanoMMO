@@ -56,7 +56,7 @@ the creatures in camps, 26 m from its home and a reach of 1.8 m, which leaves a 
 gate out of reach of them all, while their wandering ends 12 m from home or sooner.
 
 The counts in the table are what a kind asks for, and a land holds as many camps as it has room for. The
-Meadows place 129 of their 167 on world seed 1 and 127 on seed 2, while the Ashlands place all 156 and
+Meadows place 121 of their 167 on world seed 1 and 119 on seed 2, while the Ashlands place all 156 and
 the Crypt all 94 on both.
 
 In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and

@@ -305,7 +305,6 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
     const nanommo::Terrain round(1 + nanommo::Lands()[land].seed,
                                  {.wading = own.wading,
                                   .clearing = own.clearing,
-                                  .islet = own.islet,
                                   .dunes = own.dunes,
                                   .lake = own.lake,
                                   .town = own.town,

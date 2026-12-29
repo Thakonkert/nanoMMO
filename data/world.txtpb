@@ -117,7 +117,6 @@ defaults {
     sea_floor: -12
     beach_top: 1.5
   }
-  causeway { width: 6 height: 1.2 }
   trees {
     tall: 0.08
     giants: 0.01
@@ -321,7 +320,6 @@ lands {
     signposts { x: 43.2 z: 4.6 facing: 169 wood: 0x6A4E36FF }
     signposts { x: 48.3 z: 13 facing: 177 wood: 0x6A4E36FF }
   }
-  islet: 80
   coast { warp: 70 skerries: 6 }
   channels {
     narrowest: 3
@@ -1589,9 +1587,8 @@ lands {
     through { x: 110 z: 118 }
     through { x: 118 z: 124 }
     through { x: 128 z: 130 }
-    through { x: 136 z: 138 }
-    through { x: 144 z: 144 }
-    through { x: 150 z: 152 }
+    through { x: 134 z: 136 }
+    through { x: 138 z: 141 }
   }
   roads {
     width: 2.4
