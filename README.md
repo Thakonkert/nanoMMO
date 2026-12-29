@@ -70,7 +70,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/pets.webp"><img src="docs/screens/pets.webp" alt="Three players cross the square with their pets, a Kitten, a Drakeling and a Bone Pup"></a><br><sub>Three players cross the square with their pets, a Kitten, a Drakeling and a Bone Pup</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/griffin.webp"><img src="docs/screens/griffin.webp" alt="Adrian rides the Griffin over the meadows, below the floating islands"></a><br><sub>Adrian rides the Griffin over the meadows, below the floating islands</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/griffin.webp"><img src="docs/screens/griffin.webp" alt="A player rides the Griffin over the meadows, below the floating islands"></a><br><sub>A player rides the Griffin over the meadows, below the floating islands</sub></td>
     <td width="50%" align="center"><a href="docs/screens/islands.webp"><img src="docs/screens/islands.webp" alt="A floating island, whose stream falls off its edge"></a><br><sub>A floating island, whose stream falls off its edge</sub></td>
   </tr>
   <tr>
@@ -79,7 +79,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/heart-of-stone.webp"><img src="docs/screens/heart-of-stone.webp" alt="Heart of Stone raises a rock out of the ground, which splits open on violet crystals"></a><br><sub>Heart of Stone raises a rock out of the ground, which splits open on violet crystals</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/scorched-earth.webp"><img src="docs/screens/scorched-earth.webp" alt="Scorched Earth blows up around Adrian"></a><br><sub>Scorched Earth blows up around Adrian</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/scorched-earth.webp"><img src="docs/screens/scorched-earth.webp" alt="Scorched Earth blows up around a player"></a><br><sub>Scorched Earth blows up around a player</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/omega-cut.webp"><img src="docs/screens/omega-cut.webp" alt="Gawain cuts an Ω in the air with a greatsword, one of two sword skills shaped after Greek letters"></a><br><sub>Gawain cuts an Ω in the air with a greatsword, one of two sword skills shaped after Greek letters</sub></td>
@@ -95,7 +95,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/mammoth.webp"><img src="docs/screens/mammoth.webp" alt="A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows"></a><br><sub>A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="Adrian and a Drakeling between the warp gates and a pair of mammoths, outside the town wall"></a><br><sub>Adrian and a Drakeling between the warp gates and a pair of mammoths, outside the town wall</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="A player and a Drakeling between the warp gates and a pair of mammoths, outside the town wall"></a><br><sub>A player and a Drakeling between the warp gates and a pair of mammoths, outside the town wall</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/waterfall.webp"><img src="docs/screens/waterfall.webp" alt="Water falls off a cliff into a river of the Meadows"></a><br><sub>Water falls off a cliff into a river of the Meadows</sub></td>
@@ -115,10 +115,10 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Rowan"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Rowan</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="Adrian’s gear, health and experience"></a><br><sub>Adrian’s gear, health and experience</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="The gear, health and experience of a character"></a><br><sub>The gear, health and experience of a character</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="Adrian’s bag, with his mount picked"></a><br><sub>Adrian’s bag, with his mount picked</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="The bag, with a mount picked"></a><br><sub>The bag, with a mount picked</sub></td>
     <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Buckler"></a><br><sub>The recipe for a Bone Buckler</sub></td>
   </tr>
   <tr>
