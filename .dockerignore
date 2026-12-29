@@ -15,6 +15,7 @@ tools/runner/
 db/
 monitoring/
 web/
+!web/config/shop.php
 storyteller/
 tls/
 .env

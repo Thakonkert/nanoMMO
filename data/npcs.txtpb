@@ -26,7 +26,7 @@ kinds {
 kinds {
   id: 2
   name: "Merchant"
-  # Same prices as in web/config/shop.php.
+  # scripts/shop.py checks these prices against web/config/shop.php.
   sells { item: 31 price: 150 }
   sells { item: 32 price: 250 }
   sells { item: 33 price: 500 }

@@ -1,6 +1,7 @@
 <?php
 
-// By item id in data/items.txtpb. Prices are in gold.
+// Prices are in gold. scripts/shop.py checks every id and name against
+// data/items.txtpb and shared prices against the Merchant in data/npcs.txtpb.
 return [
     15 => ['name' => 'Greater Health Potion', 'price' => 20],
     16 => ['name' => 'Strength Potion', 'price' => 30],
