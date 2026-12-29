@@ -514,7 +514,8 @@ millions of rows by a few columns fast.
   `metric_log` and `trace_log`, which grew by 560 MB a day beside 105 KB of events. `query_log` stays.
 - Grafana reads ClickHouse through its plugin. The game dashboard, http://localhost:3000/d/nanommo-game,
   shows active players, kills a minute by monster, quests taken against done, items gained against
-  used, deaths on the Meadows map and levels reached.
+  used, deaths on the Meadows map, levels reached, items crafted, fish caught and resources
+  harvested.
 
 ```bash
 docker compose up -d --build recorder grafana
