@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -27,6 +28,7 @@
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
+#include "common/content/made.h"
 #include "common/content/monsters.pb.h"
 #include "common/content/rig.pb.h"
 #include "common/content/skills.pb.h"
@@ -118,6 +120,9 @@ class Characters {
   Placing BoneAt(const Figure& figure, int bone) const;
 
   void Learn(uint32_t skill, const skills::Look& look);
+  void LearnMade(std::shared_ptr<const MadeSkills> made) {
+    made_ = std::move(made);
+  }
 
   void LearnEmote(const skills::Emote& emote);
 
@@ -399,7 +404,11 @@ class Characters {
   std::map<uint32_t, Weapon> weapons_;
   uint32_t armed_ = 0;
   std::optional<Swing> swing_;
+  /// nullptr for a skill without one.
+  const skills::Move* MoveOf(uint32_t skill) const;
+
   std::map<uint32_t, skills::Move> moves_;
+  std::shared_ptr<const MadeSkills> made_;
   std::map<uint32_t, skills::Emote> emotes_;
   skills::Move ride_;
   skills::Move tread_;

@@ -7,6 +7,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <utility>
@@ -28,6 +29,7 @@
 #include "client/scenery/territory.h"
 #include "client/scenery/tread.h"
 #include "common/content/items.h"
+#include "common/content/made.h"
 #include "common/content/skills.h"
 #include "common/terrain/terrain.h"
 
@@ -154,9 +156,13 @@ class Fx {
     /// The clock as of the last Update.
     float heard = -1.0f;
     std::optional<Vector3> target;
+    /// Meters that a made skill has it up in the air.
+    float risen = 0.0f;
     /// The last that the figure had, for what flies on after a harvest.
     std::optional<Reaped> harvested;
     uint32_t seed = 0;
+    /// Seconds until the skill and its effects are over.
+    float end = 0.0f;
     std::vector<bool> landed;
     std::set<uint32_t> struck;
     std::deque<std::pair<float, Vector3>> path;
@@ -179,6 +185,10 @@ class Fx {
     uint32_t seed = 0;
   };
 
+  /// Seconds until the last effect of the skill is over.
+  static float EndOf(const skills::Skill& skill);
+  /// nullptr if unknown.
+  const skills::Skill* SkillOf(uint32_t id) const;
   /// nullptr for bare hands.
   const items::Weapon* WeaponOf(const Figure& figure) const;
   /// In seconds.
@@ -207,9 +217,8 @@ class Fx {
 
   Around around_;
   std::map<uint32_t, skills::Skill> skills_;
+  std::shared_ptr<const MadeSkills> made_;
   std::map<uint32_t, items::Weapon> weapons_;
-  /// In seconds, by the skill's id.
-  std::map<uint32_t, float> ends_;
   std::map<uint32_t, Color> elements_;
   std::map<uint32_t, Cast> casts_;
   uint32_t seeds_ = 0;

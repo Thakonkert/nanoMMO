@@ -285,7 +285,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     const skills::Effect& effect = player.effect;
     const auto before = player.cast;
     player.cast += time;
-    Stride(player, effect);
+    Stride(player, effect, before);
     // A skill without a blow list hits once, at hit_ms.
     skills::Blow once;
     once.set_at_ms(effect.hit_ms());
@@ -299,7 +299,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       const bool armed =
           !effect.weapon() || player.stats.weapon == player.cast_weapon;
       if (before < hit && player.cast >= hit && armed) {
-        Land(id, player, effect, blow, index, blows);
+        Land(id, player, EffectAt(effect, index), blow, index, blows);
       }
       landed = landed && player.cast >= hit;
     }

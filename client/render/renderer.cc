@@ -288,6 +288,7 @@ std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures,
       ablaze.push_back(
           {.at = figure.position,
            .tall = figure.height > 0.0f ? figure.height : kPlayerTall,
+           .lift = figure.lift,
            .by_lava = figure.charred > 0.0f});
     }
   }
@@ -457,6 +458,7 @@ void Renderer::Dress() {
   for (const auto& [id, skill] : content_.skills.designs) {
     characters_->Learn(id, skill.look());
   }
+  characters_->LearnMade(content_.skills.made);
   for (const auto& [id, emote] : content_.emotes) {
     characters_->LearnEmote(emote);
   }
@@ -1940,7 +1942,7 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
         {.at = {body.at.x,
                 std::max(terrain.HeightUnder(body.at.x, body.at.y, body.at.z),
                          body.at.y) +
-                    0.6f * body.tall,
+                    body.lift + 0.6f * body.tall,
                 body.at.z},
          .color = {flicker, 0.48f * flicker, 0.16f * flicker},
          .reach = 6.0f});

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -339,6 +340,16 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
           "the ", skill.name(), "'s element isn't one of the elements"));
     }
   }
+  absl::StatusOr<std::map<uint32_t, skills::Beat>> beats = ById(file.beats());
+  if (!beats.ok()) {
+    return beats.status();
+  }
+  for (const auto& [id, beat] : *beats) {
+    if (const absl::Status sound = CheckBeat(beat); !sound.ok()) {
+      return sound;
+    }
+  }
+  auto made = std::make_shared<const MadeSkills>(*std::move(beats), *parts);
   std::map<uint32_t, skills::Skill> designs;
   for (const skills::Part* shape : kinds[skills::Part::SHAPE]) {
     for (const skills::Part* element : kinds[skills::Part::ELEMENT]) {
@@ -354,7 +365,8 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                     .attack = file.attack(),
                     .parts = *std::move(parts),
                     .designs = std::move(designs),
-                    .fishing = file.fishing()};
+                    .fishing = file.fishing(),
+                    .made = std::move(made)};
 }
 
 absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
@@ -404,6 +416,9 @@ const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {
   if (const auto found = skills.by_id.find(id); found != skills.by_id.end()) {
     return &found->second;
   }
+  if (IsMade(id)) {
+    return skills.made != nullptr ? skills.made->Find(id) : nullptr;
+  }
   const auto designed = skills.designs.find(id);
   return designed != skills.designs.end() ? &designed->second : nullptr;
 }
@@ -442,6 +457,17 @@ std::optional<uint32_t> HopAt(const std::vector<uint32_t>& near, uint32_t first,
   const std::size_t start =
       found != near.end() ? static_cast<std::size_t>(found - near.begin()) : 0;
   return near[(start + static_cast<std::size_t>(blow)) % near.size()];
+}
+
+skills::Effect EffectAt(const skills::Effect& effect, int index) {
+  skills::Effect own = effect;
+  if (index < effect.blows_size() && effect.blows(index).damage() > 0) {
+    const skills::Blow& blow = effect.blows(index);
+    own.set_reach(blow.reach());
+    own.set_all(blow.all());
+    own.set_arc(blow.arc());
+  }
+  return own;
 }
 
 float AheadAt(const skills::Effect& effect, float ms) {

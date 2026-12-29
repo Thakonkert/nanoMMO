@@ -79,7 +79,7 @@ std::string SkillLine(const skills::Skill& skill) {
   }
   if (skill.id() >= kDesigned) {
     return absl::Substitute(Tr("You designed it. Ready again after $0 s."),
-                            skill.cooldown_ms() / 1000);
+                            static_cast<float>(skill.cooldown_ms()) / 1000.0f);
   }
   return absl::Substitute(
       Tr("From a trainer, at level $0. Ready again after $1 s."), skill.level(),
@@ -124,11 +124,7 @@ const skills::Skill* Hotbar::Find(uint32_t id) const {
   if (const auto found = emotes_.find(id); found != emotes_.end()) {
     return &found->second;
   }
-  if (const auto found = skills_->designs.find(id);
-      found != skills_->designs.end()) {
-    return &found->second;
-  }
-  return nullptr;
+  return EmoteOf(id) == 0 ? FindSkill(*skills_, id) : nullptr;
 }
 
 std::vector<const skills::Skill*> Hotbar::Learnt(
@@ -196,16 +192,19 @@ void Hotbar::Remove(int slot) {
 
 std::vector<uint32_t> Hotbar::Know(const protocol::World& world) {
   for (const uint32_t id : world.skills()) {
-    const auto design = skills_->designs.find(id);
-    if (design == skills_->designs.end()) {
+    const skills::Skill* design =
+        IsDesigned(id) || IsMade(id) ? FindSkill(*skills_, id) : nullptr;
+    if (design == nullptr) {
       continue;
     }
-    skills::Skill named = design->second;
-    if (const auto name = world.designs().find(id);
-        name != world.designs().end()) {
-      named.set_name(name->second);
+    const auto name = world.designs().find(id);
+    const std::string& named =
+        name != world.designs().end() ? name->second : design->name();
+    if (const auto known = designed_.find(id);
+        known == designed_.end() || known->second.name() != named) {
+      skills::Skill& skill = designed_[id] = *design;
+      skill.set_name(named);
     }
-    designed_[id] = std::move(named);
   }
   if (unfilled_ && world.skills_size() > 0) {
     unfilled_ = false;
@@ -226,9 +225,16 @@ std::vector<uint32_t> Hotbar::Know(const protocol::World& world) {
   }
   std::set<uint32_t> now;
   for (const skills::Skill* skill : Learnt(world)) {
-    now.insert(skill->id());
-    if (learnt_ && !learnt_->contains(skill->id())) {
-      fresh.push_back(skill->id());
+    const uint32_t id = skill->id();
+    const bool known = !learnt_ || learnt_->contains(id);
+    // The name of a design comes with a full snapshot, up to a second later.
+    if (!known && (IsDesigned(id) || IsMade(id)) &&
+        !world.designs().contains(id)) {
+      continue;
+    }
+    now.insert(id);
+    if (!known) {
+      fresh.push_back(id);
     }
   }
   learnt_ = std::move(now);

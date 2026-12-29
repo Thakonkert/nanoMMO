@@ -28,12 +28,11 @@ const Figure* MiddleOf(const Figure& attacker,
   return found != figures.end() ? &*found : nullptr;
 }
 
-bool InReach(const skills::Skill& skill, const items::Weapon* weapon,
+bool InReach(const skills::Effect& effect, const items::Weapon* weapon,
              const Figure& attacker, const Figure& other,
              const std::vector<Figure>& figures) {
   // Tolerance for the interpolation delay of other figures, in meters.
   constexpr float kSlack = 0.5f;
-  const skills::Effect& effect = skill.effect();
   if (effect.blast() > 0.0f) {
     const Figure* middle = MiddleOf(attacker, figures);
     return middle != nullptr &&
@@ -101,11 +100,12 @@ std::vector<uint32_t> StruckBy(const skills::Skill& skill,
     }
     return struck;
   }
+  const skills::Effect effect = EffectAt(skill.effect(), beat);
   for (const Figure& other : figures) {
     if (other.monster && Strikable(other) &&
-        (skill.effect().all() || skill.effect().blast() > 0.0f ||
+        (effect.all() || effect.blast() > 0.0f ||
          other.id == attacker.target) &&
-        InReach(skill, weapon, attacker, other, figures)) {
+        InReach(effect, weapon, attacker, other, figures)) {
       struck.push_back(other.id);
     }
   }
@@ -131,12 +131,14 @@ std::optional<uint32_t> HopOf(const skills::Skill& skill,
 }
 
 bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,
-                  const Figure& attacker, const std::vector<Figure>& figures) {
+                  const Figure& attacker, const std::vector<Figure>& figures,
+                  int beat) {
   return attacker.target_player != 0 && Damages(skill) &&
          std::ranges::any_of(figures, [&](const Figure& other) {
            return !other.monster && !other.npc &&
                   other.id == attacker.target_player && Strikable(other) &&
-                  InReach(skill, weapon, attacker, other, figures);
+                  InReach(EffectAt(skill.effect(), beat), weapon, attacker,
+                          other, figures);
          });
 }
 

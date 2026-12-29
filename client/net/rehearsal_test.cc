@@ -3,11 +3,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 #include "absl/status/status.h"
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/made.h"
+#include "common/content/skills.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/terrain.h"
@@ -50,6 +53,31 @@ TEST(Rehearsal, CastsEachDesignedSkillAtACreatureCloseBy) {
                                                                    event) {
       return event.kind() == protocol::EVENT_HIT && event.amount() > 0;
     })) << id;
+  }
+}
+
+TEST(Rehearsal, LandsEachMoveOfAMadeSkillOnACreatureCloseBy) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  Rehearsal rehearsal(content, nanommo::Terrain(), 0);
+  for (const std::vector<uint32_t>& beats :
+       {std::vector<uint32_t>{1, 1, 1}, std::vector<uint32_t>{1, 4, 6},
+        std::vector<uint32_t>{5, 6}, std::vector<uint32_t>{2, 1, 6},
+        std::vector<uint32_t>{3, 4, 2, 6}}) {
+    const uint32_t id = nanommo::MadeId({.beats = beats});
+    const int blows = content.skills.made->Find(id)->effect().blows_size();
+    ASSERT_EQ(rehearsal.Begin({}, kSkeleton, protocol::MOTION_SKILL, id, 3.5f),
+              absl::OkStatus());
+    for (float time = 0.0f; time < 10.0f && !rehearsal.done(); time += kFrame) {
+      rehearsal.Step(kFrame, false);
+    }
+    EXPECT_EQ(std::ranges::count_if(rehearsal.TakeEvents(),
+                                    [](const auto& event) {
+                                      return event.kind() ==
+                                                 protocol::EVENT_HIT &&
+                                             event.amount() > 0;
+                                    }),
+              blows)
+        << nanommo::FindSkill(content.skills, id)->name();
   }
 }
 

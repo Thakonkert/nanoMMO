@@ -7,6 +7,8 @@
 #include "gtest/gtest.h"
 
 #include "client/figures/animator.h"
+#include "common/content/content.h"
+#include "common/content/made.h"
 #include "common/content/skills.h"
 
 TEST(Hotbar, TakesEmotesAsSkillsEachPlayerKnows) {
@@ -39,6 +41,29 @@ TEST(Hotbar, TakesEmotesAsSkillsEachPlayerKnows) {
   nanommo::Hotbar again(skills, emotes);
   again.Arrange(hotbar.Order());
   EXPECT_EQ(again.Order(), std::vector<uint32_t>{wave});
+}
+
+TEST(Hotbar, FindsAMadeSkillByItsRecipeAndCallsItByItsName) {
+  const nanommo::SkillTable skills =
+      nanommo::ReadContent(NANOMMO_CONTENT)->skills;
+  const uint32_t id = nanommo::MadeId({.beats = {1, 4, 6}});
+  nanommo::Hotbar hotbar(skills);
+  ASSERT_NE(hotbar.Find(id), nullptr);
+  EXPECT_EQ(hotbar.Find(id)->name(), "Slash Slam");
+
+  nanommo::protocol::World world;
+  world.add_skills(1);
+  hotbar.Know(world);
+  world.add_skills(id);
+  EXPECT_TRUE(hotbar.Know(world).empty());
+  (*world.mutable_designs())[id] = "Whirl";
+  EXPECT_EQ(hotbar.Know(world), std::vector<uint32_t>{id});
+  EXPECT_TRUE(hotbar.Know(world).empty());
+  EXPECT_EQ(hotbar.Find(id)->name(), "Whirl");
+  EXPECT_EQ(hotbar.Learnt(world).back()->id(), id);
+  EXPECT_FALSE(hotbar.KeyOf(id).has_value());
+  hotbar.Add(id);
+  EXPECT_TRUE(hotbar.KeyOf(id).has_value());
 }
 
 TEST(Hotbar, PutsASkillInTheSlotOfTheOneItReplaces) {

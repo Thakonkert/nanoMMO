@@ -269,7 +269,9 @@ class World {
   /// The blows of a skill split its damage.
   void Land(uint32_t id, Player& player, const skills::Effect& effect,
             const skills::Blow& blow, int index, int blows);
-  void Stride(Player& player, const skills::Effect& effect);
+  /// `before` is the time of the cast at the last tick.
+  void Stride(Player& player, const skills::Effect& effect,
+              std::chrono::nanoseconds before);
   void Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time);
   void Push(Position from, Monster& monster, float metres);
   /// Returns true while the push lasts.

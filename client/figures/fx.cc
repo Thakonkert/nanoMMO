@@ -13,6 +13,7 @@
 #include "google/protobuf/repeated_ptr_field.h"
 
 #include "client/figures/arts.h"
+#include "client/figures/moves.h"
 #include "client/render/picking.h"
 #include "client/render/scene.h"
 
@@ -36,7 +37,10 @@ const google::protobuf::RepeatedPtrField<skills::Fx>& Drawn(
 }  // namespace
 
 Fx::Fx(const SkillTable& skills, const ItemTable& items, skills::Fx dust)
-    : skills_(skills.by_id), dust_(std::move(dust)), streaks_(items) {
+    : skills_(skills.by_id),
+      made_(skills.made),
+      dust_(std::move(dust)),
+      streaks_(items) {
   for (const auto& [id, item] : items.by_id) {
     if (item.has_weapon()) {
       weapons_[id] = item.weapon();
@@ -50,28 +54,36 @@ Fx::Fx(const SkillTable& skills, const ItemTable& items, skills::Fx dust)
   }
   casting_ = skills.fishing.cast();
   biting_ = skills.fishing.bite();
-  for (const auto& [id, skill] : skills_) {
-    float end = 0.0f;
-    for (const auto* list : {&skill.look().fx(), &skill.look().art()}) {
-      for (const skills::Fx& fx : *list) {
-        end = std::max(end, Seconds(fx.from_ms() + fx.for_ms() + fx.stay_ms()));
-      }
-    }
-    if (!skill.look().move().keys().empty()) {
-      end = std::max(end, static_cast<float>(
-                              skill.look().move().keys().rbegin()->at_ms()) /
-                                  1000.0f +
-                              kRibbon);
-    }
-    if (!skill.look().spots().empty()) {
-      end = std::max(
-          end, Seconds(skill.look().spots().rbegin()->at_ms()) + kArrives);
-    }
-    ends_[id] = end;
-  }
 }
 
 Fx::~Fx() = default;
+
+float Fx::EndOf(const skills::Skill& skill) {
+  float end = 0.0f;
+  for (const auto* list : {&skill.look().fx(), &skill.look().art()}) {
+    for (const skills::Fx& fx : *list) {
+      end = std::max(end, Seconds(fx.from_ms() + fx.for_ms() + fx.stay_ms()));
+    }
+  }
+  if (!skill.look().move().keys().empty()) {
+    end = std::max(
+        end, static_cast<float>(skill.look().move().keys().rbegin()->at_ms()) /
+                     1000.0f +
+                 kRibbon);
+  }
+  if (!skill.look().spots().empty()) {
+    end = std::max(end,
+                   Seconds(skill.look().spots().rbegin()->at_ms()) + kArrives);
+  }
+  return end;
+}
+
+const skills::Skill* Fx::SkillOf(uint32_t id) const {
+  if (const auto found = skills_.find(id); found != skills_.end()) {
+    return &found->second;
+  }
+  return IsMade(id) && made_ != nullptr ? made_->Find(id) : nullptr;
+}
 
 void Fx::Raise(const skills::Fx& dust, Vector3 at, float wait) {
   landings_.push_back({.dust = dust, .at = at, .age = -wait, .seed = ++seeds_});
@@ -102,16 +114,18 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     cast.clock += seconds;
   }
   for (const Figure& figure : figures) {
-    const auto skill = skills_.find(figure.to_skill);
-    if (figure.monster || figure.npc || figure.to != protocol::MOTION_SKILL ||
-        skill == skills_.end()) {
+    if (figure.monster || figure.npc || figure.to != protocol::MOTION_SKILL) {
+      continue;
+    }
+    const skills::Skill* skill = SkillOf(figure.to_skill);
+    if (skill == nullptr) {
       continue;
     }
     auto [found, fresh] = casts_.try_emplace(figure.id);
     Cast& cast = found->second;
     if (fresh || cast.figure.to_skill != figure.to_skill ||
         figure.to_time < cast.clock - seconds) {
-      cast = Cast{.seed = ++seeds_};
+      cast = Cast{.seed = ++seeds_, .end = EndOf(*skill)};
     }
     cast.figure = figure;
     if (figure.harvested) {
@@ -120,16 +134,16 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     cast.clock = figure.to_time;
     // The fx still land where a killed monster fell, and a blast stays where
     // its first hit was.
-    const bool settled =
-        skill->second.effect().blast() > 0.0f && !cast.landed.empty();
+    const bool settled = skill->effect().blast() > 0.0f && !cast.landed.empty();
     for (const Figure& other : figures) {
       if (!settled && Picked(other, figure.target, figure.target_player)) {
         cast.target = other.position;
+        cast.risen = IsMade(figure.to_skill) ? other.lift : 0.0f;
       }
     }
   }
   for (auto& [id, cast] : casts_) {
-    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
+    const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
     for (const skills::Fx& fx : skill.look().art()) {
       const float from = Seconds(fx.from_ms());
       const bool there = fx.at() != skills::Fx::TARGET || cast.target;
@@ -155,7 +169,8 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
           .beats = static_cast<int>(blows.size()),
           .struck = StruckBy(skill, weapon, cast.figure, figures,
                              static_cast<int>(cast.landed.size()))};
-      if (StrikesRival(skill, weapon, cast.figure, figures)) {
+      if (StrikesRival(skill, weapon, cast.figure, figures,
+                       static_cast<int>(cast.landed.size()))) {
         contact.struck_player = cast.figure.target_player;
       }
       cast.struck.insert(contact.struck.begin(), contact.struck.end());
@@ -179,7 +194,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   }
   std::erase_if(casts_, [&](const auto& entry) {
     const Cast& cast = entry.second;
-    return cast.time > ends_.at(cast.figure.to_skill);
+    return cast.time > cast.end;
   });
 }
 
@@ -244,7 +259,7 @@ std::optional<Vector3> Fx::TargetOf(const Cast& cast,
                                     const skills::Fx& fx) const {
   const Stature* mark = StatureOf(cast, Seconds(fx.from_ms()));
   return cast.target && mark != nullptr &&
-                 skills_.at(cast.figure.to_skill).effect().hops()
+                 SkillOf(cast.figure.to_skill)->effect().hops()
              ? std::optional(mark->at)
              : cast.target;
 }
@@ -255,7 +270,7 @@ const items::Weapon* Fx::WeaponOf(const Figure& figure) const {
 }
 
 float Fx::Lag(const Cast& cast) const {
-  const skills::Skill& skill = skills_.at(cast.figure.to_skill);
+  const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
   const float still = static_cast<float>(skill.look().stop_ms()) / 1000.0f;
   if (still <= 0.0f) {
     return 0.0f;
@@ -282,7 +297,7 @@ std::optional<Color> Fx::ElementOf(uint32_t id,
                                    const skills::Skill& skill) const {
   // A designed skill's id holds its element's in its second byte.
   const uint32_t element =
-      (id & kDesigned) != 0 ? (id >> 8) & 0xFFu : skill.look().element();
+      IsDesigned(id) ? (id >> 8) & 0xFFu : skill.look().element();
   const auto found = elements_.find(element);
   if (found == elements_.end()) {
     return std::nullopt;
@@ -390,7 +405,7 @@ void Fx::AddPerchGhosts(const Cast& cast, const skills::Fx& fx,
 void Fx::DrawGhosts(const Characters& characters, Shader shader) const {
   ghosts_.Clear();
   for (const auto& [id, cast] : casts_) {
-    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
+    const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
     for (const skills::Fx& fx : Drawn(skill.look())) {
       const float from = Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());
@@ -468,11 +483,15 @@ void Fx::Follow(Cast& cast, const skills::Look& look,
     if (!blade) {
       return;
     }
+    Vector3 shoulders = ShouldersAt(
+        posed.flit.value_or(Flit{.at = posed.position, .yaw = posed.yaw}));
+    if (IsMade(posed.to_skill)) {
+      shoulders.y += BendAt(look.move(), 1000.0f * at).shift.y;
+    }
     cast.blade.push_back({.at = at,
                           .hilt = blade->first,
                           .tip = blade->second,
-                          .shoulders = ShouldersAt(posed.flit.value_or(
-                              Flit{.at = posed.position, .yaw = posed.yaw}))});
+                          .shoulders = shoulders});
     at += kStep;
   }
 }
@@ -488,8 +507,9 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
         return std::nullopt;
       }
       at = *target;
+      high = cast.risen;
       if (const Stature* mark = StatureOf(cast, Seconds(fx.from_ms()))) {
-        high = fx.high() * mark->height;
+        high += fx.high() * mark->height;
       }
       break;
     }
@@ -557,7 +577,7 @@ void Fx::AddRibbon(const Cast& cast, Canvas& canvas) const {
   const float quick =
       std::clamp((120.0f * fastest - kSlow) / (kFast - kSlow), 0.0f, 1.0f);
   const std::optional<Color> element =
-      ElementOf(cast.figure.to_skill, skills_.at(cast.figure.to_skill));
+      ElementOf(cast.figure.to_skill, *SkillOf(cast.figure.to_skill));
   PaintLine(
       canvas, tips,
       {.style = element ? Strokes::Style::kFlame : Strokes::Style::kWind,
@@ -645,7 +665,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     const float many =
         you ? 1.0f : std::lerp(1.0f, 0.4f, busy) * std::lerp(1.0f, 0.25f, off);
     const float calm = you ? 1.0f : std::lerp(1.0f, 0.75f, busy);
-    const skills::Skill& skill = skills_.at(cast.figure.to_skill);
+    const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
     Follow(cast, skill.look(), scene.characters);
     std::vector<float> blows;
     for (const Beat& beat : BeatsOf(skill, WeaponOf(cast.figure))) {
@@ -723,7 +743,7 @@ void Fx::DrawBends(unsigned int framebuffer) {
 
 void Fx::Press(std::vector<Foot>& feet) const {
   for (const auto& [id, cast] : casts_) {
-    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().art()) {
+    for (const skills::Fx& fx : SkillOf(cast.figure.to_skill)->look().art()) {
       const float age = cast.clock - Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());
       const float life = span + Seconds(fx.stay_ms());
@@ -786,7 +806,7 @@ void Fx::Lights(const Camera3D& camera, const Grounds& grounds,
   for (const auto& [id, cast] : casts_) {
     const Vector3& feet = cast.figure.position;
     const Terrain& terrain = *grounds.At(feet.x, feet.z);
-    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().art()) {
+    for (const skills::Fx& fx : SkillOf(cast.figure.to_skill)->look().art()) {
       const float age = cast.clock - Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());
       const float stay = Seconds(fx.stay_ms());
@@ -832,7 +852,7 @@ Vector3 Fx::Shake() const {
     if (!cast.figure.you) {
       continue;
     }
-    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().fx()) {
+    for (const skills::Fx& fx : SkillOf(cast.figure.to_skill)->look().fx()) {
       const float age = cast.clock - static_cast<float>(fx.from_ms()) / 1000.0f;
       const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
       if (fx.kind() != skills::Fx::SHAKE || age < 0.0f || age > span) {
@@ -856,7 +876,7 @@ std::optional<Fx::Impact> Fx::Flash() const {
     if (!cast.figure.you) {
       continue;
     }
-    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().art()) {
+    for (const skills::Fx& fx : SkillOf(cast.figure.to_skill)->look().art()) {
       const float age = cast.clock - Seconds(fx.from_ms());
       if (fx.kind() == skills::Fx::FLASH && age >= 0.0f &&
           age < Seconds(fx.for_ms())) {
@@ -877,7 +897,7 @@ float Fx::Zoom() const {
     if (!cast.figure.you) {
       continue;
     }
-    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().fx()) {
+    for (const skills::Fx& fx : SkillOf(cast.figure.to_skill)->look().fx()) {
       const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
       const float u =
           (cast.clock - static_cast<float>(fx.from_ms()) / 1000.0f) / span;
