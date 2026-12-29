@@ -423,6 +423,8 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
   the camera moves in front of them. What stands beside the player or behind them stays whole.
 - A trunk that hides the player fades as a whole, with its boughs and roots, to a third of its strength
   (`TrunkFades` in `parting.h`). A hole in it that followed the camera would draw more attention than the player.
+- The water of a fall, from a hill or a floating island, thins out by the rule of the leaves. A stream on the ground
+  stays whole.
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
@@ -445,6 +447,15 @@ pixels that match it, which blends the nearest surface of a trunk once, independ
 trunk leaves no depth in the frame, and the outlines that a style finds in the depth belong to what stands behind
 it. `LayerEdge` in `parting.glsl` draws the outline of the trunk from the layer, at the same strength as its wood. With a
 trunk 4 m in front of the player this and the thinned leaves take 0.4 ms of the GPU on an M4 Pro at 1920 by 1028.
+
+A fall is blended in the same way, since dots in white water look like noise. `Falls::Draw` compares the boxes around
+its falls with the thinned part. A fall that reaches it is drawn three times, once into the `DepthLayer`, once for
+the water that stays whole, and once for the thinned water, which is blended and leaves no depth. The two parts
+overlap from 99% of the full strength on, where the blended one takes the mark of the [outlines](art-styles.md#lines)
+off the frame, since the break in the depth would draw a line around the opening. What stands behind the water keeps
+its outlines. The mirror in the water draws the falls whole.
+
+![A fall of a floating island drawn whole at the left, and thinned out in front of the player at the right](screens/waterfall-parting.webp)
 
 Leaves, and all wood close to the lens, are drawn in dots a pixel wide and without blending. Which dots go first comes
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share

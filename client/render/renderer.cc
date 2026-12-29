@@ -2366,7 +2366,9 @@ void Renderer::DrawTransparent(const RenderFrame& frame) const {
   DrawSea(frame);
   each(&LandScene::DrawLighthouses);
   // After the sea, which covers their lower ends.
-  each(&LandScene::DrawFallingWater);
+  each([this](LandScene& land, const RenderFrame& over) {
+    land.DrawFallingWater(over, faded_depth_);
+  });
   each(&LandScene::DrawGlass);
   each([this](LandScene& land, const RenderFrame& over) {
     land.DrawFaded(over, faded_depth_);
