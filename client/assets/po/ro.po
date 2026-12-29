@@ -684,7 +684,7 @@ msgstr "Renaștere în $0"
 msgid "Shape"
 msgstr "Formă"
 
-#: client/ui/design_window.cc
+#: client/ui/design_window.cc client/ui/skill_creator.cc
 msgid "Element"
 msgstr "Element"
 
@@ -696,7 +696,7 @@ msgstr "Modificator"
 msgid "Design a skill"
 msgstr "Crearea unei abilități"
 
-#: client/ui/design_window.cc
+#: client/ui/design_window.cc client/ui/skill_creator.cc
 msgid "None"
 msgstr "Niciunul"
 
@@ -716,7 +716,7 @@ msgstr "Arde cu $0 pe secundă, timp de $1 s."
 msgid "It slows a monster to half speed for $0 s."
 msgstr "Încetinește un monstru la jumătate de viteză timp de $0 s."
 
-#: client/ui/design_window.cc client/ui/social_page.cc
+#: client/ui/design_window.cc client/ui/skill_creator.cc client/ui/social_page.cc
 msgid "Its name"
 msgstr "Numele ei"
 
@@ -724,11 +724,11 @@ msgstr "Numele ei"
 msgid "You've designed that skill already."
 msgstr "Abilitatea aceasta e deja creată."
 
-#: client/ui/design_window.cc server/world/world_combat.cc
+#: client/ui/design_window.cc client/ui/skill_creator.cc server/world/world_combat.cc
 msgid "You have as many designed skills as you can keep."
 msgstr "S-a atins numărul maxim de abilități create."
 
-#: client/ui/design_window.cc
+#: client/ui/design_window.cc client/ui/skill_creator.cc
 msgid "You can design $0 more skill."
 msgid_plural "You can design $0 more skills."
 msgstr[0] "Se mai poate crea $0 abilitate."
@@ -1233,7 +1233,7 @@ msgstr "Pagina de GitHub"
 msgid "Contributors"
 msgstr "Contribuitori"
 
-#: client/ui/login_screen.cc
+#: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Back"
 msgstr "Înapoi"
 
@@ -1428,7 +1428,7 @@ msgstr "Culoarea părului"
 msgid "Shirt"
 msgstr "Cămașă"
 
-#: client/ui/login_screen.cc
+#: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Create"
 msgstr "Creare"
 
@@ -2166,6 +2166,86 @@ msgstr "Muzică"
 #: client/ui/settings_page.cc
 msgid "Mute"
 msgstr "Fără sunet"
+
+#: client/ui/skill_creator.cc
+msgid "Throws the target up. The next two moves hit it harder there."
+msgstr "Aruncă ținta în sus. Următoarele două mișcări o lovesc acolo mai tare."
+
+#: client/ui/skill_creator.cc
+msgid "Carries you to the target. The next move lands harder."
+msgstr "Duce personajul până la țintă. Următoarea mișcare lovește mai tare."
+
+#: client/ui/skill_creator.cc
+msgid "Hits all around you, hardest out of the air."
+msgstr "Lovește de jur împrejur, cel mai tare din aer."
+
+#: client/ui/skill_creator.cc
+msgid "Hits all around you."
+msgstr "Lovește de jur împrejur."
+
+#: client/ui/skill_creator.cc
+msgid "Repeats from side to side without losing strength."
+msgstr "Se repetă dintr-o parte în alta fără să piardă din putere."
+
+#: client/ui/skill_creator.cc
+msgid "Reaches the farthest."
+msgstr "Ajunge cel mai departe."
+
+#: client/ui/skill_creator.cc
+msgid "In the air"
+msgstr "În aer"
+
+#: client/ui/skill_creator.cc
+msgid "Out of the leap"
+msgstr "Din săritură"
+
+#: client/ui/skill_creator.cc
+msgid "Again, weaker"
+msgstr "Din nou, mai slab"
+
+#: client/ui/skill_creator.cc
+msgid "Finishing blow"
+msgstr "Lovitura finală"
+
+#: client/ui/skill_creator.cc
+msgid "You have it, on $0."
+msgstr "E pregătită, pe tasta $0."
+
+#: client/ui/skill_creator.cc
+msgid "You have it. It's with your skills."
+msgstr "E pregătită și se află printre abilități."
+
+#: client/ui/skill_creator.cc
+msgid "Pick two to five moves. Each goes on from the one before."
+msgstr "Se aleg între două și cinci mișcări. Fiecare o continuă pe cea dinainte."
+
+#: client/ui/skill_creator.cc
+msgid "Take it out"
+msgstr "Scoatere"
+
+#: client/ui/skill_creator.cc
+msgid "A new skill"
+msgstr "O abilitate nouă"
+
+#: client/ui/skill_creator.cc
+msgid "The moves decide how hard it hits and how long it rests."
+msgstr "Mișcările hotărăsc cât de tare lovește și după cât timp e gata din nou."
+
+#: client/ui/skill_creator.cc
+msgid "$0 damage, ready again after $1 s."
+msgstr "$0 daune, gata din nou după $1 s."
+
+#: client/ui/skill_creator.cc
+msgid "Moves"
+msgstr "Mișcări"
+
+#: client/ui/skill_creator.cc
+msgid "Five moves are the most. Click one below the figure to take it out."
+msgstr "Cel mult cinci mișcări. Un clic pe una de sub personaj o scoate."
+
+#: client/ui/skill_creator.cc
+msgid "Click a move to add it at the end."
+msgstr "Un clic pe o mișcare o adaugă la sfârșit."
 
 #: client/ui/skills_window.cc
 msgid "Trainers teach skills, and they go here."
@@ -3604,6 +3684,10 @@ msgstr "Zarul merge de la 1 până la un număr între 2 și $0."
 #: server/world/world.cc
 msgid "$0 rolls $1 (1 to $2)."
 msgstr "$0 a dat $1 cu zarul (de la 1 la $2)."
+
+#: server/world/world_combat.cc
+msgid "A skill takes two to five moves, and one of them has to hit."
+msgstr "O abilitate are între două și cinci mișcări, iar cel puțin una trebuie să lovească."
 
 #: server/world/world_combat.cc
 msgid "A skill takes a shape, an element and at most one modifier."

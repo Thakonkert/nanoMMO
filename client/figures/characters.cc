@@ -1073,8 +1073,7 @@ void Characters::PoseBody(const Character& character,
     Turn(BendAt(*move, figure.to_time * 1000.0f), character.joints, metre,
          model.skeleton, model.currentPose);
     if (!move->tracks().empty()) {
-      const auto [grip, fresh] =
-          character.grips.try_emplace(figure.to_skill);
+      const auto [grip, fresh] = character.grips.try_emplace(figure.to_skill);
       if (fresh) {
         grip->second = character.rigging.Of(*move);
       }

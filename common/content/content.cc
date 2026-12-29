@@ -14,6 +14,7 @@
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
 
 #include "common/content/buildings.h"
+#include "common/content/made.h"
 #include "common/content/rig.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
@@ -870,6 +871,14 @@ uint64_t ClientHash(const Content& content) {
       seen.mutable_look()->clear_art();
     }
     Add(hash, seen);
+  }
+  if (content.skills.made != nullptr) {
+    for (const auto& [id, beat] : content.skills.made->beats()) {
+      skills::Beat seen = beat;
+      seen.clear_cut();
+      seen.clear_back();
+      Add(hash, seen);
+    }
   }
   Add(hash, content.skills.fishing);
   for (const auto& [id, emote] : content.emotes) {

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <string_view>
@@ -19,6 +20,7 @@
 
 #include "common/content/figures.h"
 #include "common/content/items.h"
+#include "common/content/made.h"
 #include "common/content/rig.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
@@ -206,6 +208,26 @@ TEST(Content, LeavesTheSkillsMovesAndArtOutOfTheHash) {
   content.skills.by_id.at(24).mutable_look()->clear_variants();
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.skills.by_id.at(5).mutable_look()->clear_fx();
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, HashesTheMovesOfMadeSkillsWithoutTheirCuts) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  std::map<uint32_t, nanommo::skills::Beat> beats =
+      content.skills.made->beats();
+  const auto made =
+      [&content](std::map<uint32_t, nanommo::skills::Beat> changed) {
+        return std::make_shared<const nanommo::MadeSkills>(
+            std::move(changed), content.skills.parts);
+      };
+
+  beats.at(1).mutable_cut()->mutable_blows(0)->set_damage(99);
+  content.skills.made = made(beats);
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+
+  beats.at(1).set_level(2);
+  content.skills.made = made(beats);
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
