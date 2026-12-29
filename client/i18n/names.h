@@ -50,6 +50,10 @@ std::string PlaceWithLand(const quests::Quest& quest,
 
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
+/// With the lines and the names of the speakers in the player's language.
+cinematics::Cinematic Translated(cinematics::Cinematic cinematic,
+                                 const NpcTable& npcs);
+
 std::string NameOf(const monsters::Kind& kind, uint32_t count);
 
 /// "Corrupted Wild Horse".

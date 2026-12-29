@@ -138,7 +138,7 @@ float DrawSteps(ImDrawList* draw, const Content& content,
 }  // namespace
 
 std::optional<protocol::Input> QuestLog::BuildPage(
-    const MenuPage& page, const protocol::Quests& yours) {
+    const MenuPage& page, const protocol::Quests& yours, int land) {
   if (!yours.on().contains(picked_) &&
       std::ranges::find(yours.done(), picked_) == yours.done().end()) {
     picked_ = 0;
@@ -151,7 +151,7 @@ std::optional<protocol::Input> QuestLog::BuildPage(
   BuildList(page, wide, yours);
   MenuPage rest = page;
   rest.min.x += page.wide() * (page.small ? 0.4f : 0.36f);
-  return BuildPicked(rest, yours);
+  return BuildPicked(rest, yours, land);
 }
 
 void QuestLog::BuildList(const MenuPage& page, float wide,
@@ -226,7 +226,7 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
 }
 
 std::optional<protocol::Input> QuestLog::BuildPicked(
-    const MenuPage& page, const protocol::Quests& yours) {
+    const MenuPage& page, const protocol::Quests& yours, int land) {
   const auto found = content_.quests.find(picked_);
   if (found == content_.quests.end()) {
     return std::nullopt;
@@ -308,8 +308,14 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
 
   std::optional<protocol::Input> ask;
   if (!on) {
-    looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kDust,
-               Tr("Turned in."));
+    y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kDust,
+                    Tr("Turned in.")) +
+         Ui(18.0f);
+    ImGui::SetCursorScreenPos({left, y});
+    if (const uint32_t watched = WatchedOf(content_, picked_, yours, land);
+        watched != 0 && GameButton("Watch again", Ui(170.0f))) {
+      replay_ = watched;
+    }
   } else {
     if (Finished(quest, kills->second)) {
       y += looks::Say(draw, fonts.bold, Ui(22.0f), {left, y}, looks::kOchre,

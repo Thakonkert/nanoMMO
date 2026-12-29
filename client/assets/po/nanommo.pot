@@ -590,6 +590,16 @@ msgstr ""
 msgid "Say something"
 msgstr ""
 
+#. Next to the Enter key while a cinematic plays, for the next line of its text.
+#: client/ui/cinema_screen.cc
+msgid "Next"
+msgstr ""
+
+#. Next to the Escape key while a cinematic plays, to end it.
+#: client/ui/cinema_screen.cc
+msgid "Skip"
+msgstr ""
+
 #: client/ui/compass.cc client/ui/looks/chart.cc
 msgctxt "compass"
 msgid "N"
@@ -1995,6 +2005,10 @@ msgid "Turned in."
 msgstr ""
 
 #: client/ui/quest_page.cc
+msgid "Watch again"
+msgstr ""
+
+#: client/ui/quest_page.cc
 msgid "Give up"
 msgstr ""
 
@@ -2572,6 +2586,10 @@ msgstr ""
 
 #: client/ui/viewer_window.cc
 msgid "Creatures"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Cinematics"
 msgstr ""
 
 #: client/ui/viewer_window.cc
@@ -3915,6 +3933,60 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 3"
 msgid "by the apothecary"
+msgstr ""
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "on the way to the east gate"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Kindlewick, a week ago"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Osric Penn was plowing the field beyond the lake when the blade struck a patch of black corruption the size of a door."
+msgstr ""
+
+#. Who speaks in a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Osric Penn"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "The corners were too exact for a hand to have made them. I fetched the carpenter, and by evening the two of us agreed that the corner was true and both squares were off."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "The next morning the patch was gone, and the field looked as it had the week before."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "That week a horse at the edge of the wood walked the same small circle for an hour, until it charged the people who had come to look."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "You came down the road to Kindlewick a few days later."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Hello! You've picked a strange week to arrive. Settle in first, and then I'd like to hear what you make of it all."
 msgstr ""
 
 #. An item's name.
@@ -5707,6 +5779,18 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 13"
 msgid "Marmalade"
+msgstr ""
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "Farmer"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
 msgstr ""
 
 #. A quest's name.

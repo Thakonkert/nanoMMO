@@ -16,9 +16,11 @@
 #include "client/sound/audio.h"
 #include "client/sound/jukebox.h"
 #include "client/sound/loops.h"
+#include "client/sound/score.h"
 #include "client/sound/sound.h"
 #include "client/sound/soundboard.h"
 #include "client/sound/soundscape.h"
+#include "common/content/cinematics.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
@@ -31,7 +33,8 @@ namespace nanommo {
 ///  figures, contacts --> Soundboard --> Mixer ------------------Output--->+
 ///  land, sky, fires, falls --> Hearing --> Ambience::Fill --+---Stream--->+
 ///  automatons, fountains --> HeardLoop --> Loops::Fill -----+             |
-///  music/*.ogg --> Programs, Jukebox ---------------------------Track---->+
+///  music/*.ogg --> Programs, Jukebox ----------- x Score -------Track---->+
+///  song of a cinematic ------------------------- x Score -------Track---->+
 ///                                                                         |
 ///                        device <-- SetMasterVolume <-- raylib's mixer <--+
 /// ```
@@ -59,6 +62,10 @@ class Sounds {
   void HearLogin(Renderer& renderer, const Terrain& terrain, int land,
                  Vector3 here);
 
+  /// Plays the song of a cinematic in place of the music, until nullptr. Call
+  /// before Play().
+  void Accompany(const cinematics::Cinematic* cinematic);
+
   /// `war` is whether the guild of the player is at war.
   void Play(float seconds, bool in_world, bool covering, int land, bool war,
             const SoundSettings& sound);
@@ -72,6 +79,7 @@ class Sounds {
   /// Logs an error and stays silent if the file doesn't load.
   void PlaySong(size_t index);
   void PlayMusic(float seconds, bool in_world, int land, bool war, float gain);
+  void PlayScore(float seconds, float gain);
   void Open(const Content& content);
   void HearFigures(Renderer& renderer, const Terrain& terrain, int land,
                    Vector3 here, Vector3 right);
@@ -85,6 +93,13 @@ class Sounds {
   /// The song of the place before, as it fades out.
   std::unique_ptr<Track> leaving_;
   Jukebox jukebox_;
+  /// Path of the song that is wanted, or empty, and that of score_music_.
+  std::string score_song_;
+  std::string score_loaded_;
+  float score_from_ = 0.0f;
+  float score_volume_ = 1.0f;
+  std::unique_ptr<Track> score_music_;
+  Score score_;
   std::unique_ptr<Soundboard> soundboard_;
   /// Plays the mixer of soundboard_. Declared after it for the order of
   /// destruction.

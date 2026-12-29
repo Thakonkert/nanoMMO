@@ -41,8 +41,18 @@ class Viewer final : public Link {
     bool repeats = true;
   };
 
-  /// Starts on what has this name, a creature, a skill, an item or a land, or
-  /// on the first creature.
+  /// The cinematic that the App plays in the land.
+  struct Screening {
+    /// 0 without one.
+    uint32_t cinematic = 0;
+    /// To start from.
+    int shot = 0;
+    /// Changes with each start.
+    uint32_t start = 0;
+  };
+
+  /// Starts on what has this name, a creature, a skill, an item, a cinematic or
+  /// a land, or on the first creature.
   Viewer(const Content& content, std::string_view name);
 
   void Pick(uint32_t kind);
@@ -55,6 +65,12 @@ class Viewer final : public Link {
   /// without one draws its swings by lot, as in the game. The skills of the
   /// character include each EmoteSkill().
   void Play(protocol::Motion motion, uint32_t which = 0);
+  /// Plays a cinematic from one of its shots, until something else is picked.
+  void Watch(uint32_t cinematic, int shot = 0);
+  const Screening& screening() const { return screening_; }
+  /// The shot that is on now, where Reload() starts again.
+  void Reached(int shot) { reached_ = shot; }
+  int reached() const { return reached_; }
   /// Returns the seconds that the scene moves on in a frame of `seconds`.
   float Advance(float seconds);
 
@@ -143,6 +159,8 @@ class Viewer final : public Link {
   protocol::Motion motion_ = protocol::MOTION_IDLE;
   uint32_t which_ = 0;
   Playing playing_;
+  Screening screening_;
+  int reached_ = 0;
   /// Idle for a snapshot, which starts the same motion again.
   bool fresh_ = false;
   /// Seconds of the scene since the last snapshot, since Play(), and since the

@@ -39,6 +39,7 @@ the player is told in the chat. Logins have two buckets on the login server.
 | Guild actions | 3 | one a second |
 | Duel and party actions, from one bucket | 3 | one a second |
 | Crafting, fishing and harvesting, from one bucket | 3 | one a second |
+| The start and the end of [cinematics](cinematics.md#while-it-plays) | 3 | one a second |
 | Reports | 3 | one a minute |
 | Stories | 1 | one per 10 s |
 | Logins and new accounts, per address | 20 | one per 2 s |

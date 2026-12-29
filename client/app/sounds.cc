@@ -14,6 +14,7 @@
 #include <raylib.h>
 #include <raymath.h>
 #include "absl/status/statusor.h"
+#include "absl/strings/str_cat.h"
 
 #include "client/render/login_scene.h"
 #include "client/scenery/campfires.h"
@@ -215,10 +216,51 @@ void Sounds::PlayMusic(float seconds, bool in_world, int land, bool war,
   }
 }
 
+void Sounds::Accompany(const cinematics::Cinematic* cinematic) {
+  if (cinematic == nullptr || cinematic->song().empty()) {
+    score_song_.clear();
+    return;
+  }
+  score_song_ = absl::StrCat(MusicFolder(), "/", cinematic->song(), ".ogg");
+  score_from_ = cinematic->song_from();
+  score_volume_ = cinematic->volume() > 0.0f ? cinematic->volume() : 1.0f;
+}
+
+void Sounds::PlayScore(float seconds, float gain) {
+  if (!score_song_.empty() && !score_.sounds() &&
+      score_song_ != score_loaded_ && Fetch(score_song_) != SongFile::kComing) {
+    // Also for a song that doesn't load, which is tried once.
+    score_loaded_ = score_song_;
+    score_music_.reset();
+    if (absl::StatusOr<std::unique_ptr<Track>> song =
+            Track::Load(*audio_, score_song_);
+        song.ok()) {
+      score_music_ = *std::move(song);
+      score_music_->Play();
+      score_music_->Seek(score_from_);
+    } else {
+      std::cerr << "nanommo client: " << song.status() << "\n";
+    }
+  }
+  score_.Update(seconds, score_song_ == score_loaded_,
+                score_music_ && score_music_->playing());
+  if (score_music_) {
+    score_music_->SetVolume(gain * score_volume_ * score_.song());
+    score_music_->Update();
+  }
+  if (score_song_.empty() && !score_.sounds()) {
+    score_music_.reset();
+    score_loaded_.clear();
+  }
+}
+
 void Sounds::Play(float seconds, bool in_world, bool covering, int land,
                   bool war, const SoundSettings& sound) {
+  if (audio_) {
+    PlayScore(seconds, Gain(sound.music));
+  }
   if (programs_) {
-    PlayMusic(seconds, in_world, land, war, Gain(sound.music));
+    PlayMusic(seconds, in_world, land, war, Gain(sound.music) * score_.music());
   }
   if (ambience_stream_) {
     if (!in_world && !at_login_) {

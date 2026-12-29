@@ -1,0 +1,199 @@
+# proto-file: common/content/cinematics.proto
+# proto-message: nanommo.cinematics.Cinematics
+
+# Scenes in place of the game. Points are in meters from the middle of the land,
+# with +x to the east and +z to the south.
+
+# --8<-- [start:first]
+cinematics {
+  id: 1
+  name: "The Furrow"
+  land: "Meadows"
+  new_character: true
+  song: "a-quiet-room"
+  # Over the lake to the town, in the morning.
+  shots {
+    id: "town"
+    camera {
+      at: 0
+      eye { x: 99 z: -8 up: 2.2 }
+      look { x: 42 z: -3 up: 7 }
+      fov: 46
+    }
+    camera {
+      at: 8
+      eye { x: 90 z: -6 up: 3.4 }
+      look { x: 42 z: -2 up: 6 }
+    }
+    ease: 0.6
+    sky { day: 0.29 }
+    fade_in: 1.6
+    seconds: 8
+    lines { at: 2 lasts: 5 title: true text: "Kindlewick, a week ago" }
+  }
+  shots {
+    id: "furrow"
+    camera {
+      at: 0
+      eye { x: 112 z: 1.6 up: 6 }
+      look { x: 102 z: -4.6 up: 0.8 }
+      fov: 40
+    }
+    camera {
+      at: 9
+      eye { x: 109.6 z: 0.8 up: 4 }
+      look { x: 102.6 z: -4.8 up: 0.9 }
+    }
+    ease: 0.5
+    sky { day: 0.6 }
+    patches {
+      at { x: 103 z: -4 }
+      radius: 1.7
+      fog: true
+    }
+    npcs {
+      kind: 14
+      at { x: 105 z: -6.4 }
+      yaw: 310
+    }
+    players {
+      id: 1
+      name: "Carpenter"
+      at { x: 101 z: -6.2 }
+      yaw: 30
+      wearing: [8, 9, 10]
+      looks { build: 1 skin: 2 hair_color: 1 hair: 2 shirt: 3 }
+      gestures { at: 1.5 emote: 2 lasts: 3 }
+    }
+    lines {
+      text: "Osric Penn was plowing the field beyond the lake when the blade struck a patch of black corruption the size of a door."
+    }
+  }
+  shots {
+    id: "osric"
+    portrait {
+      npc: 1
+      turn: 24
+      side: 0.32
+      drift: 0.25
+    }
+    sky { day: 0.62 }
+    patches {
+      at { x: 103 z: -4 }
+      radius: 1.7
+      fog: true
+    }
+    npcs {
+      kind: 14
+      at { x: 105 z: -6.4 }
+      yaw: 310
+    }
+    lines {
+      who: "Osric Penn"
+      text: "The corners were too exact for a hand to have made them. I fetched the carpenter, and by evening the two of us agreed that the corner was true and both squares were off."
+    }
+  }
+  shots {
+    id: "gone"
+    camera {
+      at: 0
+      eye { x: 109 z: 1.2 up: 3.4 }
+      look { x: 102.6 z: -4.8 up: 0.8 }
+      fov: 40
+    }
+    camera {
+      at: 8
+      eye { x: 107.6 z: 0.2 up: 2.6 }
+      look { x: 102.4 z: -4.9 up: 0.9 }
+    }
+    sky { day: 0.31 }
+    fade_in: 0.8
+    npcs {
+      kind: 14
+      at { x: 101.6 z: -6.4 }
+      yaw: 30
+    }
+    lines {
+      text: "The next morning the patch was gone, and the field looked as it had the week before."
+    }
+  }
+  shots {
+    id: "horse"
+    camera {
+      at: 0
+      eye { x: 30 z: -62 up: 1.3 }
+      look { x: 41 z: -66 up: 1.3 }
+      fov: 38
+    }
+    camera {
+      at: 9
+      eye { x: 32 z: -61 up: 1.5 }
+      look { x: 41 z: -66 up: 1.2 }
+    }
+    sky { day: 0.74 }
+    monsters {
+      id: 1
+      kind: 25
+      at { x: 43 z: -66 }
+      yaw: 0
+      corrupted: true
+      legs { at: 0 to { x: 41 z: -63.6 } }
+      legs { at: 1.8 to { x: 38.6 z: -66 } }
+      legs { at: 3.6 to { x: 41 z: -68.4 } }
+      legs { at: 5.4 to { x: 43.4 z: -66 } }
+      legs { at: 7.2 to { x: 41 z: -63.6 } }
+      legs { at: 9 to { x: 38.6 z: -66 } }
+    }
+    lines {
+      text: "That week a horse at the edge of the wood walked the same small circle for an hour, until it charged the people who had come to look."
+    }
+  }
+  shots {
+    id: "road"
+    camera {
+      at: 0
+      eye { x: 63 z: 11.5 up: 2.4 }
+      look { x: 44 z: 2 up: 2.6 }
+      fov: 42
+    }
+    camera {
+      at: 7
+      eye { x: 60 z: 10.6 up: 2 }
+      look { x: 42 z: 1 up: 2.6 }
+    }
+    sky { day: 0.4 }
+    players {
+      id: 1
+      at { x: 57 z: 8.8 }
+      yaw: 270
+      you: true
+      legs { at: 0 to { x: 47.6 z: 6.4 } }
+      legs { at: 6 to { x: 42 z: 1.2 } }
+    }
+    lines {
+      text: "You came down the road to Kindlewick a few days later."
+    }
+  }
+  shots {
+    id: "welcome"
+    portrait {
+      npc: 1
+      turn: -20
+      side: -0.3
+      drift: 0.2
+    }
+    sky { day: 0.42 }
+    npcs {
+      kind: 5
+      at { x: 5.2 z: -21.28 }
+      yaw: 340
+      gestures { at: 0.4 emote: 1 }
+    }
+    fade_out: 0.8
+    lines {
+      npc: 5
+      text: "Hello! You've picked a strange week to arrive. Settle in first, and then I'd like to hear what you make of it all."
+    }
+  }
+}
+# --8<-- [end:first]

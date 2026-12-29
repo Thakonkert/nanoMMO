@@ -3,6 +3,7 @@ syntax = "proto3";
 package nanommo.protocol;
 
 import "common/content/items.proto";
+import "common/content/looks.proto";
 
 message Talk {
   uint32 npc = 1;
@@ -158,6 +159,8 @@ message Input {
   float dash_yaw = 71;
   // Id of the ResourceNode to harvest, see common/content/resources.h.
   uint32 harvest = 62;
+  // Id of the cinematic that starts on the screen, or 0 once it is over.
+  optional uint32 watch = 63;
 }
 
 // Exact state of a player for their own prediction, see Air in
@@ -316,20 +319,6 @@ message Player {
   uint32 harvesting = 27;
 }
 
-// Indexes into the lists of data/figures.txtpb and data/rig.txtpb.
-message Looks {
-  uint32 build = 1;
-  uint32 skin = 2;
-  uint32 hair_color = 3;
-  uint32 hair = 4;
-  // Unset derives the color from the id.
-  optional uint32 shirt = 5;
-  // Unset derives them from the id, for characters older than the fields.
-  optional uint32 eyes = 6;
-  optional uint32 eye_lines = 7;
-  optional uint32 mouth = 8;
-}
-
 message Monster {
   // Reserved, since an older client would misread a reused number.
   reserved 2;
@@ -385,6 +374,8 @@ message Npc {
   uint32 heeds = 16;
   // Answers Input.talk. Unset on a server without a storyteller.
   bool tells_stories = 17;
+  // Id in emotes.txtpb. Set by the cinematics of the client, not by a server.
+  uint32 emote = 18;
 }
 
 // revision increases with each change.

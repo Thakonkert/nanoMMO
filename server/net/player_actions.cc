@@ -91,6 +91,9 @@ void PlayerActions::Act(uint32_t id, const protocol::Input& input) {
   if (input.harvest() != 0) {
     Harvest(id, input.harvest());
   }
+  if (input.has_watch() && clients_.Allow(id, Limit::kWatch)) {
+    Watch(id, input.watch());
+  }
   if (input.ride()) {
     if (const absl::Status done = copies_.WorldOf(id)->Ride(id); !done.ok()) {
       clients_.Refuse(id, SentenceOf(done));
@@ -102,6 +105,19 @@ void PlayerActions::Act(uint32_t id, const protocol::Input& input) {
         !gone.ok()) {
       clients_.Refuse(id, SentenceOf(gone));
     }
+  }
+}
+
+void PlayerActions::Watch(uint32_t id, uint32_t cinematic) {
+  World& land = *copies_.WorldOf(id);
+  if (cinematic == 0) {
+    land.StopWatching(id);
+    return;
+  }
+  // One that doesn't start here plays without the shelter.
+  if (land.Watch(id, cinematic).ok()) {
+    LOG(INFO) << land.players().at(id).name << " watches cinematic "
+              << cinematic;
   }
 }
 

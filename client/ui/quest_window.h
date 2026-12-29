@@ -51,17 +51,24 @@ class QuestLog {
  public:
   explicit QuestLog(const Content& content) : content_(content) {}
 
+  /// `land` indexes Lands().
   std::optional<protocol::Input> BuildPage(const MenuPage& page,
-                                           const protocol::Quests& yours);
+                                           const protocol::Quests& yours,
+                                           int land);
+
+  /// Cinematic that the player has asked to see again, or 0.
+  uint32_t TakeReplay() { return std::exchange(replay_, 0); }
 
  private:
   void BuildList(const MenuPage& page, float wide,
                  const protocol::Quests& yours);
   std::optional<protocol::Input> BuildPicked(const MenuPage& page,
-                                             const protocol::Quests& yours);
+                                             const protocol::Quests& yours,
+                                             int land);
 
   const Content& content_;
   uint32_t picked_ = 0;
+  uint32_t replay_ = 0;
   bool giving_up_ = false;
 };
 
@@ -70,6 +77,11 @@ std::string GoalText(const Content& content, const quests::Quest& quest);
 
 /// "2 of 3 killed", with `saved` as in ReachedOf().
 std::string ProgressText(const quests::Quest& quest, uint32_t saved);
+
+/// The cinematic of a quest that the player has watched and can watch again in
+/// this land, or 0. `land` indexes Lands().
+uint32_t WatchedOf(const Content& content, uint32_t quest,
+                   const protocol::Quests& yours, int land);
 
 struct TrackerLine {
   enum class Kind { kTitle, kLeft, kPerson, kPlace, kDone };

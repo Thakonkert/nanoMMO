@@ -27,6 +27,7 @@ TokenBucket BucketFor(Limit limit) {
     case Limit::kGuild:
     case Limit::kDuel:
     case Limit::kCraft:
+    case Limit::kWatch:
       return {3, std::chrono::seconds(1)};
     case Limit::kReport:
       // A MySQL INSERT per report, on the storage thread.

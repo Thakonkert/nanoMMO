@@ -365,8 +365,8 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       }
       break;
     case MenuTab::kQuests:
-      if (const std::optional<protocol::Input> given_up =
-              quest_log.BuildPage(*page, connection.quests())) {
+      if (const std::optional<protocol::Input> given_up = quest_log.BuildPage(
+              *page, connection.quests(), static_cast<int>(world.land()))) {
         asks().MergeFrom(*given_up);
       }
       break;

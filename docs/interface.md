@@ -155,7 +155,7 @@ their licenses, and the build copies them next to the client.
 |---|---|---|
 | Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's own sums) |
 | Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab |
-| Quests | T | The quests you're on, with a picture for the one picked |
+| Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
 | Crafting | K | The recipes, with what each takes and what you have of it |
 | Party and guild | Y or G | Both lists beside each other, as both are about who you play with |

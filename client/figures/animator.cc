@@ -357,6 +357,34 @@ bool Cold(const protocol::Sky& sky) {
          sky.weather() == protocol::WEATHER_STORM;
 }
 
+// What a figure does with its hands while it stands.
+struct Holding {
+  uint32_t emote = 0;
+  uint32_t stance = 0;
+
+  bool operator==(const Holding&) const = default;
+};
+
+Holding HoldingOf(const Figure& figure) {
+  return {.emote = figure.emote, .stance = figure.stance};
+}
+
+// Blends out of what a figure held a frame ago. The server ends an emote
+// without a new motion.
+void LetGo(Figure& figure, const Holding& held) {
+  if (HoldingOf(figure) != held && figure.to == protocol::MOTION_IDLE &&
+      figure.to_time > 0.0f) {
+    figure.from = figure.to;
+    figure.from_time = figure.to_time;
+    figure.to_time = 0.0f;
+    figure.blend = 0.0f;
+  }
+  if (figure.to_time <= 0.0f) {
+    figure.from_emote = held.emote;
+    figure.from_stance = held.stance;
+  }
+}
+
 Figure Stand(const std::map<uint32_t, Figure>& figures,
              const protocol::Npc& npc, const Content& content, int land,
              bool cold, float seconds) {
@@ -404,6 +432,9 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
     figure.yaw = npc.yaw();
   }
   Stride(figure, npc, seconds);
+  const Holding held = HoldingOf(figure);
+  figure.emote = npc.emote();
+  LetGo(figure, held);
   const float cools = seconds / Animator::kCools;
   figure.cold = std::clamp(figure.cold + (cold ? cools : -cools), 0.0f, 1.0f);
   return figure;
@@ -808,8 +839,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.wearing = Dressed(player);
     figure.target = player.target();
     figure.target_player = player.target_player();
-    const uint32_t emoted = figure.emote;
-    const uint32_t held = figure.stance;
+    const Holding held = HoldingOf(figure);
     figure.emote = player.emote();
     const auto struck = content_.emotes.find(figure.emote);
     figure.pets = struck != content_.emotes.end() && struck->second.needs_pet();
@@ -821,19 +851,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
                                Metres(player.fishing().z_cm())};
       figure.stance = content_.skills.fishing.wait();
     }
-    if (figure.emote != emoted || figure.stance != held) {
-      // The server ends an emote without a new motion.
-      if (figure.to == protocol::MOTION_IDLE && figure.to_time > 0.0f) {
-        figure.from = figure.to;
-        figure.from_time = figure.to_time;
-        figure.to_time = 0.0f;
-        figure.blend = 0.0f;
-      }
-    }
-    if (figure.to_time <= 0.0f) {
-      figure.from_emote = emoted;
-      figure.from_stance = held;
-    }
+    LetGo(figure, held);
     if (ground != nullptr) {
       const Terrain& terrain = ground->At(figure.position.x, figure.position.z);
       Immerse(figure, terrain, player.drawn_height(), seconds);
@@ -921,6 +939,12 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
   monsters_ = std::move(monsters);
   npcs_ = std::move(npcs);
   return figures;
+}
+
+void Animator::Forget() {
+  players_.clear();
+  monsters_.clear();
+  npcs_.clear();
 }
 
 }  // namespace nanommo

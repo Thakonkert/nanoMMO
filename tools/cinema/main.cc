@@ -15,12 +15,13 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/str_split.h"
 
+#include "client/cinematics/stage.h"
 #include "client/figures/characters.h"
 #include "common/content/content.h"
+#include "common/content/film.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
-#include "tools/cinema/film.h"
 #include "tools/cinema/shoot.h"
 
 namespace {
@@ -146,15 +147,29 @@ int Scout(const std::string& name, float radius) {
   return 0;
 }
 
-int Check(const std::string& path) {
-  const auto content = nanommo::ReadContent(nanommo::ContentFolder());
-  const absl::StatusOr<nanommo::cinema::Film> film =
-      nanommo::cinema::ReadFilm(path);
-  for (const absl::Status& status : {content.status(), film.status()}) {
-    if (!status.ok()) {
-      std::cerr << "nanommo_cinema: " << status.message() << '\n';
-      return 1;
+// `name` is a file of shots, or a cinematic of the game, without its lines.
+absl::StatusOr<nanommo::cinema::Film> FilmOf(const std::string& name,
+                                             const nanommo::Content& content) {
+  for (const auto& [id, cinematic] : content.cinematics) {
+    if (cinematic.name() == name) {
+      nanommo::cinema::Film film;
+      *film.mutable_shots() = cinematic.shots();
+      return film;
     }
+  }
+  return nanommo::cinema::ReadFilm(name);
+}
+
+int Check(const std::string& name) {
+  const auto content = nanommo::ReadContent(nanommo::ContentFolder());
+  if (!content.ok()) {
+    std::cerr << "nanommo_cinema: " << content.status().message() << '\n';
+    return 1;
+  }
+  const absl::StatusOr<nanommo::cinema::Film> film = FilmOf(name, *content);
+  if (!film.ok()) {
+    std::cerr << "nanommo_cinema: " << film.status().message() << '\n';
+    return 1;
   }
   bool clear = true;
   for (const Shot& shot : film->shots()) {
@@ -183,10 +198,10 @@ int main(int argc, char** argv) {
     return Heights(argv[2], std::string(argv[1]) == "shores");
   }
   if (argc < 3) {
-    std::cerr
-        << "usage: nanommo_cinema <film.txtpb> <out dir> [key=value ...]\n"
-           "       nanommo_cinema check <film.txtpb>\n"
-           "       nanommo_cinema scout <land> <radius>\n";
+    std::cerr << "usage: nanommo_cinema <film> <out dir> [key=value ...]\n"
+                 "       nanommo_cinema check <film>\n"
+                 "       nanommo_cinema scout <land> <radius>\n"
+                 "A film is a file of shots or the name of a cinematic.\n";
     return 2;
   }
   nanommo::cinema::Options options;
@@ -229,8 +244,7 @@ int main(int argc, char** argv) {
     std::cerr << "nanommo_cinema: " << content.status().message() << '\n';
     return 1;
   }
-  const absl::StatusOr<nanommo::cinema::Film> film =
-      nanommo::cinema::ReadFilm(argv[1]);
+  const absl::StatusOr<nanommo::cinema::Film> film = FilmOf(argv[1], *content);
   if (!film.ok()) {
     std::cerr << "nanommo_cinema: " << film.status().message() << '\n';
     return 1;

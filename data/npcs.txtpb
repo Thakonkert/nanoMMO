@@ -189,6 +189,20 @@ kinds {
   name: "Marmalade"
   look { color: 0xFFFFFFFF body: "cat" height: 0.5 }
 }
+kinds {
+  id: 14
+  name: "Farmer"
+  lines {
+    text: "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
+  }
+  look {
+    color: 0x8C6A42FF
+    skin: 0xC98F68FF
+    hair_color: 0x8E8A84FF
+    hair: 3
+    wearing: [4, 8, 9, 11]
+  }
+}
 
 # --8<-- [start:meadows]
 spawns {
@@ -226,6 +240,7 @@ spawns {
 spawns { kind: 2 land: "Meadows" x: -12.2 z: 1.67 yaw: 1.99 where: "at the market stall" }
 # Apothecary and armory.
 spawns { kind: 3 land: "Meadows" x: 12.86 z: 0.73 yaw: -2.11 where: "by the apothecary" }
+spawns { kind: 14 land: "Meadows" x: 30 z: 2.4 yaw: -1.9 where: "on the way to the east gate" }
 spawns { kind: 6 land: "Meadows" x: 10.28 z: -17.65 yaw: -0.77 }
 # In front of the heralds' hall, facing the square.
 spawns { kind: 7 land: "Meadows" x: -14.58 z: -7.76 yaw: 1.52 }

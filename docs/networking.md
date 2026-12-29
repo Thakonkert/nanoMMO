@@ -576,6 +576,17 @@ says when the player has read all pages of one.
 A person out of reach, met before or in a later stage gets a line from nobody. An older server ignores
 the field.
 
+## Watching a cinematic
+
+The client starts a [cinematic](cinematics.md) by the player's quests and says when it begins and ends.
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `watch`, 63 | The cinematic by its id, once, over TCP, and 0 at its end. The world marks it as watched, shelters the player while it plays ([While it plays](cinematics.md#while-it-plays)), and your quests come again as `World`'s `quests`, 17, at their next revision |
+| `Quests` | `flags`, 4 | Has `watched_<id>` for each cinematic that the player has watched |
+
+An older server ignores the field, which leaves the player without the shelter.
+
 ## An NPC that walks
 
 NPCs walk rounds and stop for players ([Rounds](npcs.md#rounds)). The server sends an `Npc` once a second

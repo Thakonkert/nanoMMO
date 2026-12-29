@@ -18,7 +18,16 @@
 namespace nanommo {
 
 /// Actions with a rate limit per client.
-enum class Limit { kChat, kStory, kItem, kGuild, kDuel, kCraft, kReport };
+enum class Limit {
+  kChat,
+  kStory,
+  kItem,
+  kGuild,
+  kDuel,
+  kCraft,
+  kReport,
+  kWatch
+};
 
 /// The logged-in clients by player id, with their sessions and rate limits.
 /// Messages to a player who has left are dropped.

@@ -118,6 +118,23 @@ const char* TextOf(const npcs::Kind& kind, const npcs::Line& line) {
   return Tr(absl::StrCat("npc ", kind.id()), line.text().c_str());
 }
 
+cinematics::Cinematic Translated(cinematics::Cinematic cinematic,
+                                 const NpcTable& npcs) {
+  const std::string context = absl::StrCat("cinematic ", cinematic.id());
+  for (cinema::Shot& shot : *cinematic.mutable_shots()) {
+    for (cinema::Line& line : *shot.mutable_lines()) {
+      line.set_text(Tr(context, line.text().c_str()));
+      const auto speaker = npcs.kinds.find(line.npc());
+      if (!line.who().empty()) {
+        line.set_who(Tr(context, line.who().c_str()));
+      } else if (speaker != npcs.kinds.end()) {
+        line.set_who(NameOf(speaker->second));
+      }
+    }
+  }
+  return cinematic;
+}
+
 const char* NameOf(items::Slot slot) {
   switch (slot) {
     case items::SLOT_MAIN_HAND:

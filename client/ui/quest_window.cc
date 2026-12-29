@@ -25,6 +25,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
+#include "common/content/cinematics.h"
 #include "common/content/quests.h"
 #include "common/terrain/lands.h"
 
@@ -204,6 +205,19 @@ std::optional<protocol::Input> QuestWindow::Build(
     npc_.reset();
   }
   return ask;
+}
+
+uint32_t WatchedOf(const Content& content, uint32_t quest,
+                   const protocol::Quests& yours, int land) {
+  for (const auto& [id, cinematic] : content.cinematics) {
+    const bool of = cinematic.taken() == quest ||
+                    cinematic.reached() == quest || cinematic.done() == quest;
+    if (of && cinematic.land() == Lands()[land].name &&
+        std::ranges::contains(yours.flags(), WatchedFlag(id))) {
+      return id;
+    }
+  }
+  return 0;
 }
 
 std::string GoalText(const Content& content, const quests::Quest& quest) {

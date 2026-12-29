@@ -162,6 +162,11 @@ void Track::Play() { PlayMusicStream(music_); }
 
 bool Track::playing() const { return IsMusicStreamPlaying(music_); }
 
+void Track::Seek(float seconds) {
+  SeekMusicStream(
+      music_, std::clamp(seconds, 0.0f, 0.95f * GetMusicTimeLength(music_)));
+}
+
 void Track::SetVolume(float volume) { SetMusicVolume(music_, volume); }
 
 void Track::Update() { UpdateMusicStream(music_); }

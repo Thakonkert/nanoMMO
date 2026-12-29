@@ -199,6 +199,7 @@ void App::Frame() {
       step_ = viewer->Advance(step_);
     }
     step_ = slow_time_.Advance(step_);
+    DirectCinematic(connection);
     UpdateWorld(connection, terrain);
     // The HUD with the death screen isn't drawn under the menu.
     windows_.game_menu.set_shut(now_.dead);
@@ -217,7 +218,7 @@ void App::Frame() {
       }
     }
     Show(connection, terrain);
-    if (!args_.view) {
+    if (!args_.view && !cinema_.playing()) {
       windows_.Keys();
     }
     if (!input_.Typing() && IsKeyPressed(KEY_Z)) {
@@ -226,19 +227,22 @@ void App::Frame() {
     if (!Writing() && IsKeyPressed(KEY_N)) {
       nerd_.Toggle(DrawingOf(settings_.graphics));
     }
-    glass_.Update(window_.step(), nerd_.look(), {now_.here.x, now_.here.z},
-                  renderer_.wires());
-    renderer_.set_lit_pane(glass_.terminal(), glass_.lit());
+    if (!cinema_.showing()) {
+      glass_.Update(window_.step(), nerd_.look(), {now_.here.x, now_.here.z},
+                    renderer_.wires());
+      renderer_.set_lit_pane(glass_.terminal(), glass_.lit());
+    }
     Renderer::Parts parts = nerd_.parts();
     parts.grass = parts.grass && (!args_.view || viewer_window_.grass());
     renderer_.set_parts(parts);
-    if (!input_.Typing() && IsKeyPressed(KEY_X)) {
+    if (!input_.Typing() && !cinema_.playing() && IsKeyPressed(KEY_X)) {
       protocol::Input ride = sent_;
       ride.set_ride(true);
       connection.Send(ride);
     }
     windows_.Render(renderer_, content_);
   } else {
+    cinema_.Stop();
     nerd_.Close();
     glass_ = {};
     renderer_.wires().Reset();
@@ -253,6 +257,7 @@ void App::Frame() {
   frame_.logic = static_cast<float>(GetTime() - began);
   Draw();
   loading_.Update(window_.step());
+  sounds_.Accompany(cinema_.playing() ? &cinema_.reel().cinematic() : nullptr);
   const Link* connection = session_.connection();
   const bool war =
       connection != nullptr && connection->guild().war().left() > 0;
@@ -345,9 +350,12 @@ void App::Draw() {
   SetFaded(now_.in_world ? kFaded : 1.0f);
   if (auto* viewer = dynamic_cast<Viewer*>(session_.connection());
       viewer != nullptr && now_.in_world) {
+    CinemaScreen::DrawUnder(cinema_.reel());
     viewer_window_.Build(*viewer);
     CountFrame(*viewer);
     nerd_.Build();
+  } else if (now_.in_world && terrain_ && cinema_.playing()) {
+    DrawCinematic();
   } else if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();
     DrawHud(connection, *terrain_);
@@ -374,6 +382,7 @@ void App::Draw() {
       sounds_.Mention();
     }
     nerd_.Build();
+    DrawCinematic();
   } else if (LoggingIn()) {
     session_.LogIn(settings_.servers);
   }
@@ -411,6 +420,7 @@ void App::Reload(Reloaded reloaded) {
   if (!reloaded.content.ok()) {
     return;
   }
+  cinema_.Stop();
   content_ = *std::move(reloaded.content);
   animator_ = Animator(content_);
   telegraphs_ = Telegraphs(content_.monsters);

@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+// The package of common/protocol/nanommo.proto, which sends them.
+package nanommo.protocol;
+
+// Indexes into the lists of data/figures.txtpb and data/rig.txtpb.
+message Looks {
+  uint32 build = 1;
+  uint32 skin = 2;
+  uint32 hair_color = 3;
+  uint32 hair = 4;
+  // Unset derives the color from the id.
+  optional uint32 shirt = 5;
+  // Unset derives them from the id, for characters older than the fields.
+  optional uint32 eyes = 6;
+  optional uint32 eye_lines = 7;
+  optional uint32 mouth = 8;
+}

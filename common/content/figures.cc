@@ -9,6 +9,7 @@
 
 #include "absl/strings/str_cat.h"
 
+#include "common/content/looks.h"
 #include "common/content/text.h"
 
 namespace nanommo {
@@ -218,25 +219,17 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
 }
 
 Features FeaturesOf(const figures::Figures& figures, uint32_t id) {
-  // Multiplicative hash, which spreads consecutive ids.
-  const uint32_t mixed = id * 2654435761u;
-  auto pick = [&](int count, int byte) {
-    return static_cast<int>((mixed >> (8 * byte)) % count);
-  };
+  const protocol::Looks looks = DerivedLooks(figures, {}, id);
   Features features;
   if (!figures.skins().empty()) {
-    const int skins = figures.skins_by_id() > 0
-                          ? std::min(static_cast<int>(figures.skins_by_id()),
-                                     figures.skins_size())
-                          : figures.skins_size();
-    features.skin = figures.skins(pick(skins, 1));
+    features.skin = figures.skins(static_cast<int>(looks.skin()));
   }
   if (!figures.hair_colors().empty()) {
     features.hair_color =
-        figures.hair_colors(pick(figures.hair_colors_size(), 2));
+        figures.hair_colors(static_cast<int>(looks.hair_color()));
   }
   if (!figures.hairs().empty()) {
-    features.hair = pick(figures.hairs_size(), 3);
+    features.hair = static_cast<int>(looks.hair());
   }
   return features;
 }

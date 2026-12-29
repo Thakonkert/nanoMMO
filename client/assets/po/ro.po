@@ -603,6 +603,16 @@ msgstr "Mai devreme"
 msgid "Say something"
 msgstr "Un mesaj"
 
+#. Next to the Enter key while a cinematic plays, for the next line of its text.
+#: client/ui/cinema_screen.cc
+msgid "Next"
+msgstr "Mai departe"
+
+#. Next to the Escape key while a cinematic plays, to end it.
+#: client/ui/cinema_screen.cc
+msgid "Skip"
+msgstr "Peste"
+
 #: client/ui/compass.cc client/ui/looks/chart.cc
 msgctxt "compass"
 msgid "N"
@@ -2017,6 +2027,10 @@ msgid "Turned in."
 msgstr "Predată."
 
 #: client/ui/quest_page.cc
+msgid "Watch again"
+msgstr "Încă o dată"
+
+#: client/ui/quest_page.cc
 msgid "Give up"
 msgstr "Renunțare"
 
@@ -2603,6 +2617,10 @@ msgstr "Ținta: $0"
 #: client/ui/viewer_window.cc
 msgid "Creatures"
 msgstr "Creaturi"
+
+#: client/ui/viewer_window.cc
+msgid "Cinematics"
+msgstr "Scene"
 
 #: client/ui/viewer_window.cc
 msgid "Level $0, $1 health, $2 m tall"
@@ -3986,6 +4004,60 @@ msgstr "la taraba din piață"
 msgctxt "npc 3"
 msgid "by the apothecary"
 msgstr "lângă farmacie"
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "on the way to the east gate"
+msgstr "pe drumul spre poarta de est"
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Kindlewick, a week ago"
+msgstr "Kindlewick, acum o săptămână"
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Osric Penn was plowing the field beyond the lake when the blade struck a patch of black corruption the size of a door."
+msgstr "Osric Penn ara câmpul de dincolo de lac când plugul a lovit o pată neagră de corupție cât o ușă."
+
+#. Who speaks in a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Osric Penn"
+msgstr "Osric Penn"
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "The corners were too exact for a hand to have made them. I fetched the carpenter, and by evening the two of us agreed that the corner was true and both squares were off."
+msgstr "Colțurile erau prea drepte ca să fie făcute de mână. Am chemat tâmplarul, și până seara am căzut de acord că drept era colțul, iar cele două echere erau strâmbe."
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "The next morning the patch was gone, and the field looked as it had the week before."
+msgstr "A doua zi dimineață pata dispăruse, iar câmpul arăta la fel ca în săptămâna dinainte."
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "That week a horse at the edge of the wood walked the same small circle for an hour, until it charged the people who had come to look."
+msgstr "În aceeași săptămână, la marginea pădurii, un cal a mers o oră întreagă în același cerc mic, până s-a năpustit asupra oamenilor veniți să-l vadă."
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "You came down the road to Kindlewick a few days later."
+msgstr "Câteva zile mai târziu, un nou venit cobora pe drumul spre Kindlewick."
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Hello! You've picked a strange week to arrive. Settle in first, and then I'd like to hear what you make of it all."
+msgstr "Bun venit! E o săptămână ciudată pentru un nou venit. Întâi un loc de stat, iar apoi mi-ar plăcea să aud o părere despre toate astea."
 
 #. An item's name.
 #: data/items.txtpb
@@ -5874,6 +5946,18 @@ msgstr "Se stă oriunde, numai la masa înaltă nu. La bibliotecă se ajunge pe 
 msgctxt "npc 13"
 msgid "Marmalade"
 msgstr "Marmeladă"
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "Farmer"
+msgstr "Plugar"
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
+msgstr "Sunt Osric Penn și ar câmpul de dincolo de lac. Adică până săptămâna trecută, și mă întorc la el când o să-mi poată spune cineva de ce m-am lovit."
 
 #. A quest's name.
 #: data/quests.txtpb

@@ -115,11 +115,12 @@ void ViewerWindow::Build(Viewer& viewer) {
 }
 
 void ViewerWindow::BuildPages() {
-  constexpr std::array<std::pair<Page, const char*>, 5> kPages = {{
+  constexpr std::array<std::pair<Page, const char*>, 6> kPages = {{
       {Page::kCreatures, N_("Creatures")},
       {Page::kItems, N_("Items")},
       {Page::kSkills, N_("Skills")},
       {Page::kEmotes, N_("Emotes")},
+      {Page::kCinematics, N_("Cinematics")},
       {Page::kLand, N_("Land")},
   }};
   for (const auto& [page, name] : kPages) {
@@ -219,6 +220,9 @@ void ViewerWindow::BuildList(Viewer& viewer) {
     case Page::kEmotes:
       BuildEmotes(viewer);
       break;
+    case Page::kCinematics:
+      BuildCinematics(viewer);
+      break;
     case Page::kLand:
       BuildLand(viewer);
       break;
@@ -300,6 +304,33 @@ void ViewerWindow::BuildEmotes(Viewer& viewer) const {
       viewer.Enter();
       viewer.Play(protocol::MOTION_SKILL, EmoteSkill(id));
     }
+  }
+}
+
+void ViewerWindow::BuildCinematics(Viewer& viewer) const {
+  const uint32_t shown = viewer.screening().cinematic;
+  for (const auto& [id, cinematic] : viewer.content().cinematics) {
+    if (!Listed(cinematic.name().c_str())) {
+      continue;
+    }
+    if (looks::DrawOption(cinematic.name().c_str(), shown == id)) {
+      viewer.Watch(id);
+    }
+    if (shown != id) {
+      continue;
+    }
+    ImGui::Indent(Ui(18.0f));
+    for (int shot = 0; shot < cinematic.shots_size(); ++shot) {
+      ImGui::PushID(shot);
+      const cinema::Shot& one = cinematic.shots(shot);
+      if (looks::DrawOption(
+              absl::StrFormat("%s  %.1f s", one.id(), one.seconds()).c_str(),
+              viewer.reached() == shot)) {
+        viewer.Watch(id, shot);
+      }
+      ImGui::PopID();
+    }
+    ImGui::Unindent(Ui(18.0f));
   }
 }
 
