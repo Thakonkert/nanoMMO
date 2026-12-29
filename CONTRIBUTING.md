@@ -132,6 +132,7 @@ in the [decision records](docs/decisions/README.md).
 
 - Push your branch to your fork and open the pull request against `main`. One change per pull
   request, with a screenshot if it can be seen in the game, is the easiest to read.
+- You don't need to ask for a review, since GitHub requests mine when you open the pull request.
 - GitHub waits for my approval before it runs CI on a pull request from outside, which means that the
   checks can sit still for a while. They then build the game and run the tests, clang-tidy, the
   sanitizers and the fuzzers.
