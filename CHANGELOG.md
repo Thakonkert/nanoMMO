@@ -7,11 +7,11 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
-## 0.118.73 (2026-12-29)
+## 0.118.74 (2026-12-29)
 
 The Meadows have a larger floating island with Wild Griffins on it, the wall of Kindlewick is square, and the sky
 has one kind of cloud. The clients and the servers have to be updated together, since the content of the two has
-changed.
+changed. Clients of this version play on servers of 0.118.73.
 
 Meadows
 
@@ -71,6 +71,10 @@ Docs
 
 - The docs are the home page of the website, with a page about the story.
 - `skills/nanommo` is a skill for coding agents that helps with playing, running a server and contributing.
+
+## 0.118.73 (2026-12-29)
+
+The same game as 0.118.74, tagged without downloads, since a test didn't compile with GCC.
 
 ## 0.118.72 (2026-12-28)
 
