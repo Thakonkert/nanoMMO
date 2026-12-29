@@ -46,7 +46,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `cells.vert`, `cells_instanced.vert`, `cells.frag`, `slats.vert`, `slats.frag` | The cells of corruption on ground and bodies, and the fog over corrupted ground | `client/render/renderer.cc` |
 | `glow.vert`, `glow.frag` | The light of lamps and fires, added up into a picture of the land from above | `client/render/glow.cc` |
 | `bright.frag`, `spread.frag`, `shafts.frag`, `combine.frag`, `fxaa.frag` | The passes over the whole frame ([Post-processing](#post-processing)) | `client/render/postprocess.cc` |
-| `sky.vert`, `sky.frag`, `clouds.vert`, `clouds.frag` | The sky with its sun, moon and stars, and the clouds | `client/scenery/sky.cc` |
+| `sky.vert`, `sky.frag`, `clouds.vert`, `clouds.frag` | The sky with its sun, moon and stars, and the clouds | `client/scenery/sky.cc`, `low_clouds.cc` |
 | `whole.vert`, `shade.frag` | The shadows that clouds and floating islands cast on the land | `client/scenery/sky.cc` |
 | `weather.vert`, `weather.frag` | Rain, ash and sparks | `client/scenery/weather.cc` |
 | `sea.vert`, `sea.frag` | The sea, colored by its depth. `sea_joined.vert` and `sea_joined.frag` are the same with `JOINED` defined, for the waters of [joined lands](island.md#from-one-land-to-the-next) | `client/scenery/sea.cc` |

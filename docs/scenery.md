@@ -350,7 +350,7 @@ keeps the fog steady for a camera that flies over the land.
 | Land further than 125 m | `FarLand`, one mesh for a square of 64 m, with the ground, the leaves on plain trunks, the bare trees and the boulders. Faces share their corners, those that look down are left out, and the ground is darker under the trees, which the shadow map is too short for |
 | Chunks with buildings, a wall or a landmark | Drawn as they are, at all distances |
 | Sea | A ring of flat water around the grid of waves, out to 8,960 m, which is about a degree under the horizon from the highest flight. Haze by the distance takes the sea into the sky there (`above` in `sea.frag`), and the far clip plane moves from 4 to 13 km. `sea.frag` paints the shoals paler and the deep darker, in uneven bands by the depth, and lays long strokes of light along the waves that come and go, with more of them on the way to the sun |
-| Low clouds | `LowClouds`, nine rows of domes with flat feet between 26 and 40 m up. They drift 14 m back and forth more than 150 m from the middle of the land, which keeps the view of the town clear, and shrink around the camera as it passes their height |
+| Low clouds | `LowClouds`, nine flat cumulus between 26 and 40 m up ([One kind of cloud](sky.md#one-kind-of-cloud)). They drift 14 m back and forth more than 150 m from the middle of the land, which keeps the view of the town clear, and shrink around the camera as it passes their height |
 | Outlines | Reach up to 3 times as far |
 | Reflections | Off above a share of 0.5, since the waves hide them from there |
 | Near plane | Moves from 5 to 25 cm, which gives the depth buffer five times finer steps far away |

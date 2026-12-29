@@ -39,7 +39,9 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   disc is the moon at all hours (`discs.moon`).
 - The light shafts start from where the sun or the moon is on screen ([Post-processing](shaders.md#post-processing)).
 
-- Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed, at 80
+- All clouds are cumulus of one kind, a mound of stacked round lobes over a flat foot in two flat tones
+  without ink lines ([One kind of cloud](#one-kind-of-cloud)).
+- The clouds over the land are placed from the land seed, at 80
   to 130 m or 22 m over the highest floating island. The
   wind moves them at 2.5 m/s through a 900 m square around the camera, and a cloud leaving it fades
   into the horizon and wraps to the other side. `cloudiness` sets how many of a land's 40 are out,
@@ -48,16 +50,30 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   ash, and with gaps in cloudy weather. The sky shader draws it as a grid of triangles with heights
   from smooth noise, lit face by face, dark where the cloud hangs low. The clouds on their own go
   into it as it closes.
-- Faces are lit from their slope, computed in the shader from screen-space derivatives of the
-  position, which keeps the clouds faceted. A face under a pixel is lit as facing up, since
-  normalising a zero vector gives NaN, which the bloom would spread over the picture.
-- Cloud shadows drift over the land. Once per frame `Sky::CastShade` draws the shade of the 64 balls
+- Cloud shadows drift over the land. A cloud shades it by five disks along its length (`CumulusShade`).
+  Once per frame `Sky::CastShade` draws the shade of the 64 disks
   nearest the camera target into a picture of 128 pixels square over 400 m of land (`Plan`,
   `client/render/plan.h`), by where the way to the sun would meet the sea's level. The world shader
   follows the way to the sun down to that level and reads the picture once, where it used to go
-  through all 64 balls for each pixel, which took over a third of a frame. A clear day skips both.
+  through all 64 for each pixel, which took over a third of a frame. A clear day skips both.
 - The sea and the clouds run on the renderer's clock, advanced by `Animate`, which a film can slow
   (see [Cinema](cinema.md)).
+
+### One kind of cloud
+
+| Clouds | Drawn by | Height as a share of the length |
+|---|---|---|
+| Two banks along the horizon | `FlatBank` in `client/shaders/flat.glsl`, in the sky shader | About 0.5 |
+| Over the land, up to 40 | `Sky`, which shares eight models between them, 55 to 120 m long | 0.4 |
+| Low over the sea, for the view from above | `LowClouds`, nine models of 45 to 105 m | 0.22 |
+
+`FlatCumulus` in `flat.glsl` gives the light and the shaded tone to all three. `CumulusLobes`
+(`client/scenery/cumulus.h`) places the balls of a model from a seed, in three rows with towers between low
+ones, and `CumulusMesh` keeps the faces on the outside, about 3,500 triangles. The normals lean from those of
+a ball to those of the whole cloud, which gathers the shade into one mass, and the lower a cloud is below the
+camera, the more of it is in the shade. The light from below at sunset and over lava goes on the shaded side.
+
+![Before, faceted clouds with ink lines hung in front of the round ones on the horizon. After, all of them are round, with a flat foot and a rose shade](screens/clouds.webp)
 
 ## Day and night
 

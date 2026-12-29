@@ -397,6 +397,26 @@ vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
   return nearest;
 }
 
+// The two tones of a cumulus, in a bank along the horizon and over the land.
+void FlatCumulus(vec3 horizon, vec3 clouds, out vec3 bright, out vec3 shade) {
+  bright = min(styleLight * 0.97 +
+                   0.12 * smoothstep(0.3, 0.8, StyleLuma(styleLight)),
+               vec3(1.16));
+  // Dim under a dark sky, however strong its sun.
+  bright = min(bright, 2.2 * clouds);
+  // One tone of shade, which is the light's turned to lavender.
+  shade = bright * mix(vec3(0.81, 0.84, 0.99),
+                       styleShade / max(styleLight, vec3(1e-3)), 0.3);
+  if (Printed()) {
+    // Bare paper by day, the sky's own light turned to rose at dusk and at
+    // night, and the shadow's ink thinned.
+    bright = mix(horizon * vec3(1.2, 1.02, 1.0) + 0.02,
+                 styleInks[kPaper] * 1.04,
+                 smoothstep(0.2, 0.8, StyleLuma(styleLight)));
+    shade = mix(bright, styleInks[kShadow], 0.36);
+  }
+}
+
 // `clear` is the share of the sky that a ceiling of cloud leaves open.
 // The sky in three clear steps, with two banks of cumulus along the horizon,
 // each white where the sun is on it and in one tone of shade elsewhere.
@@ -425,22 +445,9 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   // as what its own shape, moved from the sun, leaves bare.
   float across = sin(sun_turn - at.x);
   vec2 light = normalize(vec2(across, 0.9));
-  vec3 bright = min(styleLight * 0.97 +
-                        0.12 * smoothstep(0.3, 0.8, StyleLuma(styleLight)),
-                    vec3(1.16));
-  // Dim under a dark sky, however strong its sun.
-  bright = min(bright, 2.2 * clouds);
-  // One tone of shade, which is the light's turned to lavender.
-  vec3 shade = bright * mix(vec3(0.81, 0.84, 0.99),
-                            styleShade / max(styleLight, vec3(1e-3)), 0.3);
-  if (Printed()) {
-    // Bare paper by day, the sky's own light turned to rose at dusk and at
-    // night, and the shadow's ink thinned.
-    bright = mix(horizon * vec3(1.2, 1.02, 1.0) + 0.02,
-                 styleInks[kPaper] * 1.04,
-                 smoothstep(0.2, 0.8, StyleLuma(styleLight)));
-    shade = mix(bright, styleInks[kShadow], 0.36);
-  }
+  vec3 bright;
+  vec3 shade;
+  FlatCumulus(horizon, clouds, bright, shade);
   vec2 moved = at + vec2(0.37, 0.0);
   vec2 near = FlatBank(moved, 0.21 * light, 8.0, 2.0, 1.0, sun_turn + 0.37);
   // A far bank, small and pale, behind the near one.
@@ -464,12 +471,20 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   return color;
 }
 
-// One of the clouds that drift over the land, as a ball with a light side.
-vec3 FlatCloud(vec3 own, vec3 out_of, vec3 toward) {
-  vec3 facing = normalize(out_of);
-  float sunlit = dot(facing, normalize(toward + vec3(0.0, 0.3, 0.0)));
-  float tone = smoothstep(-0.42, -0.38, sunlit);
-  vec3 ratio = styleShade / max(styleLight, vec3(1e-3));
-  vec3 white = mix(own, vec3(max(own.r, max(own.g, own.b))), 0.5);
-  return white * mix(mix(vec3(1.0), ratio, 0.5), vec3(1.08), tone);
+// A cumulus over the land, in the tones of the banks. `out_of` is its normal,
+// `view` the way to the eye, and `under` a light from below, which the shade
+// takes the most of.
+vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 out_of, vec3 view,
+               vec3 toward) {
+  vec3 bright;
+  vec3 shade;
+  FlatCumulus(horizon, clouds, bright, shade);
+  // From above and from the sun's side, as on a bank.
+  vec2 beside = toward.xz / max(length(toward.xz), 1e-3);
+  vec3 light = normalize(vec3(0.8 * beside.x, 0.7, 0.8 * beside.y));
+  // The tops alone would be in one tone from above.
+  float lit = dot(normalize(out_of), light) + 0.12 - 0.9 * max(view.y, 0.0);
+  float soft = max(fwidth(lit), 1e-4);
+  return mix(shade + 0.2 * under, bright + 0.05 * under,
+             smoothstep(-soft, soft, lit));
 }

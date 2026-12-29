@@ -1,5 +1,5 @@
 #version 330
-// A ball with a light side and one in shade.
+// A cumulus over the land or low over the sea, in two tones.
 
 in vec3 world;
 in vec3 corner;
@@ -17,16 +17,14 @@ out vec4 pixel;
 #include "wires.glsl"
 #include "style.glsl"
 
+// Alpha that keeps the lines of finish.glsl off, as the banks have none.
+const float kUnlined = 0.25;
+
 void main() {
-  // A face too small for a pixel gives NaN, which the bloom would spread.
-  vec3 across = cross(dFdx(world), dFdy(world));
-  float size = length(across);
-  vec3 normal = size > 1e-10 ? across / size : vec3(0.0, 1.0, 0.0);
-  vec3 color = FlatCloud(clouds, puffed, normalize(sun));
-  float below = max(dot(normal, normalize(vec3(sun.x, -0.6, sun.z))), 0.0);
-  color += under * (0.12 + 0.75 * below);
+  vec3 color = FlatCloud(horizon, clouds, under, puffed,
+                         normalize(eye - world), normalize(sun));
   float far = smoothstep(fadeNear, fadeFar, length(world.xz - eye.xz));
   pixel = vec4(Wired(mix(color, horizon, far), clouds, corner,
                      Behind(world.xz), far),
-               1.0);
+               kUnlined);
 }

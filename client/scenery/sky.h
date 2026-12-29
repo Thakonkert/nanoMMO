@@ -10,6 +10,7 @@
 
 #include "client/render/plan.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/cumulus.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -49,8 +50,8 @@ class Sky {
   Shader dome_shader() const { return dome_shader_; }
   Shader cloud_shader() const { return cloud_shader_; }
 
-  /// The middle's x and z, the height and the width of the clouds' balls that
-  /// shade the land, or a width of 0 for none.
+  /// The middle's x and z, the height and the radius of the disks that shade
+  /// the land for the clouds, or a radius of 0 for none.
   std::array<Vector4, kShadows> Shadows(const Camera3D& camera,
                                         const Atmosphere& atmosphere,
                                         float seconds) const;
@@ -62,16 +63,21 @@ class Sky {
   void Shade(Shader shader, const Atmosphere& atmosphere) const;
 
  private:
-  /// In meters from the cloud's middle.
-  struct Puff {
-    Vector3 offset;
-    Vector3 size;
+  /// One of a few models that the clouds share, a meter long.
+  struct Shape {
+    Model model{};
+    std::vector<CloudLobe> shade;
   };
   struct Cloud {
-    Vector2 at;
+    Vector2 at{};
+    /// Of the foot, in meters above the sea.
     float height = 0.0f;
     float rank = 0.0f;
-    std::vector<Puff> puffs;
+    /// In meters.
+    float length = 0.0f;
+    /// In radians.
+    float turn = 0.0f;
+    std::size_t shape = 0;
   };
 
   Vector2 Blown(const Cloud& cloud, const Camera3D& camera,
@@ -89,7 +95,7 @@ class Sky {
   /// Drawn into by CastShade, which is const.
   mutable Plan shade_;
   Model dome_;
-  Model puff_;
+  std::vector<Shape> shapes_;
 };
 
 }  // namespace nanommo
