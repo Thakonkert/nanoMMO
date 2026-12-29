@@ -221,10 +221,10 @@ events have windows over the world as well.
   down to their item.
 - A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there
   takes the key.
-- Your health is over the hotbar, with its number large at the left, and your experience is a thin line
-  along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
-  its bar, with marks where its phases change. The party's rows have the names, with a bar under those
-  who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
+- Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
+  of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
+  skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar under
+  those who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
   second once it is full (`DrawDash` in `client/ui/looks/fight.cc`). On a mount with wings, whose rider can't
   dash, the line is the flight time that is left.
@@ -271,6 +271,8 @@ events have windows over the world as well.
 - The death screen (`client/ui/death_screen.cc`) says under the title what killed the player, and darkens the
   world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The Respawn button and
   a tip show at the end of them.
+
+![The health over the hotbar and the experience along the foot of the screen, with a mark for each tenth of the level](screens/experience-bar.webp)
 
 ### The mouse pointer
 

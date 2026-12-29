@@ -108,8 +108,8 @@ bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
   const Box health{{left, top}, {right, top + Ui(48.0f)}};
   const ImVec2 number{left, health.max.y - Ui(19.0f)};
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const float thin = std::max(1.0f, std::round(Ui(2.0f)));
-  const Box experience{{0.0f, screen.y - thin}, {screen.x, screen.y}};
+  const float tall = std::round(Ui(12.0f));
+  const Box experience{{0.0f, screen.y - tall}, {screen.x, screen.y}};
   BeginFrame("Your health", {number.x, health.min.y},
              {health.max.x, health.max.y + Ui(4.0f)});
   ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -124,9 +124,9 @@ bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
   }
   const bool clicked = hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
   ImGui::End();
-  BeginFrame("You", {0.0f, screen.y - Ui(6.0f)}, screen);
-  ImGui::SetCursorScreenPos({0.0f, screen.y - Ui(6.0f)});
-  ImGui::InvisibleButton("##experience", {screen.x, Ui(6.0f)});
+  BeginFrame("You", {0.0f, screen.y - tall}, screen);
+  ImGui::SetCursorScreenPos({0.0f, screen.y - tall});
+  ImGui::InvisibleButton("##experience", {screen.x, tall});
   ExperienceTip(world);
   ImGui::End();
   return clicked;
