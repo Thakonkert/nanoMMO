@@ -3281,16 +3281,16 @@ biomes {
   night_grade { lift: [0.014, 0.009, 0.016] gain: [1, 0.98, 0.98] vibrance: 0.12 contrast: 0.06 }
   motes { colors: [0xFFB040FF, 0xFF7A2EFF, 0xFFD080FF] count: 110 size: 0.05 rise: 0.6 wander: 0.4 glow: 2.4 night_colors: [0xFF9A30FF, 0xFF6A1EFF] night_glow: 2.8 }
   discs { swell: 2.4 sun_low: [1.8, 0.62, 0.2] sky_glow: 0.8 patches: 0.3 }
-  # Burnt grass, with embers at some of the tips.
+  # Dry straw and burnt tufts, with embers at some of the tips.
   turf {
-    cover: 0.05
-    tall: 0.1
-    patch: 20
-    size { smallest: 0.12 spread: 0.16 }
-    tall_size { smallest: 0.35 spread: 0.35 }
+    cover: 0.24
+    tall: 0.34
+    patch: 16
+    size { smallest: 0.14 spread: 0.2 }
+    tall_size { smallest: 0.4 spread: 0.45 }
     width: 0.03
     lean: 0.6
-    tips: [0x2A2220FF, 0x3E322CFF]
+    tips: [0xC2A468FF, 0x8A6A40FF, 0x4A382CFF]
     lowest: 2
     highest: 12
     heads { share: 0.03 colors: [0xFF7A2EFF, 0xFFB040FF] size: 0.02 glow: 2.5 }
@@ -3324,7 +3324,8 @@ biomes {
   weather { weather: WEATHER_ASH weight: 6 }
   weather { weather: WEATHER_FIRE weight: 7 }
   ambience { wind: 0.2 lava: 0.55 }
-  floor { soil: 0xA2764FFF soil_share: 0.5 woods: 0x6E4A3AFF woods_share: 0.4 patches: 0xCFA878FF patches_share: 0.5 patch: 34 }
+  # Pale sand over rust.
+  floor { soil: 0x9A6644FF soil_share: 0.6 woods: 0x5A3E34FF woods_share: 0.55 patches: 0xD8C09CFF patches_share: 0.75 patch: 24 }
   # Lava seams in the crust.
   plants {
     name: "ember seam"
