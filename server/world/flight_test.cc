@@ -1,7 +1,10 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <map>
 #include <memory>
+#include <numbers>
 #include <optional>
 #include <vector>
 
@@ -139,6 +142,16 @@ class Rider {
   uint32_t jumps_ = 0;
   bool held_ = false;
 };
+
+nanommo::Content OnTheIslandsAlone() {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  std::erase_if(content.monsters.spawns, [](const auto& spawn) {
+    return spawn.land() != "Meadows" ||
+           spawn.storey() != nanommo::SkyIslands::kStorey;
+  });
+  content.monsters.camps.clear();
+  return content;
+}
 
 }  // namespace
 
@@ -405,4 +418,100 @@ TEST(Flight, IsClosedForAWhileAfterABlowFromAPlayer) {
   EXPECT_FALSE(rider.world().Ride(1).ok());
   rider.For(30, 0.0f, 0.0f);
   EXPECT_TRUE(rider.world().Ride(1).ok());
+}
+
+TEST(SkyMonsters, WanderOnTheirIslands) {
+  const auto content =
+      std::make_shared<const nanommo::Content>(OnTheIslandsAlone());
+  const int land = nanommo::LandNamed("Meadows");
+  const nanommo::Terrain meadows(1 + nanommo::Lands()[land].seed,
+                                 nanommo::ShapeOf(content->world, land));
+  nanommo::World world(1, meadows, content);
+  nanommo::SpawnMonsters(world, land, content->monsters);
+  EXPECT_GE(world.monsters().size(), 10u);
+  std::map<uint32_t, int> homes;
+  for (const auto& [id, monster] : world.monsters()) {
+    homes[id] = meadows.sky()->At(monster.x.metres(), monster.z.metres());
+    EXPECT_GE(homes[id], 0) << id;
+    EXPECT_TRUE(meadows.Walkable(nanommo::At(monster))) << id;
+  }
+  float farthest = 0.0f;
+  for (int tick = 0; tick < 3000; ++tick) {
+    world.Step(kTick);
+    for (const auto& [id, monster] : world.monsters()) {
+      ASSERT_EQ(monster.storey, nanommo::SkyIslands::kStorey) << id;
+      ASSERT_EQ(meadows.sky()->At(monster.x.metres(), monster.z.metres()),
+                homes[id])
+          << id;
+      farthest = std::max(farthest, std::hypot(monster.x - monster.home_x,
+                                               monster.z - monster.home_z));
+    }
+  }
+  EXPECT_GT(farthest, 4.0f);
+}
+
+TEST(SkyMonsters, GoHomeWhenTheirAttackerJumpsOffTheIsland) {
+  const auto content =
+      std::make_shared<const nanommo::Content>(OnTheIslandsAlone());
+  const int land = nanommo::LandNamed("Meadows");
+  const nanommo::Terrain meadows(1 + nanommo::Lands()[land].seed,
+                                 nanommo::ShapeOf(content->world, land));
+  nanommo::World world(1, meadows, content);
+  nanommo::SpawnMonsters(world, land, content->monsters);
+  uint32_t id = 0;
+  float to_edge = 1000.0f;
+  float x = 0.0f;
+  float z = 0.0f;
+  for (const auto& [unit, monster] : world.monsters()) {
+    if (content->monsters.kinds.at(monster.kind).name() != "Wild Griffin") {
+      continue;
+    }
+    for (int turn = 0; turn < 16; ++turn) {
+      const float angle =
+          static_cast<float>(turn) * std::numbers::pi_v<float> / 8.0f;
+      float out = 0.0f;
+      while (meadows.sky()->At(
+                 monster.home_x.metres() + std::sin(angle) * out,
+                 monster.home_z.metres() + std::cos(angle) * out) >= 0) {
+        out += 0.5f;
+      }
+      if (out < to_edge) {
+        id = unit;
+        to_edge = out;
+        x = std::sin(angle);
+        z = std::cos(angle);
+      }
+    }
+  }
+  ASSERT_NE(id, 0u);
+  const nanommo::Position home = nanommo::At(world.monsters().at(id));
+  world.Join(1, {.name = "alice",
+                 .health = 5000,
+                 .x = home.x + x * 2.0f,
+                 .z = home.z + z * 2.0f,
+                 .storey = nanommo::SkyIslands::kStorey});
+  ASSERT_EQ(world.players().at(1).storey, nanommo::SkyIslands::kStorey);
+  world.Pick(1, id);
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  for (int tick = 0; tick < 100; ++tick) {
+    world.Step(kTick);
+  }
+  ASSERT_LT(world.players().at(1).health, 5000);
+  ASSERT_FALSE(world.monsters().at(id).threat.empty());
+  world.SetInput(1, x, z, true);
+  for (int tick = 0; tick < 300 && world.players().at(1).storey != 0; ++tick) {
+    world.Step(kTick);
+  }
+  ASSERT_EQ(world.players().at(1).storey, 0);
+  world.SetInput(1, 0.0f, 0.0f, false);
+  for (int tick = 0; tick < 300; ++tick) {
+    world.Step(kTick);
+    ASSERT_EQ(world.monsters().at(id).storey, nanommo::SkyIslands::kStorey);
+  }
+  const nanommo::Player& player = world.players().at(1);
+  const nanommo::Monster& griffin = world.monsters().at(id);
+  EXPECT_LT(std::hypot(player.x - home.x, player.z - home.z),
+            nanommo::ChaseOf(griffin));
+  EXPECT_TRUE(griffin.threat.empty());
+  EXPECT_EQ(griffin.health, griffin.max_health);
 }

@@ -25,6 +25,7 @@ the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders
 | Bone Colossus | 10 | 6000 | 800 | 18 | 1.6 s, 1.0 s | 3 m | 8 m | 20 m | 2 m | 40–90 |
 | Spider | 1 | 40 | 40 | 4 | 0.9 s, 0.6 s | 1.6 m | 3 m | 4 m | 4 m | 1–4 |
 | Brood Mother | 10 | 4000 | 600 | 16 | 1.4 s, 0.9 s | 3.5 m | 8 m | 20 m | 2 m | 30–70 |
+| Wild Griffin | 5 | 340 | 260 | 19 | 1.4 s, 0.76 s | 2.4 m | 6 m | 12 m | 9 m | 20–45 |
 
 The values come from the `fight` and `gold` of the kinds in `data/monsters.txtpb`.
 
@@ -35,7 +36,7 @@ monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places th
 
 | Land | Fixed spawns | Camps |
 |---|---|---|
-| Meadows | the Brood Mother | 58 of Spiders, 23 of Wildcats, 19 of Grove Stags, 19 of Tusked Boars, 16 of Wild Horses, 14 of Blade Mantises, 12 of Mossback Tortoises, 6 of Woolly Mammoths |
+| Meadows | the Brood Mother, and 9 Wild Griffins and 6 Grove Stags on the [floating islands](island.md#floating-islands) | 58 of Spiders, 23 of Wildcats, 19 of Grove Stags, 19 of Tusked Boars, 16 of Wild Horses, 14 of Blade Mantises, 12 of Mossback Tortoises, 6 of Woolly Mammoths |
 | Ashlands | 3 Ash Skeletons round the middle, the Bone Colossus | 56 of Ash Skeletons, 28 of Skeletons, 16 of Cinder Scorpions, 16 of Ember Salamanders, 14 of Magma Beetles, 14 of Ash Raptors, 12 of Ash Drakes |
 | Crypt | | 36 of Crypt Skeletons, 16 of Bone Hounds, 16 of Plague Rats, 14 of Grave Spiders, 12 of Tomb Centipedes |
 | Candlemere | 8 Living Armors and 6 Sleepless Scholars in the castle | |
@@ -62,6 +63,18 @@ the Crypt all 94 on both.
 In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
 Sleepless Scholars in the cellar, a study and the top of the great tower. Both have the skeleton's body in
 other colors and sizes, and a fixed home with a `storey`.
+
+The homes on the floating islands have `storey: 2`, which is the top of an island. Seven of the nine Wild
+Griffins nest on the largest, and the Grove Stags there are the prey they have carried up. A player gets to
+them on a [mount that flies](pets-and-mounts.md#flying).
+
+| On an island | |
+|---|---|
+| A monster at the edge | Stops there, since `Terrain::Step` finds no floor within a step of it |
+| A player who jumps off in a fight | Is out of reach (`OutOfReach` in `server/world/monsters.cc`), and the monster goes home and heals |
+| A player on the land below | Isn't seen by the monsters above, however near they are on the map |
+
+![Wild Griffins and Grove Stags on the meadow of the largest floating island](screens/wild-griffins.webp)
 
 ```protobuf
 --8<-- "data/monsters.txtpb:homes"
@@ -407,6 +420,7 @@ their sores glowing.
 | Grave Spider | Crypt | `grave-spider` | 8, four down at a time | Venom Fang |
 | Tomb Centipede | Crypt | `centipede` | 18, in waves from the tail to the head | Pincer Bite |
 | Plague Rat | Crypt | `rat` | 4, a scurry and a bounding run | Gnaw |
+| Wild Griffin | Meadows | `griffin` | 4, the front ones with talons, under folded wings | Talon Strike |
 
 ![A Blade Mantis with one of its pale scythes drawn back beside its head](screens/mantis.webp)
 
@@ -414,9 +428,9 @@ their sores glowing.
 --8<-- "data/monsters.txtpb:scorpion-rig"
 ```
 
-The `griffin` is the body of a mount, the Griffin, which has an eagle's head, talons and wings on the hindquarters and
-tail of a lion. Its body, neck and legs share one skin, and rows of feathers make up its wings and the ruff round its
-neck ([The figures](characters.md)). Its rig has `wings` and a
+The `griffin` is the body of the Wild Griffin and of a mount, the Griffin. It has an eagle's head, talons and
+wings on the hindquarters and tail of a lion. Its body, neck and legs share one skin, and rows of feathers
+make up its wings and the ruff round its neck ([The figures](characters.md)). Its rig has `wings` and a
 `flight` ([Flight](characters.md#flight)), which fold the wings along the body on the ground and beat them in the air.
 
 A body with a `blend`, in meters, gets one skin over its parts (`client/figures/skin.cc`), where the

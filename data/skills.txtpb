@@ -3225,6 +3225,160 @@ skills {
   }
 }
 # --8<-- [end:hoof-strike]
+# --8<-- [start:talon-strike]
+skills {
+  id: 48
+  name: "Talon Strike"
+  level: 1
+  effect {
+    cast_ms: 1400
+    hit_ms: 760
+    reach: 2.2
+  }
+  look {
+    icon: 0xF6BE
+    move {
+      keys {}
+      keys {
+        at_ms: 320 ease: SETTLE
+        turns { joint: HIPS pitch: -14 yaw: -8 }
+        turns { joint: CHEST pitch: -6 roll: -6 }
+        turns { bone: "Neck" pitch: -12 }
+        turns { joint: HEAD pitch: 14 roll: 6 }
+        turns { bone: "Tail1" pitch: 16 }
+        turns { bone: "Tail2" yaw: -22 }
+        lift: -0.03 ahead: -0.08
+      }
+      keys {
+        at_ms: 580
+        turns { joint: HIPS pitch: -16 yaw: -9 }
+        turns { joint: CHEST pitch: -7 roll: -7 }
+        turns { bone: "Neck" pitch: -14 }
+        turns { joint: HEAD pitch: 16 roll: 8 }
+        turns { bone: "Tail1" pitch: 18 }
+        turns { bone: "Tail2" yaw: -26 }
+        lift: -0.03 ahead: -0.1
+      }
+      keys {
+        at_ms: 760 ease: SNAP
+        turns { joint: HIPS pitch: 8 yaw: 10 }
+        turns { joint: CHEST pitch: 8 yaw: 8 roll: 6 }
+        turns { bone: "Neck" pitch: 22 }
+        turns { joint: HEAD pitch: 2 roll: -6 }
+        turns { bone: "Tail1" pitch: 30 }
+        turns { bone: "Tail2" yaw: 24 }
+        lift: -0.08 ahead: 0.32
+      }
+      keys {
+        at_ms: 980
+        turns { joint: HIPS pitch: 8 yaw: 10 }
+        turns { joint: CHEST pitch: 8 yaw: 8 roll: 6 }
+        turns { bone: "Neck" pitch: 24 }
+        turns { joint: HEAD pitch: 4 roll: -8 }
+        turns { bone: "Tail1" pitch: 30 }
+        turns { bone: "Tail2" yaw: 24 }
+        lift: -0.09 ahead: 0.32
+      }
+      keys { at_ms: 1400 }
+      tracks {
+        joint: "RightFrontFoot"
+        places { at_ms: 60 }
+        places { at_ms: 330 ease: SETTLE at { x: -0.04 y: 0.6 z: 0.3 } pitch: -20 }
+        places { at_ms: 590 at { x: -0.06 y: 0.7 z: 0.24 } pitch: -36 }
+        places { at_ms: 690 ease: GATHER at { x: -0.02 y: 0.62 z: 0.78 } pitch: -16 }
+        places { at_ms: 760 ease: SNAP at { x: 0.12 z: 0.82 } }
+        places { at_ms: 980 at { x: 0.12 z: 0.82 } }
+        places { at_ms: 1240 arc: 0.16 }
+      }
+    }
+    variants {
+      keys {}
+      keys {
+        at_ms: 300 ease: SETTLE
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 5 }
+        turns { bone: "Neck" pitch: -8 }
+        turns { joint: HEAD pitch: -6 }
+        turns { bone: "Tail1" pitch: 24 }
+        turns { bone: "Tail3" yaw: 24 }
+        lift: -0.16 ahead: -0.1
+      }
+      keys {
+        at_ms: 500
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 5 }
+        turns { bone: "Neck" pitch: -10 }
+        turns { joint: HEAD pitch: -6 }
+        turns { bone: "Tail1" pitch: 26 }
+        turns { bone: "Tail3" yaw: -24 }
+        lift: -0.18 ahead: -0.12
+      }
+      keys {
+        at_ms: 650 ease: GATHER
+        turns { joint: HIPS pitch: -30 }
+        turns { joint: CHEST pitch: -8 }
+        turns { bone: "Neck" pitch: 18 }
+        turns { joint: HEAD pitch: 12 }
+        turns { bone: "Tail1" pitch: -14 }
+        lift: 0.08 ahead: 0.12
+      }
+      keys {
+        at_ms: 760 ease: SNAP
+        turns { joint: HIPS pitch: 9 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 14 }
+        turns { joint: HEAD pitch: 6 }
+        turns { bone: "Tail1" pitch: 36 }
+        turns { bone: "Tail2" pitch: 8 }
+        lift: -0.1 ahead: 0.38
+      }
+      keys {
+        at_ms: 980
+        turns { joint: HIPS pitch: 9 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 16 }
+        turns { joint: HEAD pitch: 8 }
+        turns { bone: "Tail1" pitch: 36 }
+        turns { bone: "Tail2" pitch: 8 }
+        lift: -0.11 ahead: 0.38
+      }
+      keys { at_ms: 1400 }
+      tracks {
+        joint: "LeftFrontFoot"
+        places { at_ms: 500 }
+        places { at_ms: 650 ease: SNAP at { x: 0.03 y: 0.66 z: 0.6 } pitch: -30 }
+        places { at_ms: 760 ease: GATHER at { x: 0.03 z: 0.6 } }
+        places { at_ms: 980 at { x: 0.03 z: 0.6 } }
+        places { at_ms: 1190 arc: 0.12 }
+      }
+      tracks {
+        joint: "RightFrontFoot"
+        places { at_ms: 500 }
+        places { at_ms: 650 ease: SNAP at { x: -0.03 y: 0.6 z: 0.54 } pitch: -30 }
+        places { at_ms: 760 ease: GATHER at { x: -0.03 z: 0.54 } }
+        places { at_ms: 1060 at { x: -0.03 z: 0.54 } }
+        places { at_ms: 1290 arc: 0.12 }
+      }
+      tracks {
+        joint: "LeftHindFoot"
+        places { at_ms: 600 }
+        places { at_ms: 660 pitch: 24 }
+        places { at_ms: 800 at { z: 0.32 } arc: 0.12 }
+        places { at_ms: 1020 at { z: 0.32 } }
+        places { at_ms: 1230 arc: 0.1 }
+      }
+      tracks {
+        joint: "RightHindFoot"
+        places { at_ms: 620 }
+        places { at_ms: 680 pitch: 24 }
+        places { at_ms: 840 at { z: 0.32 } arc: 0.12 }
+        places { at_ms: 1080 at { z: 0.32 } }
+        places { at_ms: 1300 arc: 0.1 }
+      }
+    }
+  }
+}
+# --8<-- [end:talon-strike]
 # --8<-- [start:bone-cleave]
 skills {
   id: 42

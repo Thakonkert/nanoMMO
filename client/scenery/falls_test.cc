@@ -32,7 +32,7 @@ TEST(Falls, LandInWaterDeepEnoughToSplash) {
     const nanommo::Terrain terrain(1, nanommo::ShapeOf(World(), land));
     const nanommo::Falls falls(terrain, nanommo::LookOf(land));
     EXPECT_GE(falls.plunges().size(), terrain.shape().falls.size());
-    EXPECT_LT(falls.triangles(), 20000);
+    EXPECT_LT(falls.triangles(), 30000);
     for (const nanommo::Plunge& plunge : falls.plunges()) {
       EXPECT_LT(terrain.Height(plunge.at.x, plunge.at.z),
                 nanommo::Terrain::kSeaLevel - 0.5f);

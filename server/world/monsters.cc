@@ -297,6 +297,10 @@ bool OutOfReach(const Monster& monster, const Player& player,
                  Shoots(skill, skill.range(), from, at, ground);
         });
   }
+  // Nobody walks between an island in the sky and the land below it.
+  if (ground.At(from).OnSkyIsland(from) != tile.OnSkyIsland(at)) {
+    return true;
+  }
   if (at.storey != 0 || tile.Height(at.x.metres(), at.z.metres()) >=
                             Terrain::kSeaLevel - DeepestFor(monster, tile)) {
     return false;

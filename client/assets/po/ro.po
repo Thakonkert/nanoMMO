@@ -5197,6 +5197,12 @@ msgstr "Lovitură de copită"
 
 #. A skill's name.
 #: data/skills.txtpb
+msgctxt "skill 48"
+msgid "Talon Strike"
+msgstr "Lovitură de gheare"
+
+#. A skill's name.
+#: data/skills.txtpb
 msgctxt "skill 42"
 msgid "Bone Cleave"
 msgstr "Despicătură de oase"
@@ -5636,6 +5642,12 @@ msgctxt "monster 27"
 msgid "Sleepless Scholar"
 msgstr "Învățat fără somn"
 
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 28"
+msgid "Wild Griffin"
+msgstr "Grifon sălbatic"
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 1"
@@ -5846,6 +5858,12 @@ msgstr "Privitul e gratis! Monștrii de afară au aur la ei, nu știu de unde, i
 msgctxt "quest 4"
 msgid "Most people start with a cloak, since it's cold on the road and they look good in one. I've got pets as well, and a horse once you've saved up for it."
 msgstr "Cei mai mulți încep cu o pelerină, pentru că pe drum e frig și le stă bine cu ea. Am și animale de companie, iar pentru cine strânge destul, și un cal."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry its dinner home."
+msgstr "Pentru cine strânge și mai mult, am și un grifon. Cei sălbatici își fac cuib pe insula cea mare din cer. Așa au ajuns și cerbii acolo sus, fiindcă unui grifon îi place să își ducă cina acasă."
 
 #. What a quest's giver says once it's done.
 #: data/quests.txtpb
