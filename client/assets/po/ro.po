@@ -669,8 +669,8 @@ msgid "Stop"
 msgstr "Oprire"
 
 #: client/ui/death_screen.cc
-msgid "Carpe diem"
-msgstr "Carpe diem"
+msgid "carpe diem"
+msgstr "carpe diem"
 
 #: client/ui/death_screen.cc
 msgid "Respawn"

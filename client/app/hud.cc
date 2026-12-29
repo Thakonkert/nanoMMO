@@ -379,7 +379,7 @@ void App::DrawPinnedCompass() {
 void App::DrawFrames(Link& connection) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
-  if (layout.touch &&
+  if (layout.touch && !now_.dead &&
       DrawPlayerOnTouch(renderer_.figures(), world, layout.player_frame)) {
     windows_.game_menu.Open(MenuTab::kCharacter);
   }
@@ -488,7 +488,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
       cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
   // Riders don't dash, which leaves them the line under the health.
   const bool winged = prediction_.pace().wings.lasts > 0.0f;
-  if (layout.touch) {
+  if (layout.touch && !now_.dead) {
     DrawTouchControls(dash_cooling);
   }
   DrawOverWorld(connection, terrain);
@@ -503,8 +503,10 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
            {layout.announcements.x, layout.announcements.y});
   DrawFrames(connection);
   Learn(world);
-  BuildHotbar(connection);
-  if (!layout.touch &&
+  if (!now_.dead) {
+    BuildHotbar(connection);
+  }
+  if (!layout.touch && !now_.dead &&
       DrawPlayerOverHotbar(
           renderer_.figures(), world, hotbar_.box(),
           1.0f - (winged ? prediction_.tired() : dash_cooling))) {
