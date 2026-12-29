@@ -552,6 +552,8 @@ from the names, so that the terrain, the server and the client read the filled o
 | `COLUMN` | A tall, narrow crown along the trunk, more than twice as tall as it reaches out | `poplar` |
 | `SPRAYS` | Many small, hanging clumps on thin boughs | `birch` |
 
+![A river of the Meadows with oaks, birches and a poplar on its banks and red maples behind them](screens/tree-crowns.webp)
+
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
 building wears one by its name, with the parts it gives in their place, as
 `decorations { name: "gold star" star { size: 0.8 } }` does, or describes one without a name, and a
