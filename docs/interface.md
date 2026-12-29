@@ -228,6 +228,7 @@ events have windows over the world as well.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
   second once it is full (`DrawDash` in `client/ui/looks/fight.cc`). On a mount with wings, whose rider can't
   dash, the line is the flight time that is left.
+- Your health, your experience and the hotbar are hidden while you're dead, and the touch controls with them.
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
   and come up again at once.
 - The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone.
@@ -277,7 +278,7 @@ events have windows over the world as well.
   - ImGui draws the words as usual between two callbacks of its draw list, which turn the shader on
     and off. The smoke has the soot of the windows and the HUD, and the chalk their light lettering.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
-  Gotisch, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
+  Gotisch, "carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
   (`kStagger`) over 0.5 s each (`kRise`) above a dark band. Once the letters are in, a gleam whitens
   them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.

@@ -68,7 +68,7 @@ can.
 
 A player who dies sees the world slow down for three seconds while their body crumbles and the screen
 darkens. The slow motion is on their screen alone, since the server and everyone else carry on at full speed
-([Slow motion on a death](networking.md#slow-motion-on-a-death)). Under "Carpe diem" the client says what
+([Slow motion on a death](networking.md#slow-motion-on-a-death)). Under "carpe diem" the client says what
 killed them, such as "You were slain by the Skeleton." The server makes that sentence (`World::CauseOf`,
 `World::Hurt`) and sends it to that player as an event. It has the monster, the player of a guild at war,
 the faction of a rival in Campus Martius, where names stay hidden, the corruption, or burning for fire and
