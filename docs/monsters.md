@@ -415,6 +415,8 @@ and tails in a wave as they go, with lava glowing through the cracks of their ba
 Bone Hounds prowl as old bones with a cold light in their skulls, and gallop after a player faster
 than the player runs.
 
+![A Cinder Scorpion beside a player, with its sting higher than the head of the player](screens/cinder-scorpion.webp)
+
 The Meadows have Grove Stags whose antlers glow at their tips, Tusked Boars that charge with their
 tails up, Mossback Tortoises with a little tree in blossom growing out of their shells, Blade
 Mantises that rock from side to side until their scythes come down, and a few Woolly Mammoths as tall

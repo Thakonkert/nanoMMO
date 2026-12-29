@@ -361,6 +361,8 @@ marks still on a figure that moves and as large on a small creature as on a big 
 colors of the light and the shade, and fade out between 14 and 30 m from the camera, past which the shader
 skips the work.
 
+![Four players in cloth, armor and cloaks, and below them a skeleton, a stag and a bone hound, with folds, scratches, stains and strokes of hide](screens/wear.webp)
+
 | Surface | Told by | Marks |
 |---|---|---|
 | Cloth and leather | Color | Folds in a darker and a lighter tone that run down the body, and mud up to about 30 cm over the feet |

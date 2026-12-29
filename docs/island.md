@@ -85,6 +85,8 @@ metres across and split as the ground's are, which follows the camera a whole ce
 | Crypt | Green ooze under a dark skin that drifts slower, with a bubble now and then |
 | Campus Martius | Water, under bronze light |
 
+![The lava sea of the Ashlands with slabs of dark crust, rivers of melt and the ribs of a giant](screens/lava-crust.webp)
+
 The colours are the land's look, from its biome in the [world file](world.md#biomes) (`LookOf`,
 `client/scenery/atmosphere.h`). A look has the ground, sea and tree colours,
 which go into the meshes, and an atmosphere that the shaders read each frame. The atmosphere sets the
@@ -405,7 +407,7 @@ from the distance to the closest way or court, `out`.
   `client/render/camera.h`). The columns and the walls of the bases are drawn from the front alone, which
   leaves the player in sight from there. Farther out than that the camera comes in front of the wall.
 
-![A canyon of Campus Martius, with columns of dark glass on both sides and plates of the same glass in the floor between them](screens/canyon-floor.webp)
+![A canyon of Campus Martius at night, with columns of black glass lit by three bowls of fire and plates of the same glass in the floor](screens/canyon-floor.webp)
 
 ## Falls
 
