@@ -313,7 +313,7 @@ hairs {
     line_front: 0.55 line_temple: 0.35 line_side: 0.0 line_back: -0.4
     end_front: 0.2 end_temple: 0.0 end_side: -0.2 end_back: -0.5
     gravity: 0.02 width: 0.3 thickness: 0.06 taper: 1 min_length: 0.5
-    volume: 0.03 hug: -1 roots: 90 triangles: 900 tail: 1.3
+    volume: 0.05 hug: -1 roots: 90 triangles: 900 tail: 1.3
   }
 }
 hairs {

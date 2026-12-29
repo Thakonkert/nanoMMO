@@ -219,10 +219,10 @@ class Characters {
     HeadShape head;
     std::optional<rig::Build> build;
     bool tinted = false;
-    /// By style, grown when first drawn.
-    mutable std::map<int, Hair> hairs;
+    /// By style and way of Lit(), grown when first drawn.
+    mutable std::map<std::pair<int, uint32_t>, Hair> hairs;
     /// Those with locks as they are under an item with `tucks_hair`.
-    mutable std::map<int, Hair> tucked;
+    mutable std::map<std::pair<int, uint32_t>, Hair> tucked;
     /// Built when first drawn.
     mutable std::map<FacePick, Mesh> faces;
     std::map<uint32_t, Garment> garments;
@@ -268,8 +268,8 @@ class Characters {
   static void Dress(Character& character, const figures::Figures& figures,
                     const std::vector<figures::Part>& body);
 
-  /// Null for a style without hair.
-  const Hair* HairOf(const Character& character, int style,
+  /// Null for a style without hair. The light on it differs by `id`.
+  const Hair* HairOf(const Character& character, int style, uint32_t id,
                      bool tucked = false) const;
 
   /// Null for a face without eyes and a mouth.

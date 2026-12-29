@@ -114,6 +114,9 @@ constexpr float kGhostGlow = 1.5f;
 // How far hair stands off the head under a hood, in radii of the head.
 constexpr float kTucked = 0.09f;
 
+// How many ways the light falls on a hairstyle, by the character.
+constexpr uint32_t kHairWays = 4;
+
 // In radians, which keeps what's on the back off the horse.
 constexpr float kRidingSlant = 55.0f * DEG2RAD;
 // In meters, between two blades where they cross on a back.
@@ -412,7 +415,8 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
 }
 
 const Characters::Hair* Characters::HairOf(const Character& character,
-                                           int style, bool tucked) const {
+                                           int style, uint32_t id,
+                                           bool tucked) const {
   if (!character.dressed || style < 0 || style >= figures_.hairs_size()) {
     return nullptr;
   }
@@ -422,13 +426,14 @@ const Characters::Hair* Characters::HairOf(const Character& character,
   }
   tucked = tucked && look.has_locks();
   auto& hairs = tucked ? character.tucked : character.hairs;
-  const auto [found, fresh] = hairs.try_emplace(style);
+  const uint32_t way = look.has_locks() ? id % kHairWays : 0;
+  const auto [found, fresh] = hairs.try_emplace({style, way});
   Hair& hair = found->second;
   if (fresh) {
     const float metre = 1.0f / character.scale;
     hair.mesh = look.has_locks()
                     ? GrowHair(character.model, hair_body_, look.locks(), metre,
-                               character.head, tucked ? kTucked : 0.0f)
+                               character.head, tucked ? kTucked : 0.0f, way)
                     : Parts(character.model, Unfold(look.parts()), metre,
                             character.head);
     hair.rear = RearOf(hair.mesh);
@@ -933,7 +938,8 @@ Rear Characters::RearUnder(const Character& character,
                            const Figure& figure) const {
   Rear rear = character.rear;
   if (figure.features && !Covered(character, figure, &Garment::covers_hair)) {
-    if (const Hair* hair = HairOf(character, figure.features->hair)) {
+    if (const Hair* hair =
+            HairOf(character, figure.features->hair, figure.id)) {
       // It falls over what's on the back.
       rear.head = std::max(rear.head, hair->rear.head);
     }
@@ -1607,7 +1613,8 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
     }
     if (!Covered(character, figure, &Garment::covers_hair)) {
       const bool tucked = Covered(character, figure, &Garment::tucks_hair);
-      if (const Hair* hair = HairOf(character, features.hair, tucked)) {
+      if (const Hair* hair =
+              HairOf(character, features.hair, figure.id, tucked)) {
         parts.emplace_back(&hair->mesh, GetColor(features.hair_color));
       }
     }

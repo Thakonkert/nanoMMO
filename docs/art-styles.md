@@ -109,7 +109,8 @@ mesh.
   and `massed`, and a mesh without them gets its own normal and color.
 - A figure's parts take the normals of the shapes they were cut from, a limb's capsule, a ball or the
   skin's own slope (`Builder` in `client/figures/figures.cc`). Hair leans 55% of the way to the
-  normals of a ball about the head and takes the mean of its shades, which draws it as one mass.
+  normals of a ball about the head and takes the mean of its shades, which gives it one edge between
+  light and shade. The color of a lock over that mean comes back as a factor on the result.
   `Characters::Joined` tints the packed colors as it tints an outfit's parts.
 - A tree's leaves are one crown. `AddFaces` (`client/scenery/trees.cc`) gives them the normals of a
   ball about a point a third of the way up the crown, in the mean of their colors
@@ -123,7 +124,7 @@ mesh.
 | Part | How it's drawn |
 |---|---|
 | Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker |
-| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun, and hair has a ragged band of light. Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
+| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun. Hair is matte, with lighter and darker locks (`Lit` in `client/figures/hair.cc`). Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
 | Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. The shadow map's shadows fall from trees and stay off them |
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |

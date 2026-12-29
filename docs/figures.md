@@ -128,6 +128,12 @@ a joint the rig lacks.
   `triangles`. Triangles are shaded per lock, darker in the seams between locks and near the head,
   and all corners are bound to the head bone. Each style grows once for all builds, in about 0.25 s
   for the five styles over eight threads, on one in the browser.
+- `Lit` in `client/figures/hair.cc` puts light on the hair. Half of the locks have a stretch in the full
+  color of the hair, at a height and of a length picked by the lock, and the rest of the hair is at 86% of it.
+  It does this in four ways, and the id of a character picks one, for two people with the same hairstyle and
+  color to differ.
+
+  ![Six hairstyles and colors, with lighter patches on other locks for each](screens/hair.webp)
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).

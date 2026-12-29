@@ -380,7 +380,7 @@ Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
 
 Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
               const figures::Locks& style, float metre, const HeadShape& shape,
-              float most) {
+              float most, uint32_t way) {
   const int head = BoneNamed(model, "Head");
   const auto [middle, radius] = HeadBallOf(model, body, metre);
   if (radius <= 0.0f) {
@@ -404,13 +404,14 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
     found = grown_before->emplace(key, Grow(style, inside)).first;
   }
   const Grown& grown = found->second;
+  const std::vector<float> lit = Lit(grown, way);
   Builder out(shape);
   float shades = 0.0f;
-  for (const float shade : grown.shades) {
+  for (const float shade : lit) {
     shades += shade;
   }
-  const auto mean = static_cast<unsigned char>(std::lround(
-      255.0f * shades / std::max<float>(grown.shades.size(), 1.0f)));
+  const auto mean = static_cast<unsigned char>(
+      std::lround(255.0f * shades / std::max<float>(lit.size(), 1.0f)));
   out.Bend(middle, 0.55f, {mean, mean, mean, 255});
   for (size_t i = 0; i < grown.triangles.size(); ++i) {
     const auto& [a, b, c] = grown.triangles[i];
@@ -424,8 +425,7 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
       }
       return Vector3Add(middle, Vector3Scale(at, radius));
     };
-    const auto shade =
-        static_cast<unsigned char>(std::lround(grown.shades[i] * 255.0f));
+    const auto shade = static_cast<unsigned char>(std::lround(lit[i] * 255.0f));
     out.Add(place(a), place(b), place(c), grown.normals[a], grown.normals[b],
             grown.normals[c], {shade, shade, shade, 255}, head);
   }

@@ -520,9 +520,9 @@ void main() {
       kind = kSnowed;
     }
   }
+  float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);
   vec3 lit = FlatSurface(mass, lamped, aglow, world, local, facing,
-                         min(shade, dimmed),
-                         rooted ? 0.0 : massed.a - through, matte, kind);
+                         min(shade, dimmed), sheen - through, matte, kind);
 #endif
   if (underwater > 0.0) {
     lit *= 1.0 + OnBed(facing.y);
