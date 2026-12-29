@@ -169,6 +169,8 @@ TEST(World, RefusesLandsThatDontAddUp) {
               Meadows(world).mutable_gates()->DeleteSubrange(1, 1);
             }),
             "Crypt is a dungeon without a gate, which is its way out");
+  EXPECT_EQ(Refusal([](auto& world) { Meadows(world).set_open_s(60); }),
+            "Meadows has an open_s, which only a dungeon can have");
 }
 
 TEST(World, RefusesBiomesThatDontAddUp) {

@@ -3117,6 +3117,10 @@ msgstr "Nu se poate cât timp personajul e mort."
 msgid "This gate opens once you've reached the land behind it on foot or by air."
 msgstr "Poarta se deschide după primul drum până în ținutul din spatele ei, pe jos sau prin aer."
 
+#: server/world/copies.cc
+msgid "The time in here is over, and you're outside the gate again."
+msgstr "Timpul dinăuntru s-a terminat, iar drumul duce din nou în fața porții."
+
 #: server/world/dueling.cc server/world/trading.cc
 msgid "Nobody of that name is here."
 msgstr "Nu e nimeni cu acest nume aici."

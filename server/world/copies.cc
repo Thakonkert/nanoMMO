@@ -43,6 +43,11 @@ CopyGround MakeGround(std::vector<Terrain> terrains) {
   return {.tiles = std::move(tiles), .paths = std::move(paths)};
 }
 
+// 0 without a limit, and for the empty content of a test.
+uint32_t OpenSeconds(const world::World& world, int land) {
+  return land < world.lands_size() ? world.lands(land).open_s() : 0;
+}
+
 // The lands in one copy with this one.
 std::vector<int> LandsWith(int land) {
   if (!Lands()[land].joined) {
@@ -206,7 +211,7 @@ absl::Status Copies::GoThrough(uint32_t id, uint32_t to,
 }
 
 std::vector<Notice> Copies::TakeNotices() {
-  std::vector<Notice> notices;
+  std::vector<Notice> notices = std::exchange(notices_, {});
   for (auto& [id, copy] : copies_) {
     std::ranges::move(copy.world.TakeNotices(), std::back_inserter(notices));
   }
@@ -381,6 +386,19 @@ void Copies::Step(std::chrono::nanoseconds time) {
   thinking_ = {};
   for (auto it = copies_.begin(); it != copies_.end();) {
     Copy& copy = it->second;
+    if (copy.left) {
+      if (*copy.left == std::chrono::nanoseconds::zero()) {
+        it = copies_.erase(it);
+        continue;
+      }
+      *copy.left =
+          std::max(*copy.left - time, std::chrono::nanoseconds::zero());
+      if (*copy.left == std::chrono::nanoseconds::zero()) {
+        Close(copy);
+        ++it;
+        continue;
+      }
+    }
     if (!Lands()[copy.land].dungeon || !copy.world.players().empty()) {
       copy.empty = std::chrono::nanoseconds::zero();
       copy.world.Step(time);
@@ -404,6 +422,27 @@ void Copies::Step(std::chrono::nanoseconds time) {
   }
 }
 
+void Copies::Close(const Copy& copy) {
+  const Gate& out = WayOut(copy.land);
+  std::vector<uint32_t> inside;
+  for (const auto& [id, player] : copy.world.players()) {
+    inside.push_back(id);
+  }
+  const uint32_t outside = For(out.to, 0);
+  for (const uint32_t id : inside) {
+    const float yaw = copy.world.players().at(id).yaw;
+    const Place at = Arrival(out, yaw);
+    Carry(id, outside, {.x = at.x, .z = at.z}, ArrivalYaw(out, yaw));
+    Sentence said =
+        Msg("The time in here is over, and you're outside the gate again.");
+    notices_.push_back({.player = id,
+                        .text = std::move(said.english),
+                        .message = std::move(said.message)});
+  }
+  LOG(INFO) << "closed player " << copy.owner << "'s copy of the "
+            << Lands()[copy.land].name << " on " << inside.size() << " players";
+}
+
 uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
   const bool dungeon = Lands()[land].dungeon;
   const uint32_t owner = dungeon ? id : 0;
@@ -418,7 +457,8 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
   const auto made_by = [&](uint32_t player) {
     return std::ranges::find_if(copies_, [&](const auto& entry) {
       const Copy& copy = entry.second;
-      return copy.Has(land) && copy.owner == player && copy.lobby == 0;
+      return copy.Has(land) && copy.owner == player && copy.lobby == 0 &&
+             copy.left != std::chrono::nanoseconds::zero();
     });
   };
   if (const auto own = made_by(owner); own != copies_.end()) {
@@ -437,6 +477,9 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
       copies_.try_emplace(made, lands.front(), grounds_[land], content_)
           .first->second;
   copy.owner = owner;
+  if (const uint32_t open = OpenSeconds(content_->world, land); open > 0) {
+    copy.left = std::chrono::seconds(open);
+  }
   copy.world.wars().Set(wars_);
   for (const int here : lands) {
     SpawnMonsters(copy.world, here, content_->monsters);

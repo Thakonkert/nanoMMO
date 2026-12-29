@@ -1155,6 +1155,9 @@ message Land {
   Dunes dunes = 62;
   // Files in client/assets/music without the extension. Empty for all of them.
   repeated string songs = 63;
+  // Of a dungeon. Seconds from the first player who goes in until it closes and
+  // puts everyone out at its gate. 0 for a dungeon that stays open.
+  uint32 open_s = 64;
 }
 
 // Same values as protocol.Weather.

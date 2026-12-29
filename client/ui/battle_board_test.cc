@@ -45,3 +45,9 @@ TEST(BattleBoard, HasEachStandardWithWhoeverHoldsIt) {
   EXPECT_EQ(nanommo::Standards(battle, content.campus),
             (Held{{1, 2}, {2, 0}, {3, 0}, {4, 3}}));
 }
+
+TEST(BattleBoard, CountsADungeonDownInHoursMinutesAndSeconds) {
+  EXPECT_EQ(nanommo::HoursLeft(1122), "00:18:42");
+  EXPECT_EQ(nanommo::HoursLeft(59), "00:00:59");
+  EXPECT_EQ(nanommo::HoursLeft(3661), "01:01:01");
+}

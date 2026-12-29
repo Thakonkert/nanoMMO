@@ -3062,6 +3062,10 @@ msgstr ""
 msgid "This gate opens once you've reached the land behind it on foot or by air."
 msgstr ""
 
+#: server/world/copies.cc
+msgid "The time in here is over, and you're outside the gate again."
+msgstr ""
+
 #: server/world/dueling.cc server/world/trading.cc
 msgid "Nobody of that name is here."
 msgstr ""

@@ -2160,6 +2160,7 @@ lands {
   songs: "ballroom-of-dust"
   seed: 2000
   dungeon: true
+  open_s: 1200
   biome: "crypt"
   gates { to: "Meadows" x: 0 z: -10 }
   wading: 0
