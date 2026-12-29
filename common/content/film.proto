@@ -58,6 +58,8 @@ message Leg {
   bool run = 3;
   // m/s. Unset, that of a walk or a run.
   float speed = 4;
+  // Backwards, facing against the way.
+  bool back = 5;
 }
 
 message Gesture {

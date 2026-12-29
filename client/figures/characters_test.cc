@@ -94,10 +94,14 @@ TEST(Characters, BuildsAPersonForEachOfTheRigsBuilds) {
   const nanommo::Characters people(content.rig, shader, content.figures);
 
   EXPECT_EQ(people.size(), static_cast<std::size_t>(content.rig.builds_size()));
-  const std::optional<nanommo::Gait> gait = people.GaitOf(
-      {.id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f});
-  ASSERT_TRUE(gait.has_value());
-  EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
+  for (const nanommo::protocol::Motion motion :
+       {nanommo::protocol::MOTION_WALK, nanommo::protocol::MOTION_BACK}) {
+    const std::optional<nanommo::Gait> gait =
+        people.GaitOf({.id = 1, .to = motion, .to_time = 0.5f});
+    ASSERT_TRUE(gait.has_value());
+    EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f,
+                0.05f);
+  }
 }
 
 TEST(Characters, BuildsTheSkeletonOnTheRigWithItsWalk) {

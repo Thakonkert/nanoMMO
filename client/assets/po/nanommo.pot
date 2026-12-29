@@ -1463,6 +1463,10 @@ msgid "Run"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Walk backwards, and with Shift turn round and run"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Space"
 msgstr ""
 
@@ -1620,6 +1624,14 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Walk, and pushed far, run"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The stick, a little toward you"
+msgstr ""
+
+#: client/ui/menu.cc client/ui/viewer_window.cc
+msgid "Walk backwards"
 msgstr ""
 
 #: client/ui/menu.cc

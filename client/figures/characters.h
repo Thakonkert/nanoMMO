@@ -213,6 +213,8 @@ class Characters {
     float ends_ms = 0.0f;
   };
 
+  static constexpr std::size_t kMotions = protocol::Motion_ARRAYSIZE;
+
   struct Character {
     Model model;
     bool dressed = false;
@@ -228,8 +230,9 @@ class Characters {
     std::map<uint32_t, Garment> garments;
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
-    std::array<int, 5> clip_for{};
-    std::array<std::array<float, 2>, 5> footfalls{};
+    /// By motion, as the two below.
+    std::array<int, kMotions> clip_for{};
+    std::array<std::array<float, 2>, kMotions> footfalls{};
     float scale = 1.0f;
     bool leans = false;
     /// In m/s, with 0 for the rig's own speed.
@@ -244,7 +247,7 @@ class Characters {
     Joints joints{};
     Rigging rigging;
     /// Of the gaits by motion, Gait.armed for the right hand and the left.
-    std::array<std::optional<std::array<RiggedMove, 2>>, 5> armed;
+    std::array<std::optional<std::array<RiggedMove, 2>>, kMotions> armed;
     Idles idles;
     std::optional<Leaps> leaps;
     std::optional<Flight> flight;

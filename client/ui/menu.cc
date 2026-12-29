@@ -15,9 +15,10 @@ namespace nanommo {
 
 namespace {
 
-constexpr std::array<KeyLine, 31> kKeys = {{
+constexpr std::array<KeyLine, 32> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk, and dash on a double tap")},
     {N_("Shift"), N_("Run")},
+    {"S", N_("Walk backwards, and with Shift turn round and run")},
     {N_("Space"), N_("Jump, and rise in deep water or on wings")},
     {"V", N_("Dash, dive in deep water, and sink on wings")},
     {N_("1 to 9 and 0, and with Shift"),
@@ -50,8 +51,9 @@ constexpr std::array<KeyLine, 31> kKeys = {{
     {N_("Drag an item out of the bag"), N_("Throw it away")},
 }};
 
-constexpr std::array<KeyLine, 18> kTouch = {{
+constexpr std::array<KeyLine, 19> kTouch = {{
     {N_("The stick, bottom left"), N_("Walk, and pushed far, run")},
+    {N_("The stick, a little toward you"), N_("Walk backwards")},
     {N_("Tap the ground"), N_("Walk there")},
     {N_("Tap a monster"), N_("Pick it, to fight")},
     {N_("Tap someone"), N_("Talk, learn or take a quest")},

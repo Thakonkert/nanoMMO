@@ -122,8 +122,7 @@ Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
             .cold = figure.cold};
   }
   std::array<Stow, 2> stows = figure.stows;
-  if (leaving && figure.to != protocol::MOTION_WALK &&
-      figure.to != protocol::MOTION_RUN) {
+  if (leaving && !Going(figure.to)) {
     // An attack draws the weapons while the idle blends out.
     for (Stow& stow : stows) {
       stow.share =

@@ -117,6 +117,22 @@ TEST(Animator, HeelsAPetAfterWhoWearsIt) {
   EXPECT_EQ(pet.speed, 0.0f);
 }
 
+TEST(Animator, GetsAPetOutOfTheWayOfAnOwnerWhoBacksUp) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  nanommo::Figure owner{.id = 1};
+  nanommo::Figure pet;
+  nanommo::Heel(pet, owner, kFrame);
+  owner.to = nanommo::protocol::MOTION_BACK;
+  for (int frame = 0; frame < 600; ++frame) {
+    owner.position.z -= nanommo::kBackSpeed * kFrame;
+    nanommo::Heel(pet, owner, kFrame);
+    const float away = std::hypot(owner.position.x - pet.position.x,
+                                  owner.position.z - pet.position.z);
+    EXPECT_GT(away, 0.7f) << frame;
+    EXPECT_LT(away, 2.5f) << frame;
+  }
+}
+
 TEST(Animator, HeelsAPetAfterAGallopingHorse) {
   constexpr float kFrame = 1.0f / 60.0f;
   nanommo::Figure owner{

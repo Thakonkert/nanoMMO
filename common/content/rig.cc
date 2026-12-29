@@ -295,8 +295,12 @@ absl::Status CheckRig(const rig::Rig& rig) {
     return absl::InvalidArgumentError(
         absl::StrCat("the rig is ", rig.height(), " m tall"));
   }
-  for (const auto& [gait, name] :
-       {std::pair{&rig.walk(), "walk"}, std::pair{&rig.run(), "run"}}) {
+  std::vector<std::pair<const rig::Gait*, std::string_view>> gaits = {
+      {&rig.walk(), "walk"}, {&rig.run(), "run"}};
+  if (rig.has_back()) {
+    gaits.emplace_back(&rig.back(), "walk backwards");
+  }
+  for (const auto& [gait, name] : gaits) {
     if (const absl::Status checked = CheckGait(*gait, name); !checked.ok()) {
       return checked;
     }

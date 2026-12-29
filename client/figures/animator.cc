@@ -92,10 +92,6 @@ constexpr float kRides = 0.12f;
 constexpr float kCrawlRides = 0.17f;
 constexpr float kSunken = 0.4f;
 
-bool Going(protocol::Motion motion) {
-  return motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN;
-}
-
 template <typename Shown>
 bool Afflicted(const Shown& shown, protocol::Affliction affliction) {
   return std::ranges::find(shown.afflictions(), affliction) !=
@@ -442,6 +438,11 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
 
 }  // namespace
 
+bool Going(protocol::Motion motion) {
+  return motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN ||
+         motion == protocol::MOTION_BACK;
+}
+
 uint64_t Who(const Figure& figure) {
   const uint64_t kind = figure.monster ? 1 : (figure.npc ? 2 : 0);
   return kind << 32 | figure.id;
@@ -505,11 +506,15 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   const float dz = owner.position.z - pet.position.z;
   float behind = std::hypot(dx, dz) - near;
   float way = std::atan2(dx, dz);
-  if (called && behind < -kPetTooNear) {
+  // Walks ahead of an owner who comes towards it backwards.
+  const bool clears =
+      owner.to == protocol::MOTION_BACK && behind < kPetSetOff - kPetNear;
+  if ((called && behind < -kPetTooNear) || clears) {
     way += std::numbers::pi_v<float>;
     behind = -behind;
   }
-  const float leads = owner.to == protocol::MOTION_RUN    ? kRunSpeed
+  const float leads = clears                              ? kBackSpeed
+                      : owner.to == protocol::MOTION_RUN  ? kRunSpeed
                       : owner.to == protocol::MOTION_WALK ? kWalkSpeed
                                                           : 0.0f;
   const float sets_off = called ? kPetTooNear : kPetSetOff - kPetNear;
@@ -551,7 +556,8 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
     pet.blend = 0.0f;
   }
   pet.blend = std::min(pet.blend + seconds / Animator::kBlendTime, 1.0f);
-  if (called || (motion != protocol::MOTION_IDLE && behind > 0.0f)) {
+  if (called ||
+      (motion != protocol::MOTION_IDLE && (clears || behind > 0.0f))) {
     pet.yaw = Turn(pet.yaw, way, Animator::kTurnRate * seconds);
   }
   if (motion == protocol::MOTION_IDLE) {

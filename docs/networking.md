@@ -233,6 +233,11 @@ describes networked games that way. Where the chapter gives a command an `execut
   without fused multiply-add like the rest, with steps that land on whole millimetres, which makes a
   step come out the same on both sides (see [Places in whole
   millimetres](#places-in-whole-millimetres)).
+- A walk backwards is a flag of the input (`Input.back`). The server and the prediction derive the speed and the
+  facing from it with `Backs` in `server/world/air.h`
+  ([Walking and running](movement.md#walking-and-running)). In packed positions such a player has the motion of
+  the last full entry, as someone in a skill does, since the two bits of `PackGait` name standing, walking and
+  running.
 - The input of a swimmer or a flyer has a vertical part (`Input.rise`, from -1 to 1), which the client
   predicts along with the direction. Without a direction, a swimmer still floats up and drifts with the current, which
   the prediction and `Prediction::Lead` apply as well ([Swimming](movement.md#swimming)).

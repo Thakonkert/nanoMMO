@@ -110,6 +110,28 @@ TEST(Dash, HandsOverToTheStandOrTheRun) {
   }
 }
 
+TEST(Dash, InterruptsWalkingBackwards) {
+  World world(1, Named("Meadows"), testing::With(testing::Sword()));
+  world.Join(1, {.name = "alice"});
+  const auto tick = [&world](uint32_t dashes) {
+    world.SetInput(1, 0.0f, 1.0f, false, false, 0.0f, 0, false, dashes,
+                   kPi / 2.0f, true);
+    world.Step(kTickTime);
+    return world.players().at(1);
+  };
+  EXPECT_EQ(tick(0).motion, Motion::kBack);
+  const Player dashing = tick(1);
+  EXPECT_GT(dashing.x, Coordinate(1.5f));
+  EXPECT_NE(dashing.motion, Motion::kBack);
+  EXPECT_NEAR(dashing.yaw, kPi / 2.0f, 0.01f);
+  for (int more = 0; more < 5; ++more) {
+    tick(1);
+  }
+  const Player after = tick(1);
+  EXPECT_EQ(after.motion, Motion::kBack);
+  EXPECT_NEAR(std::fabs(after.yaw), kPi, 0.01f);
+}
+
 TEST(Dash, WaitsForItsCooldown) {
   const Terrain& meadows = Named("Meadows");
   Dasher dasher(meadows, {.x = 0.0f, .z = 0.0f});

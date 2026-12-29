@@ -24,6 +24,8 @@ protocol::Motion ToProtocol(Motion motion) {
       return protocol::MOTION_DEAD;
     case Motion::kSkill:
       return protocol::MOTION_SKILL;
+    case Motion::kBack:
+      return protocol::MOTION_BACK;
     case Motion::kIdle:
       break;
   }

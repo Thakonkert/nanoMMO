@@ -61,7 +61,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
         break;
       case 1:
         world.SetInput(id, any_float(), any_float(), input.ConsumeBool(),
-                       input.ConsumeBool(), any_float());
+                       input.ConsumeBool(), any_float(), 0, false, 0, 0.0f,
+                       input.ConsumeBool());
         break;
       case 2:
         world.Step(std::chrono::milliseconds(50));

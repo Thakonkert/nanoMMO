@@ -467,6 +467,22 @@ TEST(Parts, PacksAYawAndWhetherItWalks) {
   }
 }
 
+TEST(Parts, KeepsAWalkBackwardsThroughPackedMoves) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World first = MakeWorld(1, 1);
+  first.mutable_players(0)->set_motion(nanommo::protocol::MOTION_BACK);
+  assembled.Add(first);
+  int64_t sent = 1;
+  for (const nanommo::protocol::Motion motion :
+       {nanommo::protocol::MOTION_BACK, nanommo::protocol::MOTION_BACK,
+        nanommo::protocol::MOTION_WALK}) {
+    assembled.Add(Moved(++sent, {{first.players(0).id()}}, 100, -200,
+                        nanommo::PackGait(1.5f, motion)));
+    EXPECT_EQ(assembled.world().players(0).motion(), motion);
+    EXPECT_NEAR(assembled.world().players(0).yaw(), 1.5f, 0.013f);
+  }
+}
+
 TEST(Parts, MovesThoseOfSeveralListsWithTheRestAsItWas) {
   nanommo::Parts assembled;
   nanommo::protocol::World first = MakeWorld(9, 1);

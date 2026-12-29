@@ -85,6 +85,7 @@ Pace PaceOf(const items::Mount& mount) {
   const items::Mount::Wings& wings = mount.wings();
   return {.walk = mount.walk(),
           .run = mount.run(),
+          .back = 0.0f,
           .leap = LeapOf(mount),
           .wings = {.ahead = wings.ahead(),
                     .climb = wings.climb(),

@@ -1483,6 +1483,10 @@ msgid "Run"
 msgstr "Alergare"
 
 #: client/ui/menu.cc
+msgid "Walk backwards, and with Shift turn round and run"
+msgstr "Mers cu spatele, iar cu Shift, întoarcere și alergare"
+
+#: client/ui/menu.cc
 msgid "Space"
 msgstr "Space"
 
@@ -1641,6 +1645,14 @@ msgstr "Joystickul, stânga jos"
 #: client/ui/menu.cc
 msgid "Walk, and pushed far, run"
 msgstr "Mers, iar împins mult, alergare"
+
+#: client/ui/menu.cc
+msgid "The stick, a little toward you"
+msgstr "Joystickul, împins puțin înapoi"
+
+#: client/ui/menu.cc client/ui/viewer_window.cc
+msgid "Walk backwards"
+msgstr "Mers cu spatele"
 
 #: client/ui/menu.cc
 msgid "Tap the ground"
