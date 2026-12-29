@@ -7,6 +7,33 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.75 (2026-12-29)
+
+The first skills have new moves and effects. The clients and the servers have to be updated together, since the
+content of the two has changed.
+
+Skills
+
+- Thrust, Kick, Strike, Earthsplitter, Frost Nova, Stormcaller, Tempest Flurry, Omega Cut and Psi Cut are reworked
+  ([Skills](docs/skills.md)). Frost Nova draws its snowflake with the sword and lands twice, for 60 damage in place
+  of 30.
+- Searing Arc is Phoenix Arc now, and draws a bird of fire.
+- Severing Moon cuts a moon in two, whose halves land for a second hit. It takes the place of Cyclone, which is gone,
+  for the players who knew it.
+- Woodpecker is new, with five quick stabs and a lunge. The Trainer in Kindlewick teaches it.
+- Pushes are about 0.4 of what they were, and move a monster by 1.5 m at most until it has stood for 2 s, however many
+  players hit it ([Pushes and throws](docs/skills.md#pushes-and-throws)).
+
+Graphics
+
+- Frost, burns and cracks stand up from the ground and follow it.
+- The wave of a shock no longer draws dark rings on the ground.
+
+Tools
+
+- The content viewer ignores spaces around a search.
+- The browser version greets visitors in the console with the address of the code.
+
 ## 0.118.74 (2026-12-29)
 
 The Meadows have a larger floating island with Wild Griffins on it, the wall of Kindlewick is square, and the sky
