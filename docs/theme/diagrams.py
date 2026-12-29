@@ -36,7 +36,7 @@ GAME = {
         {"id": "campus", "col": 2, "y": 324, "title": "Campus Martius", "sub": "a battle per world", "page": "factions.md#campus-martius", "group": "worlds"},
         {"id": "next", "col": 2, "y": 390, "title": "Next instance", "sub": "takes over at a deploy", "page": "deployment.md", "group": "worlds"},
         {"id": "mvgpt", "col": 2, "y": 478, "title": "mvGPT", "sub": "stories, port 8000", "url": "https://mvgpt.nenuadrian.com"},
-        {"id": "smollergraph", "col": 2, "y": 544, "title": "smollerGraph", "sub": "checks the content", "url": "https://smollergraph.nenuadrian.com"},
+        {"id": "smollergraph", "col": 2, "y": 544, "title": "smollerGraph", "sub": "checks the content", "url": "https://smollergraph.github.io"},
         {"id": "redis", "col": 3, "y": 283, "title": "Redis", "sub": "tokens, saves, streams", "page": "saving.md"},
         {"id": "consul", "col": 3, "y": 356, "title": "Consul", "sub": "the worlds that are up", "page": "worlds.md"},
         {"id": "saver", "col": 4, "y": 150, "title": "Saver", "sub": "Redis to MySQL", "page": "saving.md"},

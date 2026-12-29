@@ -279,7 +279,7 @@ servers' own content and checks stay what decides the game.
 `CheckContent` can't tell whether a player can reach each thing, such as a quest whose giver stands
 in no land, a monster without spawns or camps, an item that no drop, gift, sale or recipe
 produces, or a recipe that takes one, nor whether recipes loop. The content tests (`common/content/graph_test.cc`)
-check this as a graph in [smollerGraph](https://github.com/nenuadrian/smollerGraph), the graph
+check this as a graph in [smollerGraph](https://github.com/smollerGraph/smollerGraph), the graph
 database from its own series, which the build fetches at a pinned version
 ([decision 40](decisions/0040-check-the-content-as-a-graph-with-smollergraph.md)).
 

@@ -307,7 +307,7 @@ FetchContent_MakeAvailable(httplib)
 # Content checks as a graph (common/content/graph.h). Builds with our Abseil and httplib.
 FetchContent_Declare(
   smollergraph
-  URL https://github.com/nenuadrian/smollerGraph/archive/refs/tags/v0.21.0.tar.gz
+  URL https://github.com/smollerGraph/smollerGraph/archive/refs/tags/v0.21.0.tar.gz
   URL_HASH SHA256=fa5fbb8d72b38ca40a487baacb06ce182e3a4374c43147ad01cef0152ac2d975
   SYSTEM
   EXCLUDE_FROM_ALL
