@@ -26,6 +26,7 @@ void PressPaste(ImGuiIO& io, const Modifiers& held);
 ///   keydown --> library_nanommo.js --> GLFW --> raylib --> ImGui
 ///   Cmd+V   --> browser --> paste event --> Read() --> PressPaste() --> ImGui
 ///   Cmd+C   --> ImGui --> clipboard callback --> navigator.clipboard
+///   input method, dead key --> <input> at the cursor --> Read() --> ImGui
 /// ```
 ///
 /// raylib reads the clipboard with a wait, which stops the page in a callback
