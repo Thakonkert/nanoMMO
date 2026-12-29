@@ -78,12 +78,10 @@ a land.
 | `liquid` | | below | terrain | how players swim in the land's sea, and whether it burns ([Water and lava](#water-and-lava)) |
 | `clearing` | m | 16 | terrain, content checks | the treeless middle, and the Campus Martius field its bases, standards and towers stand in |
 | `clearing_fade`, `clearing_flat` | m, share | 24, 0.15 | terrain | how far the gentle middle takes to give way to the land's own slopes, from 4 m inside the clearing, and the share of the hills' height the middle keeps |
-| `islet` | m | 0 | terrain | the islet off the south-east shore at the end of a causeway |
-| `causeway.width`, `causeway.height` | m | 6, 1.2 | terrain | the causeway's flat top, this wide and this high, which falls to the sea floor over 8 m each side |
 | `relief.height`, `relief.hills`, `relief.peaks` | m | 3, 7, 60 | terrain | the land's base height, how far the hills' noise lifts and sinks it, and how high the squared noise of the peaks lifts it |
 | `relief.hill_scale`, `relief.peak_scale` | m | 90, 140 | terrain | the size of a hill and of a mountain in the noise, above 0 |
 | `relief.coast_falls` | share of half the island | 0.55 | terrain | how far out the land starts sinking into the sea, over the next 0.4 |
-| `relief.sea_floor` | m | −12 | terrain | the height of the sea floor, which the coast, the skerries, the volcano's foot and the causeway's sides fall to |
+| `relief.sea_floor` | m | −12 | terrain | the height of the sea floor, which the coast, the skerries and the volcano's foot fall to |
 | `relief.beach_top` | m | 1.5 | terrain | the top of the beach, where the lowest terrace starts |
 | `coast.warp` | m | 0 | terrain | how far noise pushes the coast in and out, past about 110 m |
 | `coast.stretch` | ratio | 1 | terrain | longer from north-west to south-east than across |

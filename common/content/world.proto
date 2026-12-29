@@ -772,11 +772,6 @@ message Relief {
   float beach_top = 8;
 }
 
-message Causeway {
-  float width = 1;
-  float height = 2;
-}
-
 // Without a route, the seed generates a fjord from the coast.
 message Channel {
   float narrowest = 1;
@@ -1091,6 +1086,8 @@ message Canyons {
 }
 
 message Land {
+  reserved 4, 22;
+  reserved "islet", "causeway";
   // Identifies the land in saves. The protocol uses the index in World.lands.
   string name = 1;
   // Added to the world seed.
@@ -1116,8 +1113,6 @@ message Land {
   Dash dash = 60;
   // Radius of the center without trees.
   optional float clearing = 3;
-  // Diameter of the islet to the south-east. 0 for none.
-  float islet = 4;
   Coast coast = 5;
   // Height of the ridges above the hills.
   float ridges = 6;
@@ -1133,7 +1128,6 @@ message Land {
   Rocks rocks = 14;
   Stones stones = 15;
   Relief relief = 21;
-  Causeway causeway = 22;
   optional float clearing_fade = 23;
   optional float clearing_flat = 24;
   repeated Channel channels = 25;

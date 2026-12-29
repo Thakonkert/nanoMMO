@@ -209,7 +209,7 @@ TEST_F(LandSceneTest, IsDrawnInAllPassesAndGoneAfterwards) {
 }
 
 TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
-  constexpr View kNorth{{0.0f, 9.0f, 70.0f}, {0.0f, 4.0f, 60.0f}};
+  constexpr View kNorth{{0.0f, 12.0f, -62.0f}, {-2.0f, 5.0f, -72.0f}};
   constexpr View kSouth{{0.0f, 14.0f, 480.0f}, {0.0f, 6.0f, 490.0f}};
   renderer_->set_terrain(Land(kMeadows), kMeadows);
   Add(kAshlands);

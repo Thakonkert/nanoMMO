@@ -162,12 +162,6 @@ struct Relief {
   float beach_top = 1.5f;
 };
 
-/// Meters.
-struct Causeway {
-  float width = 6.0f;
-  float height = 1.2f;
-};
-
 /// River or fjord. Meters.
 struct Channel {
   /// Half width of the bed at the head and from 160 m on.
@@ -397,9 +391,6 @@ struct IslandShape {
   /// Radius of the clearing, blend width, and the fraction of hills it keeps.
   float clearing_fade = 24.0f;
   float clearing_flat = 0.15f;
-  /// Diameter. 0 for no islet.
-  float islet = 0.0f;
-  Causeway causeway;
   /// Noise amplitude of the coastline.
   float warp = 0.0f;
   /// Aspect ratio along the north-west to south-east diagonal.

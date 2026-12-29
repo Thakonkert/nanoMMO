@@ -306,11 +306,10 @@ block, which the Ashlands have.
 ## Channels and fords
 
 A land's `channels` ([The world file](world.md#fields-of-an-island)) cut the sea through its island
-after the lake and before the islet, taking the lower of the land and the channel at each corner. A
-channel follows its `route`, the line through its places from the first, measured along the line
-from there (`FromRoute`). A channel without a route is a fjord, which the seed winds in from the
-coast to its head 70 m from the middle (`FromFjord`), as the Meadows' two fjords were until
-0.118.21.
+after the lake, taking the lower of the land and the channel at each corner. A channel follows its
+`route`, the line through its places from the first, measured along the line from there (`FromRoute`).
+A channel without a route is a fjord, which the seed winds in from the coast to its head 70 m from the
+middle (`FromFjord`), as the Meadows' two fjords were until 0.118.21.
 
 | Part of a channel | Height |
 |---|---|
@@ -406,9 +405,9 @@ from the distance to the closest way or court, `out`.
 ## Falls
 
 A land's `falls` ([The world file](world.md#fields-of-an-island)) shape the ground after its
-channels and before the islet (`FallHeight`, `common/terrain/terrain.cc`). Each lifts a hill, cuts
-the bed of a stream across its top, cuts a notch back into its cliff for the stream to fall down and
-digs a pool at the foot of the cliff, which the sea fills.
+channels (`FallHeight`, `common/terrain/terrain.cc`). Each lifts a hill, cuts the bed of a stream across
+its top, cuts a notch back into its cliff for the stream to fall down and digs a pool at the foot of the
+cliff, which the sea fills.
 The water of a fall is the land's sea, which makes the Meadows' fall water, the Ashlands' lava and
 the Crypt's ooze.
 
