@@ -1470,10 +1470,6 @@ msgid "Phase $0 of $1"
 msgstr "Faza $0 din $1"
 
 #: client/ui/map.cc
-msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
-msgstr "Un clic pe un loc duce personajul acolo. Harta se mută trăgând de ea și se apropie cu rotița."
-
-#: client/ui/map.cc
 msgid "Nobody has drawn a map of this land."
 msgstr "Ținutul acesta nu are încă o hartă desenată."
 
@@ -6900,6 +6896,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
+#~ msgstr "Un clic pe un loc duce personajul acolo. Harta se mută trăgând de ea și se apropie cu rotița."
 
 #~ msgid "Viewer"
 #~ msgstr "Vizualizator"

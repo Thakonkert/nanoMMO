@@ -361,15 +361,15 @@ storeys, apart from those with a quest, and a click on the Map walks to the stor
 
 In a world with [joined lands](worlds.md#joined-lands) the maps have a sheet for each of them (`LandMap::Add`),
 cut once as the world loads, and they lie next to each other as the lands do. The gates, the names and the
-party are those of all sheets. The Map opens around you there with a land across the screen, a drag goes from
-one land into the next, and the wheel zooms out until all three fit, with the names of the lands in place of
-the towns.
+party are those of all sheets. A drag goes from one land into the next, and the wheel zooms out until all
+three fit, with the names of the lands in place of the towns.
 
-The Map takes the whole screen under the tabs. It fades out toward the edges and around the text at its top
-left (`ChartFade` in `client/ui/looks/chart.h`, drawn by `chalked.frag`), and a sheet fades over its last
-44 m at the sides where no other land goes on (`LandMap::DrawSheet`). Zooming out makes the lines of a sheet
-thinner than a pixel, and the shader raises their strength by as much as the texture shrinks. The marks that
-wait on the rim stay inside the fade and beside the text (`OnRim`).
+The Map takes the whole screen under the tabs and opens around you, with your land from one side of the screen
+to the other. It fades out under the tabs and around the name and the coordinates at its top left (`ChartFade`
+in `client/ui/looks/chart.h`, drawn by `chalked.frag`), and a sheet fades over its last 44 m at the sides where
+no other land goes on (`LandMap::DrawSheet`). Zooming out makes the lines of a sheet thinner than a pixel, and
+the shader raises their strength by as much as the texture shrinks. The marks that wait on the rim stay inside
+the fade and beside the name (`OnRim`).
 
 ![The Map page at the border of the Meadows and the Ashlands](screens/map-joined.webp)
 
