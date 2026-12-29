@@ -122,35 +122,35 @@ message Sheet {
 //
 //   roots   o-------o-------o
 //           | | | | | \ \ \ \ \    `count` feathers
-//           |_|_|_|_|  \_\_\_\_\
+ //           |_|_|_|_|  \_\_\_\_\
 message Plumes {
-  message Root {
-    // Empty for the bone of the part.
-    string bone = 1;
-    // From the joint, in the bind pose.
-    Offset at = 2;
-    // From `at`.
-    Offset tip = 3;
-    // Of the tip from where a straight feather has it.
-    Offset bend = 4;
-    float width = 5;
-  }
-  // At least two.
-  repeated Root roots = 1;
-  uint32 count = 2;
-  // Color at the root, which fades to that of the part.
-  uint32 shade = 3;
-  // Line along the edge toward the next feather. No line for a width of 0.
-  uint32 edge = 4;
-  float line = 5;
-  // Share of the lit color that a side in the shade keeps, [0, 1].
-  float sheer = 6;
-  // Direction of the upper side.
-  Offset up = 7;
-  // Degrees by which the edge toward the next feather is higher.
-  float tilt = 8;
-  // Short feathers with an upper side alone, for those that lie on others.
-  bool cover = 9;
+message Root {
+  // Empty for the bone of the part.
+  string bone = 1;
+  // From the joint, in the bind pose.
+  Offset at = 2;
+  // From `at`.
+  Offset tip = 3;
+  // Of the tip from where a straight feather has it.
+  Offset bend = 4;
+  float width = 5;
+}
+// At least two.
+repeated Root roots = 1;
+uint32 count = 2;
+// Color at the root, which fades to that of the part.
+uint32 shade = 3;
+// Line along the edge toward the next feather. No line for a width of 0.
+uint32 edge = 4;
+float line = 5;
+// Share of the lit color that a side in the shade keeps, [0, 1].
+float sheer = 6;
+// Direction of the upper side.
+Offset up = 7;
+// Degrees by which the edge toward the next feather is higher.
+float tilt = 8;
+// Short feathers with an upper side alone, for those that lie on others.
+bool cover = 9;
 }
 
 // Primitive attached to a bone. Lengths are for a figure 1.8 m tall.
@@ -235,6 +235,55 @@ message Hair {
   Locks locks = 3;
 }
 
+// On the face, in radii of the head's ball. +x points away from the nose for an
+// eye and to the left for a mouth, and +y up.
+message Point {
+  float x = 1;
+  float y = 2;
+}
+
+// Shape of the left eye, flat on the face. The right one is its mirror image.
+message Eyes {
+  // From the middle of the eye. Convex, and clockwise from the front.
+  repeated Point outline = 1;
+}
+
+// Tapered line from its end by the nose to the one by the temple.
+message EyeLine {
+  Point from = 1;
+  Point to = 2;
+  float from_width = 3;
+  float to_width = 4;
+}
+
+// Lines around an eye, which follow the height of its shape. Both unset for
+// none.
+message EyeLines {
+  // From the middle of the eye's upper edge.
+  EyeLine brow = 1;
+  // From the middle of its lower edge.
+  EyeLine under = 2;
+}
+
+// Flat on the face, from the middle of the mouth.
+message Mouth {
+  // Convex, and clockwise from the front. Empty for a face without one.
+  repeated Point outline = 1;
+}
+
+message Face {
+  // Middle of the left eye.
+  Point eye = 1;
+  // 0xRRGGBBAA. Multiplied by the color of the skin.
+  uint32 eye_color = 2;
+  uint32 line_color = 3;
+  // Middle of the mouth.
+  Point mouth = 4;
+  uint32 mouth_color = 5;
+  // Of the left half, which shows the middle of the face. 0 for none.
+  uint32 half_color = 6;
+}
+
 // A look to start a new character from.
 message Preset {
   // Index into the rig's builds.
@@ -244,6 +293,9 @@ message Preset {
   uint32 hair_color = 3;
   uint32 hair = 4;
   uint32 shirt = 5;
+  uint32 eyes = 6;
+  uint32 eye_lines = 7;
+  uint32 mouth = 8;
 }
 
 // Outline of the head, in radii of its ball from the ball's middle. The
@@ -262,6 +314,8 @@ message Head {
   float nape = 9;
   // 0 for a round chin.
   float flat_chin = 10;
+  // Height of the edge down the middle of the face. 0 for none.
+  float ridge = 11;
 }
 
 message Figures {
@@ -275,4 +329,9 @@ message Figures {
   repeated Preset presets = 6;
   // Unset for a ball.
   Head head = 7;
+  Face face = 8;
+  // Empty for faces without eyes.
+  repeated Eyes eyes = 9;
+  repeated EyeLines eye_lines = 10;
+  repeated Mouth mouths = 11;
 }

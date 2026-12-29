@@ -403,6 +403,42 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   EXPECT_GT(blue.g, blue.r);
 }
 
+TEST(Characters, DrawsAFaceForEachPickOfEyes) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  constexpr int kSize = 96;
+  nanommo::Offscreen target(kSize, kSize);
+  const auto face = [&](const nanommo::Renderer& renderer,
+                        const nanommo::Features& features) {
+    target.RenderPreview(renderer, {.id = 1, .features = features},
+                         {.position = {0.0f, 1.7f, 1.2f},
+                          .target = {0.0f, 1.7f, 0.0f},
+                          .up = {0.0f, 1.0f, 0.0f},
+                          .fovy = 20.0f,
+                          .projection = CAMERA_PERSPECTIVE});
+    int dark = 0;
+    for (int y = 0; y < kSize; ++y) {
+      for (int x = 0; x < kSize; ++x) {
+        const nanommo::Pixel pixel = target.ReadPixel(x, y);
+        dark += pixel.a > 0 && pixel.r + pixel.g + pixel.b < 150 ? 1 : 0;
+      }
+    }
+    return dark;
+  };
+  nanommo::Content content = GamesContent();
+  const nanommo::Renderer renderer(content);
+  content.figures.clear_eyes();
+  const nanommo::Renderer blank(content);
+  EXPECT_EQ(face(blank, {.skin = 0xFAD6B4FF}), 0);
+  for (uint32_t shape = 0; shape < 3; ++shape) {
+    EXPECT_GT(
+        face(renderer, {.skin = 0xFAD6B4FF, .eyes = shape, .eye_lines = 0}), 40)
+        << shape;
+  }
+}
+
 TEST(Characters, DrawsAHelmInPlaceOfTheHairAndACapUnderIt) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

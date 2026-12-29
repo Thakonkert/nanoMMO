@@ -405,7 +405,9 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
   const float metre = 1.0f / character.scale;
   character.head =
       HeadShape(figures.head(), HeadBallOf(character.model, body, metre));
-  nanommo::Dress(character.model, body, metre, 0.0f, character.head);
+  const uint32_t half = figures.face().half_color();
+  nanommo::Dress(character.model, body, metre, 0.0f, character.head,
+                 half != 0 ? std::optional(GetColor(half)) : std::nullopt);
   character.dressed = true;
 }
 
@@ -432,6 +434,19 @@ const Characters::Hair* Characters::HairOf(const Character& character,
     hair.rear = RearOf(hair.mesh);
   }
   return &hair;
+}
+
+const Mesh* Characters::FaceOn(const Character& character,
+                               const FacePick& pick) const {
+  if (!character.dressed || (pick.eyes < 0 && pick.mouth < 0)) {
+    return nullptr;
+  }
+  const auto [found, fresh] = character.faces.try_emplace(pick);
+  if (fresh) {
+    found->second = DrawFace(character.model, hair_body_, figures_, pick,
+                             1.0f / character.scale, character.head);
+  }
+  return found->second.vertexCount > 0 ? &found->second : nullptr;
 }
 
 Characters::~Characters() {
@@ -468,6 +483,9 @@ void Characters::Unload(Character& character) {
     for (const auto& [style, hair] : *hairs) {
       UnloadMesh(hair.mesh);
     }
+  }
+  for (const auto& [pick, face] : character.faces) {
+    UnloadMesh(face);
   }
   UnloadModelAnimations(character.clips, character.clip_count);
   UnloadModel(character.model);
@@ -1551,7 +1569,13 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
   } else if (figure.body) {
     const Features features =
         figure.features ? *figure.features : FeaturesOf(figures_, figure.id);
-    draw(character.model, GetColor(features.skin));
+    const Color skin = GetColor(features.skin);
+    draw(character.model, skin);
+    if (const Mesh* face = FaceOn(
+            character,
+            FaceOf(figures_, features, figure.npc ? figure.kind : figure.id))) {
+      parts.emplace_back(face, skin);
+    }
     if (!Covered(character, figure, &Garment::covers_hair)) {
       const bool tucked = Covered(character, figure, &Garment::tucks_hair);
       if (const Hair* hair = HairOf(character, features.hair, tucked)) {

@@ -38,6 +38,7 @@ KEYWORDS = {
     "BeginSheet": {None: (None, 1, None)},
     "Stepper": {None: (None, 1, None)},
     "Swatches": {None: (None, 1, None)},
+    "FaceSwatches": {None: (None, 1, None)},
 }
 # The string is an ImGui label, of which the part before "##" is shown.
 LABELS = {"TrLabel", "GameButton", "WarmButton", "BeginPanel", "BeginSheet"}

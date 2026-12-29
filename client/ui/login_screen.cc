@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -23,6 +24,7 @@
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
+#include "client/figures/face.h"
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -38,6 +40,7 @@
 #include "client/ui/safe_area.h"
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
+#include "common/content/figures.h"
 #include "common/protocol/limits.h"
 #include "common/protocol/version.h"
 
@@ -452,7 +455,67 @@ void Swatches(const char* label,
   ImGui::PopID();
 }
 
-/// A bust with the colors and the hair of a preset.
+// `scale` is in pixels per radius of the head. Mirrored for a `side` of -1.
+void DrawPieces(ImDrawList* draw, ImVec2 middle, float scale, float side,
+                const std::vector<FacePiece>& pieces, Color skin) {
+  for (const FacePiece& piece : pieces) {
+    std::vector<ImVec2> outline;
+    outline.reserve(piece.outline.size());
+    for (const Vector2 corner : piece.outline) {
+      outline.emplace_back(middle.x + side * scale * corner.x,
+                           middle.y - scale * corner.y);
+    }
+    // Clockwise, for the smooth edges of ImGui.
+    if (side < 0.0f) {
+      std::ranges::reverse(outline);
+    }
+    const Color ink = ColorTint(GetColor(piece.color), skin);
+    draw->AddConvexPolyFilled(outline.data(), static_cast<int>(outline.size()),
+                              IM_COL32(ink.r, ink.g, ink.b, 255));
+  }
+}
+
+// `count` pieces of a face on discs in the color of the skin, `scale` radii of
+// a disc to one of the head. Hidden for content with one kind.
+void FaceSwatches(
+    const char* label, Color skin, uint32_t count, float scale, uint32_t* at,
+    const std::function<std::vector<FacePiece>(uint32_t)>& pieces) {
+  if (count < 2) {
+    return;
+  }
+  *at %= count;
+  ImGui::PushID(label);
+  const LabelRow row = BeginRow(Tr(label));
+  const float step = std::min(Ui(46.0f), row.room / static_cast<float>(count));
+  const ImVec2 from = ImGui::GetCursorScreenPos();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  for (uint32_t i = 0; i < count; ++i) {
+    ImGui::PushID(static_cast<int>(i));
+    ImGui::SetCursorScreenPos({from.x + step * static_cast<float>(i), from.y});
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
+    if (ImGui::InvisibleButton("##face", {step, row.tall},
+                               ImGuiButtonFlags_EnableNav)) {
+      *at = i;
+    }
+    ImGui::PopStyleColor();
+    const bool picked = *at == i;
+    const ImVec2 middle{from.x + step * (static_cast<float>(i) + 0.5f),
+                        from.y + row.tall / 2.0f};
+    const float round = std::min(0.42f * step, 0.43f * row.tall);
+    draw->AddCircleFilled(middle, round, IM_COL32(skin.r, skin.g, skin.b, 255));
+    DrawPieces(draw, {middle.x, middle.y + 0.08f * round}, scale * round, 1.0f,
+               pieces(i), skin);
+    if (picked || Pointed()) {
+      draw->AddCircle(middle, round + Ui(2.0f), picked ? kOchre : kAsh, 0,
+                      Ui(2.0f));
+    }
+    ImGui::PopID();
+  }
+  EndRow(row);
+  ImGui::PopID();
+}
+
+/// A bust with the colors, the face and the hair of a preset.
 void DrawBust(ImDrawList* draw, ImVec2 min, float size,
               const figures::Figures& figures, const figures::Preset& preset) {
   const auto paint = [](uint32_t rgba) {
@@ -490,6 +553,18 @@ void DrawBust(ImDrawList* draw, ImVec2 min, float size,
                       {head.x + 0.36f * radius, head.y + 1.5f * radius}, skin,
                       0.2f * radius);
   draw->AddCircleFilled(head, radius, skin);
+  const figures::Point& eye = figures.face().eye();
+  const FacePick pick{.eyes = static_cast<int>(preset.eyes()),
+                      .lines = static_cast<int>(preset.eye_lines()),
+                      .mouth = static_cast<int>(preset.mouth())};
+  const Color bare = GetColor(figures.skins(static_cast<int>(preset.skin())));
+  for (const float side : {-1.0f, 1.0f}) {
+    DrawPieces(draw,
+               {head.x + side * eye.x() * radius, head.y - eye.y() * radius},
+               radius, side, EyePieces(figures, pick), bare);
+  }
+  DrawPieces(draw, {head.x, head.y - figures.face().mouth().y() * radius},
+             radius, 1.0f, MouthPieces(figures, pick), bare);
   if (locks.beard() > 0.0f) {
     draw->PathArcTo(head, 1.06f * radius, 0.16f * PI, 0.84f * PI);
     draw->PathFillConvex(hair);
@@ -528,11 +603,13 @@ const figures::Preset* Presets(const figures::Figures& figures,
       clicked = &preset;
     }
     ImGui::PopStyleColor();
-    const bool picked = looks.build() == preset.build() &&
-                        looks.skin() == preset.skin() &&
-                        looks.hair() == preset.hair() &&
-                        looks.hair_color() == preset.hair_color() &&
-                        looks.shirt() == preset.shirt();
+    const bool picked =
+        looks.build() == preset.build() && looks.skin() == preset.skin() &&
+        looks.hair() == preset.hair() &&
+        looks.hair_color() == preset.hair_color() &&
+        looks.shirt() == preset.shirt() && looks.eyes() == preset.eyes() &&
+        looks.eye_lines() == preset.eye_lines() &&
+        looks.mouth() == preset.mouth();
     const ImVec2 min = ImGui::GetItemRectMin();
     const ImVec2 max = ImGui::GetItemRectMax();
     draw->AddRectFilled(min, max, kPeat);
@@ -1621,8 +1698,27 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   uint32_t hair = looks_.hair();
   uint32_t hair_color = looks_.hair_color();
   uint32_t shirt = looks_.shirt();
+  // Each shape of the eyes without lines and with them.
+  const uint32_t lines =
+      std::max(static_cast<uint32_t>(figures_.eye_lines_size()), 1u);
+  uint32_t eyes = looks_.eyes() * lines + looks_.eye_lines() % lines;
+  uint32_t mouth = looks_.mouth();
   Stepper("Build", NamesOf(rig_.builds()), &build);
   Swatches("Skin", figures_.skins(), &skin, true);
+  if (!figures_.skins().empty()) {
+    const Color bare = GetColor(figures_.skins(
+        static_cast<int>(skin % static_cast<uint32_t>(figures_.skins_size()))));
+    FaceSwatches(
+        "Eyes", bare, static_cast<uint32_t>(figures_.eyes_size()) * lines, 2.5f,
+        &eyes, [&](uint32_t i) {
+          return EyePieces(figures_, {.eyes = static_cast<int>(i / lines),
+                                      .lines = static_cast<int>(i % lines)});
+        });
+    FaceSwatches("Mouth", bare, static_cast<uint32_t>(figures_.mouths_size()),
+                 4.2f, &mouth, [&](uint32_t i) {
+                   return MouthPieces(figures_, {.mouth = static_cast<int>(i)});
+                 });
+  }
   Stepper("Hair", NamesOf(figures_.hairs()), &hair);
   Swatches("Hair color", figures_.hair_colors(), &hair_color);
   Swatches("Shirt", Shirts(), &shirt);
@@ -1631,6 +1727,9 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   looks_.set_hair(hair);
   looks_.set_hair_color(hair_color);
   looks_.set_shirt(shirt);
+  looks_.set_eyes(eyes / lines);
+  looks_.set_eye_lines(eyes % lines);
+  looks_.set_mouth(mouth);
   Space(18.0f);
   const bool create =
       MainButton("##create", Busy() ? Tr("Connecting…") : Tr("Create"),
@@ -1691,6 +1790,9 @@ void LoginScreen::Take(const figures::Preset& preset) {
   looks_.set_hair_color(preset.hair_color());
   looks_.set_hair(preset.hair());
   looks_.set_shirt(preset.shirt());
+  looks_.set_eyes(preset.eyes());
+  looks_.set_eye_lines(preset.eye_lines());
+  looks_.set_mouth(preset.mouth());
 }
 
 void LoginScreen::PickAnyLooks() {
@@ -1702,6 +1804,9 @@ void LoginScreen::PickAnyLooks() {
   looks_.set_hair_color(any(figures_.hair_colors_size()));
   looks_.set_hair(any(figures_.hairs_size()));
   looks_.set_shirt(any(kShirtColors));
+  looks_.set_eyes(any(figures_.eyes_size()));
+  looks_.set_eye_lines(any(figures_.eye_lines_size()));
+  looks_.set_mouth(any(figures_.mouths_size()));
 }
 
 protocol::CharacterListing LoginScreen::Draft() const {

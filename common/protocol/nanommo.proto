@@ -22,7 +22,8 @@ message Buy {
 message Design {
   repeated uint32 parts = 1;
   string name = 2;
-  // Beat ids of a made skill, in order. `parts` then has its element or nothing.
+  // Beat ids of a made skill, in order. `parts` then has its element or
+  // nothing.
   repeated uint32 beats = 3;
 }
 
@@ -323,6 +324,10 @@ message Looks {
   uint32 hair = 4;
   // Unset derives the color from the id.
   optional uint32 shirt = 5;
+  // Unset derives them from the id, for characters older than the fields.
+  optional uint32 eyes = 6;
+  optional uint32 eye_lines = 7;
+  optional uint32 mouth = 8;
 }
 
 message Monster {
@@ -533,8 +538,8 @@ message Drops {
   repeated uint32 gone = 5;
 }
 
-// Changes to the harvested ResourceNodes of the whole land. Clients derive where
-// the nodes are from the land's seed.
+// Changes to the harvested ResourceNodes of the whole land. Clients derive
+// where the nodes are from the land's seed.
 message Harvests {
   // The list starts over, after joining or in another land.
   bool fresh = 1;

@@ -22,6 +22,20 @@ std::string ToTheRight(std::string bone) {
   return bone;
 }
 
+bool Convex(const google::protobuf::RepeatedPtrField<figures::Point>& outline) {
+  const int count = outline.size();
+  for (int i = 0; i < count; ++i) {
+    const figures::Point& a = outline[i];
+    const figures::Point& b = outline[(i + 1) % count];
+    const figures::Point& c = outline[(i + 2) % count];
+    if ((b.x() - a.x()) * (c.y() - b.y()) - (b.y() - a.y()) * (c.x() - b.x()) >=
+        0.0f) {
+      return false;
+    }
+  }
+  return count >= 3;
+}
+
 absl::Status CheckShell(const figures::Part& part) {
   const figures::Shell& shell = part.shell();
   const auto wrong = [&](std::string_view what) {
@@ -170,7 +184,28 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
           "the head needs each of its sizes, and exponents from 1");
     }
   }
+  for (const figures::Eyes& eyes : file.eyes()) {
+    if (!Convex(eyes.outline())) {
+      return absl::InvalidArgumentError(
+          "eyes need an outline that is convex and clockwise from the front");
+    }
+  }
+  for (const figures::Mouth& mouth : file.mouths()) {
+    if (!mouth.outline().empty() && !Convex(mouth.outline())) {
+      return absl::InvalidArgumentError(
+          "a mouth needs an outline that is convex and clockwise from the "
+          "front");
+    }
+  }
   for (const figures::Preset& preset : file.presets()) {
+    if (std::cmp_greater_equal(preset.eyes(), std::max(file.eyes_size(), 1)) ||
+        std::cmp_greater_equal(preset.eye_lines(),
+                               std::max(file.eye_lines_size(), 1)) ||
+        std::cmp_greater_equal(preset.mouth(),
+                               std::max(file.mouths_size(), 1))) {
+      return absl::InvalidArgumentError(
+          "a preset has eyes, eye lines or a mouth past the end of their list");
+    }
     if (std::cmp_greater_equal(preset.skin(), file.skins_size()) ||
         std::cmp_greater_equal(preset.hair_color(), file.hair_colors_size()) ||
         std::cmp_greater_equal(preset.hair(), file.hairs_size())) {
@@ -204,6 +239,28 @@ Features FeaturesOf(const figures::Figures& figures, uint32_t id) {
     features.hair = pick(figures.hairs_size(), 3);
   }
   return features;
+}
+
+FacePick FaceOf(const figures::Figures& figures, const Features& features,
+                uint32_t id) {
+  const auto eyes = static_cast<uint32_t>(figures.eyes_size());
+  const auto lines = static_cast<uint32_t>(figures.eye_lines_size());
+  const auto mouths = static_cast<uint32_t>(figures.mouths_size());
+  FacePick pick;
+  if (eyes > 0) {
+    pick.eyes = static_cast<int>(features.eyes.value_or(id) % eyes);
+  }
+  if (lines > 0) {
+    pick.lines = static_cast<int>(
+        features.eye_lines.value_or(id / std::max(eyes, 1u)) % lines);
+  }
+  if (mouths > 0) {
+    pick.mouth =
+        static_cast<int>(features.mouth.value_or(
+                             id / (std::max(eyes, 1u) * std::max(lines, 1u))) %
+                         mouths);
+  }
+  return pick;
 }
 
 std::vector<figures::Part> Unfold(

@@ -91,6 +91,7 @@ transaction, player rows first since the bag rows need them.
 | `players.gold` | V12 | Gold from the bag message, written with the bag rows, so an unchanged bag keeps the stored gold |
 | `trades`, `player_items.serial` | V13 | Trade records (below), and the serial MySQL derives from `state`, indexed |
 | `players.build`, `skin`, `hair_color`, `hair` | V16 | Looks, `TINYINT UNSIGNED`, NULL for a character from before looks, whose id then picks them. The login server writes them at creation, they don't change, and the game server reads them with the row, which keeps them out of Redis and the saver. |
+| `players.eyes`, `eye_lines`, `mouth` | V24 | The rest of the looks, as V16 has them, NULL for a character from before the choice |
 | `players.faction` | V18 | `TINYINT UNSIGNED`, NULL for none, sworn at a herald ([Factions](factions.md#factions)) |
 | `player_skills.name` | V21 | The name a player gave a skill they designed, NULL for a skill from a trainer ([Skills](skills.md#designed-skills)) |
 

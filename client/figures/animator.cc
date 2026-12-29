@@ -434,6 +434,15 @@ Features FeaturesOf(const figures::Figures& figures,
   if (looks.has_shirt()) {
     features.shirt = looks.shirt();
   }
+  if (looks.has_eyes()) {
+    features.eyes = looks.eyes();
+  }
+  if (looks.has_eye_lines()) {
+    features.eye_lines = looks.eye_lines();
+  }
+  if (looks.has_mouth()) {
+    features.mouth = looks.mouth();
+  }
   return features;
 }
 

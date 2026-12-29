@@ -147,6 +147,66 @@ head {
   top: 1.2 chin: 1.08
   face: 0.86 back: 1 nape: 0.62
   flat_top: 3 flat_face: 2.9 flat_chin: 4.5
+  ridge: 0.1
+}
+
+face {
+  eye { x: 0.34 y: -0.03 }
+  eye_color: 0x1C1A24FF
+  line_color: 0x6E5E5AFF
+  mouth { y: -0.57 }
+  mouth_color: 0xCFA097FF
+  half_color: 0xE2CDC8FF
+}
+
+# An olive on its side, a rectangle and almost round. All rise away from the
+# nose.
+eyes {
+  outline { x: -0.058 y: 0.071 } outline { x: 0.03 y: 0.087 }
+  outline { x: 0.095 y: 0.067 } outline { x: 0.133 y: 0.023 }
+  outline { x: 0.112 y: -0.031 } outline { x: 0.058 y: -0.071 }
+  outline { x: -0.03 y: -0.087 } outline { x: -0.095 y: -0.067 }
+  outline { x: -0.133 y: -0.023 } outline { x: -0.112 y: 0.031 }
+}
+eyes {
+  outline { x: -0.185 y: 0.073 } outline { x: 0.165 y: 0.131 }
+  outline { x: 0.181 y: -0.079 } outline { x: -0.151 y: -0.124 }
+}
+eyes {
+  outline { x: -0.029 y: 0.137 } outline { x: 0.081 y: 0.127 }
+  outline { x: 0.154 y: 0.058 } outline { x: 0.154 y: -0.039 }
+  outline { x: 0.083 y: -0.117 } outline { x: -0.028 y: -0.14 }
+  outline { x: -0.125 y: -0.098 } outline { x: -0.164 y: -0.01 }
+  outline { x: -0.126 y: 0.083 }
+}
+
+# None, and a brow that falls toward the nose with a line under the eye.
+eye_lines {}
+eye_lines {
+  brow {
+    from { x: -0.235 y: 0.02 } to { x: 0.25 y: 0.13 }
+    from_width: 0.065 to_width: 0.035
+  }
+  under {
+    from { x: -0.15 y: -0.065 } to { x: 0.19 y: -0.015 }
+    from_width: 0.022 to_width: 0.034
+  }
+}
+
+# None, full with low corners, straight and a smile.
+mouths {}
+mouths {
+  outline { x: -0.06 y: 0.04 } outline { x: 0.06 y: 0.04 }
+  outline { x: 0.165 y: -0.025 } outline { x: 0.075 y: -0.05 }
+  outline { x: -0.075 y: -0.05 } outline { x: -0.165 y: -0.025 }
+}
+mouths {
+  outline { x: -0.15 y: 0.018 } outline { x: 0.15 y: 0.018 }
+  outline { x: 0.14 y: -0.02 } outline { x: -0.14 y: -0.02 }
+}
+mouths {
+  outline { x: -0.165 y: 0.04 } outline { x: 0.165 y: 0.04 }
+  outline { x: 0.085 y: -0.035 } outline { x: -0.085 y: -0.035 }
 }
 
 # Light to dark.
@@ -170,14 +230,14 @@ hair_colors: 0xE2BA5CFF
 hair_colors: 0x969696FF
 
 # Looks offered for a new character.
-presets { build: 0 skin: 1 hair_color: 2 hair: 1 shirt: 0 }
-presets { build: 1 skin: 4 hair_color: 0 hair: 0 shirt: 1 }
-presets { build: 2 skin: 2 hair_color: 1 hair: 0 shirt: 4 }
-presets { build: 3 skin: 0 hair_color: 2 hair: 3 shirt: 5 }
-presets { build: 0 skin: 7 hair_color: 0 hair: 2 shirt: 2 }
-presets { build: 1 skin: 5 hair_color: 1 hair: 1 shirt: 3 }
-presets { build: 2 skin: 9 hair_color: 0 hair: 5 shirt: 4 }
-presets { build: 3 skin: 3 hair_color: 4 hair: 4 shirt: 1 }
+presets { build: 0 skin: 1 hair_color: 2 hair: 1 shirt: 0 eyes: 0 eye_lines: 1 mouth: 1 }
+presets { build: 1 skin: 4 hair_color: 0 hair: 0 shirt: 1 eyes: 1 eye_lines: 1 mouth: 2 }
+presets { build: 2 skin: 2 hair_color: 1 hair: 0 shirt: 4 eyes: 2 eye_lines: 1 mouth: 1 }
+presets { build: 3 skin: 0 hair_color: 2 hair: 3 shirt: 5 eyes: 1 eye_lines: 0 mouth: 3 }
+presets { build: 0 skin: 7 hair_color: 0 hair: 2 shirt: 2 eyes: 0 eye_lines: 0 mouth: 2 }
+presets { build: 1 skin: 5 hair_color: 1 hair: 1 shirt: 3 eyes: 2 eye_lines: 0 mouth: 3 }
+presets { build: 2 skin: 9 hair_color: 0 hair: 5 shirt: 4 eyes: 1 eye_lines: 1 mouth: 1 }
+presets { build: 3 skin: 3 hair_color: 4 hair: 4 shirt: 1 eyes: 2 eye_lines: 1 mouth: 0 }
 
 # Heights in head radii, with 1 at the crown and 0 at its middle.
 
