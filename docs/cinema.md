@@ -45,8 +45,8 @@ a land, a length and a camera.
   shot's fog, sun, light and clouds apply over them each frame. Lightning is seeded from the shot's
   name, which repeats it between renders.
 - A player whose `at` has `sea` flies level, with the heights of its legs above the sea as well.
-- A player's `faction` picks the [uniform](factions.md#campus-martius) they wear in a `lobby`, which is that of
-  `lobby_faction` without it.
+- A player's `faction` picks the [uniform](factions.md#campus-martius) they wear in Campus Martius. In a `lobby`,
+  it's that of `lobby_faction` without it.
 - `follow` films a player with the camera of the game, at a distance and a tilt and with a turn from `yaw` to
   `yaw_end`, which gives way to houses and [opens up](buildings.md#the-camera-in-town) the one that the player is in.
 - `shoulder` puts the camera behind a player, at a height and to one side, looking past them at a

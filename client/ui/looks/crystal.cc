@@ -172,8 +172,7 @@ std::optional<Vector3> Crystal::over() const {
   return mark_ ? std::optional(mark_->at) : std::nullopt;
 }
 
-void Crystal::Draw(ImDrawList* draw, const Camera3D& camera,
-                   float raised) const {
+void Crystal::Draw(ImDrawList* draw, const Camera3D& camera) const {
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   // The place on the screen, and a scale that shrinks with the distance.
@@ -184,7 +183,7 @@ void Crystal::Draw(ImDrawList* draw, const Camera3D& camera,
       return std::nullopt;
     }
     const Vector2 on = GetWorldToScreen(at, camera);
-    return Vector3{on.x, on.y - raised,
+    return Vector3{on.x, on.y,
                    Ui(1.0f) * std::clamp(16.0f / ahead, 0.6f, 1.15f)};
   };
   for (const Mark& mark : broken_) {

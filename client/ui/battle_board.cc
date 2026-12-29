@@ -115,7 +115,7 @@ void DrawFaction(ImDrawList* draw, float left, float right, float top,
   const float width = cloth + count.x + text + 2.0f * gap;
   float at = std::max(left, (left + right - width) / 2.0f);
   looks::DrawPennant(draw, {at + cloth / 2.0f, top + Ui(38.0f)}, faction,
-                     kPennant, 1.0f);
+                     kPennant);
   at += cloth + gap;
   WriteOnLine(draw, fonts.title, size, at, top + Ui(20.0f), looks::kBone,
               large);

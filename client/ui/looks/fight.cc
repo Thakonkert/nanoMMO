@@ -358,7 +358,7 @@ void DrawRow(ImDrawList* draw, ImVec2 min, ImVec2 max, const TargetFace& face,
     DrawPennant(
         draw,
         {from.x + Ui(0.5f * kPennantWide + 2.0f) * flag, from.y - Ui(4.0f)},
-        *face.faction, flag, 1.0f);
+        *face.faction, flag);
   }
   WriteOver(draw, fonts.text, little,
             {to.x - aside.x, from.y - aside.y - Ui(5.0f)}, kChalk, level);

@@ -757,7 +757,7 @@ std::vector<uint32_t> Animator::Dressed(const protocol::Player& player) const {
   std::vector<uint32_t> wearing(player.wearing().begin(),
                                 player.wearing().end());
   const auto faction = content_.factions.find(player.faction());
-  return lobby_ && faction != content_.factions.end()
+  return battle_ && faction != content_.factions.end()
              ? InUniform(faction->second, content_.items, std::move(wearing))
              : wearing;
 }

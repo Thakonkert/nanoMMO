@@ -337,6 +337,7 @@ absl::Status Scene::Prepare() {
           absl::StrCat("no firework called ", firework.kind()));
     }
   }
+  animator_.set_battle(shot_.lobby() || Lands()[land_].battle);
   if (!shot_.lobby()) {
     return absl::OkStatus();
   }
@@ -349,7 +350,6 @@ absl::Status Scene::Prepare() {
   }
   lobby_.emplace(content_.campus, terrain_);
   lobby_faction_ = faction->first;
-  animator_.set_lobby(true);
   renderer_.set_cubes({});
   renderer_.set_hall(std::make_unique<Castle>(lobby_->Model(faction->second),
                                               content_.campus.lobby_look(),
