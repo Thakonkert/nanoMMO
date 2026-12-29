@@ -90,7 +90,7 @@ struct ChartMarks {
   std::vector<Comrade> party;
   /// Storey shown on a castle map. Figures on other storeys are left out.
   std::optional<float> level;
-  /// Adds monsters and names, for the full map.
+  /// Adds names, for the full map.
   bool all = false;
   /// Names the lands in place of what is in them.
   bool far = false;
