@@ -1,8 +1,8 @@
 #version 330
 // Water that runs, from a stream over its edge and down to where it lands, in
 // the inks of the river. It carries strokes of bare paper, few and thin where it
-// runs level, which widen and join the faster it goes. Lava and ooze show
-// molten in place of white, on their crust.
+// runs level, which widen and join the faster it goes. Lava and ooze are in the
+// tones of their melt, under scabs of crust.
 
 in vec3 world;
 in vec3 normal;
@@ -131,9 +131,17 @@ void main() {
 
   vec3 color;
   if (plate > 0.0) {
-    float hot = Noise(vec2(flow.y * 4.4, carried) + 21.0);
-    vec3 molten = seam.rgb * mix(0.6, seamGlow, hot * hot);
-    color = mix(crust.rgb * light, molten, max(foam, 1.0 - crust.a)) * lit;
+    // The tones of the melt in sea.frag, hottest in the middle and where it
+    // lands, under scabs of crust that tear as it speeds up.
+    float hot = 0.55 * Noise(vec2(flow.y * 2.6, carried * 0.8) + 21.0) +
+                0.45 * Noise(vec2(flow.y * 6.1, carried * 1.3) + 3.0) +
+                0.3 * (0.6 - side) + 0.3 * foot;
+    color = mix(shallow.rgb, deep.rgb, Cut(0.36, hot));
+    color = mix(color, seam.rgb * 1.15, Cut(0.58, hot));
+    color = mix(color, seam.rgb * seamGlow, Cut(0.76, hot));
+    float scab = Noise(vec2(flow.y * 3.4, carried * 0.55) + 57.0);
+    color = mix(color, crust.rgb * light * lit,
+                Cut(mix(0.52, 0.74, falls), scab) * (1.0 - Cut(0.3, foot)));
   } else {
     float middle = 1.0 - smoothstep(0.25, 0.8, side);
     vec3 water = mix(shallow.rgb, deep.rgb, 0.35 + 0.6 * middle) * light +

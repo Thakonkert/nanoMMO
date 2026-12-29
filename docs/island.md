@@ -81,8 +81,8 @@ metres across and split as the ground's are, which follows the camera a whole ce
 | Land | Sea liquid |
 |---|---|
 | Meadows | Water, with foam at the shore and the sun's glint |
-| Ashlands | Lava, thick and slow, cooling to a crust at the shore, with glowing crests, dark plates of crust drifting between seams that glow past white, bubbles that burst in sparks, and heat that shimmers over it |
-| Crypt | Green ooze, with a scum of plates drifting slower and a bubble now and then |
+| Ashlands | Lava, thick and slow, cooling to a crust at the shore, with dark slabs of rock drifting on a melt that opens into rivers and pools, bubbles that burst in sparks, and heat that shimmers over it |
+| Crypt | Green ooze under a dark skin that drifts slower, with a bubble now and then |
 | Campus Martius | Water, under bronze light |
 
 The colours are the land's look, from its biome in the [world file](world.md#biomes) (`LookOf`,
@@ -233,8 +233,8 @@ goes from the one land to the other directly.
 #### Lava beside water
 
 The dyke ends with the land, and the two seas meet along the seam from there to the horizon. `SeaMix::Cooling` gives
-the shader of the lava the place of the seam and the color of the deep water on its other side. The molten lines
-between the plates go dark over 24 m, and over another 35 cm per meter out from the land, along a ragged line. The
+the shader of the lava the place of the seam and the color of the deep water on its other side. The melt
+between the slabs goes dark over 24 m, and over another 35 cm per meter out from the land, along a ragged line. The
 crust that is left has the color and the reflection of the water where it reaches the seam.
 
 ![The lava sea of the Ashlands from the air, turning into dark crust on the right where it meets the sea of the Meadows](screens/lava-border.webp)
