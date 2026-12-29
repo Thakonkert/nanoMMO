@@ -124,11 +124,14 @@ addToLibrary({
 
   $nanommoPage__postset: 'nanommoPage.start();',
   $nanommoPage: {
+    touched: false,
+
     start: () => {
       // GLFW hears a release on the canvas alone, and a drag can end outside
       // the window.
       const canvas = Module['canvas'];
       canvas.addEventListener('pointerdown', (event) => {
+        nanommoPage.touched = event.pointerType === 'touch';
         if (event.pointerType === 'mouse') {
           canvas.setPointerCapture(event.pointerId);
         }
@@ -171,12 +174,36 @@ addToLibrary({
     // one has.
     pressed: new Set(),
     released: new Set(),
+    // An <input> at the cursor of the text field, where an input method, a dead
+    // key or a character panel can write, and what it wrote.
+    composer: null,
+    wanted: false,
+    composing: false,
+    composed: '',
 
     start: () => {
+      nanommoKeys.addComposer();
       const keyPress = GLFW.onKeyPress;
       GLFW.onKeydown = nanommoKeys.press;
       GLFW.onKeyup = nanommoKeys.release;
-      GLFW.onBlur = () => [...nanommoKeys.down.keys()].forEach(nanommoKeys.lift);
+      const canvas = Module['canvas'];
+      // On the window, it hears the elements as well. raylib hears the canvas,
+      // whose place the composer has while the player writes.
+      GLFW.onBlur = (event) => {
+        if (event.target === window) {
+          [...nanommoKeys.down.keys()].forEach(nanommoKeys.lift);
+          if (document.activeElement === nanommoKeys.composer) {
+            canvas.dispatchEvent(new FocusEvent('blur'));
+          }
+        } else if (event.target === canvas && event.relatedTarget === nanommoKeys.composer) {
+          event.stopImmediatePropagation();
+        }
+      };
+      window.addEventListener('focus', () => {
+        if (document.activeElement === nanommoKeys.composer) {
+          canvas.dispatchEvent(new FocusEvent('focus'));
+        }
+      });
       GLFW.onKeyPress = (event) => {
         if (nanommoKeys.elsewhere(event)) {
           return;
@@ -199,8 +226,44 @@ addToLibrary({
       });
     },
 
+    addComposer: () => {
+      const composer = document.createElement('input');
+      composer.id = 'composer';
+      composer.type = 'text';
+      composer.tabIndex = -1;
+      composer.autocomplete = 'off';
+      composer.spellcheck = false;
+      composer.setAttribute('aria-label', 'Text of the game');
+      composer.style.cssText =
+        'position:fixed;left:0;top:0;width:1em;padding:0;border:0;outline:0;opacity:0;' +
+        'pointer-events:none;background:#1e0e11;color:#f3e9dc;text-decoration:underline;' +
+        'font-family:system-ui,sans-serif';
+      const take = () => {
+        nanommoKeys.composed += composer.value;
+        composer.value = '';
+      };
+      composer.addEventListener('compositionstart', () => {
+        nanommoKeys.composing = true;
+        composer.style.opacity = 1;
+      });
+      composer.addEventListener('compositionend', () => {
+        nanommoKeys.composing = false;
+        composer.style.opacity = 0;
+        take();
+      });
+      composer.addEventListener('input', () => {
+        composer.style.width = `${composer.value.length + 1}em`;
+        if (!nanommoKeys.composing) {
+          take();
+        }
+      });
+      document.body.append(composer);
+      nanommoKeys.composer = composer;
+    },
+
     // The text bar of a touch screen edits its own text.
-    elsewhere: (event) => event.target instanceof HTMLInputElement,
+    elsewhere: (event) =>
+      event.target instanceof HTMLInputElement && event.target !== nanommoKeys.composer,
 
     // The place of a key for the game, as GLFW has it on a computer, and its
     // letter for the shortcuts of a text field.
@@ -213,7 +276,8 @@ addToLibrary({
     },
 
     press: (event) => {
-      if (nanommoKeys.elsewhere(event)) {
+      // 229 is a key that an input method took.
+      if (nanommoKeys.elsewhere(event) || event.isComposing || event.keyCode === 229) {
         return;
       }
       const { writing, down, pressed, released } = nanommoKeys;
@@ -284,6 +348,34 @@ addToLibrary({
     nanommoKeys.writing = writing !== 0;
     [...released].filter((code) => !pressed.has(code)).forEach(nanommoKeys.lift);
     pressed.clear();
+    // Each frame, since a click takes the focus back to the canvas.
+    const { composer, wanted } = nanommoKeys;
+    const has = document.activeElement === composer;
+    // On a touch screen the text bar has this work, with a keyboard.
+    if (wanted && !has && !nanommoPage.touched && document.hasFocus()) {
+      composer.focus({ preventScroll: true });
+    } else if (!wanted && has) {
+      Module['canvas'].focus({ preventScroll: true });
+    }
+  },
+
+  nanommo_compose_at__deps: ['$nanommoKeys'],
+  nanommo_compose_at: (wanted, x, y, height) => {
+    nanommoKeys.wanted = wanted !== 0;
+    if (wanted) {
+      const { style } = nanommoKeys.composer;
+      style.left = `${x}px`;
+      style.top = `${y}px`;
+      style.height = style.lineHeight = `${height}px`;
+      style.fontSize = `${0.82 * height}px`;
+    }
+  },
+
+  nanommo_take_composed__deps: ['$nanommoKeys', '$stringToNewUTF8'],
+  nanommo_take_composed: () => {
+    const text = nanommoKeys.composed;
+    nanommoKeys.composed = '';
+    return text ? stringToNewUTF8(text) : 0;
   },
 
   nanommo_take_pasted__deps: ['$nanommoKeys', '$stringToNewUTF8'],

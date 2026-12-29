@@ -126,6 +126,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Shortcuts in a text field | ImGui's, with Cmd on a Mac and Ctrl elsewhere | The same, picked from `navigator.platform`. `$nanommoKeys` in `library_nanommo.js` takes over the key handlers of Emscripten's GLFW ([Keys and the clipboard](#keys-and-the-clipboard)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
 | Pixels per point | Those of the screen, with the window at `FLAG_WINDOW_HIGHDPI` | Those of the screen up to two, in a canvas with a CSS size of the window. `raylib-web-density.patch` and `rlimgui-web-density.patch` in `tools/patches/` size the canvas and the interface, and `watchDensity` in `library_nanommo.js` resizes it when the window moves to another screen ([Quality](art-styles.md#quality)) |
+| Letters that the fonts of the game lack | Shown as `?` | Drawn by the browser from the fonts of the computer ([Letters of the browser](#letters-of-the-browser)) |
 | The frame | Our loop, waiting for the display in `EndDrawing` | Our loop, waiting for `requestAnimationFrame` in `Window::EndFrame` ([Frames](#frames)) |
 | The login request | On a second thread | A WebSocket that `MainLoopQueue` polls once a frame, which keeps the screen moving during a request |
 | Full screen | On from the start if it was on before | Off until a click turns it on, as browsers ask for one. In Chrome and Edge a press of Escape still opens the menu (`navigator.keyboard.lock`), and holding it leaves full screen, while other browsers leave it at the first press |
@@ -161,8 +162,34 @@ the browser and ImGui.
 | The focus goes to another window | All keys are released |
 | Keys in the text bar of a touch screen | Left to the bar ([Phones](phones.md#typing)) |
 
-An input method that composes characters, as for Chinese or Japanese, needs an `<input>` and works in the text bar
-of a touch screen alone.
+### Input methods
+
+An input method, a dead key and the character panel of the system write into an element of the page that takes
+text. `$nanommoKeys` adds an `<input>` with the id `composer`, which has the focus while a text field of the game
+does.
+
+```
+ImGui ── Platform_SetImeDataFn ──► nanommo_compose_at ──► #composer moves to the cursor
+key, composition, panel ──► #composer ──► nanommo_take_composed ──► AddInputCharactersUTF8
+```
+
+- The `<input>` shows while a composition is under way, over the cursor of the field, and the list of the input
+  method opens under it. The game gets the text at `compositionend`.
+- A letter that comes with a `keypress` goes to GLFW as before, and `preventDefault` keeps it out of the `<input>`.
+- A password field leaves the focus with the canvas, since an input method would show the password.
+- A touch screen has the text bar for this ([Phones](phones.md#typing)).
+
+### Letters of the browser
+
+`AddPageLetters` (`client/ui/page_letters.h`) merges an `ImFontLoader` into each font of the interface, after its
+files. ImGui asks for a letter the first time it's shown, and the loader draws it on a 2D canvas with `system-ui`
+and copies its coverage into the atlas. Chinese, Japanese and Korean chat lines show with the fonts of the computer,
+which keeps their megabytes out of the download. ImGui is built with letters of 16 bits, which leaves out those above
+U+FFFF, most emoji among them, and they show as `?`.
+
+The desktop client has the files of the game alone, and shows `?` for all of these.
+
+![The chat in a browser, with a line in Chinese, one in Japanese, one in Korean, and Japanese in the text field](screens/web-letters.webp)
 
 ## Frames
 
