@@ -384,8 +384,10 @@ from the distance to the closest way or court, `out`.
   on the floor. Trees and rocks stay off the canyons and their plateau.
 - The client covers the walls and the first 7.5 m of the plateau with six-sided columns 2.2 m thick
   (`CanyonColumns` in `client/scenery/canyons.cc`), in the colors `sides` and `tops`, with some short
-  ones at the foot of the walls. The alpha 247 marks their faces as glass for `world.frag`, which mirrors
-  the sky and the sun in them.
+  ones at the foot of the walls. The alpha 247 marks their faces as volcanic glass for `world.frag`.
+  `Obsidian` there breaks each face into large planes, about 1.2 m by 2.7 m on the sides of the columns and
+  1.3 m on their tops. The planes lean by different angles and have thin bevels that catch the light. They
+  mirror a little of the sky, and the glow of fires and lamps falls on them as on other stone.
 - The columns go on in the floor as six-sided plates of the same glass (`CanyonPlates`), 2 m across and
   tilted with the ground. They close up within 1.5 m of the walls and thin out to 30% of the cells by 8 m,
   which blends the walls into the open ground. The bases have a bare floor.
