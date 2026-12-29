@@ -104,6 +104,16 @@ std::string PersonOf(const Content& content, const quests::Quest& quest,
       Tr(absl::StrCat("npc ", meet.npc()), spawn->where().c_str()));
 }
 
+const char* PlaceOf(const quests::Quest& quest, const quests::Visit& visit) {
+  return Tr(absl::StrCat("quest ", quest.id()), visit.where().c_str());
+}
+
+std::string PlaceWithLand(const quests::Quest& quest,
+                          const quests::Visit& visit) {
+  return absl::Substitute(Tr("$0, $1"), PlaceOf(quest, visit),
+                          LandName(visit.land()));
+}
+
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line) {
   return Tr(absl::StrCat("npc ", kind.id()), line.text().c_str());
 }

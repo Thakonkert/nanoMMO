@@ -313,7 +313,13 @@ absl::Status AddContentGraph(const Content& content,
     if (quest.starts()) {
       add.Relationship(kNewPlayer, "STARTS_WITH", quest.name());
     }
-    if (quest.meet().empty()) {
+    std::set<std::string> lands;
+    for (const quests::Visit& visit : quest.visit()) {
+      if (lands.insert(visit.land()).second) {
+        add.Relationship(quest.name(), "ASKS_FOR", visit.land());
+      }
+    }
+    if (quest.has_kill()) {
       add.Relationship(
           quest.name(), "ASKS_FOR",
           content.monsters.kinds.at(quest.kill().monster()).name());
@@ -391,7 +397,8 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
     if (!all.ok()) return all.status();
     absl::StatusOr<std::set<std::string>> got = Reached(graph, kind.label);
     if (!got.ok()) return got.status();
-    if (kind.label == "Monster" || kind.label == "Npc") {
+    if (kind.label == "Monster" || kind.label == "Npc" ||
+        kind.label == "Land") {
       askable.insert(got->begin(), got->end());
     }
     for (const std::string& name : Names(*all)) {
@@ -400,7 +407,7 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
       }
     }
   }
-  // A quest whose monster or person is out of reach can't be finished.
+  // A quest whose monster, person or land is out of reach can't be finished.
   absl::StatusOr<smollergraph::Result> asks = smollergraph::Execute(
       graph, "MATCH (q:Quest)-[:ASKS_FOR]->(m) RETURN q.name, m.name");
   if (!asks.ok()) return asks.status();

@@ -515,6 +515,9 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
       }
     }
   }
+  for (const Place& place : marks.quests) {
+    DrawIconOn(draw, "map", kept(view.on(place.x, place.z)), Ui(17.0f), kRed);
+  }
   if (marks.pin) {
     const ImVec2 at = kept(view.on(marks.pin->x, marks.pin->z));
     ImFont* font = GetFonts().text;

@@ -408,6 +408,10 @@ def from_content():
                             add(path, context, page,
                                 "What someone says once the quest's player "
                                 "comes to meet them.")
+                for key, visit in each:
+                    if key == "visit" and field(visit, "where"):
+                        add(path, context, field(visit, "where"),
+                            "A place that a quest asks to visit.")
                 if field(each, "thanks"):
                     add(path, context, field(each, "thanks"),
                         "What a quest's giver says once it's done.")

@@ -13,6 +13,7 @@
 #include "client/ui/game_menu.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/place.h"
 
 namespace nanommo {
 
@@ -67,8 +68,11 @@ class QuestLog {
 /// Text of what a quest asks for, such as "Kill 3 Skeletons".
 std::string GoalText(const Content& content, const quests::Quest& quest);
 
+/// "2 of 3 killed", with `saved` as in ReachedOf().
+std::string ProgressText(const quests::Quest& quest, uint32_t saved);
+
 struct TrackerLine {
-  enum class Kind { kTitle, kLeft, kPerson, kDone };
+  enum class Kind { kTitle, kLeft, kPerson, kPlace, kDone };
   Kind kind = Kind::kTitle;
   std::string text;
 
@@ -77,10 +81,15 @@ struct TrackerLine {
 
 /// Lines of the tracker, quests that players start with first. A quest with
 /// people to meet lists those left in its current stage, or its land from
+/// another one, and one with places to visit those left, with their land from
 /// another one. `land` indexes Lands().
 std::vector<TrackerLine> TrackerLines(const Content& content,
                                       const protocol::Quests& yours, int land,
                                       bool single);
+
+/// Places left to visit in a land, in world coordinates.
+std::vector<Place> PlacesToVisit(const Content& content,
+                                 const protocol::Quests& yours, int land);
 
 /// Sets the marker of NPCs, '?' to turn in, else kToMeet if one of the quests
 /// waits for the NPC, else '!' if a quest is available.

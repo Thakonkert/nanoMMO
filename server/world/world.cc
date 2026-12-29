@@ -173,6 +173,9 @@ void World::Step(std::chrono::nanoseconds time) {
   for (auto& [id, player] : scene_.players()) {
     Act(id, player, time);
     Settle(id, player);
+    if (player.motion != Motion::kDead) {
+      quests_.Arrive(id, player);
+    }
     player.waits = false;
   }
   Judge();

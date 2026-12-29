@@ -2593,6 +2593,54 @@ TEST(World, CountsEachPersonOnceForAQuestToMeetThem) {
   EXPECT_EQ(world.players().at(2).quests.at(kFaces), 0u);
 }
 
+TEST(World, CountsAPlaceOnceTheyComeNearIt) {
+  nanommo::Content content = *Town();
+  nanommo::quests::Quest& walk = content.quests.at(kFaces);
+  walk.clear_meet();
+  for (const float x : {5.0f, -5.0f}) {
+    nanommo::quests::Visit& place = *walk.add_visit();
+    place.set_land(nanommo::Lands()[0].name);
+    place.set_x(x);
+    place.set_radius(1.5f);
+  }
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  const People people = Settle(world);
+  world.Join(1, {.x = 3.0f});
+  world.Join(2, {.x = -4.0f, .land = 1});
+  const auto progress = [&](uint32_t id) {
+    world.Step(std::chrono::milliseconds(50));
+    return world.players().at(id).quests.at(kFaces);
+  };
+  EXPECT_EQ(progress(1), 0u);
+  EXPECT_EQ(progress(2), 0u);
+
+  nanommo::Player walker = With(1, true);
+  walker.quests[kFaces] = 0;
+  walker.x = 4.0f;
+  world.Join(1, walker);
+  EXPECT_EQ(progress(1), 0b01u);
+  const uint32_t revision = world.players().at(1).quests_revision;
+  EXPECT_EQ(progress(1), 0b01u);
+  EXPECT_EQ(world.players().at(1).quests_revision, revision);
+
+  walker.quests[kFaces] = 0b01;
+  walker.x = -4.0f;
+  world.Join(1, walker);
+  EXPECT_EQ(progress(1), 0b11u);
+  EXPECT_EQ(QuestLines(world),
+            (std::vector<std::string>{
+                "You've been to 1 of 2 places for Faces.",
+                "You've seen what Faces asks for. Go back to the "
+                "Storyteller."}));
+  walker.x = 0.0f;
+  walker.quests[kFaces] = 0b01;
+  world.Join(1, walker);
+  EXPECT_EQ(world.quests().TurnIn(1, people.storyteller, kFaces).message(),
+            "Faces has 2 places to visit, and you've been to 1.");
+}
+
 TEST(World, HearsNobodyOutForAQuestTheyArentIn) {
   nanommo::World world(1, nanommo::Terrain(), Town());
   const People people = Settle(world);

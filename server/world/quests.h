@@ -25,6 +25,9 @@ class Quests {
   /// Counts the NPC as met. Fails for a person already met or of a later stage.
   absl::Status Hear(uint32_t id, uint32_t npc, uint32_t quest);
 
+  /// Counts the places to visit that the player stands at. Once per step.
+  void Arrive(uint32_t id, Player& player);
+
   absl::Status TurnIn(uint32_t id, uint32_t npc, uint32_t quest);
 
   /// NotFound if the player isn't on it.
