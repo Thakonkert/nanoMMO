@@ -160,6 +160,7 @@ refuses a girth past the reach of the monster, which couldn't hit back from ther
 | Brood Mother | 2.4 m | 4.4 m |
 | Woolly Mammoth | 1.8 m | 3.2 m |
 | Tower | 1.5 m | 18 m |
+| Cinder Scorpion | 1.1 m | 2.6 m |
 | Bone Colossus, Wild Griffin | 1 m | 3 m, 2.4 m |
 | Wild Horse, Mossback Tortoise | 0.8 m | 1.8 m |
 | Ash Drake | 0.7 m | 1.9 m |
