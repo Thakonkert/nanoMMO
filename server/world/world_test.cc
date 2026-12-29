@@ -513,6 +513,48 @@ constexpr std::string_view kSkip = R"pb(
   }
 )pb";
 
+TEST(World, ASkillKeepsItsTargetAndTheNextOneTakesTheLastPick) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Sword(),
+                                              *nanommo::ParseSkills(R"pb(
+                                                skills {
+                                                  id: 1
+                                                  name: "Flurry"
+                                                  level: 1
+                                                  effect {
+                                                    cast_ms: 500
+                                                    reach: 5
+                                                    damage: 20
+                                                    blows { at_ms: 100 }
+                                                    blows { at_ms: 400 }
+                                                  }
+                                                }
+                                              )pb")));
+  world.Join(1, {.skills = {1}});
+  const uint32_t first =
+      world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 2.0f));
+  const uint32_t second =
+      world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 2.0f));
+  world.Pick(1, first);
+  world.UseSkill(1, 1);
+  for (int tick = 0; tick < 4; ++tick) {
+    world.Step(kTick);
+  }
+
+  world.Pick(1, second);
+  EXPECT_EQ(world.players().at(1).target, first);
+  world.UseSkill(1, 1);
+  for (int tick = 0; tick < 6; ++tick) {
+    world.Step(kTick);
+  }
+  EXPECT_EQ(world.monsters().at(first).health, 50 - 20);
+  EXPECT_EQ(world.monsters().at(second).health, 50);
+
+  RunOneSecond(world);
+  EXPECT_EQ(world.monsters().at(first).health, 50 - 20);
+  EXPECT_EQ(world.monsters().at(second).health, 50 - 20);
+}
+
 TEST(World, HopsShareTheBlowsAmongTheMonstersInReach) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Sword(),

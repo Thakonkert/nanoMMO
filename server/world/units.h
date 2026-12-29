@@ -79,6 +79,9 @@ struct Player {
   uint32_t target = 0;
   /// Separate from target, since player and monster ids overlap.
   uint32_t target_player = 0;
+  /// Picked last. They become the targets above once no skill is under way.
+  uint32_t picked = 0;
+  uint32_t picked_player = 0;
   /// Interpolation delay of the client, used for lag compensation.
   std::chrono::nanoseconds behind{0};
   uint32_t skill = 0;

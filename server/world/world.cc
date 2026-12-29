@@ -51,8 +51,9 @@ const Terrain& World::terrain() const {
 }
 
 void World::Join(uint32_t id, Player player) {
-  player.target = 0;
-  player.target_player = 0;
+  player.picked = 0;
+  player.picked_player = 0;
+  TakePick(player);
   player.way.clear();
   player.crafting = 0;
   player.fishing.reset();
@@ -310,6 +311,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
     player.motion = Motion::kIdle;
+    TakePick(player);
     const skills::Skill& done =
         *FindSkill(scene_.content().skills, player.skill);
     player.chain = done.next();

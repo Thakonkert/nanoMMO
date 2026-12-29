@@ -159,7 +159,8 @@ class World {
   bool InTheAir(uint32_t id) const;
   bool Dashing(uint32_t id) const;
 
-  /// Sets the target of attacks and skills, 0 for none.
+  /// Sets the target of attacks and skills, 0 for none. A skill under way keeps
+  /// its own, and the next one starts on this.
   void Pick(uint32_t id, uint32_t monster, uint32_t player = 0);
 
   /// Not clamped here, Inputs caps it.
@@ -266,6 +267,7 @@ class World {
   /// nullptr if the skill isn't known, is on cooldown or lacks a target.
   const skills::Skill* Usable(const Player& player, uint32_t id) const;
   void Start(Player& player, const skills::Skill& skill);
+  static void TakePick(Player& player);
   /// The blows of a skill split its damage.
   void Land(uint32_t id, Player& player, const skills::Effect& effect,
             const skills::Blow& blow, int index, int blows);
