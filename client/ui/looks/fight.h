@@ -32,6 +32,10 @@ struct SkillFace {
 /// Name in icons.cc for a Font Awesome code point, empty if there's none.
 std::string_view SkillIcon(uint32_t icon);
 
+/// The icon alone, for the dark pages of the menu.
+void DrawSkillFigure(ImDrawList* draw, uint32_t icon, ImVec2 middle, float side,
+                     ImU32 color);
+
 void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
                     const SkillFace& face, ImU32 edge);
 void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,

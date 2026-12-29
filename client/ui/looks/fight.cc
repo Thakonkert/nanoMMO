@@ -131,6 +131,15 @@ std::string_view SkillIcon(uint32_t icon) {
   return found != kDrawn.end() ? found->second : std::string_view();
 }
 
+void DrawSkillFigure(ImDrawList* draw, uint32_t icon, ImVec2 middle, float side,
+                     ImU32 color) {
+  if (const std::string_view drawn = SkillIcon(icon); !drawn.empty()) {
+    CutOver(draw, drawn, middle, side, color, color == kChalk ? kAsh : color);
+    return;
+  }
+  GlyphOver(draw, icon, middle, side * 0.9f, color);
+}
+
 void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
                     const SkillFace& face, ImU32 edge) {
   const int drawn = draw->VtxBuffer.Size;

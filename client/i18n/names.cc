@@ -26,6 +26,10 @@ const char* NameOf(const skills::Part& part) {
   return Tr(absl::StrCat("part ", part.id()), part.name().c_str());
 }
 
+const char* NameOf(const skills::Beat& beat) {
+  return Tr(absl::StrCat("beat ", beat.id()), beat.name().c_str());
+}
+
 const char* NameOf(const monsters::Kind& kind) {
   return Tr(absl::StrCat("monster ", kind.id()), kind.name().c_str());
 }

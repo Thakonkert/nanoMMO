@@ -47,10 +47,14 @@ Windows::Windows(const Content& content)
       quest(content),
       quest_log(content),
       craft(content),
+      skill_creator(content.skills),
       predicted_bag(content.items) {}
 
 bool Windows::CloseTop() {
-  if (game_menu.open()) {
+  if (game_menu.open() && game_menu.tab() == MenuTab::kSkills &&
+      skill_creator.open()) {
+    skill_creator.Close();
+  } else if (game_menu.open()) {
     game_menu.Close();
   } else if (design.open()) {
     design.Close();
@@ -122,6 +126,9 @@ uint32_t Windows::TalksTo() const {
 void Windows::Render(const Renderer& renderer, const Content& content) {
   if (game_menu.showing() && game_menu.tab() == MenuTab::kCharacter) {
     character.Render(renderer);
+  }
+  if (game_menu.showing() && game_menu.tab() == MenuTab::kSkills) {
+    skill_creator.Render(renderer, content);
   }
   if (!game_menu.open()) {
     design.Render(renderer, content);
@@ -364,9 +371,13 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       }
       break;
     case MenuTab::kSkills:
-      if (skills.BuildPage(*page, hotbar, world)) {
-        game_menu.Close();
-        design.Open();
+      if (skill_creator.open()) {
+        if (const std::optional<protocol::Design> made =
+                skill_creator.BuildPage(*page, health.level, hotbar, world)) {
+          *asks().mutable_design() = *made;
+        }
+      } else if (skills.BuildPage(*page, hotbar, world)) {
+        skill_creator.Open();
       }
       break;
     case MenuTab::kMap:
