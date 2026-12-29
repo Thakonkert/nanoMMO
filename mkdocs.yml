@@ -154,7 +154,7 @@ extra:
     - label: mvGPT
       url: https://mvgpt.nenuadrian.com
     - label: smollerGraph
-      url: https://smollergraph.nenuadrian.com
+      url: https://smollergraph.github.io
 
 extra_css:
   - assets/stylesheets/theme.css
