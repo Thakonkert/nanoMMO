@@ -200,10 +200,13 @@ events, delivered once each, which the client floats over their unit as combat t
   client draws its number once the unit has arrived.
 - A death (`EVENT_DEATH`) goes to the player who died and to nobody else. It carries a sentence with what
   killed them, which the client translates as it does the server's other sentences.
-- `client/figures/combat_text.h` draws a hit's damage over the monster in white, a monster's damage over the
-  player in red, health given back in green and a new level in gold. Numbers rise from the nameplate
-  position, whether the nameplate shows or not, for 1.5 s while fading, and those for other players
-  are smaller than your own. An event kind from a newer server is ignored.
+- `client/figures/combat_text.h` draws your hits beside the monster, a monster's damage over the player in
+  red, health given back in green and a new level in gold, for 1.5 s. Hits by other players are small and
+  white. An event kind from a newer server is ignored.
+- Your numbers have a gradient from top to foot. They land at 1.25 times their size, settle within 0.18 s
+  and rise from 0.3 s on (`PoseOf`). A hit is compared with the running average of your hits, and goes from
+  46 to 72 points and from gold to red between 1.15 and 2.15 times that average (`Popup::heavy`). The font
+  is rasterized at four sizes, and the vertices are scaled for the landing.
 - A dead monster loses its nameplate, and a bot hunting it thinks again as soon as its world shows it
   dead, which stops it swinging at the body.
 
