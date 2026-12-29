@@ -122,8 +122,32 @@ addToLibrary({
     return entered;
   },
 
+  $nanommoPage__postset: 'nanommoPage.start();',
+  $nanommoPage: {
+    start: () => {
+      // GLFW hears a release on the canvas alone, and a drag can end outside
+      // the window.
+      const canvas = Module['canvas'];
+      canvas.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse') {
+          canvas.setPointerCapture(event.pointerId);
+        }
+      });
+      // Browsers hold the sound back until the player does something, and
+      // miniaudio waits for a click.
+      const wake = () => {
+        const audio = window.miniaudio;
+        if (audio && navigator.userActivation?.hasBeenActive !== false) {
+          window.removeEventListener('keydown', wake, true);
+          audio.unlock();
+        }
+      };
+      window.addEventListener('keydown', wake, true);
+    },
+  },
+
   // Replaces GLFW's handlers of keydown, keyup, keypress and blur.
-  $nanommoKeys__deps: ['$GLFW'],
+  $nanommoKeys__deps: ['$GLFW', '$nanommoPage'],
   $nanommoKeys__postset: 'nanommoKeys.start();',
   $nanommoKeys: {
     writing: false,

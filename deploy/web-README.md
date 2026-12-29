@@ -16,9 +16,13 @@ play.example.com {
 	root * /srv/nanommo-web
 	@gateway path /login /world/*
 	reverse_proxy @gateway localhost:8090
+	header Cache-Control no-cache
 	file_server
 }
 ```
+
+With `no-cache` a browser asks for changes before it uses a file it has kept. Without it, a browser can
+start a new version with a file of the version before, for hours after an update.
 
 On a LAN, Python's own web server can serve the folder, since a browser loads a page's files from a
 web server and won't load them for a page opened as a file.

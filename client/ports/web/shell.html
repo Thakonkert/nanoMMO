@@ -63,11 +63,45 @@
         font: 16px system-ui, -apple-system, sans-serif;
         pointer-events: none;
       }
+      #stopped {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 16px;
+        padding: 24px;
+        background: rgb(20 12 14 / 85%);
+        color: #f3e9dc;
+        text-align: center;
+        font: 16px/1.5 system-ui, -apple-system, sans-serif;
+      }
+      #stopped p {
+        margin: 0;
+        max-width: 36em;
+      }
+      #stopped button {
+        border: 0;
+        padding: 10px 24px;
+        background: #ede1c8;
+        color: #1e0e11;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #status[hidden],
+      #stopped[hidden] {
+        display: none;
+      }
     </style>
   </head>
   <body>
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
     <div id="status">Loading…</div>
+    <div id="stopped" role="alert" hidden>
+      <p></p>
+      <button type="button" onclick="location.reload()">Reload</button>
+    </div>
     <div id="safe-area"></div>
     <input
       id="text-bar"
@@ -100,10 +134,45 @@
         monitorRunDependencies: function (left) {
           if (!left) Module.setStatus('');
         },
+        // The first reason stays, since others follow from it.
+        nanommoStop: function (reason) {
+          var stopped = document.getElementById('stopped');
+          if (stopped.hidden) {
+            stopped.firstElementChild.textContent = reason;
+            stopped.hidden = false;
+            statusLine.style.display = 'none';
+          }
+        },
+        onAbort: function () {
+          Module.nanommoStop(
+            Module.nanommoShown
+              ? 'The game stopped because of an error. The console of the browser has the details.'
+              : "The game couldn't be loaded. Check the connection and reload the page.",
+          );
+        },
       };
-      window.addEventListener('error', function () {
-        Module.setStatus('The game stopped: the browser console says why.');
+      // Capturing, since the failed download of a script doesn't bubble.
+      window.addEventListener(
+        'error',
+        function () {
+          Module.onAbort();
+        },
+        true,
+      );
+      // An error after a frame has waited rejects a promise of Asyncify, and a
+      // failed download of the data one of the loader.
+      window.addEventListener('unhandledrejection', function (event) {
+        if (!Module.nanommoShown || event.reason instanceof WebAssembly.RuntimeError) {
+          Module.onAbort();
+        }
       });
+      if (!document.createElement('canvas').getContext('webgl2')) {
+        Module.noInitialRun = true;
+        Module.nanommoStop(
+          'The game needs WebGL 2, which this browser has turned off or lacks. ' +
+            'Turning on hardware acceleration in its settings often helps.',
+        );
+      }
     </script>
     {{{ SCRIPT }}}
   </body>
