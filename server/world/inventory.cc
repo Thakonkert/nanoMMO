@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <random>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -326,6 +327,46 @@ absl::Status Inventory::TakeGold(uint32_t amount) {
     Changed();
   }
   return absl::OkStatus();
+}
+
+absl::Status Inventory::PutInBank(uint32_t guild, uint32_t gold) {
+  if (items_.bank_moves_size() >= kMostBankMoves) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("The bank is still counting what you put in before."));
+  }
+  const absl::Status taken = TakeGold(gold);
+  if (taken.ok()) {
+    protocol::BankMove& move = *items_.add_bank_moves();
+    move.set_id(NewSerial());
+    move.set_guild(guild);
+    move.set_gold(gold);
+  }
+  return taken;
+}
+
+bool Inventory::TakePayout(uint64_t id, uint32_t gold) {
+  if (std::ranges::find(items_.bank_moves(), id, &protocol::BankMove::id) !=
+      items_.bank_moves().end()) {
+    return true;
+  }
+  if (gold > kMostGold || this->gold() > kMostGold - gold) {
+    return false;
+  }
+  AddGold(gold);
+  protocol::BankMove& move = *items_.add_bank_moves();
+  move.set_id(id);
+  move.set_gold(gold);
+  return true;
+}
+
+void Inventory::Settle(const std::set<uint64_t>& moves) {
+  google::protobuf::RepeatedPtrField<protocol::BankMove>& waiting =
+      *items_.mutable_bank_moves();
+  waiting.erase(std::remove_if(waiting.begin(), waiting.end(),
+                               [&moves](const protocol::BankMove& move) {
+                                 return moves.contains(move.id());
+                               }),
+                waiting.end());
 }
 
 absl::Status Inventory::Destroy(const protocol::Place& place) {

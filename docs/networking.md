@@ -477,6 +477,17 @@ that to the two who accepted, and checks the rest as it does a trade.
 | `Player` | `target_player`, 16 | During a skill in a duel, the player it's aimed at, which lands its fx on them on all screens, as `target` does for a monster |
 | `Input` | `drawn`, 21 | With each numbered input, the server-clock time in microseconds at which the client was drawing everyone else. A blow on the opponent is checked against where they were then (below) |
 
+## A guild bank's messages
+
+| Message | Field | What |
+|---|---|---|
+| `GuildAction` | `deposit`, 12 | Gold to put in the bank, once, over TCP |
+| `GuildAction` | `withdraw`, 13 | Gold for the leader to take out, once, over TCP |
+| `Guild` | `bank`, 5 | A `GuildBank`, with the `gold` as MySQL has it and the `log`, newest first. An entry has the name of the player, the gold, above 0 for a deposit, and `at` in seconds since the epoch, which is 0 for a deposit on its way |
+
+The guild comes again as gold moves. `Inventory.bank_moves`, 5, is for saving and left out of the bag that a
+player gets ([Gold in a guild's bank](saving.md#gold-in-a-guilds-bank)).
+
 ## A war's messages
 
 A guild war ([Guild wars](guilds.md#guild-wars)) lets the players of two guilds hurt each other

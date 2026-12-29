@@ -221,6 +221,34 @@ TEST(Inventory, CarriesGoldUpToTheMost) {
   EXPECT_EQ(inventory.revision(), 2u);
 }
 
+TEST(Inventory, TakesAPayoutOnceAndWhenThereIsRoomForAllOfIt) {
+  nanommo::Inventory bag;
+  bag.AddGold(nanommo::Inventory::kMostGold - 10);
+  EXPECT_FALSE(bag.TakePayout(7, 11));
+  EXPECT_EQ(bag.gold(), nanommo::Inventory::kMostGold - 10);
+  EXPECT_EQ(bag.items().bank_moves_size(), 0);
+  EXPECT_TRUE(bag.TakePayout(7, 10));
+  EXPECT_EQ(bag.gold(), nanommo::Inventory::kMostGold);
+  const uint32_t revision = bag.revision();
+  EXPECT_TRUE(bag.TakePayout(7, 10));
+  EXPECT_EQ(bag.revision(), revision);
+  bag.Settle({7, 8});
+  EXPECT_EQ(bag.items().bank_moves_size(), 0);
+  EXPECT_EQ(bag.gold(), nanommo::Inventory::kMostGold);
+}
+
+TEST(Inventory, HoldsAFewDepositsUntilTheyAreSettled) {
+  nanommo::Inventory bag;
+  bag.AddGold(100);
+  for (int each = 0; each < nanommo::Inventory::kMostBankMoves; ++each) {
+    EXPECT_TRUE(bag.PutInBank(3, 1).ok());
+  }
+  EXPECT_FALSE(bag.PutInBank(3, 1).ok());
+  EXPECT_EQ(bag.gold(), 80u);
+  bag.Settle({bag.items().bank_moves(0).id()});
+  EXPECT_TRUE(bag.PutInBank(3, 1).ok());
+}
+
 TEST(Inventory, TakesSomeOffAStackAndGoldAway) {
   const nanommo::ItemTable gear = nanommo::testing::Gear();
   nanommo::Inventory inventory;

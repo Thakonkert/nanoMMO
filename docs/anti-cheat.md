@@ -17,6 +17,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | `drawn`, the time that a client says it was drawing | Clamped to the last 200 ms (`kMostRewind`) | [Lag compensation](networking.md#blows-where-the-attacker-saw-them) |
 | Item actions | Applied by the bag rules on the server (`server/world/inventory.h`), or refused | [Items](items.md#on-the-server) |
 | Trades | Checked against the bags, with the offered slots locked and a revision per change | [Trading](trading.md) |
+| Gold for a guild's bank | A deposit up to the gold in the bag. A withdrawal by the leader, up to the gold in the bank, with the rank and the gold read under a lock on the guild | [The bank](guilds.md#the-bank) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
 | Commands of a game master, such as `teleport`, `give` and `ban` | Dropped silently unless the character is one of the world's game masters (`GameMasters::Act`) | [Game masters](game-masters.md) |
 | Hello to Campus Martius with a token from the login server | Turned away with its lease released unless the character is sworn to a faction. A sworn one lands at its faction's base, as a march would put it, and is saved by its herald | [Campus Martius](networking.md#campus-martiuss-messages) |
@@ -36,7 +37,7 @@ the player is told in the chat. Logins have two buckets on the login server.
 |---|---|---|
 | Chat lines, whispers and rolls | 5 | one per 2 s |
 | Item actions and trade actions, from one bucket | 10 | 10 a second |
-| Guild actions | 3 | one a second |
+| Guild actions, the bank included | 3 | one a second |
 | Duel and party actions, from one bucket | 3 | one a second |
 | Crafting, fishing and harvesting, from one bucket | 3 | one a second |
 | The start and the end of [cinematics](cinematics.md#while-it-plays) | 3 | one a second |
@@ -126,4 +127,5 @@ master can `/kick`, `/mute` and `/ban`, and the login server turns a banned acco
 | [28](decisions/0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | How a trade is checked and saved |
 | [31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md) | A character plays on one instance at a time |
 | [34](decisions/0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md) | Why the server believes a client up to 200 ms back |
+| [74](decisions/0074-gold-for-a-guilds-bank-travels-in-the-bag-until-mysql-has-it.md) | How gold moves between a bag and a guild's bank |
 | [42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md) | A victim scores once per five minutes |

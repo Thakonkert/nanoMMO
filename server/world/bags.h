@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <vector>
 
 #include "absl/status/status.h"
@@ -45,6 +46,20 @@ class Bags {
 
   absl::Status Deliver(uint32_t id, uint32_t item, uint32_t count,
                        uint32_t price);
+
+  /// Takes the gold out of the bag, for the bank of the guild.
+  absl::Status PutInBank(uint32_t id, uint32_t guild, uint32_t gold);
+
+  /// Gold out of a guild's bank. Ok without an effect if the bag has had the
+  /// payout, ResourceExhausted if the gold doesn't fit.
+  absl::Status PayOut(uint32_t id, uint64_t payout, uint32_t gold);
+
+  /// Forgets the bank moves that MySQL has.
+  void Settle(uint32_t id, const std::set<uint64_t>& moves);
+
+  /// Saves the bag again if it has bank moves, which a saver that knows none
+  /// may have left.
+  void ResaveBankMoves(uint32_t id);
 
   /// Drops the player's rolls on the ground.
   void Loot(uint32_t id, const Player& player, uint32_t monster_id,

@@ -228,6 +228,7 @@ protocol::Mark MarkOf(const Player& player) {
 protocol::World BagOf(const Player& player) {
   protocol::World bag;
   *bag.mutable_inventory() = player.inventory.items();
+  bag.mutable_inventory()->clear_bank_moves();
   return bag;
 }
 

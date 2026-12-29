@@ -15,7 +15,9 @@
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/lands.h"
+#include "server/world/inventory.h"
 #include "server/world/levels.h"
+#include "server/world/world_helpers.h"
 
 namespace nanommo {
 
@@ -23,6 +25,8 @@ namespace {
 
 // Same as the saver's flush interval.
 constexpr std::chrono::seconds kReadWarsEvery{5};
+constexpr std::chrono::seconds kReadGoldEvery{10};
+constexpr std::chrono::seconds kSettleEvery{1};
 
 }  // namespace
 
@@ -44,9 +48,14 @@ void GuildService::Add(uint32_t id,
                << "'s guild: " << membership.status();
   }
   news_.insert(id);
+  gold_waits_ = true;
+  if (World* land = copies_.WorldOf(id); land != nullptr) {
+    land->bags().ResaveBankMoves(id);
+  }
 }
 
 void GuildService::Leave(uint32_t id) {
+  here_.erase(id);
   if (const auto member = members_.find(id); member != members_.end()) {
     const uint32_t guild = member->second.guild;
     members_.erase(member);
@@ -151,7 +160,7 @@ void GuildService::Act(uint32_t id, const protocol::GuildAction& action) {
     case protocol::GuildAction::kDisband:
       Run(
           id, [id](Guilds& guilds) { return guilds.Disband(id); },
-          [this](const Actor& actor, const Membership& ended) {
+          [this](const Actor& actor, const Left& ended) {
             Disbanded(actor, ended);
           });
       break;
@@ -164,6 +173,12 @@ void GuildService::Act(uint32_t id, const protocol::GuildAction& action) {
           [this](const Actor& actor, const War& war) {
             Challenged(actor, war);
           });
+      break;
+    case protocol::GuildAction::kDeposit:
+      PutInBank(id, action.deposit());
+      break;
+    case protocol::GuildAction::kWithdraw:
+      Withdraw(id, action.withdraw());
       break;
     case protocol::GuildAction::kSay:
     case protocol::GuildAction::ACTION_NOT_SET:
@@ -213,6 +228,111 @@ void GuildService::Joined(const Actor& actor, const Membership& joined) {
   Tell(joined.guild, Msg("$0 joined $1.", Name(actor.name), Name(joined.name)));
 }
 
+void GuildService::PutInBank(uint32_t id, uint32_t gold) {
+  const Membership* member = Of(id);
+  World* land = copies_.WorldOf(id);
+  if (member == nullptr || land == nullptr) {
+    clients_.Refuse(id, Msg("You're in no guild."));
+    return;
+  }
+  const absl::Status put = land->bags().PutInBank(id, member->guild, gold);
+  if (!put.ok()) {
+    clients_.Refuse(id, SentenceOf(put));
+    return;
+  }
+  LOG(INFO) << copies_.PlayerOf(id).name << " put " << gold
+            << " gold in the bank of " << member->name;
+  Refresh(member->guild);
+}
+
+void GuildService::Withdraw(uint32_t id, uint32_t gold) {
+  if (uint64_t{copies_.PlayerOf(id).inventory.gold()} + gold >
+      Inventory::kMostGold) {
+    clients_.Refuse(id, SentenceOf(NoPurse()));
+    return;
+  }
+  Run(
+      id, [id, gold](Guilds& guilds) { return guilds.Withdraw(id, gold); },
+      [this, gold](const Actor& actor, const Membership& guild) {
+        LOG(INFO) << actor.name << " took " << gold
+                  << " gold out of the bank of " << guild.name;
+        gold_waits_ = true;
+        Refresh(guild.guild);
+        Tell(guild.guild,
+             Msg("$0 took $1 out of the guild's bank.", Name(actor.name),
+                 Gold(gold)),
+             protocol::CHANNEL_GUILD);
+      });
+}
+
+void GuildService::SettleGold(const std::vector<uint32_t>& here) {
+  const auto now = std::chrono::steady_clock::now();
+  if (reading_gold_ || here.empty()) {
+    return;
+  }
+  if (!gold_waits_ && now - gold_read_ < kSettleEvery) {
+    return;
+  }
+  std::vector<uint64_t> moves;
+  for (const uint32_t id : here) {
+    for (const protocol::BankMove& move :
+         copies_.PlayerOf(id).inventory.items().bank_moves()) {
+      moves.push_back(move.id());
+    }
+  }
+  if (!gold_waits_ && moves.empty() && now - gold_read_ < kReadGoldEvery) {
+    return;
+  }
+  gold_waits_ = false;
+  gold_read_ = now;
+  reading_gold_ = true;
+  here_ = {here.begin(), here.end()};
+  storage_.Run([moves = std::move(moves)](
+                   Stores& stores) { return stores.guilds.News(moves); },
+               [this](const absl::StatusOr<BankNews>& news) {
+                 reading_gold_ = false;
+                 if (!news.ok()) {
+                   LOG(ERROR)
+                       << "couldn't read the banks' gold: " << news.status();
+                   return;
+                 }
+                 TakeNews(*news);
+               });
+}
+
+void GuildService::TakeNews(const BankNews& news) {
+  for (const Payout& payout : news.payouts) {
+    World* land = here_.contains(payout.player) ? copies_.WorldOf(payout.player)
+                                                : nullptr;
+    if (land == nullptr) {
+      continue;
+    }
+    const absl::Status paid =
+        land->bags().PayOut(payout.player, payout.id, payout.gold);
+    if (paid.ok()) {
+      told_.erase(payout.id);
+    } else if (told_.insert(payout.id).second) {
+      clients_.Notify(payout.player, SentenceOf(paid));
+    }
+  }
+  if (news.settled.empty()) {
+    return;
+  }
+  for (const uint32_t id : here_) {
+    World* land = copies_.WorldOf(id);
+    if (land == nullptr) {
+      continue;
+    }
+    for (const protocol::BankMove& move :
+         copies_.PlayerOf(id).inventory.items().bank_moves()) {
+      if (move.guild() != 0 && news.settled.contains(move.id())) {
+        Refresh(move.guild());
+      }
+    }
+    land->bags().Settle(id, news.settled);
+  }
+}
+
 void GuildService::Quit(const Actor& actor, const Left& left) {
   if (members_.erase(actor.id) > 0) {
     SetGuild(actor.id, 0);
@@ -237,6 +357,7 @@ void GuildService::Quit(const Actor& actor, const Left& left) {
                   left.ended
                       ? Msg("You were the last in $0, so it's no more.", guild)
                       : Msg("You left $0.", guild));
+  gold_waits_ = gold_waits_ || left.gold > 0;
 }
 
 void GuildService::Promoted(uint32_t player, protocol::Rank rank,
@@ -264,7 +385,8 @@ void GuildService::Kicked(const Actor& actor, uint32_t player,
                          Name(kicked.player_name), Name(kicked.guild_name)));
 }
 
-void GuildService::Disbanded(const Actor& actor, const Membership& ended) {
+void GuildService::Disbanded(const Actor& actor, const Left& ended) {
+  gold_waits_ = gold_waits_ || ended.gold > 0;
   Tell(ended.guild,
        Msg("$0 disbanded $1.", Name(actor.name), Name(ended.name)));
   std::erase_if(members_, [&](const auto& member) {
@@ -458,19 +580,27 @@ void GuildService::SendNews() {
         for (const uint32_t guild : guilds) {
           absl::StatusOr<std::vector<protocol::GuildMember>> roster =
               stores.guilds.Roster(guild);
-          if (!roster.ok()) {
+          absl::StatusOr<Bank> bank = stores.guilds.BankOf(guild);
+          Read& read = rosters[guild];
+          if (roster.ok()) {
+            read.roster = *std::move(roster);
+          } else {
             LOG(ERROR) << "couldn't read guild " << guild
                        << "'s roster: " << roster.status();
           }
-          rosters[guild] = roster.ok() ? *std::move(roster)
-                                       : std::vector<protocol::GuildMember>();
+          if (bank.ok()) {
+            read.bank = *std::move(bank);
+          } else if (!absl::IsNotFound(bank.status())) {
+            LOG(ERROR) << "couldn't read guild " << guild
+                       << "'s bank: " << bank.status();
+          }
         }
         return rosters;
       },
       [this, readers = std::move(readers)](Rosters rosters) {
         reading_rosters_ = false;
-        for (auto& [guild, roster] : rosters) {
-          for (protocol::GuildMember& member : roster) {
+        for (auto& [guild, read] : rosters) {
+          for (protocol::GuildMember& member : read.roster) {
             if (copies_.Of(member.id()) != nullptr) {
               member.set_online(true);
               member.set_level(static_cast<uint32_t>(
@@ -482,6 +612,35 @@ void GuildService::SendNews() {
           Show(id, rosters);
         }
       });
+}
+
+protocol::GuildBank GuildService::Shown(uint32_t guild,
+                                        const Bank& bank) const {
+  protocol::GuildBank shown;
+  shown.set_gold(bank.gold);
+  for (const auto& [id, membership] : members_) {
+    if (membership.guild != guild || copies_.Of(id) == nullptr) {
+      continue;
+    }
+    const Player& member = copies_.PlayerOf(id);
+    for (const protocol::BankMove& move :
+         member.inventory.items().bank_moves()) {
+      if (move.guild() == guild &&
+          std::ranges::find(bank.log, move.id(), &BankEntry::id) ==
+              bank.log.end()) {
+        protocol::BankEntry& entry = *shown.add_log();
+        entry.set_name(member.name);
+        entry.set_gold(static_cast<int32_t>(move.gold()));
+      }
+    }
+  }
+  for (const BankEntry& done : bank.log) {
+    protocol::BankEntry& entry = *shown.add_log();
+    entry.set_name(done.name);
+    entry.set_gold(done.gold);
+    entry.set_at(done.at);
+  }
+  return shown;
 }
 
 void GuildService::Show(uint32_t id, const Rosters& rosters) {
@@ -496,7 +655,9 @@ void GuildService::Show(uint32_t id, const Rosters& rosters) {
     }
     guild->set_name(member->name);
     guild->set_rank(member->rank);
-    guild->mutable_members()->Add(roster->second.begin(), roster->second.end());
+    const Read& read = roster->second;
+    guild->mutable_members()->Add(read.roster.begin(), read.roster.end());
+    *guild->mutable_bank() = Shown(member->guild, read.bank);
     if (const War* war = WarOf(member->guild); war != nullptr) {
       const bool challenger = war->challenger == member->guild;
       protocol::GuildWar* shown = guild->mutable_war();

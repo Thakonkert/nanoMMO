@@ -6,6 +6,7 @@
 #include <numbers>
 #include <optional>
 #include <random>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -249,6 +250,49 @@ absl::Status Bags::Deliver(uint32_t id, uint32_t item, uint32_t count,
   scene_.Tell(id, Msg("A delivery from the webshop, $0, for $1.",
                       Of(bought->second, count), Gold(price)));
   return absl::OkStatus();
+}
+
+absl::Status Bags::PutInBank(uint32_t id, uint32_t guild, uint32_t gold) {
+  const auto player = scene_.players().find(id);
+  if (player == scene_.players().end() || gold == 0) {
+    return Refusal(absl::StatusCode::kInvalidArgument,
+                   Msg("Say how much gold."));
+  }
+  return player->second.inventory.PutInBank(guild, gold);
+}
+
+absl::Status Bags::PayOut(uint32_t id, uint64_t payout, uint32_t gold) {
+  const auto player = scene_.players().find(id);
+  if (player == scene_.players().end()) {
+    return absl::NotFoundError("no such player");
+  }
+  Inventory& bag = player->second.inventory;
+  const uint32_t before = bag.gold();
+  if (!bag.TakePayout(payout, gold)) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("You can't carry the $0 from the guild's bank, so it "
+                       "waits until there's room.",
+                       Gold(gold)));
+  }
+  if (bag.gold() != before) {
+    scene_.Tell(id, Msg("You got $0 from the guild's bank.", Gold(gold)));
+  }
+  return absl::OkStatus();
+}
+
+void Bags::Settle(uint32_t id, const std::set<uint64_t>& moves) {
+  if (const auto player = scene_.players().find(id);
+      player != scene_.players().end()) {
+    player->second.inventory.Settle(moves);
+  }
+}
+
+void Bags::ResaveBankMoves(uint32_t id) {
+  if (const auto player = scene_.players().find(id);
+      player != scene_.players().end() &&
+      player->second.inventory.items().bank_moves_size() > 0) {
+    player->second.inventory.Touch();
+  }
 }
 
 void Bags::Loot(uint32_t id, const Player& player, uint32_t monster_id,
