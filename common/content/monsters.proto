@@ -167,7 +167,7 @@ message Spawn {
   string land = 2;
   float x = 3;
   float z = 4;
-  // Castle storey. 0 for the ground.
+  // Of a castle, or 2 for the top of a floating island. 0 for the ground.
   sint32 storey = 5;
 }
 

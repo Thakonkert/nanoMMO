@@ -30,7 +30,7 @@ a land, a length and a camera.
 | `camera` | keys at film times, each with an eye, a look point and a `fov`, joined by a Catmull-Rom curve |
 | `orbit` | the camera circling a point, looking at it |
 | `ease` | eases the camera in and out, from 0 to 1 |
-| `up`, `sea`, `island` | a point's height above the ground under it, above the still sea, which keeps a camera over hills level, or above the top of a floating island |
+| `up`, `sea`, `island` | a point's height above the ground under it, above the still sea, which keeps a camera over hills level, or above the top of a floating island. A player or a monster placed with `island` stands on that top |
 | `tall`, `tall_orbit` | a separate camera for a vertical frame, such as a short's |
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
 | `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |

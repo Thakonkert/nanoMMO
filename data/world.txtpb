@@ -376,10 +376,12 @@ lands {
     ragged: 0.26 hills: 4 open: 12 trees: 0.26 rocks: 0.14 bob: 2.4 seed: 34
     falls { facing: 318 width: 3.5 }
   }
+  # The largest, where Wild Griffins nest. North-east of the town, which keeps
+  # its shade off the squares.
   sky_islands {
-    x: 116 z: -66 height: 66 across: 38 wide: 0.72 facing: 100 deep: 25
-    ragged: 0.25 hills: 3 trees: 0.36 rocks: 0.12 bob: 2.5 seed: 55
-    falls { facing: 250 width: 3 }
+    x: 112 z: -104 height: 100 across: 132 wide: 0.7 facing: 100 deep: 62
+    ragged: 0.3 hills: 9 open: 34 trees: 0.12 rocks: 0.08 bob: 1.6 seed: 55
+    falls { facing: 236 width: 5 }
   }
   sky_islands {
     x: -60 z: 104 height: 82 across: 26 wide: 0.8 facing: 160 deep: 21
@@ -392,7 +394,7 @@ lands {
   }
   wild { species: "broadleaf" weight: 6 }
   wild { species: "fir" weight: 1 }
-  # Meters. The town wall bulges out to 41.7 m.
+  # Meters. The town wall bulges out to 41.7 m at its gates.
   clearing: 42
   town {
     name: "Kindlewick"

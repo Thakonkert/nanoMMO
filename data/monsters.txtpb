@@ -978,6 +978,37 @@ kinds {
 }
 # --8<-- [end:candlemere]
 
+# --8<-- [start:wild-griffin]
+# On the floating islands.
+kinds {
+  id: 28
+  name: "Wild Griffin"
+  level: 5
+  max_health: 340
+  experience: 260
+  fight {
+    damage: 19
+    swing_ms: 1400
+    hit_ms: 760
+    reach: 2.4
+    sight: 6
+    leash: 12
+    wander: 9
+    walk_speed: 1.6
+    run_speed: 6.2
+  }
+  look {
+    body: "griffin"
+    height: 2.5
+    swing: 48
+  }
+  loot { item: 15 chance: 0.25 }
+  loot { item: 16 chance: 0.1 }
+  loot { item: 28 chance: 0.03 }
+  gold { min: 20 max: 45 }
+}
+# --8<-- [end:wild-griffin]
+
 # --8<-- [start:homes]
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
@@ -1002,6 +1033,22 @@ spawns { kind: 27 land: "Candlemere" x: -54 z: -112 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -48 z: -128 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -57.5 z: -113 storey: 2 }
 spawns { kind: 27 land: "Candlemere" x: 28.4 z: -171 storey: 8 }
+# Tops of the floating islands, seven on the largest. The stags are prey.
+spawns { kind: 28 land: "Meadows" x: 112 z: -92 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: 122.4 z: -110 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: 92 z: -104 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: 134.5 z: -91 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: 144.9 z: -85 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: 102 z: -86.7 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: 95 z: -121 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: -58 z: -84 storey: 2 }
+spawns { kind: 28 land: "Meadows" x: -120 z: -46 storey: 2 }
+spawns { kind: 14 land: "Meadows" x: 132 z: -104 storey: 2 }
+spawns { kind: 14 land: "Meadows" x: 112 z: -68 storey: 2 }
+spawns { kind: 14 land: "Meadows" x: 83.7 z: -75.7 storey: 2 }
+spawns { kind: 14 land: "Meadows" x: 70 z: -104 storey: 2 }
+spawns { kind: 14 land: "Meadows" x: 156.4 z: -115.9 storey: 2 }
+spawns { kind: 14 land: "Meadows" x: -47.6 z: -78 storey: 2 }
 
 camps { kind: 1 land: "Ashlands" count: 28 }
 camps { kind: 2 land: "Ashlands" count: 56 }

@@ -476,8 +476,10 @@ class ClosedTops : public testing::TestWithParam<std::string> {};
 TEST_P(ClosedTops, LetAFallingBodySlideToTheGround) {
   const Terrain& terrain = Named(GetParam());
   std::vector<Position> over;
-  const auto add = [&over](float x, float z) {
-    over.push_back({.x = x, .z = z});
+  const auto add = [&over, &terrain](float x, float z) {
+    if (terrain.sky() == nullptr || terrain.sky()->At(x, z) < 0) {
+      over.push_back({.x = x, .z = z});
+    }
   };
   for (const Footprint& footprint : terrain.footprints()) {
     if (!footprint.carries) {

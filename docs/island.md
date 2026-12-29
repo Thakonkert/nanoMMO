@@ -437,7 +437,9 @@ middle, towards the land's middle, and the Crypt's drops 8 m off the edge of a t
 
 A land's `sky_islands` ([The world file](world.md#fields-of-an-island)) are built by `SkyIslands`
 (`common/terrain/sky_islands.h`), which `Terrain::sky()` returns for a land that has them. The
-Meadows have six between 58 and 118 m over the sea, three of them in a group north-west of the town.
+Meadows have six between 58 and 118 m over the sea, three of them in a group north-west of the town. The
+largest is 132 m long and hangs at 100 m north-east of the town, where its shade stays off the squares. Wild
+Griffins and Grove Stags live on it and on two of the group ([Where they live](monsters.md#where-they-live)).
 
     Top ______/\__,---.___      ground()
         \   |        |   /      Depth()

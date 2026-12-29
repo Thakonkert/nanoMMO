@@ -74,12 +74,20 @@ void PutOnDecks(const Shot& shot, const Terrain& terrain,
                 protocol::World& world) {
   for (int k = 0; k < world.players_size(); ++k) {
     protocol::Player& player = *world.mutable_players(k);
-    if (!shot.players(k).wades()) {
+    if (shot.players(k).at().island()) {
+      player.set_storey(SkyIslands::kStorey);
+    } else if (!shot.players(k).wades()) {
       player.set_storey(DeckAt(terrain, player.drawn_x(), player.drawn_z()));
     }
   }
   for (protocol::Monster& monster : *world.mutable_monsters()) {
-    monster.set_storey(DeckAt(terrain, monster.drawn_x(), monster.drawn_z()));
+    const bool aloft =
+        std::ranges::any_of(shot.monsters(), [&monster](const Monster& spec) {
+          return spec.id() == monster.id() && spec.at().island();
+        });
+    monster.set_storey(
+        aloft ? SkyIslands::kStorey
+              : DeckAt(terrain, monster.drawn_x(), monster.drawn_z()));
   }
 }
 

@@ -54,8 +54,8 @@ float DeepestFor(const Monster& monster, const Terrain& terrain);
 void Hurry(const Monster& monster, const WorldGround& ground, Position& at,
            Coordinate to_x, Coordinate to_z);
 
-/// Whether the player is in water that the monster can't enter, and out of its
-/// reach.
+/// Whether the player is out of the monster's reach where it can't follow, in
+/// water that it keeps out of, on wings, or off its island in the sky.
 bool OutOfReach(const Monster& monster, const Player& player,
                 const WorldGround& ground);
 

@@ -317,7 +317,7 @@ TEST(Monsters, CampsOfDifferentKindsStandApart) {
   int stacked = 0;
   for (const auto& [a, first] : meadows.monsters()) {
     for (const auto& [b, second] : meadows.monsters()) {
-      if (a < b && first.kind != second.kind &&
+      if (a < b && first.kind != second.kind && first.storey == second.storey &&
           std::hypot(first.x.metres() - second.x.metres(),
                      first.z.metres() - second.z.metres()) < 5.0f) {
         ++stacked;
