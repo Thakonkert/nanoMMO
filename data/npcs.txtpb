@@ -79,6 +79,11 @@ kinds {
   id: 5
   name: "Storyteller"
   talks: true
+  lines {
+    text: "The Librarian at Candlemere is expecting you. Take the gate at the Tapers, and ask about the two copies."
+    needs: "asked_for_names"
+    unless: "read_the_copies"
+  }
   look {
     color: 0x9B6BD8FF
     skin: 0xC48A62FF
@@ -161,6 +166,11 @@ kinds {
   lines {
     text: "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
   }
+  lines {
+    text: "The Ash Warden is waiting for you in the Ashlands. Go back to the Meadows, and take the gate to the Ashlands at the Tapers. Tell the Warden that I've kept all three copies open at the same page."
+    needs: "read_the_copies"
+    unless: "cleared_the_trail"
+  }
   look {
     color: 0x3A4A6BFF
     skin: 0xE8BE98FF
@@ -194,6 +204,11 @@ kinds {
   name: "Farmer"
   lines {
     text: "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
+    unless: "saw_the_furrow"
+  }
+  lines {
+    text: "I'm plowing again. I go around the line, which makes for a crooked field, and I've decided that I can live with a crooked field."
+    needs: "heard_the_accounts"
   }
   look {
     color: 0x8C6A42FF
@@ -241,7 +256,7 @@ spawns { kind: 2 land: "Meadows" x: -12.2 z: 1.67 yaw: 1.99 where: "at the marke
 # Apothecary and armory.
 spawns { kind: 3 land: "Meadows" x: 12.86 z: 0.73 yaw: -2.11 where: "by the apothecary" }
 spawns { kind: 14 land: "Meadows" x: 30 z: 2.4 yaw: -1.9 where: "on the way to the east gate" }
-spawns { kind: 6 land: "Meadows" x: 10.28 z: -17.65 yaw: -0.77 }
+spawns { kind: 6 land: "Meadows" x: 10.28 z: -17.65 yaw: -0.77 where: "by the armory" }
 # In front of the heralds' hall, facing the square.
 spawns { kind: 7 land: "Meadows" x: -14.58 z: -7.76 yaw: 1.52 }
 spawns { kind: 8 land: "Meadows" x: -13.98 z: -9.47 yaw: 1.4 }

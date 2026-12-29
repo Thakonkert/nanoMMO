@@ -46,8 +46,10 @@ TEST(ContentGraph, FindsAQuestNobodyCanTake) {
             (std::vector<std::string>{
                 "Guard, an NPC",
                 "Webs by the Road, a quest",
+                "What Walks in Circles, a quest",
                 "New in Kindlewick asks for the Guard, which no new player can "
                 "reach",
+                "Two Squares asks for the Guard, which no new player can reach",
             }));
 }
 

@@ -12,6 +12,30 @@ needs no code.
 | Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
+## The main story
+
+Ten quests tell the story of the corruption ([Story](story.md)), from a furrow in the Meadows to a pane of black
+glass in the Ashlands. Each `sets` a flag that the next one `needs`, and the giver of the next quest gets the `!`
+as the one before is turned in. They take a new character to about level 7.
+
+| Quest | Giver | Asks for | Gives |
+|---|---|---|---|
+| The Field beyond the Lake | The farmer, Meadows | A look at the furrow | 150 experience, 20 gold |
+| Two Squares | The farmer, Meadows | The guard and the healer | 200 experience, 20 gold |
+| What Walks in Circles | The guard, Meadows | 4 Grove Stags | 300 experience, 2 Health Potions |
+| Cold Burns | The healer, Meadows | The pasture and the road into the southern wood | 300 experience, 3 Health Potions |
+| The Road to Wenfold | The storyteller, Meadows | The mill bridge and the crossroads, where the [cinematic](cinematics.md) Wenfold plays | 350 experience, 40 gold |
+| Names for the Houses | The storyteller, Meadows | The merchant, the trainer and the farmer | 300 experience, 50 gold |
+| Two Copies | The librarian, Candlemere | 3 Sleepless Scholars | 500 experience, 80 gold |
+| Beetles on the Trail | The ash warden, Ashlands | 5 Magma Beetles | 500 experience, 80 gold |
+| Marks in the Ash | The ash warden, Ashlands | Both marks on the trail | 500 experience, 2 Greater Health Potions |
+| The Standing Glass | The ash warden, Ashlands | The glass, where the cinematic The Standing Glass plays | 1,200 experience, 250 gold, the Night Cloak |
+
+The `lines` of the storyteller and the librarian say which land to go to next, while the player has the flag of
+one quest and lacks that of the next.
+
+![The hills of the Ashlands drawn in thin lines around a character in front of a leaning pane of black glass](screens/story-glass.webp)
+
 ## Taking and turning in
 
 An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head, and

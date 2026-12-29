@@ -9,6 +9,8 @@ lines of text. A quest or a new character starts it, and the player can skip it.
 | Cinematic | Land | Starts |
 |---|---|---|
 | The Furrow | Meadows | With a new character |
+| Wenfold | Meadows | At the second of the two places in the quest The Road to Wenfold |
+| The Standing Glass | Ashlands | At the glass, in the quest of that name |
 
 ## A first scene
 
