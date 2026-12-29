@@ -3474,7 +3474,7 @@ biomes {
       bubbles: 0.15
     }
   }
-  underfoot { sand: GROUND_STONE grass: GROUND_STONE rock: GROUND_STONE snow: GROUND_STONE }
+  underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_STONE snow: GROUND_STONE }
   magic { strands: 0x4FCF5EFF shade: 0x12403EFF sparks: 0xEBFF9CFF }
   catches { item: 22 weight: 1 level: 1 experience: 35 }
   # A diminished chord.

@@ -79,7 +79,7 @@ repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits 
 | Snow | crunch |
 | Ashlands ash | dry crack |
 | Rock | knock and grit |
-| Crypt stone | low knock and a scuff, with a faint echo |
+| Crypt stone, a castle's floor | low knock and a scuff, with a faint echo |
 | Wood | low knock of the board with the hollow under it, and now and then a creak |
 | Sea | splash and bubbles |
 
