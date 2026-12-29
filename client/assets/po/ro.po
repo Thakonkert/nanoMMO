@@ -2490,10 +2490,6 @@ msgid "Fire"
 msgstr "Foc"
 
 #: client/ui/viewer_window.cc
-msgid "Viewer"
-msgstr "Vizualizator"
-
-#: client/ui/viewer_window.cc
 msgid "Search"
 msgstr "Căutare"
 
@@ -6210,6 +6206,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Viewer"
+#~ msgstr "Vizualizator"
 
 #~ msgid "Share where you stand"
 #~ msgstr "Trimiterea locului în chat"

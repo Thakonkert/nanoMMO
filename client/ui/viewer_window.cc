@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <imgui.h>
+#include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_format.h"
@@ -84,7 +85,7 @@ void ViewerWindow::Build(Viewer& viewer) {
   ImGui::SetNextWindowPos({display.x - Ui(kMargin), Ui(kMargin)},
                           ImGuiCond_Always, {1.0f, 0.0f});
   ImGui::SetNextWindowSize({Ui(kWidth), display.y - Ui(2.0f * kMargin)});
-  BeginPanel("Viewer", nullptr,
+  BeginPanel("##Viewer", nullptr,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                  ImGuiWindowFlags_NoSavedSettings);
   BuildPages();
@@ -198,7 +199,8 @@ void ViewerWindow::BuildPlaying(Viewer& viewer) {
 }
 
 bool ViewerWindow::Listed(const char* name) const {
-  return absl::StrContainsIgnoreCase(name, search_.data());
+  return absl::StrContainsIgnoreCase(
+      name, absl::StripAsciiWhitespace(search_.data()));
 }
 
 void ViewerWindow::BuildList(Viewer& viewer) {
