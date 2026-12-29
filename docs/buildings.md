@@ -224,8 +224,8 @@ chunks of the land.
 - `Growth` puts moss and tufts in the joints, more of them toward the edge.
 - A taper is a six-sided stone in six courses, which leans a little and thins to half its width at the top, where an
   iron bowl holds the fire.
-- `DrawFlames` draws the fires of the tapers and the ruin as two layers of a flame shape that turns to the
-  camera, in one batch. By night each one is a point light, whose reach comes from the height of its flame.
+- The tapers and the ruin burn with the [fire](#fire) that all lands share. By night each one is a point
+  light (`FlameLights`), whose reach comes from the height of its flame.
 - `CrossingScene::bulks` has the boxes of the basalt, which the follow camera stays in front of.
 - A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
   `client/scenery/gate.cc`).
@@ -330,6 +330,28 @@ gives. The whole of it goes into the meshes of the chunk that its middle is in.
 The planks, rails, piles and posts cast shadows and show in the river's mirror. The nails, cracks and moss
 are in the fine meshes, which are drawn within reach of the camera. The bridge lanterns light up with
 those of the roads (`BridgeLanterns`).
+
+### Fire
+
+`Fires` (`client/scenery/flames.h`) draws the fires of a frame in one call, in the flame style of `strokes.frag`
+that the skills use as well, among them the firebird. A `Flame` has a place, a height, the radius of its foot
+and a color.
+
+| Fire | Height | Radius of the foot |
+|---|---|---|
+| Campfires (`CampfireFlames`) | 0.95 m, less in the rain | 0.34 m |
+| Bowls in the canyons (`FireFlames`) | `fires.flame` of the land, 1.2 m in Campus Martius | 0.36 m |
+| Bowls of the tapers on a crossing | 1.05 to 1.3 m | 0.3 m |
+| Lights of a ruin | 0.4 m | 0, which ends in a point |
+| Figures that burn (`AddBlaze`) | 0.34 to 1.5 m on a player | 0.09 to 0.42 m |
+
+- A fire is a strip that turns to the camera. Its alpha falls from 1 at the foot to 0.1 at the top, and noise
+  that rises at 2.2 m/s eats away more of it where the alpha is low, which parts the top into tongues.
+- The heat at a pixel picks one of three flat tones, which are a dark red rim, the color of the fire and a pale
+  core.
+- The place of a fire sets its seed and its phase, which keeps fires next to each other out of step.
+- A fire hides the outlines of what is behind it, and starts to fade halfway into the fog of the land.
+- Campfires have smoke (`DrawCampfireSmoke`), which gets thicker and paler as the rain puts them out.
 
 ### Lamplight
 

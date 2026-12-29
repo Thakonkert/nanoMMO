@@ -531,6 +531,7 @@ class Builder {
     scene_.flames.push_back(
         {.at = {head.origin.x, head.origin.y + 0.26f, head.origin.z},
          .tall = 1.05f + 0.25f * Roll(seed, 0, 8),
+         .wide = 0.3f,
          .color = ColorOf(crossing_.tapers().flame())});
   }
 
@@ -907,80 +908,6 @@ class Builder {
 
 CrossingScene RaiseCrossing(const Terrain& terrain, const world::Land& own) {
   return own.has_crossing() ? Builder(terrain, own).Build() : CrossingScene();
-}
-
-std::vector<PointLight> FlameLights(const std::vector<TaperFlame>& flames) {
-  std::vector<PointLight> lights;
-  for (const TaperFlame& flame : flames) {
-    const Vector4 color = ColorNormalize(flame.color);
-    const float shine = 1.6f * flame.tall;
-    lights.push_back(
-        {.at = {flame.at.x, flame.at.y + 0.4f * flame.tall, flame.at.z},
-         .color = {shine * color.x * color.x, shine * color.y * color.y,
-                   shine * color.z * color.z},
-         .reach = 5.0f + 7.0f * flame.tall});
-  }
-  return lights;
-}
-
-void DrawFlames(const std::vector<TaperFlame>& flames, const Camera3D& camera,
-                const Atmosphere& atmosphere, float clock) {
-  if (flames.empty()) {
-    return;
-  }
-  constexpr int kRows = 7;
-  const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
-  const Vector3 right = Vector3Normalize({-ahead.z, 0.0f, ahead.x});
-  rlDisableBackfaceCulling();
-  rlBegin(RL_TRIANGLES);
-  for (std::size_t k = 0; k < flames.size(); ++k) {
-    const TaperFlame& flame = flames[k];
-    const float away = Vector3Distance(flame.at, camera.position);
-    if (away > atmosphere.fog_far) {
-      continue;
-    }
-    const float phase = 2.4f * static_cast<float>(k);
-    // The outer flame, then the core a little nearer to the camera.
-    for (int layer = 0; layer < 2; ++layer) {
-      const float size = layer == 0 ? 1.0f : 0.58f;
-      const float tall = flame.tall * size *
-                         (1.0f + 0.06f * std::sin(7.0f * clock + phase) +
-                          0.04f * std::sin(13.0f * clock + 2.0f * phase));
-      const Color tip = layer == 0
-                            ? ColorLerp(flame.color, {255, 90, 40, 255},
-                                        flame.color.b > 160 ? 0.0f : 0.4f)
-                            : ColorLerp(flame.color, WHITE, 0.45f);
-      const Color base =
-          layer == 0 ? flame.color : ColorLerp(flame.color, WHITE, 0.8f);
-      const Vector3 near = Vector3Scale(
-          Vector3Normalize(Vector3Subtract(camera.position, flame.at)),
-          0.04f * static_cast<float>(layer));
-      const auto edge = [&](int row, float side) {
-        const float up = static_cast<float>(row) / kRows;
-        const float half = 0.62f * tall * std::pow(up + 0.06f, 0.55f) *
-                           std::pow(1.0f - up, 0.9f) * 0.62f;
-        const float sway = 0.11f * tall * up * up *
-                           (std::sin(3.1f * clock + phase - 3.0f * up) +
-                            0.5f * std::sin(5.7f * clock + 1.7f * phase));
-        const Color color = ColorLerp(base, tip, up);
-        rlColor4ub(color.r, color.g, color.b, 255);
-        rlVertex3f(flame.at.x + near.x + right.x * (side * half + sway),
-                   flame.at.y + near.y + up * tall,
-                   flame.at.z + near.z + right.z * (side * half + sway));
-      };
-      for (int row = 0; row < kRows; ++row) {
-        edge(row, -1.0f);
-        edge(row, 1.0f);
-        edge(row + 1, 1.0f);
-        edge(row, -1.0f);
-        edge(row + 1, 1.0f);
-        edge(row + 1, -1.0f);
-      }
-    }
-  }
-  rlEnd();
-  rlDrawRenderBatchActive();
-  rlEnableBackfaceCulling();
 }
 
 }  // namespace nanommo

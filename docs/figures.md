@@ -348,10 +348,10 @@ A figure keeps how wet it is, up to which height, and how charred (`wet`, `soake
 | Wet | 1 in the water | 0 after 20 s on land | Skin, hair and clothes a third darker under the waterline, with drops falling in the first 5 s |
 | Charred | 1 after 0.7 s in lava | 0 after 12 s out of it | Patches of coal that shrink, with edges that glow at first |
 
-A player in lava is drawn with flames in three layers of dark ink, orange and a pale middle (`Blaze`,
-`client/scenery/blaze.h`), large ones behind the body, which stays dark before them, and small ones in
-front. They stand on the body or on the lava over it. It also throws embers in place of drops. The mesh
-turns to the camera and changes at the rate of the held poses.
+Figures that burn, in lava or by a skill, are drawn with two tall flames behind the body, which stays dark
+before them, and three small ones in front (`AddBlaze`, `client/scenery/blaze.h`). They grow with the
+height of the figure. In lava they stand on its surface, grow as the figure chars, and throw embers in place
+of drops. They are the same fire as in bowls and campfires ([Fire](buildings.md#fire)).
 
 #### Wear
 

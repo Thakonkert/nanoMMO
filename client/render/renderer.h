@@ -51,6 +51,7 @@
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
 #include "client/scenery/fireworks.h"
+#include "client/scenery/flames.h"
 #include "client/scenery/knots.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/tower_magic.h"
@@ -657,6 +658,7 @@ class Renderer {
   std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   std::unique_ptr<Fireworks> fireworks_;
+  std::unique_ptr<Fires> fires_;
   Reactions reactions_;
   HeldPoses held_poses_;
   Limbs limbs_;
