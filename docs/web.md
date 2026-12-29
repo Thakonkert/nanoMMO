@@ -144,6 +144,24 @@ python3 -m http.server 8000 --bind 0.0.0.0
 The protocol's login and TLS code, the servers, the bots and the tools are left out of the web
 build.
 
+## The banner
+
+A bar of 36 points above the game says that the browser build has limited functionality, with links to the
+desktop client on the latest [GitHub release](releases.md#github-releases), the repository and these docs.
+
+![The town square in a browser below a dark bar with a Download the desktop client button and links to GitHub and the docs](screens/web-banner.webp)
+
+| Case | The banner |
+|---|---|
+| Closed with its × | Stays closed in that browser, by `nanommo:banner` in `localStorage` |
+| Full screen | Hidden until the game leaves it |
+| A phone or a tablet (`pointer: coarse`), and the iPhone app | Hidden |
+| A window of 800 points or less | Shows the links without the sentence |
+
+The page moves its body below the banner with a transform, which carries the fixed elements along with the
+canvas. raylib sizes the canvas by `window.innerHeight`, which `shell.html` defines as the height of the window
+less the banner.
+
 ## Keys and the clipboard
 
 `PageKeys` (`client/platform/page_keys.h`) and `$nanommoKeys` in `client/ports/web/library_nanommo.js` stand between
