@@ -57,6 +57,9 @@ struct GraphicsSettings {
   /// hits, [0, 1].
   float heavy_blows = 1.0f;
 
+  /// Follows the window, see FullScreenSetting.
+  bool full_screen = false;
+
   bool operator==(const GraphicsSettings&) const = default;
 };
 

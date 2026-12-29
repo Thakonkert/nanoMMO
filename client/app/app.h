@@ -27,6 +27,7 @@
 #include "client/net/slow_time.h"
 #include "client/platform/args.h"
 #include "client/platform/double_tap.h"
+#include "client/platform/full_screen.h"
 #include "client/platform/input.h"
 #include "client/platform/page_storage.h"
 #include "client/platform/window.h"
@@ -134,6 +135,7 @@ class App {
   void PickGraphics();
   // Lowers the client's own pick while frames are slow.
   void EaseGraphics();
+  void FollowFullScreen();
   // Builds the terrain and its models, unless they're of this seed and land
   // already. Blocks for tenths of a second.
   const Terrain& Settle(uint32_t seed, int land, bool joined);
@@ -240,6 +242,7 @@ class App {
   // The page's last visit.
   const bool crashed_ = CrashedLastTime();
   SlowFrames slow_frames_;
+  FullScreenSetting full_screen_;
   Sounds sounds_;
   Gui gui_;
   Input input_;

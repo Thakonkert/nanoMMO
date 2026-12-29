@@ -126,6 +126,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
 | The frame | Our loop, waiting for the display in `EndDrawing` | Our loop, waiting for `requestAnimationFrame` in `Window::EndFrame` ([Frames](#frames)) |
 | The login request | On a second thread | A WebSocket that `MainLoopQueue` polls once a frame, which keeps the screen moving during a request |
+| Full screen | On from the start if it was on before | Off until a click turns it on, as browsers ask for one. In Chrome and Edge a press of Escape still opens the menu (`navigator.keyboard.lock`), and holding it leaves full screen, while other browsers leave it at the first press |
 | The settings | `settings.txtpb` in the folder of the user | The same file, kept in `localStorage` between visits by `client/platform/page_storage.h` |
 | The graphics picked at first | From the name of the GPU | Medium, or lower by the name of the GPU, the memory and the cores that the browser tells ([Quality](art-styles.md#quality)) |
 | Files | Beside the program | Fonts, translations and models preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |

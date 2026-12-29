@@ -159,6 +159,17 @@ their licenses, and the build copies them next to the client.
   which stays shut until you're back on your feet (`GameMenu::set_shut`), as the death screen is part of the
   HUD that waits under it.
 - On the Graphics page the right third of the screen stays clear, which shows what a setting does.
+- Full screen is on that page and among the graphics of the login screen, saved as `full_screen` (18) under
+  `graphics` in `settings.txtpb`. F11 turns it on and off on a computer. `FullScreenSetting`
+  (`client/platform/full_screen.h`) asks the window for a change and lets the setting follow a window that
+  the system changed, or that refused for 3 s.
+
+  | Where | Full screen is |
+  |---|---|
+  | macOS | A separate space, as by the green button |
+  | Windows and Linux | A window without a frame over the monitor it was on |
+  | A browser | The page over the display ([The client in a browser](web.md#whats-different-in-a-browser)) |
+  | Android, and a browser without it, as on an iPhone | Left out of the settings |
 - A tab comes in over 0.16 s and the menu over 0.18 s.
 
 ### Windows over the world

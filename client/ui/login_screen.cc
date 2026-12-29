@@ -27,6 +27,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/full_screen.h"
 #include "client/render/login_scene.h"
 #include "client/render/scene.h"
 #include "client/ui/graphics_rows.h"
@@ -1085,6 +1086,11 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
 
 void LoginScreen::BuildGraphics() {
   Space(8.0f);
+  if (CanFillScreen()) {
+    uint32_t on = graphics_->full_screen ? 1 : 0;
+    Stepper(N_("Full screen"), {Tr("switch", "Off"), Tr("switch", "On")}, &on);
+    graphics_->full_screen = on == 1;
+  }
   for (const GraphicsRow& row : GraphicsRows(*graphics_)) {
     auto chosen = static_cast<uint32_t>(row.chosen);
     Stepper(row.name, row.choices, &chosen);

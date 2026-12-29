@@ -17,7 +17,7 @@ target_link_libraries(nanommo_glsl PUBLIC raylib absl::no_destructor)
 
 add_library(nanommo_client_core
   settings.proto
-  platform/window.cc platform/frame_clock.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/collapse.cc sound/pyrotechnics.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
+  platform/window.cc platform/full_screen.cc platform/frame_clock.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/collapse.cc sound/pyrotechnics.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc sound/bowing.cc sound/loops.cc sound/lute.cc sound/tune.cc sound/violin.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/graphics_rows.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc render/targets.cc render/skill_preview.cc figures/item_previews.cc render/postprocess.cc
@@ -320,7 +320,7 @@ add_executable(nanommo_client_tests
   net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc net/slow_time_test.cc net/strolls_test.cc net/viewer_test.cc net/local_connection_test.cc net/rehearsal_test.cc ui/viewer_window_test.cc i18n/messages_test.cc
   scenery/daylight_test.cc sound/ambience_test.cc sound/loops_test.cc sound/lute_test.cc sound/violin_test.cc scenery/automatons_test.cc scenery/brooks_test.cc scenery/falls_test.cc scenery/fountain_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc platform/double_tap_test.cc ui/layout_test.cc platform/text_field_test.cc
-  platform/args_test.cc platform/files_test.cc platform/frame_clock_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc platform/window_test.cc
+  platform/args_test.cc platform/files_test.cc platform/frame_clock_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc platform/window_test.cc platform/full_screen_test.cc
   net/server_address_test.cc net/authorities_test.cc scenery/middle_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/doors_test.cc scenery/paving_test.cc scenery/crossing_test.cc scenery/knots_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/ground_map_test.cc render/glow_test.cc render/instances_test.cc render/postprocess_test.cc scenery/roads_test.cc scenery/footbridge_test.cc scenery/undergrowth_test.cc scenery/sky_land_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/terminals_test.cc scenery/blight_test.cc figures/corruption_test.cc scenery/roots_test.cc scenery/stone_wall_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc figures/slings_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)

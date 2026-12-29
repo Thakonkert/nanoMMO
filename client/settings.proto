@@ -26,6 +26,7 @@ message Graphics {
   // False while quality, resolution and frame_rate are the client's own pick.
   // Unset in older files, whose quality counts as the player's.
   optional bool picked = 17;
+  optional bool full_screen = 18;
   // Older files still have a switch per effect.
   reserved 1 to 8, 10 to 13;
   reserved "bloom", "cel_shading", "antialias", "day_night", "weather",

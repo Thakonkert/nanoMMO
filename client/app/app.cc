@@ -21,6 +21,7 @@
 #include "client/net/servers.h"
 #include "client/net/viewer.h"
 #include "client/platform/device.h"
+#include "client/platform/full_screen.h"
 #include "client/platform/input.h"
 #include "client/platform/machine.h"
 #include "client/platform/text_field.h"
@@ -86,10 +87,13 @@ void App::PickGraphics() {
   using By = GraphicsSettings::By;
   GraphicsSettings& graphics = settings_.graphics;
   if (graphics.by == By::kNobody) {
-    const float heavy_blows = graphics.heavy_blows;
+    const GraphicsSettings before = graphics;
     graphics = GraphicsFor(ThisMachine());
-    graphics.heavy_blows = heavy_blows;
+    graphics.heavy_blows = before.heavy_blows;
+    graphics.full_screen = before.full_screen;
   }
+  // A browser wants a click before it.
+  graphics.full_screen = graphics.full_screen && !OnThePage();
   if (crashed_ && graphics.by == By::kClient) {
     if (graphics.quality != Quality::kLow) {
       graphics.quality = Quality::kLow;
@@ -117,9 +121,25 @@ void App::EaseGraphics() {
   }
 }
 
+void App::FollowFullScreen() {
+  if (!CanFillScreen()) {
+    return;
+  }
+  bool& wanted = settings_.graphics.full_screen;
+  // Browsers have a full screen on this key as well.
+  if (!OnThePage() && IsKeyPressed(KEY_F11)) {
+    wanted = !wanted;
+  }
+  if (const std::optional<bool> fill =
+          full_screen_.Follow(wanted, FillsScreen(), GetTime())) {
+    FillScreen(*fill);
+  }
+}
+
 void App::Frame() {
   now_ = Now();
   window_.set_rate(settings_.graphics.frame_rate);
+  FollowFullScreen();
   bool board = false;
   if (const Link* connection = session_.connection()) {
     now_.board =
