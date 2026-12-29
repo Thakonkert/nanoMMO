@@ -997,6 +997,104 @@ void DrawDart(const Moment& m, Canvas& canvas) {
   }
 }
 
+// A sheet of air whose bow points ahead and leans up, which shows its arc from
+// behind as well as from the side. It is brightest at its front, thins out
+// inward, and has fainter arcs behind it.
+void DrawCrescent(const Moment& m, Canvas& canvas) {
+  constexpr int kSteps = 28;
+  constexpr int kEchoes = 3;
+  constexpr float kSpread = 84.0f * DEG2RAD;
+  constexpr float kLean = 48.0f * DEG2RAD;
+  const float gone = m.Gone();
+  const float slant =
+      (m.fx.angle() + 12.0f * (m.Random(0, 0) - 0.5f)) * DEG2RAD;
+  const Vector3 ahead = AheadOf(m.yaw);
+  const Vector3 across =
+      Vector3Add(Vector3Scale(RightOf(m.yaw), std::cos(slant)),
+                 Vector3Scale(kUp, std::sin(slant)));
+  const Vector3 over =
+      Vector3Subtract(Vector3Scale(kUp, std::cos(slant)),
+                      Vector3Scale(RightOf(m.yaw), std::sin(slant)));
+  const Vector3 bow = Vector3Add(Vector3Scale(ahead, std::cos(kLean)),
+                                 Vector3Scale(over, std::sin(kLean)));
+  const float flown = 1.0f - (1.0f - m.Done()) * (1.0f - m.Done());
+  const float radius = m.fx.size() * (0.13f + 0.13f * flown + 0.03f * gone);
+  const float way = m.fx.size() * (flown + 0.1f * gone);
+  const Vector3 middle =
+      Vector3Add(m.at, Vector3Subtract(Vector3Scale(ahead, way),
+                                       Vector3Scale(bow, 0.6f * radius)));
+  // From -1 to 1 along the arc, and from its front inward in radii.
+  const auto on = [&](float along, float inward) {
+    const float turn = kSpread * along;
+    const Vector3 out = Vector3Add(Vector3Scale(bow, std::cos(turn)),
+                                   Vector3Scale(across, std::sin(turn)));
+    return Vector3Add(middle, Vector3Scale(out, radius * (1.0f - inward)));
+  };
+  const auto deep = [](float along) {
+    return 0.5f * std::pow(std::cos(0.5f * PI * along), 0.8f);
+  };
+  // The ends dissolve first.
+  const auto left = [gone](float along) {
+    return std::clamp(1.0f - gone * (1.0f + 0.8f * std::abs(along)), 0.0f,
+                      1.0f);
+  };
+  const auto step = [](int i) {
+    return 2.0f * static_cast<float>(i) / kSteps - 1.0f;
+  };
+  std::array<Strokes::Rib, kSteps + 1> bends;
+  std::array<Vector3, kSteps + 1> line;
+  canvas.strokes.Use({.style = Strokes::Style::kGlow,
+                      .bright = 1.5f * m.calm,
+                      .cover = 0.55f,
+                      .hides = true});
+  for (int i = 0; i <= kSteps; ++i) {
+    const float a = step(i);
+    line[i] = on(a, 0.0f);
+    const Vector3 inner = on(a, deep(a));
+    const Vector3 out = Vector3Subtract(line[i], inner);
+    Vector2 seen{Vector3DotProduct(out, canvas.right),
+                 Vector3DotProduct(out, canvas.up)};
+    seen = Vector2Scale(seen, 0.5f / std::max(Vector2Length(seen), 0.01f));
+    const auto byte = [](float share) {
+      return static_cast<unsigned char>(
+          std::clamp(255.0f * (0.5f + share), 0.0f, 255.0f));
+    };
+    bends[i] = {
+        .at = Vector3Lerp(inner, line[i], 0.5f),
+        .side = out,
+        .along = 0.0f,
+        .color = {byte(seen.x), byte(seen.y), 0,
+                  static_cast<unsigned char>(220.0f * left(a) * m.many)}};
+    if (i == kSteps) {
+      break;
+    }
+    const float b = step(i + 1);
+    const Color front = Fade(m.Main(), 0.8f * left(a));
+    const Color next = Fade(m.Main(), 0.8f * left(b));
+    const Color none = Fade(m.Main(), 0.0f);
+    canvas.strokes.Quad(
+        {line[i], 0.0f, 1.0f, front}, {on(b, 0.0f), 0.0f, 1.0f, next},
+        {inner, 0.0f, 0.0f, none}, {on(b, deep(b)), 0.0f, 0.0f, none});
+  }
+  canvas.strokes.Use({.style = Strokes::Style::kBend});
+  canvas.strokes.Strip(bends);
+  for (int echo = kEchoes; echo >= 0; --echo) {
+    const float share = static_cast<float>(echo) / (kEchoes + 1);
+    for (int i = 0; i <= kSteps; ++i) {
+      const float a = step(i) * (1.0f - 0.35f * share);
+      line[i] = on(a, 1.5f * share * deep(a));
+    }
+    PaintLine(canvas, line,
+              {.wide = radius * (echo == 0 ? 0.17f : 0.06f),
+               .color = Hot(m.Main(), 0.8f - 0.6f * share),
+               .bright = 2.4f * m.calm,
+               .seed = m.Random(echo, 1),
+               .swell = 0.5f,
+               .full = 1.0f,
+               .left = (1.0f - 1.1f * gone) * (1.0f - 0.6f * share)});
+  }
+}
+
 // Rings on the water and drops thrown up out of it.
 void DrawSplash(const Moment& m, Canvas& canvas) {
   constexpr int kSides = 32;
@@ -1225,6 +1323,9 @@ void DrawArt(const Moment& m, Canvas& canvas) {
       break;
     case skills::Fx::DART:
       DrawDart(m, canvas);
+      break;
+    case skills::Fx::CRESCENT:
+      DrawCrescent(m, canvas);
       break;
     case skills::Fx::BRUSH:
       DrawBrush(m, canvas);

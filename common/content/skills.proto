@@ -286,6 +286,9 @@ message Fx {
     // Magic circle on the ground, `size` in radius, that is drawn over for_ms
     // with an edge of its star for each blow.
     SIGIL = 56;
+    // Arc of air that leaves the blade, tilted by `angle`, and flies `size` meters
+    // ahead. It dissolves over stay_ms.
+    CRESCENT = 57;
   }
   enum Piece {
     PETAL = 0;
