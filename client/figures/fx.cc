@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -13,6 +14,7 @@
 #include "google/protobuf/repeated_ptr_field.h"
 
 #include "client/figures/arts.h"
+#include "client/figures/cover.h"
 #include "client/figures/moves.h"
 #include "client/render/picking.h"
 #include "client/render/scene.h"
@@ -32,6 +34,77 @@ float Seconds(uint32_t ms) { return static_cast<float>(ms) / 1000.0f; }
 const google::protobuf::RepeatedPtrField<skills::Fx>& Drawn(
     const skills::Look& look) {
   return look.art().empty() ? look.fx() : look.art();
+}
+
+// How an art lies on the grass, `age` seconds after its start.
+std::optional<Foot> FootOf(const skills::Fx& fx, Vector3 middle, float size,
+                           float age) {
+  const Vector2 at{middle.x, middle.z};
+  const float span = Seconds(fx.for_ms());
+  const float life = span + Seconds(fx.stay_ms());
+  switch (fx.kind()) {
+    case skills::Fx::SHOCK: {
+      const float front = size * EaseOut(std::min(age / span, 1.0f));
+      return Foot{.at = at,
+                  .radius = front + 0.2f,
+                  .weight = 0.25f * (1.0f - age / life),
+                  .inner = std::max(front - 1.0f, 0.0f)};
+    }
+    case skills::Fx::FRACTURE:
+    case skills::Fx::SNOWFLAKE:
+    case skills::Fx::ROOTS: {
+      const float flat = std::max(Seconds(fx.drawn_ms()), 0.12f);
+      // It's flat for as long as there's a pattern to see on the ground.
+      return Foot{.at = at,
+                  .radius = size * EaseOut(std::min(age / flat, 1.0f)),
+                  .weight = std::min(3.0f * (1.0f - age / life), 1.0f)};
+    }
+    case skills::Fx::FIREBALL:
+    case skills::Fx::GEODE:
+      // The gust leans the grass outward and lets it stand up again.
+      return Foot{.at = at,
+                  .radius = 1.4f * size * EaseOut(std::min(age / 0.1f, 1.0f)),
+                  .weight = 0.4f * std::exp(-2.5f * age)};
+    case skills::Fx::WHIRL:
+      return Foot{.at = at,
+                  .radius = 0.8f * size,
+                  .weight = 0.7f * std::min(3.0f * (1.0f - age / life), 1.0f)};
+    default:
+      return std::nullopt;
+  }
+}
+
+// These stay with a monster that moves. The others stay on the ground.
+bool Follows(skills::Fx::Kind kind) {
+  switch (kind) {
+    case skills::Fx::LETTER:
+    case skills::Fx::HOLE:
+    case skills::Fx::PULL:
+    case skills::Fx::ARCS:
+    case skills::Fx::LIGHT:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// Factor on the size, for monsters that stand close to each other. `room` is
+// that of what lies on the ground.
+float Shrunk(skills::Fx::Kind kind, float room) {
+  switch (kind) {
+    case skills::Fx::SNOWFLAKE:
+    case skills::Fx::FRACTURE:
+    case skills::Fx::ROOTS:
+    case skills::Fx::SCORCH:
+      return room;
+    case skills::Fx::FIREBALL:
+    case skills::Fx::RIFT:
+    case skills::Fx::LETTER:
+    case skills::Fx::HOLE:
+      return std::sqrt(room);
+    default:
+      return 1.0f;
+  }
 }
 
 }  // namespace
@@ -144,15 +217,16 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   }
   for (auto& [id, cast] : casts_) {
     const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
-    for (const skills::Fx& fx : skill.look().art()) {
+    MarkTargets(cast, skill, figures);
+    for (int index = 0; index < skill.look().art_size(); ++index) {
+      const skills::Fx& fx = skill.look().art(index);
       const float from = Seconds(fx.from_ms());
-      const bool there = fx.at() != skills::Fx::TARGET || cast.target;
-      if (fx.kind() == skills::Fx::SHOCK && there && from > cast.heard &&
-          from <= cast.clock) {
-        shocks_.push_back({.at = fx.at() == skills::Fx::TARGET
-                                     ? *TargetOf(cast, fx)
-                                     : cast.figure.position,
-                           .reach = fx.size()});
+      if (fx.kind() != skills::Fx::SHOCK || from <= cast.heard ||
+          from > cast.clock) {
+        continue;
+      }
+      for (const ArtPlace& place : FeetOf(cast, index)) {
+        shocks_.push_back({.at = place.at, .reach = place.size});
       }
     }
     cast.heard = cast.clock;
@@ -184,6 +258,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     cast.time = cast.clock - Lag(cast);
     cast.figure.to_time = cast.time;
     Perches(cast, skill, figures);
+    Behold(cast, figures);
     if (cast.path.empty() || cast.path.back().first < cast.time) {
       cast.path.emplace_back(cast.time, cast.figure.position);
     }
@@ -240,6 +315,121 @@ void Fx::Perches(Cast& cast, const skills::Skill& skill,
         around_.terrain ? around_.terrain(perch.mark.at) : nullptr;
     perch.place = FitSpot(spots[i], perch.mark, caster.position, terrain);
     perch.place.spot = i + 1;
+  }
+}
+
+void Fx::Learn(Cast& cast, const std::set<uint32_t>& ids,
+               const std::vector<Figure>& figures) const {
+  constexpr uint32_t kRival = 0;
+  std::vector<uint32_t> fresh;
+  for (const Figure& other : figures) {
+    const bool rival = cast.figure.target_player != 0 && !other.monster &&
+                       other.id == cast.figure.target_player;
+    if (!rival && !other.monster) {
+      continue;
+    }
+    const uint32_t id = rival ? kRival : other.id;
+    const auto known = cast.known.find(id);
+    if (known != cast.known.end()) {
+      known->second.at = other.position;
+    } else if (ids.contains(id)) {
+      const Stature body = around_.mark ? around_.mark(other) : Stature{};
+      // 1 for a body up to 0.8 m long, and 2.2 for one of 4 m.
+      cast.known[id] = {
+          .id = id,
+          .at = other.position,
+          .height = body.height,
+          .scale = std::clamp((body.half_long + 0.9f) / 1.3f, 1.0f, 2.2f)};
+      fresh.push_back(id);
+    }
+  }
+  // In meters between two, for arts at their full size and at the smallest.
+  constexpr float kApart = 5.5f;
+  constexpr float kSmallest = 0.5f;
+  for (const uint32_t id : fresh) {
+    Mark& mark = cast.known[id];
+    for (const auto& [other, beside] : cast.known) {
+      if (other != id) {
+        mark.room = std::min(
+            mark.room,
+            std::max(Vector3Distance(mark.at, beside.at) / kApart, kSmallest));
+      }
+    }
+  }
+}
+
+void Fx::MarkTargets(Cast& cast, const skills::Skill& skill,
+                     const std::vector<Figure>& figures) const {
+  // Above these an area skill would cover the screen.
+  constexpr std::size_t kMost = 6;
+  constexpr std::size_t kMostOfOthers = 3;
+  const std::size_t most = cast.figure.you ? kMost : kMostOfOthers;
+  const items::Weapon* weapon = WeaponOf(cast.figure);
+  const std::size_t beats = BeatsOf(skill, weapon).size();
+  const int beat = static_cast<int>(std::min(cast.landed.size(), beats - 1));
+  const bool all = EffectAt(skill.effect(), beat).all();
+  Learn(cast, {}, figures);
+  const auto& arts = Drawn(skill.look());
+  cast.marks.resize(arts.size());
+  for (int index = 0; index < arts.size(); ++index) {
+    const skills::Fx& fx = arts[index];
+    std::optional<std::vector<Mark>>& marks = cast.marks[index];
+    if (marks) {
+      for (Mark& mark : *marks) {
+        if (Follows(fx.kind())) {
+          mark.at = cast.known[mark.id].at;
+        }
+      }
+      continue;
+    }
+    if (cast.clock < Seconds(fx.from_ms())) {
+      continue;
+    }
+    marks.emplace();
+    if (fx.at() != skills::Fx::EACH &&
+        (fx.at() != skills::Fx::TARGET || !all)) {
+      continue;
+    }
+    const std::vector<uint32_t> struck =
+        StruckBy(skill, weapon, cast.figure, figures, beat);
+    std::set<uint32_t> ids(struck.begin(), struck.end());
+    if (StrikesRival(skill, weapon, cast.figure, figures, beat)) {
+      ids.insert(0);
+    }
+    if (cast.landed.size() == beats) {
+      ids.insert(cast.struck.begin(), cast.struck.end());
+    }
+    Learn(cast, ids, figures);
+    for (const auto& [id, mark] : cast.known) {
+      // The parts of one picture, such as a letter and the hole in it, stay
+      // together when a monster steps out of reach.
+      if (fx.at() == skills::Fx::EACH || ids.contains(id)) {
+        marks->push_back(mark);
+      }
+    }
+    std::ranges::sort(*marks, {}, [&](const Mark& mark) {
+      return Vector3Distance(mark.at, cast.figure.position);
+    });
+    if (marks->size() > most) {
+      marks->resize(most);
+    }
+  }
+}
+
+void Fx::Behold(Cast& cast, const std::vector<Figure>& figures) const {
+  if (!around_.mark) {
+    return;
+  }
+  std::vector<Stature> bodies;
+  for (const Figure& other : figures) {
+    if (Picked(other, cast.figure.target, cast.figure.target_player) ||
+        (other.monster &&
+         (cast.struck.contains(other.id) || cast.known.contains(other.id)))) {
+      bodies.push_back(around_.mark(other));
+    }
+  }
+  if (!bodies.empty()) {
+    cast.bodies = std::move(bodies);
   }
 }
 
@@ -542,6 +732,48 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
   return at;
 }
 
+std::vector<Fx::ArtPlace> Fx::FeetOf(const Cast& cast, int index) const {
+  const skills::Fx& fx = Drawn(SkillOf(cast.figure.to_skill)->look())[index];
+  std::vector<ArtPlace> places;
+  if (std::cmp_less(index, cast.marks.size()) && cast.marks[index]) {
+    for (const Mark& mark : *cast.marks[index]) {
+      places.push_back(
+          {.at = mark.at,
+           .size = fx.size() * mark.scale * Shrunk(fx.kind(), mark.room),
+           .marked = true});
+    }
+  }
+  if (!places.empty()) {
+    return places;
+  }
+  const std::optional<Vector3> at =
+      fx.at() == skills::Fx::TARGET ? TargetOf(cast, fx) : cast.figure.position;
+  if (at) {
+    places.push_back({.at = *at, .size = fx.size()});
+  }
+  return places;
+}
+
+std::vector<Fx::ArtPlace> Fx::PlacesOf(const Cast& cast, int index,
+                                       const Terrain& terrain) const {
+  const skills::Fx& fx = Drawn(SkillOf(cast.figure.to_skill)->look())[index];
+  std::vector<ArtPlace> places = FeetOf(cast, index);
+  if (!places.empty() && places.front().marked) {
+    for (std::size_t i = 0; i < places.size(); ++i) {
+      const Mark& mark = (*cast.marks[index])[i];
+      Vector3& at = places[i].at;
+      at.y = terrain.HeightUnder(at.x, at.y, at.z) + fx.up() * mark.scale +
+             fx.high() * mark.height;
+    }
+    return places;
+  }
+  const std::optional<Vector3> at = PlaceOf(cast, fx, terrain);
+  if (!at) {
+    return {};
+  }
+  return {{.at = *at, .size = fx.size()}};
+}
+
 Color Fx::OwnColor(const Cast& cast, const skills::Fx& fx) {
   return fx.at() == skills::Fx::HARVEST && cast.harvested
              ? cast.harvested->color
@@ -672,6 +904,12 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
       blows.push_back(beat.at);
     }
     Canvas canvas = canvas_at(cast.figure.position);
+    const Viewpoint sight{.eye = camera.position, .forward = forward};
+    const std::optional<Flit> stands = cast.At(cast.time);
+    const std::optional<HiddenDepths> cover =
+        CoverOf(sight, stands ? stands->at : cast.figure.position, cast.bodies);
+    // Above the ground's own arts, in meters.
+    constexpr float kGround = 0.15f;
     bool brushed = false;
     const auto& arts = Drawn(skill.look());
     for (int index = 0; index < arts.size(); ++index) {
@@ -683,36 +921,55 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
       if (age < 0.0f || age > Seconds(fx.for_ms() + fx.stay_ms())) {
         continue;
       }
-      const std::optional<Vector3> at = PlaceOf(cast, fx, canvas.terrain);
-      if (!at) {
-        continue;
+      const std::vector<ArtPlace> places =
+          PlacesOf(cast, index, canvas.terrain);
+      brushed = brushed || (fx.kind() == skills::Fx::BRUSH && !places.empty());
+      // Fewer pieces at each of several.
+      const float share =
+          1.0f / (1.0f + 0.12f * (static_cast<float>(places.size()) - 1.0f));
+      skills::Fx sized = fx;
+      uint32_t which = 0;
+      for (const ArtPlace& place : places) {
+        const Vector3& at = place.at;
+        sized.set_size(place.size);
+        const Strokes::Mark since = strokes_.mark();
+        DrawArt({.fx = sized,
+                 .at = at,
+                 .feet = OnGround(canvas.terrain, cast.figure.position,
+                                  {0.0f, 0.0f}, 0.0f),
+                 .marked = place.marked,
+                 .yaw = cast.figure.yaw,
+                 .now = now,
+                 .age = age,
+                 .span = Seconds(fx.for_ms()),
+                 .stay = Seconds(fx.stay_ms()),
+                 .seed = cast.seed + 7919u * which++,
+                 .index = static_cast<uint32_t>(index),
+                 .own = OwnColor(cast, fx),
+                 .arc = skill.effect().arc(),
+                 .blows = blows,
+                 .blade = cast.blade,
+                 .perches = cast.perches,
+                 .many = share * many,
+                 .calm = calm},
+                canvas);
+        if (cover && StandsBefore(fx.kind())) {
+          strokes_.BringForward(
+              since, sight, *cover,
+              canvas.terrain.HeightUnder(at.x, at.y, at.z) + kGround);
+        }
       }
-      brushed = brushed || fx.kind() == skills::Fx::BRUSH;
-      DrawArt({.fx = fx,
-               .at = *at,
-               .feet = OnGround(canvas.terrain, cast.figure.position,
-                                {0.0f, 0.0f}, 0.0f),
-               .yaw = cast.figure.yaw,
-               .now = now,
-               .age = age,
-               .span = Seconds(fx.for_ms()),
-               .stay = Seconds(fx.stay_ms()),
-               .seed = cast.seed,
-               .index = static_cast<uint32_t>(index),
-               .own = OwnColor(cast, fx),
-               .arc = skill.effect().arc(),
-               .blows = blows,
-               .blade = cast.blade,
-               .perches = cast.perches,
-               .many = many,
-               .calm = calm},
-              canvas);
     }
     if (!brushed) {
+      const Strokes::Mark since = strokes_.mark();
       AddRibbon(cast, canvas);
+      if (cover) {
+        strokes_.BringForward(since, sight, *cover,
+                              cast.figure.position.y + kGround);
+      }
     }
   }
-  pieces_.Send();
+  pieces_.Send(camera.position);
   billows_.Send(camera.position);
 }
 
@@ -727,7 +984,7 @@ void Fx::set_light(const Atmosphere& atmosphere) {
 }
 
 void Fx::DrawSolid(Billows::Pass pass) const {
-  pieces_.Draw();
+  pieces_.Draw(pass == Billows::Pass::kFrame);
   billows_.Draw(pass);
 }
 
@@ -743,56 +1000,23 @@ void Fx::DrawBends(unsigned int framebuffer) {
 
 void Fx::Press(std::vector<Foot>& feet) const {
   for (const auto& [id, cast] : casts_) {
-    for (const skills::Fx& fx : SkillOf(cast.figure.to_skill)->look().art()) {
+    const skills::Look& look = SkillOf(cast.figure.to_skill)->look();
+    for (int index = 0; index < look.art_size(); ++index) {
+      const skills::Fx& fx = look.art(index);
       const float age = cast.clock - Seconds(fx.from_ms());
-      const float span = Seconds(fx.for_ms());
-      const float life = span + Seconds(fx.stay_ms());
-      const std::optional<Vector3> middle = fx.at() == skills::Fx::TARGET
-                                                ? TargetOf(cast, fx)
-                                                : cast.figure.position;
-      if (age < 0.0f || age > life || life <= 0.0f || !middle) {
+      const float life = Seconds(fx.for_ms() + fx.stay_ms());
+      if (age < 0.0f || age > life || life <= 0.0f) {
         continue;
       }
-      const Vector2 at{middle->x, middle->z};
-      switch (fx.kind()) {
-        case skills::Fx::SHOCK: {
-          const float front = fx.size() * EaseOut(std::min(age / span, 1.0f));
-          feet.push_back({.at = at,
-                          .radius = front + 0.2f,
-                          .weight = 0.25f * (1.0f - age / life),
-                          .inner = std::max(front - 1.0f, 0.0f)});
-          break;
+      const bool gusts =
+          fx.kind() == skills::Fx::FIREBALL || fx.kind() == skills::Fx::GEODE;
+      for (const ArtPlace& place : FeetOf(cast, index)) {
+        const float ahead = gusts && !place.marked ? fx.ahead() : 0.0f;
+        const Vector3 at =
+            Vector3Add(place.at, Vector3Scale(AheadOf(cast.figure.yaw), ahead));
+        if (const auto foot = FootOf(fx, at, place.size, age)) {
+          feet.push_back(*foot);
         }
-        case skills::Fx::FRACTURE:
-        case skills::Fx::SNOWFLAKE:
-        case skills::Fx::ROOTS: {
-          const float flat =
-              std::max(static_cast<float>(fx.drawn_ms()) / 1000.0f, 0.12f);
-          // It's flat for as long as there's a pattern to see on the ground.
-          feet.push_back(
-              {.at = at,
-               .radius = fx.size() * EaseOut(std::min(age / flat, 1.0f)),
-               .weight = std::min(3.0f * (1.0f - age / life), 1.0f)});
-          break;
-        }
-        case skills::Fx::FIREBALL:
-        case skills::Fx::GEODE: {
-          // The gust leans the grass outward and lets it stand up again.
-          const Vector3 ahead = AheadOf(cast.figure.yaw);
-          feet.push_back(
-              {.at = {at.x + fx.ahead() * ahead.x, at.y + fx.ahead() * ahead.z},
-               .radius = 1.4f * fx.size() * EaseOut(std::min(age / 0.1f, 1.0f)),
-               .weight = 0.4f * std::exp(-2.5f * age)});
-          break;
-        }
-        case skills::Fx::WHIRL:
-          feet.push_back(
-              {.at = at,
-               .radius = 0.8f * fx.size(),
-               .weight = 0.7f * std::min(3.0f * (1.0f - age / life), 1.0f)});
-          break;
-        default:
-          break;
       }
     }
   }
@@ -806,15 +1030,13 @@ void Fx::Lights(const Camera3D& camera, const Grounds& grounds,
   for (const auto& [id, cast] : casts_) {
     const Vector3& feet = cast.figure.position;
     const Terrain& terrain = *grounds.At(feet.x, feet.z);
-    for (const skills::Fx& fx : SkillOf(cast.figure.to_skill)->look().art()) {
+    const skills::Look& look = SkillOf(cast.figure.to_skill)->look();
+    for (int index = 0; index < look.art_size(); ++index) {
+      const skills::Fx& fx = look.art(index);
       const float age = cast.clock - Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());
       const float stay = Seconds(fx.stay_ms());
       if (fx.kind() != skills::Fx::LIGHT || age < 0.0f || age > span + stay) {
-        continue;
-      }
-      const std::optional<Vector3> at = PlaceOf(cast, fx, terrain);
-      if (!at) {
         continue;
       }
       const float left =
@@ -827,13 +1049,15 @@ void Fx::Lights(const Camera3D& camera, const Grounds& grounds,
       const auto channel = [bright](unsigned char c) {
         return bright * static_cast<float>(c) / 255.0f;
       };
-      const float away = Vector3Distance(*at, camera.target);
-      found.emplace_back(
-          (cast.figure.you ? 4.0f : 1.0f) * bright / (4.0f + away),
-          PointLight{
-              .at = *at,
-              .color = {channel(color.r), channel(color.g), channel(color.b)},
-              .reach = fx.size()});
+      for (const ArtPlace& place : PlacesOf(cast, index, terrain)) {
+        const float away = Vector3Distance(place.at, camera.target);
+        found.emplace_back(
+            (cast.figure.you ? 4.0f : 1.0f) * bright / (4.0f + away),
+            PointLight{
+                .at = place.at,
+                .color = {channel(color.r), channel(color.g), channel(color.b)},
+                .reach = place.size});
+      }
     }
   }
   std::ranges::sort(found, std::ranges::greater{},

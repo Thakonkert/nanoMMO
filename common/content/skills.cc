@@ -86,14 +86,9 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
   }
   for (skills::Fx art : element.look().art()) {
     art.set_from_ms(art.from_ms() + effect.hit_ms());
-    // Effects on the target become effects over the area of an area skill.
+    // Without a target, an area skill has them at the player.
     if (effect.all() && art.at() == skills::Fx::TARGET) {
-      const bool ahead = effect.arc() > 0.0f;
-      const float wide = (ahead ? 0.5f : 1.0f) * effect.reach();
-      art.set_at(skills::Fx::PLAYER);
-      art.set_ahead(ahead ? 0.55f * effect.reach() : 0.0f);
-      art.set_size(art.size() * wide);
-      art.set_count(3 * art.count());
+      art.set_at(skills::Fx::EACH);
     }
     *skill.mutable_look()->add_art() = std::move(art);
   }

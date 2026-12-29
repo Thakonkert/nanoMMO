@@ -14,7 +14,7 @@ For now, while they're tried out, all twenty-two in `data/skills.txtpb` are from
 | Kick | 1 | 6 s | 10 damage to the target, within 1.4 m, and knocks it 1.5 m back |
 | Second Wind | 1 | 30 s | Heals 40, up to your most |
 | Earthsplitter | 1 | 15 s | 40 damage to each monster within 3.5 m, and knocks them 0.8 m back |
-| Frost Nova | 1 | 18 s | 60 damage over two blows to each monster within 4 m. The player draws a snowflake on the ground and drives the sword into it after 1.9 s, which raises the crystals, and pulls it out 0.6 s later, which breaks them |
+| Frost Nova | 1 | 18 s | 60 damage over two blows to each monster within 4 m. The player draws a snowflake under each of them with the sword and drives it into the ground after 1.9 s, which raises the crystals, and pulls it out 0.6 s later, which breaks them |
 | Phoenix Arc | 1 | 14 s | 35 damage to each monster within 7 m, in a 100° slice in front of you |
 | Stormcaller | 1 | 20 s | 60 damage to the target, within 10 m, 1.8 s in, after three turns that gather the charge |
 | Phantom Rush | 1 | 14 s | Dashes 7.5 m through the target, and 55 damage a moment later |
@@ -217,9 +217,8 @@ A Fire Bolt with Reach does 30 × 0.8 = 24 damage, burns for 5 × 0.8 = 4 a seco
 reaches 10 × 1.5 = 15 m, ready again after 6 × 1.2 = 7.2 s. Its level is the highest of its parts'.
 The shape's fx and art take the element's color, those at the player's feet grow with the reach, and
 the element adds its own from the moment the shape lands. The element's art is written for one target,
-as the small snowflake under a Frost Bolt. For a shape that hits all in its reach, `Designed()` moves
-that art to the player, scales it by the reach (by half of it and further forward for a cone) and
-triples its count, which turns the same line of data into the ice of a Frost Nova.
+as the small snowflake under a Frost Bolt. For a shape that hits all in its reach, `Designed()` places
+that art at `EACH`, which draws it at each monster that the shape hits ([Skill art](figures.md#skill-art)).
 
 ```protobuf
 --8<-- "data/skills.txtpb:fire"

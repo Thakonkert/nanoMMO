@@ -637,7 +637,8 @@ void DrawShards(const Moment& m, Canvas& canvas, const Standing& crystal,
              {small * 0.8f * crystal.wide,
               small * 1.3f * crystal.tall / static_cast<float>(count),
               small * 0.8f * crystal.wide}),
-        deep, pale, {.glow = 0.35f * left, .gloss = 1.0f, .left = 1.0f});
+        deep, pale,
+        {.glow = 0.2f * left, .gloss = 1.0f, .left = 1.0f, .clear = 0.8f});
   }
 }
 
@@ -712,7 +713,8 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
       const float tall = (twig.depth == 0   ? std::lerp(1.35f, 0.5f, far)
                           : twig.depth == 1 ? 0.62f
                                             : 0.3f) *
-                         (0.75f + 0.5f * m.Random(one, 2)) * reach / 4.0f *
+                         (0.75f + 0.5f * m.Random(one, 2)) *
+                         std::sqrt(reach / 4.0f) *
                          Overshoot(std::min(t / 0.15f, 1.0f));
       const float wide = (twig.depth == 2 ? 0.12f : 0.16f + 0.1f * tall) *
                          (0.8f + 0.5f * m.Random(one, 3));
@@ -743,7 +745,8 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
                         Laid(foot, turned, way, {wide, tall, wide}), deep, pale,
                         {.glow = 0.1f + 0.3f * gleam,
                          .gloss = 1.0f,
-                         .left = m.fx.count() > 0 ? 1.0f : 1.0f - crumbles});
+                         .left = m.fx.count() > 0 ? 1.0f : 1.0f - crumbles,
+                         .clear = 1.0f});
     }
   }
 }
@@ -1118,8 +1121,11 @@ void DrawLetter(const Moment& m, Canvas& canvas) {
   const float gone = m.Gone();
   const float size = m.fx.size();
   const float ahead = m.fx.ahead() > 0.0f ? m.fx.ahead() : 1.2f;
-  Vector3 middle = Along(m.feet, AheadOf(m.yaw), ahead);
-  middle.y += m.fx.up();
+  Vector3 middle = m.at;
+  if (!m.marked) {
+    middle = Along(m.feet, AheadOf(m.yaw), ahead);
+    middle.y += m.fx.up();
+  }
   // Into the target at the end, or it dries where it hangs.
   const bool goes = m.fx.at() == skills::Fx::TARGET;
   const Vector3 into = Vector3Add(m.at, {0.0f, 1.0f - m.fx.up(), 0.0f});
@@ -1180,8 +1186,11 @@ void DrawVoid(const Moment& m, Canvas& canvas) {
   const float open = Overshoot(Smooth(m.Done())) *
                      (1.0f - EaseIn(std::max(2.0f * gone - 1.0f, 0.0f)));
   const float ahead = m.fx.ahead() > 0.0f ? m.fx.ahead() : 1.2f;
-  Vector3 middle = Along(m.feet, AheadOf(m.yaw), ahead);
-  middle.y += m.fx.up();
+  Vector3 middle = m.at;
+  if (!m.marked) {
+    middle = Along(m.feet, AheadOf(m.yaw), ahead);
+    middle.y += m.fx.up();
+  }
   const float radius = m.fx.size() * open;
   if (radius <= 0.01f) {
     return;

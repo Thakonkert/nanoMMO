@@ -52,6 +52,8 @@ struct Moment {
   /// The place, on the ground and `up` meters above it, and the caster's feet.
   Vector3 at;
   Vector3 feet;
+  /// At one that the skill hits, as Fx.EACH has it.
+  bool marked = false;
   float yaw = 0.0f;
   /// In seconds, into the cast and into the art.
   float now = 0.0f;
