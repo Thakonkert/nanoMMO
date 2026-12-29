@@ -5064,8 +5064,8 @@ msgstr "Nova de gheață"
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 8"
-msgid "Searing Arc"
-msgstr "Arc arzător"
+msgid "Phoenix Arc"
+msgstr "Arcul Phoenix"
 
 #. A skill's name.
 #: data/skills.txtpb
@@ -5102,12 +5102,6 @@ msgstr "Sfâșie-Cer"
 msgctxt "skill 11"
 msgid "Tempest Flurry"
 msgstr "Rafala furtunii"
-
-#. A skill's name.
-#: data/skills.txtpb
-msgctxt "skill 13"
-msgid "Cyclone"
-msgstr "Ciclon"
 
 #. A skill's name.
 #: data/skills.txtpb
@@ -5300,6 +5294,12 @@ msgstr "Lovitură de târnăcop"
 msgctxt "skill 44"
 msgid "Pick a Plant"
 msgstr "Culesul unei plante"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 49"
+msgid "Woodpecker"
+msgstr "Ciocănitoarea"
 
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
@@ -6209,6 +6209,10 @@ msgstr "Masiv"
 
 #~ msgid "Viewer"
 #~ msgstr "Vizualizator"
+
+#~ msgctxt "skill 13"
+#~ msgid "Cyclone"
+#~ msgstr "Ciclon"
 
 #~ msgid "Share where you stand"
 #~ msgstr "Trimiterea locului în chat"

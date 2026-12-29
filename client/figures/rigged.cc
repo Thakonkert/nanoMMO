@@ -668,6 +668,10 @@ void Rigging::Pose(std::span<const PlayedMove> moves, const Bend& sway,
   posing.ReachWithHands();
 }
 
+void Rigging::Grip(std::span<const PlayedMove> moves, Model& model) const {
+  Posing(*this, moves, nullptr, model).ReachWithHands();
+}
+
 // The shoulder, the wrist and the tip of the blade form a triangle, with the
 // wrist on the side that the move has it.
 //

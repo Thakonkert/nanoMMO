@@ -92,8 +92,8 @@ std::vector<Face> Blade(std::span<const Vector2> widths, float fold) {
   return faces;
 }
 
-// A six-pointed star of snow, flat.
-std::vector<Face> Flake() {
+// Six points, flat.
+std::vector<Face> Star() {
   constexpr int kPoints = 6;
   std::vector<Face> faces;
   for (int i = 0; i < 2 * kPoints; ++i) {
@@ -103,6 +103,40 @@ std::vector<Face> Flake() {
       return Vector3{out * std::sin(turn), 0.0f, out * std::cos(turn)};
     };
     faces.push_back({{0.0f, 0.06f, 0.0f}, corner(i), corner(i + 1), WHITE});
+  }
+  return faces;
+}
+
+// Six arms with two pairs of branches each, flat.
+std::vector<Face> Flake() {
+  constexpr int kArms = 6;
+  constexpr float kSixth = PI / 3.0f;
+  std::vector<Face> faces;
+  const auto line = [&](Vector2 from, Vector2 to, float wide) {
+    const Vector2 way = Vector2Normalize(Vector2Subtract(to, from));
+    const Vector3 side{wide * way.y, 0.0f, -wide * way.x};
+    const Vector3 root{from.x, 0.0f, from.y};
+    const Vector3 tip{to.x, 0.0f, to.y};
+    const Vector3 middle = Vector3Lerp(root, tip, 0.75f);
+    const Vector3 left = Vector3Subtract(middle, side);
+    const Vector3 right = Vector3Add(middle, side);
+    faces.push_back(
+        {Vector3Subtract(root, side), Vector3Add(root, side), right, WHITE});
+    faces.push_back({Vector3Subtract(root, side), right, left, WHITE});
+    faces.push_back({left, right, tip, WHITE});
+  };
+  for (int i = 0; i < kArms; ++i) {
+    const float turn = kSixth * static_cast<float>(i);
+    const auto toward = [&](float more, float far) {
+      return Vector2{far * std::sin(turn + more), far * std::cos(turn + more)};
+    };
+    line({0.0f, 0.0f}, toward(0.0f, 0.5f), 0.034f);
+    for (const Vector2 branch : {Vector2{0.2f, 0.13f}, {0.33f, 0.1f}}) {
+      const Vector2 root = toward(0.0f, branch.x);
+      for (const float side : {kSixth, -kSixth}) {
+        line(root, Vector2Add(root, toward(side, branch.y)), 0.025f);
+      }
+    }
   }
   return faces;
 }
@@ -179,6 +213,7 @@ Pieces::Pieces()
              Corners(Blade(kPetal, 0.45f), false),
              Corners(Blade(kLeaf, 0.5f), false),
              Corners(Blade(kFeather, 0.35f), false),
+             Corners(Star(), false),
              Corners(Flake(), false),
              Corners(Blade(kFoil, 0.15f), false),
              Corners(Blade(kSplinter, 0.6f), false),
@@ -215,11 +250,18 @@ void Pieces::Add(Vector3 a, Vector3 b, Vector3 c, Color color, const How& how) {
 
 void Pieces::Add(const std::array<Vector3, 3>& corners,
                  const std::array<Color, 3>& colors, const How& how) {
+  Add(corners, colors, std::array<How, 3>{how, how, how});
+}
+
+void Pieces::Add(const std::array<Vector3, 3>& corners,
+                 const std::array<Color, 3>& colors,
+                 const std::array<How, 3>& hows) {
   const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
-  const std::array<uint8_t, 4> bytes = Bytes(how);
   for (int i = 0; i < 3; ++i) {
-    corners_.push_back(
-        {.at = corners[i], .normal = normal, .color = colors[i], .how = bytes});
+    corners_.push_back({.at = corners[i],
+                        .normal = normal,
+                        .color = colors[i],
+                        .how = Bytes(hows[i])});
   }
 }
 

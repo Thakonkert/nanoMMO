@@ -830,6 +830,9 @@ void Characters::Learn(uint32_t skill, const skills::Look& look) {
   if (!look.move().keys().empty()) {
     moves_[skill] = look.move();
   }
+  for (const Character& character : characters_) {
+    character.grips.erase(skill);
+  }
 }
 
 void Characters::LearnEmote(const skills::Emote& emote) {
@@ -1060,6 +1063,15 @@ void Characters::PoseBody(const Character& character,
   } else if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
     Turn(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
          metre, model.skeleton, model.currentPose);
+    if (!move->second.tracks().empty()) {
+      const auto [grip, fresh] = character.grips.try_emplace(move->first);
+      if (fresh) {
+        grip->second = character.rigging.Of(move->second);
+      }
+      const PlayedMove played{.move = &grip->second,
+                              .ms = figure.to_time * 1000.0f};
+      character.rigging.Grip({&played, 1}, model);
+    }
   }
   if (figure.to == protocol::MOTION_IDLE) {
     PoseIdle(character, figure, false, figure.blend);

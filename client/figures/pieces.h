@@ -34,6 +34,8 @@ class Pieces {
     kPetal,
     kLeaf,
     kFeather,
+    /// A star with six points, and a snowflake with branches on its arms.
+    kStar,
     kFlake,
     kFoil,
     kSplinter,
@@ -60,6 +62,9 @@ class Pieces {
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color, const How& how = {});
   void Add(const std::array<Vector3, 3>& corners,
            const std::array<Color, 3>& colors, const How& how = {});
+  /// With a finish at each corner, for a face that crumbles from one side.
+  void Add(const std::array<Vector3, 3>& corners,
+           const std::array<Color, 3>& colors, const std::array<How, 3>& hows);
 
   int triangles() const { return static_cast<int>(corners_.size()) / 3; }
 

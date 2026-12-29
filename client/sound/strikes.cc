@@ -170,7 +170,7 @@ class Composer {
         hits_(BeatTimes(skill).size()),
         noise_(seed) {
     for (const Fx& fx : skill.look().fx()) {
-      if (fx.kind() == Fx::SHAKE && hurts_) {
+      if (fx.kind() == Fx::SHAKE && hurts_ && !main_) {
         main_ = Time(fx.from_ms());
         heft_ = std::clamp(fx.size() / kHardest, 0.0f, 1.0f);
       }
@@ -274,7 +274,7 @@ class Composer {
   Layer* layer_ = &cast_;
   Noise noise_;
   std::vector<Cut> cuts_;
-  /// The blow that shakes the camera, and how hard, from 0 to 1.
+  /// The blow that shakes the camera first, and how hard, from 0 to 1.
   std::optional<float> main_;
   /// When the first of that blow's sharp fx starts.
   float opens_ = 0.0f;

@@ -156,23 +156,25 @@ shots {
 }
 
 shots {
-  id: "cyclone"
+  id: "severing-moon"
   land: "Meadows"
-  seconds: 5.5
+  seconds: 6.5
   ease: 0.3
-  pace { at: 1.1 speed: 1 }
-  pace { at: 1.35 speed: 0.2 }
-  pace { at: 3.8 speed: 0.2 }
-  pace { at: 4.3 speed: 1 }
-  orbit { center { x: 31 z: 45 up: 0.8 } radius: 5.5 up: 2.6 from: -10 to: 45 fov: 42 }
-  tall_orbit { center { x: 31 z: 45 up: 0.8 } radius: 5.5 up: 3.4 from: -40 to: -5 fov: 58 }
-  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 31 z: 45 } face: 521 casts { at: 0.6 skill: 13 } }
-  monsters { id: 521 kind: 1 at { x: 31.52 z: 46.93 } face: 3 }
-  monsters { id: 522 kind: 1 at { x: 32.93 z: 45.52 } face: 3 }
-  monsters { id: 523 kind: 1 at { x: 32.41 z: 43.59 } face: 3 }
-  monsters { id: 524 kind: 1 at { x: 30.48 z: 43.07 } face: 3 }
-  monsters { id: 525 kind: 1 at { x: 29.07 z: 44.48 } face: 3 }
-  monsters { id: 526 kind: 1 at { x: 29.59 z: 46.41 } face: 3 }
+  pace { at: 1.4 speed: 1 }
+  pace { at: 1.6 speed: 0.3 }
+  pace { at: 4.6 speed: 0.3 }
+  pace { at: 5.1 speed: 1 }
+  camera { at: 0 eye { x: 34.4 z: 40.4 up: 1.5 } look { x: 30.6 z: 49 up: 2.0 } fov: 50 }
+  camera { at: 6.5 eye { x: 33.6 z: 40.2 up: 1.4 } look { x: 30.8 z: 49 up: 1.9 } }
+  tall { at: 0 eye { x: 33.4 z: 39.4 up: 1.7 } look { x: 31 z: 49 up: 2.2 } fov: 62 }
+  tall { at: 6.5 eye { x: 32.8 z: 39.4 up: 1.6 } look { x: 31 z: 49 up: 2.1 } }
+  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 31 z: 45 } face: 523 casts { at: 0.6 skill: 14 } }
+  monsters { id: 521 kind: 1 at { x: 28.2 z: 46.6 } face: 3 }
+  monsters { id: 522 kind: 1 at { x: 29.3 z: 48.1 } face: 3 }
+  monsters { id: 523 kind: 1 at { x: 31 z: 48.9 } face: 3 }
+  monsters { id: 524 kind: 1 at { x: 32.7 z: 48.2 } face: 3 }
+  monsters { id: 525 kind: 1 at { x: 33.9 z: 46.8 } face: 3 }
+  monsters { id: 526 kind: 1 at { x: 31.4 z: 47.2 } face: 3 }
 }
 
 # Same moment as crypt-wake, a little later.
@@ -194,7 +196,7 @@ shots {
 }
 
 shots {
-  id: "searing-arc"
+  id: "phoenix-arc"
   land: "Ashlands"
   seconds: 5
   sky { sun { x: 0.1 y: 0.18 z: -0.95 } light: 1.5 }
@@ -295,7 +297,7 @@ shots {
   tall_orbit { center { x: 0 z: 2 up: 1 } radius: 11 up: 14 from: 205 to: 235 fov: 60 }
   players { id: 1 name: "arthur" level: 14 weapon: 6 wearing: [4, 5, 7, 11] at { x: -2 z: 4 } face: 301 casts { at: 3.6 skill: 6 target: 301 } }
   players { id: 2 name: "elaine" level: 11 weapon: 1 wearing: [8, 9, 10] at { x: 1 z: 5.5 } face: 321 casts { at: 2.2 skill: 8 target: 321 } casts { at: 5.2 skill: 5 target: 321 } }
-  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 13 } casts { at: 5.0 skill: 5 target: 302 } }
+  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 14 } casts { at: 5.0 skill: 5 target: 302 } }
   players { id: 4 name: "morgan" level: 12 weapon: 1 wearing: [5, 9, 11, 7] at { x: -1 z: -0.5 } face: 311 casts { at: 3.1 skill: 7 } }
   players { id: 5 name: "percival" level: 10 weapon: 1 wearing: [4, 8, 9, 10] at { x: -4.5 z: 1.5 } face: 311 casts { at: 2.4 skill: 1 target: 311 } casts { at: 4.3 skill: 2 target: 312 } }
   players { id: 6 name: "nimue" level: 13 weapon: 6 wearing: [8, 9, 11] at { x: 2 z: -1.5 } face: 301 casts { at: 4.0 skill: 9 target: 305 } }
@@ -317,7 +319,7 @@ shots {
   tall { at: 9 eye { x: 9 z: 33 up: 40 sea: true } look { x: -3 z: -29 up: 0 } }
   players { id: 1 name: "arthur" level: 14 weapon: 6 wearing: [4, 5, 7, 11] at { x: -2 z: 4 } face: 301 casts { at: 3.6 skill: 6 target: 301 } }
   players { id: 2 name: "elaine" level: 11 weapon: 1 wearing: [8, 9, 10] at { x: 1 z: 5.5 } face: 321 casts { at: 2.2 skill: 8 target: 321 } casts { at: 5.2 skill: 5 target: 321 } }
-  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 13 } casts { at: 5.0 skill: 5 target: 302 } }
+  players { id: 3 name: "gawain" level: 12 weapon: 6 wearing: [4, 5, 11] at { x: 3.5 z: 2 } face: 301 casts { at: 2.9 skill: 14 } casts { at: 5.0 skill: 5 target: 302 } }
   players { id: 4 name: "morgan" level: 12 weapon: 1 wearing: [5, 9, 11, 7] at { x: -1 z: -0.5 } face: 311 casts { at: 3.1 skill: 7 } }
   players { id: 5 name: "percival" level: 10 weapon: 1 wearing: [4, 8, 9, 10] at { x: -4.5 z: 1.5 } face: 311 casts { at: 2.4 skill: 1 target: 311 } casts { at: 4.3 skill: 2 target: 312 } }
   players { id: 6 name: "nimue" level: 13 weapon: 6 wearing: [8, 9, 11] at { x: 2 z: -1.5 } face: 301 casts { at: 4.0 skill: 9 target: 305 } }

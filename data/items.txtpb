@@ -20,7 +20,7 @@ items {
   equip { slot: SLOT_MAIN_HAND }
   look {
     sword {}
-    length: 1
+    length: 1.35
     grip: 0.1667
   }
 }
@@ -168,7 +168,7 @@ items {
       droop: -0.02
       edge: 0xF4C27AFF
     }
-    length: 1.2
+    length: 1.5
     grip: 0.1667
     tint: 0xF07838FF
   }
@@ -444,7 +444,7 @@ items {
       hilt: 0xC2B596FF
       wrap: 0x5C4838FF
     }
-    length: 1.1
+    length: 1.4
     grip: 0.1667
   }
 }
@@ -707,7 +707,7 @@ items {
       hilt: 0xC09A48FF
       wrap: 0x2A2430FF
     }
-    length: 1
+    length: 1.35
     grip: 0.1667
   }
 }

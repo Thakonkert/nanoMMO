@@ -180,6 +180,40 @@ TEST(Rigging, ReachesAPlaceThatMovesWithAJoint) {
   }
 }
 
+TEST(Rigging, GripsWithTheHandsAloneInAPoseThatIsThereAlready) {
+  const Stage stage(Game().rig);
+  const nanommo::skills::Move move = Parsed(R"pb(
+    keys {
+      at_ms: 500
+      lift: -0.2
+      turns { joint: HEAD yaw: 40 }
+    }
+    tracks {
+      joint: "LeftHand"
+      places {
+        at_ms: 500
+        on: "RightHand"
+        at { x: -0.736 y: 1.41 z: -0.172 }
+      }
+    }
+  )pb");
+  const nanommo::RiggedMove holds = stage.rigging.Of(move);
+  std::ranges::copy(stage.stands, stage.model.currentPose);
+  Model posed = stage.model;
+  stage.rigging.Grip({{{.move = &holds, .ms = 500.0f}}}, posed);
+
+  const auto at = [&](const char* bone) {
+    return posed.currentPose[nanommo::BoneNamed(posed, bone)].translation;
+  };
+  EXPECT_LT(Vector3Distance(at("LeftHand"), at("RightHand")), 0.25f);
+  EXPECT_GT(
+      Vector3Distance(stage.Stands("LeftHand"), stage.Stands("RightHand")),
+      0.4f);
+  for (const char* bone : {"Hips", "Head", "RightHand", "LeftFoot"}) {
+    EXPECT_LT(Vector3Distance(at(bone), stage.Stands(bone)), 1e-3f) << bone;
+  }
+}
+
 TEST(Rigging, KeepsAHandOnTheBodyOfATallerBuild) {
   constexpr float kEnd = 2000.0f;
   const Stage plain(Game().rig, -1);

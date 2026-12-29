@@ -195,7 +195,12 @@ TEST(Viewer, CastsASkillOfTheCharacterAtTheCreature) {
   EXPECT_EQ(Character(viewer).skill(), SkillNamed("Stormcaller"));
   EXPECT_EQ(Character(viewer).target(), Subject(viewer).id());
   const uint32_t casts = Character(viewer).casts();
-  EXPECT_NEAR(UntilIt(viewer, protocol::MOTION_IDLE), 1.8f, 0.1f);
+  const uint32_t cast_ms = GamesContent()
+                               .skills.by_id.at(SkillNamed("Stormcaller"))
+                               .effect()
+                               .cast_ms();
+  EXPECT_NEAR(UntilIt(viewer, protocol::MOTION_IDLE),
+              static_cast<float>(cast_ms) / 1000.0f, 0.1f);
   EXPECT_TRUE(std::ranges::any_of(viewer.TakeEvents(), [](const auto& event) {
     return event.kind() == protocol::EVENT_HIT && event.amount() > 0;
   }));

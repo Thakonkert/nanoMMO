@@ -4,7 +4,9 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <vector>
 
@@ -12,7 +14,10 @@
 
 #include "client/figures/bamboo.h"
 #include "client/figures/blasts.h"
+#include "client/figures/moon.h"
 #include "client/figures/showpieces.h"
+#include "client/figures/sigil.h"
+#include "client/figures/thunder.h"
 
 namespace nanommo {
 
@@ -40,7 +45,7 @@ Kind KindOf(skills::Fx::Piece piece) {
     case skills::Fx::FEATHER:
       return {S::kFeather, {0.42f, 0.42f, 0.5f}, 0.35f, 0.15f, 0.55f};
     case skills::Fx::SNOW:
-      return {S::kFlake, {0.19f, 0.19f, 0.19f}, 0.4f, 0.6f, 0.5f};
+      return {S::kFlake, {0.3f, 0.3f, 0.3f}, 0.55f, 0.6f, 0.5f};
     case skills::Fx::FOIL:
       return {S::kFoil, {0.15f, 0.15f, 0.19f}, 0.3f, 1.0f, 0.7f};
     case skills::Fx::SPLINTER:
@@ -50,7 +55,7 @@ Kind KindOf(skills::Fx::Piece piece) {
     case skills::Fx::EMBER:
       return {S::kGem, {0.055f, 0.075f, 0.055f}, 1.0f, 0.0f, -0.5f};
     case skills::Fx::TWINKLE:
-      return {S::kFlake, {0.24f, 0.24f, 0.24f}, 0.75f, 0.0f, 0.9f};
+      return {S::kStar, {0.24f, 0.24f, 0.24f}, 0.75f, 0.0f, 0.9f};
     default:
       return {S::kPetal, {0.24f, 0.24f, 0.22f}, 0.22f, 0.0f, 0.6f};
   }
@@ -62,8 +67,9 @@ Color Vary(Color color, float dice) {
 }
 
 void AddPiece(const Moment& m, Canvas& canvas, uint32_t i, const Kind& kind,
-              Vector3 at, float t, float spin, float shrunk, float left) {
-  const Color color = Vary(m.Shade(i), m.Random(i, 40));
+              Vector3 at, float t, float spin, float shrunk, float left,
+              std::optional<Color> one = std::nullopt) {
+  const Color color = Vary(one.value_or(m.Shade(i)), m.Random(i, 40));
   const float size = shrunk * (0.7f + 0.6f * m.Random(i, 41));
   if (size <= 0.02f) {
     return;
@@ -399,6 +405,163 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
   }
 }
 
+/// A wave behind the path of the blade. Each part of it rises where the blade
+/// went by, leans outward and falls over.
+///
+///        crest __        a part of it, from the side
+///             /  \
+///       body |
+///   player   |  ~ ~ foam
+class Swell {
+ public:
+  explicit Swell(const Moment& m, const Canvas& canvas) {
+    const float start = m.now - m.age;
+    const float finish = std::min(start + m.span, m.now);
+    float along = 0.0f;
+    std::optional<Vector3> before;
+    for (std::size_t i = 0; i < m.blade.size(); i += 2) {
+      const BladeAt& blade = m.blade[i];
+      if (blade.at < start || blade.at > finish) {
+        continue;
+      }
+      Part part;
+      const Vector3 out = Vector3Subtract(blade.tip, m.feet);
+      part.out = Vector3Normalize({out.x, 0.0f, out.z});
+      const float age = (m.now - blade.at) / std::max(m.stay, 0.01f);
+      part.gone = std::clamp(age, 0.0f, 1.0f);
+      const float rise = std::sin(PI * std::pow(part.gone, 0.5f));
+      const float ends = Smooth((blade.at - start) / 0.16f) *
+                         Smooth((start + m.span - blade.at) / 0.1f + 0.35f);
+      part.tall = m.fx.size() * rise * ends * Ragged(m, along);
+      const float pushed =
+          0.75f * m.fx.size() * (1.0f - std::exp(-2.6f * part.gone));
+      const float x = blade.tip.x + pushed * part.out.x;
+      const float z = blade.tip.z + pushed * part.out.z;
+      part.foot = {x, canvas.terrain.HeightUnder(x, m.feet.y, z) + 0.03f, z};
+      if (before) {
+        along += Vector3Distance(*before, part.foot);
+      }
+      before = part.foot;
+      part.along = along;
+      parts_.push_back(part);
+    }
+  }
+
+  bool empty() const { return parts_.size() < 3; }
+
+  /// A strip along the wave from one height to another, as shares of it.
+  void Lay(Canvas& canvas, float low, float high, Color color, float wet,
+           const Strokes::How& how) const {
+    std::vector<Strokes::Rib> ribs;
+    ribs.reserve(parts_.size());
+    for (const Part& part : parts_) {
+      const Vector3 from = part.At(low);
+      const Vector3 to = part.At(high);
+      const float dry = std::clamp(
+          wet * (1.0f - part.gone * part.gone) + 0.25f * (1.0f - part.gone),
+          0.0f, 1.0f);
+      ribs.push_back({.at = Vector3Lerp(from, to, 0.5f),
+                      .side = Vector3Scale(Vector3Subtract(to, from), 0.5f),
+                      .along = part.along,
+                      .color = Fade(color, dry)});
+    }
+    canvas.strokes.Use(how);
+    canvas.strokes.Strip(ribs);
+  }
+
+ private:
+  struct Part {
+    Vector3 foot;
+    Vector3 out;
+    float tall = 0.0f;
+    float gone = 0.0f;
+    float along = 0.0f;
+
+    /// On the curve from its foot at 0 over its crest at 1 and on.
+    Vector3 At(float share) const {
+      const float lean = 0.15f + 0.8f * gone;
+      const float bend = lean + 1.5f * std::max(share - 0.55f, 0.0f);
+      const float over = share * tall;
+      return Vector3Add(foot,
+                        {over * std::sin(bend) * out.x, over * std::cos(bend),
+                         over * std::sin(bend) * out.z});
+    }
+  };
+
+  // Peaks in the crest, which stay where they are along it.
+  static float Ragged(const Moment& m, float along) {
+    constexpr float kApart = 0.34f;
+    const float at = along / kApart;
+    const auto peak = static_cast<uint32_t>(at);
+    const float share = at - std::floor(at);
+    // Steep on the side that the blade went to, as splinters of ice lean.
+    const float up = share < 0.7f ? share / 0.7f : (1.0f - share) / 0.3f;
+    return 0.45f + (0.25f + 0.4f * m.Random(peak, 60)) * up;
+  }
+
+  std::vector<Part> parts_;
+};
+
+void DrawSpray(const Moment& m, Canvas& canvas) {
+  const float start = m.now - m.age;
+  const int count = m.Count();
+  for (int k = 0; k < count; ++k) {
+    const auto i = static_cast<uint32_t>(k);
+    const float share =
+        (static_cast<float>(k) + m.Random(i, 0)) / static_cast<float>(count);
+    const float left_at = start + m.span * share;
+    const float t = m.now - left_at;
+    const float life = m.stay * (0.6f + 0.6f * m.Random(i, 1));
+    if (t <= 0.0f || t >= life) {
+      continue;
+    }
+    const auto from = std::ranges::find_if(
+        m.blade, [&](const BladeAt& blade) { return blade.at >= left_at; });
+    if (from == m.blade.end()) {
+      continue;
+    }
+    const Vector3 off = Vector3Subtract(from->tip, m.feet);
+    const Vector3 out = Vector3Normalize({off.x, 0.0f, off.z});
+    const float speed = m.fx.size() * (1.6f + 2.2f * m.Random(i, 2));
+    const float up = m.fx.size() * (2.2f + 2.6f * m.Random(i, 3));
+    // Clockwise with the blade.
+    const float with = 1.2f * m.Random(i, 4);
+    Vector3 at = Vector3Add(from->tip, Vector3Scale({out.x - with * out.z, 0.0f,
+                                                     out.z + with * out.x},
+                                                    speed * t));
+    at.y += up * t - 0.5f * kGravity * 0.55f * t * t;
+    at.y = std::max(at.y,
+                    canvas.terrain.HeightUnder(at.x, m.feet.y, at.z) + 0.05f);
+    const bool chip = k % 3 == 2;
+    const Kind kind = KindOf(chip ? skills::Fx::SPLINTER : m.fx.piece());
+    const float left = 1.0f - t / life;
+    AddPiece(m, canvas, i, kind, at, t, 8.0f * t,
+             std::min(t / 0.05f, 1.0f) * std::sqrt(left),
+             std::min(1.0f, 0.3f + left), m.Main());
+  }
+}
+
+void DrawSwell(const Moment& m, Canvas& canvas) {
+  const Swell swell(m, canvas);
+  if (!swell.empty()) {
+    const Color pale = m.Main();
+    const Color deep =
+        m.fx.shades_size() > 0 ? m.Shade(0) : ColorLerp(pale, BLACK, 0.5f);
+    const float seed = m.Random(0, 61);
+    swell.Lay(canvas, 0.0f, 1.05f, ColorLerp(deep, pale, 0.35f), 0.8f,
+              {.style = Strokes::Style::kWind,
+               .bright = 1.2f * m.calm,
+               .cover = 0.8f,
+               .seed = seed});
+    swell.Lay(canvas, 0.62f, 1.1f, pale, 0.75f,
+              {.style = Strokes::Style::kBrush,
+               .bright = 1.2f * m.calm,
+               .cover = 1.0f,
+               .seed = seed + 0.57f});
+  }
+  DrawSpray(m, canvas);
+}
+
 void DrawCut(const Moment& m, Canvas& canvas) {
   constexpr int kSteps = 14;
   constexpr float kDraw = 0.05f;
@@ -473,6 +636,156 @@ void DrawBurst(const Moment& m, Canvas& canvas) {
     canvas.strokes.Add(tip, right, core);
     canvas.strokes.Add(right, root, core);
   }
+}
+
+// Two circles of torn air around the hit, one across the blow and one level.
+void DrawBlast(const Moment& m, Canvas& canvas) {
+  constexpr int kSides = 40;
+  constexpr float kApart = 0.035f;
+  const Vector3 ahead = AheadOf(m.yaw);
+  const Vector3 right = RightOf(m.yaw);
+  for (uint32_t k = 0; k < 2; ++k) {
+    const float t = m.age - kApart * static_cast<float>(k);
+    const float u = t / (m.span + m.stay);
+    if (u <= 0.0f || u >= 1.0f) {
+      continue;
+    }
+    const Vector3 over = k == 0 ? kUp : ahead;
+    const Vector3 through = k == 0 ? ahead : kUp;
+    const float radius =
+        m.fx.size() * (k == 0 ? 0.55f : 0.75f) * (0.15f + 0.85f * EaseOut(u));
+    const float half = 0.075f * m.fx.size() * std::pow(1.0f - u, 1.3f);
+    const float begin = 2.0f * PI * m.Random(k, 11);
+    std::array<Strokes::Rib, kSides + 1> ribs;
+    for (int i = 0; i <= kSides; ++i) {
+      const float turn = 2.0f * PI * static_cast<float>(i) / kSides;
+      const Vector3 way =
+          Vector3Add(Vector3Scale(right, std::cos(begin + turn)),
+                     Vector3Scale(over, std::sin(begin + turn)));
+      const float swell = 0.65f + 0.35f * std::sin(2.0f * turn + begin);
+      ribs[i] = {.at = Vector3Add(m.at, Vector3Scale(way, radius)),
+                 .side = Vector3Scale(Vector3Normalize(Vector3Add(
+                                          way, Vector3Scale(through, 0.5f))),
+                                      half * swell),
+                 .along = radius * turn,
+                 .color = Fade(m.Shade(k), std::pow(1.0f - u, 0.8f))};
+    }
+    canvas.strokes.Use({.style = Strokes::Style::kWind,
+                        .bright = 1.8f * m.calm,
+                        .cover = 0.8f,
+                        .seed = m.Random(k, 12)});
+    canvas.strokes.Strip(ribs);
+  }
+}
+
+// Spikes with two faces to the light and two in the shade. The strokes have no
+// depth among themselves, which is why the farthest go first.
+void DrawStarburst(const Moment& m, Canvas& canvas) {
+  constexpr int kSides = 4;
+  constexpr float kOpen = 0.2f;
+  constexpr float kGolden = 2.39996f;
+  struct Spike {
+    Vector3 way;
+    float far = 0.0f;
+    float wide = 0.0f;
+  };
+  DrawBlast(m, canvas);
+  const float size = m.fx.size();
+  const float open = Overshoot(std::min(m.Done() / kOpen, 1.0f));
+  const float out =
+      EaseOut(std::clamp((m.Done() - kOpen) / (1.0f - kOpen), 0.0f, 1.0f));
+  const Vector3 ahead = AheadOf(m.yaw);
+  const Vector3 right = RightOf(m.yaw);
+  const Vector3 middle =
+      Vector3Add(Vector3Subtract(m.at, Vector3Scale(canvas.forward, 0.3f)),
+                 Vector3Scale(ahead, 0.12f * size * out));
+  const int count = std::max(m.Count(), 8);
+  std::vector<Spike> spikes;
+  spikes.reserve(count);
+  for (int k = 0; k < count; ++k) {
+    const auto i = static_cast<uint32_t>(k);
+    const float on = 1.0f - 2.0f * static_cast<float>(k) / (count - 1);
+    const float off = std::sqrt(std::max(1.0f - on * on, 0.0f));
+    const float turn =
+        kGolden * static_cast<float>(k) + 2.0f * PI * m.Random(0, 9);
+    const Vector3 way =
+        Vector3Add(Vector3Scale(ahead, on),
+                   Vector3Add(Vector3Scale(right, off * std::cos(turn)),
+                              Vector3{0.0f, off * std::sin(turn), 0.0f}));
+    const float share = k % 3 == 0 ? 1.0f : 0.5f;
+    spikes.push_back(
+        {.way = way,
+         .far = 0.5f * size * share * (0.85f + 0.3f * m.Random(i, 0)) *
+                (1.0f + 0.9f * std::pow(std::max(on, 0.0f), 4.0f)),
+         .wide = 0.05f * size * (0.6f + 0.4f * share) * (1.0f - out)});
+  }
+  std::ranges::sort(spikes, std::greater{}, [&](const Spike& spike) {
+    return Vector3DotProduct(spike.way, canvas.forward);
+  });
+  const Vector3 light = Vector3Normalize(
+      Vector3Subtract(Vector3Add(canvas.up, Vector3Scale(canvas.right, 0.6f)),
+                      Vector3Scale(canvas.forward, 0.5f)));
+  const Color color = m.Main();
+  const Color white = Hot(color, 0.95f);
+  const auto draw = [&](const Spike& spike) {
+    const float from = spike.far * 0.92f * out;
+    const float to = spike.far * open * (1.0f + 0.25f * out);
+    if (to <= from || spike.wide <= 0.0f) {
+      return;
+    }
+    const Vector3 side = Vector3Normalize(Vector3CrossProduct(
+        spike.way, std::abs(spike.way.y) < 0.9f ? kUp : canvas.right));
+    const Vector3 over = Vector3CrossProduct(spike.way, side);
+    const auto along = [&](float far) {
+      return Vector3Add(middle, Vector3Scale(spike.way, far));
+    };
+    const Vector3 root = along(from);
+    const Vector3 tip = along(to);
+    const Vector3 belly = along(from + 0.24f * (to - from));
+    for (int k = 0; k < kSides; ++k) {
+      const auto rim = [&](int corner) {
+        const float turn = 2.0f * PI * static_cast<float>(corner) / kSides;
+        return Vector3Scale(Vector3Add(Vector3Scale(side, std::cos(turn)),
+                                       Vector3Scale(over, std::sin(turn))),
+                            spike.wide);
+      };
+      const Vector3 one = rim(k);
+      const Vector3 two = rim(k + 1);
+      const Vector3 normal = Vector3Normalize(Vector3Add(one, two));
+      if (Vector3DotProduct(normal, Vector3Subtract(canvas.eye, belly)) <=
+          0.0f) {
+        continue;
+      }
+      const float lit = Vector3DotProduct(normal, light) > 0.0f ? 0.8f : 0.0f;
+      const Color face = Hot(color, lit * (1.0f - 0.6f * out));
+      const Strokes::Corner a{Vector3Add(belly, one), 0.0f, 0.0f, face};
+      const Strokes::Corner b{Vector3Add(belly, two), 0.0f, 0.0f, face};
+      canvas.strokes.Add({root, 0.0f, 0.0f, white}, a, b);
+      canvas.strokes.Add(a, {tip, 0.0f, 0.0f, face}, b);
+    }
+  };
+  const Strokes::How glow{.style = Strokes::Style::kGlow,
+                          .bright = 1.4f * m.calm,
+                          .cover = 1.0f,
+                          .seed = 0.0f};
+  const std::size_t half = spikes.size() / 2;
+  canvas.strokes.Use(glow);
+  std::ranges::for_each(spikes | std::views::take(half), draw);
+  const float ball = 0.3f * size * open * (1.0f - out);
+  const auto corner = [&](float u, float v) {
+    return Strokes::Corner{
+        Vector3Add(middle, Vector3Add(Vector3Scale(canvas.right, ball * u),
+                                      Vector3Scale(canvas.up, ball * v))),
+        u, v, white};
+  };
+  canvas.strokes.Use({.style = Strokes::Style::kSoft,
+                      .bright = 1.8f * m.calm,
+                      .cover = 0.3f,
+                      .seed = 0.0f});
+  canvas.strokes.Add(corner(-1, -1), corner(1, -1), corner(1, 1));
+  canvas.strokes.Add(corner(-1, -1), corner(1, 1), corner(-1, 1));
+  canvas.strokes.Use(glow);
+  std::ranges::for_each(spikes | std::views::drop(half), draw);
 }
 
 void DrawShock(const Moment& m, Canvas& canvas) {
@@ -916,11 +1229,17 @@ void DrawArt(const Moment& m, Canvas& canvas) {
     case skills::Fx::BRUSH:
       DrawBrush(m, canvas);
       break;
+    case skills::Fx::SWELL:
+      DrawSwell(m, canvas);
+      break;
     case skills::Fx::CUT:
       DrawCut(m, canvas);
       break;
     case skills::Fx::BURST:
       DrawBurst(m, canvas);
+      break;
+    case skills::Fx::STARBURST:
+      DrawStarburst(m, canvas);
       break;
     case skills::Fx::SCATTER:
       DrawScatter(m, canvas);
@@ -958,11 +1277,20 @@ void DrawArt(const Moment& m, Canvas& canvas) {
     case skills::Fx::LIGHTNING:
       DrawLightning(m, canvas);
       break;
+    case skills::Fx::THUNDER:
+      DrawThunder(m, canvas);
+      break;
+    case skills::Fx::ARCS:
+      DrawArcs(m, canvas);
+      break;
     case skills::Fx::ROOTS:
       DrawRoots(m, canvas);
       break;
     case skills::Fx::RIFT:
       DrawRift(m, canvas);
+      break;
+    case skills::Fx::SIGIL:
+      DrawSigil(m, canvas);
       break;
     case skills::Fx::MOON:
       DrawMoon(m, canvas);
@@ -981,9 +1309,6 @@ void DrawArt(const Moment& m, Canvas& canvas) {
       break;
     case skills::Fx::POLYGON:
       DrawPolygon(m, canvas);
-      break;
-    case skills::Fx::ROSE:
-      DrawRose(m, canvas);
       break;
     case skills::Fx::CONSTELLATION:
       DrawConstellation(m, canvas);

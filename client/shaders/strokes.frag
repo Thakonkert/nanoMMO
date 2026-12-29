@@ -156,22 +156,41 @@ vec4 Wind(float left) {
   return vec4(lit * hides, hides * how.y);
 }
 
+// A black hole in a disk of light, seen from a little above its edge. Its pull
+// bends the light of the far side over the top of it and under it.
 vec4 Void(float left) {
-  float far = length(along);
-  float turn = atan(along.y, along.x);
-  float spin = turn + 2.4 / max(far, 0.15) + how.z * 6.2831853;
-  float swirl = 0.5 + 0.5 * sin(spin * 3.0);
-  float edge = 0.56 + 0.05 * sin(turn * 5.0 + how.z * 40.0);
-  float soft = max(fwidth(far), 0.01);
-  float hole = 1.0 - smoothstep(edge - soft, edge + soft, far);
-  float ring = smoothstep(edge - 0.02, edge + 0.03, far) *
-               (1.0 - smoothstep(edge + 0.05, 1.0, far));
-  float arms = ring * (0.25 + 0.75 * swirl * swirl);
-  vec3 lit = color.rgb * how.x * arms +
-             vec3(how.x) * (1.0 - smoothstep(0.0, 0.05, abs(far - edge - 0.03)));
-  vec3 inside = vec3(0.012, 0.004, 0.03) + color.rgb * 0.1 * swirl * far;
-  float hides = max(hole, arms * 0.7);
-  return vec4(lit * (1.0 - hole) + inside * hole, hides) * left;
+  const float kHole = 0.3;
+  const float kSlant = 0.24;
+  float spin = how.z * 6.2831853;
+  vec2 at = vec2(along.x * cos(kSlant) + along.y * sin(kSlant),
+                 along.y * cos(kSlant) - along.x * sin(kSlant));
+  float far = max(length(at), 0.001);
+  float soft = max(fwidth(far), 0.006);
+  float hole = 1.0 - smoothstep(kHole - soft, kHole + soft, far);
+  // The side that comes toward the eye is brighter.
+  float nears = 1.0 - 0.5 * at.x / far;
+  float outward = (far - kHole) / 0.3;
+  float turn = atan(at.y, at.x);
+  float threads = Noise(vec2(far * 42.0, 1.5 * sin(turn + spin) + 7.0)) * 0.6 +
+                  Noise(vec2(far * 90.0, 2.5 * sin(turn * 2.0 + spin))) * 0.4;
+  float ring = step(kHole, far) * smoothstep(0.0, 0.1, outward) *
+               exp(-2.6 * max(outward, 0.0)) * (0.35 + 1.1 * threads) *
+               (1.0 - smoothstep(0.75, 1.0, far));
+  float rim = exp(-pow((far - kHole * 1.05) / 0.014, 2.0));
+  vec2 lying = vec2(at.x, at.y / 0.15);
+  float wide = length(lying);
+  float lane = Noise(vec2(wide * 34.0, 2.0 * sin(atan(lying.y, lying.x) + spin)));
+  float disk = smoothstep(0.36, 0.44, wide) * (1.0 - smoothstep(0.5, 1.0, wide)) *
+               (0.5 + 0.9 * lane);
+  // Its near half passes in front of the hole.
+  float front = 1.0 - smoothstep(-0.01, 0.01, at.y);
+  float heat = (1.0 - hole) * (ring * 1.2 + rim) + disk * max(front, 1.0 - hole);
+  heat *= nears;
+  vec3 lit = mix(color.rgb, vec3(1.0, 0.97, 0.93), smoothstep(0.55, 1.25, heat)) *
+             heat * how.x;
+  float dark = 0.5 * (1.0 - smoothstep(0.25, 0.95, far));
+  float hides = max(max(hole, dark), min(heat, 1.0) * 0.9);
+  return vec4(lit, hides) * left;
 }
 
 vec4 Dust(float left) {

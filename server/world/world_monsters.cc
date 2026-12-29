@@ -59,6 +59,7 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
   if (monster.motion == Motion::kDead) {
     // Finish the fall of an airborne body.
     monster.pushed = kPushTime;
+    monster.shoved = 0.0f;
     Fly(monster, time);
     if (monster.called_by != 0) {
       return;

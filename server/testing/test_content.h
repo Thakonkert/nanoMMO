@@ -32,7 +32,7 @@ inline SkillTable Kick() {
       name: "Kick"
       level: 2
       cooldown_ms: 6000
-      effect { cast_ms: 1000 hit_ms: 500 reach: 1.4 damage: 10 push: 3 }
+      effect { cast_ms: 1000 hit_ms: 500 reach: 1.4 damage: 10 push: 1.5 }
     }
   )pb");
 }

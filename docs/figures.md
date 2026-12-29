@@ -427,7 +427,10 @@ skill (`Key` in `common/content/skills.proto`).
   as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift`, `ahead` and
   `aside` move the whole body in meters, for a jump or a lunge.
 - Before the first key the move is the clip under it (the idle), and after the last it holds that
-  key, usually the clip again, unless a turn is a whole one, as in the three turns of Cyclone.
+  key, usually the clip again, unless a turn is a whole one, as in the three turns of Stormcaller.
+- The `tracks` of a hand lay it on a place that moves with another joint, by inverse kinematics after the
+  keys have turned the bones (`Rigging::Grip`). Earthsplitter, Frost Nova and Phoenix Arc hold the sword in
+  both hands this way.
 - The content checks refuse keys that go back in time or run past the end of the skill.
 
 | Ease | From the key before |
@@ -462,30 +465,35 @@ like and how it moves the camera, and its `art` is what a skill looks like.
 
 Each skill has one idea that a person could draw with a pencil, made of a few kinds of art laid over
 one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is one flake of snow
-that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
+that the sword draws 8 m across, and Skyrend tears the sky open on the stars behind it.
 
 ![Heart of Stone raises a rock out of the ground, which splits open on violet crystals](screens/heart-of-stone.webp)
 
-![Severing Moon brings a moon down and cuts it in two](screens/severing-moon.webp)
+![Severing Moon cuts a moon with seas and craters in two](screens/severing-moon.webp)
 
 | Kind in `art` | What it draws | File |
 |---|---|---|
 | `BRUSH` | The way of the blade as one stroke of a brush, `angle` degrees round the player, which dries into its bristles | `arts.cc` |
 | `CUT` | A stroke across the place, slanted by `angle` | `arts.cc` |
 | `BURST` | `count` splinters of light out of a blow, full for a frame or two and then drawn out from the middle | `arts.cc` |
+| `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade, with two circles of air that spread from it. The spikes the way of the blow are the longest | `arts.cc` |
+| `SWELL` | A wave that stands up behind the path of the blade, `size` meters tall, and breaks outward over `stay_ms`, with `count` pieces thrown off its crest | `arts.cc` |
 | `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones | `arts.cc` |
 | `PULL`, `WHIRL` | `count` of a `piece` drawn in from `size` away, or carried round the player by a wind and let go | `arts.cc` |
 | `WIND`, `LANCE`, `DART` | Ribbons of wind, a needle of light through rings of air, and what flies from the blade to the target | `arts.cc` |
-| `SHOCK` | A wave that bends the picture behind it, lays the grass flat and rings the water | `arts.cc` |
+| `SHOCK` | A wave that bends the picture behind it, leans the grass outward and rings the water | `arts.cc` |
 | `PUFFS`, `FLAMES` | Dust that rolls out over the ground, and small fires spread over the skill's arc | `arts.cc` |
 | `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
-| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in ice | `showpieces.cc` |
-| `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating | `showpieces.cc` |
+| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in ice. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each crystal into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
+| `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating. With `drawn_ms`, the outline of its wings is drawn in front of the player first, and it flies off after that | `showpieces.cc` |
 | `LIGHTNING`, `ROOTS` | A forked bolt, and the branched figure that lightning burns into the ground | `showpieces.cc` |
+| `THUNDER` | A jagged bolt out of the sky, about `size` meters wide with `count` branches, that strikes three times, with threads of the first of the `shades` wound around it | `thunder.cc` |
+| `ARCS` | `count` arcs that jump to the blade and crawl along it, more of them over `for_ms`, or that run all over a target | `thunder.cc` |
+| `SIGIL` | A magic circle on the ground, `size` meters in radius, with two rings, twelve Greek letters and a star that gets an edge per blow. The inner part rises around the player over `stay_ms` | `sigil.cc` |
 | `RIFT` | A torn seam in the air with a night sky behind it, `size` meters tall | `showpieces.cc` |
-| `MOON` | A faceted moon that waxes for `for_ms` and is cut in two along `angle` | `showpieces.cc` |
-| `LETTER`, `HOLE`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
-| `BLOOM`, `ROSE` | Flowers and petals placed a golden angle (137.5°) apart | `showpieces.cc` |
+| `MOON` | A moon with seas and craters that rises over `for_ms` and is cut in two along `angle`. The halves fall to the ground and break up there | `moon.cc` |
+| `LETTER`, `HOLE`, `PACKET` | A Greek capital written a part per blow, as a tear with a night sky behind it, the black hole in a disk of light that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
+| `BLOOM` | Flowers placed a golden angle (137.5°) apart | `showpieces.cc` |
 | `POLYGON` | The star {`count`/3}, an edge per blow | `showpieces.cc` |
 | `CONSTELLATION` | A star at each [spot](skills.md#spots) that the player has struck from, joined by thin lines as on a star chart, which all fall into the target over 0.4 of `stay_ms` | `showpieces.cc` |
 | `RIPPLES` | The arc of a skipped stone from spot to spot, and rings on the ground with `count` drops under each target | `arts.cc` |
@@ -509,6 +517,11 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
   water and burn away from their edges like paper. `Strokes` (`client/figures/strokes.h`) are light and
   ink, drawn last without hiding what's behind them. One shader draws all the styles of a batch, which
   takes a draw call per pass however many skills go off.
+- What lies on the ground has relief from `client/figures/relief.h`, which draws a cross-section out along
+  a line as flat faces of `Pieces`. The lines of a `SNOWFLAKE` are ridges of ice on faceted plates with a
+  thick rim, the burns of `ROOTS` are grooves with a glowing bed between raised lips, and the spokes of a
+  `FRACTURE` have lips of earth. Frost of 4.1 m takes about 1,500 triangles before its crystals
+  rise, and burns of 2.6 m take about 3,400.
 - Ink covers what's behind it with a dark rim and a narrow bright core, since additive light on green
   grass turns green.
 - `client/figures/growth.h` has the patterns that grow, as plain functions of a seed. `GrowSnowflake`
@@ -529,8 +542,9 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 
 #### Hits
 
-- A blow that lands holds the player and its target still for the skill's `stop_ms`, half as long
-  again per metre of push, up to 2.5 times.
+- A blow that lands holds the player and its target still for the skill's `stop_ms`, longer by
+  1.25 times that per meter of push and by half of it per meter of lift, up to 2.5 times in all
+  (`BeatsOf` in `client/figures/blows.cc`).
 - The client decides a blow lands if, in its own view, the target is alive and within the reach plus
   0.5 m, since it sees others a moment late. Clips then run at 1/20 speed for the hold and catch up
   over 1.5 times its length, which keeps the skill ending on the server's time (`Fx::Hold`). The strokes

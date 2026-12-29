@@ -8,23 +8,23 @@ For now, while they're tried out, all twenty-two in `data/skills.txtpb` are from
 |---|---|---|---|
 | Strike | 1 | none | 0.55 of the weapon's damage to the target, within its reach |
 | Return Cut | 1 | none | The same, back the other way, after Strike |
-| Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.8 m back, after Return Cut |
-| Thrust | 1 | 8 s | 35 damage to the target, within 2.4 m |
-| Kick | 1 | 6 s | 10 damage to the target, within 1.4 m, and knocks it 3 m back |
+| Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.3 m back, after Return Cut |
+| Thrust | 1 | 8 s | 35 damage to the target, within 2.4 m, with a 0.7 m lunge |
+| Woodpecker | 1 | 14 s | 60 damage over six blows to the target, within 2.4 m. Five quick stabs land from 0.34 s to 0.78 s, and a last one with a lunge knocks it 0.45 m back |
+| Kick | 1 | 6 s | 10 damage to the target, within 1.4 m, and knocks it 1.5 m back |
 | Second Wind | 1 | 30 s | Heals 40, up to your most |
-| Earthsplitter | 1 | 15 s | 40 damage to each monster within 3.5 m, and knocks them 2 m back |
-| Frost Nova | 1 | 18 s | 30 damage to each monster within 4 m |
-| Searing Arc | 1 | 14 s | 35 damage to each monster within 7 m, in a 100° slice in front of you |
-| Stormcaller | 1 | 20 s | 60 damage to the target, within 10 m |
+| Earthsplitter | 1 | 15 s | 40 damage to each monster within 3.5 m, and knocks them 0.8 m back |
+| Frost Nova | 1 | 18 s | 60 damage over two blows to each monster within 4 m. The player draws a snowflake on the ground and drives the sword into it after 1.9 s, which raises the crystals, and pulls it out 0.6 s later, which breaks them |
+| Phoenix Arc | 1 | 14 s | 35 damage to each monster within 7 m, in a 100° slice in front of you |
+| Stormcaller | 1 | 20 s | 60 damage to the target, within 10 m, 1.8 s in, after three turns that gather the charge |
 | Phantom Rush | 1 | 14 s | Dashes 7.5 m through the target, and 55 damage a moment later |
 | Skyrend | 1 | 18 s | 70 damage over three blows to each monster in a 140° slice, 3 m out. It throws them up, cuts across, and dashes them down |
 | Tempest Flurry | 1 | 16 s | 72 damage over nine blows to the target, within 2.4 m, the last throwing it up |
-| Cyclone | 1 | 15 s | 60 damage over four blows to each monster within 2.6 m, spinning 5 m forward |
-| Severing Moon | 1 | 22 s | 95 damage to each monster in a 160° slice, 4.5 m out, knocking them 2.2 m back |
-| Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 1.2 m back, while it cuts a violet Ω in the air |
+| Severing Moon | 1 | 22 s | 95 damage over two blows to each monster in a 160° slice, 4.5 m out. The first cuts the moon in two, and knocks them 0.8 m back and 0.6 m up, and the second is the halves landing 0.64 s later |
+| Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 0.5 m back, while it cuts a violet Ω in the air |
 | Psi Cut | 1 | 16 s | 70 damage over three blows to the target, within 2.6 m, the last a cut straight down with a 0.6 m step in, while it cuts a cyan Ψ |
-| Scorched Earth | 1 | 35 s | 90 damage to each monster within 4.2 m, which throws them 1.8 m up and 2.4 m back and leaves them burning for 5 a second over 4 s |
-| Heart of Stone | 1 | 40 s | 100 damage over two blows to each monster within 4 m of the target, which can be 12 m away. The first shuts a shell of stone round the target and holds it in the air, and the second bursts the shell 0.38 s later, throwing them 2.6 m up and 2.6 m out |
+| Scorched Earth | 1 | 35 s | 90 damage to each monster within 4.2 m, which throws them 1.8 m up and 0.95 m back and leaves them burning for 5 a second over 4 s |
+| Heart of Stone | 1 | 40 s | 100 damage over two blows to each monster within 4 m of the target, which can be 12 m away. The first shuts a shell of stone round the target and holds it in the air, and the second bursts the shell 0.38 s later, throwing them 2.6 m up and 1.05 m out |
 | Constellation | 1 | 20 s | 84 damage over seven blows to the target, within 5 m. The player flashes to six [spots](#spots) around it, in the air and on the ground, and leaves a star at each. Back in place, they raise the blade and the stars fall into the target |
 | Skipping Stone | 1 | 16 s | 72 damage over six blows, which skip from the target to the other monsters within 7 m and back. The player lands on the head of each one |
 | Bamboo Grove | 1 | 18 s | 65 damage over five blows to each monster within 2.6 m of the target, which can be 5 m away. The player strikes from the tops of four stalks, and a last cut from above fells the grove |
@@ -96,7 +96,7 @@ and the cooldown in the skills file.
 - Out of reach, a skill runs the player up to the monster, round what's in the way, and starts once
   they're there.
 - A skill holds the player for its cast time and lands partway through, or at each of its `blows`,
-  which share its damage, as Cyclone does whenever its blade comes round in front. It lands on the
+  which share its damage, as Frost Nova does with the slam and with the sword coming out. It lands on the
   picked monster if that is still in reach, or for an area skill on all in reach. Its cooldown starts
   as it starts.
 - Cooldowns run down whatever the player does, dead or alive, and aren't saved, which brings a
@@ -104,10 +104,16 @@ and the cooldown in the skills file.
 
 ## Pushes and throws
 
-A blow knocks its target away from the player by its push, from a quarter of a metre for a swing to
-three for Kick, over 0.2 s (`kPushTime`), fast at first and slowing, as far as the sea or trees let
-it. A pushed monster stops acting, though a swing it started goes on, and a push during another
-starts again from where the monster is.
+A blow knocks its target away from the player by its push, from 0.1 m for a swing to 1.5 m for Kick,
+over 0.2 s (`kPushTime`), fast at first and slowing, as far as the sea or trees let it. A pushed
+monster stops acting, though a swing it started goes on, and a push during another starts again from
+where the monster is. In a flurry of blows, the last one alone has a push.
+
+Pushes move a monster by 1.5 m in all (`kMostPushed`), however many players push it, and the push that
+goes past that is cut short. The monster then stands firm, and blows deal their damage while it goes on
+acting. The full 1.5 m come back 2 s after the last push ends (`kSteady`). Without the limit, fifteen
+players with the same skill could carry a monster across the land and keep it from fighting back. A
+boss takes no pushes and no throws.
 
 A blow with a `lift` throws a monster up to that height in metres, and the server flies it under a
 gravity of 14 m/s² (`kGravity`), a bit above Earth's, which keeps it from floating. Thrown, a monster
@@ -123,7 +129,7 @@ The `strides` of a skill carry the player along the way they faced at its start,
 monster set. Each stride is a distance reached by a time into the skill, eased from the stride
 before as the movement keys are. The server walks the player there tick by tick, which shows the dash to
 everyone, and like a walk it slides along the sea or a tree, or stops. An effect with an `arc`, in
-degrees, hits the monsters within that slice in front of the player, half to either side, as Searing
+degrees, hits the monsters within that slice in front of the player, half to either side, as Phoenix
 Arc does.
 
 ## Spots
@@ -274,7 +280,7 @@ A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schem
 | `effect` | server | Timing, reach, damage, healing, pushes, blows and strides, below |
 | `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `art`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
-| `replaces` | both | Ids of skills that were removed. A player who knew one has this skill from their next login, in the same slot of the hotbar, as Cyclone has replaced Whirlwind (4) and Omega Cut has replaced Sigma Cut (21). The ids are not used again |
+| `replaces` | both | Ids of skills that were removed. A player who knew one has this skill from their next login, in the same slot of the hotbar, as Severing Moon has replaced Whirlwind (4) and Cyclone (13), and Omega Cut has replaced Sigma Cut (21). The ids are not used again |
 
 The file also lists `starting`, the skills all players know from their first login, `attack`,
 the swing that starts in the first slot of the hotbar, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
@@ -301,12 +307,12 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 
 | Field | Meaning |
 |---|---|
-| `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER`, `SETTLE` or `LINEAR`), turns of joints in degrees, and the body's `lift`, `ahead` and `aside`. In the swing of a monster, `tracks` for its feet as well ([Swings](monsters.md#swings)) |
+| `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER`, `SETTLE` or `LINEAR`), turns of joints in degrees, and the body's `lift`, `ahead` and `aside`. In the swing of a monster, `tracks` for its feet as well ([Swings](monsters.md#swings)), and in a skill of the players, `tracks` for a hand, such as the left one on the grip of a sword held in both |
 | `spots` | Places around the target that the player strikes from ([Spots](#spots)) |
 | `variants` | Other moves of a monster's swing |
 | `casts` | Moves for the skills of the monsters that swing with this one, by the `name` of the skill ([The blade of a skeleton](monsters.md#the-blade-of-a-skeleton)) |
 | `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
-| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws how far `ahead` it is, and how `high` as a share of the height of the target. An art without a color takes the player's own. The client hash leaves it out |
+| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, `drawn_ms`, the time in which its outline is drawn first, a list of `shades`, the `piece` it throws how far `ahead` it is, and how `high` as a share of the height of the target. An art without a color takes the player's own. The client hash leaves it out |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
 | `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
@@ -314,9 +320,10 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 
 ### An example
 
-Thrust is a starting skill that steps into a stab 2.4 m long, landing 520 ms into a 1.4 s cast for
-35 damage and a 0.4 m push. Its move has three keys, and its five fx are what it sounds like. Its art is
-a needle of light through three rings of air, with splinters and a short light where it lands.
+Thrust is a starting skill that lunges into a stab 2.4 m long, landing 490 ms into a 1.38 s cast for
+35 damage and a 0.25 m push. Its move has five keys, and its five fx are what it sounds like. Its art is
+a needle of light through three rings of air, with a star of spikes, splinters, a shock and a short light
+where it lands.
 
 ```protobuf
 --8<-- "data/skills.txtpb:thrust"

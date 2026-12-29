@@ -117,7 +117,7 @@ float Dice::Throw() {
   return static_cast<float>(h >> 8) / 16777216.0f;
 }
 
-std::vector<Twig> GrowSnowflake(uint32_t seed, float reach) {
+std::vector<Twig> GrowSnowflake(uint32_t seed, float reach, float ahead) {
   constexpr int kArms = 6;
   constexpr float kSixth = PI / 3.0f;
   Dice dice(seed);
@@ -171,10 +171,9 @@ std::vector<Twig> GrowSnowflake(uint32_t seed, float reach) {
     }
     from = joint;
   }
-  const float turned = dice.Between(0.0f, kSixth);
   std::vector<Twig> flake;
   for (int k = 0; k < kArms; ++k) {
-    const float turn = turned + kSixth * static_cast<float>(k);
+    const float turn = ahead + kSixth * static_cast<float>(k);
     for (const float side : {1.0f, -1.0f}) {
       for (const Twig& twig : arm) {
         if (twig.depth == 0 && side < 0.0f) {

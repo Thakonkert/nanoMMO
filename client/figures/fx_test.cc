@@ -193,6 +193,40 @@ TEST_F(FxTest, PressesTheGrassUnderWhatLiesOnIt) {
   EXPECT_FLOAT_EQ(feet[0].weight, 1.0f);
 }
 
+TEST_F(FxTest, PressesTheGrassAsFarAsTheOutlineIsDrawn) {
+  const std::unique_ptr<Fx> fx = Of(R"pb(
+    skills {
+      id: 1
+      name: "Nova"
+      level: 1
+      effect { cast_ms: 1500 }
+      look {
+        art {
+          kind: SNOWFLAKE
+          from_ms: 200
+          for_ms: 1200
+          stay_ms: 900
+          size: 3
+          drawn_ms: 800
+        }
+      }
+    }
+  )pb");
+  const auto pressed = [&](float time, float seconds) {
+    fx->Update({Casting(1, time)}, seconds);
+    std::vector<nanommo::Foot> feet;
+    fx->Press(feet);
+    return feet.empty() ? 0.0f : feet[0].radius;
+  };
+  EXPECT_EQ(pressed(0.1f, 0.0f), 0.0f);
+  const float early = pressed(0.4f, 0.3f);
+  const float later = pressed(0.8f, 0.4f);
+  EXPECT_GT(early, 0.0f);
+  EXPECT_GT(later, early);
+  EXPECT_LT(later, 3.0f);
+  EXPECT_FLOAT_EQ(pressed(1.0f, 0.2f), 3.0f);
+}
+
 constexpr std::string_view kBomb = R"pb(
   skills {
     id: 1

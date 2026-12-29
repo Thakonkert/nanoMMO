@@ -174,7 +174,7 @@ toward its last blow.
   tear of noise that sweeps down from 5,200 Hz to 1,100 Hz, fainter for a hammer or a staff.
 - In a run of cuts the pitch climbs up to five semitones. The last cut is louder, lasts longer and sends
   more to the reverb. The three swings of a basic attack are a run too, from Strike to Overhead Cut.
-- The blow at a skill's `SHAKE` is its main one, and the size of the shake sets how heavy it is. Up to 0.4
+- The blow at the first `SHAKE` of a skill is its main one, and the size of the shake sets how heavy it is. Up to 0.4
   seconds of air drawn in lead to it, then all that sounded before it stops 30 ms ahead, and the blow comes
   out of the silence. Its `Boom` is up to 1.9 times as long, and comes back at half of its level after 70 ms
   and at 0.28 of it after 150 ms.
