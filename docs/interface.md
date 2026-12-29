@@ -248,7 +248,11 @@ events have windows over the world as well.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements. On a computer, the smoke of the
   minimap, the quests and the events ends at the same distance from the right edge, and the slots of
-  the hotbar are level with the foot of the events.
+  the hotbar are level with the foot of the events. The events are as tall as the chat unless the
+  screen is narrow, where both move up over the hotbar.
+
+  ![The foot of the screen, with the chat, the hotbar and the events at one height](screens/hud-foot.webp)
+
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished quest and a new

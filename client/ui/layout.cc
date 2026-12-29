@@ -37,7 +37,7 @@ constexpr float kRoundButton = 46.0f;
 constexpr float kRoundGap = 10.0f;
 constexpr float kRim = 4.0f;
 // From events_window.cc.
-constexpr Vector2 kEvents{360.0f, 200.0f};
+constexpr float kEvents = 360.0f;
 constexpr float kEventsOver = 120.0f;
 // From compass.cc and player_frame.cc.
 constexpr Vector2 kCompass{460.0f, 26.0f};
@@ -101,9 +101,9 @@ void PlaceOnDesk(Vector2 display, float scale, bool board, bool mapped,
                  {chat + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
   layout.chat_button = {{chat - ui(kRim), foot - ui(kChatButton.y)},
                         {chat + ui(kChatButton.x), foot}};
-  const float events = raised ? ui(kEvents.x) : std::min(ui(kEvents.x), beside);
+  const float events = raised ? ui(kEvents) : std::min(ui(kEvents), beside);
   layout.events = {{display.x - margin - events,
-                    foot - ui(raised ? kEventsOver : kEvents.y)},
+                    raised ? foot - ui(kEventsOver) : layout.chat.min.y},
                    {right, foot + pad * 0.6f}};
   const auto centred = [&](Vector2 size, float top) {
     const float half = std::min(ui(size.x), display.x * 0.38f) / 2.0f;

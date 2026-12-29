@@ -287,6 +287,13 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
   }
 }
 
+TEST(Layout, OnAComputerTheChatAndTheEventsAreLevel) {
+  const nanommo::Layout layout =
+      nanommo::LayOut({1920.0f, 1080.0f}, {}, false, 1.0f, false);
+  EXPECT_FLOAT_EQ(layout.chat.min.y, layout.events.min.y);
+  EXPECT_FLOAT_EQ(layout.chat.max.y, layout.events.max.y);
+}
+
 TEST(Layout, OnAComputerThePiecesGrowWithTheScreen) {
   const nanommo::Layout small =
       nanommo::LayOut({1920.0f, 1080.0f}, {}, false, 1.0f, false);
