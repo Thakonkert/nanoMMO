@@ -92,7 +92,8 @@ compiles protobuf and the other libraries once and then what changed. Builds pri
 (`ccache --show-stats`). The mount lives in the Docker build cache on your machine, while CI starts
 each job with a fresh one and moves its ccache in and out of the GitHub cache around its builds. Pull
 requests start from the cache of `main` and save none, since GitHub keeps 10 GB for a repository and
-drops the oldest caches past that.
+drops the oldest caches past that. The jobs of `main` save the objects that their builds have used and
+drop the others (the `ccache-trim` stage), which keeps the cache of a job at the size of one build.
 
 #### Sanitizers
 
