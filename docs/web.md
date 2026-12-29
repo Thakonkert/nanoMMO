@@ -134,6 +134,8 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
 | The music | Read from `music/` beside the program | The same songs, downloaded from `music/` beside the page as each is picked ([Music](sound.md#music)) |
+| The start of the sound | With the window | At the first key or click, since browsers keep a page silent until then |
+| A drag that ends outside the window | Followed by the system | Followed by `setPointerCapture` on the canvas, without which the page misses the release |
 | Weather sound effects | Rain, fire, gust and teleport in `client/assets/sounds`, when present | Left out for the same reason, with the sounds synthesised as anywhere without the files |
 | The violin in the town square and the lute in the castle | Synthesized on a separate thread at startup ([The violin](sound.md#the-violin), [The lute](sound.md#the-lute)) | Silent, as the page has one thread |
 
@@ -208,9 +210,17 @@ the login screen and starts with lower ones.
 
 ## When something goes wrong
 
+The page says why it stopped, over the last picture, with a button that reloads it.
+
+![The login screen under a dark veil, with a line that says why the game stopped and a Reload button](screens/web-stopped.webp)
+
 | You see | Why | Do |
 |---|---|---|
 | `This build runs protoc from NANOMMO_HOST_PROTOC` | `build-protoc` has no `protoc` yet | Build the `protoc` preset first |
+| `The game stopped because of an error` | `abort()`, a trap of WebAssembly or an uncaught error of JavaScript, which end the game while its last picture stays | Read the console of the browser, then reload |
+| `The game couldn't be loaded` | A file of the page didn't arrive, or the start failed | Check that the script, the module and the data are beside the page |
+| `The game needs WebGL 2` | The browser has it turned off, or lacks it | Turn on hardware acceleration in the settings of the browser |
+| An error right after an update of the page | The browser kept a file of the build before | Serve the folder with `Cache-Control: no-cache`, as in `deploy/web-README.md`, which makes the browser ask for changes |
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
 | `unreachable` or `invalid state` in the console after a change | A wait behind a call through a pointer, which `-sASYNCIFY_IGNORE_INDIRECT` leaves out | Poll the work with `MainLoopQueue::Start` ([Frames](#frames)) |
 | The browser ran out of graphics memory | It took the WebGL context back | Reload the page, which starts with lower graphics |
