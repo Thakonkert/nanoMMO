@@ -195,6 +195,9 @@
         "w": 8,
         "h": 10
       },
+      "options": {
+        "orientation": "horizontal"
+      },
       "targets": [
         {
           "refId": "A",
@@ -219,6 +222,9 @@
         "w": 8,
         "h": 10
       },
+      "options": {
+        "orientation": "horizontal"
+      },
       "targets": [
         {
           "refId": "A",
@@ -242,6 +248,9 @@
         "y": 30,
         "w": 8,
         "h": 10
+      },
+      "options": {
+        "orientation": "horizontal"
       },
       "targets": [
         {
