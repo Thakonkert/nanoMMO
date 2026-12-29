@@ -19,7 +19,8 @@ namespace nanommo {
 ///                        ^               |                  |
 ///                        +--- bridge <---+       ratchet ---+
 /// ```
-Samples ViolinSound(std::span<const Note> tune, const std::atomic<bool>& stop);
+Samples ViolinSound(std::span<const TuneNote> tune,
+                    const std::atomic<bool>& stop);
 
 }  // namespace nanommo
 

@@ -106,6 +106,10 @@ C++ and platforms
   removed.
 - The public compile flags of a library reach the code that links it. The SSE4.2 flag of Jolt changed `absl::Hash`
   between the game and protobuf, and is off for that reason.
+- Two types with one name in `namespace nanommo` share the template code made for them. The linker on Linux keeps one
+  copy of `std::span<const Note>::operator[]`, which reads the other `Note` with the wrong size in a build without
+  optimization. A type in a header gets a name that no other header has, and one for a single file goes in an
+  anonymous namespace.
 - cpplint derives header guards from the folder name `nanommo`. In a clone with another name, run the lint stage in
   Docker, which sets the name.
 

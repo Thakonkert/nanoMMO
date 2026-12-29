@@ -399,7 +399,7 @@ class ChunkBuilder {
   }
 
   void AddWalls() {
-    for (const Piece& piece : Palisade(terrain_, own_.town())) {
+    for (const PalisadePiece& piece : Palisade(terrain_, own_.town())) {
       Tread(piece.at);
       Square& square = At(piece.at);
       Stand(square.land, square.stands, piece.faces, MatrixIdentity(), WHITE,

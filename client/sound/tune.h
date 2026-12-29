@@ -11,7 +11,7 @@ namespace nanommo {
 constexpr double kBeat = 60.0 / 66.0;
 
 /// A note for a violin.
-struct Note {
+struct TuneNote {
   double beats;
   /// MIDI note number, 0 for a rest.
   int midi;
@@ -29,12 +29,12 @@ struct Note {
   double vibrato = 1.0;
 };
 
-double SecondsOf(const Note& note);
-double SecondsOf(std::span<const Note> tune);
+double SecondsOf(const TuneNote& note);
+double SecondsOf(std::span<const TuneNote> tune);
 
 /// 32 bars of 3/4 in D minor, 88.69 s long. The violinist's moves in
 /// data/automatons.txtpb follow its notes.
-std::span<const Note> Waltz();
+std::span<const TuneNote> Waltz();
 
 /// Seconds, at 62.5 dotted quarters a minute.
 constexpr double kEighth = 0.32;
