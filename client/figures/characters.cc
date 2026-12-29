@@ -318,6 +318,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
     character.idles = Idles(body.idles(), character.rigging);
   }
   character.scale = height / HeightOf(rig);
+  character.bone = body.material() == monsters::BONE;
   const BoundingBox box = GetMeshBoundingBox(character.model.meshes[0]);
   const Vector3 size =
       Vector3Scale(Vector3Subtract(box.max, box.min), 0.5f * character.scale);
@@ -1594,12 +1595,14 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
                        .waterline = figure.position.y + figure.soaked,
                        .charred = figure.charred,
                        .matte = figure.monster ? kMatte : 0.0f,
+                       .wear = character.scale,
+                       .bone = character.bone,
                        .water = figure.water};
   const std::span bones(character.model.boneMatrices,
                         character.model.skeleton.boneCount);
   std::vector<Outfits::Part> parts;
-  auto draw = [&](const Model& model, Color tint) {
-    parts.emplace_back(&model.meshes[0], tint);
+  auto draw = [&](const Model& model, Color tint, bool worn = true) {
+    parts.push_back({&model.meshes[0], tint, worn});
   };
   if (figure.body && (!character.dressed || character.tinted)) {
     draw(character.model, color);
@@ -1607,17 +1610,17 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
     const Features features =
         figure.features ? *figure.features : FeaturesOf(figures_, figure.id);
     const Color skin = GetColor(features.skin);
-    draw(character.model, skin);
+    draw(character.model, skin, false);
     if (const Mesh* face = FaceOn(
             character,
             FaceOf(figures_, features, figure.npc ? figure.kind : figure.id))) {
-      parts.emplace_back(face, skin);
+      parts.push_back({face, skin});
     }
     if (!Covered(character, figure, &Garment::covers_hair)) {
       const bool tucked = Covered(character, figure, &Garment::tucks_hair);
       if (const Hair* hair =
               HairOf(character, features.hair, figure.id, tucked)) {
-        parts.emplace_back(&hair->mesh, GetColor(features.hair_color));
+        parts.push_back({&hair->mesh, GetColor(features.hair_color)});
       }
     }
   }
@@ -1650,9 +1653,9 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
 
   if (!parts.empty()) {
     // One on its own takes its tint as it's drawn.
-    look.color = parts.size() == 1 ? parts[0].second : WHITE;
+    look.color = parts.size() == 1 ? parts[0].color : WHITE;
     if (parts.size() == 1) {
-      parts[0].second = WHITE;
+      parts[0].color = WHITE;
     }
     into.Add(outfits_.Of(parts), bones, placed, look);
   }
@@ -1740,7 +1743,11 @@ void Characters::DrawLoose(const Character& character, const Figure& figure,
     into.Add(piece->second.model.meshes[0],
              MatrixMultiply(QuaternionToMatrix(loose.where.turn),
                             MatrixTranslate(at.x, at.y, at.z)),
-             {.color = color, .dissolve = dissolve});
+             {.color = color,
+              .dissolve = dissolve,
+              .matte = figure.monster ? kMatte : 0.0f,
+              .wear = 1.0f,
+              .bone = character.bone});
   }
 }
 
@@ -1860,16 +1867,20 @@ std::vector<Face> Characters::BodyFaces() const {
 
 void Characters::DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
                             float dissolve, bool glows, Instances& into) {
-  const auto add = [&](const Model& model, float emission) {
+  // Meters to a unit of the mesh.
+  const Matrix& sized = weapon.sized;
+  const float metre = Vector3Length({sized.m0, sized.m1, sized.m2});
+  const auto add = [&](const Model& model, float emission, float wear) {
     into.Add(model.meshes[0], at,
              {.color = ColorTint(
                   model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color, color),
               .emission = emission,
-              .dissolve = dissolve});
+              .dissolve = dissolve,
+              .wear = wear});
   };
-  add(weapon.model, 0.0f);
+  add(weapon.model, 0.0f, glows ? metre : 0.0f);
   if (weapon.glow) {
-    add(*weapon.glow, glows ? weapon.light : 0.0f);
+    add(*weapon.glow, glows ? weapon.light : 0.0f, 0.0f);
   }
 }
 

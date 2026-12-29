@@ -93,6 +93,57 @@ vec3 FlatGround(vec3 own, vec2 at, float away) {
   return mix(vec3(1.0), tint, hued);
 }
 
+// Wear on what a figure is made of, wears and holds, which multiplies its
+// color. `at` is in meters on the mesh before the bones move it, `up` is how
+// far the mesh faces up there, from -1 to 1, and `away` is in meters from the
+// camera.
+vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
+              float away) {
+  float near = 1.0 - smoothstep(14.0, 30.0, away);
+  if (near <= 0.0) {
+    return vec3(1.0);
+  }
+  float most = max(own.r, max(own.g, own.b));
+  float least = min(own.r, min(own.g, own.b));
+  float plain = 1.0 - smoothstep(0.14, 0.3, (most - least) / max(most, 1e-3));
+  float steel = plain * smoothstep(0.1, 0.2, least);
+  float small = StyleNoise(at.zxy * 23.0 + 19.0);
+  vec3 worn = vec3(1.0);
+  if (bone) {
+    // Stained where it faces down, in two tones, with pits and cracks.
+    float tone = 0.55 * StyleNoise(at * 9.0 + 3.0) + 0.45 * small + 0.13 * up;
+    worn = mix(worn, vec3(0.84, 0.77, 0.68),
+               1.0 - smoothstep(0.48, 0.51, tone));
+    worn = mix(worn, vec3(0.54, 0.46, 0.43),
+               1.0 - smoothstep(0.36, 0.38, tone));
+    float crack = abs(StyleNoise(at * vec3(17.0, 7.0, 17.0) + 7.0) - 0.5);
+    worn *= 1.0 - 0.38 * (1.0 - smoothstep(0.012, 0.024, crack)) *
+                      smoothstep(0.52, 0.58, small);
+  } else if (creature) {
+    // Hide in short strokes of two tones, darker underneath.
+    float tone = StyleNoise(at * vec3(26.0, 26.0, 9.0) + 3.0) + 0.16 * up;
+    worn *= 1.0 - 0.13 * (1.0 - smoothstep(0.33, 0.37, tone));
+    worn *= 1.0 + 0.1 * smoothstep(0.7, 0.74, tone);
+  } else {
+    // Folds run down cloth and leather, and scratches along steel.
+    float fold = StyleNoise(at * vec3(15.0, 3.2, 15.0) + 3.0) + 0.1 * up;
+    float dark = 1.0 - smoothstep(0.34, 0.37, fold);
+    float pale = smoothstep(0.68, 0.71, fold);
+    vec3 cloth = vec3(1.0) - vec3(0.2, 0.22, 0.17) * dark + 0.09 * pale;
+    // Mud on the hems.
+    float mud = 1.0 - smoothstep(0.0, 0.05, at.y - 0.3 - 0.35 * (small - 0.5));
+    cloth *= mix(vec3(1.0), vec3(0.8, 0.74, 0.68), mud);
+    float scratch = StyleNoise(at * vec3(7.0, 43.0, 7.0) + 7.0);
+    float tone = 0.6 * small + 0.4 * scratch + 0.14 * up;
+    vec3 plate = mix(vec3(1.0), vec3(0.84, 0.8, 0.8),
+                     1.0 - smoothstep(0.32, 0.4, tone));
+    plate += 0.2 * (1.0 - smoothstep(0.015, 0.03, abs(scratch - 0.5))) *
+             smoothstep(0.55, 0.62, small);
+    worn = mix(cloth, plate, steel);
+  }
+  return mix(vec3(1.0), worn, near);
+}
+
 // Of the hue of leaves and turf, how much their ink keeps.
 const float kOwnHue = 0.6;
 
@@ -103,11 +154,11 @@ const float kMostMatte = 0.86;
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
 // leave of the sun there, `sheen` is a lock's color as a share of the hair's
-// mean on hair and under 0 on paper, by the light it lets through, and
-// `dulled` is what a figure's edge of light loses.
+// mean on hair and under 0 on paper, by the light it lets through, `dulled` is
+// what a figure's edge of light loses, and `worn` is what FlatWear gave.
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                  vec3 facing, float sunny, float sheen, float dulled,
-                 float kind) {
+                 vec3 worn, float kind) {
   vec3 sun = normalize(styleFrom);
   vec3 view = normalize(styleEye - at);
   // The light a shape is drawn by, which leans to the camera on a figure and
@@ -196,6 +247,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                 shade);
     }
   }
+  light *= worn;
+  shade *= worn;
   if (kind == kLand && facing.y > 0.6) {
     vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, away),
                       smoothstep(0.6, 0.8, facing.y));

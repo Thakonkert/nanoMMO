@@ -353,6 +353,27 @@ A player in lava is drawn with flames in three layers of dark ink, orange and a 
 front. They stand on the body or on the lava over it. It also throws embers in place of drops. The mesh
 turns to the camera and changes at the rate of the held poses.
 
+#### Wear
+
+Cloth, armor, weapons and bone show wear, which keeps a part from being one flat tone. `FlatWear` in
+`flat.glsl` works it out per pixel from the place on the mesh before the bones, in meters, which keeps the
+marks still on a figure that moves and as large on a small creature as on a big one. They multiply the
+colors of the light and the shade, and fade out between 14 and 30 m from the camera, past which the shader
+skips the work.
+
+| Surface | Told by | Marks |
+|---|---|---|
+| Cloth and leather | Color | Folds in a darker and a lighter tone that run down the body, and mud up to about 30 cm over the feet |
+| Steel | Little hue, on what is worn or held | Grime on what faces down, and fine scratches across the length |
+| Bone | The `material` of the body in `monsters.txtpb` | Stains in two tones, more of them on what faces down, with thin cracks |
+| Hide | The other colors of a creature | Short strokes in a darker and a lighter tone, darker underneath |
+
+- `Look::wear` in `client/render/instances.h` is the size of a unit of the mesh in meters, or 0 for a mesh
+  without marks, such as a gem, a ghost and the item pictures.
+- An outfit is one mesh, in which `Outfits` marks the corners of garments with a 3 in their tangents, where
+  skin and hair have a 2. The corners of a cloak move each frame, and `ClothMesh` gives them their place on
+  the cut of the cloth in the tangents. Emblems stay clean.
+
 #### Weapons on the back
 
 A player who hasn't attacked, used a skill or been hit for 6 seconds puts the weapon on their back, and

@@ -20,7 +20,7 @@ namespace nanommo {
 ///     |
 ///   Send()          sorts them by mesh
 ///     |
-///     |  RGBA32F, a record is 3 texels of Look and 3 per bone
+///     |  RGBA32F, a record is 4 texels of Look and 3 per bone
 ///     v
 ///   Draw() -------> instances.glsl, texelFetch by gl_InstanceID and bone
 ///   per pass        a run of one mesh is a call
@@ -42,6 +42,12 @@ class Instances {
     float charred = 0.0f;
     /// How much of a figure's edge of light is left out, [0, 1].
     float matte = 0.0f;
+    /// Meters to a unit of the mesh, by which FlatWear() in flat.glsl marks
+    /// cloth, steel and bone, or 0 for a mesh without marks. On an outfit they
+    /// go on the parts that ask for them.
+    float wear = 0.0f;
+    /// Whether its marks are those of bone.
+    bool bone = false;
     /// As Figure::water, for submerged.vert.
     Vector3 water{};
   };
