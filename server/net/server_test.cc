@@ -1721,8 +1721,14 @@ TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
 }
 
 TEST_F(ServerTest, FoundsAGuildFromTheGame) {
-  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
-  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  nanommo::Content content;
+  content.guilds.set_founding_gold(500);
+  auto town = Start(content);
+  ASSERT_NE(town, nullptr);
+  SetGold(alice_, 500);
+  SetGold(bob_, 500);
+  TestPlayer alice(io_, *client_tls_, town->port(), Token(alice_), content);
+  TestPlayer bob(io_, *client_tls_, town->port(), Token(bob_), content);
   ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
   EXPECT_EQ(alice.guild()->name(), "");
 
@@ -1735,7 +1741,11 @@ TEST_F(ServerTest, FoundsAGuildFromTheGame) {
 
   found.mutable_guild()->set_create("Iron Wolves");
   alice.Send(found);
-  ASSERT_TRUE(RunUntil([&] { return alice.guild()->name() == "Iron Wolves"; }));
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.guild()->name() == "Iron Wolves" &&
+           alice.bag().revision() >= 2;
+  }));
+  EXPECT_EQ(alice.bag().gold(), 0u);
   EXPECT_EQ(alice.guild()->rank(), nanommo::protocol::RANK_LEADER);
 
   found.mutable_guild()->set_create("iron wolves");
@@ -1745,6 +1755,14 @@ TEST_F(ServerTest, FoundsAGuildFromTheGame) {
       bob.notices().back(),
       absl::StrCat("There's a guild called that in ", world_, " already."));
   EXPECT_EQ(bob.guild()->name(), "");
+  EXPECT_EQ(bob.bag().gold(), 500u);
+
+  found.mutable_guild()->set_create("Stone Bears");
+  bob.Send(found);
+  ASSERT_TRUE(RunUntil([&] {
+    return bob.guild()->name() == "Stone Bears" && bob.bag().revision() >= 2;
+  }));
+  EXPECT_EQ(bob.bag().gold(), 0u);
 }
 
 TEST_F(ServerTest, OthersSeeTheGuildWithYourName) {
