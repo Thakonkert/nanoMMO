@@ -24,7 +24,7 @@
 
 namespace nanommo {
 
-enum class Motion { kIdle, kWalk, kRun, kAttack, kDead, kSkill };
+enum class Motion { kIdle, kWalk, kRun, kAttack, kDead, kSkill, kBack };
 
 struct Stats {
   int damage = 0;
@@ -122,6 +122,7 @@ struct Player {
   float input_x = 0.0f;
   float input_z = 0.0f;
   bool input_run = false;
+  bool input_back = false;
   /// Dives at -1 and rises at 1. Used while swimming.
   float input_rise = 0.0f;
   bool input_attack = false;

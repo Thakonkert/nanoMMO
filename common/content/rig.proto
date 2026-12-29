@@ -245,4 +245,7 @@ message Rig {
   // From the start of a dash, relative to the standing pose. The figure goes
   // back to its motion over the time between the last two keys.
   skills.Move dash = 60;
+  // The walk backwards, described as a walk ahead and played in reverse. Without
+  // it, the figure plays its walk.
+  Gait back = 61;
 }

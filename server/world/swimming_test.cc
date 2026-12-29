@@ -135,6 +135,24 @@ TEST(Swimming, APlayerCrossesARiverAfloatAndWalksOut) {
   EXPECT_LT(world.players().at(1).x, kWestBank);
 }
 
+TEST(Swimming, TurnsRoundWhereWalkingBackwardsEnds) {
+  World world = On("Meadows");
+  world.Join(1, {.name = "alice", .x = kEastBank, .z = kRiverZ});
+  world.SetInput(1, -1.0f, 0.0f, false, false, 0.0f, 0, false, 0, 0.0f, true);
+  int waded = 0;
+  int swum = 0;
+  for (int tick = 0; tick < 400; ++tick) {
+    const bool swims = world.terrain().Swims(At(world.players().at(1)));
+    world.Step(kTick);
+    const Player& player = world.players().at(1);
+    EXPECT_EQ(player.motion, swims ? Motion::kWalk : Motion::kBack) << tick;
+    EXPECT_EQ(player.yaw < 0.0f, swims) << tick;
+    ++(swims ? swum : waded);
+  }
+  EXPECT_GT(waded, 20);
+  EXPECT_GT(swum, 20);
+}
+
 TEST(Swimming, DivesToTheBedAndRisesToTheSurface) {
   World world = On("Meadows");
   world.Join(1, {.name = "alice", .x = kMidRiver, .z = kRiverZ});

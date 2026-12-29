@@ -25,6 +25,9 @@
 
 namespace nanommo {
 
+/// Whether a figure walks, runs or walks backwards.
+bool Going(protocol::Motion motion);
+
 /// A part that has come off a monster, where it fell.
 struct Loose {
   /// The bone it came off at, in its kind's model.

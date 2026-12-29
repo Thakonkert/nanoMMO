@@ -35,6 +35,8 @@ in the repo.
 - The walk and the run are parameters, which set the speed, the step time and the share of it a
   foot is down, foot lift, stance width, hip drop, bob and sway, lean, hip and chest turn, arm swing,
   and heel and toe roll.
+- The walk backwards (`back`) has parameters as well. It is posed as a walk ahead and its frames are baked in
+  reverse, which lands the toes first and rolls onto the heel, as people do when they step backwards.
 - A planted foot moves back at the server's speed, staying fixed on the ground, then lifts and swings
   forward, and the middle of its time down is where its forward and backward reach are equal. Legs
   reach the feet as two fixed-length bones bending at the knee, in the plane of the hip, the ankle
@@ -238,14 +240,15 @@ shafts are bars of rings, as the sword's grip is.
 
 #### Movement
 
-The server decides facing and whether a player stands, walks or runs, at the clip speeds, which
-keeps the feet from sliding. A monster moves at its kind's `walk_speed` and `run_speed`, when it has
+The server decides facing and whether a player stands, walks, runs or walks backwards, at the clip speeds,
+which keeps the feet from sliding. A monster moves at its kind's `walk_speed` and `run_speed`, when it has
 them, and its clips keep up. The client smooths positions between server ticks.
 
 | | |
 |---|---|
 | Walk | 2.2 m/s |
 | Run | 4.66 m/s |
+| Walk backwards | 1.32 m/s |
 | Blend between clips | 0.25 s |
 
 ![A player runs over the dunes of the Ashlands with a foot on the ground](screens/run.webp)

@@ -34,10 +34,11 @@ namespace {
 constexpr float kWidth = 400.0f;
 constexpr float kMargin = 16.0f;
 
-constexpr std::array<std::pair<protocol::Motion, const char*>, 5> kMotions = {{
+constexpr std::array<std::pair<protocol::Motion, const char*>, 6> kMotions = {{
     {protocol::MOTION_IDLE, N_("Idle")},
     {protocol::MOTION_WALK, N_("Walk")},
     {protocol::MOTION_RUN, N_("Run")},
+    {protocol::MOTION_BACK, N_("Walk backwards")},
     {protocol::MOTION_ATTACK, N_("Attack")},
     {protocol::MOTION_DEAD, N_("Death")},
 }};
@@ -133,6 +134,9 @@ void ViewerWindow::BuildPages() {
 
 void ViewerWindow::BuildMotions(Viewer& viewer) {
   for (const auto& [motion, name] : kMotions) {
+    if (motion == protocol::MOTION_BACK && viewer.character() == nullptr) {
+      continue;
+    }
     if (Option(Tr(name), viewer.motion() == motion && !viewer.variant())) {
       viewer.Play(motion);
     }

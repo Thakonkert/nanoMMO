@@ -157,6 +157,9 @@ message Input {
   // leads. Radians, 0 until the server has acked the press.
   uint32 dashes = 70;
   float dash_yaw = 71;
+  // Walks along x and z with the back first. Ignored in the water, in a dash and
+  // on a mount, and `run` has no effect with it.
+  bool back = 72;
   // Id of the ResourceNode to harvest, see common/content/resources.h.
   uint32 harvest = 62;
   // Id of the cinematic that starts on the screen, or 0 once it is over.
@@ -272,6 +275,8 @@ enum Motion {
   MOTION_ATTACK = 3;
   MOTION_DEAD = 4;
   MOTION_SKILL = 5;
+  // A walk against the yaw. Players alone.
+  MOTION_BACK = 6;
 }
 
 message Player {

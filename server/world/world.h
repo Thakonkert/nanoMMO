@@ -152,7 +152,7 @@ class World {
   /// The attack is refused while swimming, once per press.
   void SetInput(uint32_t id, float x, float z, bool run, bool attack = false,
                 float rise = 0.0f, uint32_t jumps = 0, bool jump = false,
-                uint32_t dashes = 0, float dash_yaw = 0.0f);
+                uint32_t dashes = 0, float dash_yaw = 0.0f, bool back = false);
 
   /// Holds a player in the air or in a dash for a tick without an input, which
   /// keeps the curve that their client predicted.
@@ -255,8 +255,9 @@ class World {
   /// Whether the dash of a new press starts in the next Move().
   bool WantsDash(const Player& player) const;
   void Move(Player& player, std::chrono::nanoseconds time);
-  /// x and z are the direction, clamped to length 1.
-  void Go(Player& player, float x, float z, bool run,
+  /// x and z are the direction, clamped to length 1. `back` faces against it,
+  /// see Backs().
+  void Go(Player& player, float x, float z, bool run, bool back,
           std::chrono::nanoseconds time);
   /// Around the corrupted ground, which shuns it.
   std::vector<Position> WayTo(const Player& player, Position to,

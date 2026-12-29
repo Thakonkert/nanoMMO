@@ -38,7 +38,7 @@ void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
   } else if (!queued_.contains(id)) {
     land.SetInput(id, input.x(), input.z(), input.run(), input.attack(),
                   input.rise(), input.jumps(), input.jump(), input.dashes(),
-                  input.dash_yaw());
+                  input.dash_yaw(), input.back());
     land.Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
       land.townsfolk().Attend(id, input.talks_to());
@@ -77,7 +77,7 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
     const protocol::Input& input = queued.front();
     land->SetInput(id, input.x(), input.z(), input.run(), input.attack(),
                    input.rise(), input.jumps(), input.jump(), input.dashes(),
-                   input.dash_yaw());
+                   input.dash_yaw(), input.back());
     land->Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
       land->townsfolk().Attend(id, input.talks_to());

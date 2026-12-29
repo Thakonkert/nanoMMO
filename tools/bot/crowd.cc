@@ -327,7 +327,8 @@ void Follower::Track(const protocol::Player& them) {
   }
   them_ = at;
   they_move_ = them.motion() == protocol::MOTION_RUN ||
-               them.motion() == protocol::MOTION_WALK;
+               them.motion() == protocol::MOTION_WALK ||
+               them.motion() == protocol::MOTION_BACK;
   if (trailing_) {
     Trail();
   }

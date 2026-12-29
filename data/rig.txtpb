@@ -1046,6 +1046,24 @@ walk {
   }
 }
 
+back {
+  speed: 1.32
+  cycle_ms: 820
+  stance: 0.64
+  lift: 0.09
+  width: 0.24
+  crouch: 0.085
+  bob: 0.015
+  sway: 0.03
+  lean: 3
+  hips_turn: 5
+  chest_turn: 3
+  arm_swing: 9
+  elbow: 30
+  toe_off: 26
+  heel_strike: 8
+  arms_back: -4
+}
 run {
   speed: 4.66
   cycle_ms: 640

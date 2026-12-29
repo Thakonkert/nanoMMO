@@ -25,6 +25,7 @@ constexpr float kFov = 45.0f;
 // m/s, same as World.
 constexpr float kWalkSpeed = 2.2f;
 constexpr float kRunSpeed = 4.66f;
+constexpr float kBackSpeed = 1.32f;
 // Same as the server's.
 constexpr float kGravity = 14.0f;
 
@@ -126,17 +127,21 @@ Spot Walked(const Point& start, float yaw,
     const float along = Vector2Length(way);
     const float distance = std::hypot(along, leg.to().up() - spot.up);
     const float speed = leg.speed() > 0.0f ? leg.speed()
+                        : leg.back()       ? kBackSpeed
                         : leg.run()        ? kRunSpeed
                                            : kWalkSpeed;
     const float arrive = off + distance / speed;
     if (along > 1e-3f) {
-      spot.yaw = std::atan2(way.x, way.y);
+      spot.yaw =
+          leg.back() ? std::atan2(-way.x, -way.y) : std::atan2(way.x, way.y);
     }
     if (game < arrive) {
       const float share = (game - off) / (arrive - off);
       spot.at = Vector2Lerp(spot.at, to, share);
       spot.up = std::lerp(spot.up, leg.to().up(), share);
-      spot.motion = leg.run() ? protocol::MOTION_RUN : protocol::MOTION_WALK;
+      spot.motion = leg.back()  ? protocol::MOTION_BACK
+                    : leg.run() ? protocol::MOTION_RUN
+                                : protocol::MOTION_WALK;
       return spot;
     }
     spot.at = to;

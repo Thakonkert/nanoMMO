@@ -33,6 +33,21 @@ std::optional<int> PressedHotbarKey();
 /// its index.
 Vector3 MovementOf(int key);
 
+/// Whether a movement, camera-relative as Input::Movement(), walks backwards.
+/// Without a run, and toward the camera or up to 45 degrees off, which S with A
+/// or D is. `was` widens that to 55 degrees, or a thumb on the line would turn
+/// the player round and back.
+///
+/// ```
+///            -z  ahead
+///             |
+///    walks    |    walks
+///   ----------+----------
+///       \    |z    /
+///        \ backs  /     toward the camera
+/// ```
+bool WalksBack(Vector3 movement, bool run, bool was);
+
 /// The left button is down on the world.
 bool ClickHeld();
 

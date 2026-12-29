@@ -169,6 +169,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | Key | Does |
 |---|---|
 | W A S D, or the arrows | Walk, and dash on a double tap ([Dashing](movement.md#dashing)) |
+| S, or the down arrow | Walk backwards, and with Shift turn round and run ([Walking and running](movement.md#walking-and-running)) |
 | Shift | Run |
 | Space | Jump, higher while it is held ([Jumping](movement.md#jumping)) |
 | V | Dash the way the movement keys lead, or straight ahead without them ([Dashing](movement.md#dashing)) |

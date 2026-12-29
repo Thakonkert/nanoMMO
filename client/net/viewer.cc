@@ -329,7 +329,8 @@ void Viewer::Act(float seconds) {
     rehearsal_->Step(seconds, playing_.repeats);
   }
   strayed_ = strayed_ || steered() || motion_ == protocol::MOTION_WALK ||
-             motion_ == protocol::MOTION_RUN;
+             motion_ == protocol::MOTION_RUN ||
+             motion_ == protocol::MOTION_BACK;
   if (!rehearsal_->done()) {
     return;
   }

@@ -188,10 +188,13 @@ void Rehearsal::Step(float seconds, bool repeats) {
   float z = keys_.z();
   bool run = keys_.run();
   const Pace& pace = character().stats.pace;
+  bool back = keys_.back();
   if (x == 0.0f && z == 0.0f &&
-      (motion_ == protocol::MOTION_WALK || motion_ == protocol::MOTION_RUN)) {
+      (motion_ == protocol::MOTION_WALK || motion_ == protocol::MOTION_RUN ||
+       motion_ == protocol::MOTION_BACK)) {
     run = motion_ == protocol::MOTION_RUN;
-    yaw_ += (run ? pace.run : pace.walk) * seconds / kRing;
+    back = motion_ == protocol::MOTION_BACK;
+    yaw_ += (run ? pace.run : back ? pace.back : pace.walk) * seconds / kRing;
     x = std::sin(yaw_);
     z = std::cos(yaw_);
   }
@@ -199,7 +202,7 @@ void Rehearsal::Step(float seconds, bool repeats) {
   world_->SetInput(kId, x, z, run,
                    motion_ == protocol::MOTION_ATTACK && (repeats || !struck),
                    keys_.rise(), keys_.jumps(), keys_.jump(), keys_.dashes(),
-                   keys_.dash_yaw());
+                   keys_.dash_yaw(), back);
   world_->Step(std::chrono::duration_cast<std::chrono::nanoseconds>(
       std::chrono::duration<float>(seconds)));
   const Player& now = character();

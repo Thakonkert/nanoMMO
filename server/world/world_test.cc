@@ -11,6 +11,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -70,6 +71,37 @@ TEST(World, WalksAtTheWalkSpeed) {
 
   EXPECT_EQ(world.players().at(id).x, start + nanommo::World::kWalkSpeed);
   EXPECT_EQ(world.players().at(id).motion, nanommo::Motion::kWalk);
+}
+
+TEST(World, WalksBackwardsFacingAgainstTheWay) {
+  for (const bool run : {false, true}) {
+    for (const auto& [x, z, yaw] :
+         {std::tuple{0.0f, 1.0f, std::numbers::pi_v<float>},
+          std::tuple{0.6f, 0.8f, std::atan2(-0.6f, -0.8f)},
+          std::tuple{-0.6f, 0.8f, std::atan2(0.6f, -0.8f)}}) {
+      nanommo::World world;
+      const uint32_t id = 1;
+      world.Join(id, {});
+      const nanommo::Player start = world.players().at(id);
+      world.SetInput(id, x, z, run, false, 0.0f, 0, false, 0, 0.0f, true);
+      RunOneSecond(world);
+
+      const nanommo::Player& player = world.players().at(id);
+      EXPECT_NEAR(std::hypot(player.x - start.x, player.z - start.z),
+                  nanommo::kBackSpeed, 0.01f);
+      EXPECT_EQ(player.motion, nanommo::Motion::kBack);
+      EXPECT_NEAR(
+          std::remainder(player.yaw - yaw, 2.0f * std::numbers::pi_v<float>),
+          0.0f, 0.01f);
+
+      world.SetInput(id, 0.0f, 0.0f, run, false, 0.0f, 0, false, 0, 0.0f, true);
+      world.Step(kTick);
+      EXPECT_EQ(player.motion, nanommo::Motion::kIdle);
+      EXPECT_NEAR(
+          std::remainder(player.yaw - yaw, 2.0f * std::numbers::pi_v<float>),
+          0.0f, 0.01f);
+    }
+  }
 }
 
 TEST(World, DiagonalsAreNoFaster) {
@@ -1348,6 +1380,11 @@ TEST(World, CarriesAPlayerAtThePaceOfTheMountTheyWear) {
             (std::vector<uint32_t>{37}));
   EXPECT_NEAR(pace(true), 6.0f, 0.01f);
   EXPECT_NEAR(pace(false), 2.0f, 0.01f);
+  world.SetInput(1, 1.0f, 0.0f, false, false, 0.0f, 0, false, 0, 0.0f, true);
+  world.Step(kTick);
+  EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kWalk);
+  EXPECT_NEAR(world.players().at(1).yaw, 0.5f * std::numbers::pi_v<float>,
+              0.001f);
   ASSERT_TRUE(world.Ride(1).ok());
   EXPECT_TRUE(nanommo::WornOf(world.players().at(1)).empty());
   EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);

@@ -53,6 +53,12 @@ constexpr float kSinks = 4.0f;
 // Of the give of a landing, for one who runs on.
 constexpr float kRunsOn = 0.6f;
 
+// The clip of each motion, among the `count` of Bake().
+std::array<int, protocol::Motion_ARRAYSIZE> ClipsOf(int count) {
+  constexpr int kBack = 4;
+  return {0, 1, 2, 0, 3, 0, count > kBack ? kBack : 1};
+}
+
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
   const float t = seconds + phase;
@@ -283,7 +289,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
       Unload(character);
       return;
     }
-    character.clip_for = {0, 1, 2, 0, 3};
+    character.clip_for = ClipsOf(character.clip_count);
     Ready(character, rig);
     characters_.push_back(character);
   }
@@ -306,7 +312,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
     Unload(character);
     return;
   }
-  character.clip_for = {0, 1, 2, 0, 3};
+  character.clip_for = ClipsOf(character.clip_count);
   Ready(character, rig);
   if (!body.idles().empty()) {
     character.idles = Idles(body.idles(), character.rigging);
@@ -344,14 +350,15 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
   character.walk_speed = rig.walk().speed();
   character.run_speed = rig.run().speed();
   for (const protocol::Motion motion :
-       {protocol::MOTION_WALK, protocol::MOTION_RUN}) {
+       {protocol::MOTION_WALK, protocol::MOTION_RUN, protocol::MOTION_BACK}) {
     character.footfalls[motion] = Footfalls(
         character.clips[character.clip_for[motion]], left_foot, right_foot);
   }
   character.rigging = Rigging(rig, character.build, character.model);
   for (const auto& [motion, gait] :
        {std::pair{protocol::MOTION_WALK, &rig.walk()},
-        std::pair{protocol::MOTION_RUN, &rig.run()}}) {
+        std::pair{protocol::MOTION_RUN, &rig.run()},
+        std::pair{protocol::MOTION_BACK, &rig.back()}}) {
     if (!gait->armed().keys().empty()) {
       character.armed[motion] = {character.rigging.Of(gait->armed()),
                                  character.rigging.Of(gait->armed(), true)};
@@ -889,7 +896,7 @@ Characters::Pose Characters::PoseFor(const Character& character,
   const int index =
       motion >= 0 && motion < std::ssize(character.clip_for) ? motion : 0;
   const ModelAnimation& clip = character.clips[character.clip_for[index]];
-  if (motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN) {
+  if (Going(motion)) {
     time /= Pace(character, motion);
   }
   return {&clip, FrameAt(clip, time, index != protocol::MOTION_DEAD)};
@@ -897,8 +904,7 @@ Characters::Pose Characters::PoseFor(const Character& character,
 
 std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
   if (characters_.empty() || figure.swim != Swim::kNone || figure.leap.aloft ||
-      (figure.to != protocol::MOTION_WALK &&
-       figure.to != protocol::MOTION_RUN)) {
+      !Going(figure.to)) {
     return std::nullopt;
   }
   const Character& character = For(figure);
@@ -1213,9 +1219,7 @@ float Characters::Dashes(const Character& character, const Figure& figure) {
 }
 
 float Characters::Airborne(const Character& character, const Figure& figure) {
-  const bool leaps = figure.to == protocol::MOTION_IDLE ||
-                     figure.to == protocol::MOTION_WALK ||
-                     figure.to == protocol::MOTION_RUN;
+  const bool leaps = figure.to == protocol::MOTION_IDLE || Going(figure.to);
   if (!character.leaps || !leaps) {
     return 0.0f;
   }
@@ -1371,9 +1375,7 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
 
 float Characters::Afloat(const Figure& figure) const {
   // A fighter keeps the pose of the skill where they can still stand.
-  const bool swims = figure.to == protocol::MOTION_IDLE ||
-                     figure.to == protocol::MOTION_WALK ||
-                     figure.to == protocol::MOTION_RUN ||
+  const bool swims = figure.to == protocol::MOTION_IDLE || Going(figure.to) ||
                      figure.to == protocol::MOTION_DEAD;
   return swims && !tread_.keys().empty() && !swim_.keys().empty()
              ? figure.afloat

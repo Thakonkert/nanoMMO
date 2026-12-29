@@ -13,6 +13,7 @@ namespace nanommo {
 /// the same, which keeps the feet planted.
 inline constexpr float kWalkSpeed = 2.2f;
 inline constexpr float kRunSpeed = 4.66f;
+inline constexpr float kBackSpeed = 1.32f;
 
 /// Speeds of a mount in the air in m/s. All 0 for one without wings.
 struct Wings {
@@ -26,6 +27,8 @@ struct Wings {
 struct Pace {
   float walk = kWalkSpeed;
   float run = kRunSpeed;
+  /// 0 on a mount, which can't walk backwards.
+  float back = kBackSpeed;
   /// Multiplies the height of a jump.
   float leap = 1.0f;
   Wings wings;

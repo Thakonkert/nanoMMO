@@ -79,6 +79,14 @@ Vector3 MovementOf(int key) {
   return {of.x, 0.0f, of.z};
 }
 
+bool WalksBack(Vector3 movement, bool run, bool was) {
+  // Tangents of the angles, the first with room for rounding.
+  constexpr float kStarts = 1.01f;
+  constexpr float kEnds = 1.43f;
+  return !run && movement.z > 0.0f &&
+         std::abs(movement.x) <= (was ? kEnds : kStarts) * movement.z;
+}
+
 bool ClickHeld() {
   return !TouchScreen() && !ImGui::GetIO().WantCaptureMouse &&
          IsMouseButtonDown(MOUSE_BUTTON_LEFT);

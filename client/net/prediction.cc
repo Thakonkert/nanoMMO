@@ -127,13 +127,16 @@ protocol::World Predicted(const protocol::World& world,
     }
     const protocol::Motion motion = player.motion();
     if (motion == protocol::MOTION_IDLE || motion == protocol::MOTION_WALK ||
-        motion == protocol::MOTION_RUN) {
+        motion == protocol::MOTION_RUN || motion == protocol::MOTION_BACK) {
       const bool moving = direction_x != 0.0f || direction_z != 0.0f;
+      const bool backs = prediction.backs();
       player.set_motion(!moving ? protocol::MOTION_IDLE
+                        : backs ? protocol::MOTION_BACK
                         : run   ? protocol::MOTION_RUN
                                 : protocol::MOTION_WALK);
       if (moving) {
-        player.set_yaw(std::atan2(direction_x, direction_z));
+        player.set_yaw(backs ? std::atan2(-direction_x, -direction_z)
+                             : std::atan2(direction_x, direction_z));
       }
       if (prediction.dash().left > 0.0f) {
         player.set_yaw(prediction.dash().yaw);
@@ -164,6 +167,7 @@ void Prediction::HoldDrawn() {
 void Prediction::Lead(const WorldGround& ground, const Keys& keys,
                       float seconds) {
   LookAhead(ground, keys, seconds);
+  backs_ = dash_.left <= 0.0f && Backs(ground, at_, air_, keys, pace_);
   drawn_x_ = shown_x();
   drawn_z_ = shown_z();
 }

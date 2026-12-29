@@ -89,8 +89,8 @@ void App::LetGo() {
 }
 
 void App::SendKeys(Link& connection) {
-  const Vector3 direction =
-      threshold_.taken() ? Vector3{} : camera_.Relative(input_.Movement());
+  const Vector3 movement = threshold_.taken() ? Vector3{} : input_.Movement();
+  const Vector3 direction = camera_.Relative(movement);
   const bool run = input_.Running();
   click_attacks_ = click_attacks_ && ClickHeld();
   const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
@@ -107,12 +107,14 @@ void App::SendKeys(Link& connection) {
   keys_.x = steered ? 0.0f : direction.x;
   keys_.z = steered ? 0.0f : direction.z;
   keys_.run = run;
+  keys_.back = WalksBack(movement, run, keys_.back);
   keys_.rise = rise;
   keys_.jump = jump;
   keys_.may_jump = !steered && !sits_;
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
+  sent_.set_back(keys_.back);
   sent_.set_attack(attack);
   sent_.set_rise(rise);
   sent_.set_jumps(keys_.jumps);

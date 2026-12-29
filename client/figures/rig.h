@@ -22,7 +22,8 @@ Model RigModel(const std::vector<rig::Joint>& joints);
 /// ```
 rig::Rig Hunched(rig::Rig rig, float degrees);
 
-/// 60 frames a second, in protocol order. Free with UnloadModelAnimations.
+/// Idle, walk, run and death at 60 frames a second, and the walk backwards of a
+/// rig that has one. Free with UnloadModelAnimations.
 ModelAnimation* Bake(const rig::Rig& rig, const Model& model, int* count);
 
 }  // namespace nanommo

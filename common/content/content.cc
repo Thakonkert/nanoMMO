@@ -914,6 +914,9 @@ uint64_t ClientHash(const Content& content) {
     if (rig.has_run()) {
       rig.mutable_run()->clear_armed();
     }
+    if (rig.has_back()) {
+      rig.mutable_back()->clear_armed();
+    }
     Add(hash, rig);
   };
   add_rig(content.rig);
