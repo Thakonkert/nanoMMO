@@ -7,6 +7,71 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.73 (2026-12-29)
+
+The Meadows have a larger floating island with Wild Griffins on it, the wall of Kindlewick is square, and the sky
+has one kind of cloud. The clients and the servers have to be updated together, since the content of the two has
+changed.
+
+Meadows
+
+- A floating island 132 m long hangs north-east of the town, 100 m over the sea. Wild Griffins and Grove Stags live
+  on it and on two of the smaller islands ([Where they live](docs/monsters.md#where-they-live)). A Wild Griffin is
+  level 5, with the skill Talon Strike.
+- A monster of an island goes home and heals when its attacker jumps off.
+- Kindlewick stands inside a square wall with rounded corners, where the wall was a circle
+  ([The town's wall](docs/buildings.md#the-towns-wall)).
+- The round islet off the coast is gone.
+
+Movement
+
+- Players slide along walls that run at an angle, and around trunks and turned buildings, where they stopped before.
+
+Menu and map
+
+- The tabs of the menu are spread over its width and have icons ([The menu](docs/interface.md#the-menu)).
+- The menu stays shut while the player is dead. A key made the screen flash there.
+- The map leaves the monsters out. The button that shared your place is gone, and `/loc` in the chat still shares it.
+- Full screen is among the graphics settings, in the menu and on the login screen.
+
+Login
+
+- The links under the login spread over its width. The version stands next to About, which opens the credits
+  ([The login screen](docs/interface.md#the-login-screen)).
+
+Graphics and sound
+
+- All clouds are round with two flat tones, from the banks at the horizon to the low ones over the sea
+  ([One kind of cloud](docs/sky.md#one-kind-of-cloud)).
+- Rain, drops and the fountain are made of noise without notes in it ([Water](docs/sound.md#water)).
+- Idle characters no longer look up at the sky.
+- A client that ran for hours could stop with "QuadTree: Out of nodes!" from Jolt Physics, which is fixed.
+- Return Cut sounded eight seconds too long in Linux builds without optimization, which is fixed.
+
+Storyteller
+
+- The Storyteller uses a language model trained for nanoMMO, which tells about the lands of the game
+  ([The storyteller](docs/ai/storyteller.md)).
+- It is off until a server names one in `NANOMMO_STORYTELLER_HOST`, since its image downloads PyTorch and the model.
+  Servers that had it running need the setting and the `stories` profile now
+  ([Turning it on](docs/ai/storyteller.md#turning-it-on)).
+
+Monitoring
+
+- The game dashboard of Grafana shows what players craft, fish and harvest, added by henilShah110
+  ([Monitoring](docs/monitoring.md)).
+
+Machine learning
+
+- A Bone Hound and a skeleton learn to walk as the spider did, with a reward for the place of each foot, and a
+  stopped run can go on ([Reinforcement learning](docs/ai/reinforcement-learning.md)).
+- The trained models are on the Hugging Face Hub ([Trained models](docs/ai/models.md)).
+
+Docs
+
+- The docs are the home page of the website, with a page about the story.
+- `skills/nanommo` is a skill for coding agents that helps with playing, running a server and contributing.
+
 ## 0.118.72 (2026-12-28)
 
 The Griffin gets tired. The clients and the servers have to be updated together, since the content of the two has changed.
