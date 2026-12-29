@@ -243,5 +243,5 @@ TEST_F(LandSceneTest, PrintsLavaInTheInksOfItsLandFromTheMeadows) {
   for (int k = 3 * kSide * kSide / 4; k < kSide * kSide; ++k) {
     warm += picture[k].r > picture[k].b + 40 ? 1 : 0;
   }
-  EXPECT_GT(warm, kSide * kSide / 6);
+  EXPECT_GT(warm, kSide * kSide / 20);
 }

@@ -3468,7 +3468,7 @@ biomes {
       size: 2.5
       seam: 0x8CFFC0FF
       glow: 1.4
-      seam_width: 0.4
+      seam_width: 0.22
       drift: 0.05
       bubbles: 0.15
     }

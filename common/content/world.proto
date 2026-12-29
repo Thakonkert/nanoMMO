@@ -1278,12 +1278,15 @@ message Sea {
 }
 
 message Crust {
-  // Alpha is the opacity of the plates. A size of 0 disables them.
+  // Alpha is the opacity of the slabs. A size of 0 disables them.
   uint32 color = 1;
+  // A slab is 2.3 times as wide on average.
   float size = 2;
+  // The hottest of the melt, which cools to the sea's `deep` and `shallow`.
   uint32 seam = 3;
   // Blooms above 1.
   float glow = 4;
+  // From a third of it to each side of a closed cut to eight times in a river.
   float seam_width = 5;
   // Meters per second.
   float drift = 6;

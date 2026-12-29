@@ -265,15 +265,103 @@ float Sheen(float facing) {
   return mix(0.06, 0.6, pow(1.0 - facing, 4.0));
 }
 
-// The molten rock between plates of the size `plate`, from 0 to 1, and the
-// share of the crust over it. `cell` is the plate's.
-vec2 Seams(vec2 at, float plate, float wide, out float apart, out vec2 cell) {
-  vec2 near = Plates(at / plate, cell);
-  apart = 0.5 * (near.y - near.x) * plate;
-  float soft = max(fwidth(apart), 0.01);
-  float onPlate = smoothstep(wide - soft, wide + soft, apart);
-  float middle = 1.0 - clamp(apart / max(wide, 0.001), 0.0, 1.0);
-  return vec2((1.0 - onPlate) * mix(0.5, 1.0, middle), onPlate);
+// Slabs of crust `across` meters wide, whose cuts are bent and lean together as
+// flowing rock leaves them. `open` is from 0, where they touch, to 1, where they
+// are islands, and `pixels` is a pixel in meters. Gives how far inside a slab
+// the place is in meters, under 0 in the melt, how hot the melt is there, and
+// the share of a pixel that a cut thinner than it covers. `cell` is the slab's.
+vec3 Slabs(vec2 at, float across, float open, float pixels, out vec2 cell) {
+  vec2 broad = at / (0.8 * across);
+  vec2 fine = at / (0.17 * across);
+  vec2 bend = 0.75 * vec2(FlatNoise(broad + 3.0), FlatNoise(broad + 47.0)) +
+              0.11 * vec2(FlatNoise(fine + 11.0), FlatNoise(fine + 71.0));
+  vec2 near = Plates(at / across + bend, cell);
+  float apart = 0.5 * (near.y - near.x) * across;
+  float wide = seamWidth * mix(0.33, 8.0, open * open);
+  float drawn = max(wide, 0.6 * pixels);
+  // A narrow cut is no hotter than its rims let it be.
+  float hottest = mix(0.45, 1.0, smoothstep(0.02, 0.12, wide / across));
+  float out_there = min(apart / drawn, 1.0);
+  return vec3(apart - drawn, hottest * (1.0 - out_there * out_there),
+              wide / drawn);
+}
+
+// A step that's a pixel wide.
+float Cut(float edge, float value) {
+  float soft = clamp(fwidth(value), 0.004, 0.25);
+  return smoothstep(edge - soft, edge + soft, value);
+}
+
+// The melt and the crust on it, in flat tones. `pixels` is a pixel in meters,
+// `lift` how high the wave is, from 0 to 1, and `cools` from 0 to 1 what the
+// melt keeps of its heat.
+//
+//   slab      | rim  | red | orange | core | orange | red | rim  | slab
+//   closed       ..... a thin red cut .....
+vec3 Lava(vec2 ground, float pixels, float lift, float cools, vec3 lit,
+          out float molten) {
+  vec2 way = normalize(kWays[0]);
+  vec2 at = ground - way * drift * seconds;
+  float across = 2.3 * plate;
+  // Closed over whole stretches, with rivers and pools of melt between them.
+  float open = 0.66 * FlatNoise(at / (4.6 * across) + 0.011 * seconds) +
+               0.34 * FlatNoise(at / (1.5 * across) + 29.0);
+  open = clamp(smoothstep(0.4, 0.78, open) + 0.12 * lift, 0.0, 1.0) *
+         smoothstep(0.0, 0.6, cools);
+  // Slabs too small for the pixels give way to ones twice as large.
+  float level = max(log2(pixels / (kFinest * across)), 0.0);
+  float size = exp2(floor(level));
+  float larger = smoothstep(0.3, 1.0, fract(level));
+  vec2 cell;
+  vec3 slabs = Slabs(at, across * size, open, pixels, cell);
+  float dice = Unit(Hash(Square(cell), 3u));
+  if (larger > 0.0) {
+    vec2 next;
+    slabs = mix(slabs, Slabs(at, across * size * 2.0, open, pixels, next),
+                larger);
+    dice = mix(dice, Unit(Hash(Square(next), 3u)), larger);
+  }
+  float heat = slabs.y;
+  molten = (1.0 - smoothstep(-0.6 * pixels, 0.6 * pixels, slabs.x)) * slabs.z;
+  // Streaks that run along the flow, faster than the slabs.
+  vec2 along = vec2(dot(ground, way), dot(ground, vec2(-way.y, way.x)));
+  along.y += 1.4 * FlatNoise(ground / 5.3 + 7.0);
+  float streak = FlatNoise(vec2(0.2 * along.x - 0.22 * seconds, 1.5 * along.y));
+  float warmth = heat + 0.5 * (streak - 0.5) * smoothstep(0.1, 0.5, heat);
+  // Thin skins of darker melt drawn out over the hottest of it.
+  float skin = FlatNoise(vec2(0.32 * along.x - 0.3 * seconds, 2.1 * along.y));
+  warmth -= 0.3 * Cut(0.68, skin) * smoothstep(0.7, 0.92, warmth);
+  vec3 melt = mix(shallow.rgb, deep.rgb, Cut(0.4, warmth));
+  melt = mix(melt, seam.rgb * 1.15, Cut(0.72, warmth));
+  melt = mix(melt, seam.rgb * seamGlow, Cut(0.93, warmth));
+
+  // Folds in the skin of a slab, and what has cooled longest dusted with ash.
+  float fades = 1.0 - smoothstep(0.02, 0.09, pixels);
+  float fold = FlatNoise(at * vec2(0.9, 2.3) + 5.0 * dice +
+                         1.8 * FlatNoise(at / 2.1 + 13.0));
+  float tone = mix(0.8, 1.25, dice);
+  tone *= 1.0 - 0.3 * fades * (1.0 - smoothstep(0.36, 0.39, fold));
+  tone *= 1.0 + 0.45 * fades * smoothstep(0.66, 0.69, fold);
+  vec3 slab = mix(shallow.rgb, crust.rgb * tone, crust.a) * lit;
+  float inside = max(slabs.x, 0.0);
+  if (fades > 0.0) {
+    // Finer cuts, which glow near the melt and are dark further in.
+    vec2 piece;
+    vec2 cuts = Plates(at / (0.36 * across) +
+                       0.5 * vec2(FlatNoise(at / 1.3), FlatNoise(at / 1.3 + 37.0)),
+                       piece);
+    // Without fwidth(), whose neighbors may take the other branch.
+    float soft = pixels / (0.36 * across);
+    float cut = 1.0 - smoothstep(0.035 - soft, 0.035 + soft,
+                                 0.5 * (cuts.y - cuts.x));
+    vec3 glows = mix(0.45 * slab, shallow.rgb,
+                     1.0 - smoothstep(0.25, 1.1, inside));
+    slab = mix(slab, glows, fades * cut);
+  }
+  // The rim still glows.
+  slab += shallow.rgb * 0.55 * cools *
+          (1.0 - smoothstep(0.0, 0.12 * size + 0.3 * open, inside));
+  return mix(slab, melt * cools, molten);
 }
 
 // From 0 at a border with water to 1 where the lava is as hot as ever, along a
@@ -414,70 +502,26 @@ void main() {
 
   float footprint = length(fwidth(world.xz));
   float hot = 1.0;
+  float melted = 1.0;
 
-  // Plates of crust, each the cell of a scattered point.
   if (plate > 0.0) {
     hot = Molten();
-    vec2 at = world.xz - normalize(kWays[0]) * drift * seconds;
-    // Keeps the plates from moving as one.
-    at += 0.25 * plate *
-          vec2(sin(at.y / plate * 0.9 + moment * 0.4),
-               sin(at.x / plate * 0.8 - moment * 0.3));
-    // Plates too small for the pixels give way to ones twice as large.
-    float pixels = sqrt(length(dFdx(world.xz)) * length(dFdy(world.xz)));
-    float level = max(log2(pixels / (kFinest * plate)), 0.0);
-    float size = exp2(floor(level));
-    float larger = smoothstep(0.3, 1.0, fract(level));
-    float lift = smoothstep(0.65, 1.0, Swell(world.xz));
-    float wide = 0.5 * seamWidth * (1.0 + 3.0 * lift) * size;
-    // In meters from the middle of the seam.
-    float apart;
-    vec2 cell;
-    vec2 seams = Seams(at, plate * size, wide, apart, cell);
-    float shade = 0.8 + 0.4 * Unit(Hash(Square(cell), 3u));
-    float warm = exp(-max(apart - wide, 0.0) / (0.3 * size));
-    if (larger > 0.0) {
-      float next;
-      vec2 seams_next = Seams(at, plate * size * 2.0, wide * 2.0, next, cell);
-      seams = mix(seams, seams_next, larger);
-      shade = mix(shade, 0.8 + 0.4 * Unit(Hash(Square(cell), 3u)), larger);
-      warm = mix(warm, exp(-max(next - wide * 2.0, 0.0) / (0.6 * size)),
-                 larger);
-    }
-    float crack = 0.0;
-    float fine_cracks = 1.0 - smoothstep(0.0, 1.0, level);
-    if (fine_cracks > 0.0) {
-      vec2 crackCell;
-      vec2 cracks = Plates(at / plate * 2.7 + 17.0, crackCell);
-      float crackApart = 0.5 * (cracks.y - cracks.x) * plate / 2.7;
-      float crackWide = 0.2 * seamWidth * (1.0 + 2.0 * lift);
-      float crackSoft = max(fwidth(crackApart), 0.01);
-      crack = fine_cracks *
-              (1.0 - smoothstep(crackWide - crackSoft, crackWide + crackSoft,
-                                crackApart));
-    }
     vec3 lit = ambient + sunlight * sunlit;
-    vec3 crusted = crust.rgb * shade * lit +
-                   seam.rgb * seamGlow * 0.08 * warm * hot;
+    float pixels = sqrt(length(dFdx(world.xz)) * length(dFdy(world.xz)));
+    float lift = smoothstep(0.65, 1.0, Swell(world.xz));
+    vec3 rock = Lava(world.xz, pixels, lift, hot, lit, melted);
     if (hot < 1.0) {
       // As the deep water on the other side of the border.
       vec3 water = mix(cooled.rgb * lit * mix(1.0, kOverTheDeep, above),
                        reflected, cooled.a * Sheen(facing));
-      crusted = mix(water, crusted, hot);
+      rock = mix(water, rock, hot);
     }
-    float covered =
-        mix(1.0, seams.y * (1.0 - crack) * crust.a, smoothstep(0.0, 0.5, hot));
-    added = added * (1.0 - covered) + crusted * covered;
-    hidden = 1.0 - (1.0 - hidden) * (1.0 - covered);
-    float throb = 0.85 + 0.15 * sin(moment * 2.5 + 6.2831853 * shade);
-    vec3 molten = seam.rgb * seamGlow * throb * hot *
-                  (seams.x + 0.45 * crack * seams.y);
-    added += molten;
-    hidden = max(hidden, min(max(molten.r, max(molten.g, molten.b)), 1.0));
+    added = rock;
+    hidden = 1.0;
   }
 
   // BubbleIn in sea.cc has the same bubbles at the same times, for the sparks.
-  if (bubbles > 0.0 && hot > 0.5) {
+  if (bubbles > 0.0 && melted * hot > 0.5) {
     vec2 square = floor(world.xz / bubbleSpacing);
     uint h = Hash(Square(square), 67u);
     if (Unit(h) < bubbles) {
@@ -601,8 +645,10 @@ void main() {
   }
 
   hidden = max(hidden, 0.001);
-  added *= mix(kShaded, 1.0, sunned);
-  added = FlatWater(added / hidden, world) * hidden;
+  vec3 shown = added * mix(kShaded, 1.0, sunned);
+  shown = FlatWater(shown / hidden, world) * hidden;
+  // The inks would give dark rock the color of the melt.
+  added = plate > 0.0 ? mix(shown, added, hot) : shown;
   if (above > 0.0 && glint > 0.0) {
     float path = max(dot(reflect(-eyeward, vec3(0.0, 1.0, 0.0)),
                          normalize(sun)), 0.0);
