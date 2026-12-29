@@ -106,6 +106,8 @@ out float fogged;
 out vec4 mass;
 out float lightly;
 out vec3 lamped;
+// The shade between the roots and the dry tips, which multiply its color.
+out vec3 rise;
 // How high over the sea it is and how far from the camera, in meters.
 out vec2 placed;
 
@@ -182,6 +184,7 @@ void main() {
   mass = vec4(0.0);
   lightly = 0.0;
   lamped = vec3(0.0);
+  rise = vec3(1.0);
   // Past the far side, for a blade that isn't there.
   gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 
@@ -398,5 +401,11 @@ void main() {
                   (1.0 - 0.38 * wetness),
               crown ? -1.0 : t);
   lightly = shade;
+  if (!crown) {
+    // Dark roots in thin or distant grass would show as dots on the ground.
+    float deep = mix(0.3, 1.0, tall) * (1.0 - smoothstep(9.0, 38.0, away));
+    rise = mix(vec3(1.0), mix(vec3(0.52, 0.58, 0.58), vec3(1.14, 1.09, 0.96), t),
+               deep);
+  }
   lamped = near + seaGlow * exp(-max(point.y, 0.0) / 1.2);
 }

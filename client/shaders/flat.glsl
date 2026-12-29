@@ -63,6 +63,39 @@ float FlatPatch(vec2 at) {
          0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
 }
 
+// Damp and dry patches of bare ground and turf, which multiply their color, and
+// on earth the grit within some meters of the camera. An ink is one tone for
+// the whole land without them. Stone and planks have tones of their own.
+vec3 FlatGround(vec3 own, vec2 at, float away) {
+  float most = max(own.r, max(own.g, own.b));
+  float least = min(own.r, min(own.g, own.b));
+  float hued = smoothstep(0.18, 0.4, (most - least) / max(most, 1e-3));
+  if (hued <= 0.0) {
+    return vec3(1.0);
+  }
+  float bare = smoothstep(0.0, 0.08, own.r - own.g);
+  float broad = FlatNoise(at / 7.3 + 5.0);
+  float small = FlatNoise(at / 1.7 + 31.0);
+  float tone = 0.62 * broad + 0.38 * small;
+  vec3 damp = mix(vec3(0.84, 0.92, 0.9), vec3(0.72, 0.68, 0.7), bare);
+  vec3 dry = mix(vec3(1.14, 1.06, 0.92), vec3(1.16, 1.14, 1.08), bare);
+  vec3 tint = mix(vec3(1.0), damp, 1.0 - smoothstep(0.26, 0.46, tone));
+  tint = mix(tint, dry, smoothstep(0.54, 0.74, tone));
+  float near = bare * (1.0 - smoothstep(10.0, 30.0, away));
+  if (near > 0.0) {
+    // Two noises across each other, whose heights have ragged outlines.
+    float grain = 0.6 * FlatNoise(at * 5.1) +
+                  0.4 * FlatNoise(vec2(at.y - at.x, at.x + at.y) * 8.7 + 13.0);
+    float stones = smoothstep(0.76, 0.78, grain);
+    float holes = 1.0 - smoothstep(0.215, 0.235, grain);
+    tint *= 1.0 + near * (0.17 * stones - 0.2 * holes);
+  }
+  return mix(vec3(1.0), tint, hued);
+}
+
+// Of the hue of leaves and turf, how much their ink keeps.
+const float kOwnHue = 0.6;
+
 // How light a creature's color gets.
 const float kMostMatte = 0.86;
 
@@ -149,15 +182,25 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       vec3 red;
       vec3 red_shade;
       PrintInk(own, kFoliage, stylePrint.x, light, shade);
+      light = PrintHue(light, own, kFoliage, kOwnHue);
+      shade = PrintHue(shade, own, kFoliage, kOwnHue);
       PrintInk(own, kAccent, stylePrint.x, red, red_shade);
       light = mix(light, red, turned_red);
       shade = mix(shade, red_shade, turned_red);
     } else if (kind == kCreeper) {
       PrintInk(own, kFoliage, stylePrint.x, light, shade);
+      light = PrintHue(light, own, kFoliage, kOwnHue);
+      shade = PrintHue(shade, own, kFoliage, kOwnHue);
     } else {
       PrintInks(own, kind == kFigure ? stylePrint.y : stylePrint.x, light,
                 shade);
     }
+  }
+  if (kind == kLand && facing.y > 0.6) {
+    vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, away),
+                      smoothstep(0.6, 0.8, facing.y));
+    light *= ground;
+    shade *= ground;
   }
   if (dulled > 0.0) {
     // Under what blooms, which leaves pale bone and shell without a halo.
@@ -238,6 +281,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
       // Its leaves are the foliage's ink, and its flowers stay their own.
       float leafy = smoothstep(0.0, 0.12, mass.g - max(mass.r, mass.b));
       PrintInk(mass.rgb, kFoliage, stylePrint.x * leafy, light, shade);
+      light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
+      shade = PrintHue(shade, mass.rgb, kFoliage, kOwnHue * leafy);
     }
     return mix(shade, light, tone) + mass.rgb * FlatGlow(lamps);
   }
@@ -259,6 +304,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   vec3 shade = own * styleShade;
   if (Printed()) {
     PrintInk(own, kGround, stylePrint.x, light, shade);
+    light = PrintHue(light, own, kGround, kOwnHue);
+    shade = PrintHue(shade, own, kGround, kOwnHue);
 #ifdef JOINED
     // Dry grass on the way to another land isn't of the turf's ink.
     float dry = smoothstep(-0.03, 0.06, own.r - own.g);

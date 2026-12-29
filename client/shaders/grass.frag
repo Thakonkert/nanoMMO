@@ -10,6 +10,7 @@ in vec4 mass;
 in float lightly;
 in vec3 lamped;
 in vec2 placed;
+in vec3 rise;
 #ifdef BARK
 in highp vec2 grain;
 #endif
@@ -20,7 +21,7 @@ out vec4 color;
 
 void main() {
   vec3 blade = StyledGrass(shown, ink, mass, lightly, lamped, where, fogged,
-                           placed);
+                           placed) * rise;
 #ifdef BARK
   barkGrain = grain;
   barkPixel = vec3(fwidth(grain), 0.0);
