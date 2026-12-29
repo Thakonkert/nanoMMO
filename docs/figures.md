@@ -26,7 +26,8 @@ in the repo.
 - The stance is a key that turns the arms down, with the sword hand turned to point the blade
   ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
-  lifted out of it.
+  lifted out of it. An empty right hand is turned back in line with its forearm while the figure
+  stands, walks or runs (`RestHand` in `client/figures/characters.cc`).
 - A standing figure plays stances, fidgets and, after a fight, a ready stance over the idle, picked by
   its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
   (`Rigging::Pose` in `client/figures/rigged.cc`), in the order of the diagram in
@@ -73,6 +74,10 @@ a joint the rig lacks.
   covers a sweep of degrees around the way it faces, or closes into a tube, and can be split into
   overlapping lames with a rim, a ridge, pleats and straps with buckles and studs, all from fields of
   the part.
+- The legs and the arms of the body and of most clothes are shells that narrow from the hip to the ankle and
+  from the shoulder to the wrist. A knee is a separate patch in a darker shade, on rings that share the motion
+  of the thigh, and a limb from the shoulder joint to the upper arm closes the gap between the arm and the
+  chest.
 - A hand is a shell with flat sides for the palm and four fingers, bent as round a grip, and two limbs for
   the thumb.
   Gloves have the same shape 5 mm larger.

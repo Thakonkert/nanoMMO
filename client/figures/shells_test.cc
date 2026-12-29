@@ -161,10 +161,10 @@ TEST_F(ShellsTest, LapsEachLameOverTheNext) {
 
 TEST_F(ShellsTest, LaysAStrapOverItsFacesOnTheSameBones) {
   const Vector3 hips = Joint("Hips");
-  const std::string shell =
-      absl::StrCat(kTube,
-                   "rings { bone: \"LeftUpLeg\" at { x: -0.09 y: -0.5 } "
-                   "width: 0.2 depth: 0.1 } sides: 10 ");
+  const std::string shell = absl::StrCat(
+      kTube,
+      "rings { bone: \"LeftUpLeg\" at { x: ", hips.x - Joint("LeftUpLeg").x,
+      " y: -0.5 } width: 0.2 depth: 0.1 } sides: 10 ");
   const std::size_t bare = Cut("Hips", shell).size();
 
   const std::vector<SkinCorner> strapped = Cut(

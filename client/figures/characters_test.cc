@@ -152,6 +152,43 @@ TEST(Characters, BringsTheSwordAcrossTheFrontAsItsArmComesUp) {
   }
 }
 
+TEST(Characters, TurnsTheRightHandForASwordAndRestsAnEmptyOne) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  nanommo::Characters people(content.rig, shader, content.figures);
+  const auto sword =
+      std::ranges::find_if(content.items.by_id, [](const auto& entry) {
+        return entry.second.equip().slot() == nanommo::items::SLOT_MAIN_HAND &&
+               entry.second.look().has_sword();
+      });
+  ASSERT_NE(sword, content.items.by_id.end());
+  people.Hold(sword->first, sword->second.look());
+  const auto bend = [&](const nanommo::Figure& figure) {
+    const Quaternion hand =
+        people.BoneAt(figure, people.BoneOf("RightHand")).turn;
+    const Quaternion arm =
+        people.BoneAt(figure, people.BoneOf("RightForeArm")).turn;
+    const Quaternion between = QuaternionMultiply(QuaternionInvert(arm), hand);
+    return 2.0f * std::acos(std::min(std::abs(between.w), 1.0f)) * RAD2DEG;
+  };
+  nanommo::Figure figure{.id = 1};
+  for (const nanommo::protocol::Motion motion :
+       {nanommo::protocol::MOTION_IDLE, nanommo::protocol::MOTION_WALK,
+        nanommo::protocol::MOTION_RUN}) {
+    figure.from = figure.to = motion;
+    figure.weapon = 0;
+    EXPECT_LT(bend(figure), 1.0f) << motion;
+    figure.weapon = sword->first;
+    EXPECT_GT(bend(figure), 30.0f) << motion;
+  }
+  figure.stows[0].share = 1.0f;
+  EXPECT_LT(bend(figure), 1.0f);
+}
+
 TEST(Characters, BendsTheBacksOfSkeletonsAndNotOfArmor) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

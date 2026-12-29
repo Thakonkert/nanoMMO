@@ -103,6 +103,10 @@ builds {
   shifts { joint: "LeftLeg" by { y: -0.07 } }
   shifts { joint: "LeftFoot" by { y: -0.07 } }
   shifts { joint: "Spine1" by { y: 0.03 } }
+  shifts {
+    joint: "LeftUpLeg"
+    by { x: -0.014 }
+  }
 }
 builds {
   name: "Broad"
@@ -116,7 +120,7 @@ builds {
   }
   shifts {
     joint: "LeftUpLeg"
-    by { x: 0.01 }
+    by { x: -0.006 }
   }
 }
 builds {
@@ -131,10 +135,10 @@ builds {
   }
   shifts {
     joint: "LeftUpLeg"
-    by { x: 0.015 }
+    by { x: 0.004 }
   }
   girth: 1.15
-  limbs: 1.4
+  limbs: 1.25
 }
 builds {
   name: "Heavy"
@@ -148,7 +152,7 @@ builds {
   }
   shifts {
     joint: "LeftUpLeg"
-    by { x: 0.025 }
+    by { x: 0.042 }
   }
   girth: 1.3
   limbs: 1.25
@@ -981,7 +985,7 @@ walk {
   stance: 0.58
   lift: 0.1
   width: 0.2
-  crouch: 0.07
+  crouch: 0.073
   bob: 0.025
   sway: 0.025
   lean: 5

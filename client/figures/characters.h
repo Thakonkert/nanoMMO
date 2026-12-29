@@ -286,6 +286,11 @@ class Characters {
 
   void PoseBody(const Character& character, const Figure& figure) const;
 
+  /// Turns the right hand back along its forearm where it holds nothing, as the
+  /// stance has it round the grip of a sword.
+  void RestHand(const Character& character, const Figure& figure,
+                float share) const;
+
   /// Adds what a gait does with the weapons in the hands.
   void PoseArmed(const Character& character, const Figure& figure,
                  protocol::Motion motion, const Pose& gait, float share) const;
