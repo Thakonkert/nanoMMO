@@ -8,6 +8,10 @@ out by clang-format and checked by cpplint. `docker build --target lint .` runs 
 sentences) and each language file are up to date, and that the client can show each translation
 ([Translations](translations.md#the-workflow)).
 
+The same stage runs `scripts/shop.py`. It checks every id and name in `web/config/shop.php`
+against `data/items.txtpb`. For items the Merchant also sells, the price in gold must match
+`data/npcs.txtpb`. The shop can sell items the Merchant doesn't carry.
+
 clang-format sorts the includes too, in the guide's blocks of the file's own header, C system
 headers, the C++ standard library, other libraries' headers and the project's own
 (`IncludeCategories` in `.clang-format`). Google's preset alone took a library's header in angle
