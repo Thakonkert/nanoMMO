@@ -15,13 +15,14 @@ namespace nanommo {
 inline constexpr unsigned char kWood = 254;
 
 /// A part of a wall, and the place that says which chunk it goes in.
-struct Piece {
+struct PalisadePiece {
   Vector3 at;
   std::vector<Face> faces;
 };
 
 /// The wall round the land's town, if it has one of logs.
-std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town);
+std::vector<PalisadePiece> Palisade(const Terrain& terrain,
+                                    const world::Town& town);
 
 }  // namespace nanommo
 

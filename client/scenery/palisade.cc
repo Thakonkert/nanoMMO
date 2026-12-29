@@ -83,8 +83,9 @@ Vector3 OnWall(const Terrain& terrain, float angle) {
 
 }  // namespace
 
-std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
-  std::vector<Piece> pieces;
+std::vector<PalisadePiece> Palisade(const Terrain& terrain,
+                                    const world::Town& town) {
+  std::vector<PalisadePiece> pieces;
   const float wall = terrain.town();
   if (wall <= 0.0f || !town.has_palisade()) {
     return pieces;
@@ -113,7 +114,7 @@ std::vector<Piece> Palisade(const Terrain& terrain, const world::Town& town) {
     along.y = 0.0f;
     along = Vector3Normalize(along);
     const Vector3 outward = {along.z, 0.0f, -along.x};
-    Piece piece{.at = at};
+    PalisadePiece piece{.at = at};
     const float from_way = FromWayIn(angle, wall);
     if (from_way < way_in / 2.0f + step * wall) {
       const Vector3 post = Vector3Add(

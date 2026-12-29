@@ -28,7 +28,7 @@ struct Touch {
 };
 
 /// Both hands at one frame.
-struct Hands {
+struct BowingHands {
   std::array<Touch, kOpenStrings.size()> strings;
   /// Velocity of the bow, negative for an up-bow.
   float speed = 0.0f;
@@ -43,9 +43,9 @@ double Hertz(double midi);
 /// The hands over [from, to) seconds of a tune that repeats, where 0 is a start
 /// of the tune. The range ends within the pass after that one and starts within
 /// the pass before. `lean` has a factor on the bow's speed for each note.
-std::vector<Hands> Perform(std::span<const Note> tune,
-                           std::span<const double> lean, double from,
-                           double to);
+std::vector<BowingHands> Perform(std::span<const TuneNote> tune,
+                                 std::span<const double> lean, double from,
+                                 double to);
 
 }  // namespace nanommo
 

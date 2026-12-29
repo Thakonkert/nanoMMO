@@ -404,7 +404,7 @@ double Loud(const Body& body, double hertz) {
 
 /// Factor on the bow's speed for each note, which makes up for 70% of what the
 /// body adds to its level or takes from it.
-std::vector<double> Lean(std::span<const Note> tune, const Body& body) {
+std::vector<double> Lean(std::span<const TuneNote> tune, const Body& body) {
   constexpr int kLow = 60;
   constexpr int kHigh = 84;
   double mean = 0.0;
@@ -413,7 +413,7 @@ std::vector<double> Lean(std::span<const Note> tune, const Body& body) {
   }
   std::vector<double> lean;
   lean.reserve(tune.size());
-  for (const Note& note : tune) {
+  for (const TuneNote& note : tune) {
     if (note.midi == 0) {
       lean.push_back(1.0);
       continue;
@@ -634,7 +634,7 @@ void AddClick(Samples& samples, double at, double gain, bool low,
 
 /// Adds the ratchet of the clockwork, four clicks a beat that swell and fade
 /// over eight bars. `from` is the time of the first sample in the tune.
-void AddRatchet(Samples& samples, std::span<const Note> tune, double from) {
+void AddRatchet(Samples& samples, std::span<const TuneNote> tune, double from) {
   constexpr double kLoud = 0.055;
   double at = -SecondsOf(tune) - from;
   for (int pass = 0; pass < 3; ++pass) {
@@ -642,7 +642,7 @@ void AddRatchet(Samples& samples, std::span<const Note> tune, double from) {
     // In quarters of a beat.
     int tick = 0;
     double beats = 0.0;
-    for (const Note& note : tune) {
+    for (const TuneNote& note : tune) {
       for (; tick < 4.0 * (beats + note.beats) - 1e-6; ++tick) {
         const double when =
             at + (tick / 4.0 - beats) * kBeat + random.Between(-0.004f, 0.004f);
@@ -680,7 +680,7 @@ class Violin {
   }
 
   /// `at` is the sample between the frames `from` and `to`.
-  float Run(const Hands& from, const Hands& to, int at) {
+  float Run(const BowingHands& from, const BowingHands& to, int at) {
     for (int i = 0; i < kOver; ++i) {
       constexpr float kFrame = kHandSamples * kOver;
       Bow(from, to, static_cast<float>(at * kOver + i) / kFrame);
@@ -691,7 +691,7 @@ class Violin {
   }
 
  private:
-  void Bow(const Hands& from, const Hands& to, float share);
+  void Bow(const BowingHands& from, const BowingHands& to, float share);
 
   // Relative impedances from G to E.
   std::array<BowedString, kOpenStrings.size()> strings_ = {
@@ -709,7 +709,7 @@ class Violin {
 };
 
 /// One sample of the strings, at `share` of the way between two frames.
-void Violin::Bow(const Hands& from, const Hands& to, float share) {
+void Violin::Bow(const BowingHands& from, const BowingHands& to, float share) {
   hiss_ += 0.45f * (noise_.Next() - hiss_);
   hair_ += 0.06f * (noise_.Next() - hair_);
   const auto between = [share](float a, float b) {
@@ -735,7 +735,8 @@ void Violin::Bow(const Hands& from, const Hands& to, float share) {
 
 }  // namespace
 
-Samples ViolinSound(std::span<const Note> tune, const std::atomic<bool>& stop) {
+Samples ViolinSound(std::span<const TuneNote> tune,
+                    const std::atomic<bool>& stop) {
   const double seconds = SecondsOf(tune);
   const auto length = static_cast<std::size_t>(seconds * kRate);
   const auto seam = static_cast<std::size_t>(kSeam * kRate);
@@ -744,7 +745,7 @@ Samples ViolinSound(std::span<const Note> tune, const std::atomic<bool>& stop) {
       (static_cast<double>(length) - static_cast<double>(kRunUp)) / kRate -
       seconds;
   const Body body = MakeBody();
-  const std::vector<Hands> hands =
+  const std::vector<BowingHands> hands =
       Perform(tune, Lean(tune, body), from, seconds + kSeam);
   Samples samples(kRunUp + length + seam, 0.0f);
   AddRatchet(samples, tune, from);

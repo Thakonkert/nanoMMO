@@ -15,8 +15,8 @@
 namespace {
 
 using nanommo::kRate;
-using nanommo::Note;
 using nanommo::Samples;
+using nanommo::TuneNote;
 
 float Likeness(std::span<const float> samples, std::size_t lag) {
   const std::size_t count = samples.size() - lag;
@@ -53,7 +53,7 @@ double Cents(double hertz, double expected) {
 }  // namespace
 
 TEST(Violin, LoopsTheWaltzInTuneWithoutASeam) {
-  const std::span<const Note> tune = nanommo::Waltz();
+  const std::span<const TuneNote> tune = nanommo::Waltz();
   const std::atomic<bool> stop = false;
   const Samples loop = nanommo::ViolinSound(tune, stop);
 
@@ -73,7 +73,7 @@ TEST(Violin, LoopsTheWaltzInTuneWithoutASeam) {
   constexpr double kVibrato = 35.0;
   int measured = 0;
   double at = 0.0;
-  for (const Note& note : tune) {
+  for (const TuneNote& note : tune) {
     if (note.midi != 0 && note.beats >= 1.5) {
       const auto middle = static_cast<std::size_t>(
           (at + 0.5 * nanommo::SecondsOf(note)) * kRate);

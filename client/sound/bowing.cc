@@ -38,7 +38,7 @@ constexpr uint32_t kTimingSeed = 9000;
 struct Event {
   double on;
   double off;
-  const Note* note;
+  const TuneNote* note;
   double hertz;
   double lean;
   /// Number of the note in the tune, without the rests.
@@ -74,7 +74,7 @@ double Slowed(const Event& event, double in, double share, double over) {
 }
 
 /// The tune three times over, from one length before 0.
-std::vector<Event> Events(std::span<const Note> tune,
+std::vector<Event> Events(std::span<const TuneNote> tune,
                           std::span<const double> lean) {
   constexpr float kLoose = 0.009f;  // Seconds.
   std::vector<Event> events;
@@ -180,8 +180,8 @@ double Dynamics(const Event& event, double next, double in) {
 
 class Player {
  public:
-  Player(std::span<const Note> tune, std::span<const double> lean, double from,
-         double to)
+  Player(std::span<const TuneNote> tune, std::span<const double> lean,
+         double from, double to)
       : from_(from),
         to_(to),
         events_(Events(tune, lean)),
@@ -189,7 +189,7 @@ class Player {
         hands_(static_cast<std::size_t>(std::ceil((to - from) * kHandRate)) +
                2) {}
 
-  std::vector<Hands> Play() {
+  std::vector<BowingHands> Play() {
     for (std::size_t which = 0; which < kOpenStrings.size(); ++which) {
       Finger(which);
     }
@@ -220,7 +220,7 @@ class Player {
   const double from_;
   const double to_;
   const std::vector<Event> events_;
-  std::vector<Hands> hands_;
+  std::vector<BowingHands> hands_;
 };
 
 /// The left hand on one string.
@@ -380,13 +380,13 @@ void Player::Stroke(std::size_t first, std::size_t end, double direction) {
       speed *= 1.0 - 0.25 * slide;
       force *= 1.0 - 0.3 * slide;
     }
-    Hands& hands = hands_[frame];
+    BowingHands& hands = hands_[frame];
     hands.speed = static_cast<float>(direction * speed);
     // A louder note is bowed closer to the bridge.
     hands.beta = static_cast<float>(0.118 - 0.034 * loud + 0.006 * sway);
     hands.rough = static_cast<float>(1.0 + 1.2 * Bump(since / 0.05) +
                                      (goes_on ? 0.6 * Bump(left / 0.03) : 0.0));
-    const auto press = [&](const Note& note, double share) {
+    const auto press = [&](const TuneNote& note, double share) {
       hands.strings[note.on_string].force =
           static_cast<float>(share * force * kPress[note.on_string]);
     };
@@ -405,9 +405,9 @@ void Player::Stroke(std::size_t first, std::size_t end, double direction) {
 
 double Hertz(double midi) { return 440.0 * std::exp2((midi - 69.0) / 12.0); }
 
-std::vector<Hands> Perform(std::span<const Note> tune,
-                           std::span<const double> lean, double from,
-                           double to) {
+std::vector<BowingHands> Perform(std::span<const TuneNote> tune,
+                                 std::span<const double> lean, double from,
+                                 double to) {
   return Player(tune, lean, from, to).Play();
 }
 

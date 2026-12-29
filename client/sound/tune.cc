@@ -37,17 +37,19 @@ constexpr bool kSlur = false;
 
 }  // namespace
 
-double SecondsOf(const Note& note) { return note.beats * kBeat + note.hold; }
-
-double SecondsOf(std::span<const Note> tune) {
-  return std::accumulate(
-      tune.begin(), tune.end(), 0.0,
-      [](double sum, const Note& note) { return sum + SecondsOf(note); });
+double SecondsOf(const TuneNote& note) {
+  return note.beats * kBeat + note.hold;
 }
 
-std::span<const Note> Waltz() {
+double SecondsOf(std::span<const TuneNote> tune) {
+  return std::accumulate(
+      tune.begin(), tune.end(), 0.0,
+      [](double sum, const TuneNote& note) { return sum + SecondsOf(note); });
+}
+
+std::span<const TuneNote> Waltz() {
   // By bar and chord.
-  static constexpr auto kWaltz = std::to_array<Note>({
+  static constexpr auto kWaltz = std::to_array<TuneNote>({
       // 1, Dm.
       {1.5, kD5, kOnA, kBow, 0.5},
       {0.5, kCSharp5, kOnA, kSlur, 0.42},
