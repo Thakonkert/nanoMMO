@@ -63,6 +63,9 @@ repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits 
 | Wood | low knock of the board with the hollow under it, and now and then a creak |
 | Sea | splash and bubbles |
 
+- The steps of a monster of `BONE` have a [rattle](#bones) of loose joints in the same take, about 5 dB under
+  the step, and use a single voice as other steps do.
+
 - `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
   coins for gold. It plays once for all that is taken together.
 - `RushOfAir` (`client/sound/swings.h`) is the air of a [dash](movement.md#dashing), 0.23 s of noise that
@@ -118,6 +121,8 @@ repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits 
   weapon and hard material (`hit-sword-bone.wav`), for misses, for each skill and for a walk and a run on
   each ground. `combo-sword-armor.wav` has the basic attack on the Living Armor, and `fight-20s.wav` a
   scripted fight of six players in the Meadows, which run through the game's `Soundboard` and `Mixer`.
+  `bones-grass-walk.wav` has a skeleton that walks past, and `bones-fall-skeleton.wav`, `bones-fall-hound.wav`
+  and `bones-fall-colossus.wav` a combo that kills.
 
 ### How a fight sounds
 
@@ -149,7 +154,7 @@ in bands that decay at different rates (`client/sound/matter.h`).
 
 | Material | Made of |
 |---|---|
-| `BONE` | short, stiff bars at 520 to 1,250 Hz that decay within a few milliseconds, and splinters |
+| `BONE` | short, stiff bars at 520 to 1,250 Hz that decay within a few milliseconds, splinters and a [clatter](#bones) of 4, 6 or 8 clacks by weight |
 | `PLATE` | a damped plate from 260 Hz up, the ring of the blade and a rattle of the other pieces |
 | `STONE` | a click, grit and the ring of the blade |
 
@@ -200,11 +205,42 @@ toward its last blow.
 | Staff | soft | 0.95 times as long, nearly without a tear |
 
 - Your own hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
-  thud for flesh. A spell adds a rattle on bone and plate as well, and grit on a tower's stone.
+  thud for flesh. A spell adds a [clatter](#bones) on bone, a rattle on plate and grit on a tower's stone.
 - A skill has two takes, a skill designed from parts one, and a duller copy for when others use it. Those
   play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`), which keeps
   a crowd of fighters about as loud as one of them.
 - A skeleton's swing starts late enough for its rush of air to end as its blow lands.
+
+### Bones
+
+`client/sound/bones.h` has the sounds of bone on bone. All of them are made of one clack, which is noise in
+four bands that is 20 dB down within about 10 ms, too soon for a pitch, and that repeats after 1.8 to 4.5 ms.
+
+| Band, for a hollow at about 400 to 2,400 Hz | Level | Time constant |
+|---|---|---|
+| half of the hollow | -11 dB | 3.5 ms |
+| the hollow | 0 dB | 3.2 ms |
+| 3.4 times the hollow, up to 5.2 kHz | -4 to 0 dB | 1.7 ms |
+| 6.5 times the hollow, up to 9.5 kHz | -9 dB | 0.9 ms |
+
+| Sound | Made of | Plays |
+|---|---|---|
+| `Rattle` | 3 to 5 clacks, 12 to 38 ms apart | in the steps of a monster of `BONE` |
+| `Clatter` | clacks about 20 to 28 ms apart at first and 18% farther apart from one to the next, with the first as the hardest | in hits on `BONE` |
+| `Crumble` | a `Clatter`, loose pieces, joints and the bones of the body as they land | as a monster of `BONE` with a body that `falls_apart` dies |
+
+```
+ 0 s            gives way, a Clatter of 5
+ 0.2 s - down   5 loose pieces land and bounce, and 10 joints a second knock closer and closer together
+ down           13 bones land within 0.17 s, over a low thud
+ down + 0.9 s   the last bounce, each of which keeps 28 to 46% of the speed
+```
+
+- `down` is the time of the first key of the [death move](characters.md) that reaches 90% of its lowest `lift`,
+  1.4 s for a skeleton and 0.7 s for the Bone Hound. A bigger monster has lower clacks.
+- `Soundboard::FallApart` plays one of three takes per kind for a monster that was alive in the frame before. It
+  plays up to three in a frame, which leaves two of the five voices for the hits of others.
+- A take of `Crumble` renders in about 4 ms on an M-series Mac, and is queued as the monster comes within 40 m.
 
 ### Fireworks
 

@@ -86,43 +86,53 @@ Stereo Steps(const Content& content, Ground ground, bool run) {
   return Render(content, stage, ground, 6.0f);
 }
 
-// Passes the listener at 3 m.
-Stereo Gallop(const Content& content) {
+// Walks or runs past the listener at 3 m, from `from` meters along its path.
+Stereo Pass(const Content& content, std::string_view name, bool run,
+            float from) {
   const Stage stage(
-      content, {{.id = 1, .you = true},
-                {.id = 1,
-                 .monster = true,
-                 .kind = KindNamed(content, "Wild Horse"),
-                 .x = -20.0f,
-                 .z = -3.0f,
-                 .acts = {{.kind = Act::Kind::kGo, .x = 30.0f, .z = -3.0f}}}});
+      content,
+      {{.id = 1, .you = true},
+       {.id = 1,
+        .monster = true,
+        .kind = KindNamed(content, name),
+        .x = from,
+        .z = -3.0f,
+        .acts = {
+            {.kind = Act::Kind::kGo, .x = 30.0f, .z = -3.0f, .run = run}}}});
   return Render(content, stage, Ground::kGrass, 6.5f);
 }
 
-// Two basic attack combos.
-Stereo Combo(const Content& content, std::string_view target) {
+// Basic attack combos, the last blow of which can kill.
+Stereo Combo(const Content& content, std::string_view target, int combos,
+             bool kills) {
   Stage::Actor you = {.id = 1, .you = true, .weapon = kSword};
-  const float swing =
-      static_cast<float>(content.items.by_id.at(kSword).weapon().swing_ms()) /
-      1000.0f;
+  const items::Weapon& sword = content.items.by_id.at(kSword).weapon();
+  const float swing = static_cast<float>(sword.swing_ms()) / 1000.0f;
   float at = 0.1f;
-  for (int time = 0; time < 2; ++time) {
+  float lands = 0.0f;
+  for (int time = 0; time < combos; ++time) {
     for (uint32_t id = content.skills.attack; id != 0;) {
       const skills::Skill& skill = content.skills.by_id.at(id);
       you.acts.push_back(
           {.from = at, .kind = Act::Kind::kCast, .skill = id, .target = 1});
+      lands = at + BeatsOf(skill, &sword).back().at;
       at += swing * skill.effect().pace();
       id = skill.next() == content.skills.attack ? 0 : skill.next();
     }
   }
   you.acts.push_back({.from = at});
-  const Stage stage(content, {you,
-                              {.id = 1,
-                               .monster = true,
-                               .kind = KindNamed(content, target),
-                               .z = -1.6f,
-                               .acts = {{.from = 0.0f}}}});
-  return Render(content, stage, Ground::kGrass, at + 0.8f);
+  Stage::Actor monster = {.id = 1,
+                          .monster = true,
+                          .kind = KindNamed(content, target),
+                          .z = -1.6f,
+                          .acts = {{.from = 0.0f}}};
+  if (kills) {
+    monster.acts.push_back(
+        {.from = lands + Stage::kStep, .kind = Act::Kind::kDie});
+  }
+  const Stage stage(content, {you, monster});
+  return Render(content, stage, Ground::kGrass,
+                kills ? lands + 3.0f : at + 0.8f);
 }
 
 Stereo Cast(const Content& content, uint32_t skill) {
@@ -191,9 +201,9 @@ std::vector<Reel> Reels(const Content& content) {
                        return reel;
                      }});
   }
-  for (const auto& [name, make] : {std::pair{"firework-liftoff", Liftoff},
-                                   std::pair{"firework-burst", ShellBurst},
-                                   std::pair{"firework-sparkles", Sparkles}}) {
+  for (const auto& [name, make] : {std::pair{"firework-liftoff", &Liftoff},
+                                   std::pair{"firework-burst", &ShellBurst},
+                                   std::pair{"firework-sparkles", &Sparkles}}) {
     reels.push_back({name, [make = make] {
                        Stereo reel;
                        for (uint32_t take = 1; take <= 3; ++take) {
@@ -212,12 +222,23 @@ std::vector<Reel> Reels(const Content& content) {
                      reel.right = reel.left;
                      return reel;
                    }});
-  reels.push_back({"hooves-grass-gallop", [&] { return Gallop(content); }});
+  reels.push_back({"hooves-grass-gallop",
+                   [&] { return Pass(content, "Wild Horse", true, -20.0f); }});
+  reels.push_back({"bones-grass-walk",
+                   [&] { return Pass(content, "Skeleton", false, -5.0f); }});
+  for (const auto& [name, kind] :
+       {std::pair{"skeleton", "Skeleton"}, std::pair{"hound", "Bone Hound"},
+        std::pair{"colossus", "Bone Colossus"}}) {
+    reels.push_back(
+        {absl::StrCat("bones-fall-", name),
+         [&content, kind = kind] { return Combo(content, kind, 1, true); }});
+  }
   for (const auto& [kind, on] :
        {std::pair{"Wild Horse", "animal"}, std::pair{"Skeleton", "bone"},
         std::pair{"Living Armor", "armor"}}) {
-    reels.push_back({absl::StrCat("combo-sword-", on),
-                     [&content, kind = kind] { return Combo(content, kind); }});
+    reels.push_back({absl::StrCat("combo-sword-", on), [&content, kind = kind] {
+                       return Combo(content, kind, 2, false);
+                     }});
   }
   reels.push_back({"fight-20s", [&] {
                      return Render(content,
