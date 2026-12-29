@@ -24,6 +24,37 @@ The movement keys lead relative to the camera, and the server applies them at on
 - A walk backwards ignores Shift, wades as much slower as a walk does, and jumps at its own speed.
 - Swimmers and players on a mount turn round, and a dash faces the way it goes.
 
+## Soft collision
+
+Players on foot keep apart without holding each other up (`Bodies` in `server/world/bodies.h`). The room between the
+middles of two players is 0.8 m, of two riders 1.6 m, and of a rider and a player on foot 1.2 m.
+
+| Who | What happens | Function |
+|---|---|---|
+| Walks or runs | Turns up to 50 degrees to pass those ahead, at the same speed, from twice the room away | `Bodies::Past` |
+| Stands, or uses a skill | Moves aside at up to 0.8 m/s for those who have stood there for longer | `Bodies::Aside` |
+| Is in the air, swims or dashes | Goes on as usual | |
+| Sits, dances, crafts, fishes or harvests | Stays, while the others make room | |
+
+![Six runners who set off from one spot cross the square of Kindlewick side by side](screens/soft-collision.webp)
+
+- Two who meet head-on both keep to the right. Of two in a line, the one behind goes round.
+- `Player::stood` is the time since a player last walked. Whoever has stood for longer stays, which keeps a player
+  who is away from the keyboard in place when others walk into them. Two who have stood as long share the way.
+- The room shrinks with the overlap that a player has with others, down to 60%. A crowd stands about half a meter
+  apart, and a run through it goes nearly straight.
+- A move aside stops at walls, slopes and the edge of a floating island, as a walk does. People in a full room
+  overlap.
+- The dead and game masters who are unseen take no room, and neither do players on another floor or more than 1 m
+  higher or lower.
+- The client's prediction calls the same `PassOthers` with the places of the others in the last snapshot. It leaves the
+  move aside to the server, whose correction closes over two ticks.
+- `World::Spread` moves monsters that chase a player apart with `Bodies::Aside` as well
+  ([Room round a monster](monsters.md#room-round-a-monster)). Players walk through monsters.
+
+On an Apple M4 Pro, it takes 0.43 ms of a tick of 50 ms for 500 players half a meter apart, and 0.13 ms for 500 who
+are two meters apart.
+
 ## Swimming
 
 Players walk into rivers, moats, lakes and the sea, and swim where the bed is deeper than the `floats`
