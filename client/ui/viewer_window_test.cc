@@ -41,7 +41,7 @@ class Screen {
   }
 
   void Click(const char* label) {
-    ClickOn(ImGui::FindWindowByName("Viewer")->GetID(label), label);
+    ClickOn(ImGui::FindWindowByName("##Viewer")->GetID(label), label);
   }
 
   /// `ids` are those pushed before the label in the list.
@@ -103,7 +103,7 @@ TEST(ViewerWindow, AClickPicksACreatureASkillAndASwing) {
   viewer.Pick(GamesContent().monsters.kinds.begin()->first);
   ASSERT_NE(viewer.kind(), wanted);
   Screen screen(viewer);
-  screen.Search("ash skel");
+  screen.Search(" ash skel ");
   screen.ClickInList({static_cast<int>(wanted)}, "Ash Skeleton");
   EXPECT_EQ(viewer.kind(), wanted);
   screen.Click(kind.skills(0).name().c_str());
