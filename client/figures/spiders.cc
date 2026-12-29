@@ -43,25 +43,27 @@ constexpr std::array<Mount, kLegs> kMounts = {{
     {-0.0155f, -0.0483f, -105 * kDegree},
     {-0.0460f, -0.0321f, -140 * kDegree},
 }};
-// Five pairs for the spiders of bones, with the last one behind the others.
+// Five pairs for the spiders of bones, further apart along the spine.
 constexpr std::array<Mount, kBoneLegs> kBoneMounts = {{
-    {0.0520f, 0.0250f, 30 * kDegree},
-    {0.0300f, 0.0433f, 60 * kDegree},
-    {0.0000f, 0.0500f, 90 * kDegree},
-    {-0.0300f, 0.0433f, 120 * kDegree},
-    {0.0520f, -0.0250f, -30 * kDegree},
-    {0.0300f, -0.0433f, -60 * kDegree},
-    {0.0000f, -0.0500f, -90 * kDegree},
-    {-0.0300f, -0.0433f, -120 * kDegree},
-    {-0.0520f, 0.0250f, 150 * kDegree},
-    {-0.0520f, -0.0250f, -150 * kDegree},
+    {0.0750f, 0.0280f, 28 * kDegree},
+    {0.0400f, 0.0420f, 59 * kDegree},
+    {0.0000f, 0.0480f, 90 * kDegree},
+    {-0.0400f, 0.0420f, 121 * kDegree},
+    {0.0750f, -0.0280f, -28 * kDegree},
+    {0.0400f, -0.0420f, -59 * kDegree},
+    {0.0000f, -0.0480f, -90 * kDegree},
+    {-0.0400f, -0.0420f, -121 * kDegree},
+    {-0.0750f, 0.0280f, 152 * kDegree},
+    {-0.0750f, -0.0280f, -152 * kDegree},
 }};
 // Neighbors alternate, from L1 to L4, then R1 to R4, L5 and R5.
 constexpr std::array<int, kBoneLegs> kHalf = {0, 1, 0, 1, 1, 0, 1, 0, 0, 1};
 // In meters.
 constexpr float kFemur = 0.16f;
 constexpr float kTibia = 0.24f;
+// Out from the mount to the foot, and further for the ten legs.
 constexpr float kReach = 0.1226f + 0.0821f;
+constexpr float kBoneReach = 0.26f;
 constexpr float kStand = 0.2255f - 0.1028f;
 constexpr float kShortest = kTibia - kFemur + 0.01f;
 constexpr float kLongest = 0.995f * (kFemur + kTibia);
@@ -241,8 +243,9 @@ Vector3 Aim(const WalkingSpider& s, int leg, float lead, const Ground& ground) {
   const float yaw =
       s.yaw + std::clamp(s.turn * lead, -kMostLeadTurn, kMostLeadTurn);
   const Mount& m = MountsOf(s)[leg];
-  const float x = (m.x + kReach * std::cos(m.angle)) * kScale * s.size;
-  const float y = (m.y + kReach * std::sin(m.angle)) * kScale * s.size;
+  const float reach = s.count == kBoneLegs ? kBoneReach : kReach;
+  const float x = (m.x + reach * std::cos(m.angle)) * kScale * s.size;
+  const float y = (m.y + reach * std::sin(m.angle)) * kScale * s.size;
   Vector3 spot = Vector3Add(
       Vector3Add(s.last, ahead),
       Vector3Add(Vector3Scale(AheadOf(yaw), x), Vector3Scale(LeftOf(yaw), y)));
@@ -523,7 +526,7 @@ Vector3 Raised(int leg) {
 }
 Vector3 Stabbed(int leg) {
   const float side = leg < kLegs / 2 ? 1.0f : -1.0f;
-  return {0.25f * std::cos(15 * kDegree), side * 0.25f * std::sin(15 * kDegree),
+  return {0.28f * std::cos(10 * kDegree), side * 0.28f * std::sin(10 * kDegree),
           -0.14f};
 }
 

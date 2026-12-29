@@ -76,7 +76,9 @@ heart has the color of the boss's faction, or of embers without one, and the bon
 40% of it. They fight with their forelegs, L1 and R1, which go up while the body rears by 20 cm and stab
 down ahead as the blow lands.
 
-They have ten legs where the other spiders have eight, in five pairs 30 degrees apart (`kBoneMounts`).
+They have ten legs where the other spiders have eight, in five pairs 31 degrees apart (`kBoneMounts`).
+Their feet stand 27% further out (`kBoneReach`) and their hips up to 44% further along the spine, which leaves room
+between the thicker bones of the legs.
 Neighboring legs swing in turn, L1, R2, L3, R4 and L5 together and then the other five, which keeps
 five feet on the ground at a walk.
 
