@@ -69,8 +69,9 @@ const float kMostMatte = 0.86;
 // `own` is the surface's color unlit, as it is among its neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
-// leave of the sun there, `sheen` is 1 on hair and under 0 on paper, by the
-// light it lets through, and `dulled` is what a figure's edge of light loses.
+// leave of the sun there, `sheen` is a lock's color as a share of the hair's
+// mean on hair and under 0 on paper, by the light it lets through, and
+// `dulled` is what a figure's edge of light loses.
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                  vec3 facing, float sunny, float sheen, float dulled,
                  float kind) {
@@ -187,15 +188,9 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side;
     vec3 bright = light * 1.3 + 0.1 * styleLight;
     shown = mix(shown, bright, rim * open * (1.0 - dulled));
-    // A band of light round the hair, with a ragged edge.
-    if (sheen > 0.5) {
-      float turn = atan(facing.z, facing.x);
-      float ragged = 0.035 * sin(turn * 17.0) + 0.02 * sin(turn * 41.0 + 1.7);
-      float band =
-          smoothstep(0.0, 0.015, facing.y - 0.36 - ragged) *
-          (1.0 - smoothstep(0.0, 0.015, facing.y - 0.53 - 0.5 * ragged));
-      float lit_side = smoothstep(-0.1, 0.25, dot(turned, key));
-      shown = mix(shown, bright, 0.8 * band * lit_side * open);
+    // Hair is lighter and darker by the lock.
+    if (sheen > 0.0) {
+      shown *= clamp(sheen, 0.6, 1.3);
     }
   }
   if (Printed()) {

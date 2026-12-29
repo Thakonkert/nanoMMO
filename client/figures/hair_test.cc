@@ -1,8 +1,11 @@
 #include "client/figures/hair.h"
 
 #include <algorithm>
+#include <array>
 #include <map>
+#include <numeric>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 #include <raymath.h>
@@ -31,4 +34,30 @@ TEST(Hair, GrowsAClosedSurfaceForEachStyle) {
               0)
         << style.name();
   }
+}
+
+TEST(Hair, PutsLightOnSomeOfTheLocksWhichDifferByTheWay) {
+  const nanommo::Grown grown = {
+      .points = {{-0.1f, 0.5f, 1.0f}, {0.1f, 0.5f, 1.0f}, {0.0f, 0.6f, 1.0f}},
+      .normals = std::vector<Vector3>(3, {0.0f, 0.0f, 1.0f}),
+      .triangles = std::vector<std::array<int, 3>>(200, {0, 1, 2}),
+      .shades = std::vector<float>(200, 1.0f),
+      .locks =
+          [] {
+            std::vector<int> locks(200);
+            std::iota(locks.begin(), locks.end(), -1);
+            return locks;
+          }(),
+  };
+
+  const std::vector<float> one = nanommo::Lit(grown, 0);
+  const std::vector<float> other = nanommo::Lit(grown, 1);
+
+  const auto [darkest, lightest] = std::ranges::minmax(one);
+  EXPECT_FLOAT_EQ(lightest, 1.0f);
+  EXPECT_FLOAT_EQ(one[0], darkest);
+  EXPECT_GT(std::ranges::count(one, lightest), 10);
+  EXPECT_GT(std::ranges::count(one, darkest), 50);
+  EXPECT_EQ(one, nanommo::Lit(grown, 0));
+  EXPECT_NE(one, other);
 }
