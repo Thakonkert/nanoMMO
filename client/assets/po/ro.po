@@ -239,7 +239,7 @@ msgid "There's nothing called $0."
 msgstr "Nu există nimic cu numele $0."
 
 # To check: galbeni, the old gold coins; or "$0 aur"?
-#: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
+#: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/social_page.cc client/ui/trade_window.cc server/world/world_helpers.h
 msgid "$0 gold"
 msgid_plural "$0 gold"
 msgstr[0] "$0 galben"
@@ -2677,7 +2677,7 @@ msgstr "N-a mers. Se poate încerca din nou."
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr "$0 nu e în joc și va primi șoapta la intrare, dacă intră într-o zi."
 
-#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc
+#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/world/inventory.cc
 msgid "You're doing that too fast."
 msgstr "Asta se face prea repede."
 
