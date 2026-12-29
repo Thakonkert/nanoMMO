@@ -215,6 +215,7 @@ The catches are entries of a biome in `data/world.txtpb` (see [World](world.md#b
 | Meadows | Golden Eel | 8 | 3 | 100 |
 | Ashlands | Ember Eel | 1 | 1 | 40 |
 | Crypt | Pale Eel | 1 | 1 | 35 |
+| Candlemere | Pale Eel | 1 | 1 | 35 |
 
 Campus Martius has fish to see and none to catch. The Minnows go into Health Potions, the Ember Eel
 into a Strength Potion and the Golden Eel into a Greater Health Potion, as the recipes above say.

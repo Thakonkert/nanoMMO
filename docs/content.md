@@ -8,19 +8,19 @@ name its schema for editors and tools that check text protos and complete their 
 | File | Schema | Holds | Page |
 |---|---|---|---|
 | `world.txtpb` | `world.proto` | the lands, their gates and islands, and the biomes they look, sound and feel like, with their fish and catches | [The world file](world.md) |
-| `monsters.txtpb` | `monsters.proto` | 24 kinds of monster, fixed homes, camps, the bodies they are drawn with, and the rigs of fifteen creatures, from a cat to a centipede on eighteen legs | [Monsters](monsters.md) |
-| `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
-| `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
-| `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
-| `emotes.txtpb` | `skills.proto` | 6 emotes, their commands, sentences and moves | [Emotes](chat.md#emotes) |
-| `quests.txtpb` | `quests.proto` | 4 quests | [Quests](quests.md#the-quests-file) |
-| `recipes.txtpb` | `recipes.proto` | 34 recipes | [Crafting](crafting.md#the-recipes-file) |
-| `resources.txtpb` | `resources.proto` | 6 crystals and plants that players harvest | [Harvesting](crafting.md#the-resources-file) |
-| `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md#the-factions-file) |
+| `monsters.txtpb` | `monsters.proto` | kinds of monsters, fixed homes, camps, the bodies they are drawn with, and the rigs of multiple creatures, from a cat to a centipede on eighteen legs | [Monsters](monsters.md) |
+| `npcs.txtpb` | `npcs.proto` | kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
+| `items.txtpb` | `items.proto` | items, the kit (`starting`), `retired` ids | [Items](items.md) |
+| `skills.txtpb` | `skills.proto` | skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
+| `emotes.txtpb` | `skills.proto` | emotes, their commands, sentences and moves | [Emotes](chat.md#emotes) |
+| `quests.txtpb` | `quests.proto` | quests | [Quests](quests.md#the-quests-file) |
+| `recipes.txtpb` | `recipes.proto` | recipes | [Crafting](crafting.md#the-recipes-file) |
+| `resources.txtpb` | `resources.proto` | crystals and plants that players harvest | [Harvesting](crafting.md#the-resources-file) |
+| `factions.txtpb` | `factions.proto` | factions | [Factions and Campus Martius](factions.md#the-factions-file) |
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md#the-campus-file) |
 | `corruption.txtpb` | `corruption.proto` | how often a monster comes up corrupted and how strong it is then, and the corrupted patches of ground per land | [Corrupted monsters](monsters.md#corrupted-monsters), [Corrupted ground](gameplay.md#corrupted-ground) |
-| `automatons.txtpb` | `automatons.proto` | 5 clockwork figures of the town and a bard in the castle, their pieces, moves and programs | [Automatons](world.md#automatons) |
-| `fireworks.txtpb` | `fireworks.proto` | 8 kinds of firework, with the shape, the colors and the timing of their stars | [Fireworks](sky.md#fireworks) |
+| `automatons.txtpb` | `automatons.proto` | clockwork figures of the town and a bard in the castle, their pieces, moves and programs | [Automatons](world.md#automatons) |
+| `fireworks.txtpb` | `fireworks.proto` | kinds of fireworks, with the shape, the colors and the timing of their stars | [Fireworks](sky.md#fireworks) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
