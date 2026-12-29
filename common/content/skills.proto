@@ -315,6 +315,9 @@ message Fx {
     // The foot of what the player harvests. Without a color, it takes that of
     // the plant.
     HARVEST = 4;
+    // Each monster that the skill is about to hit, or the player's feet without
+    // one. In a skill with Effect.all, TARGET is drawn at each of them too.
+    EACH = 5;
   }
   Kind kind = 1;
   Place at = 2;

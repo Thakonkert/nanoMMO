@@ -179,6 +179,83 @@ TEST_F(FxTest, SendsAWaveOutOnceWhenItSetsOff) {
   EXPECT_TRUE(fx->TakeShocks().empty());
 }
 
+constexpr std::string_view kEach = R"pb(
+  skills {
+    id: 1
+    name: "Frost"
+    level: 1
+    effect { cast_ms: 500 hit_ms: 300 reach: 4 damage: 10 all: true }
+    look {
+      art { kind: SNOWFLAKE at: EACH from_ms: 100 for_ms: 900 size: 3 }
+      art { kind: LIGHT at: EACH from_ms: 100 for_ms: 900 size: 6 }
+      art { kind: SHOCK at: TARGET from_ms: 300 for_ms: 300 size: 2 }
+    }
+  }
+)pb";
+
+Figure Monster(uint32_t id, Vector3 at) {
+  return {.id = id, .monster = true, .position = at};
+}
+
+TEST_F(FxTest, PutsAnAreaSkillsHitOnEachThatItStrikes) {
+  const std::unique_ptr<Fx> fx = Of(kEach);
+  Figure player = Casting(1, 0.2f);
+  player.target = 1;
+  const std::vector<Figure> monsters = {Monster(1, {0.0f, 0.0f, 3.0f}),
+                                        Monster(2, {-2.0f, 0.0f, 0.0f}),
+                                        Monster(3, {9.0f, 0.0f, 0.0f})};
+  fx->Update({player, monsters[0], monsters[1], monsters[2]}, 0.0f);
+  player.to_time = 0.35f;
+  fx->Update({player, monsters[0], monsters[1], monsters[2]}, 0.15f);
+  const std::vector<Fx::Shock> shocks = fx->TakeShocks();
+  ASSERT_EQ(shocks.size(), 2u);
+  EXPECT_EQ(shocks[0].at.x, -2.0f);
+  EXPECT_EQ(shocks[1].at.z, 3.0f);
+}
+
+TEST_F(FxTest, LaysIceUnderEachThatIsAboutToBeHitOrUnderThePlayer) {
+  const std::unique_ptr<Fx> fx = Of(kEach);
+  std::vector<nanommo::Foot> feet;
+  Figure player = Casting(1, 0.9f);
+  player.position = {5.0f, 0.0f, 0.0f};
+  fx->Update({player}, 0.0f);
+  fx->Press(feet);
+  ASSERT_EQ(feet.size(), 1u);
+  EXPECT_EQ(feet[0].at.x, 5.0f);
+  EXPECT_FLOAT_EQ(feet[0].radius, 3.0f);
+
+  const std::unique_ptr<Fx> among = Of(kEach);
+  feet.clear();
+  among->Update(
+      {player, Monster(1, {6.0f, 0.0f, 0.0f}), Monster(2, {5.0f, 0.0f, 3.0f})},
+      0.0f);
+  among->Press(feet);
+  std::erase_if(feet, [](const nanommo::Foot& foot) { return foot.inner > 0; });
+  ASSERT_EQ(feet.size(), 2u);
+  EXPECT_EQ(feet[0].at.x, 6.0f);
+  EXPECT_EQ(feet[1].at.y, 3.0f);
+  EXPECT_LT(feet[0].radius, 2.0f);
+}
+
+TEST_F(FxTest, KeepsTheIceWhereItIsAndTheLightOnTheMonster) {
+  const std::unique_ptr<Fx> fx = Of(kEach);
+  const nanommo::Terrain terrain;
+  const Camera3D camera{.target = {0.0f, 0.0f, 0.0f}};
+  Figure player = Casting(1, 0.15f);
+  fx->Update({player, Monster(1, {2.0f, 0.0f, 0.0f})}, 0.0f);
+  player.to_time = 0.25f;
+  fx->Update({player, Monster(1, {3.0f, 0.0f, 0.0f})}, 0.1f);
+
+  std::vector<nanommo::Foot> feet;
+  fx->Press(feet);
+  ASSERT_EQ(feet.size(), 1u);
+  EXPECT_EQ(feet[0].at.x, 2.0f);
+  std::vector<nanommo::PointLight> lights;
+  fx->Lights(camera, nanommo::Grounds(terrain), lights);
+  ASSERT_EQ(lights.size(), 1u);
+  EXPECT_EQ(lights[0].at.x, 3.0f);
+}
+
 TEST_F(FxTest, PressesTheGrassUnderWhatLiesOnIt) {
   const std::unique_ptr<Fx> fx = Of(kNova);
   std::vector<nanommo::Foot> feet;

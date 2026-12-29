@@ -89,6 +89,23 @@ void Strokes::Sheet(Vector3 at, Vector3 across, Vector3 up, Color color) {
        {Vector3Add(high, across), 1.0f, 1.0f, color});
 }
 
+void Strokes::BringForward(const Mark& since, const Viewpoint& sight,
+                           const HiddenDepths& cover, float floor) {
+  const auto bring = [&](std::span<Vertex> vertices) {
+    for (Vertex& vertex : vertices) {
+      const Vector3 way = Vector3Subtract(vertex.at, sight.eye);
+      const float depth = Vector3DotProduct(way, sight.forward);
+      if (vertex.at.y < floor || depth <= cover.front) {
+        continue;
+      }
+      vertex.at = Vector3Add(
+          sight.eye, Vector3Scale(way, Uncovered(depth, cover) / depth));
+    }
+  };
+  bring(std::span(corners_).subspan(since.corners));
+  bring(std::span(inks_).subspan(since.inks));
+}
+
 std::vector<VertexStream::Attribute> Strokes::Attributes() {
   return {{RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 3, RL_FLOAT,
            offsetof(Vertex, at)},

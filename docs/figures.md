@@ -449,9 +449,9 @@ recomputed.
 #### Fx
 
 A skill's fx (`Fx` in `skills.proto`) have a `kind`, a place `at` (`PLAYER` feet, `BLADE` tip,
-`TARGET` feet, skipped without a target, `FLOAT`, where a player fishing has their line in the
-water, skipped while they're not, or `HARVEST`, the foot of the plant or crystal that a player harvests, whose
-color the art takes unless it has a `color`), `from_ms` and `for_ms` into the skill, a `color`, a `size`
+`TARGET` feet, skipped without a target, `EACH`, one at each monster that the skill is about to hit, `FLOAT`,
+where a player fishing has their line in the water, skipped while they're not, or `HARVEST`, the foot of the
+plant or crystal that a player harvests, whose color the art takes unless it has a `color`), `from_ms` and `for_ms` into the skill, a `color`, a `size`
 in metres, a `count` and an `up` offset. They come in two lists. A look's `fx` are what a skill sounds
 like and how it moves the camera, and its `art` is what a skill looks like.
 
@@ -464,8 +464,23 @@ like and how it moves the camera, and its `art` is what a skill looks like.
 #### Skill art
 
 Each skill has one idea that a person could draw with a pencil, made of a few kinds of art laid over
-one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is one flake of snow
-that the sword draws 8 m across, and Skyrend tears the sky open on the stars behind it.
+one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is a flake of snow
+under each monster in reach, and Skyrend tears the sky open on the stars behind it.
+
+Art at `EACH` is drawn once per monster that the next blow would hit, and at the feet of the player while there is
+none. In a skill that hits all around the player, art at `TARGET` is drawn at each of them too (`Fx::MarkTargets`,
+`client/figures/fx.cc`).
+
+| What | Value |
+|---|---|
+| When the monsters are picked | As the art starts, by the positions that the client draws (`StruckBy`) |
+| How many | The 6 nearest, or 3 for the skills of other players |
+| Size | `size` for a body up to 0.8 m long, and up to 2.2 times that for a long one |
+| Beside a neighbor | From full size at 5.5 m to half of it, for what lies on the ground |
+| While the monster moves | `LETTER`, `HOLE`, `PULL`, `ARCS` and `LIGHT` go with it, and the others stay |
+| Pieces | Fewer at each, with 0.89 of `count` for two monsters and 0.63 for six |
+
+![Frost Nova lays a flake of ice with clear crystals under each of four skeletons around the player](screens/frost-nova.webp)
 
 ![Heart of Stone raises a rock out of the ground, which splits open on violet crystals](screens/heart-of-stone.webp)
 
@@ -484,7 +499,7 @@ that the sword draws 8 m across, and Skyrend tears the sky open on the stars beh
 | `SHOCK` | A wave that bends the picture behind it, leans the grass outward and rings the water | `arts.cc` |
 | `PUFFS`, `FLAMES` | Dust that rolls out over the ground, and small fires spread over the skill's arc | `arts.cc` |
 | `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
-| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in ice. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each crystal into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
+| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in crystals of clear ice. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each crystal into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
 | `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating. With `drawn_ms`, the outline of its wings is drawn in front of the player first, and it flies off after that | `showpieces.cc` |
 | `LIGHTNING`, `ROOTS` | A forked bolt, and the branched figure that lightning burns into the ground | `showpieces.cc` |
 | `THUNDER` | A jagged bolt out of the sky, about `size` meters wide with `count` branches, that strikes three times, with threads of the first of the `shades` wound around it | `thunder.cc` |
@@ -514,7 +529,8 @@ that the sword draws 8 m across, and Skyrend tears the sky open on the stars beh
   all frame rates and in captures.
 - What is drawn goes into two batches. `Pieces` (`client/figures/pieces.h`) are solid, low-poly shapes
   with flat faces, such as petals, crystals, slabs and stones, which are lit, cast shadows, show in the
-  water and burn away from their edges like paper. `Strokes` (`client/figures/strokes.h`) are light and
+  water and burn away from their edges like paper. Those with a `clear` above 0, such as the crystals of ice, are
+  blended over what's behind them, sorted from the camera, with the far walls drawn before the near ones. `Strokes` (`client/figures/strokes.h`) are light and
   ink, drawn last without hiding what's behind them. One shader draws all the styles of a batch, which
   takes a draw call per pass however many skills go off.
 - What lies on the ground has relief from `client/figures/relief.h`, which draws a cross-section out along

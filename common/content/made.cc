@@ -251,9 +251,7 @@ void Finish(const skills::Part& element, const skills::Blow& last,
   for (skills::Fx art : element.look().art()) {
     art.set_from_ms(art.from_ms() + last.at_ms());
     if (last.all() && art.at() == skills::Fx::TARGET) {
-      art.set_at(skills::Fx::PLAYER);
-      art.set_size(art.size() * last.reach());
-      art.set_count(3 * art.count());
+      art.set_at(skills::Fx::EACH);
     }
     *look.add_art() = std::move(art);
   }
