@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <span>
@@ -215,6 +216,9 @@ class Sheets {
   }
 
   void Add(const std::vector<Row>& rows) {
+    if (rows.front().closed) {
+      boxes_.push_back(Around(rows));
+    }
     const int first = static_cast<int>(positions_.size() / 3);
     const int across = static_cast<int>(rows.front().drops.size());
     for (std::size_t k = 0; k < rows.size(); ++k) {
@@ -255,7 +259,23 @@ class Sheets {
     return model;
   }
 
+  // Around the closed bodies, with their surges.
+  const std::vector<BoundingBox>& boxes() const { return boxes_; }
+
  private:
+  static BoundingBox Around(const std::vector<Row>& rows) {
+    const Vector3& first = rows.front().drops.front().at;
+    BoundingBox box{first, first};
+    for (const Row& row : rows) {
+      for (const Drop& drop : row.drops) {
+        box.min =
+            Vector3Min(box.min, Vector3SubtractValue(drop.at, drop.surge));
+        box.max = Vector3Max(box.max, Vector3AddValue(drop.at, drop.surge));
+      }
+    }
+    return box;
+  }
+
   // `nth` is the corner of its triangles.
   void Add(const Drop& drop, const Row& row, int nth) {
     positions_.insert(positions_.end(), {drop.at.x, drop.at.y, drop.at.z});
@@ -279,6 +299,7 @@ class Sheets {
   // 1 at one corner of each triangle, for the view for nerds, and the surge.
   std::vector<float> corners_;
   std::vector<uint16_t> indices_;
+  std::vector<BoundingBox> boxes_;
 };
 
 // Where the middle of a fall is after it left the land, in the plane of its
@@ -866,7 +887,9 @@ Falls::Falls(const Terrain& terrain, const Look& look,
                         .across = Vector3Scale({-out.y, 0.0f, out.x},
                                                0.6f * brook.pool.radius)});
   }
-  land_ = land.Load(shader_);
+  if (const std::optional<Model> model = land.Load(shader_)) {
+    land_ = Sheet{.model = *model, .boxes = land.boxes()};
+  }
   if (terrain.sky() != nullptr) {
     const std::vector<SkyStream>& streams = terrain.sky()->streams();
     for (std::size_t s = 0; s < streams.size(); ++s) {
@@ -883,6 +906,7 @@ Falls::Falls(const Terrain& terrain, const Look& look,
       sky.Add(BodyOf(drips, OutOf(stream), stream.width, lip));
       if (const std::optional<Model> model = sky.Load(shader_)) {
         sky_.push_back({.model = *model,
+                        .boxes = sky.boxes(),
                         .island = stream.island,
                         .wet = drips.back().foot > 0.0f});
       }
@@ -895,6 +919,9 @@ Falls::Falls(const Terrain& terrain, const Look& look,
       }
     }
   }
+  // Two samplers of different types on one unit are an error in WebGL.
+  const int slot = DepthLayer::kSlot;
+  Set(shader_, "layerDepth", &slot, SHADER_UNIFORM_INT);
   const Liquid& liquid = look.sea;
   SetColor(shader_, "deep", liquid.deep);
   SetColor(shader_, "shallow", liquid.shallow);
@@ -910,41 +937,55 @@ Falls::Falls(const Terrain& terrain, const Look& look,
 // UnloadModel leaves the model's shader alone.
 Falls::~Falls() {
   if (land_) {
-    UnloadModel(*land_);
+    UnloadModel(land_->model);
   }
-  for (const SkySheet& sheet : sky_) {
+  for (const Sheet& sheet : sky_) {
     UnloadModel(sheet.model);
   }
   UnloadShader(shader_);
 }
 
 int Falls::triangles() const {
-  int triangles = land_ ? land_->meshes[0].triangleCount : 0;
-  for (const SkySheet& sheet : sky_) {
+  int triangles = land_ ? land_->model.meshes[0].triangleCount : 0;
+  for (const Sheet& sheet : sky_) {
     triangles += sheet.model.meshes[0].triangleCount;
   }
   return triangles;
 }
 
-void Falls::Draw(const Atmosphere& atmosphere, float seconds) const {
-  if (land_) {
-    Draw(*land_, 0.0f, 0.0f, atmosphere, seconds);
+bool Falls::Reached(const Parting& gives, const Raised& raised) {
+  return std::ranges::any_of(raised.sheet->boxes, [&](BoundingBox box) {
+    box.min.y += raised.lift - raised.settled;
+    box.max.y += raised.lift;
+    return gives.Reaches(box, false);
+  });
+}
+
+int Falls::Draw(const Atmosphere& atmosphere, float seconds,
+                const Parting* gives, DepthLayer* layer) const {
+  if (!land_) {
+    return 0;
   }
+  const Raised land{.sheet = &*land_};
+  return Draw({&land, 1}, atmosphere, seconds, gives, layer);
 }
 
 int Falls::DrawSky(const Atmosphere& atmosphere, float seconds,
-                   std::span<const float> lifts) const {
-  for (const SkySheet& sheet : sky_) {
+                   std::span<const float> lifts, const Parting* gives,
+                   DepthLayer* layer) const {
+  std::vector<Raised> sheets;
+  for (const Sheet& sheet : sky_) {
     const float lift = lifts[sheet.island];
-    Draw(sheet.model, lift, sheet.wet ? lift : 0.0f, atmosphere, seconds);
+    sheets.push_back(
+        {.sheet = &sheet, .lift = lift, .settled = sheet.wet ? lift : 0.0f});
   }
-  return static_cast<int>(sky_.size());
+  return Draw(sheets, atmosphere, seconds, gives, layer);
 }
 
-void Falls::Draw(const Model& sheet, float lift, float settled,
-                 const Atmosphere& atmosphere, float seconds) const {
-  const float settling = settled / kLands;
-  Set(shader_, "settling", &settling, SHADER_UNIFORM_FLOAT);
+int Falls::Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
+                float seconds, const Parting* gives, DepthLayer* layer) const {
+  // The values of `drawn` in fall.frag.
+  enum class Drawn { kAll, kWhole, kThinned };
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -953,15 +994,60 @@ void Falls::Draw(const Model& sheet, float lift, float settled,
   Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
+  int draws = 0;
+  const auto draw = [&](const Raised& raised, Drawn drawn) {
+    const float settling = raised.settled / kLands;
+    Set(shader_, "settling", &settling, SHADER_UNIFORM_FLOAT);
+    const int part = static_cast<int>(drawn);
+    Set(shader_, "drawn", &part, SHADER_UNIFORM_INT);
+    DrawModel(raised.sheet->model, {0.0f, raised.lift, 0.0f}, 1.0f, WHITE);
+    ++draws;
+  };
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
+
+  std::vector<Raised> thinned;
+  if (gives != nullptr && layer != nullptr) {
+    std::ranges::copy_if(
+        sheets, std::back_inserter(thinned),
+        [&](const Raised& raised) { return Reached(*gives, raised); });
+  }
+  if (!thinned.empty() && layer->Begin()) {
+    for (const Raised& raised : thinned) {
+      draw(raised, Drawn::kAll);
+    }
+    layer->End();
+    gives->Shade(shader_, false);
+  } else {
+    thinned.clear();
+  }
+
   // Its alpha goes into the mask of the outlines as it is.
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE,
                             RL_ZERO, RL_FUNC_ADD, RL_FUNC_ADD);
   rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
-  DrawModel(sheet, {0.0f, lift, 0.0f}, 1.0f, WHITE);
+  for (const Raised& raised : sheets) {
+    const bool thins =
+        std::ranges::contains(thinned, raised.sheet, &Raised::sheet);
+    draw(raised, thins ? Drawn::kWhole : Drawn::kAll);
+  }
+  if (!thinned.empty()) {
+    rlDisableDepthMask();
+    // Takes the square of its alpha off the mask, which keeps the outlines of
+    // what shows through and leaves none at the rim.
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
+                              RL_SRC_ALPHA, RL_ONE, RL_FUNC_ADD,
+                              RL_FUNC_REVERSE_SUBTRACT);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+    for (const Raised& raised : thinned) {
+      draw(raised, Drawn::kThinned);
+    }
+    rlDrawRenderBatchActive();
+    rlEnableDepthMask();
+  }
   rlSetBlendMode(RL_BLEND_ALPHA);
   rlEnableBackfaceCulling();
+  return draws;
 }
 
 }  // namespace nanommo

@@ -96,7 +96,8 @@ at that width and keeps its sides whole (`closed`), since a cut along them would
 its back as two sheets. Its strokes are counted by the way around the body, depth included, which
 keeps them as wide on its sides as on its front. Lava and ooze fall in the tones of
 their melt, with scabs of crust that tear as they speed up. The falls write 0.96 into the frame's
-alpha, which gives them an outline and keeps lines off the folds inside them.
+alpha, which gives them an outline and keeps lines off the folds inside them. Water between the camera and the
+player [gives way](buildings.md#what-gives-way-to-the-camera) and has no outline there.
 
 ![The fall of an island seen from its side, as one body of water with strokes around it](screens/island-side.webp)
 

@@ -38,16 +38,23 @@ uniform mat4 lightSpace;
 uniform float shadowTexel;
 uniform float shadowDepth;
 uniform float shadowStrength;
+// All of it at 0, what stays whole before the camera at 1, and what thins out
+// at 2, which is blended and leaves no depth.
+uniform int drawn;
 out vec4 pixel;
 
 #include "wires.glsl"
 #include "style.glsl"
 #include "fall.glsl"
+#include "parting.glsl"
 
 // Light left in a shadow on the water, as in sea.frag.
 const float kShaded = 0.55;
 // The frame's alpha, for an outline round the water and none in its folds.
 const float kMark = 0.96;
+// The two parts overlap from here to 1, where the blended one takes the mark
+// off. A break in the depth would draw a line round the opening otherwise.
+const float kRim = 0.99;
 
 // An edge that stays sharp however near it's seen, and soft far away.
 float Cut(float at, float value) {
@@ -104,9 +111,12 @@ void main() {
   // The foot frays into tongues.
   body *= 1.0 - Cut(1.0 - 0.45 * Noise(vec2(flow.y * 4.5, carried * 3.0)),
                     foot);
-  if (body < 0.5) {
-    discard;
-  }
+  // Not a stream, which would show its bed before the player's feet.
+  float left =
+      drawn == 0 || closed < 0.5 ? 1.0 : LeftBy(world, leavesGive);
+  bool other = drawn == 1 ? left < kRim
+                          : drawn == 2 && (left >= 1.0 ||
+                                           Covered(gl_FragCoord.xyz));
 
   vec3 facing = normalize(normal);
   if (!gl_FrontFacing) {
@@ -162,5 +172,10 @@ void main() {
   }
   vec3 falling = Wired(mix(color, fogColor, fog), shallow.rgb, corner,
                        Behind(world.xz), fog);
-  pixel = vec4(falling, max(mix(kMark, 0.12, wired.y), wired.x));
+  // After the derivatives above, which the pixels beside it need.
+  if (body < 0.5 || other) {
+    discard;
+  }
+  float mark = max(mix(kMark, 0.12, wired.y), wired.x);
+  pixel = vec4(falling, drawn == 2 ? left * min(mark / kMark, 1.0) : mark);
 }

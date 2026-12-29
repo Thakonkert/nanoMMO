@@ -250,7 +250,7 @@ class LandScene {
   void DrawBlightFog(const RenderFrame& frame) const;
   void DrawSea(const RenderFrame& frame, std::span<const Ripple> ripples) const;
   void DrawLighthouses(const RenderFrame& frame) const;
-  void DrawFallingWater(const RenderFrame& frame) const;
+  void DrawFallingWater(const RenderFrame& frame, DepthLayer& layer) const;
   /// The panes of windowed_, over the rooms behind them.
   void DrawGlass(const RenderFrame& frame);
   /// Blends the trunks that cover the player over what's behind them, without

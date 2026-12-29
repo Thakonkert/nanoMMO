@@ -1354,19 +1354,20 @@ void LandScene::DrawLighthouses(const RenderFrame& frame) const {
   }
 }
 
-void LandScene::DrawFallingWater(const RenderFrame& frame) const {
+void LandScene::DrawFallingWater(const RenderFrame& frame,
+                                 DepthLayer& layer) const {
   if (!frame.parts.water) {
     return;
   }
   const AlphaMask mask(true);
   frame.shading.shadows->Shade(falls_->shader(), frame.strength);
-  falls_->Draw(frame.seen, frame.clock);
+  const Parting* gives = gives_ ? &*gives_ : nullptr;
+  int draws = falls_->Draw(frame.seen, frame.clock, gives, &layer);
   if (sky_land_) {
-    frame.Count(
-        falls_->DrawSky(AboveLand(frame.seen), frame.clock, sky_land_->Lifts()),
-        0);
+    draws += falls_->DrawSky(AboveLand(frame.seen), frame.clock,
+                             sky_land_->Lifts(), gives, &layer);
   }
-  frame.Count(1, falls_->triangles());
+  frame.Count(draws, falls_->triangles());
   if (spills_) {
     frame.shading.glow->Shade(spills_->shader());
     spills_->Draw(frame.steady, frame.seen, frame.clock);
