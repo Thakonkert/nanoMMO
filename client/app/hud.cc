@@ -162,9 +162,6 @@ void App::Learn(const protocol::World& world) {
 
 void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
   const protocol::World& world = connection.world();
-  if (now_.dead) {
-    windows_.game_menu.Close();
-  }
   Learn(world);
   const std::optional<Vector3> pin = Pin();
   windows_.land_map.set_pin(

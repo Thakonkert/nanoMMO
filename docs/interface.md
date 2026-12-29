@@ -155,7 +155,9 @@ their licenses, and the build copies them next to the client.
   the announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
 - A blow leaves the menu open, as a weak creature would otherwise close a map you're reading or
   lose a name you're typing. It lifts the dark for 0.9 s, colors the sides of the screen red and shows how much
-  health it took. Your health stays up for 4 s after it. Dying and the start of a trade close the menu.
+  health it took. Your health stays up for 4 s after it. Dying and the start of a trade close the menu,
+  which stays shut until you're back on your feet (`GameMenu::set_shut`), as the death screen is part of the
+  HUD that waits under it.
 - On the Graphics page the right third of the screen stays clear, which shows what a setting does.
 - A tab comes in over 0.16 s and the menu over 0.18 s.
 

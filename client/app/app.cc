@@ -177,6 +177,8 @@ void App::Frame() {
     }
     step_ = slow_time_.Advance(step_);
     UpdateWorld(connection, terrain);
+    // The HUD with the death screen isn't drawn under the menu.
+    windows_.game_menu.set_shut(now_.dead);
     if (!args_.view) {
       Click(connection, terrain);
       EaseGraphics();

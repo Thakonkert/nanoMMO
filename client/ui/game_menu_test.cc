@@ -110,6 +110,26 @@ TEST(GameMenu, ShowsTheMapWhileTabIsHeld) {
   EXPECT_TRUE(menu.open());
 }
 
+TEST(GameMenu, StaysClosedWhileShut) {
+  GameMenu menu;
+  menu.Open(MenuTab::kQuests);
+  menu.set_shut(true);
+  EXPECT_FALSE(menu.open());
+  for (const auto& [key, tab] : kKeys) {
+    menu.Press(key);
+    EXPECT_FALSE(menu.open()) << key;
+  }
+  menu.Press(KEY_TAB);
+  EXPECT_FALSE(menu.open());
+  menu.Open();
+  EXPECT_FALSE(menu.open());
+  menu.set_shut(false);
+  EXPECT_FALSE(menu.open());
+  menu.Open();
+  EXPECT_TRUE(menu.open());
+  EXPECT_EQ(menu.tab(), MenuTab::kQuests);
+}
+
 TEST(GameMenu, SpreadsTheTabsEvenlyUpToTheCross) {
   constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60,  70, 40,
                                                             80, 150, 85};
