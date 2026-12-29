@@ -51,9 +51,10 @@ class LowClouds {
  private:
   struct Cloud {
     Spot spot;
-    Model model{};
     /// In radians.
     float phase = 0.0f;
+    /// A meter long.
+    Model model{};
   };
 
   Shader shader_;

@@ -19,6 +19,11 @@ constexpr float kDome = 800.0f;
 // In meters above the sea.
 constexpr float kLowest = 80.0f;
 constexpr float kHighest = 130.0f;
+constexpr int kShapes = 8;
+constexpr uint32_t kFirstShape = 5;
+// Height as a share of the length.
+constexpr float kTall = 0.4f;
+constexpr int kShadeDisks = 5;
 // The picture of the clouds' shade, in pixels and in meters.
 constexpr int kShadePixels = 128;
 constexpr float kShadeAcross = 400.0f;
@@ -71,15 +76,23 @@ Sky::Sky()
       shade_shader_(LoadGlslFiles("whole.vert", "shade.frag")),
       shade_(kShadePixels, kShadeAcross, 1,
              RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8),
-      dome_(LoadModelFromMesh(GenMeshSphere(1.0f, 24, 32))),
-      puff_(LoadModelFromMesh(GenMeshSphere(1.0f, 5, 7))) {
+      dome_(LoadModelFromMesh(GenMeshSphere(1.0f, 24, 32))) {
   dome_.materials[0].shader = dome_shader_;
-  puff_.materials[0].shader = cloud_shader_;
+  for (int i = 0; i < kShapes; ++i) {
+    const std::vector<CloudLobe> lobes =
+        CumulusLobes(kFirstShape + 31u * static_cast<uint32_t>(i), kTall);
+    Shape shape{.model = LoadModelFromMesh(CumulusMesh(lobes)),
+                .shade = CumulusShade(lobes, kShadeDisks)};
+    shape.model.materials[0].shader = cloud_shader_;
+    shapes_.push_back(std::move(shape));
+  }
 }
 
 Sky::~Sky() {
   UnloadModel(dome_);
-  UnloadModel(puff_);
+  for (const Shape& shape : shapes_) {
+    UnloadModel(shape.model);
+  }
   UnloadShader(dome_shader_);
   UnloadShader(cloud_shader_);
   UnloadShader(shade_shader_);
@@ -93,7 +106,9 @@ void Sky::Reshade() {
   dome_shader_ = LoadGlslFiles("sky.vert", "sky.frag");
   cloud_shader_ = LoadGlslFiles("clouds.vert", "clouds.frag");
   dome_.materials[0].shader = dome_shader_;
-  puff_.materials[0].shader = cloud_shader_;
+  for (Shape& shape : shapes_) {
+    shape.model.materials[0].shader = cloud_shader_;
+  }
 }
 
 void Sky::Gather(uint32_t seed, std::vector<SkyIsland> islands) {
@@ -116,22 +131,11 @@ void Sky::Gather(uint32_t seed, std::vector<SkyIsland> islands) {
     cloud.height =
         random.Between(lowest, std::max(kHighest, lowest + kHighest - kLowest));
     cloud.rank = random.Between(0.0f, 1.0f);
-    const float length = random.Between(40.0f, 95.0f);
-    const int puffs = static_cast<int>(random.Between(4.0f, 8.0f));
-    const float turn = random.Between(0.0f, 2.0f * PI);
-    const Vector2 along = {std::cos(turn), std::sin(turn)};
-    for (int p = 0; p < puffs; ++p) {
-      const float share = (p + 0.5f) / puffs - 0.5f;
-      const float middle = 1.0f - 1.4f * std::abs(share);
-      const float size = length * random.Between(0.22f, 0.3f) * middle;
-      const float x = share * length + random.Between(-0.1f, 0.1f) * length;
-      const float z = random.Between(-0.12f, 0.12f) * length;
-      cloud.puffs.push_back(
-          {.offset = {along.x * x - along.y * z, size * 0.2f,
-                      along.y * x + along.x * z},
-           .size = {size, size * random.Between(0.5f, 0.65f), size}});
-    }
-    clouds_.push_back(std::move(cloud));
+    cloud.length = random.Between(55.0f, 120.0f);
+    cloud.turn = random.Between(0.0f, 2.0f * PI);
+    cloud.shape = static_cast<std::size_t>(random.Between(0.0f, 1.0f) *
+                                           static_cast<float>(shapes_.size()));
+    clouds_.push_back(cloud);
   }
 }
 
@@ -193,36 +197,36 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
       continue;
     }
     const Vector2 at = Blown(cloud, camera, seconds);
-    for (const Puff& puff : cloud.puffs) {
-      DrawModelEx(puff_,
-                  {at.x + puff.offset.x, cloud.height + puff.offset.y,
-                   at.y + puff.offset.z},
-                  {0.0f, 1.0f, 0.0f}, 0.0f, puff.size, WHITE);
-    }
+    DrawModelEx(shapes_[cloud.shape].model, {at.x, cloud.height, at.y},
+                {0.0f, 1.0f, 0.0f}, RAD2DEG * cloud.turn,
+                {cloud.length, cloud.length, cloud.length}, WHITE);
   }
 }
 
 std::array<Vector4, Sky::kShadows> Sky::Shadows(const Camera3D& camera,
                                                 const Atmosphere& atmosphere,
                                                 float seconds) const {
-  std::vector<Vector4> balls;
+  std::vector<Vector4> disks;
   for (const Cloud& cloud : clouds_) {
     if (cloud.rank >= Out(atmosphere)) {
       continue;
     }
     const Vector2 at = Blown(cloud, camera, seconds);
-    for (const Puff& puff : cloud.puffs) {
-      balls.push_back({at.x + puff.offset.x, at.y + puff.offset.z,
-                       cloud.height + puff.offset.y, puff.size.x});
+    for (const CloudLobe& disk : shapes_[cloud.shape].shade) {
+      const Vector3 off = Vector3Scale(
+          Vector3RotateByAxisAngle(disk.at, {0.0f, 1.0f, 0.0f}, cloud.turn),
+          cloud.length);
+      disks.push_back({at.x + off.x, at.y + off.z, cloud.height + off.y,
+                       cloud.length * disk.radius});
     }
   }
-  const auto away = [&](const Vector4& ball) {
-    return Vector2Distance({ball.x, ball.y},
+  const auto away = [&](const Vector4& disk) {
+    return Vector2Distance({disk.x, disk.y},
                            {camera.target.x, camera.target.z});
   };
-  std::ranges::sort(balls, {}, away);
+  std::ranges::sort(disks, {}, away);
   std::array<Vector4, kShadows> shadows{};
-  std::copy_n(balls.begin(), std::min<size_t>(balls.size(), kShadows),
+  std::copy_n(disks.begin(), std::min<size_t>(disks.size(), kShadows),
               shadows.begin());
   return shadows;
 }

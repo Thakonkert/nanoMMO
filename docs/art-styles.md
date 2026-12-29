@@ -112,7 +112,7 @@ mesh.
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
 | Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. They get no brighter than 2.2 times the `clouds` color of the land's sky, which turns them red over the Ashlands at night and dark blue over Campus Martius. A cloud is a mound of twelve stacks of discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
-| Clouds over the land | A ball in two tones |
+| Clouds over the land and low over the sea | The same mounds as models, in the same two tones and without lines ([One kind of cloud](sky.md#one-kind-of-cloud)) |
 | Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
 | Windows, bulbs, stars and embers | What they shine with stays as it is |
 | Distance | Past 90 m a surface goes to one tone, and the fog comes on in six steps, which sets far hills and trees apart as flat layers |

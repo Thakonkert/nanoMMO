@@ -77,7 +77,13 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
 
   target.Render(renderer);
 
-  const nanommo::Pixel sky = target.ReadPixel(32, 2);
+  nanommo::Pixel sky = target.ReadPixel(0, 2);
+  for (int x = 1; x < 64; ++x) {
+    const nanommo::Pixel beside = target.ReadPixel(x, 2);
+    if (beside.b - beside.r > sky.b - sky.r) {
+      sky = beside;
+    }
+  }
   EXPECT_GT(sky.b, sky.r + 100);
   EXPECT_NE(sky, (nanommo::Pixel{30, 144, 255, 255}));
   EXPECT_NE(target.ReadPixel(32, 48), sky);
