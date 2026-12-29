@@ -188,6 +188,8 @@ void DrawCampfireSmoke(const std::vector<Vector3>& spots,
     }
   }
   rlEnd();
+  // While the depth mask is off, which keeps the smoke out of the outlines.
+  rlDrawRenderBatchActive();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();
 }
