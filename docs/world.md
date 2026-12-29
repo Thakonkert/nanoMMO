@@ -540,9 +540,17 @@ from the names, so that the terrain, the server and the client read the filled o
 | | `needles`, `trunk` | dark green, brown | its colours |
 | | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED`, `BANDED` or `CHARRED` ([Bark](scenery.md#bark)) |
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
+| | `crown` | `CLOUDS` | the shape of its crown, below |
 | | `trunk`, `bark` | brown, `GROOVED` | the color and the pattern of its bark, such as `trunk: 0xE4DFD2FF bark: BANDED` for a birch |
 | | `leaves` | greens, a few in autumn colors | the colors of the parts of its crown in turn, from 1 to 16 |
 | | `leafless` | false | leaves out the leaves, as on the charred trees of the Ashlands |
+
+| `crown` | Shape | Species |
+|---|---|---|
+| `CLOUDS` | Flat clumps at the ends of long boughs, with the sky between them | `broadleaf` |
+| `DOME` | One wide, rounded mass on a short, stout trunk | `oak`, `maple` |
+| `COLUMN` | A tall, narrow crown along the trunk, more than twice as tall as it reaches out | `poplar` |
+| `SPRAYS` | Many small, hanging clumps on thin boughs | `birch` |
 
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
 building wears one by its name, with the parts it gives in their place, as
@@ -558,9 +566,14 @@ at most, and lights and baubles hang on a fir alone. Colors that it gives, such 
 | `baubles` | `size`, `colors` | 0.12, red, gold and silver | baubles hung under the tips of alternate boughs of a fir, in their colors in turn, from 1 to 16 |
 | `presents` | `count`, `paper`, `ribbon` | 5, red, green, blue and cream, gold | presents round the foot, under a fir's lowest boughs or out past a building's walls, from 1 to 12, wrapped in the papers in turn, from 1 to 16, each tied with a ribbon and a bow |
 
-The Meadows grow a fir among each six broad-leaved trees, and in their old wood three firs among
-each two, while the Crypt grows firs alone, which its biome darkens. The other lands grow the
-defaults' broad-leaved trees.
+The Meadows mix six species, by these weights, while the Crypt grows firs alone, which its biome darkens.
+The other lands grow the defaults' broad-leaved trees.
+
+| | `broadleaf` | `oak` | `birch` | `poplar` | `maple` | `fir` |
+|---|---|---|---|---|---|---|
+| The Meadows | 4 | 5 | 4 | 2 | 1 | 2 |
+| Their old wood | | 3 | 1 | | | 4 |
+| Candlemere | 1 | 1 | 2 | | | 8 |
 
 A land's `pastures` override the patches that its biome's `turf` grows in
 ([Grass](scenery.md#grass)). A later pasture lies over an earlier one, although it can't grow grass

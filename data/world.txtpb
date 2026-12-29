@@ -7,6 +7,41 @@ species {
   broadleaf { height: 5 }
 }
 species {
+  name: "oak"
+  broadleaf {
+    height: 5.5
+    crown: DOME
+    trunk: 0x6E5748FF
+    leaves: [0x6C863CFF, 0x829A48FF, 0x5A7436FF]
+  }
+}
+species {
+  name: "birch"
+  broadleaf {
+    height: 5.5
+    crown: SPRAYS
+    trunk: 0xE4DDD0FF bark: BANDED
+    leaves: [0xA6B050FF, 0x929F46FF, 0xBCBE64FF]
+  }
+}
+species {
+  name: "poplar"
+  broadleaf {
+    height: 6.5
+    crown: COLUMN
+    trunk: 0x8A7966FF
+    leaves: [0x55793FFF, 0x648848FF, 0x4A6C3AFF]
+  }
+}
+species {
+  name: "maple"
+  broadleaf {
+    height: 5
+    crown: DOME
+    leaves: [0xCF6A30FF, 0xDE8C3CFF, 0xBF502CFF]
+  }
+}
+species {
   name: "fir"
   fir {
     height: 6.5 radius: 2.2
@@ -395,11 +430,16 @@ lands {
   }
   old_wood {
     across: 120 out: 95 tall: 0.35 giants: 0.04
-    wild { species: "fir" weight: 3 }
-    wild { species: "broadleaf" weight: 2 }
+    wild { species: "fir" weight: 4 }
+    wild { species: "oak" weight: 3 }
+    wild { species: "birch" weight: 1 }
   }
-  wild { species: "broadleaf" weight: 6 }
-  wild { species: "fir" weight: 1 }
+  wild { species: "broadleaf" weight: 4 }
+  wild { species: "oak" weight: 5 }
+  wild { species: "birch" weight: 4 }
+  wild { species: "poplar" weight: 2 }
+  wild { species: "maple" weight: 1 }
+  wild { species: "fir" weight: 2 }
   # Meters. The town wall bulges out to 41.7 m at its gates.
   clearing: 42
   town {
@@ -2420,8 +2460,10 @@ lands {
     lowest: 1.2
     highest: 20
   }
-  wild { species: "fir" weight: 4 }
+  wild { species: "fir" weight: 8 }
   wild { species: "broadleaf" weight: 1 }
+  wild { species: "birch" weight: 2 }
+  wild { species: "oak" weight: 1 }
   # From the respawn point around the gate to the bridge.
   roads {
     width: 3

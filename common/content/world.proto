@@ -474,6 +474,16 @@ message Fir {
 }
 
 message Broadleaf {
+  enum Crown {
+    // Flat clouds of leaves at the ends of the limbs.
+    CLOUDS = 0;
+    // One wide dome, such as on an oak.
+    DOME = 1;
+    // Narrow and tall, such as on a poplar.
+    COLUMN = 2;
+    // Small loose clumps, such as on a birch.
+    SPRAYS = 3;
+  }
   // For a planted tree, or a wild one at scale 1.
   optional float height = 1;
   // Color of the bark. Brown if unset.
@@ -484,6 +494,7 @@ message Broadleaf {
   // [1, 16] colors of the leaves, repeating over the parts of a crown. Greens
   // with a few in autumn colors if unset.
   repeated uint32 leaves = 5;
+  optional Crown crown = 6;
 }
 
 message Species {
