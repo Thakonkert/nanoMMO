@@ -501,7 +501,8 @@ kinds {
     damage: 10
     swing_ms: 1300
     hit_ms: 720
-    reach: 1.6
+    reach: 2.6
+    girth: 1.1
     sight: 4
     leash: 6
     wander: 4
@@ -510,7 +511,7 @@ kinds {
   }
   look {
     body: "scorpion"
-    height: 1.3
+    height: 2.8
     swing: 25
   }
   loot { item: 21 chance: 0.15 }
