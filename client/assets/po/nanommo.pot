@@ -1176,6 +1176,20 @@ msgstr ""
 msgid "Play offline"
 msgstr ""
 
+#: client/ui/login_screen.cc client/ui/menu.cc client/ui/settings_page.cc
+msgid "Full screen"
+msgstr ""
+
+#: client/ui/login_screen.cc client/ui/settings_page.cc
+msgctxt "switch"
+msgid "Off"
+msgstr ""
+
+#: client/ui/login_screen.cc client/ui/settings_page.cc
+msgctxt "switch"
+msgid "On"
+msgstr ""
+
 #: client/ui/login_screen.cc
 msgid "The game stopped last time, as happens when the browser runs out of memory. Lower graphics use less."
 msgstr ""
@@ -2007,16 +2021,6 @@ msgstr ""
 
 #: client/ui/quest_window.cc
 msgid "In the $0"
-msgstr ""
-
-#: client/ui/settings_page.cc
-msgctxt "switch"
-msgid "On"
-msgstr ""
-
-#: client/ui/settings_page.cc
-msgctxt "switch"
-msgid "Off"
 msgstr ""
 
 #: client/ui/settings_page.cc

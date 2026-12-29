@@ -1195,6 +1195,20 @@ msgstr "Grafică"
 msgid "Play offline"
 msgstr "Joc offline"
 
+#: client/ui/login_screen.cc client/ui/menu.cc client/ui/settings_page.cc
+msgid "Full screen"
+msgstr "Ecran complet"
+
+#: client/ui/login_screen.cc client/ui/settings_page.cc
+msgctxt "switch"
+msgid "Off"
+msgstr "Oprit"
+
+#: client/ui/login_screen.cc client/ui/settings_page.cc
+msgctxt "switch"
+msgid "On"
+msgstr "Pornit"
+
 #: client/ui/login_screen.cc
 msgid "The game stopped last time, as happens when the browser runs out of memory. Lower graphics use less."
 msgstr "Jocul s-a oprit data trecută, cum se întâmplă când browserul rămâne fără memorie. O grafică mai scăzută consumă mai puțină."
@@ -2035,16 +2049,6 @@ msgstr "$0 / $1, gata"
 #: client/ui/quest_window.cc
 msgid "In the $0"
 msgstr "Loc: $0"
-
-#: client/ui/settings_page.cc
-msgctxt "switch"
-msgid "On"
-msgstr "Pornit"
-
-#: client/ui/settings_page.cc
-msgctxt "switch"
-msgid "Off"
-msgstr "Oprit"
 
 #: client/ui/settings_page.cc
 msgid "Language"

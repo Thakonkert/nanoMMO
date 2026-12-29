@@ -50,7 +50,7 @@ interface is drawn over it at the full resolution. The frame rate is 60 or 30 a 
 The same choices are behind Graphics on the login screen. Until a player changes one of them, the client goes by
 what it finds out about the machine (`GraphicsFor`).
 
-![The login screen with its Graphics panel open, which has the quality, the resolution and the frame rate](screens/login-graphics.webp)
+![The login screen with its Graphics panel open, which has full screen, the quality, the resolution and the frame rate](screens/login-graphics.webp)
 
 | The machine | Quality | Resolution | Frames a second |
 |---|---|---|---|

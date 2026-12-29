@@ -13,6 +13,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/full_screen.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/graphics_rows.h"
 #include "client/ui/help.h"
@@ -239,6 +240,9 @@ void BuildNames(Rows& rows, NameplateSettings& plates) {
 }
 
 void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
+  if (CanFillScreen()) {
+    rows.Switch(N_("Full screen"), graphics.full_screen);
+  }
   for (const GraphicsRow& row : GraphicsRows(graphics)) {
     ChooseGraphics(graphics, row,
                    rows.Choose(row.name, row.choices, row.chosen));
