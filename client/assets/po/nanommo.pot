@@ -1978,10 +1978,6 @@ msgstr ""
 msgid "Go back to the $0"
 msgstr ""
 
-#: client/ui/quest_page.cc client/ui/quest_window.cc
-msgid "$0 of $1 met"
-msgstr ""
-
 #: client/ui/quest_page.cc
 msgid "None yet."
 msgstr ""
@@ -2007,6 +2003,10 @@ msgid "Give up $0? What you've killed for it goes too."
 msgstr ""
 
 #: client/ui/quest_page.cc
+msgid "Give up $0? You'd have to visit the places again."
+msgstr ""
+
+#: client/ui/quest_page.cc
 msgid "Give up $0? You'd have to meet everyone again."
 msgstr ""
 
@@ -2018,10 +2018,6 @@ msgstr[1] ""
 
 #: client/ui/quest_window.cc
 msgid "Take the quest"
-msgstr ""
-
-#: client/ui/quest_window.cc
-msgid "$0 of $1 killed"
 msgstr ""
 
 #: client/ui/quest_window.cc
@@ -2037,10 +2033,28 @@ msgid "Kill $0"
 msgstr ""
 
 #: client/ui/quest_window.cc
+msgid "Visit $0 place"
+msgid_plural "Visit $0 places"
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/ui/quest_window.cc
 msgid "Meet $0 person"
 msgid_plural "Meet $0 people"
 msgstr[0] ""
 msgstr[1] ""
+
+#: client/ui/quest_window.cc
+msgid "$0 of $1 killed"
+msgstr ""
+
+#: client/ui/quest_window.cc
+msgid "$0 of $1 visited"
+msgstr ""
+
+#: client/ui/quest_window.cc
+msgid "$0 of $1 met"
+msgstr ""
 
 #. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
@@ -3440,6 +3454,16 @@ msgstr ""
 msgid "You've met $0 of $1 for $2."
 msgstr ""
 
+#. $0 is the quest, and $1 an NPC, as "Guard".
+#: server/world/quests.cc
+msgid "You've seen what $0 asks for. Go back to the $1."
+msgstr ""
+
+#. $0 is how many places have been visited, $1 how many there are, and $2 the quest.
+#: server/world/quests.cc
+msgid "You've been to $0 of $1 places for $2."
+msgstr ""
+
 #: server/world/quests.cc
 msgid "Nobody here takes that quest."
 msgstr ""
@@ -3447,6 +3471,11 @@ msgstr ""
 #. $0 is the quest, $1 how many people it asks to meet, and $2 how many have been met.
 #: server/world/quests.cc
 msgid "$0 has $1 people to meet, and you've met $2."
+msgstr ""
+
+#. $0 is the quest, $1 how many places it asks to visit, and $2 how many have been visited.
+#: server/world/quests.cc
+msgid "$0 has $1 places to visit, and you've been to $2."
 msgstr ""
 
 #. $0 is the quest, $1 how many kills it asks for, and $2 how many there have been.

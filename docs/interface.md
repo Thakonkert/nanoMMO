@@ -244,7 +244,7 @@ events have windows over the world as well.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks,
   on the same smoke and with a larger N.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
-  gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
+  the places that quests ask to visit, gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
   at its ends.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements. On a computer, the smoke of the
@@ -380,7 +380,7 @@ the place of nobody else at that distance.
 | | Minimap | Map |
 |---|---|---|
 | Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land or the joined ones, which a drag moves and the wheel zooms |
-| Gates, NPCs, quest marks, walk target, party, you | yes | yes |
+| Gates, NPCs, quest marks, places to visit, walk target, party, you | yes | yes |
 | Monsters | the picked monster | the picked monster |
 | Names of the party | | yes |
 | Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |

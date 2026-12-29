@@ -1,6 +1,7 @@
 #include "server/world/quests.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 #include <vector>
 
@@ -117,6 +118,41 @@ absl::Status Quests::Hear(uint32_t id, uint32_t npc, uint32_t quest) {
   return absl::OkStatus();
 }
 
+void Quests::Arrive(uint32_t id, Player& player) {
+  for (auto& [quest, reached] : player.quests) {
+    const auto found = scene_.content().quests.find(quest);
+    if (found == scene_.content().quests.end()) {
+      continue;
+    }
+    const quests::Quest& on = found->second;
+    for (const int index : Unvisited(on, reached)) {
+      const quests::Visit& visit = on.visit(index);
+      if (visit.land() != Lands()[player.land].name) {
+        continue;
+      }
+      const Position there =
+          InWorld(player.land, {.x = visit.x(), .z = visit.z()});
+      if (std::hypot(player.x.metres() - there.x, player.z.metres() - there.z) >
+          RadiusOf(visit)) {
+        continue;
+      }
+      reached |= 1u << index;
+      ++player.quests_revision;
+      const auto giver = scene_.content().npcs.kinds.find(on.giver());
+      if (Finished(on, reached) && giver != scene_.content().npcs.kinds.end()) {
+        // Translators: $0 is the quest, and $1 an NPC, as "Guard".
+        scene_.Tell(id, Msg("You've seen what $0 asks for. Go back to the $1.",
+                            Of(on), Of(giver->second)));
+        continue;
+      }
+      // Translators: $0 is how many places have been visited, $1 how many
+      // there are, and $2 the quest.
+      scene_.Tell(id, Msg("You've been to $0 of $1 places for $2.",
+                          ReachedOf(on, reached), GoalOf(on), Of(on)));
+    }
+  }
+}
+
 absl::Status Quests::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   const auto player = scene_.players().find(id);
   const auto giver = townsfolk_.all().find(npc);
@@ -145,6 +181,13 @@ absl::Status Quests::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("$0 has $1 people to meet, and you've met $2.", Of(done),
                        GoalOf(done), ReachedOf(done, on->second)));
+  }
+  if (!done.visit().empty() && !Finished(done, on->second)) {
+    // Translators: $0 is the quest, $1 how many places it asks to visit, and $2
+    // how many have been visited.
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("$0 has $1 places to visit, and you've been to $2.",
+                       Of(done), GoalOf(done), ReachedOf(done, on->second)));
   }
   if (on->second < done.kill().count()) {
     // Translators: $0 is the quest, $1 how many kills it asks for, and $2 how
@@ -215,7 +258,7 @@ void Quests::Count(uint32_t id, Player& player, const Monster& monster) {
       continue;
     }
     const quests::Kill& kill = found->second.kill();
-    if (!found->second.meet().empty() || kill.monster() != monster.kind ||
+    if (!found->second.has_kill() || kill.monster() != monster.kind ||
         kills >= kill.count()) {
       continue;
     }

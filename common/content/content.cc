@@ -478,6 +478,23 @@ absl::Status CheckPets(const Content& content) {
   return absl::OkStatus();
 }
 
+absl::Status CheckPlaces(const Content& content, const quests::Quest& quest) {
+  for (const quests::Visit& visit : quest.visit()) {
+    if (!std::ranges::contains(content.world.lands(), visit.land(),
+                               &world::Land::name)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", quest.name(), " asks to visit ", visit.where(),
+          " in a land called ", visit.land(), ", which isn't in the world"));
+    }
+    if (!TakesPlaceIn(quest, visit.land())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " asks to visit ", visit.where(),
+                       " in the ", visit.land(), ", outside its land"));
+    }
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckQuests(const Content& content) {
   for (const auto& [id, quest] : content.quests) {
     if (!content.npcs.kinds.contains(quest.giver())) {
@@ -485,7 +502,7 @@ absl::Status CheckQuests(const Content& content) {
           absl::StrCat("the ", quest.name(), " has a giver ", quest.giver(),
                        " that isn't in the NPCs file"));
     }
-    if (quest.meet().empty() &&
+    if (quest.has_kill() &&
         !content.monsters.kinds.contains(quest.kill().monster())) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", quest.name(), " asks for a monster ", quest.kill().monster(),
@@ -493,6 +510,9 @@ absl::Status CheckQuests(const Content& content) {
     }
     if (const absl::Status people = CheckPeople(content, quest); !people.ok()) {
       return people;
+    }
+    if (const absl::Status places = CheckPlaces(content, quest); !places.ok()) {
+      return places;
     }
     for (const quests::Prize& prize : quest.prizes()) {
       if (!content.items.by_id.contains(prize.item())) {

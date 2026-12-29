@@ -86,6 +86,8 @@ struct ChartMarks {
   uint32_t target = 0;
   std::optional<Vector3> destination;
   std::optional<Place> pin;
+  /// Places to visit for a quest.
+  std::vector<Place> quests;
   const std::vector<Banner>* standards = nullptr;
   std::vector<Comrade> party;
   /// Storey shown on a castle map. Figures on other storeys are left out.

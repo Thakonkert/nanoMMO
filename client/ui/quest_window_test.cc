@@ -167,3 +167,32 @@ TEST(QuestTracker, SendsPlayersToWhereAnNpcHasMoved) {
   ASSERT_EQ(lines.size(), 2u);
   EXPECT_EQ(lines[1].text, "Storyteller, by the fountain");
 }
+
+TEST(QuestTracker, ListsThePlacesLeftToVisit) {
+  nanommo::Content content = GamesContent();
+  nanommo::quests::Quest& walk = content.quests.at(kWebs);
+  walk.clear_kill();
+  walk.add_visit()->set_where("the mill bridge");
+  walk.mutable_visit(0)->set_land("Meadows");
+  walk.add_visit()->set_where("the old furnace");
+  walk.mutable_visit(1)->set_land("Ashlands");
+  walk.mutable_visit(1)->set_x(12.0f);
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kWebs] = 0;
+  const int ashlands = nanommo::LandNamed("Ashlands");
+  EXPECT_EQ(nanommo::TrackerLines(content, yours, ashlands, false),
+            (std::vector<nanommo::TrackerLine>{
+                {Kind::kTitle, "Webs by the Road"},
+                {Kind::kPlace, "the mill bridge, Meadows"},
+                {Kind::kPlace, "the old furnace"}}));
+  const std::vector<nanommo::Place> places =
+      nanommo::PlacesToVisit(content, yours, ashlands);
+  ASSERT_EQ(places.size(), 1u);
+  EXPECT_FLOAT_EQ(places[0].x, nanommo::Lands()[ashlands].middle.x + 12.0f);
+  EXPECT_EQ(nanommo::GoalText(content, walk), "Visit 2 places");
+
+  (*yours.mutable_on())[kWebs] = 0b11;
+  EXPECT_TRUE(nanommo::PlacesToVisit(content, yours, ashlands).empty());
+  EXPECT_EQ(nanommo::TrackerLines(content, yours, ashlands, false).back().text,
+            "Go back to the Guard");
+}

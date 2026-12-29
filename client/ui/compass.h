@@ -11,6 +11,7 @@
 #include "client/figures/animator.h"
 #include "client/platform/touch.h"
 #include "client/scenery/standards.h"
+#include "common/terrain/place.h"
 
 namespace nanommo {
 
@@ -28,6 +29,7 @@ struct CompassMark {
     kQuest,
     kTurnIn,
     kMeet,
+    kPlace,
     kGate,
     kDestination,
     kStandard,
@@ -40,11 +42,12 @@ struct CompassMark {
   ImU32 color = IM_COL32_WHITE;
 };
 
-std::vector<CompassMark> CompassMarks(
-    const std::vector<Figure>& figures, int land, uint32_t target,
-    std::optional<Vector3> destination,
-    const std::vector<Banner>& standards = {},
-    std::optional<Vector3> pin = std::nullopt);
+std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
+                                      int land, uint32_t target,
+                                      std::optional<Vector3> destination,
+                                      const std::vector<Banner>& standards = {},
+                                      std::optional<Vector3> pin = std::nullopt,
+                                      const std::vector<Place>& to_visit = {});
 
 /// Marks for the target and quests outside the span stick to the ends.
 void DrawCompass(float heading, const std::vector<CompassMark>& marks,

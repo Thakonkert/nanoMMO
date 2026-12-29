@@ -28,6 +28,16 @@ Errand At(Errand::Kind kind, const protocol::Npc& npc, uint32_t quest) {
   return errand;
 }
 
+Errand To(const quests::Visit& visit, uint32_t land, uint32_t quest) {
+  const Position there =
+      InWorld(static_cast<int>(land), {.x = visit.x(), .z = visit.z()});
+  Errand errand{.kind = Errand::Kind::kVisit,
+                .x = there.x.metres(),
+                .z = there.z.metres()};
+  errand.quest.set_quest(quest);
+  return errand;
+}
+
 }  // namespace
 
 std::optional<Errand> NextErrand(const Content& content,
@@ -53,7 +63,7 @@ std::optional<Errand> NextErrand(const Content& content,
   }
   const std::string& land = Lands()[static_cast<int>(seen.land())].name;
   std::vector<std::pair<float, Errand>> hunts;
-  std::vector<Errand> hears;
+  std::vector<Errand> calls;
   for (const auto& [id, saved] : quests.on()) {
     const auto quest = content.quests.find(id);
     if (quest == content.quests.end() || !TakesPlaceIn(quest->second, land)) {
@@ -68,7 +78,12 @@ std::optional<Errand> NextErrand(const Content& content,
     for (const int meet : Waiting(quest->second, saved)) {
       if (const protocol::Npc* npc =
               NpcOf(quest->second.meet(meet).npc(), seen)) {
-        hears.push_back(At(Errand::Kind::kHear, *npc, id));
+        calls.push_back(At(Errand::Kind::kHear, *npc, id));
+      }
+    }
+    for (const int visit : Unvisited(quest->second, saved)) {
+      if (quest->second.visit(visit).land() == land) {
+        calls.push_back(To(quest->second.visit(visit), seen.land(), id));
       }
     }
     if (!quest->second.has_kill()) {
@@ -86,8 +101,8 @@ std::optional<Errand> NextErrand(const Content& content,
       }
     }
   }
-  if (!hears.empty()) {
-    return hears[roll % hears.size()];
+  if (!calls.empty()) {
+    return calls[roll % calls.size()];
   }
   if (!hunts.empty()) {
     std::ranges::sort(hunts, {}, &std::pair<float, Errand>::first);

@@ -210,7 +210,7 @@ class App {
   /// Over a plant or a crystal, with what it takes to harvest while the pointer
   /// is on it.
   void NameNode(Link& connection, const Harvestable& node, bool key) const;
-  void DrawPinnedCompass();
+  void DrawPinnedCompass(const protocol::Quests& quests);
   /// Player on touch screens, target, battle or war, and boss.
   void DrawFrames(Link& connection);
   /// Sends the skill or emote that was used.

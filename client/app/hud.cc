@@ -172,6 +172,7 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
           : std::nullopt);
   FollowParty(connection.party());
   LandMap& land_map = windows_.land_map;
+  land_map.set_quests(PlacesToVisit(content_, connection.quests(), land_));
   land_map.Mark({.target = target_,
                  .destination = destination_,
                  .heading = Heading(renderer_.camera()),
@@ -360,8 +361,10 @@ void App::NameNode(Link& connection, const Harvestable& node, bool key) const {
   DrawNodeName(shown, renderer_.camera());
 }
 
-void App::DrawPinnedCompass() {
+void App::DrawPinnedCompass(const protocol::Quests& quests) {
   const Layout& layout = now_.layout;
+  const std::vector<Place> to_visit = PlacesToVisit(content_, quests, land_);
+  windows_.land_map.set_quests(to_visit);
   const std::optional<Vector3> pin = Pin();
   windows_.land_map.set_pin(
       pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
@@ -369,7 +372,7 @@ void App::DrawPinnedCompass() {
   if (layout.compass_shown) {
     DrawCompass(Heading(renderer_.camera()),
                 CompassMarks(renderer_.figures(), land_, target_, destination_,
-                             now_.standards, pin),
+                             now_.standards, pin, to_visit),
                 layout.compass);
   }
 }
@@ -496,7 +499,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     respawn.set_respawn(true);
     connection.Send(respawn);
   }
-  DrawPinnedCompass();
+  DrawPinnedCompass(connection.quests());
   Announce(connection.quests(),
            {layout.announcements.x, layout.announcements.y});
   DrawFrames(connection);

@@ -42,6 +42,12 @@ const char* PageOf(const quests::Quest& quest, const quests::Meet& meet,
 std::string PersonOf(const Content& content, const quests::Quest& quest,
                      const quests::Meet& meet);
 
+const char* PlaceOf(const quests::Quest& quest, const quests::Visit& visit);
+
+/// "The mill bridge, Meadows".
+std::string PlaceWithLand(const quests::Quest& quest,
+                          const quests::Visit& visit);
+
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
 std::string NameOf(const monsters::Kind& kind, uint32_t count);

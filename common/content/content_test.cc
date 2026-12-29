@@ -2093,7 +2093,8 @@ TEST(Content, RefusesQuestsThatDontAddUp) {
                                       })pb")
                 .status()
                 .message(),
-            "the Bones asks for neither kills nor people to meet");
+            "the Bones has 0 goals, where it takes one of kill, meet and "
+            "visit");
   EXPECT_EQ(nanommo::ParseQuests(R"pb(quests {
                                         id: 1
                                         name: "Bones"
@@ -2132,7 +2133,8 @@ TEST(Content, RefusesPeopleToMeetThatDontAddUp) {
   EXPECT_EQ(told(absl::StrCat(kGuard, "kill { monster: 1 count: 3 }"))
                 .status()
                 .message(),
-            "the Faces asks for both kills and people");
+            "the Faces has 2 goals, where it takes one of kill, meet and "
+            "visit");
   EXPECT_EQ(told(absl::StrCat(kGuard, kGuard)).status().message(),
             "the Faces asks for NPC 1 twice");
   EXPECT_EQ(told("meet { npc: 1 }").status().message(),
@@ -2150,7 +2152,42 @@ TEST(Content, RefusesPeopleToMeetThatDontAddUp) {
     absl::StrAppend(&crowd, "meet { npc: ", npc, " text: \"Hello!\" } ");
   }
   EXPECT_EQ(told(crowd).status().message(),
-            "the Faces asks for more than 32 people");
+            "the Faces asks for more than 32 people or places");
+}
+
+TEST(Content, RefusesPlacesToVisitThatDontAddUp) {
+  const auto sent = [](std::string_view fields) {
+    return nanommo::ParseQuests(absl::StrCat(
+        "quests { id: 1 name: \"Walk\" giver: 1 visit { x: 5 z: 6 ", fields,
+        " } }"));
+  };
+  EXPECT_TRUE(sent("land: \"Meadows\" where: \"the mill\"").ok());
+  EXPECT_EQ(sent("land: \"Meadows\"").status().message(),
+            "the Walk has a place to visit at 5, 6 without a land or where");
+  EXPECT_EQ(sent("where: \"the mill\"").status().message(),
+            "the Walk has a place to visit at 5, 6 without a land or where");
+  EXPECT_EQ(sent("land: \"Meadows\" where: \"the mill\" radius: -1")
+                .status()
+                .message(),
+            "the Walk has a radius of -1 m for the mill");
+
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::quests::Quest& walk = content.quests.at(1);
+  walk.clear_kill();
+  nanommo::quests::Visit& mill = *walk.add_visit();
+  mill.set_land("Meadows");
+  mill.set_where("the mill");
+  EXPECT_EQ(nanommo::CheckContent(content), absl::OkStatus());
+  walk.set_land("Meadows");
+  EXPECT_EQ(nanommo::CheckContent(content), absl::OkStatus());
+  mill.set_land("Ashlands");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Webs by the Road asks to visit the mill in the Ashlands, "
+            "outside its land");
+  mill.set_land("Atlantis");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Webs by the Road asks to visit the mill in a land called "
+            "Atlantis, which isn't in the world");
 }
 
 TEST(Content, RefusesPeopleWhoArentWhereAQuestIs) {

@@ -751,6 +751,9 @@ protocol::Input Bot::DoErrand(const Errand& errand) {
     case Errand::Kind::kGather:
       // Tick() asks for it.
       break;
+    case Errand::Kind::kVisit:
+      // The world counts who comes near.
+      break;
     case Errand::Kind::kTurnIn:
       *input.mutable_turn_in() = errand.quest;
       break;

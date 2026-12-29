@@ -92,6 +92,21 @@ TEST(ContentGraph, FindsAQuestNobodyCanFinish) {
             }));
 }
 
+TEST(ContentGraph, FindsAPlaceToVisitNobodyCanReach) {
+  Content content = GamesContent();
+  quests::Quest& webs = content.quests.at(1);
+  webs.clear_kill();
+  webs.add_visit()->set_land("Meadows");
+  webs.add_visit()->set_land("Meadows");
+  EXPECT_EQ(Problems(content), std::vector<std::string>{});
+  content.campus.clear_bases();
+  webs.add_visit()->set_land("Campus Martius");
+  EXPECT_TRUE(std::ranges::contains(
+      Problems(content),
+      "Webs by the Road asks for the Campus Martius, which no new player can "
+      "reach"));
+}
+
 TEST(ContentGraph, FindsAClothNoFactionDressesIn) {
   Content content = GamesContent();
   content.factions.at(1).mutable_uniform()->RemoveLast();

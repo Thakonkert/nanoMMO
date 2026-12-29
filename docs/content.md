@@ -292,7 +292,7 @@ gets from one to the next.
 |---|---|
 | Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction`, `Resource` |
 | Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `SELLS`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `DRESSES` (faction to the items of its uniform), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `HARVESTS` (new player to a resource), `YIELDS` (resource to an item), `POSES` (an item with a `rod` to the skills of `fishing`, and a resource to its pose) |
-| Not ways | `ASKS_FOR` (quest to its monster or to the people to meet), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives), `GROWS` (land to a resource) |
+| Not ways | `ASKS_FOR` (quest to its monster, to the people to meet or to the lands to visit), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives), `GROWS` (land to a resource) |
 
 - Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn
   in the monsters file has.
@@ -303,8 +303,8 @@ gets from one to the next.
   rod is reached too. A resource gets its `HARVESTS` in the same way, once a land where it grows and an item with
   its tool are reached. Rounds repeat until one adds none of these, since an output or a catch
   can feed another recipe, as the Bone Sword feeds the Ash Blade and Minnows a Health Potion.
-- `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster or person
-  to meet is out of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on
+- `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster, person
+  to meet or land to visit is out of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on
   the game's content expects none. smollerGraph looks for a shortest path by
   [breadth-first search](https://algs4.cs.princeton.edu/42digraph/), from both ends at once.
 - `Cycles` lists items that lead back into themselves through recipes, with the loop, such as

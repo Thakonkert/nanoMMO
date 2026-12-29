@@ -78,6 +78,9 @@ class LandMap {
 
   void set_pin(std::optional<Place> pin) { pin_ = pin; }
 
+  /// Places that the quests in progress ask to visit.
+  void set_quests(std::vector<Place> quests) { quests_ = std::move(quests); }
+
   void set_party(std::vector<looks::Comrade> party) {
     party_ = std::move(party);
   }
@@ -162,6 +165,7 @@ class LandMap {
   /// them in the middle until then.
   bool moved_ = false;
   std::optional<Place> pin_;
+  std::vector<Place> quests_;
   Marked marked_;
   std::optional<Place> walk_;
   bool dragged_ = false;
