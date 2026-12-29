@@ -7,7 +7,7 @@ The client makes its sound effects from code as it starts, and streams its music
 In the world the client plays the songs in `client/assets/music`, which are the game's own
 ([client/assets/music/README.md](../client/assets/music/README.md)). The build copies the folder next to
 the client, and a download has it, while the APK leaves it out for its size. A page downloads the songs
-from `music/` beside it, a song at a time as `Playlist` picks it, since together they are larger than
+from `music/` beside it, a song at a time as `Programs` picks it, since together they are larger than
 the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it is closed.
 
 - `client/sound/audio.h` holds raylib's audio device (miniaudio, opened after the window) and the streamed
@@ -16,12 +16,12 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
 - A stream plays from two buffer halves of about 0.25 s, `UpdateMusicStream` decoding one while the
   device plays the other. The client calls it per frame, and the music skips when a frame takes a
   quarter of a second.
-- `client/sound/jukebox.h` fades in over 3 s on entering the world (`kFadeIn`), rests 45 s after a song
-  ends (`kRest`), and fades out over 1.5 s on leaving (`kFadeOut`). `Playlist`, beside it,
-  [shuffles](https://algs4.cs.princeton.edu/11model/Knuth.java.html) the songs, playing each once a
-  round, and a round doesn't open on the song that closed the one before. Both work from the frame time
-  and state, apart from raylib, and their tests need no sound card. A song turns off raylib's default
-  looping.
+- `client/sound/jukebox.h` holds `Jukebox`, which has the volumes and says when a song starts, changes
+  and stops, and `Programs`, which picks the song. `Playlist`
+  [shuffles](https://algs4.cs.princeton.edu/11model/Knuth.java.html) the songs of a place, playing each
+  once a round, and a round doesn't open on the song that closed the one before. They work from the
+  frame time and state, apart from raylib, and their tests need no sound card. A song turns off raylib's
+  default looping.
 - The Sound page has Volume (raylib's master volume), Music, Effects (steps, skills, gates and
   ambience) and Mute. Sliders span 40 dB, a tenth of the amplitude at the middle, with silence at the bottom,
   since loudness is heard logarithmically.
@@ -31,6 +31,26 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
   defaults, hand-edited volumes are clamped between silence and full, and a value that isn't a
   number keeps its default. The client writes the file when a slider is released, to
   `settings.txtpb.new`, then renames it over the old one, which survives a crash mid-write.
+
+### The songs of a land
+
+| Place | Songs |
+|---|---|
+| A land | `songs` of the land in `data/world.txtpb` |
+| An open land, while the guild of the player is at war | `war_songs` of the world |
+| A dungeon or a battle, also during a war | `songs` of its land |
+| A place whose songs have no file in the folder | all songs |
+
+| Change | Time |
+|---|---|
+| Entering the world | the song fades in over 3 s (`kFadeIn`) |
+| Another place | after 4 s in it (`kSettle`), the old song fades out over 5 s (`kCrossfade`) as the new one fades in over 3 s |
+| Between two songs | 6 s of silence (`kRest`) |
+| Leaving the world | the song fades out over 1.5 s (`kFadeOut`) |
+
+A song that is on the list of both places keeps playing, and the 4 s keep a walk along the border of two
+joined lands from changing the music back and forth. The names of the songs aren't part of the
+[client hash](content.md#client-hash), which lets a server and its clients differ in them.
 
 ## Sound effects
 

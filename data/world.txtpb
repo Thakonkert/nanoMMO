@@ -268,9 +268,15 @@ continent {
 }
 # --8<-- [end:continent]
 
+war_songs: "painted-blades"
+
 # River, lake, old wood, and a town at the center.
 lands {
   name: "Meadows"
+  songs: "rain-on-the-boulevard"
+  songs: "ash-and-gold"
+  songs: "a-quiet-room"
+  songs: "clockwork-waltz"
   # The highest island ends at 118.
   ceiling: 140
   seed: 0
@@ -2015,6 +2021,9 @@ lands {
 # --8<-- [start:ashlands]
 lands {
   name: "Ashlands"
+  songs: "last-tram-home"
+  songs: "gilded-rain"
+  songs: "old-europe"
   ceiling: 90
   seed: 1000
   biome: "ashlands"
@@ -2147,6 +2156,8 @@ lands {
 
 lands {
   name: "Crypt"
+  songs: "night-train"
+  songs: "ballroom-of-dust"
   seed: 2000
   dungeon: true
   biome: "crypt"
@@ -2222,6 +2233,7 @@ lands {
 
 lands {
   name: "Campus Martius"
+  songs: "painted-blades"
   seed: 3000
   # Without gates, since players enter through the herald of their faction.
   battle: true
@@ -2378,6 +2390,9 @@ lands {
 # --8<-- [start:candlemere]
 lands {
   name: "Candlemere"
+  songs: "the-grand-hall"
+  songs: "snow-steppe"
+  songs: "old-europe"
   proper: true
   seed: 4000
   biome: "highlands"

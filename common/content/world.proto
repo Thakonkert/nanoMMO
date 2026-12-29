@@ -1153,6 +1153,8 @@ message Land {
   Canyons canyons = 61;
   // Unset for none.
   Dunes dunes = 62;
+  // Files in client/assets/music without the extension. Empty for all of them.
+  repeated string songs = 63;
 }
 
 // Same values as protocol.Weather.
@@ -1739,4 +1741,7 @@ message World {
   repeated Species species = 4;
   repeated Decoration decorations = 5;
   Continent continent = 6;
+  // Played in an open land while the guild of the player is at war, in place of
+  // the songs of the land.
+  repeated string war_songs = 7;
 }

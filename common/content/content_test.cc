@@ -211,6 +211,16 @@ TEST(Content, LeavesTheSkillsMovesAndArtOutOfTheHash) {
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
+TEST(Content, LeavesTheSongsOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+
+  content.world.add_war_songs("march");
+  content.world.mutable_lands(0)->clear_songs();
+
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+}
+
 TEST(Content, HashesTheMovesOfMadeSkillsWithoutTheirCuts) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);

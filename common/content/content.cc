@@ -921,7 +921,9 @@ uint64_t ClientHash(const Content& content) {
     seen.mutable_defaults()->clear_roads();
     seen.mutable_defaults()->clear_landmarks();
   }
+  seen.clear_war_songs();
   for (world::Land& land : *seen.mutable_lands()) {
+    land.clear_songs();
     land.clear_pastures();
     if (land.has_town()) {
       land.mutable_town()->clear_name();
