@@ -18,6 +18,7 @@
 #include "google/protobuf/message.h"
 
 #include "common/content/trees.h"
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 
@@ -1184,7 +1185,6 @@ absl::Status CheckBuildings(const world::Land& land) {
   std::vector<world::Building> filled;
   std::vector<std::vector<Place>> outlines;
   std::set<int> ways;
-  const float inside = town.radius() * (1.0f - town.bulge());
   for (const world::Building& building : town.buildings()) {
     const std::string what = absl::StrCat(name, "'s ", Described(building));
     const google::protobuf::Message* kind = KindMessage(building);
@@ -1229,7 +1229,8 @@ absl::Status CheckBuildings(const world::Land& land) {
     const std::vector<Place> outline = Outline(full, town);
     if (way < 0) {
       for (const Place& corner : outline) {
-        if (std::hypot(corner.x, corner.z) >= inside) {
+        if (const float inside = WallToward(town, corner.x, corner.z).inside;
+            std::hypot(corner.x, corner.z) >= inside) {
           return absl::InvalidArgumentError(absl::StrCat(
               what, " reaches past its town's wall at its nearest, ", inside,
               " m out"));

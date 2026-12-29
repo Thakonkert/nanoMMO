@@ -33,7 +33,8 @@ struct Walled {
     return nanommo::StoneWall(terrain, own.town());
   }
   float Past(const Vector3& at) const {
-    return std::hypot(at.x, at.z) - terrain.TownEdge(at.x, at.z);
+    return (std::hypot(at.x, at.z) - terrain.TownEdge(at.x, at.z)) *
+           terrain.shape().town.Square({.x = at.x, .z = at.z});
   }
   float Up(const Vector3& at) const {
     return at.y - terrain.Height(at.x, at.z);

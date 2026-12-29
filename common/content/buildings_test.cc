@@ -392,9 +392,9 @@ TEST(Buildings, AnAutomatonOnAWallLeavesTheGroundFree) {
 }
 
 TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 33 z: 15 house {}"); }),
-            "Meadows's house at 33, 15 reaches past its town's wall at its "
-            "nearest, 36.27 m out");
+  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 35 z: 15 house {}"); }),
+            "Meadows's house at 35, 15 reaches past its town's wall at its "
+            "nearest, 39.8266 m out");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 1 z: 1 well {}"); }),
             "Meadows's well at 1, 1 stands over the middle, where players "
             "start");
@@ -424,6 +424,7 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
             "gatehouse does");
   EXPECT_EQ(Refusal([](auto& world) {
               Town(world).set_radius(17.0f);
+              Town(world).clear_corners();
               Town(world).clear_campfires();
               PutTheGatesInTown(world);
               Only(world, "gatehouse { way: EAST }");

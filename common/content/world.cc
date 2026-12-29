@@ -47,6 +47,32 @@ constexpr float kLakeBeach = 2.25f;
 // Of a landmark's size, the radius without trees round its middle.
 constexpr float kLandmarkReach = 0.5f;
 
+absl::Status CheckCorners(const world::Town& town, std::string_view name) {
+  if (!town.corners().empty() && town.corners_size() != 4) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(name, "'s town has ", town.corners_size(),
+                     " corners, where a square wall has 4"));
+  }
+  for (const float corner : town.corners()) {
+    if (corner <= 0.0f || corner > town.radius()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          name, "'s town has a corner with a radius of ", corner,
+          " m, which needs to be above 0 and up to that of the town, ",
+          town.radius()));
+    }
+  }
+  return absl::OkStatus();
+}
+
+// The course of the wall alone.
+Town WallOf(const world::Town& town) {
+  Town wall{.radius = town.radius(), .bulge = town.bulge()};
+  if (town.corners_size() == std::ssize(wall.corners)) {
+    std::ranges::copy(town.corners(), wall.corners.begin());
+  }
+  return wall;
+}
+
 Fall FallOf(const world::Fall& fall) {
   return {.x = fall.x(),
           .z = fall.z(),
@@ -59,8 +85,7 @@ Fall FallOf(const world::Fall& fall) {
 absl::Status CheckFalls(const world::Land& land) {
   const std::string_view name = land.name();
   const world::Town& town = land.town();
-  const float middle =
-      std::max(land.clearing(), town.radius() * (1.0f + town.bulge()));
+  const float middle = std::max(land.clearing(), FarthestWall(town));
   const world::Lake& lake = land.lake();
   for (const world::Fall& given : land.falls()) {
     const Fall fall = FallOf(given);
@@ -386,8 +411,9 @@ absl::Status CheckLand(const world::Land& land) {
   }
   const world::Lake& lake = land.lake();
   const world::Town& town = land.town();
-  const float inside = town.radius() * (1.0f - town.bulge());
-  const float outside = town.radius() * (1.0f + town.bulge());
+  if (absl::Status corners = CheckCorners(town, name); !corners.ok()) {
+    return corners;
+  }
   // The seed picks the lake's direction, which leaves its distance to check.
   const float lake_reach = lake.across() / 2.0f + kLakeBeach;
   for (const world::Place& fire : town.campfires()) {
@@ -398,7 +424,7 @@ absl::Status CheckLand(const world::Land& land) {
       return absl::InvalidArgumentError(
           absl::StrCat(where, ", where its lake can be"));
     }
-    if (out >= inside) {
+    if (out >= WallToward(town, fire.x(), fire.z()).inside) {
       return absl::InvalidArgumentError(
           absl::StrCat(where, ", outside its town"));
     }
@@ -422,7 +448,8 @@ absl::Status CheckLand(const world::Land& land) {
                        " m in the ground, which isn't from 0 to 0.8"));
     }
     if (town.radius() > 0.0f &&
-        std::hypot(terminal.x(), terminal.z()) < outside) {
+        std::hypot(terminal.x(), terminal.z()) <
+            WallToward(town, terminal.x(), terminal.z()).outside) {
       return absl::InvalidArgumentError(absl::StrCat(where, " is in its town"));
     }
     if (land.has_crossing() && std::hypot(terminal.x() - land.crossing().x(),
@@ -459,15 +486,17 @@ absl::Status CheckLand(const world::Land& land) {
         name,
         "'s palisade needs a log in each bundle, and a gap between them"));
   }
-  if (lake.across() > 0.0f && lake.out() - lake_reach <= outside) {
+  const float farthest = FarthestWall(town);
+  if (lake.across() > 0.0f && lake.out() - lake_reach <= farthest) {
     return absl::InvalidArgumentError(absl::StrCat(
-        name, "'s town, out to ", outside, " m, runs into its lake, from ",
+        name, "'s town, out to ", farthest, " m, runs into its lake, from ",
         lake.out() - lake_reach, " m out"));
   }
   // The gate and its arrival point have to be clear of the wall.
   for (const world::Gate& gate : land.gates()) {
     const float out = std::hypot(gate.x(), gate.z());
     const float reach = kGateRadius + kArrival;
+    const auto [inside, outside] = WallToward(town, gate.x(), gate.z());
     if (out + reach > inside && out - reach < outside) {
       return absl::InvalidArgumentError(absl::StrCat(
           name, "'s town wall, from ", inside, " to ", outside,
@@ -939,11 +968,10 @@ FlightRules FlightRulesOf(const world::Land& land) {
 }
 
 Town TownFrom(const world::Town& town) {
-  Town from{.radius = town.radius(),
-            .bulge = town.bulge(),
-            .bank_low = town.bank_low(),
-            .bank_rise = town.bank_rise(),
-            .way_in = town.way_in()};
+  Town from = WallOf(town);
+  from.bank_low = town.bank_low();
+  from.bank_rise = town.bank_rise();
+  from.way_in = town.way_in();
   if (town.has_palisade()) {
     from.wall_in = kPalisadeIn;
     from.wall_out = kPalisadeOut;
@@ -1082,7 +1110,8 @@ IslandShape ShapeFrom(const world::Land& land) {
                .out = lake.out(),
                .beach = lake.beach(),
                .bed = lake.bed(),
-               .dry = lake.dry()},
+               .dry = lake.dry(),
+               .ragged = lake.ragged()},
       .old_wood = {.across = wood.across(),
                    .out = wood.out(),
                    .tall = wood.tall(),
@@ -1142,7 +1171,6 @@ absl::Status CheckBridges(const world::Land& land) {
   const auto ground = [&](float x, float z) {
     return NaturalHeight(kWorldSeed + land.seed(), shape, {.x = x, .z = z});
   };
-  const float town = land.town().radius() * (1.0f + land.town().bulge());
   for (std::size_t k = 0; k < bridges.size(); ++k) {
     Bridge deck = bridges[k].deck;
     const std::string where =
@@ -1191,7 +1219,9 @@ absl::Status CheckBridges(const world::Land& land) {
     constexpr float kStep = 0.5f;
     for (int i = 0; static_cast<float>(i) * kStep < length; ++i) {
       const auto [x, z] = deck.At(static_cast<float>(i) * kStep, 0.0f);
-      if (land.town().radius() > 0.0f && std::hypot(x, z) < town + kFromTown) {
+      if (land.town().radius() > 0.0f &&
+          std::hypot(x, z) <
+              WallToward(land.town(), x, z).outside + kFromTown) {
         return absl::InvalidArgumentError(
             absl::StrCat(where, ", which reaches the wall of its town"));
       }
@@ -1221,6 +1251,14 @@ LandTable Joined(LandTable table, const std::vector<Tile>& tiles) {
 }
 
 }  // namespace
+
+WallRange WallToward(const world::Town& town, float x, float z) {
+  const float side = WallOf(town).Side({.x = x, .z = z});
+  return {.inside = side * (1.0f - town.bulge()),
+          .outside = side * (1.0f + town.bulge())};
+}
+
+float FarthestWall(const world::Town& town) { return WallOf(town).Farthest(); }
 
 absl::StatusOr<world::World> ParseWorld(std::string_view text) {
   world::World world;

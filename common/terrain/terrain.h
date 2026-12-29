@@ -2,6 +2,7 @@
 #define NANOMMO_COMMON_TERRAIN_TERRAIN_H_
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -101,6 +102,7 @@ struct Lake {
   float beach = 0.0f;
   float bed = 0.0f;
   float dry = 0.0f;
+  float ragged = 0.0f;
 };
 
 /// Center of the lake. The seed picks the direction.
@@ -121,6 +123,9 @@ struct OldWood {
 /// See Town in common/content/world.proto.
 struct Town {
   float radius = 0.0f;
+  /// Radii in the north-east, south-east, south-west and north-west. Those of a
+  /// round wall are 0.
+  std::array<float, 4> corners{};
   float bulge = 0.0f;
   float bank_low = 0.0f;
   float bank_rise = 0.0f;
@@ -129,6 +134,22 @@ struct Town {
   float wall_in = 0.0f;
   float wall_out = 0.0f;
   float wall_height = 0.0f;
+
+  /// Meters from the middle to the wall toward a place, without the bulge.
+  float Side(LocalPlace at) const;
+  /// Meters across the wall per meter away from the middle there, (0, 1].
+  float Square(LocalPlace at) const;
+  /// Meters that the wall is farther out toward a place than at the gates.
+  float Beyond(LocalPlace at) const { return Side(at) - radius; }
+  /// Meters from the middle to the corners, with the bulge.
+  float Farthest() const;
+
+ private:
+  struct At {
+    float side = 0.0f;
+    float square = 1.0f;
+  };
+  At Course(LocalPlace at) const;
 };
 
 /// See Rocks in common/content/world.proto.

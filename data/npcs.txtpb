@@ -258,7 +258,7 @@ spawns {
   x: 4
   z: 1.5
   route {
-    stops { x: 12 z: -1.1 rest_ms: 9000 yaw: 0.3 }
+    stops { x: 12 z: 1.8 rest_ms: 9000 yaw: 0.3 }
     rest_ms: 19000
     pace: 1.25
   }
@@ -271,7 +271,7 @@ spawns {
   x: 4
   z: 1.5
   route {
-    stops { x: 12 z: -1.1 rest_ms: 9000 yaw: 0.3 }
+    stops { x: 12 z: 1.8 rest_ms: 9000 yaw: 0.3 }
     rest_ms: 23000
     pace: 1.25
   }
@@ -284,7 +284,7 @@ spawns {
   x: 4
   z: 1.5
   route {
-    stops { x: 12 z: -1.1 rest_ms: 9000 yaw: 0.3 }
+    stops { x: 12 z: 1.8 rest_ms: 9000 yaw: 0.3 }
     rest_ms: 17000
     pace: 1.25
   }
@@ -297,7 +297,7 @@ spawns {
   x: 4
   z: 1.5
   route {
-    stops { x: 12 z: -1.1 rest_ms: 9000 yaw: 0.3 }
+    stops { x: 12 z: 1.8 rest_ms: 9000 yaw: 0.3 }
     rest_ms: 26000
     pace: 1.25
   }

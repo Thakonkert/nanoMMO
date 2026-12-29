@@ -37,6 +37,18 @@ world::Land LandAt(world::Land land, Place middle);
 
 IslandShape ShapeOf(const world::World& world, int land);
 
+/// Meters from the middle between which the wall of a town passes on any seed.
+struct WallRange {
+  float inside = 0.0f;
+  float outside = 0.0f;
+};
+
+/// Toward a place, such as one that a building stands on.
+WallRange WallToward(const world::Town& town, float x, float z);
+
+/// Meters from the middle out to the corners of the wall on any seed.
+float FarthestWall(const world::Town& town);
+
 /// The wild trees of what LandOf() gave, without its old wood.
 Grove GroveOf(const world::Land& land);
 

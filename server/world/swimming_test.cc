@@ -37,7 +37,7 @@ constexpr float kSeconds = 0.05f;
 constexpr float kRiverZ = 20.0f;
 constexpr float kWestBank = -62.0f;
 constexpr float kMidRiver = -53.0f;
-constexpr float kEastBank = -41.0f;
+constexpr float kEastBank = -42.0f;
 
 constexpr float kLavaX = 6.0f;
 constexpr float kShoreZ = 149.0f;
@@ -357,7 +357,7 @@ TEST(Swimming, AMonsterWithSwimsFollows) {
 
 TEST(Swimming, AMonsterHitFromTheWaterHealsAtHomeOutOfHarm) {
   World world = On("Meadows");
-  const uint32_t skeleton = AddSkeleton(world, kEastBank + 8.0f, false);
+  const uint32_t skeleton = AddSkeleton(world, kEastBank + 2.0f, false);
   const Terrain& terrain = world.terrain();
   float shore = kEastBank;
   while (!terrain.Swims({.x = shore, .z = kRiverZ})) {

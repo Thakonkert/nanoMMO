@@ -92,6 +92,7 @@ a land.
 | `ring` | m | 0 | terrain | a ridge round the middle at this distance, with gaps |
 | `volcano` (`x`, `z`, `height`, `crater`) | m | none | terrain | a cone whose crater floor is under the sea |
 | `lake.across`, `lake.out` | m | none | terrain | a lake this wide, its middle this far out at an angle from the seed |
+| `lake.ragged` | m | 0 | terrain | how far noise bends the shore in and out, 0 for a round lake |
 | `lake.beach`, `lake.bed` | m | none | terrain | the heights of its beach and its bed |
 | `lake.dry` | m | none | terrain | the height low ground within about 60 m of the middle is lifted to, as grass |
 | `lake.lilies` | | none | client | up to `count` lily pads from `smallest` to `largest` meters across, in patches where the lake is 0.3 to 1.5 m deep, with one of `colors` each and a flower in one of `petals` on the share `blooming` |
@@ -99,7 +100,8 @@ a land.
 | `old_wood.tall`, `old_wood.giants` | share | none | terrain | its shares of tall trees and giants, in place of the land's |
 | `old_wood.wild` | weights | the land's | terrain, client | the species that grow wild in the wood, in place of the land's |
 | `town.name` | text | none | client | told to a player who walks in, and left untold when empty |
-| `town.radius` | m | none | terrain, server, client | the wall's distance from the middle, which monsters stay outside of (`Terrain::Guarded`) and camps keep 15 m from |
+| `town.radius` | m | none | terrain, server, client | the wall's distance from the middle at the four ways in, which monsters stay outside of (`Terrain::Guarded`) and camps keep 15 m from |
+| `town.corners` | m | none | terrain, server, client | the radii of the corners of a square wall in the north-east, south-east, south-west and north-west, left out for a round one |
 | `town.bulge` | share of radius | none | terrain | how far the wall bulges out and dips in |
 | `town.bank_low`, `town.bank_rise` | m | none | terrain | the bank under the wall, low where noise is low, rising by about `bank_rise` where it is high |
 | `town.way_in` | m | none | terrain, client | the width of each of the four ways in, at the quarters, which camps keep 30 m from ([Monsters](monsters.md#where-they-live)) |
@@ -365,15 +367,15 @@ Rain and snow end on the roof, for which the plan has a cover at the ceiling and
 A building of any kind can wear `decorations`, a star on its top, presents round its foot, and on a
 fir its lights and baubles ([Trees and decorations](#trees-and-decorations)).
 
-The Meadows town is a village of 32 houses inside an old wall with ivy and moss on it, which is 39 m from the
-middle and bulges out to 41.7 m. Its high street comes in from the south, bends between two rows of shops and
+The Meadows town is a village of 44 houses inside an old wall with ivy and moss on it. The wall is a square with
+rounded corners of 17 to 26 m, which is 39 m from the middle at the ways in and up to 51 m at a corner. Its high street comes in from the south, bends between two rows of shops and
 opens on a cobbled square 34 m across, where players start by a fountain with two bowls and a bronze heron. The
 arch under the clock tower ends the view across the square and leads out to the north, and the tower's star shows
 the way back from the woods. A fir with fairy lights, baubles, a gold star and presents fills the northwest corner.
 The merchant stands behind the market stall, the healer by the apothecary, the trainer by the armory,
 the storyteller by the bookshop and the heralds by their hall, all facing the square. A ring of narrow lanes runs
 behind the houses, past a small court with a well and a second row of houses by the wall, and one of the lanes goes
-under a house with a passage. Five clockwork figures stand about the square ([Automatons](#automatons)). The square
+under a house with a passage. Four back lanes lead through the corners of the town. Five clockwork figures stand about the square ([Automatons](#automatons)). The square
 stays open for a hundred players and more, which a test counts, as it checks the way on foot to each NPC, gate, campfire and door
 from the middle and from each way in.
 
@@ -480,7 +482,7 @@ garlands {
 ## Crossings
 
 A land can gather its gates on a `crossing`, a round platform of worn stone on a knoll outside the town. The
-Meadows have theirs at (50, 41), 65 m south-east of the middle, called The Tapers after the tall stones with fires
+Meadows have theirs at (58, 43), 72 m south-east of the middle, called The Tapers after the tall stones with fires
 on top that stand round its edge. A road with lanterns leads there from the town's east way in.
 
 ![The Tapers, a platform of worn stone with the gates to the Crypt, the Ashlands and Candlemere](screens/gates.webp)
@@ -808,6 +810,7 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   another building. A gatehouse at a way in counts as covering the way from the wall's nearest to
   its furthest, wherever a seed puts the wall.
 - An NPC that stands in a building (`CheckContent`, as the NPCs are in another file).
+- A town with a number of `corners` other than 4, or with one that isn't above 0 and up to the `radius`.
 - A town whose wall bulges in to the middle, or a palisade without logs in its bundles or a gap
   between them.
 - A town whose wall reaches the lake's beach, wherever a seed puts the lake.

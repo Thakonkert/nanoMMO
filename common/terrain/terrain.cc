@@ -75,7 +75,7 @@ float TownEdgeOf(uint32_t seed, const Town& town, LocalPlace at) {
   }
   const float out_x = x / from_middle;
   const float out_z = z / from_middle;
-  return town.radius *
+  return town.Side(at) *
          (1.0f + town.bulge * Fractal(seed + 701, 1.3f * out_x + 5.0f,
                                       1.3f * out_z + 5.0f, 2));
 }
@@ -320,9 +320,10 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
         shape.terraces * (shelf + Smooth((step - shelf - 0.75f) / 0.25f));
     height += (stepped - height) * own;
   }
-  // Flatten the clearing in the middle.
-  const float meadow =
-      Smooth((from_middle - (shape.clearing - 4.0f)) / shape.clearing_fade);
+  // Flatten the clearing in the middle, which follows the town wall.
+  const float beyond = shape.town.Beyond({.x = x, .z = z});
+  const float meadow = Smooth((from_middle - beyond - (shape.clearing - 4.0f)) /
+                              shape.clearing_fade);
   float land = 2.0f + (height - 2.0f) * (shape.clearing_flat +
                                          (1.0f - shape.clearing_flat) * meadow);
   if (shape.town.radius > 0.0f && from_middle > 1e-3f) {
@@ -352,8 +353,10 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     land += std::max(lake.dry - land, 0.0f) * dry;
     // Noise displaces the shore.
     const auto [lake_x, lake_z] = LakeMiddle(seed, lake);
-    const float from_lake = std::hypot(x - lake_x, z - lake_z) +
-                            6.0f * Fractal(seed + 601, x / 25.0f, z / 25.0f, 2);
+    const float from_lake =
+        std::hypot(x - lake_x, z - lake_z) +
+        6.0f * Fractal(seed + 601, x / 25.0f, z / 25.0f, 2) +
+        lake.ragged * Fractal(seed + 602, x / 11.0f, z / 11.0f, 2);
     const float shore = lake.across / 2.0f;
     // The bank rises 0.5 m per meter beyond the beach.
     const float beach = shore + 2.25f;
@@ -651,6 +654,39 @@ uint32_t TreeSeed(LocalPlace at) {
          (std::bit_cast<uint32_t>(at.z) * 19349663u);
 }
 
+float Town::Side(LocalPlace at) const { return Course(at).side; }
+
+float Town::Square(LocalPlace at) const { return Course(at).square; }
+
+Town::At Town::Course(LocalPlace at) const {
+  const float from_middle = std::sqrt(at.x * at.x + at.z * at.z);
+  const float corner = at.x >= 0.0f ? corners[at.z < 0.0f ? 0 : 1]
+                                    : corners[at.z < 0.0f ? 3 : 2];
+  if (corner <= 0.0f || from_middle < 1e-3f) {
+    return {.side = radius};
+  }
+  const float out_x = std::abs(at.x) / from_middle;
+  const float out_z = std::abs(at.z) / from_middle;
+  const float straight = radius - corner;
+  const float square = std::max(out_x, out_z);
+  if (const float side = radius / square;
+      side * std::min(out_x, out_z) <= straight) {
+    return {.side = side, .square = square};
+  }
+  // Where the ray leaves the circle of the corner.
+  const float along = straight * (out_x + out_z);
+  const float past = std::sqrt(std::max(
+      along * along + corner * corner - 2.0f * straight * straight, 0.0f));
+  return {.side = along + past, .square = past / corner};
+}
+
+float Town::Farthest() const {
+  return std::max({Side({.x = 1.0f, .z = -1.0f}), Side({.x = 1.0f, .z = 1.0f}),
+                   Side({.x = -1.0f, .z = 1.0f}),
+                   Side({.x = -1.0f, .z = -1.0f})}) *
+         (1.0f + bulge);
+}
+
 LocalPlace LakeMiddle(uint32_t seed, const Lake& lake) {
   const float angle = LakeAngle(seed);
   return {.x = lake.out * std::cos(angle), .z = lake.out * std::sin(angle)};
@@ -909,7 +945,8 @@ void Terrain::Plant() {
       const float height = Height(x, z);
       if (roll(2) >= chance || height < sizes.lowest ||
           height > sizes.highest ||
-          std::sqrt(x * x + z * z) < shape_.clearing ||
+          std::sqrt(x * x + z * z) - shape_.town.Beyond({.x = x, .z = z}) <
+              shape_.clearing ||
           InFallsWay(shape_, x, z) || Built(seed_, shape_, x, z) ||
           InAnOpening(shape_, x, z)) {
         continue;
@@ -987,7 +1024,8 @@ void Terrain::Scatter() {
                       scatter.spacing * (0.15f + 0.7f * roll(0));
       const float z = j * scatter.spacing - half_size() +
                       scatter.spacing * (0.15f + 0.7f * roll(1));
-      const float out = std::sqrt(x * x + z * z) - middle;
+      const float out = std::sqrt(x * x + z * z) -
+                        shape_.town.Beyond({.x = x, .z = z}) - middle;
       const float height = Height(x, z);
       if (OnCliff(seed_, shape_, x, z)) {
         constexpr float kOnCliffs = 0.4f;
@@ -1620,8 +1658,8 @@ bool Terrain::InTheWall(float x, float z) const {
     return false;
   }
   const float from_middle = FromMiddle(x, z);
-  const float edge = TownEdge(x, z);
-  if (from_middle < edge - town.wall_in || from_middle > edge + town.wall_out) {
+  const float past = (from_middle - TownEdge(x, z)) * town.Square(Local(x, z));
+  if (past < -town.wall_in || past > town.wall_out) {
     return false;
   }
   // The gates are on the land's x and z axes.

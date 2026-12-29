@@ -63,6 +63,8 @@ message Lake {
   // Minimum height of the ground within about 60 m of the center.
   float dry = 5;
   Lilies lilies = 6;
+  // Amplitude of the noise that bends the shore.
+  float ragged = 7;
 }
 
 // Lily pads in patches where the water is 0.3 to 1.5 m deep. Client-side,
@@ -613,7 +615,7 @@ message Garland {
 }
 
 message Town {
-  // 0 for no town.
+  // From the middle to the gates. 0 for no town.
   float radius = 1;
   // Amplitude of the wall's radius, as a fraction.
   float bulge = 2;
@@ -634,6 +636,9 @@ message Town {
   repeated Garland garlands = 12;
   // Snow cover of roofs, sills and wall tops, [0, 1]. The ground has none.
   float snow = 13;
+  // Radii of the corners of a square wall in the north-east, south-east,
+  // south-west and north-west, up to `radius`. Empty for a round wall.
+  repeated float corners = 14;
 }
 
 message Trees {
