@@ -409,8 +409,8 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
              .bright = 1.0f,
              .swell = 0.85f});
     }
-    Color root = ColorLerp(m.Shade(i), BLACK, 0.3f * m.Random(i, 11));
-    Color tip = m.Shade(i);
+    Color tip = ShadeOn(m, canvas, i);
+    Color root = ColorLerp(tip, BLACK, 0.3f * m.Random(i, 11));
     if (earth) {
       root = ColorLerp(EarthOf(*canvas.look), BLACK, 0.25f);
       tip = m.Random(i, 12) < 0.4f

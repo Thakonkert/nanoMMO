@@ -134,7 +134,6 @@ skills {
     }
     art {
       kind: PUFFS from_ms: 460 for_ms: 100 stay_ms: 600
-      shades: [0xCDB391FF, 0xB79C7AFF]
       size: 0.6 count: 3
     }
   }
@@ -200,12 +199,10 @@ skills {
     }
     art {
       kind: PUFFS at: TARGET from_ms: 420 for_ms: 100 stay_ms: 650
-      shades: [0xCDB391FF, 0xB79C7AFF]
       size: 1.5 count: 9
     }
     art {
       kind: SCATTER at: TARGET from_ms: 420 for_ms: 60 stay_ms: 1300
-      shades: [0x7A6A58FF, 0x94816BFF]
       piece: STONE size: 0.9 count: 9 angle: 50
     }
     art {
@@ -588,7 +585,6 @@ skills {
     }
     art {
       kind: SCATTER at: EACH from_ms: 1100 for_ms: 120 stay_ms: 2200
-      shades: [0x7A6A58FF, 0x5E5146FF, 0x94816BFF]
       piece: STONE size: 2 count: 18 angle: 65
     }
     art {
@@ -598,7 +594,6 @@ skills {
     }
     art {
       kind: PUFFS at: EACH from_ms: 1100 for_ms: 150 stay_ms: 950
-      shades: [0xD9C3A2FF, 0xB99E7CFF]
       size: 3.2 count: 18
     }
     art {
@@ -1576,7 +1571,6 @@ skills {
     }
     art {
       kind: PUFFS at: TARGET from_ms: 810 for_ms: 100 stay_ms: 650
-      shades: [0xCDB391FF, 0xB79C7AFF]
       size: 1.6 count: 8
     }
     art {
@@ -7187,7 +7181,6 @@ skills {
     }
     art {
       kind: HURL at: EACH from_ms: 860 for_ms: 120 stay_ms: 2100
-      shades: [0x6E6258FF, 0x544A44FF, 0x8A7C6CFF]
       piece: STONE size: 7 count: 12 ahead: 1.6 angle: 40
     }
     art {
@@ -8125,7 +8118,6 @@ skills {
     }
     art {
       kind: PUFFS from_ms: 1350 for_ms: 100 stay_ms: 600
-      shades: [0xCDB391FF, 0xB79C7AFF]
       size: 0.6 count: 3
     }
   }
@@ -8463,7 +8455,7 @@ beats {
       }
     }
     fx { kind: RING from_ms: 120 for_ms: 300 size: 1.2 }
-    art { kind: PUFFS from_ms: 125 for_ms: 100 stay_ms: 600 shades: [0xCDB391FF, 0xB79C7AFF] size: 1.5 count: 9 }
+    art { kind: PUFFS from_ms: 125 for_ms: 100 stay_ms: 600 size: 1.5 count: 9 }
     art { kind: SHOCK from_ms: 125 for_ms: 240 size: 1.6 }
   }
 }
@@ -8528,7 +8520,7 @@ beats {
     art { kind: BRUSH from_ms: 225 for_ms: 110 stay_ms: 420 size: 0.6 angle: 175 }
     art { kind: FRACTURE from_ms: 330 for_ms: 500 stay_ms: 1200 size: 2.8 count: 8 }
     art { kind: SHOCK from_ms: 330 for_ms: 380 size: 3.8 }
-    art { kind: SCATTER from_ms: 330 for_ms: 100 stay_ms: 1300 shades: [0x7A6A58FF, 0x5E5146FF, 0x94816BFF] piece: STONE size: 1.8 count: 14 angle: 60 }
+    art { kind: SCATTER from_ms: 330 for_ms: 100 stay_ms: 1300 piece: STONE size: 1.8 count: 14 angle: 60 }
     art { kind: LIGHT from_ms: 330 for_ms: 30 stay_ms: 350 size: 5 up: 0.8 }
   }
 }

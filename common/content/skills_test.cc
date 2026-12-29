@@ -89,6 +89,32 @@ TEST(Skills, LaysAnElementsArtOnEachThatAnAreaShapeHits) {
   EXPECT_EQ(nova.art(0).count(), 7u);
 }
 
+TEST(Skills, LeavesDustAndStonesWithoutAColorToTheLand) {
+  const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(
+    parts {
+      id: 1
+      kind: SHAPE
+      effect { reach: 4 damage: 30 hit_ms: 500 }
+      look {
+        art { kind: PUFFS for_ms: 100 size: 1 }
+        art { kind: SCATTER for_ms: 100 size: 1 piece: STONE }
+        art { kind: HURL for_ms: 100 size: 1 piece: SHARD }
+        art { kind: PUFFS for_ms: 100 size: 1 color: 0xC9C6D2FF }
+      }
+    }
+    parts { id: 4 kind: ELEMENT color: 0x336699FF }
+  )pb");
+  ASSERT_TRUE(skills.ok()) << skills.status();
+
+  const auto& arts =
+      skills->designs.at(nanommo::DesignedId(1, 4, 0)).look().art();
+  ASSERT_EQ(arts.size(), 4);
+  EXPECT_TRUE(nanommo::TakesLand(arts[0]));
+  EXPECT_TRUE(nanommo::TakesLand(arts[1]));
+  EXPECT_EQ(arts[2].color(), 0x336699FFu);
+  EXPECT_EQ(arts[3].color(), 0x336699FFu);
+}
+
 TEST(Skills, RefusesABlastThatHitsAllAroundThePlayer) {
   auto with = [](std::string_view effect) {
     return nanommo::ParseSkills(absl::StrCat(

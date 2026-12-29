@@ -18,6 +18,7 @@
 #include "client/figures/showpieces.h"
 #include "client/figures/sigil.h"
 #include "client/figures/thunder.h"
+#include "client/scenery/ground.h"
 
 namespace nanommo {
 
@@ -153,7 +154,7 @@ void DrawScatter(const Moment& m, Canvas& canvas) {
     const float grown = std::min(t / 0.06f, 1.0f);
     const float ending = std::clamp((mine - t) / (0.35f * mine), 0.0f, 1.0f);
     AddPiece(m, canvas, i, kind, at, t, spin, share * grown * std::sqrt(ending),
-             std::min(1.0f, 0.35f + 0.9f * ending));
+             std::min(1.0f, 0.35f + 0.9f * ending), ShadeOn(m, canvas, i));
   }
 }
 
@@ -848,7 +849,7 @@ void DrawPuffs(const Moment& m, Canvas& canvas) {
                         .seed = m.Random(i, 5)});
     canvas.strokes.Sheet(at, Vector3Scale(canvas.right, 1.35f * size),
                          Vector3Scale(canvas.up, size),
-                         Fade(m.Shade(i), std::pow(1.0f - u, 0.8f)));
+                         Fade(ShadeOn(m, canvas, i), std::pow(1.0f - u, 0.8f)));
   }
 }
 
@@ -1245,6 +1246,15 @@ Color Moment::Main() const {
 Color Moment::Shade(uint32_t i) const {
   const int count = fx.shades_size();
   return count == 0 ? Main() : GetColor(fx.shades(static_cast<int>(i) % count));
+}
+
+Color ShadeOn(const Moment& moment, const Canvas& canvas, uint32_t i) {
+  if (!canvas.look || !TakesLand(moment.fx)) {
+    return moment.Shade(i);
+  }
+  return moment.fx.kind() == skills::Fx::PUFFS
+             ? DustOn(canvas.terrain, *canvas.look, moment.at, i)
+             : StoneOn(canvas.terrain, *canvas.look, moment.at, i);
 }
 
 int Moment::Count() const {

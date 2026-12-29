@@ -91,6 +91,10 @@ struct Moment {
 /// Fx sees to.
 void DrawArt(const Moment& moment, Canvas& canvas);
 
+/// The color of a piece by its number, from the ground at the art's place for
+/// one that TakesLand().
+Color ShadeOn(const Moment& moment, const Canvas& canvas, uint32_t i);
+
 /// In [0, 1), and the same for the same four.
 float Random(uint32_t seed, uint32_t fx, uint32_t i, uint32_t what);
 

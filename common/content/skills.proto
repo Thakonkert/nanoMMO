@@ -238,6 +238,7 @@ message Fx {
     PACKET = 34;
     // Straight thrust of `size` meters through `count` rings.
     LANCE = 35;
+    // Dust. Without a color and shades, in the color of the ground.
     PUFFS = 36;
     // Flowers around the player, spaced by the golden angle.
     BLOOM = 37;
@@ -297,6 +298,8 @@ message Fx {
     SNOW = 3;
     FOIL = 4;
     SPLINTER = 5;
+    // Without a color and shades, SCATTER and HURL give it those of the land's
+    // rock.
     STONE = 6;
     EMBER = 7;
     TWINKLE = 8;
