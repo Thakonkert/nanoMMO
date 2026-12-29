@@ -11,6 +11,7 @@
 #include <optional>
 #include <vector>
 
+#include "client/sound/bones.h"
 #include "client/sound/boom.h"
 #include "client/sound/layers.h"
 #include "client/sound/quake.h"
@@ -931,8 +932,10 @@ Samples Struck(monsters::Material material, uint32_t seed) {
           0.01f, 0.5f);
       break;
     case monsters::BONE:
+      struck = Clatter(noise, 6);
+      break;
     case monsters::PLATE:
-      // Hollow bones, knocking against each other after the first.
+      // Loose pieces, knocking against each other after the first.
       for (int i = 0; i < 6; ++i) {
         const float at = i == 0 ? 0.0f
                                 : 0.02f * static_cast<float>(i) +

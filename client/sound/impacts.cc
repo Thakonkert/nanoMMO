@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "client/sound/bones.h"
 #include "client/sound/boom.h"
 #include "client/sound/matter.h"
 #include "common/content/weapons.h"
@@ -91,12 +92,14 @@ struct Heft {
   float body;
   /// Extra level of the debris layers, in dB.
   float debris;
+  /// Knocks of a skeleton's bones on each other.
+  int clacks;
 };
 
 constexpr std::array<Heft, kWeights.size()> kHefts = {{
-    {.length = 0.8f, .body = 0.75f, .debris = -4.0f},
-    {.length = 1.0f, .body = 1.0f, .debris = 0.0f},
-    {.length = 1.35f, .body = 1.3f, .debris = 4.0f},
+    {.length = 0.8f, .body = 0.75f, .debris = -4.0f, .clacks = 4},
+    {.length = 1.0f, .body = 1.0f, .debris = 0.0f, .clacks = 6},
+    {.length = 1.35f, .body = 1.3f, .debris = 4.0f, .clacks = 8},
 }};
 
 /// Layers shared by several materials.
@@ -276,6 +279,9 @@ Samples Blow::Take(monsters::Material material) {
   Samples blow = Boom(
       noise_, {.length = heft_.length * std::sqrt(by_.mass), .echoes = final_});
   Mix(blow, mix_, 0.0f, material == monsters::BONE ? 0.85f : 0.5f);
+  if (material == monsters::BONE) {
+    Mix(blow, Clatter(noise_, heft_.clacks), 0.0f, 1.2f);
+  }
   Saturate(blow, 1.2f);
   Normalize(blow, 0.9f);
   FadeOut(blow);
