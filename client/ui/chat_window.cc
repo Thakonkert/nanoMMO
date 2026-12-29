@@ -83,8 +83,8 @@ constexpr std::array<const char*, 16> kHelp = {
     N_("/war and a guild's name asks that guild to war."),
     N_("/report, a name and what they did tells the game masters."),
     N_("Shift and a click on an item in your bag puts it in the line."),
-    N_("/loc, or a click on where you stand under the map, puts your place in "
-       "the line, and a click on a place in the chat pins it on the map."),
+    N_("/loc puts your place in the line, and a click on a place in the chat "
+       "pins it on the map."),
     N_("/help shows these again."),
 };
 constexpr std::array<const char*, 16> kGameMasterHelp = {

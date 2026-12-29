@@ -472,8 +472,8 @@ msgid "Shift and a click on an item in your bag puts it in the line."
 msgstr "Un clic cu Shift pe un obiect din rucsac îl pune în mesaj."
 
 #: client/ui/chat_window.cc
-msgid "/loc, or a click on where you stand under the map, puts your place in the line, and a click on a place in the chat pins it on the map."
-msgstr "/loc, sau un clic pe locul de sub hartă, pune locul personajului în rând, iar un clic pe un loc din chat îl fixează pe hartă."
+msgid "/loc puts your place in the line, and a click on a place in the chat pins it on the map."
+msgstr "/loc pune locul personajului în rând, iar un clic pe un loc din chat îl fixează pe hartă."
 
 #: client/ui/chat_window.cc
 msgid "/help shows these again."
@@ -1443,10 +1443,6 @@ msgstr "din $0"
 #: client/ui/looks/fight.cc
 msgid "Phase $0 of $1"
 msgstr "Faza $0 din $1"
-
-#: client/ui/map.cc
-msgid "Share where you stand"
-msgstr "Trimiterea locului în chat"
 
 #: client/ui/map.cc
 msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
@@ -6214,6 +6210,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Share where you stand"
+#~ msgstr "Trimiterea locului în chat"
 
 #~ msgid "The stories come from a server's storyteller, and there's none offline."
 #~ msgstr "Poveștile vin de la povestitorul unui server, iar offline nu e niciunul."

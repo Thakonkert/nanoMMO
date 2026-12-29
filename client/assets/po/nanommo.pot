@@ -459,7 +459,7 @@ msgid "Shift and a click on an item in your bag puts it in the line."
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "/loc, or a click on where you stand under the map, puts your place in the line, and a click on a place in the chat pins it on the map."
+msgid "/loc puts your place in the line, and a click on a place in the chat pins it on the map."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -1422,10 +1422,6 @@ msgstr ""
 
 #: client/ui/looks/fight.cc
 msgid "Phase $0 of $1"
-msgstr ""
-
-#: client/ui/map.cc
-msgid "Share where you stand"
 msgstr ""
 
 #: client/ui/map.cc

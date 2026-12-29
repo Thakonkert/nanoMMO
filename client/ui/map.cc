@@ -374,11 +374,7 @@ ImVec2 LandMap::WritePage(const MenuPage& page,
                      static_cast<int>(std::lround(z)));
     y += looks::Say(draw, fonts.text, Ui(19.0f), {page.min.x, y + Ui(2.0f)},
                     looks::kAsh, place) +
-         Ui(page.small ? 10.0f : 26.0f);
-    ImGui::SetCursorScreenPos({page.min.x, y});
-    share_ = GameButton("Share where you stand");
-    right = std::max(right, ImGui::GetItemRectMax().x);
-    y += Ui(kButtonHeight);
+         Ui(2.0f);
   }
   if (!page.small) {
     y += Ui(34.0f);
@@ -405,8 +401,7 @@ void LandMap::BuildPage(const MenuPage& page,
                looks::kAsh, Tr("Nobody has drawn a map of this land."));
     return;
   }
-  // The text comes first, so that its button gets the clicks on it and the map
-  // knows its size, and lies over the map.
+  // The text comes first, as the map goes by its size, and lies over the map.
   draw->ChannelsSplit(2);
   draw->ChannelsSetCurrent(1);
   const ImVec2 written = WritePage(page, figures);
