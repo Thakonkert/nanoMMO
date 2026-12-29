@@ -184,6 +184,78 @@
           "rawSql": "SELECT toString(level) AS level, count() AS players\nFROM events\nWHERE $__timeFilter(time) AND kind = 'level'\nGROUP BY level\nORDER BY toUInt32(level)"
         }
       ]
+    },
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "Items crafted",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT what AS item, sum(count) AS crafted\nFROM events\nWHERE $__timeFilter(time) AND kind = 'craft'\nGROUP BY what\nORDER BY crafted DESC, what"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Fish caught",
+      "gridPos": {
+        "x": 8,
+        "y": 30,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT what AS fish, sum(count) AS caught\nFROM events\nWHERE $__timeFilter(time) AND kind = 'catch'\nGROUP BY what\nORDER BY caught DESC, what"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Resources harvested",
+      "gridPos": {
+        "x": 16,
+        "y": 30,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT what AS resource, sum(count) AS harvested\nFROM events\nWHERE $__timeFilter(time) AND kind = 'harvest'\nGROUP BY what\nORDER BY harvested DESC, what"
+        }
+      ]
     }
   ]
 }
