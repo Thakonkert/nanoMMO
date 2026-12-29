@@ -14,6 +14,7 @@
 
 #include "client/sound/synth.h"
 #include "client/sound/takes.h"
+#include "client/sound/water.h"
 
 namespace nanommo {
 namespace {
@@ -49,38 +50,10 @@ float Carries(float away) {
 }
 
 Samples FountainSound(uint32_t seed) {
-  Noise noise(seed);
   const auto length = static_cast<std::size_t>(SamplesIn(kLoop));
   const auto seam = static_cast<std::size_t>(SamplesIn(kSeam));
-  Samples s(length + seam, 0.0f);
-  // Sheets of water hiss, louder and softer with the wind.
-  Filter sheet;
-  Filter body;
-  for (std::size_t i = 0; i < s.size(); ++i) {
-    const float t = static_cast<float>(i) / kRate;
-    const float swell = 0.8f + 0.12f * std::sin(kTau * 3.0f * t / kLoop) +
-                        0.08f * std::sin(kTau * 7.0f * t / kLoop + 1.3f);
-    s[i] = swell * (0.1f * sheet.Run(noise.Next(), 2300.0f, 0.6f).band +
-                    0.16f * body.Run(noise.Next(), 520.0f, 0.7f).band);
-  }
-  // Bubbles ring as they close, lower for larger ones, with a rising pitch.
-  const int bubbles = static_cast<int>(230.0f * (kLoop + kSeam));
-  for (int k = 0; k < bubbles; ++k) {
-    const auto start = static_cast<std::size_t>(noise.Uniform() * s.size());
-    const float size = noise.Uniform();
-    const float hertz = 420.0f + 1900.0f * (1.0f - size) * (1.0f - size);
-    const float decay = 0.006f + 0.02f * size;
-    const float loud = noise.Uniform();
-    const float gain = 0.12f * loud * loud;
-    float phase = 0.0f;
-    const auto lasts = static_cast<std::size_t>(SamplesIn(5.0f * decay));
-    for (std::size_t i = 0; i < lasts && start + i < s.size(); ++i) {
-      const float t = static_cast<float>(i) / kRate;
-      phase += hertz * (1.0f + 0.45f * std::min(t / decay, 1.0f)) / kRate;
-      s[start + i] += gain * std::min(t / 0.001f, 1.0f) * std::exp(-t / decay) *
-                      std::sin(kTau * phase);
-    }
-  }
+  Samples s = FountainWater(seed, kLoop + kSeam);
+  s.resize(length + seam, 0.0f);
   for (std::size_t i = 0; i < seam; ++i) {
     const float in = static_cast<float>(i) / static_cast<float>(seam);
     s[i] = s[i] * std::sqrt(in) + s[length + i] * std::sqrt(1.0f - in);

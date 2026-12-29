@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "client/scenery/daylight.h"
+#include "client/sound/water.h"
 #include "common/content/world.h"
 
 namespace nanommo {
@@ -73,7 +74,7 @@ Samples Silence() {
   return Samples(static_cast<std::size_t>(SamplesIn(kLoop + kSeam)), 0.0f);
 }
 
-// A drop on a leaf or the ground, or with the pitch rising, on water.
+// A drop in a cave, whose pitch changes by `rise`.
 void Drop(Samples& into, std::size_t at, float hertz, float rise, float decay,
           float gain) {
   const std::size_t length = static_cast<std::size_t>(SamplesIn(5.0f * decay));
@@ -84,38 +85,6 @@ void Drop(Samples& into, std::size_t at, float hertz, float rise, float decay,
     phase += f / kRate;
     into[at + i] += gain * std::sin(kTau * phase) * std::exp(-t / decay);
   }
-}
-
-// A plain hiss sounds like a television left on.
-Samples Rain(uint32_t seed, float per_second, float loudness, float body) {
-  Noise noise(seed);
-  Samples s = Silence();
-  const int drops = static_cast<int>(per_second * (kLoop + kSeam));
-  for (int d = 0; d < drops; ++d) {
-    const auto at = static_cast<std::size_t>(noise.Uniform() * s.size());
-    const float g = noise.Between(0.2f, 1.0f);
-    Drop(s, at, noise.Between(1600.0f, 6800.0f), 0.0f,
-         noise.Between(0.0015f, 0.006f), loudness * g * g);
-  }
-  Filter low;
-  for (float& v : s) {
-    v += body * low.Run(noise.Next(), 700.0f, 0.5f).low;
-  }
-  return Looped(std::move(s));
-}
-
-// Drops on water ring up in pitch, as each traps a bubble.
-Samples OnWater(uint32_t seed) {
-  Noise noise(seed);
-  Samples s = Silence();
-  const int drops = static_cast<int>(140.0f * (kLoop + kSeam));
-  for (int d = 0; d < drops; ++d) {
-    const auto at = static_cast<std::size_t>(noise.Uniform() * s.size());
-    const float g = noise.Between(0.3f, 1.0f);
-    Drop(s, at, noise.Between(800.0f, 1900.0f), 0.7f,
-         noise.Between(0.008f, 0.016f), 0.16f * g * g);
-  }
-  return Looped(std::move(s));
 }
 
 Samples Wind(uint32_t seed) {
@@ -392,13 +361,19 @@ Ambience::Loop& Ambience::Made(int bed) {
   };
   switch (bed) {
     case kRain:
-      both([](uint32_t seed) { return Rain(seed, 420.0f, 0.22f, 0.05f); });
+      both([](uint32_t seed) {
+        return Looped(RainDrops(seed, kLoop + kSeam, 420.0f, 0.069f));
+      });
       break;
     case kDownpour:
-      both([](uint32_t seed) { return Rain(seed, 2600.0f, 0.12f, 0.16f); });
+      both([](uint32_t seed) {
+        return Looped(RainDrops(seed, kLoop + kSeam, 1800.0f, 0.095f));
+      });
       break;
     case kWater:
-      both(OnWater);
+      both([](uint32_t seed) {
+        return Looped(RainOnWater(seed, kLoop + kSeam, 0.056f));
+      });
       break;
     case kWind:
       both(Wind);
