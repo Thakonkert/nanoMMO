@@ -70,6 +70,36 @@ TEST(Walking, StopsAtWallsAndColumnsAndSlidesAlongThem) {
   EXPECT_EQ(at.x, 2.0f);
 }
 
+TEST(Walking, SlidesAlongAWallAtAnyAngle) {
+  const nanommo::Terrain flat;
+  constexpr float kFar = 60.0f;
+  for (float turn = 0.0f; turn < 3.14f; turn += 0.13f) {
+    const float along_x = std::cos(turn);
+    const float along_z = std::sin(turn);
+    const nanommo::Built built{
+        .walls = {{.from = {.x = -kFar * along_x, .z = -kFar * along_z},
+                   .to = {.x = kFar * along_x, .z = kFar * along_z},
+                   .thickness = 1.0f}}};
+    for (const float side : {-1.0f, 1.0f}) {
+      const float in_x = side * along_z;
+      const float in_z = -side * along_x;
+      for (const float way : {-1.0f, 1.0f}) {
+        nanommo::Position at{.x = -0.95f * in_x, .z = -0.95f * in_z};
+        for (int tick = 0; tick < 20; ++tick) {
+          nanommo::WalkAlong(flat, at, 0.8f * way * along_x + 0.6f * in_x,
+                             0.8f * way * along_z + 0.6f * in_z, true, 0.05f,
+                             &built);
+        }
+        const float gone =
+            way * (at.x.metres() * along_x + at.z.metres() * along_z);
+        EXPECT_GT(gone, 0.5f * nanommo::kRunSpeed)
+            << turn << " " << side << " " << way;
+        EXPECT_LT(at.x.metres() * in_x + at.z.metres() * in_z, -0.89f);
+      }
+    }
+  }
+}
+
 TEST(Walking, RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey) {
   nanommo::StoreyPlan plan;
   plan.floors.push_back({.storey = 1,
