@@ -79,7 +79,8 @@ struct Razed {};
 /// In the format of a monster.
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
 
-/// One wall per side, corners at `size` meters. Empty for fewer than 3 sides.
+/// One wall per side, corners at `size` meters, and the columns in rows along
+/// the walls. Empty for fewer than 3 sides.
 Built RoomOf(const campus::Room& room);
 
 enum class Phase { kLobby, kFight };

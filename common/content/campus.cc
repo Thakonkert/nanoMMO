@@ -1,8 +1,10 @@
 #include "common/content/campus.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <set>
 #include <string_view>
@@ -132,6 +134,16 @@ std::optional<Place> BaseOf(const campus::Campus& campus, uint32_t faction) {
     }
   }
   return std::nullopt;
+}
+
+Place AlongWalls(uint32_t sides, float share) {
+  const float half = std::numbers::pi_v<float> / static_cast<float>(sides);
+  const float along = share * static_cast<float>(sides) + 0.5f;
+  const float side = std::floor(along);
+  const float middle = 2.0f * half * side;
+  const float aside = (2.0f * (along - side) - 1.0f) * std::tan(half);
+  return {.x = std::sin(middle) + aside * std::cos(middle),
+          .z = std::cos(middle) - aside * std::sin(middle)};
 }
 
 }  // namespace nanommo
