@@ -47,16 +47,13 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 std::string_view enemy, uint32_t rival_of,
                 const Noticed& noticed);
 
-/// Room of a pennant over a figure, in pixels at a scale of 1.
-inline constexpr float kPennant = 52.0f;
-
 /// At a scale of 1.
 inline constexpr float kPennantTall = 42.0f;
 inline constexpr float kPennantWide = 2.0f * kFlagHalf * kPennantTall;
 
 /// TraceFlag() with an outline. The tips are at the height of `at`.
 void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
-                 float scale, float shown);
+                 float scale);
 
 void DrawBubble(ImDrawList* draw, ImVec2 min, ImVec2 max, ImVec2 tip,
                 bool pointed, ImFont* font, float size,

@@ -83,17 +83,16 @@ Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
 }  // namespace
 
 void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
-                 float scale, float shown) {
+                 float scale) {
   const float tall = Ui(kPennantTall) * scale;
   const float half = kFlagHalf * tall;
   const float rim = std::max(1.0f, Ui(2.0f) * scale);
   const float top = at.y - tall;
   const auto edge = [&](float side) {
     const float notch = at.y - kFlagNotch * tall + rim;
-    draw->AddQuadFilled({at.x, top - rim},
-                        {at.x + side * (half + rim), top - rim},
-                        {at.x + side * (half + rim), at.y + 1.4f * rim},
-                        {at.x, notch}, Faded(kInk, shown));
+    draw->AddQuadFilled(
+        {at.x, top - rim}, {at.x + side * (half + rim), top - rim},
+        {at.x + side * (half + rim), at.y + 1.4f * rim}, {at.x, notch}, kInk);
   };
   edge(-1.0f);
   edge(1.0f);
@@ -105,9 +104,9 @@ void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
   TraceFlag(faction.emblem(), 2, 1,
             [&](const std::array<Vector2, 4>& quad, Thread thread) {
               const Color& dye = thread == Thread::kCloth ? color : ink;
-              draw->AddQuadFilled(
-                  on(quad[0]), on(quad[1]), on(quad[2]), on(quad[3]),
-                  Faded(IM_COL32(dye.r, dye.g, dye.b, 255), shown));
+              draw->AddQuadFilled(on(quad[0]), on(quad[1]), on(quad[2]),
+                                  on(quad[3]),
+                                  IM_COL32(dye.r, dye.g, dye.b, 255));
             });
 }
 
@@ -210,7 +209,8 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
   std::vector<Plate> plates;
   std::vector<std::string> levels;
   for (const Figure& figure : figures) {
-    if (!HasNameplate(figure)) {
+    if (!HasNameplate(figure) ||
+        (noticed.battle && !figure.monster && !figure.npc)) {
       continue;
     }
     Plate plate{.kind = KindOf(figure, noticed), .figure = &figure};
@@ -240,9 +240,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                                   Vector3Subtract(over, {0.0f, 0.5f, 0.0f}),
                                   state.seen_frame, seconds);
     }
-    plate.extent = noticed.emblems != nullptr && !figure.monster && !figure.npc
-                       ? ImVec2{Ui(36.0f), Ui(48.0f)}
-                       : Extent(font, size, figure.name);
+    plate.extent = Extent(font, size, figure.name);
     if (figure.monster) {
       plate.extent.x += Extent(font, size, absl::StrCat(figure.level, "  ")).x;
     }
@@ -257,15 +255,6 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       continue;
     }
     ImVec2 at = plate.at;
-    if (noticed.emblems != nullptr && !figure.monster && !figure.npc) {
-      if (const auto side = noticed.emblems->find(figure.faction);
-          side != noticed.emblems->end()) {
-        DrawPennant(draw, at, side->second,
-                    1.0f - 0.5f * plate.away / kFarthest,
-                    plate.shown * EmblemShown(figure));
-      }
-      continue;
-    }
     // Has the crystal, and the target frame for the rest.
     if (plate.target) {
       continue;

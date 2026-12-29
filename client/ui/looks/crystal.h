@@ -28,8 +28,7 @@ class Crystal {
   /// Once a frame, before Draw().
   void Follow(const std::vector<Figure>& figures, uint32_t target,
               uint32_t target_player, float seconds);
-  /// raised is in pixels, over what else hangs there.
-  void Draw(ImDrawList* draw, const Camera3D& camera, float raised) const;
+  void Draw(ImDrawList* draw, const Camera3D& camera) const;
 
   std::optional<Vector3> over() const;
   int broken() const { return static_cast<int>(broken_.size()); }
