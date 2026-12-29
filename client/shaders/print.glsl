@@ -86,6 +86,16 @@ void PrintInk(vec3 own, int which, float to, out vec3 light, out vec3 shade) {
   shade = mix(own * styleShade, PrintShade(ink), to);
 }
 
+// Gives an ink part of the hue of what it prints, `by` from 0 to 1 of the way
+// that `own` is from that ink by day. Moonlight leaves a third of it.
+vec3 PrintHue(vec3 ink, vec3 own, int which, float by) {
+  vec3 by_day = styleInksByDay[which];
+  vec3 apart = own / max(StyleLuma(own), 1e-3) -
+               by_day / max(StyleLuma(by_day), 1e-3);
+  float left = by * mix(1.0, 0.33, stylePrint.w);
+  return max(ink + left * StyleLuma(ink) * apart, vec3(0.0));
+}
+
 // How far the edge of a shade is pushed into the light at a place, as strokes
 // that taper to a point. `along` runs along the edge, in strokes, and `gone`
 // is from 0 to 1 for a place too far to show them.

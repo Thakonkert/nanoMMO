@@ -176,7 +176,7 @@ continent {
     }
     south {
       width: 2.6
-      earth: 0xA98A5CFF
+      earth: 0xA67C54FF
       lanterns: 24
       through { x: 0 z: -256 }
       through { x: 2 z: -240 }
@@ -192,7 +192,7 @@ continent {
     north_z: 170 south_z: 332
     north {
       width: 2.6
-      earth: 0xA98A5CFF
+      earth: 0xA67C54FF
       lanterns: 24
       through { x: 0 z: 150 }
       through { x: -4 z: 165 }
@@ -1856,7 +1856,7 @@ lands {
   # Roads from the four gates past the landmarks.
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 24
     through { x: 0 z: -39 }
     through { x: 0 z: -45 }
@@ -1874,7 +1874,7 @@ lands {
   }
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 24
     through { x: 39 z: 0 }
     through { x: 43.5 z: 1.4 }
@@ -1892,7 +1892,7 @@ lands {
   # To the crossing.
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 7
     through { x: 47.6 z: 6.8 }
     through { x: 51 z: 12 }
@@ -1902,7 +1902,7 @@ lands {
   }
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 24
     bridge {
       width: 2.8
@@ -1927,7 +1927,7 @@ lands {
   }
   roads {
     width: 2.4
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 26
     through { x: 1.4 z: 47 }
     through { x: 8 z: 51 }
@@ -1951,7 +1951,7 @@ lands {
   }
   roads {
     width: 2.4
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 26
     bridge {
       width: 2.6
@@ -1982,7 +1982,7 @@ lands {
   }
   roads {
     width: 2.4
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     bridge {
       width: 2.2
       rise: 1.5
@@ -2900,7 +2900,7 @@ biomes {
     inks {
       paper: [0.99, 0.93, 0.78]
       key: [0.16, 0.14, 0.34]
-      ground: [0.5, 0.74, 0.28]
+      ground: [0.4, 0.55, 0.25]
       earth: [0.9, 0.62, 0.34]
       foliage: [0.1, 0.5, 0.36]
       shadow: [0.38, 0.28, 0.64]
@@ -2984,7 +2984,7 @@ biomes {
     tall_size { smallest: 0.7 spread: 0.45 }
     width: 0.034
     lean: 0.3
-    tips: [0x86B653FF, 0xAFBE5CFF, 0x62A05AFF]
+    tips: [0x7C9C4CFF, 0x9EA654FF, 0x5C8648FF]
     lowest: 0.6
     highest: 12
     shine: 0.6
@@ -3014,7 +3014,7 @@ biomes {
   weather { weather: WEATHER_STORM weight: 2 }
   weather { weather: WEATHER_MIST weight: 2 }
   ambience { wind: 0.12 }
-  floor { soil: 0x5E9C3CFF soil_share: 0.5 woods: 0x6E6A34FF woods_share: 0.6 mud: 0x7C6444FF mud_share: 0.75 patches: 0x9DB04AFF patches_share: 0.5 patch: 38 }
+  floor { soil: 0x64803CFF soil_share: 0.5 woods: 0x6E6A34FF woods_share: 0.6 mud: 0x7C6444FF mud_share: 0.75 patches: 0x94904CFF patches_share: 0.5 patch: 38 }
   # Flower drifts in the open.
   plants {
     name: "poppy"
