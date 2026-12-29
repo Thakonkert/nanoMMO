@@ -1,4 +1,4 @@
-// BuildPage() of PartyWindow and GuildWindow, which share a tab.
+// BuildPage() of PartyWindow and GuildWindow.
 
 #include <algorithm>
 #include <cstdint>
@@ -45,68 +45,80 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const float left = page.min.x;
-  const float wide = page.wide();
   std::optional<protocol::PartyAction> action;
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Head(page), {left, y}, looks::kChalk,
                   Tr("Party")) +
-       Ui(page.small ? 6.0f : 18.0f);
+       Ui(page.small ? 10.0f : 26.0f);
   if (party.members().empty()) {
-    y +=
-        looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kAsh,
-                   Tr("You're in no party. Asking someone starts one."), wide) +
-        Ui(18.0f);
+    y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kAsh,
+                    Tr("You're in no party. Asking someone starts one."),
+                    page.wide()) +
+         Ui(page.small ? 18.0f : 30.0f);
+  } else {
+    MenuPage list = page;
+    list.min.y = y;
+    list.max.y -= TextBoxHeight() + Ui(kButtonHeight + 34.0f);
+    y = BuildMembers(list, party) + Ui(12.0f);
+    const float button = Ui(210.0f);
+    ImGui::SetCursorScreenPos(
+        {page.max.x - button, page.max.y - Ui(kButtonHeight)});
+    if (GameButton("Leave the party", button)) {
+      action.emplace().set_leave(true);
+    }
   }
+  if (Asks("##asked", Tr("Someone playing here"), asked_,
+           N_("Ask them to join"), {left, y}, Ui(300.0f))) {
+    action.emplace().set_invite(asked_.data());
+    asked_.fill('\0');
+  }
+  return action;
+}
+
+float PartyWindow::BuildMembers(const MenuPage& page,
+                                const protocol::Party& party) {
+  const Fonts& fonts = GetFonts();
   const float row = Ui(page.small ? 40.0f : 54.0f);
-  const float foot = page.max.y - Ui(page.small ? 94.0f : 158.0f);
-  ImGui::SetCursorScreenPos({left, y});
+  const float gap = Ui(page.small ? 32.0f : 72.0f);
+  // The second column starts once the first one is full.
+  const int fit = std::max(static_cast<int>(page.tall() / row), 1);
+  const int rows = std::max(std::min(party.members_size(), fit),
+                            (party.members_size() + 1) / 2);
   const float tall =
-      std::clamp(static_cast<float>(party.members_size()) * row + Ui(14.0f),
-                 1.0f, std::max(foot - y, row));
-  ImGui::BeginChild("##party", {wide, tall}, ImGuiChildFlags_None,
+      std::min(static_cast<float>(rows) * row + Ui(14.0f), page.tall());
+  const float wide = (page.wide() - gap) / 2.0f - Ui(8.0f);
+  ImGui::SetCursorScreenPos(page.min);
+  ImGui::BeginChild("##party", {page.wide(), tall}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);
-  ImDrawList* inner = ImGui::GetWindowDrawList();
-  ImVec2 at = ImGui::GetCursorScreenPos();
-  bool first = true;
-  for (const protocol::PartyMember& member : party.members()) {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const ImVec2 from = ImGui::GetCursorScreenPos();
+  for (int i = 0; i < party.members_size(); ++i) {
+    const protocol::PartyMember& member = party.members(i);
+    const ImVec2 at{from.x + static_cast<float>(i / rows) * (wide + gap),
+                    from.y + static_cast<float>(i % rows) * row};
     const float share = member.max_health() > 0
                             ? static_cast<float>(member.health()) /
                                   static_cast<float>(member.max_health())
                             : 0.0f;
     const ImU32 tone = share <= 0.0f ? looks::kDust : looks::kChalk;
     const float name = looks::Extent(fonts.bold, Ui(21.0f), member.name()).x;
-    looks::Say(inner, fonts.bold, Ui(21.0f), at, tone, member.name());
-    looks::Say(inner, fonts.text, Ui(16.0f),
+    looks::Say(draw, fonts.bold, Ui(21.0f), at, tone, member.name());
+    looks::Say(draw, fonts.text, Ui(16.0f),
                {at.x + name + Ui(12.0f), at.y + Ui(5.0f)}, looks::kAsh,
-               first ? absl::Substitute(Tr("Level $0, leads"), member.level())
-                     : absl::Substitute(Tr("Level $0"), member.level()));
-    looks::SayRight(inner, fonts.text, Ui(16.0f),
-                    {at.x + wide - Ui(14.0f), at.y + Ui(5.0f)}, looks::kAsh,
+               absl::Substitute(i == 0 ? Tr("Level $0, leads") : Tr("Level $0"),
+                                member.level()));
+    looks::SayRight(draw, fonts.text, Ui(16.0f), {at.x + wide, at.y + Ui(5.0f)},
+                    looks::kAsh,
                     absl::StrCat(member.health(), " / ", member.max_health()));
-    looks::Level(inner, {at.x, at.y + Ui(31.0f)},
-                 {at.x + wide - Ui(14.0f), at.y + Ui(34.0f)}, share,
+    looks::Level(draw, {at.x, at.y + Ui(31.0f)},
+                 {at.x + wide, at.y + Ui(34.0f)}, share,
                  share < 0.4f ? looks::kVermilion : tone);
-    at.y += row;
-    first = false;
   }
-  ImGui::SetCursorScreenPos(at);
+  ImGui::SetCursorScreenPos({from.x, from.y + static_cast<float>(rows) * row});
   ImGui::Dummy({1.0f, 1.0f});
   looks::ShowMore();
   ImGui::EndChild();
-  y += tall + Ui(12.0f);
-  if (Asks("##asked", Tr("Someone playing here"), asked_,
-           N_("Ask them to join"), {left, y}, std::min(wide, Ui(300.0f)))) {
-    action.emplace().set_invite(asked_.data());
-    asked_.fill('\0');
-  }
-  if (!party.members().empty()) {
-    ImGui::SetCursorScreenPos(
-        {left, y + TextBoxHeight() + Ui(24.0f + kButtonHeight)});
-    if (GameButton("Leave the party", std::min(wide, Ui(300.0f)))) {
-      action.emplace().set_leave(true);
-    }
-  }
-  return action;
+  return page.min.y + tall;
 }
 
 std::optional<protocol::GuildAction> GuildWindow::BuildPage(
@@ -299,9 +311,16 @@ std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
   ImGui::BeginChild("##roster", {page.wide(), std::max(foot - page.min.y, row)},
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* inner = ImGui::GetWindowDrawList();
-  ImVec2 at = ImGui::GetCursorScreenPos();
-  const float wide = page.wide() - Ui(16.0f);
-  for (const protocol::GuildMember& member : yours.members()) {
+  const ImVec2 from = ImGui::GetCursorScreenPos();
+  // Two columns to read down, where the page has the room.
+  const int columns = page.small ? 1 : 2;
+  const int rows = (yours.members_size() + columns - 1) / columns;
+  const float gap = Ui(72.0f);
+  const float wide = (page.wide() - Ui(16.0f) + gap) / columns - gap;
+  for (int i = 0; i < yours.members_size(); ++i) {
+    const protocol::GuildMember& member = yours.members(i);
+    const ImVec2 at{from.x + static_cast<float>(i / rows) * (wide + gap),
+                    from.y + static_cast<float>(i % rows) * row};
     const bool lower = member.id() != you && yours.rank() > member.rank();
     ImGui::PushID(static_cast<int>(member.id()));
     ImGui::SetCursorScreenPos(at);
@@ -341,9 +360,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
       ImGui::EndPopup();
     }
     ImGui::PopID();
-    at.y += row;
   }
-  ImGui::SetCursorScreenPos(at);
+  ImGui::SetCursorScreenPos({from.x, from.y + static_cast<float>(rows) * row});
   ImGui::Dummy({1.0f, 1.0f});
   looks::ShowMore();
   ImGui::EndChild();

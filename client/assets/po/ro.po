@@ -403,7 +403,7 @@ msgstr "Aici apare ce se poate purta."
 msgid "All"
 msgstr "Toate"
 
-#: client/ui/chat_window.cc client/ui/social_page.cc
+#: client/ui/chat_window.cc client/ui/game_menu.cc client/ui/social_page.cc
 msgid "Guild"
 msgstr "Breaslă"
 
@@ -798,9 +798,9 @@ msgstr "Hartă"
 msgid "Crafting"
 msgstr "Meșteșug"
 
-#: client/ui/game_menu.cc
-msgid "Party and guild"
-msgstr "Grup și breaslă"
+#: client/ui/game_menu.cc client/ui/party_window.cc client/ui/social_page.cc
+msgid "Party"
+msgstr "Grup"
 
 #: client/ui/game_menu.cc client/ui/menu.cc
 msgid "Settings"
@@ -1990,10 +1990,6 @@ msgstr "Raze de lumină"
 msgid "Anti-aliasing"
 msgstr "Margini netede"
 
-#: client/ui/party_window.cc client/ui/social_page.cc
-msgid "Party"
-msgstr "Grup"
-
 #: client/ui/party_window.cc
 msgid "Join a party?"
 msgstr "Intrare în grup?"
@@ -2324,8 +2320,8 @@ msgid "You're in no party. Asking someone starts one."
 msgstr "Personajul nu e în niciun grup. Prima invitație pornește unul."
 
 #: client/ui/social_page.cc
-msgid "Level $0, leads"
-msgstr "Nivelul $0, conduce"
+msgid "Leave the party"
+msgstr "Ieșire din grup"
 
 #: client/ui/social_page.cc
 msgid "Someone playing here"
@@ -2336,8 +2332,8 @@ msgid "Ask them to join"
 msgstr "Invitare"
 
 #: client/ui/social_page.cc
-msgid "Leave the party"
-msgstr "Ieșire din grup"
+msgid "Level $0, leads"
+msgstr "Nivelul $0, conduce"
 
 #: client/ui/social_page.cc
 msgid "You're in no guild. Found one with a name of 3 to 24 letters."
@@ -6896,6 +6892,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Party and guild"
+#~ msgstr "Grup și breaslă"
 
 #~ msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
 #~ msgstr "Un clic pe un loc duce personajul acolo. Harta se mută trăgând de ea și se apropie cu rotița."

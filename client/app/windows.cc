@@ -389,21 +389,18 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
         *asks().mutable_craft() = *crafted;
       }
       break;
-    case MenuTab::kSocial: {
-      MenuPage left = *page;
-      left.max.x = page->min.x + page->wide() * 0.36f;
-      MenuPage right = *page;
-      right.min.x = page->min.x + page->wide() * 0.46f;
+    case MenuTab::kParty:
       if (const std::optional<protocol::PartyAction> asked =
-              party.BuildPage(left, connection.party())) {
+              party.BuildPage(*page, connection.party())) {
         *asks().mutable_party() = *asked;
       }
+      break;
+    case MenuTab::kGuild:
       if (const std::optional<protocol::GuildAction> asked =
-              guild.BuildPage(right, connection.guild(), world.you())) {
+              guild.BuildPage(*page, connection.guild(), world.you())) {
         *asks().mutable_guild() = *asked;
       }
       break;
-    }
     case MenuTab::kSettings: {
       bool helps = game_menu.helps();
       choice = menu.BuildTab(*page, settings, &helps, reset_hotbar);

@@ -273,13 +273,13 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
 
 LandMap::PageFrame LandMap::FrameOf(const MenuPage& page) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  // Under the tabs.
-  const ImVec2 min{0.0f, page.min.y - Ui(page.small ? 2.0f : 38.0f)};
+  // Beside the tabs.
+  const ImVec2 min{page.min.x - Ui(page.small ? 18.0f : 48.0f), 0.0f};
   const float close = Ui(page.small ? 24.0f : 60.0f);
   return {.min = min,
           .max = screen,
-          .origin = {screen.x / 2.0f, (min.y + screen.y) / 2.0f},
-          .reach = {screen.x / 2.0f, (screen.y - min.y) / 2.0f - close}};
+          .origin = {(min.x + screen.x) / 2.0f, screen.y / 2.0f},
+          .reach = {(screen.x - min.x) / 2.0f, screen.y / 2.0f - close}};
 }
 
 void LandMap::KeepOnLand(const PageFrame& frame) {
@@ -398,11 +398,11 @@ void LandMap::BuildPage(const MenuPage& page,
   Steer(frame, figures, wheel);
   const ImVec2 min = frame.min;
   const ImVec2 max = frame.max;
-  // From one side of the screen to the other, and faded under the tabs alone.
+  // Up to three edges of the screen, and faded toward the tabs alone.
   const looks::ChartFade fade{
       .min = min,
       .max = max,
-      .fade = {0.0f, Ui(page.small ? 24.0f : 50.0f), 0.0f, 0.0f},
+      .fade = {Ui(page.small ? 16.0f : 40.0f), 0.0f, 0.0f, 0.0f},
       .text_min = page.min,
       .text_max = written,
       .around = Ui(page.small ? 16.0f : 24.0f)};

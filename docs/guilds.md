@@ -1,6 +1,6 @@
 # Guilds
 
-G opens the Party and guild tab of the menu. A guild belongs to one world, like its characters,
+G opens the Guild tab of the menu. A guild belongs to one world, like its characters,
 and a character is in one guild at most.
 
 | Who | Can |

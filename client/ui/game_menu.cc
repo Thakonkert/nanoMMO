@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <numeric>
 #include <optional>
 #include <string>
 #include <utility>
@@ -37,18 +36,41 @@ constexpr float kReels = 0.9f;
 constexpr float kTells = 4.0f;
 constexpr float kFades = 0.5f;
 
-constexpr float kMargin = 96.0f;
-constexpr float kMarginSmall = 28.0f;
-constexpr float kTab = 33.0f;
-constexpr float kTabSmall = 25.0f;
-// Least gap between tabs, below which the icons go and the names shrink.
-constexpr float kGapLeast = 26.0f;
-constexpr float kGapLeastSmall = 16.0f;
 // Of an icon, and of the gap to its name, in heights of the name.
 constexpr float kIcon = 0.86f;
-constexpr float kIconGap = 0.3f;
-constexpr float kBaseline = 92.0f;
-constexpr float kBaselineSmall = 46.0f;
+constexpr float kIconGap = 0.36f;
+constexpr float kCross = 16.0f;
+
+// Points, from the edges of the screen or its safe area.
+struct Arrangement {
+  float left;
+  float top;
+  float right;
+  float foot;
+  // Of a name, and from one tab to the next.
+  float tab;
+  float step;
+  // Between the column and the page.
+  float gap;
+  // Least width of a page beside names.
+  float least;
+};
+constexpr Arrangement kRoomy = {.left = 64.0f,
+                                .top = 84.0f,
+                                .right = 96.0f,
+                                .foot = 128.0f,
+                                .tab = 33.0f,
+                                .step = 66.0f,
+                                .gap = 72.0f,
+                                .least = 960.0f};
+constexpr Arrangement kSmall = {.left = 20.0f,
+                                .top = 24.0f,
+                                .right = 48.0f,
+                                .foot = 70.0f,
+                                .tab = 25.0f,
+                                .step = 52.0f,
+                                .gap = 30.0f,
+                                .least = 760.0f};
 
 struct TabLook {
   const char* name;
@@ -61,7 +83,8 @@ constexpr std::array<TabLook, kMenuTabs> kTabs = {
      {N_("Quests"), "quests"},
      {N_("Map"), "map"},
      {N_("Crafting"), "craft"},
-     {N_("Party and guild"), "guild"},
+     {N_("Party"), "party"},
+     {N_("Guild"), "guild"},
      {N_("Settings"), "settings"}}};
 
 constexpr std::array<std::pair<int, MenuTab>, 7> kTabKeys = {{
@@ -70,12 +93,12 @@ constexpr std::array<std::pair<int, MenuTab>, 7> kTabKeys = {{
     {KEY_T, MenuTab::kQuests},
     {KEY_M, MenuTab::kMap},
     {KEY_K, MenuTab::kCrafting},
-    {KEY_Y, MenuTab::kSocial},
-    {KEY_G, MenuTab::kSocial},
+    {KEY_Y, MenuTab::kParty},
+    {KEY_G, MenuTab::kGuild},
 }};
-constexpr std::array<int, 11> kOtherKeys = {KEY_H,    KEY_O, KEY_TAB,   KEY_Q,
-                                            KEY_LEFT, KEY_E, KEY_RIGHT, KEY_W,
-                                            KEY_A,    KEY_S, KEY_D};
+constexpr std::array<int, 13> kOtherKeys = {
+    KEY_H,     KEY_O,    KEY_TAB, KEY_Q, KEY_UP, KEY_LEFT, KEY_E,
+    KEY_RIGHT, KEY_DOWN, KEY_W,   KEY_A, KEY_S,  KEY_D};
 
 float Eased(float share) {
   const float left = 1.0f - std::clamp(share, 0.0f, 1.0f);
@@ -84,24 +107,16 @@ float Eased(float share) {
 
 }  // namespace
 
-TabRow SpreadTabs(const std::array<float, kMenuTabs>& names, float size,
-                  float room, float least) {
-  const float text = std::accumulate(names.begin(), names.end(), 0.0f);
-  const float cross = TabRow::kCross * size;
-  const float icon = (kIcon + kIconGap) * size;
-  const auto left = [&](float sum) { return (room - sum) / kMenuTabs; };
-  TabRow row;
-  row.icons = left(text + cross + icon * kMenuTabs) >= least;
-  const float sum = text + cross + (row.icons ? icon * kMenuTabs : 0.0f);
-  row.scale = std::min(1.0f, room / (sum + least * kMenuTabs));
-  row.gap = left(sum * row.scale);
-  float x = 0.0f;
-  for (std::size_t i = 0; i < names.size(); ++i) {
-    row.left[i] = x;
-    row.wide[i] = (names[i] + (row.icons ? icon : 0.0f)) * row.scale;
-    x += row.wide[i] + row.gap;
-  }
-  return row;
+TabColumn StackTabs(const std::array<float, kMenuTabs>& names, float size,
+                    float step, ImVec2 room, float least) {
+  const float scale = std::min(1.0f, room.y / (step * kMenuTabs));
+  TabColumn column{.size = size * scale, .step = step * scale};
+  const float icon = kIcon * column.size;
+  const float full =
+      icon + kIconGap * column.size + scale * std::ranges::max(names);
+  column.names = room.x - full >= least;
+  column.wide = column.names ? full : icon;
+  return column;
 }
 
 void GameMenu::set_shut(bool shut) {
@@ -183,9 +198,11 @@ void GameMenu::Press(int key) {
   switch (key) {
     case KEY_Q:
     case KEY_LEFT:
+    case KEY_UP:
       return Turn(-1);
     case KEY_E:
     case KEY_RIGHT:
+    case KEY_DOWN:
       return Turn(1);
     case KEY_W:
     case KEY_A:
@@ -209,7 +226,7 @@ float GameMenu::veil() const {
 }
 
 float GameMenu::veiled() const {
-  constexpr float kView = 0.36f;
+  constexpr float kView = 0.32f;
   return 1.0f - kView * Eased(viewed_);
 }
 
@@ -236,18 +253,9 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
   if (!showing()) {
     return std::nullopt;
   }
-  const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const SafeArea safe = ScreenSafeArea();
-  const bool small = TouchScreen();
-  const float margin = Ui(small ? kMarginSmall : kMargin);
-  const float top = Ui(small ? kBaselineSmall + 22.0f : kBaseline + 58.0f);
-  const float foot = Ui(small ? 70.0f : 128.0f);
-  page_ = {
-      .min = {safe.left + margin, safe.top + top},
-      .max = {screen.x - safe.right - margin, screen.y - safe.bottom - foot},
-      .small = small};
+  Arrange();
   ImGui::SetNextWindowPos({0.0f, 0.0f});
-  ImGui::SetNextWindowSize(screen);
+  ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
   ImGui::Begin("##game menu", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
@@ -257,18 +265,35 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
   ImGui::PopStyleVar();
   looks::EnterGround(looks::Ground::kSlab);
-  const float slide = (1.0f - Eased(turned_)) * side_ * Ui(70.0f);
-  const float rise = (1.0f - Eased(shown_)) * Ui(30.0f);
+  const float rise = (1.0f - Eased(turned_)) * side_ * Ui(50.0f) +
+                     (1.0f - Eased(shown_)) * Ui(30.0f);
   MenuPage moved = page_;
-  moved.min.x += slide;
-  moved.max.x += slide;
   moved.min.y += rise;
   moved.max.y += rise;
   return moved;
 }
 
+void GameMenu::Arrange() {
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const SafeArea safe = ScreenSafeArea();
+  const bool small = TouchScreen();
+  const Arrangement& by = small ? kSmall : kRoomy;
+  const float left = safe.left + Ui(by.left);
+  page_ = {.min = {left, safe.top + Ui(by.top)},
+           .max = {screen.x - safe.right - Ui(by.right),
+                   screen.y - safe.bottom - Ui(by.foot)},
+           .small = small};
+  std::array<float, kMenuTabs> names{};
+  std::ranges::transform(kTabs, names.begin(), [&](const TabLook& tab) {
+    return looks::Extent(GetFonts().title, Ui(by.tab), Tr(tab.name)).x;
+  });
+  column_ = StackTabs(names, Ui(by.tab), Ui(by.step),
+                      {page_.wide() - Ui(by.gap), page_.tall()}, Ui(by.least));
+  page_.min.x += column_.wide + Ui(by.gap);
+}
+
 void GameMenu::End() {
-  DrawTabs(page_);
+  DrawTabs();
   DrawHealth(page_);
   looks::Reink(ImGui::GetCurrentWindow(), looks::Ground::kSlab);
   const float clear = Eased(shown_);
@@ -277,31 +302,25 @@ void GameMenu::End() {
   looks::LeaveGround();
 }
 
-void GameMenu::DrawTabs(const MenuPage& page) {
+void GameMenu::DrawTabs() {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImFont* font = GetFonts().title;
-  const float base =
-      ScreenSafeArea().top + Ui(page.small ? kBaselineSmall : kBaseline);
-  std::array<std::string, kMenuTabs> names;
-  std::array<float, kMenuTabs> wide{};
-  const float full = Ui(page.small ? kTabSmall : kTab);
-  for (std::size_t i = 0; i < names.size(); ++i) {
-    names[i] = Tr(kTabs[i].name);
-    wide[i] = looks::Extent(font, full, names[i]).x;
-  }
-  const TabRow row = SpreadTabs(wide, full, page.wide(),
-                                Ui(page.small ? kGapLeastSmall : kGapLeast));
-  const float size = full * row.scale;
-  const float middle = base - 0.32f * size;
+  const Arrangement& by = page_.small ? kSmall : kRoomy;
+  const float size = column_.size;
+  const float half = Ui(by.gap) / 2.0f;
+  const float left = page_.min.x - Ui(by.gap) - column_.wide;
   for (int i = 0; i < kMenuTabs; ++i) {
     const auto each = static_cast<std::size_t>(i);
     const auto tab = static_cast<MenuTab>(i);
     const bool picked = tab == tab_;
-    const float x = page.min.x + row.left[each];
-    const float across = row.wide[each];
-    ImGui::SetCursorScreenPos({x - row.gap / 2.0f, base - Ui(40.0f)});
+    const std::string name = Tr(kTabs[each].name);
+    const float middle =
+        page_.min.y + column_.step * (static_cast<float>(i) + 0.5f);
+    const float base = middle + 0.32f * size;
+    ImGui::SetCursorScreenPos({left - half, middle - column_.step / 2.0f});
     ImGui::PushID(i);
-    if (ImGui::InvisibleButton("##tab", {across + row.gap, Ui(60.0f)})) {
+    if (ImGui::InvisibleButton("##tab",
+                               {column_.wide + 2.0f * half, column_.step})) {
       Open(tab);
     }
     ImGui::PopID();
@@ -310,28 +329,35 @@ void GameMenu::DrawTabs(const MenuPage& page) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     }
     const ImU32 color = picked || hovered ? looks::kChalk : looks::kAsh;
-    float name = x;
-    if (row.icons) {
-      looks::CutOver(draw, kTabs[each].icon, {x + kIcon * size / 2.0f, middle},
-                     kIcon * size, color, looks::kDust);
-      name += (kIcon + kIconGap) * size;
+    const float icon = kIcon * size;
+    looks::CutOver(draw, kTabs[each].icon, {left + icon / 2.0f, middle}, icon,
+                   color, looks::kDust);
+    float across = icon;
+    if (column_.names) {
+      const ImVec2 extent = looks::Extent(font, size, name);
+      across += kIconGap * size;
+      looks::Say(draw, font, size, {left + across, base - extent.y * 0.79f},
+                 color, name);
+      across += extent.x;
+    } else if (hovered && !page_.small) {
+      ImGui::SetTooltip("%s", name.c_str());
     }
-    const float up = looks::Extent(font, size, names[each]).y;
-    looks::Say(draw, font, size, {name, base - up * 0.79f}, color, names[each]);
     if (picked) {
-      looks::DrawTabCut(draw, {x - Ui(3.0f), base + Ui(9.0f)},
+      looks::DrawTabCut(draw, {left - Ui(3.0f), base + Ui(9.0f)},
                         across + Ui(6.0f), Eased(turned_),
                         540u + static_cast<uint32_t>(i));
     }
   }
-  const float cross = TabRow::kCross * size / 2.0f;
-  const ImVec2 close{page.max.x - cross, middle};
+  // In the corner past the page.
+  const float in = Ui(by.right) / 2.0f;
+  const ImVec2 close{page_.max.x + in, ScreenSafeArea().top + in};
   const float reach = Ui(24.0f);
   ImGui::SetCursorScreenPos({close.x - reach, close.y - reach});
   if (ImGui::InvisibleButton("##close", {2.0f * reach, 2.0f * reach})) {
     Close();
   }
-  looks::DrawCross(draw, close, cross, ImGui::IsItemHovered(), true);
+  looks::DrawCross(draw, close, Ui(kCross) / 2.0f, ImGui::IsItemHovered(),
+                   true);
 }
 
 void GameMenu::DrawHealth(const MenuPage& page) {
