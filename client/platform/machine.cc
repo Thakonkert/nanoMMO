@@ -9,6 +9,7 @@
 #include <cstdlib>
 
 #include <emscripten.h>
+#include <raylib.h>
 
 // clang-format off
 // Allocates the name, for free().
@@ -68,6 +69,14 @@ int Cores() {
 #endif
 }
 
+float Density() {
+#ifdef __EMSCRIPTEN__
+  return GetWindowScaleDPI().x;
+#else
+  return 1.0f;
+#endif
+}
+
 }  // namespace
 
 Machine ThisMachine() {
@@ -75,7 +84,8 @@ Machine ThisMachine() {
           .cores = Cores(),
           .memory = Memory(),
           .page = OnThePage(),
-          .touch = TouchScreen()};
+          .touch = TouchScreen(),
+          .density = Density()};
 }
 
 }  // namespace nanommo

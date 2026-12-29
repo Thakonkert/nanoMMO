@@ -20,6 +20,7 @@ TEST(Settings, KeepsThemBetweenRuns) {
       .graphics = {.quality = nanommo::Quality::kLow,
                    .resolution = 0.6f,
                    .frame_rate = 30,
+                   .density = 2.0f,
                    .by = nanommo::GraphicsSettings::By::kPlayer,
                    .heavy_blows = 0.5f,
                    .full_screen = true},

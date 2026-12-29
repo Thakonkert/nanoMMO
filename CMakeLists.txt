@@ -117,6 +117,8 @@ FetchContent_Declare(
   URL_HASH SHA256=df7a13129b1bec9e73a6962efff170beba310ee6eab8f94cd000b7316b4db5ee
   # raylib 6.2 doesn't transpose bone matrices for WebGL, which distorts skinned models.
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-webgl-bone-matrices.patch
+  # raylib 6.2 draws into a quarter of the canvas of a page with FLAG_WINDOW_HIGHDPI.
+    COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-web-density.patch
   # GLFW draws a pixel of a cursor per point on macOS, which is coarse on Retina screens.
     COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-cursor-points.patch
   SYSTEM
@@ -132,6 +134,8 @@ FetchContent_Declare(
   URL_HASH SHA256=008e1f8012549c561ae00fce52a5b2c81e3d52604f270cd8ade9ee6d299a166d
   # raylib reports a 0x0 monitor on Android, which rlImGui uses for the display size.
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-android-display.patch
+  # rlImGui has one pixel per point in a browser, without FLAG_WINDOW_HIGHDPI there.
+    COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-web-density.patch
 )
 # WebGL 2 corresponds to OpenGL ES 3.0. raylib defaults to ES 2.0 on Android.
 if(EMSCRIPTEN)

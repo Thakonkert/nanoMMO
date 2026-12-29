@@ -60,6 +60,23 @@ what it finds out about the machine (`GraphicsFor`).
 | Is a phone, a browser, or a computer with a GPU inside its CPU | Medium | 100% | 60 |
 | Is another computer | High | 100% | 60 |
 
+A page draws up to two pixels per point (`kPixelRatio` in `client/platform/window.cc`), where a phone may have
+three. The interface has all of them, while the resolution of the world goes by the GPU.
+
+| A page at two pixels per point | Resolution of the world | Its pixels, next to one per point |
+|---|---|---|
+| Apple's M series, an RTX or a Radeon RX | 100% | Four times as many |
+| Another GPU on Medium | 70% | Twice as many |
+| Another GPU on Low | 50% | About the same |
+
+Safari names all of Apple's GPUs `Apple GPU`, which puts a Mac with an M series chip in the second row there.
+
+The settings keep the pixels per point that they were chosen at (`GraphicsSettings::density`). On a screen with
+another number of them the client picks again, and a choice of the player keeps its pixels per point
+(`AtDensityOf`).
+
+![The login screen on a Retina screen, at one pixel per point on the left and at two on the right](screens/web-density.webp)
+
 `SlowFrames` then turns a pick of the client down by a step when a stretch of six seconds stays under 70% of the
 frame rate, and an announcement tells the player. A choice of the player stays as it is.
 

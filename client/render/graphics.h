@@ -47,6 +47,8 @@ struct GraphicsSettings {
   float resolution = 1.0f;
   /// Of kFrameRates.
   int frame_rate = 60;
+  /// Machine::density that the resolution was chosen at.
+  float density = 1.0f;
 
   /// Who chose the three above. The client's own pick may go lower while it
   /// plays, see SlowFrames.
@@ -74,7 +76,15 @@ Drawing DrawingOf(const GraphicsSettings& graphics);
 ///   pages, phones, integrated GPUs     Medium  100%   60 fps
 ///   the others                         High    100%   60 fps
 /// ```
+///
+/// On a dense screen a page whose GPU isn't a fast one lowers the resolution of
+/// the world, at two pixels per point to 1.4 on Medium and about one on Low.
 GraphicsSettings GraphicsFor(const Machine& machine);
+
+/// Settings of an earlier visit for the density of this one. The client picks
+/// again, and a choice of the player keeps its pixels per point.
+GraphicsSettings AtDensityOf(const Machine& machine,
+                             const GraphicsSettings& graphics);
 
 /// One step down, of the quality first, then of the resolution and at last of
 /// the frame rate. nullopt at the lowest.

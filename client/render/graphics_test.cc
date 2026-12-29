@@ -54,6 +54,44 @@ TEST(Graphics, FollowTheMachine) {
   EXPECT_EQ(GraphicsFor(little).quality, Quality::kLow);
 }
 
+TEST(Graphics, SpareAPageThePixelsOfADenseScreenUnlessItsGpuIsFast) {
+  Machine page = Page("Intel(R) Iris(TM) Plus Graphics");
+  EXPECT_EQ(GraphicsFor(page).resolution, 1.0f);
+  page.density = 2.0f;
+  EXPECT_EQ(GraphicsFor(page).resolution, 0.7f);
+  page.memory = 4.0f;
+  EXPECT_EQ(GraphicsFor(page).resolution, 0.5f);
+  page = Page("ANGLE (Apple, ANGLE Metal Renderer: Apple M3)");
+  page.density = 2.0f;
+  EXPECT_EQ(GraphicsFor(page).resolution, 1.0f);
+  EXPECT_EQ(GraphicsFor(page).density, 2.0f);
+}
+
+TEST(Graphics, KeepThePixelsPerPointThatAPlayerChose) {
+  Machine page = Page("Intel(R) Iris(TM) Plus Graphics");
+  const GraphicsSettings chosen{
+      .quality = Quality::kHigh, .resolution = 1.0f, .by = By::kPlayer};
+  EXPECT_EQ(AtDensityOf(page, chosen), chosen);
+  page.density = 2.0f;
+  const GraphicsSettings dense = AtDensityOf(page, chosen);
+  EXPECT_EQ(dense.quality, Quality::kHigh);
+  EXPECT_EQ(dense.resolution, 0.5f);
+  page.density = 1.0f;
+  EXPECT_EQ(AtDensityOf(page, dense), chosen);
+}
+
+TEST(Graphics, ArePickedAgainAtAnotherDensity) {
+  Machine page = Page("Intel(R) Iris(TM) Plus Graphics");
+  GraphicsSettings picked = GraphicsFor(page);
+  picked.heavy_blows = 0.25f;
+  page.density = 2.0f;
+  const GraphicsSettings again = AtDensityOf(page, picked);
+  EXPECT_EQ(again.by, By::kClient);
+  EXPECT_EQ(again.resolution, 0.7f);
+  EXPECT_EQ(again.heavy_blows, 0.25f);
+  EXPECT_EQ(AtDensityOf(page, GraphicsSettings()), GraphicsSettings());
+}
+
 TEST(Graphics, AreAmongTheChoicesHoweverLowTheyGo) {
   std::optional<GraphicsSettings> graphics = GraphicsSettings();
   int steps = 0;

@@ -8,8 +8,10 @@ Windows' on Windows.
 | Patch | Library | What breaks without it |
 |---|---|---|
 | `raylib-webgl-bone-matrices.patch` | raylib 6.2 | raylib passes the bone matrices to WebGL untransposed, so in a browser the people turn into tall spindles |
+| `raylib-web-density.patch` | raylib 6.2 | On a dense screen raylib draws into a quarter of the canvas of a page with `FLAG_WINDOW_HIGHDPI`, and without the flag it draws one pixel per point, which is blurry |
 | `raylib-cursor-points.patch` | GLFW, in raylib 6.2 | On macOS GLFW draws one pixel of a cursor per point, which doubles the size of the mouse pointer and blurs it on a Retina screen |
 | `rlimgui-android-display.patch` | rlImGui at 5c17e70 | raylib reports a 0 by 0 monitor on Android, which breaks the size and scale of the interface |
+| `rlimgui-web-density.patch` | rlImGui at 5c17e70 | rlImGui takes one pixel per point in a browser, so on a dense screen the interface is cut to a quarter of the page and its letters are blurry |
 | `mujoco-static.patch` | MuJoCo 4.2.0 | MuJoCo builds as a shared library and installs itself, while the tools of `machine-learning/` link it as a static one |
 | `civetweb-stop-flag.patch` | civetweb 1.16, in prometheus-cpp 1.3.0 | A data race on the flag that stops its threads, which ThreadSanitizer reports in CI's sanitize job (civetweb's own fix, a87a7aaffd, on its main branch since April 2025) |
 

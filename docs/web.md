@@ -125,6 +125,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/ports/web/library_nanommo.js` ([Phones](phones.md)) |
 | Shortcuts in a text field | ImGui's, with Cmd on a Mac and Ctrl elsewhere | The same, picked from `navigator.platform`. `$nanommoKeys` in `library_nanommo.js` takes over the key handlers of Emscripten's GLFW ([Keys and the clipboard](#keys-and-the-clipboard)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
+| Pixels per point | Those of the screen, with the window at `FLAG_WINDOW_HIGHDPI` | Those of the screen up to two, in a canvas with a CSS size of the window. `raylib-web-density.patch` and `rlimgui-web-density.patch` in `tools/patches/` size the canvas and the interface, and `watchDensity` in `library_nanommo.js` resizes it when the window moves to another screen ([Quality](art-styles.md#quality)) |
 | The frame | Our loop, waiting for the display in `EndDrawing` | Our loop, waiting for `requestAnimationFrame` in `Window::EndFrame` ([Frames](#frames)) |
 | The login request | On a second thread | A WebSocket that `MainLoopQueue` polls once a frame, which keeps the screen moving during a request |
 | Full screen | On from the start if it was on before | Off until a click turns it on, as browsers ask for one. In Chrome and Edge a press of Escape still opens the menu (`navigator.keyboard.lock`), and holding it leaves full screen, while other browsers leave it at the first press |
@@ -229,4 +230,5 @@ The page says why it stopped, over the last picture, with a button that reloads 
 | `couldn't reach the gateway` on the login screen | The gateway is down, or the address is wrong | `docker compose up -d gateway`, and check the Server field |
 | `A gateway's address starts with ws:// or wss://` | The Server field holds a desktop server address | Type the gateway's, such as `ws://192.168.1.20:8090` |
 | The gateway log says it refused a page | An unknown path, or a world host and port Consul doesn't list | Check the world list's address |
+| The game fills a quarter of the canvas, or is blurry on a dense screen | raylib or rlImGui without the `web-density` patches of `tools/patches/` | Delete `build-web/_deps/raylib-*` and `build-web/_deps/rlimgui-*`, then configure again |
 | Tall spindles stand by each person | raylib without `tools/patches/raylib-webgl-bone-matrices.patch` | Delete `build-web/_deps/raylib-*` and configure again, which fetches and patches raylib |

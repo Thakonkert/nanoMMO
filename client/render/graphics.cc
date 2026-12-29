@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -23,11 +24,19 @@ constexpr std::string_view kIntegrated[] = {"intel", "radeon(tm) graphics",
 // Among the integrated.
 constexpr std::string_view kFaster[] = {"arc(tm)", "intel arc"};
 
+// Fast enough for each pixel of a dense screen in a page.
+constexpr std::string_view kDense[] = {"apple m", "rtx", "radeon rx"};
+
 template <typename Names>
 bool HasOne(std::string_view gpu, const Names& names) {
   return std::ranges::any_of(names, [gpu](std::string_view name) {
     return gpu.find(name) != std::string_view::npos;
   });
+}
+
+float NearestResolution(float to) {
+  return *std::ranges::min_element(
+      kResolutions, {}, [to](float choice) { return std::abs(choice - to); });
 }
 
 }  // namespace
@@ -72,7 +81,33 @@ GraphicsSettings GraphicsFor(const Machine& machine) {
              (HasOne(gpu, kIntegrated) && !HasOne(gpu, kFaster))) {
     graphics.quality = Quality::kMedium;
   }
+  graphics.density = machine.density;
+  if (!HasOne(gpu, kDense)) {
+    // Medium has some pixels to spare.
+    const float spare = graphics.quality == Quality::kLow ? 1.0f : 1.4f;
+    graphics.resolution = NearestResolution(std::min(
+        graphics.resolution, graphics.resolution * spare / machine.density));
+  }
   return graphics;
+}
+
+GraphicsSettings AtDensityOf(const Machine& machine,
+                             const GraphicsSettings& graphics) {
+  if (graphics.by == GraphicsSettings::By::kNobody ||
+      graphics.density == machine.density) {
+    return graphics;
+  }
+  GraphicsSettings changed = graphics;
+  if (graphics.by == GraphicsSettings::By::kClient) {
+    changed = GraphicsFor(machine);
+    changed.heavy_blows = graphics.heavy_blows;
+    changed.full_screen = graphics.full_screen;
+  } else {
+    changed.resolution = NearestResolution(graphics.resolution *
+                                           graphics.density / machine.density);
+    changed.density = machine.density;
+  }
+  return changed;
 }
 
 std::optional<GraphicsSettings> Lower(const GraphicsSettings& graphics) {

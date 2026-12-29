@@ -15,6 +15,9 @@ struct Machine {
   float memory = 0.0f;
   bool page = false;
   bool touch = false;
+  /// Pixels per point of a page, which its GPU fills on top of its other work.
+  /// 1 outside a browser.
+  float density = 1.0f;
 };
 
 /// Needs a window, for the name of the GPU.
