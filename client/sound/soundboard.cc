@@ -158,9 +158,9 @@ Weight WeightOf(const skills::Skill& skill, const Contact& contact, float run,
 }
 
 // Uncorrelated sounds add up in power.
-float Crowd::Join() {
-  crowd_ += 1.0f;
-  return 1.0f / std::sqrt(crowd_);
+float Crowd::Join(float share) {
+  crowd_ += share;
+  return 1.0f / std::sqrt(std::max(crowd_, 1.0f));
 }
 
 void Crowd::Update(float seconds) {
@@ -675,13 +675,16 @@ void Soundboard::PlayStep(const Scene& scene, const Figure& figure,
   const Ground ground = scene.ground(figure);
   const bool bones = figure.monster && MaterialOf(figure) == monsters::BONE;
   WantSteps(ground, bones);
-  mixer_.Play(
-      {.take = takes_.Now(StepKey(ground, bones)),
-       .role = figure.you ? Role::kYourStep : Role::kStep,
-       .volume = heard.volume * kStepLevel * loud * dice_.Between(0.7f, 1.0f),
-       .pan = heard.pan,
-       .pitch = dice_.Between(0.92f, 1.08f),
-       .dry = true});
+  // Half the decibels of Join(), which lets a crowd still sound like one.
+  const float among =
+      figure.you ? 1.0f : std::sqrt(walkers_.Join(heard.volume * heard.volume));
+  mixer_.Play({.take = takes_.Now(StepKey(ground, bones)),
+               .role = figure.you ? Role::kYourStep : Role::kStep,
+               .volume = heard.volume * kStepLevel * loud * among *
+                         dice_.Between(0.7f, 1.0f),
+               .pan = heard.pan,
+               .pitch = dice_.Between(0.92f, 1.08f),
+               .dry = true});
 }
 
 void Soundboard::Slide(const Scene& scene, const Figure& figure) {
@@ -717,6 +720,7 @@ void Soundboard::Rush(const Scene& scene, const Figure& figure) {
 void Soundboard::Hear(const Scene& scene, float seconds) {
   mixer_.set_space(scene.space);
   crowd_.Update(seconds);
+  walkers_.Update(seconds);
   std::map<uint64_t, Gait> gaits;
   std::map<uint64_t, const Figure*> walking;
   std::set<uint64_t> around;
