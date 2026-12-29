@@ -33,12 +33,12 @@ namespace nanommo {
 Weight WeightOf(const skills::Skill& skill, const Contact& contact, float run,
                 bool kills);
 
-/// Gain control for the skills of other players, by 1/sqrt(n) of the recent
+/// Gain control for the sounds of other players, by 1/sqrt(n) of the recent
 /// ones.
 class Crowd {
  public:
-  /// Gain for the next skill.
-  float Join();
+  /// Gain for the next sound, which counts as `share` of one.
+  float Join(float share = 1.0f);
 
   void Update(float seconds);
 
@@ -184,6 +184,8 @@ class Soundboard {
   Footsteps footsteps_;
   Casts casts_;
   Crowd crowd_;
+  /// Of the steps.
+  Crowd walkers_;
   Noise dice_{20u};
   /// Gain of the current skill of other players, by player id.
   std::map<uint32_t, float> shares_;

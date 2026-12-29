@@ -279,6 +279,18 @@ TEST(Soundboard, PlaysTheStepsOfTheGround) {
   EXPECT_EQ(made, wanted);
 }
 
+TEST(Crowd, GetsQuieterWithEachWhoJoinsAndForgetsThem) {
+  nanommo::Crowd crowd;
+  EXPECT_FLOAT_EQ(crowd.Join(0.2f), 1.0f);
+  EXPECT_FLOAT_EQ(crowd.Join(0.8f), 1.0f);
+  for (int i = 0; i < 3; ++i) {
+    crowd.Join();
+  }
+  EXPECT_FLOAT_EQ(crowd.Join(0.0f), 0.5f);
+  crowd.Update(10.0f);
+  EXPECT_FLOAT_EQ(crowd.Join(), 1.0f);
+}
+
 TEST(Soundboard, RattlesOnTheStepsOfBonesInOneVoice) {
   const auto rattles = [](const Figure& figure) {
     Soundboard board(Data(), Takes::On::kWork);

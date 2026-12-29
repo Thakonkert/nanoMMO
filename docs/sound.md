@@ -79,7 +79,7 @@ repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits 
 | Snow | crunch |
 | Ashlands ash | dry crack |
 | Rock | knock and grit |
-| Crypt stone | knock with an echo |
+| Crypt stone, a castle's floor | low knock and a scuff, with a faint echo |
 | Wood | low knock of the board with the hollow under it, and now and then a creak |
 | Sea | splash and bubbles |
 
@@ -302,6 +302,8 @@ least important role, which keeps a player's own hits in a crowd.
 
 - Hits of others on one hard target within 35 ms play as one.
 - Your hits turn the steps and the sounds of others down by 6 dB for about 70 ms.
+- The steps of others get quieter as more of them are near (`Crowd`), by 3 dB with 4 of them within the last
+  0.6 s and by 6 dB with 16, weighted by how loud they are at the camera.
 - Impacts and the swings that go with them lose their highs with the distance, from 18 kHz near to 3.3 kHz
   at 40 m, and send to the echoes, which are five early reflections in the open and a short reverb on
   stone floors. The other sounds are `dry`, which plays them as rendered.
