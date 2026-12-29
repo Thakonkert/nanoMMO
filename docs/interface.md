@@ -132,6 +132,8 @@ their licenses, and the build copies them next to the client.
 
 `GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with seven tabs.
 
+![The row of tabs over the map of the Meadows](screens/menu.webp)
+
 ![The skills of a player, over the hotbar](screens/skills.webp)
 
 | Tab | Key | What it shows |
@@ -144,6 +146,8 @@ their licenses, and the build copies them next to the client.
 | Party and guild | Y or G | Both lists beside each other, as both are about who you play with |
 | Settings | O, or H for the help | The settings, the help, Log out and Quit |
 
+- The tabs spread over the row up to the cross with equal gaps (`SpreadTabs`), each with an icon. A row that
+  is too narrow for that leaves the icons out before it makes the names smaller.
 - Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
   it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
   ends. W, A, S and D close it at once, since they walk.

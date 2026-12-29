@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_UI_GAME_MENU_H_
 #define NANOMMO_CLIENT_UI_GAME_MENU_H_
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -32,6 +33,25 @@ struct MenuPage {
   float tall() const { return max.y - min.y; }
 };
 
+/// Where the tabs are in their row, in pixels from its left end. The gaps
+/// between them and to the cross at the right end are equal.
+struct TabRow {
+  /// Width of the cross, in heights of a name.
+  static constexpr float kCross = 0.5f;
+
+  std::array<float, kMenuTabs> left{};
+  std::array<float, kMenuTabs> wide{};
+  float gap = 0.0f;
+  /// Of the names and icons, below 1 where the row is too narrow for them.
+  float scale = 1.0f;
+  bool icons = true;
+};
+
+/// names are the widths of the names at size, and least the smallest gap.
+/// Leaves the icons out where they'd make the names smaller.
+TabRow SpreadTabs(const std::array<float, kMenuTabs>& names, float size,
+                  float room, float least);
+
 struct MenuHealth {
   int health = 0;
   int most = 1;
@@ -44,7 +64,7 @@ struct MenuHealth {
 ///
 /// ```
 ///  +------------------------------------------------------------+
-///  | Q  Character  Skills  Quests  Map  Crafting ...  E       X |  DrawTabs
+///  | Character   Skills   Quests   Map   Crafting   ...       X |  DrawTabs
 ///  |                                                            |
 ///  |  +------------------------------------------------------+  |
 ///  |  | MenuPage from Begin(), drawn by the window that owns |  |

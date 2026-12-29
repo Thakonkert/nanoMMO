@@ -1,5 +1,7 @@
 #include "client/ui/game_menu.h"
 
+#include <array>
+#include <cstddef>
 #include <utility>
 #include <vector>
 
@@ -106,6 +108,36 @@ TEST(GameMenu, ShowsTheMapWhileTabIsHeld) {
   EXPECT_EQ(menu.tab(), MenuTab::kQuests);
   menu.Release(KEY_TAB);
   EXPECT_TRUE(menu.open());
+}
+
+TEST(GameMenu, SpreadsTheTabsEvenlyUpToTheCross) {
+  constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60,  70, 40,
+                                                            80, 150, 85};
+  constexpr float kSize = 33.0f;
+  constexpr float kRoom = 1700.0f;
+  const nanommo::TabRow row = nanommo::SpreadTabs(kNames, kSize, kRoom, 26.0f);
+  EXPECT_TRUE(row.icons);
+  EXPECT_FLOAT_EQ(row.scale, 1.0f);
+  EXPECT_FLOAT_EQ(row.left.front(), 0.0f);
+  for (std::size_t i = 1; i < kNames.size(); ++i) {
+    EXPECT_NEAR(row.left[i] - row.left[i - 1] - row.wide[i - 1], row.gap, 0.01f)
+        << i;
+  }
+  EXPECT_NEAR(row.left.back() + row.wide.back() + row.gap,
+              kRoom - nanommo::TabRow::kCross * kSize, 0.01f);
+}
+
+TEST(GameMenu, LeavesTheIconsOutBeforeTheNamesShrink) {
+  constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60,  70, 40,
+                                                            80, 150, 85};
+  const nanommo::TabRow tight = nanommo::SpreadTabs(kNames, 33.0f, 800.0f, 26);
+  EXPECT_FALSE(tight.icons);
+  EXPECT_FLOAT_EQ(tight.scale, 1.0f);
+  const nanommo::TabRow least = nanommo::SpreadTabs(kNames, 33.0f, 500.0f, 26);
+  EXPECT_FALSE(least.icons);
+  EXPECT_LT(least.scale, 1.0f);
+  EXPECT_LE(least.left.back() + least.wide.back(), 500.0f);
+  EXPECT_GT(least.gap, 0.0f);
 }
 
 TEST(GameMenu, ShowsTheWorldForAMomentOnABlowAndStaysOpen) {
