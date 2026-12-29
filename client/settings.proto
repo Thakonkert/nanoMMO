@@ -27,6 +27,8 @@ message Graphics {
   // Unset in older files, whose quality counts as the player's.
   optional bool picked = 17;
   optional bool full_screen = 18;
+  // Pixels per point of the page that the resolution was chosen at, or 1.
+  optional float density = 19;
   // Older files still have a switch per effect.
   reserved 1 to 8, 10 to 13;
   reserved "bloom", "cel_shading", "antialias", "day_night", "weather",

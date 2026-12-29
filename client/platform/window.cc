@@ -40,6 +40,10 @@ EM_JS(void, AskForTheFasterGpu, (), {
     get.call(canvas, kind,
              {...attributes, powerPreference: "high-performance"});
 });
+// Read by raylib-web-density.patch.
+EM_JS(void, LimitPixelRatio, (double most), {
+  Module["maxPixelRatio"] = most;
+});
 // clang-format on
 #endif
 
@@ -52,6 +56,11 @@ constexpr int kQuads = 2048;
 
 // Frames per second, until set_rate().
 constexpr int kRate = 60;
+
+#ifdef __EMSCRIPTEN__
+// Pixels per point. Phones have three, where a third is hard to see.
+constexpr double kPixelRatio = 2.0;
+#endif
 
 rlRenderBatch LoadBatch() {
   // The default shader has no normals, and WebGL throws on location -1. As
@@ -81,8 +90,7 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
                                                        Visibility visibility) {
   SetTraceLogLevel(LOG_WARNING);
   unsigned int flags = FLAG_WINDOW_RESIZABLE;
-#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-  // With HIGHDPI, raylib's web build renders into a quarter of the canvas.
+#ifndef __ANDROID__
   flags |= FLAG_WINDOW_HIGHDPI;
 #endif
 #ifdef __ANDROID__
@@ -96,6 +104,7 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   SetConfigFlags(flags);
 #ifdef __EMSCRIPTEN__
   AskForTheFasterGpu();
+  LimitPixelRatio(kPixelRatio);
 #endif
   InitWindow(width, height, title.c_str());
   if (!IsWindowReady()) {

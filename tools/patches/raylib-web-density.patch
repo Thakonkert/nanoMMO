@@ -1,0 +1,47 @@
+--- a/src/platforms/rcore_web.c
++++ b/src/platforms/rcore_web.c
+@@ -790,7 +790,8 @@
+ {
+     // NOTE: Returned scale is relative to the current monitor where the browser window is located
+     Vector2 scale = { 1.0f, 1.0f };
+-    scale.x = (float)EM_ASM_DOUBLE( { return window.devicePixelRatio; } );
++    // Module.maxPixelRatio limits the pixels of dense screens
++    scale.x = (float)EM_ASM_DOUBLE( { return Math.max(1, Math.min(window.devicePixelRatio || 1, Module["maxPixelRatio"] || Infinity)); } );
+     scale.y = scale.x;
+     return scale;
+ }
+@@ -1924,12 +1925,21 @@
+     if (height < (int)CORE.Window.screenMin.height) height = CORE.Window.screenMin.height;
+     else if ((height > (int)CORE.Window.screenMax.height) && (CORE.Window.screenMax.height > 0)) height = CORE.Window.screenMax.height;
+ 
+-    emscripten_set_canvas_element_size(platform.canvasId, width, height);
++    // The canvas has more pixels than points on a dense screen, and its CSS size stays the one of the window
++    // GLFW sets one pixel a point and calls WindowSizeCallback(), so it goes first
++    Vector2 scale = { 1.0f, 1.0f };
++    if (FLAG_IS_SET(CORE.Window.flags, FLAG_WINDOW_HIGHDPI)) scale = GetWindowScaleDPI();
++    int fbWidth = (int)((float)width*scale.x + 0.5f);
++    int fbHeight = (int)((float)height*scale.y + 0.5f);
+ 
+-    SetupViewport(width, height); // Reset viewport and projection matrix for new size
++    glfwSetWindowSize(platform.handle, width, height);
++    emscripten_set_canvas_element_size(platform.canvasId, fbWidth, fbHeight);
+ 
+-    CORE.Window.currentFbo.width = width;
+-    CORE.Window.currentFbo.height = height;
++    SetupViewport(fbWidth, fbHeight); // Reset viewport and projection matrix for new size
++
++    CORE.Window.currentFbo.width = fbWidth;
++    CORE.Window.currentFbo.height = fbHeight;
++    CORE.Window.screenScale = MatrixScale(scale.x, scale.y, 1.0f);
+     CORE.Window.resizedLastFrame = true;
+ 
+     if (IsWindowFullscreen()) return 1;
+@@ -1938,8 +1948,6 @@
+     CORE.Window.screen.width = width;
+     CORE.Window.screen.height = height;
+ 
+-    glfwSetWindowSize(platform.handle, CORE.Window.screen.width, CORE.Window.screen.height);
+-
+     // NOTE: Postprocessing texture is not scaled to new size
+ 
+     return 0;

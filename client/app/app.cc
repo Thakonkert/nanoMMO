@@ -85,10 +85,12 @@ App::App(const Args& args, Content content, uint64_t content_hash,
 
 void App::PickGraphics() {
   using By = GraphicsSettings::By;
+  const Machine machine = ThisMachine();
   GraphicsSettings& graphics = settings_.graphics;
+  graphics = AtDensityOf(machine, graphics);
   if (graphics.by == By::kNobody) {
     const GraphicsSettings before = graphics;
-    graphics = GraphicsFor(ThisMachine());
+    graphics = GraphicsFor(machine);
     graphics.heavy_blows = before.heavy_blows;
     graphics.full_screen = before.full_screen;
   }

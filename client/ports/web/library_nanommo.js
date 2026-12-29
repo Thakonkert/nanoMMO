@@ -23,8 +23,8 @@ addToLibrary({
         (event) => {
           const touch = event.changedTouches[0];
           const rect = canvas.getBoundingClientRect();
-          const x = (touch.clientX - rect.left) * (canvas.width / rect.width);
-          const y = (touch.clientY - rect.top) * (canvas.height / rect.height);
+          const x = touch.clientX - rect.left;
+          const y = touch.clientY - rect.top;
           const field = nanommoText.fields.find(
             (f) => x >= f.x && x < f.x + f.width && y >= f.y && y < f.y + f.height,
           );
@@ -133,6 +133,19 @@ addToLibrary({
           canvas.setPointerCapture(event.pointerId);
         }
       });
+      // A move to a screen of another density resizes the canvas, after GLFW has
+      // set one pixel per point.
+      const watchDensity = () => {
+        matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
+          'change',
+          () => {
+            setTimeout(() => window.dispatchEvent(new Event('resize')));
+            watchDensity();
+          },
+          { once: true },
+        );
+      };
+      watchDensity();
       // Browsers hold the sound back until the player does something, and
       // miniaudio waits for a click.
       const wake = () => {
