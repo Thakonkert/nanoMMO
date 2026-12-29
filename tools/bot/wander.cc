@@ -56,7 +56,9 @@ const Gate* RandomGate(std::mt19937& random, int land,
                        const std::set<std::string>& flags) {
   std::vector<const Gate*> gates;
   for (const Gate& gate : Gates()) {
-    if (gate.land == land && Opens(gate, flags)) {
+    // A joined land is reached by its road.
+    const bool by_road = Lands()[land].joined && Lands()[gate.to].joined;
+    if (gate.land == land && !by_road && Opens(gate, flags)) {
       gates.push_back(&gate);
     }
   }
