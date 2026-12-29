@@ -36,6 +36,8 @@ class PlayerActions {
   void Claim(std::set<uint32_t> ids);
 
  private:
+  /// 0 ends it.
+  void Watch(uint32_t id, uint32_t cinematic);
   void Talk(uint32_t id, const protocol::Talk& talk);
   void Learn(uint32_t id, const protocol::Learn& learn);
   void Buy(uint32_t id, const protocol::Buy& buy);

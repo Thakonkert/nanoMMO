@@ -18,7 +18,7 @@ class ViewerWindow {
   bool grass() const { return grass_ || page_ == Page::kLand; }
 
  private:
-  enum class Page { kCreatures, kItems, kSkills, kEmotes, kLand };
+  enum class Page { kCreatures, kItems, kSkills, kEmotes, kCinematics, kLand };
 
   void BuildPages();
   void BuildList(Viewer& viewer);
@@ -26,6 +26,7 @@ class ViewerWindow {
   void BuildItems(Viewer& viewer) const;
   void BuildSkills(Viewer& viewer) const;
   void BuildEmotes(Viewer& viewer) const;
+  void BuildCinematics(Viewer& viewer) const;
   void BuildLand(Viewer& viewer) const;
   /// Whether the search leaves it in the list.
   bool Listed(const char* name) const;

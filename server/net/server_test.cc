@@ -1504,6 +1504,35 @@ TEST_F(ServerTest, SendsWhoAPlayerHasMetForTheQuestTheyStartWith) {
   EXPECT_EQ(alice.notices().back(), "You've met 1 of 3 for Faces.");
 }
 
+TEST_F(ServerTest, RemembersACinematicThatAPlayerHasWatched) {
+  nanommo::Content content;
+  content.cinematics = *nanommo::ParseCinematics(R"pb(
+    cinematics {
+      id: 1
+      name: "Dawn"
+      land: "Meadows"
+      new_character: true
+      shots {
+        orbit { radius: 5 up: 2 to: 90 }
+        seconds: 5
+      }
+    }
+  )pb");
+  absl::StatusOr<std::unique_ptr<nanommo::Server>> server =
+      Create(content, Services());
+  ASSERT_TRUE(server.ok()) << server.status();
+  TestPlayer alice(io_, *client_tls_, (*server)->port(), Token(alice_),
+                   content);
+  ASSERT_TRUE(RunUntil([&] { return alice.quests().has_value(); }));
+  EXPECT_TRUE(alice.quests()->flags().empty());
+
+  nanommo::protocol::Input watch;
+  watch.set_watch(1);
+  alice.Send(watch);
+  ASSERT_TRUE(RunUntil([&] { return !alice.quests()->flags().empty(); }));
+  EXPECT_EQ(alice.quests()->flags(0), nanommo::WatchedFlag(1));
+}
+
 TEST_F(ServerTest, StopsAnNpcForThePlayerWhoTalksToIt) {
   nanommo::Content content;
   content.npcs = *nanommo::ParseNpcs(R"pb(

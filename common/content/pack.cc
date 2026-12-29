@@ -46,6 +46,7 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   pack::Pack pack;
   *pack.mutable_automatons() = content.automatons;
   *pack.mutable_campus() = content.campus;
+  AddAll(content.cinematics, *pack.mutable_cinematics()->mutable_cinematics());
   *pack.mutable_corruption() = content.corruption;
   AddAll(content.factions, *pack.mutable_factions()->mutable_factions());
   *pack.mutable_figures() = content.figures;
@@ -116,6 +117,7 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
   }
   Content content{.automatons = pack.automatons(),
                   .campus = pack.campus(),
+                  .cinematics = Indexed(pack.cinematics().cinematics()),
                   .corruption = pack.corruption(),
                   .emotes = Indexed(pack.emotes().emotes()),
                   .factions = Indexed(pack.factions().factions()),

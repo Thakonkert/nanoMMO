@@ -45,6 +45,14 @@ struct Harvest {
   int takes = 0;
 };
 
+/// Of a player who watches a cinematic, see Audience.
+struct Shelter {
+  std::chrono::nanoseconds left{0};
+  std::chrono::nanoseconds since{0};
+
+  bool on() const { return left > std::chrono::nanoseconds::zero(); }
+};
+
 struct Player {
   std::string name;
   /// nullopt for characters from before looks, which derive them from the id.
@@ -108,6 +116,7 @@ struct Player {
   bool unseen = false;
   /// Toggled by /invincible. On at join for game masters.
   bool invincible = false;
+  Shelter shelter;
   /// Moved by the server this tick (path, chase or skill) and not by input.
   bool steered = false;
   float input_x = 0.0f;
@@ -149,6 +158,11 @@ struct Player {
   std::chrono::nanoseconds burnt{0};
   /// Time on corrupted ground since it last hurt.
   std::chrono::nanoseconds sickened{0};
+
+  /// Whether blows, fire and corrupted ground do nothing to them.
+  bool Unharmed() const { return invincible || shelter.on(); }
+  /// Whether monsters leave them alone.
+  bool Unnoticed() const { return unseen || shelter.on(); }
 };
 
 /// Meters.

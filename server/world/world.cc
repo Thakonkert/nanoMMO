@@ -162,6 +162,16 @@ void World::Respawn(uint32_t id) {
   player.health = MaxHealthOf(player);
 }
 
+absl::Status World::Watch(uint32_t id, uint32_t cinematic) {
+  const auto found = scene_.players().find(id);
+  const bool struck = found != scene_.players().end() &&
+                      found->second.no_mount > std::chrono::nanoseconds::zero();
+  const bool hunted = std::ranges::any_of(
+      monsters_, [id](const auto& unit) { return unit.second.prey == id; });
+  return audience_.Start(id, cinematic,
+                         struck || hunted || dueling_.Opponent(id) != 0);
+}
+
 void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
   scene_.Advance(time);
@@ -176,6 +186,7 @@ void World::Step(std::chrono::nanoseconds time) {
     if (player.motion != Motion::kDead) {
       quests_.Arrive(id, player);
     }
+    Audience::Step(player, time);
     player.waits = false;
   }
   Judge();

@@ -6,7 +6,7 @@
 #include "absl/status/status.h"
 
 #include "common/content/content.h"
-#include "tools/cinema/film.pb.h"
+#include "common/content/film.pb.h"
 
 namespace nanommo::cinema {
 

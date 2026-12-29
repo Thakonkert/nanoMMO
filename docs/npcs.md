@@ -15,6 +15,7 @@ ground isn't walkable, which another world seed can cause.
 | 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](factions.md#factions)) |
 | 10 | Gate Guard | Meadows, two just outside each of the town's four ways in | keeps the gate, with a line to say |
 | 13 | Marmalade | Meadows, round the square and the small one to the south-west | strolls, sits, washes and naps, as an orange cat |
+| 14 | Farmer | Meadows, on the way to the east gate | is Osric Penn of [the story](story.md), has a line about the field beyond the lake, and speaks in the first [cinematic](cinematics.md) |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
 NPCs on in the settings, and the mark of a quest for you either way. What an NPC says when a quest asks

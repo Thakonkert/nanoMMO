@@ -319,7 +319,7 @@ bool TreadsOn(const Monster& monster, Position to, const IdMap<Player>& players,
               const std::vector<uint32_t>& around) {
   return std::ranges::any_of(around, [&](uint32_t id) {
     const auto found = players.find(id);
-    if (found == players.end() || found->second.unseen ||
+    if (found == players.end() || found->second.Unnoticed() ||
         found->second.motion == Motion::kDead ||
         found->second.storey != to.storey) {
       return false;
@@ -381,7 +381,7 @@ float ChaseOf(const Monster& monster) {
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
               const std::vector<uint32_t>& around, const WorldGround& ground) {
   const auto within = [&](const Player& player, float reach) {
-    return !player.unseen && player.motion != Motion::kDead &&
+    return !player.Unnoticed() && player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
                reach &&
            !OutOfReach(monster, player, ground);

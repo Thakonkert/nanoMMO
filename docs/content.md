@@ -1,6 +1,6 @@
 # Content
 
-The game content is data in `data/`, sixteen files in protobuf text format that the world servers,
+The game content is data in `data/`, seventeen files in protobuf text format that the world servers,
 the client, the bots and the tools read. Their schemas are in `common/content`, beside the C++ that
 reads and checks them, and the first two lines of each file, `# proto-file:` and `# proto-message:`,
 name its schema for editors and tools that check text protos and complete their fields.
@@ -14,6 +14,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `skills.txtpb` | `skills.proto` | skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
 | `emotes.txtpb` | `skills.proto` | emotes, their commands, sentences and moves | [Emotes](chat.md#emotes) |
 | `quests.txtpb` | `quests.proto` | quests | [Quests](quests.md#the-quests-file) |
+| `cinematics.txtpb` | `cinematics.proto` | the scenes that quests start in place of the game, made of the shots of `film.proto` | [Cinematics](cinematics.md) |
 | `recipes.txtpb` | `recipes.proto` | recipes | [Crafting](crafting.md#the-recipes-file) |
 | `resources.txtpb` | `resources.proto` | crystals and plants that players harvest | [Harvesting](crafting.md#the-resources-file) |
 | `factions.txtpb` | `factions.proto` | factions | [Factions and Campus Martius](factions.md#the-factions-file) |
@@ -25,8 +26,8 @@ name its schema for editors and tools that check text protos and complete their 
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
 The pages show each schema in full, an entry taken from the file as the docs build, the fields and
-the checks that refuse a bad entry. Quests, recipes, factions and the campus file are short enough to
-show whole.
+the checks that refuse a bad entry. The files of the quests, recipes, factions and the campus are shown
+whole.
 
 A kind of monster and an item are entries that the code points to by id, which is the
 [Type Object](https://gameprogrammingpatterns.com/type-object.html) pattern of Game Programming
@@ -138,6 +139,7 @@ serialization of what the client reads, which covers the following.
   ([Monsters](monsters.md#what-a-monster-is-made-of)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
 - Quests, recipes, resources, factions and the campus file in full.
+- Cinematics without their shots, their song and its volume, which the client alone plays.
 - Skills and parts without their `effect` and `art`, and skills without the `move`, the `variants` and
   the `casts` of their look, which change the picture alone, with the skills' `fishing` poses.
 - The `beats` of skills without their cuts.
@@ -208,7 +210,7 @@ once one is saved ([Shaders](shaders.md#shaders)).
 
 `./build/bin/nanommo_client --view data "Woolly Mammoth"` plays offline as `--watch data` does, with
 one creature alone on open ground in the Meadows and a panel for its animations in place of the HUD.
-The name is that of a creature, a skill, an item to wear or a land, in upper or lower case, and the
+The name is that of a creature, a skill, an item to wear, a land or a cinematic, in upper or lower case, and the
 first creature of `monsters.txtpb` shows without one.
 
 ![A Spider stands on bare turf beside the panel, whose last row has the switch for the grass](screens/viewer.webp)
@@ -223,6 +225,7 @@ letters in them.
 | Skills | Lets the character use the skill on the creature picked last, which stands within its reach, takes the damage and is thrown and burnt as in the game, and doesn't strike back |
 | Emotes | Plays the emote |
 | Land | Sets the hour, the weather or the land |
+| Cinematics | Plays the [cinematic](cinematics.md), or one of its shots from its start |
 
 ![The character stands alone in a cloak, beside the list of items](screens/viewer-items.webp)
 

@@ -545,7 +545,7 @@ void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
 }
 
 void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
-  if (player.invincible) {
+  if (player.Unharmed()) {
     return;
   }
   scene_.Interrupt(id, player);
@@ -607,7 +607,7 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
 }
 
 void World::Hit(uint32_t id, Player& player, uint32_t kind, int blow) {
-  if (player.invincible) {
+  if (player.Unharmed()) {
     return;
   }
   scene_.Interrupt(id, player);
@@ -653,7 +653,7 @@ void World::Suffer(uint32_t id, Player& player, int damage, Harm harm,
 
 void World::Ignite(uint32_t id, Player& player, int burn,
                    std::chrono::nanoseconds lasting) {
-  if (player.invincible || player.motion == Motion::kDead || burn <= 0) {
+  if (player.Unharmed() || player.motion == Motion::kDead || burn <= 0) {
     return;
   }
   const bool lit = player.burning <= std::chrono::nanoseconds::zero();
@@ -708,7 +708,7 @@ void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   const Blights& blights =
       blights_[ground().IndexAt(at.x.metres(), at.z.metres())];
   const corruption::Ground& corrupted = blights.ground();
-  if (player.invincible || player.motion == Motion::kDead ||
+  if (player.Unharmed() || player.motion == Motion::kDead ||
       corrupted.hurts() <= 0.0f || at.storey != 0 ||
       std::ranges::none_of(blights.patches(), [&at](const Blighted& patch) {
         return Covers(patch, at.x.metres(), at.z.metres());

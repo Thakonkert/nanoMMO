@@ -12,6 +12,8 @@ needs no code.
 | Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
+## Taking and turning in
+
 An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head, and
 a click opens its quests. An NPC left to meet has a speech bubble instead, over its head, on the
 minimap, on the map with its name, and on the compass. Quests in progress are tracked under the
@@ -46,6 +48,8 @@ visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_wind
   progress, those done and the player's flags, on joining and when they change, which moves them to
   their next revision.
 - They are saved with the rest of the player (see [Saving players](saving.md)).
+- A quest can start a scene in place of the game as it is taken, as its goal is reached or as it is turned
+  in ([Cinematics](cinematics.md)).
 
 ## People to meet
 
@@ -94,7 +98,7 @@ know as they came, along with the progress, which spares the database a migratio
 
 ## The quests file
 
-The quests are in `data/quests.txtpb`, which is short enough to show whole.
+The quests are in `data/quests.txtpb`.
 
 ??? note "common/content/quests.proto"
 
@@ -117,9 +121,11 @@ The quests are in `data/quests.txtpb`, which is short enough to show whole.
 | `sets` | Flags, short names, which turning it in sets on the player |
 | `needs`, `unless` | The flags a player has to have for the giver to give it, and those they mustn't have |
 
-```protobuf
---8<-- "data/quests.txtpb"
-```
+??? note "data/quests.txtpb"
+
+    ```protobuf
+    --8<-- "data/quests.txtpb"
+    ```
 
 ### Checks
 

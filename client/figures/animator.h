@@ -393,6 +393,9 @@ class Animator {
   std::vector<Figure> Update(const protocol::World& world, float seconds,
                              const WorldGround* ground = nullptr);
 
+  /// Figures with the same ids start anew, as in another scene.
+  void Forget();
+
  private:
   /// What a player is seen in.
   std::vector<uint32_t> Dressed(const protocol::Player& player) const;

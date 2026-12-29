@@ -4,6 +4,7 @@ package nanommo.pack;
 
 import "common/content/automatons.proto";
 import "common/content/campus.proto";
+import "common/content/cinematics.proto";
 import "common/content/corruption.proto";
 import "common/content/factions.proto";
 import "common/content/figures.proto";
@@ -37,4 +38,5 @@ message Pack {
   automatons.Automatons automatons = 15;
   fireworks.Fireworks fireworks = 16;
   resources.Resources resources = 17;
+  cinematics.Cinematics cinematics = 18;
 }

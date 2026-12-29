@@ -28,6 +28,7 @@
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
+#include "server/world/audience.h"
 #include "server/world/bags.h"
 #include "server/world/battlefield.h"
 #include "server/world/blights.h"
@@ -66,6 +67,7 @@ struct Thinking {
 ///    +-- Professions   crafting, fishing and harvests
 ///    +-- Townsfolk     NPCs, lessons, wares       <-- Quests
 ///    +-- Quests        taken, counted, turned in
+///    +-- Audience      cinematics, and the shelter while one plays
 ///    +-- Battlefield   standards and towers of Campus Martius
 ///    |
 ///    +--> Scene        ground, players, clock, notices, events
@@ -181,6 +183,11 @@ class World {
   void Vanish(uint32_t id);
 
   void Shield(uint32_t id);
+
+  /// A cinematic starts on the screen of the player, see Audience. It gives no
+  /// shelter from a fight.
+  absl::Status Watch(uint32_t id, uint32_t cinematic);
+  void StopWatching(uint32_t id) { audience_.Leave(id); }
 
   absl::Status GiveItem(uint32_t id, std::string_view item, uint32_t count);
 
@@ -350,6 +357,7 @@ class World {
   Professions professions_{scene_, trading_};
   Townsfolk townsfolk_{scene_};
   Quests quests_{scene_, townsfolk_};
+  Audience audience_{scene_};
   Battlefield battlefield_{scene_};
 
   std::vector<Position> fires_;
