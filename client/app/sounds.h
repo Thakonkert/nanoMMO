@@ -31,7 +31,7 @@ namespace nanommo {
 ///  figures, contacts --> Soundboard --> Mixer ------------------Output--->+
 ///  land, sky, fires, falls --> Hearing --> Ambience::Fill --+---Stream--->+
 ///  automatons, fountains --> HeardLoop --> Loops::Fill -----+             |
-///  music/*.ogg --> Playlist, Jukebox ---------------------------Track---->+
+///  music/*.ogg --> Programs, Jukebox ---------------------------Track---->+
 ///                                                                         |
 ///                        device <-- SetMasterVolume <-- raylib's mixer <--+
 /// ```
@@ -59,7 +59,8 @@ class Sounds {
   void HearLogin(Renderer& renderer, const Terrain& terrain, int land,
                  Vector3 here);
 
-  void Play(float seconds, bool in_world, bool covering, int land,
+  /// `war` is whether the guild of the player is at war.
+  void Play(float seconds, bool in_world, bool covering, int land, bool war,
             const SoundSettings& sound);
 
   void PickUp(bool gold);
@@ -70,15 +71,19 @@ class Sounds {
   std::unique_ptr<AudioDevice> audio_;
   /// Logs an error and stays silent if the file doesn't load.
   void PlaySong(size_t index);
+  void PlayMusic(float seconds, bool in_world, int land, bool war, float gain);
   void Open(const Content& content);
   void HearFigures(Renderer& renderer, const Terrain& terrain, int land,
                    Vector3 here, Vector3 right);
 
   std::vector<std::string> songs_;
-  std::optional<Playlist> playlist_;
+  std::optional<Programs> programs_;
   /// The song to start once Fetch() has it.
   std::optional<size_t> coming_;
+  size_t song_ = 0;
   std::unique_ptr<Track> music_;
+  /// The song of the place before, as it fades out.
+  std::unique_ptr<Track> leaving_;
   Jukebox jukebox_;
   std::unique_ptr<Soundboard> soundboard_;
   /// Plays the mixer of soundboard_. Declared after it for the order of

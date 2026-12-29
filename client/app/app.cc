@@ -252,7 +252,10 @@ void App::Frame() {
   frame_.logic = static_cast<float>(GetTime() - began);
   Draw();
   loading_.Update(window_.step());
-  sounds_.Play(window_.step(), now_.in_world, loading_.covering(), land_,
+  const Link* connection = session_.connection();
+  const bool war =
+      connection != nullptr && connection->guild().war().left() > 0;
+  sounds_.Play(window_.step(), now_.in_world, loading_.covering(), land_, war,
                settings_.sound);
 }
 

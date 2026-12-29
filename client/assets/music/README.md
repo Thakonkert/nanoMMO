@@ -15,6 +15,10 @@ under the game's [licence](../../../LICENSE), and need no credit.
 | `night-train.ogg` | "Night Train", a clarinet over restless low strings and brushed snare |
 | `painted-blades.ogg` | "Painted Blades", a battle theme for orchestra, drums, electric guitar and violin |
 | `clockwork-waltz.ogg` | "Clockwork Waltz", for music box, celesta, clarinet and plucked strings |
+| `ballroom-of-dust.ogg` | "Ballroom of Dust", a tragic waltz for full orchestra |
+| `snow-steppe.ogg` | "Snow Steppe", for solo cello, harp and strings, with a distant French horn |
+| `last-tram-home.ogg` | "Last Tram Home", a muted trumpet and electric piano over upright bass and brushed drums |
 
-The build copies this folder next to the client, which plays each `.ogg` in it once a round, in a
-shuffled order. Adding a song is putting its file here.
+The build copies this folder next to the client. The lands and the guild wars name their songs in
+`data/world.txtpb` ([The songs of a land](../../../docs/sound.md#the-songs-of-a-land)). Adding a song is
+putting its file here and its name, without the extension, in the `songs` of a land.
