@@ -486,10 +486,10 @@ TEST(SkyMonsters, GoHomeWhenTheirAttackerJumpsOffTheIsland) {
   ASSERT_NE(id, 0u);
   const nanommo::Position home = nanommo::At(world.monsters().at(id));
   world.Join(1, {.name = "alice",
-                 .health = 5000,
                  .x = home.x + x * 2.0f,
                  .z = home.z + z * 2.0f,
-                 .storey = nanommo::SkyIslands::kStorey});
+                 .storey = nanommo::SkyIslands::kStorey,
+                 .health = 5000});
   ASSERT_EQ(world.players().at(1).storey, nanommo::SkyIslands::kStorey);
   world.Pick(1, id);
   world.SetInput(1, 0.0f, 0.0f, false, true);

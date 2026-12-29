@@ -19,8 +19,6 @@
 namespace nanommo {
 namespace {
 
-constexpr float kTau = 6.2831853f;
-
 // Meters.
 constexpr float kFull = 5.0f;
 constexpr float kSilent = 30.0f;
