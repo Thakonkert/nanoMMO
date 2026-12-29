@@ -7,6 +7,43 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.76 (2026-12-29)
+
+Players can make a skill out of moves, area skills show at each monster that they hit, and the browser version pastes,
+takes input methods and is sharp on a Retina screen. The clients and the servers have to be updated together, since
+the content of the two has changed.
+
+Skills
+
+- "Design a skill" on the Skills page joins two to five moves, and an element if you like, into one skill
+  ([Skills made of moves](docs/skills.md#skills-made-of-moves)).
+- A skill keeps the target that it started on. A target picked meanwhile is the one of the next skill.
+- Frost Nova, Earthsplitter, Skyrend, Omega Cut and Scorched Earth draw their effects at each monster that they are
+  about to hit, up to six of them.
+- Strike sends a wave of air about 6 m past its target.
+
+Graphics
+
+- The crystals of Frost Nova are clear ice, with bright edges and white veins.
+- The strokes of a hit are drawn in front of the monster that they strike.
+
+Interface
+
+- The experience bar is taller and has a mark for each tenth of the level.
+
+Sounds
+
+- Skeletons, the Bone Hound and the Bone Colossus rattle as they walk, clatter as they are hit and fall into pieces
+  that knock and bounce as they die.
+
+Browser
+
+- A paste no longer stops the game, the shortcuts with Cmd work on a Mac, and Backspace works on a touch screen.
+- An input method can write Chinese, Japanese and Korean, and the letters show in the game.
+- The page is drawn with the pixels of a Retina screen, up to two per point.
+- After an error the page says why it stopped and has a button that reloads it. The sound starts with the first key
+  as well as with a click.
+
 ## 0.118.75 (2026-12-29)
 
 The first skills have new moves and effects. The clients and the servers have to be updated together, since the
