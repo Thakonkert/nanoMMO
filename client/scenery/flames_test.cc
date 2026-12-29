@@ -7,6 +7,8 @@
 
 #include "client/platform/window.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/campfires.h"
+#include "common/protocol/nanommo.pb.h"
 
 TEST(Flames, BurnUntilTheyAreOutAndStartAgainWithEachFrame) {
   const auto window = nanommo::Window::Create(
@@ -35,4 +37,34 @@ TEST(Flames, LightTheLandFartherWhenTheyAreTaller) {
   ASSERT_EQ(lights.size(), 2u);
   EXPECT_LT(lights[0].reach, lights[1].reach);
   EXPECT_LT(lights[0].color[0], lights[1].color[0]);
+}
+
+TEST(Flames, ShowThroughTheSmokeOfTheirCampfire) {
+  constexpr int kSide = 64;
+  const auto window = nanommo::Window::Create(
+      "flames", kSide, kSide, nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok()) << window.status();
+  const Camera3D camera{.position = {0.0f, 1.5f, 6.0f},
+                        .target = {0.0f, 1.5f, 0.0f},
+                        .up = {0.0f, 1.0f, 0.0f},
+                        .fovy = 40.0f,
+                        .projection = CAMERA_PERSPECTIVE};
+  const RenderTexture2D target = LoadRenderTexture(kSide, kSide);
+  BeginTextureMode(target);
+  ClearBackground(BLACK);
+  BeginMode3D(camera);
+  nanommo::DrawCampfireSmoke({{0.0f, 0.0f, 0.0f}}, camera, {}, {}, 1.0f, 3.0f);
+  DrawCube({0.0f, 1.5f, -1.0f}, 9.0f, 9.0f, 0.1f, RED);
+  EndMode3D();
+  EndTextureMode();
+  const Image image = LoadImageFromTexture(target.texture);
+  int hidden = 0;
+  for (int y = 0; y < kSide; ++y) {
+    for (int x = 0; x < kSide; ++x) {
+      hidden += GetImageColor(image, x, y).r == RED.r ? 0 : 1;
+    }
+  }
+  EXPECT_EQ(hidden, 0);
+  UnloadImage(image);
+  UnloadRenderTexture(target);
 }

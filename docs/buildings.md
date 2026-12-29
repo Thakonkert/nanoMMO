@@ -337,6 +337,8 @@ those of the roads (`BridgeLanterns`).
 that the skills use as well, among them the firebird. A `Flame` has a place, a height, the radius of its foot
 and a color.
 
+![A campfire on the square at night, with orange tongues that end in red tips](screens/campfire.webp)
+
 | Fire | Height | Radius of the foot |
 |---|---|---|
 | Campfires (`CampfireFlames`) | 0.95 m, less in the rain | 0.34 m |
