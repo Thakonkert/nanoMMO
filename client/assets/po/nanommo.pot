@@ -5006,20 +5006,6 @@ msgstr[1] ""
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 63"
-msgid "Olive Wreath"
-msgstr ""
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 63"
-msgid "an Olive Wreath"
-msgid_plural "$0 Olive Wreaths"
-msgstr[0] ""
-msgstr[1] ""
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 64"
 msgid "Concordia Gambeson"
 msgstr ""
@@ -5076,20 +5062,6 @@ msgstr[1] ""
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 68"
-msgid "Fortuna Diadem"
-msgstr ""
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 68"
-msgid "a Fortuna Diadem"
-msgid_plural "$0 Fortuna Diadems"
-msgstr[0] ""
-msgstr[1] ""
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 69"
 msgid "Fortuna Coat"
 msgstr ""
@@ -5141,20 +5113,6 @@ msgstr ""
 msgctxt "item 72"
 msgid "a Fortuna Cloak"
 msgid_plural "$0 Fortuna Cloaks"
-msgstr[0] ""
-msgstr[1] ""
-
-#. An item's name.
-#: data/items.txtpb
-msgctxt "item 73"
-msgid "Laurel Wreath"
-msgstr ""
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 73"
-msgid "a Laurel Wreath"
-msgid_plural "$0 Laurel Wreaths"
 msgstr[0] ""
 msgstr[1] ""
 

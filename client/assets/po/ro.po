@@ -5147,21 +5147,6 @@ msgstr[2] "$0 de Ciuperci luminoase"
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 63"
-msgid "Olive Wreath"
-msgstr "Cunună de măslin"
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 63"
-msgid "an Olive Wreath"
-msgid_plural "$0 Olive Wreaths"
-msgstr[0] "o Cunună de măslin"
-msgstr[1] "$0 Cununi de măslin"
-msgstr[2] "$0 de Cununi de măslin"
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 64"
 msgid "Concordia Gambeson"
 msgstr "Gambison Concordia"
@@ -5222,21 +5207,6 @@ msgstr[2] "$0 de Pelerine Concordia"
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 68"
-msgid "Fortuna Diadem"
-msgstr "Diademă Fortuna"
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 68"
-msgid "a Fortuna Diadem"
-msgid_plural "$0 Fortuna Diadems"
-msgstr[0] "o Diademă Fortuna"
-msgstr[1] "$0 Diademe Fortuna"
-msgstr[2] "$0 de Diademe Fortuna"
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 69"
 msgid "Fortuna Coat"
 msgstr "Haină Fortuna"
@@ -5294,21 +5264,6 @@ msgid_plural "$0 Fortuna Cloaks"
 msgstr[0] "o Pelerină Fortuna"
 msgstr[1] "$0 Pelerine Fortuna"
 msgstr[2] "$0 de Pelerine Fortuna"
-
-#. An item's name.
-#: data/items.txtpb
-msgctxt "item 73"
-msgid "Laurel Wreath"
-msgstr "Cunună de lauri"
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 73"
-msgid "a Laurel Wreath"
-msgid_plural "$0 Laurel Wreaths"
-msgstr[0] "o Cunună de lauri"
-msgstr[1] "$0 Cununi de lauri"
-msgstr[2] "$0 de Cununi de lauri"
 
 #. An item's name.
 #: data/items.txtpb
@@ -6897,6 +6852,39 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgctxt "item 63"
+#~ msgid "Olive Wreath"
+#~ msgstr "Cunună de măslin"
+
+#~ msgctxt "item 63"
+#~ msgid "an Olive Wreath"
+#~ msgid_plural "$0 Olive Wreaths"
+#~ msgstr[0] "o Cunună de măslin"
+#~ msgstr[1] "$0 Cununi de măslin"
+#~ msgstr[2] "$0 de Cununi de măslin"
+
+#~ msgctxt "item 68"
+#~ msgid "Fortuna Diadem"
+#~ msgstr "Diademă Fortuna"
+
+#~ msgctxt "item 68"
+#~ msgid "a Fortuna Diadem"
+#~ msgid_plural "$0 Fortuna Diadems"
+#~ msgstr[0] "o Diademă Fortuna"
+#~ msgstr[1] "$0 Diademe Fortuna"
+#~ msgstr[2] "$0 de Diademe Fortuna"
+
+#~ msgctxt "item 73"
+#~ msgid "Laurel Wreath"
+#~ msgstr "Cunună de lauri"
+
+#~ msgctxt "item 73"
+#~ msgid "a Laurel Wreath"
+#~ msgid_plural "$0 Laurel Wreaths"
+#~ msgstr[0] "o Cunună de lauri"
+#~ msgstr[1] "$0 Cununi de lauri"
+#~ msgstr[2] "$0 de Cununi de lauri"
 
 #~ msgid "Party and guild"
 #~ msgstr "Grup și breaslă"
