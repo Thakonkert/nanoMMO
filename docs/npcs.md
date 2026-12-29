@@ -45,7 +45,7 @@ another one.
 
 ## An example
 
-The Trainer teaches fifteen skills, by their ids in the skills file, and wears the Linen Shirt,
+The Trainer teaches skills, by their ids in the skills file, and wears the Linen Shirt,
 Cloth Trousers and Leather Boots (items 8, 9 and 11) with the Sword in hand.
 
 ```protobuf
