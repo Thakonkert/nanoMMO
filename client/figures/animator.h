@@ -143,6 +143,8 @@ struct Figure {
   bool chilled = false;
   /// In meters.
   float height = 0.0f;
+  /// Radius of a monster's body, added to the reach of a player.
+  float girth = 0.0f;
   /// In seconds, with the hit as the moment in the swing that the blow lands.
   float swing = 0.0f;
   float hit = 0.0f;

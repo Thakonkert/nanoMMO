@@ -197,6 +197,8 @@ struct Monster {
   float reach = 0.0f;
   /// See monsters::Fight.
   float low = 0.0f;
+  /// Radius of the body, added to the reach of a player.
+  float girth = 0.0f;
   float sight = 0.0f;
   float leash = 0.0f;
   float wander = 0.0f;

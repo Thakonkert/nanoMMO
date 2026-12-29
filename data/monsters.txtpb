@@ -136,6 +136,7 @@ kinds {
     swing_ms: 1600
     hit_ms: 1000
     reach: 3
+    girth: 1
     sight: 8
     leash: 20
     wander: 2
@@ -235,7 +236,8 @@ kinds {
     damage: 14
     swing_ms: 1600
     hit_ms: 1000
-    reach: 3.5
+    reach: 4.4
+    girth: 2.6
     sight: 11
     # Within its court of 17 m.
     leash: 12
@@ -287,7 +289,8 @@ kinds {
     damage: 14
     swing_ms: 1600
     hit_ms: 1000
-    reach: 3.5
+    reach: 4.4
+    girth: 2.6
     sight: 11
     leash: 12
     wander: 1
@@ -350,6 +353,7 @@ kinds {
     swing_ms: 2400
     hit_ms: 1100
     reach: 18
+    girth: 1.5
   }
   look {
     tower: true
@@ -398,7 +402,8 @@ kinds {
     damage: 16
     swing_ms: 1400
     hit_ms: 900
-    reach: 3.5
+    reach: 4.4
+    girth: 2.4
     sight: 8
     leash: 20
     wander: 2
@@ -582,6 +587,7 @@ kinds {
     swing_ms: 1200
     hit_ms: 600
     reach: 1.6
+    girth: 0.6
     sight: 3
     leash: 6
     wander: 6
@@ -609,6 +615,7 @@ kinds {
     swing_ms: 1200
     hit_ms: 600
     reach: 1.8
+    girth: 0.8
     leash: 14
     wander: 12
     walk_speed: 1.5
@@ -662,6 +669,7 @@ kinds {
     swing_ms: 1800
     hit_ms: 900
     reach: 1.8
+    girth: 0.8
     sight: 2
     leash: 4
     wander: 3
@@ -718,6 +726,7 @@ kinds {
     swing_ms: 2200
     hit_ms: 1100
     reach: 3.2
+    girth: 1.8
     sight: 0
     leash: 8
     wander: 6
@@ -775,6 +784,7 @@ kinds {
     swing_ms: 1400
     hit_ms: 700
     reach: 1.9
+    girth: 0.7
     sight: 5
     leash: 8
     wander: 6
@@ -991,6 +1001,7 @@ kinds {
     swing_ms: 1400
     hit_ms: 760
     reach: 2.4
+    girth: 1
     sight: 6
     leash: 12
     wander: 9

@@ -38,7 +38,8 @@ The [catalogue](https://nanommo.github.io/catalogue/) has the skills in motion, 
 
 Strike is the attack that all players have. It is a skill of the hotbar, on 1 until its player moves it,
 and a click on a monster in reach uses it too. A key or a button held down goes on attacking. It turns the player to the target, and out of reach first
-runs them to 0.8 of the reach (`World::kCloseIn`), which keeps a monster that steps back within it.
+runs them to 0.8 of the reach (`World::kCloseIn`), which keeps a monster that steps back within it. The
+reach of all skills is counted from the edge of a large monster ([Girth](monsters.md#girth)).
 The run goes straight while the line to the target is clear, and otherwise along the shortest way
 over the walkable squares round a tree, a rock or a wall, as a walk to a place does, found again
 each half second as the target moves (`World::kChaseAgain`). Movement keys cancel the run. Without a
@@ -288,7 +289,7 @@ A move starts from the last key of the one before, and what the one before did c
 
 - The cooldown is 225 ms for each point of damage, with a quarter more for blows that hit all around, rounded to
   half a second and 4 s at the least. An element changes the damage and the cooldown as it does for a designed skill.
-- A cast ends 380 ms after the last move. With `closes`, its strides stop 1.2 m short of the target.
+- A cast ends 380 ms after the last move. With `closes`, its strides stop 1.2 m short of the edge of the target.
 - The skill has the highest level of its moves, and the icon of the last one that hits.
 
 The id is the whole recipe (`MadeId`), which lets a client draw the skills of the players around it without

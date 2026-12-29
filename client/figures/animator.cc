@@ -872,6 +872,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       const monsters::Look& look = kind->second.look();
       figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
       figure.height = look.height();
+      figure.girth = kind->second.fight().girth();
       figure.swing =
           static_cast<float>(kind->second.fight().swing_ms()) / 1000.0f;
       figure.hit = static_cast<float>(kind->second.fight().hit_ms()) / 1000.0f;
