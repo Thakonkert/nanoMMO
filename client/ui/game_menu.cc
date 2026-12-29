@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <numeric>
 #include <optional>
 #include <string>
 #include <utility>
@@ -40,14 +41,28 @@ constexpr float kMargin = 96.0f;
 constexpr float kMarginSmall = 28.0f;
 constexpr float kTab = 33.0f;
 constexpr float kTabSmall = 25.0f;
-constexpr float kGap = 46.0f;
-constexpr float kGapSmall = 26.0f;
+// Least gap between tabs, below which the icons go and the names shrink.
+constexpr float kGapLeast = 26.0f;
+constexpr float kGapLeastSmall = 16.0f;
+// Of an icon, and of the gap to its name, in heights of the name.
+constexpr float kIcon = 0.86f;
+constexpr float kIconGap = 0.3f;
 constexpr float kBaseline = 92.0f;
 constexpr float kBaselineSmall = 46.0f;
 
-constexpr std::array<const char*, kMenuTabs> kNames = {
-    N_("Character"), N_("Skills"),          N_("Quests"),  N_("Map"),
-    N_("Crafting"),  N_("Party and guild"), N_("Settings")};
+struct TabLook {
+  const char* name;
+  const char* icon;
+};
+
+constexpr std::array<TabLook, kMenuTabs> kTabs = {
+    {{N_("Character"), "character"},
+     {N_("Skills"), "skills"},
+     {N_("Quests"), "quests"},
+     {N_("Map"), "map"},
+     {N_("Crafting"), "craft"},
+     {N_("Party and guild"), "guild"},
+     {N_("Settings"), "settings"}}};
 
 constexpr std::array<std::pair<int, MenuTab>, 7> kTabKeys = {{
     {KEY_C, MenuTab::kCharacter},
@@ -68,6 +83,26 @@ float Eased(float share) {
 }
 
 }  // namespace
+
+TabRow SpreadTabs(const std::array<float, kMenuTabs>& names, float size,
+                  float room, float least) {
+  const float text = std::accumulate(names.begin(), names.end(), 0.0f);
+  const float cross = TabRow::kCross * size;
+  const float icon = (kIcon + kIconGap) * size;
+  const auto left = [&](float sum) { return (room - sum) / kMenuTabs; };
+  TabRow row;
+  row.icons = left(text + cross + icon * kMenuTabs) >= least;
+  const float sum = text + cross + (row.icons ? icon * kMenuTabs : 0.0f);
+  row.scale = std::min(1.0f, room / (sum + least * kMenuTabs));
+  row.gap = left(sum * row.scale);
+  float x = 0.0f;
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    row.left[i] = x;
+    row.wide[i] = (names[i] + (row.icons ? icon : 0.0f)) * row.scale;
+    x += row.wide[i] + row.gap;
+  }
+  return row;
+}
 
 void GameMenu::Open(MenuTab tab) {
   if (tab != tab_) {
@@ -236,42 +271,29 @@ void GameMenu::End() {
 
 void GameMenu::DrawTabs(const MenuPage& page) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  const Fonts& fonts = GetFonts();
+  ImFont* font = GetFonts().title;
   const float base =
       ScreenSafeArea().top + Ui(page.small ? kBaselineSmall : kBaseline);
-  const float cross = Ui(page.small ? 9.0f : 8.0f);
   std::array<std::string, kMenuTabs> names;
   std::array<float, kMenuTabs> wide{};
-  float size = Ui(page.small ? kTabSmall : kTab);
-  float gap = Ui(page.small ? kGapSmall : kGap);
-  float sum = gap * static_cast<float>(kMenuTabs - 1);
+  const float full = Ui(page.small ? kTabSmall : kTab);
   for (std::size_t i = 0; i < names.size(); ++i) {
-    names[i] = Tr(kNames[i]);
-    wide[i] = looks::Extent(fonts.title, size, names[i]).x;
-    sum += wide[i];
+    names[i] = Tr(kTabs[i].name);
+    wide[i] = looks::Extent(font, full, names[i]).x;
   }
-  const float room = page.wide() - 2.0f * cross - Ui(60.0f);
-  const float fit = std::min(1.0f, room / sum);
-  size *= fit;
-  gap *= fit;
-  const auto key = [&](const char* letter, float right, uint32_t seed) {
-    const ImVec2 extent = looks::Extent(fonts.bold, Ui(15.0f), letter);
-    looks::DrawKeyCap(draw,
-                      {right - extent.x - Ui(9.0f), base - extent.y * 0.86f},
-                      letter, seed);
-  };
-  float x = page.min.x;
-  if (!page.small) {
-    key("Q", x - Ui(26.0f), 531);
-  }
+  const TabRow row = SpreadTabs(wide, full, page.wide(),
+                                Ui(page.small ? kGapLeastSmall : kGapLeast));
+  const float size = full * row.scale;
+  const float middle = base - 0.32f * size;
   for (int i = 0; i < kMenuTabs; ++i) {
     const auto each = static_cast<std::size_t>(i);
     const auto tab = static_cast<MenuTab>(i);
     const bool picked = tab == tab_;
-    const float across = wide[each] * fit;
-    ImGui::SetCursorScreenPos({x - gap / 2.0f, base - Ui(40.0f)});
+    const float x = page.min.x + row.left[each];
+    const float across = row.wide[each];
+    ImGui::SetCursorScreenPos({x - row.gap / 2.0f, base - Ui(40.0f)});
     ImGui::PushID(i);
-    if (ImGui::InvisibleButton("##tab", {across + gap, Ui(60.0f)})) {
+    if (ImGui::InvisibleButton("##tab", {across + row.gap, Ui(60.0f)})) {
       Open(tab);
     }
     ImGui::PopID();
@@ -279,27 +301,29 @@ void GameMenu::DrawTabs(const MenuPage& page) {
     if (hovered) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     }
-    const float up = looks::Extent(fonts.title, size, names[each]).y;
-    looks::Say(draw, fonts.title, size, {x, base - up * 0.79f},
-               picked || hovered ? looks::kChalk : looks::kAsh, names[each]);
+    const ImU32 color = picked || hovered ? looks::kChalk : looks::kAsh;
+    float name = x;
+    if (row.icons) {
+      looks::CutOver(draw, kTabs[each].icon, {x + kIcon * size / 2.0f, middle},
+                     kIcon * size, color, looks::kDust);
+      name += (kIcon + kIconGap) * size;
+    }
+    const float up = looks::Extent(font, size, names[each]).y;
+    looks::Say(draw, font, size, {name, base - up * 0.79f}, color, names[each]);
     if (picked) {
       looks::DrawTabCut(draw, {x - Ui(3.0f), base + Ui(9.0f)},
                         across + Ui(6.0f), Eased(turned_),
                         540u + static_cast<uint32_t>(i));
     }
-    x += across + gap;
   }
-  if (!page.small) {
-    key("E", x - gap + Ui(48.0f), 532);
-  }
-  const ImVec2 middle{page.max.x - cross, base - Ui(8.0f)};
+  const float cross = TabRow::kCross * size / 2.0f;
+  const ImVec2 close{page.max.x - cross, middle};
   const float reach = Ui(24.0f);
-  ImGui::SetCursorScreenPos({middle.x - reach, middle.y - reach});
+  ImGui::SetCursorScreenPos({close.x - reach, close.y - reach});
   if (ImGui::InvisibleButton("##close", {2.0f * reach, 2.0f * reach})) {
     Close();
   }
-  looks::DrawCross(draw, middle, Ui(page.small ? 7.0f : 6.5f),
-                   ImGui::IsItemHovered(), true);
+  looks::DrawCross(draw, close, cross, ImGui::IsItemHovered(), true);
 }
 
 void GameMenu::DrawHealth(const MenuPage& page) {
