@@ -339,8 +339,9 @@ float SkillCreator::BuildMoves(const MenuPage& page, int level) {
   const char* hint = nullptr;
   int index = 0;
   for (const auto& [id, beat] : skills_->made->beats()) {
+    const int row = index / kAcross;
     const ImVec2 at{page.min.x + static_cast<float>(index % kAcross) * cell,
-                    y + static_cast<float>(index / kAcross) * tall};
+                    y + static_cast<float>(row) * tall};
     ++index;
     const bool offered = !full && level >= static_cast<int>(beat.level());
     ImGui::PushID(static_cast<int>(id));
@@ -366,7 +367,8 @@ float SkillCreator::BuildMoves(const MenuPage& page, int level) {
     SayMiddle(draw, lit ? fonts.bold : fonts.text, Ui(18.0f),
               {middle, at.y + figure}, cell - Ui(6.0f), color, NameOf(beat));
   }
-  y += static_cast<float>((index + kAcross - 1) / kAcross) * tall;
+  const int rows = (index + kAcross - 1) / kAcross;
+  y += static_cast<float>(rows) * tall;
   const std::string line =
       full && hint == nullptr
           ? Tr("Five moves are the most. Click one below the figure to take it "

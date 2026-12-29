@@ -94,7 +94,8 @@ float PartyWindow::BuildMembers(const MenuPage& page,
   const ImVec2 from = ImGui::GetCursorScreenPos();
   for (int i = 0; i < party.members_size(); ++i) {
     const protocol::PartyMember& member = party.members(i);
-    const ImVec2 at{from.x + static_cast<float>(i / rows) * (wide + gap),
+    const int column = i / rows;
+    const ImVec2 at{from.x + static_cast<float>(column) * (wide + gap),
                     from.y + static_cast<float>(i % rows) * row};
     const float share = member.max_health() > 0
                             ? static_cast<float>(member.health()) /
@@ -242,12 +243,13 @@ std::optional<protocol::GuildAction> GuildWindow::BuildBank(
   TextBox("##gold", Tr("How much"), gold_, ImGuiInputTextFlags_CharsDecimal);
   const std::optional<uint32_t> typed = TypedGold(gold_.data());
   ImGui::SetCursorScreenPos({left + field + gap, y});
-  if (GameButton("Put in", button, false, typed.has_value())) {
+  if (GameButton("Put in", button, false, typed.has_value()) && typed) {
     action.emplace().set_deposit(*typed);
   }
   if (yours.rank() == protocol::RANK_LEADER) {
     ImGui::SetCursorScreenPos({left + field + button + 2.0f * gap, y});
-    if (GameButton("Take out", button, false, typed && *typed <= held)) {
+    if (GameButton("Take out", button, false, typed && *typed <= held) &&
+        typed) {
       action.emplace().set_withdraw(*typed);
     }
   }
@@ -319,7 +321,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
   const float wide = (page.wide() - Ui(16.0f) + gap) / columns - gap;
   for (int i = 0; i < yours.members_size(); ++i) {
     const protocol::GuildMember& member = yours.members(i);
-    const ImVec2 at{from.x + static_cast<float>(i / rows) * (wide + gap),
+    const int column = i / rows;
+    const ImVec2 at{from.x + static_cast<float>(column) * (wide + gap),
                     from.y + static_cast<float>(i % rows) * row};
     const bool lower = member.id() != you && yours.rank() > member.rank();
     ImGui::PushID(static_cast<int>(member.id()));

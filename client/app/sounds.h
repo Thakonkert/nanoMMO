@@ -78,7 +78,8 @@ class Sounds {
   std::unique_ptr<AudioDevice> audio_;
   /// Logs an error and stays silent if the file doesn't load.
   void PlaySong(size_t index);
-  void PlayMusic(float seconds, bool in_world, int land, bool war, float gain);
+  void PlayMusic(Programs& programs, float seconds, bool in_world, int land,
+                 bool war, float gain);
   void PlayScore(float seconds, float gain);
   void Open(const Content& content);
   void HearFigures(Renderer& renderer, const Terrain& terrain, int land,

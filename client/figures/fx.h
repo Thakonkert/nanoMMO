@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -243,6 +244,8 @@ class Fx {
   /// Where an art is, or nothing while its target or its blade is missing.
   std::optional<Vector3> PlaceOf(const Cast& cast, const skills::Fx& fx,
                                  const Terrain& terrain) const;
+  /// Those that an art is drawn at. Empty for one without marks.
+  static std::span<const Mark> MarksOf(const Cast& cast, int index);
   /// On the ground, one for each mark. Empty while its target is missing.
   std::vector<ArtPlace> FeetOf(const Cast& cast, int index) const;
   /// As PlaceOf(), for each mark.

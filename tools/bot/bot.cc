@@ -748,11 +748,8 @@ protocol::Input Bot::DoErrand(const Errand& errand) {
         input.set_march(march->herald);
       }
       break;
-    case Errand::Kind::kGather:
-      // Tick() asks for it.
-      break;
-    case Errand::Kind::kVisit:
-      // The world counts who comes near.
+    case Errand::Kind::kGather:  // Tick() asks for it.
+    case Errand::Kind::kVisit:   // The world counts who comes near.
       break;
     case Errand::Kind::kTurnIn:
       *input.mutable_turn_in() = errand.quest;
