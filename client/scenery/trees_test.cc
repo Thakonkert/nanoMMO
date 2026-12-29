@@ -12,7 +12,38 @@
 
 namespace {
 
+using nanommo::world::Broadleaf;
+
 constexpr unsigned char kBark = 253;
+
+struct Outline {
+  float lowest = 1e9f;
+  float highest = 0.0f;
+  float reach = 0.0f;
+
+  float tall() const { return highest - lowest; }
+};
+
+Outline LeavesOf(uint32_t seed, Broadleaf::Crown crown) {
+  constexpr float kMetres = 14.0f;
+  Broadleaf kind;
+  kind.set_crown(crown);
+  const Matrix placed = nanommo::TreeTransformAt({}, 0.0f, kMetres);
+  Outline outline;
+  for (const nanommo::Face& face :
+       nanommo::GrowTree(seed, kMetres, kind).faces) {
+    if (face.color.a == kBark) {
+      continue;
+    }
+    for (const Vector3& corner : {face.a, face.b, face.c}) {
+      const Vector3 at = Vector3Transform(corner, placed);
+      outline.lowest = std::min(outline.lowest, at.y);
+      outline.highest = std::max(outline.highest, at.y);
+      outline.reach = std::max(outline.reach, std::hypot(at.x, at.z));
+    }
+  }
+  return outline;
+}
 
 TEST(Trees, GrowTheSameTreeFromTheSameSeed) {
   const std::vector<nanommo::Face> one = nanommo::GrowTree(7).faces;
@@ -85,6 +116,40 @@ TEST(Trees, HaveBarkAloneWhenLeafless) {
   EXPECT_FALSE(bare.empty());
   EXPECT_TRUE(std::ranges::all_of(bare, of_bark));
   EXPECT_FALSE(std::ranges::all_of(leafy, of_bark));
+}
+
+TEST(Trees, KeepTheLeavesOfEachCrownOverAPlayersView) {
+  for (const Broadleaf::Crown crown : {Broadleaf::CLOUDS, Broadleaf::DOME,
+                                       Broadleaf::COLUMN, Broadleaf::SPRAYS}) {
+    for (uint32_t seed = 0; seed < 25; ++seed) {
+      const Outline leaves = LeavesOf(seed, crown);
+      EXPECT_GE(leaves.lowest, nanommo::kWildClear - 0.01f)
+          << crown << " " << seed;
+      EXPECT_GT(leaves.tall(), 1.0f) << crown << " " << seed;
+    }
+  }
+}
+
+TEST(Trees, HaveATallNarrowCrownAsAColumnAndAWideOneAsADome) {
+  for (uint32_t seed = 0; seed < 25; ++seed) {
+    const Outline column = LeavesOf(seed, Broadleaf::COLUMN);
+    const Outline dome = LeavesOf(seed, Broadleaf::DOME);
+    EXPECT_GT(column.tall(), 2.0f * column.reach) << seed;
+    EXPECT_GT(dome.reach, 1.3f * column.reach) << seed;
+  }
+}
+
+TEST(Trees, GrowTheSameCrownFromTheSameSeed) {
+  for (const Broadleaf::Crown crown :
+       {Broadleaf::DOME, Broadleaf::COLUMN, Broadleaf::SPRAYS}) {
+    Broadleaf kind;
+    kind.set_crown(crown);
+    const auto one = nanommo::GrowTree(7, 9.0f, kind).faces;
+    const auto again = nanommo::GrowTree(7, 9.0f, kind).faces;
+    ASSERT_EQ(one.size(), again.size());
+    EXPECT_FLOAT_EQ(one.back().c.x, again.back().c.x);
+    EXPECT_NE(one.size(), nanommo::GrowTree(7, 9.0f).faces.size());
+  }
 }
 
 }  // namespace

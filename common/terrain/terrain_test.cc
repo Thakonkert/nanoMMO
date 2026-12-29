@@ -172,17 +172,18 @@ TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
 
 TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
   const nanommo::Terrain meadows = Island(1, nanommo::LandNamed("Meadows"));
-  std::array<int, 4> grown{};
+  std::array<int, 9> grown{};
   for (const nanommo::Tree& tree : meadows.trees()) {
     ASSERT_GE(tree.wild, 0);
-    ASSERT_LT(tree.wild, 4);
+    ASSERT_LT(tree.wild, 9);
     ++grown[static_cast<std::size_t>(tree.wild)];
   }
   const auto share = [](int some, int other) {
     return static_cast<float>(some) / static_cast<float>(some + other);
   };
-  EXPECT_NEAR(share(grown[1], grown[0]), 1.0f / 7.0f, 0.04f);
-  EXPECT_NEAR(share(grown[2], grown[3]), 3.0f / 5.0f, 0.08f);
+  EXPECT_NEAR(share(grown[1], grown[0]), 5.0f / 9.0f, 0.06f);
+  EXPECT_NEAR(share(grown[4], grown[1]), 1.0f / 6.0f, 0.04f);
+  EXPECT_NEAR(share(grown[6], grown[7]), 4.0f / 7.0f, 0.08f);
   for (const std::string_view name : {"Crypt", "Ashlands"}) {
     const nanommo::Terrain island = Island(1, nanommo::LandNamed(name));
     EXPECT_FALSE(island.trees().empty()) << name;
@@ -201,9 +202,10 @@ TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
 
 TEST(Terrain, HasRoomOverATreeFromItsTipOn) {
   nanommo::IslandShape shape = Shape(nanommo::LandNamed("Meadows"));
-  shape.wild_heights = {6.0f, 4.0f};
-  shape.old_wood.wild_heights = {9.0f, 7.0f};
-  const std::array<float, 4> heights = {6.0f, 4.0f, 9.0f, 7.0f};
+  shape.wild_heights = {6.0f, 4.0f, 5.0f, 7.0f, 5.5f, 4.5f};
+  shape.old_wood.wild_heights = {9.0f, 7.0f, 8.0f};
+  const std::array<float, 9> heights = {6.0f, 4.0f, 5.0f, 7.0f, 5.5f,
+                                        4.5f, 9.0f, 7.0f, 8.0f};
   const nanommo::Terrain meadows(1, shape);
   for (const nanommo::Tree& tree : meadows.trees()) {
     ASSERT_GE(tree.wild, 0);
