@@ -3,7 +3,7 @@
 
 #include <array>
 #include <map>
-#include <utility>
+#include <tuple>
 #include <vector>
 
 #include <raylib.h>
@@ -19,6 +19,8 @@ struct Skinned {
   std::vector<Vector4> weights;
   /// Which corner of its faces each is, from 0 to 2.
   std::vector<unsigned char> nths;
+  /// 1 for a corner that shows wear, as Instances::Look has it.
+  std::vector<unsigned char> worn;
   /// A rounded normal and a color among its neighbors, as PackRounded in
   /// triangles.h packs them, or empty for a mesh without them.
   std::vector<Vector2> rounded;
@@ -31,7 +33,12 @@ Skinned Weld(const Mesh& mesh);
 /// takes one draw call for the lot.
 class Outfits {
  public:
-  using Part = std::pair<const Mesh*, Color>;
+  struct Part {
+    const Mesh* mesh = nullptr;
+    Color color = WHITE;
+    /// Cloth, armor and bone, but not skin and hair.
+    bool worn = false;
+  };
 
   Outfits() = default;
   ~Outfits();
@@ -48,7 +55,9 @@ class Outfits {
   };
 
   std::map<unsigned int, Skinned> parts_;
-  std::map<std::vector<std::pair<unsigned int, unsigned int>>, Outfit> outfits_;
+  /// By the array, the color and the wear of each part.
+  std::map<std::vector<std::tuple<unsigned int, unsigned int, bool>>, Outfit>
+      outfits_;
   int drawn_ = 0;
 };
 

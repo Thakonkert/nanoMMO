@@ -221,6 +221,7 @@ class Characters {
     HeadShape head;
     std::optional<rig::Build> build;
     bool tinted = false;
+    bool bone = false;
     /// By style and way of Lit(), grown when first drawn.
     mutable std::map<std::pair<int, uint32_t>, Hair> hairs;
     /// Those with locks as they are under an item with `tucks_hair`.
@@ -367,6 +368,8 @@ class Characters {
     float shown = 1.0f;
   };
 
+  /// `glows` lights the gem and shows wear, as in the world and not in a
+  /// picture.
   static void DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
                          float dissolve, bool glows, Instances& into);
 

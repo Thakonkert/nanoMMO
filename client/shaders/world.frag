@@ -22,6 +22,10 @@ flat in vec4 colDiffuse;
 flat in vec4 traits;
 flat in vec4 washed;
 in vec3 rest;
+// Meters to a unit of `rest` on what shows wear, under 0 on bone, or 0.
+in float wears;
+// How far the mesh faces up, before the bones.
+in float upward;
 #define emission traits.x
 #define dissolve traits.y
 #define rimmed traits.z
@@ -508,7 +512,7 @@ void main() {
       local, facing,
       min(min(shade, dimmed),
           Indoors(work, face, world, lightSpace, shadowStrength)),
-      0.0, matte, kind);
+      0.0, matte, vec3(1.0), kind);
 #else
   kind = grown > 0.5 ? kClimbed : kind;
   if (leaves && snowed.a > 0.0) {
@@ -520,9 +524,17 @@ void main() {
       kind = kSnowed;
     }
   }
+  vec3 worn = vec3(1.0);
+#ifdef INSTANCED
+  if (wears != 0.0) {
+    worn = FlatWear(mass, rest * abs(wears), upward, wears < 0.0, matte > 0.5,
+                    distance(eye, world));
+  }
+#endif
   float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);
-  vec3 lit = FlatSurface(mass, lamped, aglow, world, local, facing,
-                         min(shade, dimmed), sheen - through, matte, kind);
+  vec3 lit =
+      FlatSurface(mass, lamped, aglow, world, local, facing,
+                  min(shade, dimmed), sheen - through, matte, worn, kind);
 #endif
   if (underwater > 0.0) {
     lit *= 1.0 + OnBed(facing.y);

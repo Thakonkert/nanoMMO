@@ -114,3 +114,24 @@ TEST(Outfits, JoinsPartsInTheirColors) {
   EXPECT_NE(joined.colors[0], joined.colors[4 * (joined.vertexCount - 1)]);
   EXPECT_EQ(outfits.Of(parts).vaoId, joined.vaoId);
 }
+
+TEST(Outfits, MarksThePartsThatShowWear) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  Ball ball = Round();
+  Mesh skin = ball.mesh();
+  skin.vaoId = 9001;
+  Mesh cloth = skin;
+  cloth.vaoId = 9002;
+  nanommo::Outfits outfits;
+
+  const Mesh dressed = outfits.Of({{&skin, WHITE}, {&cloth, WHITE, true}});
+  const Mesh bare = outfits.Of({{&skin, WHITE}, {&cloth, WHITE}});
+
+  EXPECT_EQ(dressed.tangents[3], 2.0f);
+  EXPECT_EQ(dressed.tangents[4 * dressed.vertexCount - 1], 3.0f);
+  EXPECT_EQ(bare.tangents[4 * bare.vertexCount - 1], 2.0f);
+  EXPECT_NE(dressed.vaoId, bare.vaoId);
+}
