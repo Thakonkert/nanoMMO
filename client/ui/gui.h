@@ -3,6 +3,7 @@
 
 #include <optional>
 
+#include "client/platform/page_keys.h"
 #include "client/platform/touch.h"
 #include "client/ui/gui_renderer.h"
 
@@ -26,6 +27,7 @@ class Gui {
   void Touch(const Fingers& fingers);
 
   std::optional<GuiRenderer> renderer_;
+  std::optional<PageKeys> keys_;
   float applied_ = 0.0f;
   bool lifted_ = false;
 };

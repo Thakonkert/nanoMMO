@@ -1,4 +1,4 @@
-// JavaScript side of client/platform/text_field.h.
+// JavaScript side of client/platform/text_field.h and page_keys.h.
 
 addToLibrary({
   $nanommoText: {
@@ -120,5 +120,159 @@ addToLibrary({
     const entered = nanommoText.entered;
     nanommoText.entered = 0;
     return entered;
+  },
+
+  // Replaces GLFW's handlers of keydown, keyup, keypress and blur.
+  $nanommoKeys__deps: ['$GLFW'],
+  $nanommoKeys__postset: 'nanommoKeys.start();',
+  $nanommoKeys: {
+    writing: false,
+    pasted: null,
+    // DOM key codes sent to GLFW, by event.code.
+    down: new Map(),
+    // By event.code, those no frame has seen yet, and those to release after
+    // one has.
+    pressed: new Set(),
+    released: new Set(),
+
+    start: () => {
+      const keyPress = GLFW.onKeyPress;
+      GLFW.onKeydown = nanommoKeys.press;
+      GLFW.onKeyup = nanommoKeys.release;
+      GLFW.onBlur = () => [...nanommoKeys.down.keys()].forEach(nanommoKeys.lift);
+      GLFW.onKeyPress = (event) => {
+        if (nanommoKeys.elsewhere(event)) {
+          return;
+        }
+        keyPress(event);
+        // Firefox searches the page on / and '.
+        event.preventDefault();
+      };
+      window.addEventListener('paste', (event) => {
+        if (nanommoKeys.writing && !nanommoKeys.elsewhere(event)) {
+          nanommoKeys.pasted = event.clipboardData.getData('text/plain');
+          event.preventDefault();
+        }
+      });
+      // Safari sends paste to a page without an input after this alone.
+      window.addEventListener('beforepaste', (event) => {
+        if (nanommoKeys.writing && !nanommoKeys.elsewhere(event)) {
+          event.preventDefault();
+        }
+      });
+    },
+
+    // The text bar of a touch screen edits its own text.
+    elsewhere: (event) => event.target instanceof HTMLInputElement,
+
+    // The place of a key for the game, as GLFW has it on a computer, and its
+    // letter for the shortcuts of a text field.
+    keyCode: (event) => {
+      if (event.key === 'Meta') {
+        return 0x5b;
+      }
+      const place = /^(?:Key|Digit)(.)$/.exec(event.code);
+      return place && !nanommoKeys.writing ? place[1].charCodeAt(0) : event.keyCode;
+    },
+
+    press: (event) => {
+      if (nanommoKeys.elsewhere(event)) {
+        return;
+      }
+      const { writing, down, pressed, released } = nanommoKeys;
+      const shortcut = event.ctrlKey || event.metaKey;
+      const code = event.code || event.key;
+      const letter = String.fromCharCode(event.keyCode);
+      if (event.key !== 'Meta' && event.metaKey && !writing) {
+        return;
+      }
+      // Its text comes with the paste event.
+      if (writing && ((shortcut && letter === 'V') || (event.shiftKey && event.key === 'Insert'))) {
+        return;
+      }
+      // Cmd+Left leaves the page, and Cmd+A selects it.
+      if (
+        event.key === 'Backspace' ||
+        event.key === 'Tab' ||
+        (writing && shortcut && ('AYZ'.includes(letter) || event.key.startsWith('Arrow')))
+      ) {
+        event.preventDefault();
+      }
+      if (!down.has(code)) {
+        down.set(code, nanommoKeys.keyCode(event));
+        pressed.add(code);
+      }
+      released.delete(code);
+      // macOS sends no keyup for a key pressed with Cmd.
+      if (event.metaKey && event.key !== 'Meta') {
+        released.add(code);
+      }
+      GLFW.onKeyChanged(down.get(code), 1);
+    },
+
+    release: (event) => {
+      nanommoKeys.letGo(event.code || event.key);
+      if (event.key === 'Meta') {
+        [...nanommoKeys.down.keys()]
+          .filter((code) => !/^(Shift|Control|Alt|Meta)/.test(code))
+          .forEach(nanommoKeys.letGo);
+      }
+    },
+
+    // A press and a release between two frames would go unseen.
+    letGo: (code) => {
+      if (nanommoKeys.pressed.has(code)) {
+        nanommoKeys.released.add(code);
+      } else {
+        nanommoKeys.lift(code);
+      }
+    },
+
+    lift: (code) => {
+      const { down, pressed, released } = nanommoKeys;
+      const keyCode = down.get(code);
+      pressed.delete(code);
+      released.delete(code);
+      if (down.delete(code)) {
+        GLFW.onKeyChanged(keyCode, 0);
+      }
+    },
+  },
+
+  nanommo_apple_keyboard: () => /Mac|iPhone|iPad/.test(navigator.platform),
+
+  nanommo_keys_frame__deps: ['$nanommoKeys'],
+  nanommo_keys_frame: (writing) => {
+    const { pressed, released } = nanommoKeys;
+    nanommoKeys.writing = writing !== 0;
+    [...released].filter((code) => !pressed.has(code)).forEach(nanommoKeys.lift);
+    pressed.clear();
+  },
+
+  nanommo_take_pasted__deps: ['$nanommoKeys', '$stringToNewUTF8'],
+  nanommo_take_pasted: () => {
+    const text = nanommoKeys.pasted;
+    nanommoKeys.pasted = null;
+    return text ? stringToNewUTF8(text) : 0;
+  },
+
+  nanommo_copy__deps: ['$UTF8ToString'],
+  nanommo_copy: (pointer) => {
+    const text = UTF8ToString(pointer);
+    // For http:// pages and frames without the permission.
+    const byCommand = () => {
+      const fill = (event) => {
+        event.clipboardData.setData('text/plain', text);
+        event.preventDefault();
+      };
+      document.addEventListener('copy', fill, true);
+      document.execCommand('copy');
+      document.removeEventListener('copy', fill, true);
+    };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(byCommand);
+    } else {
+      byCommand();
+    }
   },
 });
