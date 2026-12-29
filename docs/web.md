@@ -123,6 +123,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | The servers | `Servers` and `Connection`, over TLS, TCP and UDP | `WebSocketLink` through the gateway, worlds on the same stream, or offline with `LocalConnection` |
 | The page | A window | `client/ports/web/shell.html` in place of Emscripten's, a canvas filling the window, scrolling off, which lets Space and the arrows reach the game |
 | Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/ports/web/library_nanommo.js` ([Phones](phones.md)) |
+| Shortcuts in a text field | ImGui's, with Cmd on a Mac and Ctrl elsewhere | The same, picked from `navigator.platform`. `$nanommoKeys` in `library_nanommo.js` takes over the key handlers of Emscripten's GLFW ([Keys and the clipboard](#keys-and-the-clipboard)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
 | The frame | Our loop, waiting for the display in `EndDrawing` | Our loop, waiting for `requestAnimationFrame` in `Window::EndFrame` ([Frames](#frames)) |
 | The login request | On a second thread | A WebSocket that `MainLoopQueue` polls once a frame, which keeps the screen moving during a request |
@@ -138,6 +139,27 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 The protocol's login and TLS code, the servers, the bots and the tools are left out of the web
 build.
+
+## Keys and the clipboard
+
+`PageKeys` (`client/platform/page_keys.h`) and `$nanommoKeys` in `client/ports/web/library_nanommo.js` stand between
+the browser and ImGui.
+
+| Case | What the page does |
+|---|---|
+| Paste | The text comes with the `paste` event, which needs no permission, and `PressPaste` then presses the shortcut in ImGui. raylib's `GetClipboardText` waits for the browser inside a callback of ImGui, which stops the page ([Frames](#frames)) |
+| Copy and cut | `navigator.clipboard.writeText`, or `execCommand('copy')` on an `http://` page and in a frame without the permission |
+| A key pressed with Cmd | Released a frame later, since macOS sends no `keyup` for it |
+| A shortcut with Cmd outside a text field | Left to the browser, and the game sees no key |
+| Cmd or Ctrl with A, Y, Z or an arrow in a text field | Kept from the browser, where Cmd+Left leaves the page |
+| `/` and `'` | Kept from Firefox, which searches the page on them |
+| A press and a release between two frames | The release waits for the next frame, which lets the game see the press |
+| Another keyboard layout | The game gets the place of a letter or digit (`event.code`), as GLFW reports it on a computer, and a text field gets its letter |
+| The focus goes to another window | All keys are released |
+| Keys in the text bar of a touch screen | Left to the bar ([Phones](phones.md#typing)) |
+
+An input method that composes characters, as for Chinese or Japanese, needs an `<input>` and works in the text bar
+of a touch screen alone.
 
 ## Frames
 
