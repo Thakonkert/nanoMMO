@@ -277,19 +277,19 @@ lands {
   biome: "meadows"
   gates {
     to: "Ashlands"
-    x: 50 z: 50.6
+    x: 58 z: 52.6
     inlay: 0x3E373FFF
     basalt { sides: 0x2A262EFF tops: 0x4C454EFF embers: 0xFF7A2EFF height: 6.4 }
   }
   gates {
     to: "Crypt"
-    x: 40.4 z: 41
+    x: 48.4 z: 43
     inlay: 0x5E6C74FF
     ruin { stone: 0x7A7482FF moss: 0x6E8660FF light: 0x86C6FFFF height: 4.2 }
   }
   gates {
     to: "Candlemere"
-    x: 59.6 z: 41
+    x: 67.6 z: 43
     inlay: 0x8E4F4AFF
     banners {
       stone: 0xA8A295FF
@@ -299,11 +299,10 @@ lands {
       height: 8
     }
   }
-  # South-east of the town, on a knoll that shows over the wall. The radius
-  # without monsters ends 2 m short of the nearest camps of seed 1.
+  # South-east of the town, on a knoll that shows over the wall.
   crossing {
     name: "The Tapers"
-    x: 50 z: 41
+    x: 58 z: 43
     across: 28
     height: 5.4
     slope: 7
@@ -346,9 +345,9 @@ lands {
     route { x: 44 z: 235 }
   }
   lake {
-    across: 26 out: 57.2 beach: 0.6 bed: -2.8 dry: 0.7
+    across: 28 out: 70 beach: 0.6 bed: -2.8 dry: 0.7 ragged: 7
     lilies {
-      count: 170 blooming: 0.22 smallest: 0.35 largest: 1.0
+      count: 240 blooming: 0.22 smallest: 0.35 largest: 1.0
       colors: 0x4E8C3AFF colors: 0x63A047FF colors: 0x3F7A3CFF
       petals: 0xFFF4E6FF petals: 0xF7C6DAFF petals: 0xE98DB4FF
     }
@@ -398,6 +397,7 @@ lands {
   town {
     name: "Kindlewick"
     radius: 39
+    corners: [17, 23, 19, 26]
     bulge: 0.07
     bank_low: 0.5
     bank_rise: 1.1
@@ -428,7 +428,12 @@ lands {
       cobble: 0.36
       stone: 0x9A948AFF
       joint: 0x6E685EFF
-      squares { x: 0 z: -7 across: 34 }
+      # The market square, which smaller ones keep from being round.
+      squares { x: 0.6 z: -6.4 across: 31 }
+      squares { x: -10.2 z: -11.6 across: 15 }
+      squares { x: 10.4 z: -14.2 across: 13 }
+      squares { x: 9.6 z: 2.4 across: 14 }
+      squares { x: -9.4 z: 3.4 across: 13 }
       squares { x: -18.6 z: 17.2 across: 9 }
       lanes {
         width: 5.2
@@ -523,6 +528,46 @@ lands {
         route { x: -24.6 z: -13.4 }
         route { x: -25.4 z: -7.4 }
         route { x: -25.8 z: -1 }
+      }
+      # Behind the outer houses, through the corners.
+      lanes {
+        width: 2
+        route { x: -24.6 z: -13.4 }
+        route { x: -27.6 z: -17.6 }
+        route { x: -26.4 z: -23.6 }
+        route { x: -20.6 z: -27.6 }
+        route { x: -12.6 z: -30.2 }
+      }
+      lanes {
+        width: 2
+        route { x: 25.4 z: -11 }
+        route { x: 28.8 z: -15.4 }
+        route { x: 29.8 z: -22 }
+        route { x: 26.6 z: -27.6 }
+        route { x: 19.4 z: -29.6 }
+        route { x: 10 z: -30.4 }
+        route { x: 0 z: -34 }
+      }
+      lanes {
+        width: 2
+        route { x: 29.3 z: 5.8 }
+        route { x: 28.9 z: 12 }
+        route { x: 28.2 z: 20 }
+        route { x: 25.4 z: 27.4 }
+        route { x: 19.4 z: 28.8 }
+        route { x: 13.4 z: 27.4 }
+        route { x: 15.4 z: 23 }
+      }
+      lanes {
+        width: 2
+        route { x: -28.9 z: 6 }
+        route { x: -29.4 z: 13 }
+        route { x: -28.6 z: 21 }
+        route { x: -24.6 z: 27.4 }
+        route { x: -18.4 z: 29.8 }
+        route { x: -10 z: 28.8 }
+        route { x: -8 z: 25.6 }
+        route { x: -7.6 z: 23.3 }
       }
     }
     garlands {
@@ -1487,6 +1532,311 @@ lands {
       facing: 0
       prop { kind: BARRELS count: 3 }
     }
+    # Along the walls, in the corners of the town.
+    buildings {
+      x: -32.4 z: -14.2
+      facing: 96
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 401
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xF1EBDCFF
+        beams: 0x4A3324FF
+        roof: 0x6E4A38FF
+        door: 0x3A5E6EFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xE8743BFF
+      }
+    }
+    buildings {
+      x: -17.8 z: -31
+      facing: 177
+      house {
+        width: 4.8
+        depth: 4.2
+        seed: 425
+        storeys: 2
+        pitch: 57
+        crooked: 1.2
+        walls: 0xDDBE8AFF
+        beams: 0x6A4A32FF
+        roof: 0x3D465EFF
+        door: 0x7A3B2AFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: 31.8 z: -13.2
+      facing: 266
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 437
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xD9A996FF
+        beams: 0x3E2C20FF
+        roof: 0x7A4436FF
+        door: 0x4A5A3AFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xE0566EFF
+      }
+    }
+    buildings {
+      x: 24.6 z: -31.4
+      facing: 186
+      house {
+        width: 5.0
+        depth: 4.4
+        seed: 449
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xB9C6CFFF
+        beams: 0x4A3324FF
+        roof: 0x4F6B52FF
+        door: 0x6A2E3AFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: 12.6 z: -32.4
+      facing: 181
+      house {
+        width: 4.6
+        depth: 4.0
+        seed: 461
+        storeys: 2
+        pitch: 56
+        crooked: 1.2
+        walls: 0xEBD49AFF
+        beams: 0x33291FFF
+        roof: 0x46586AFF
+        door: 0x3A5E6EFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xF2D24AFF
+      }
+    }
+    buildings {
+      x: 32.2 z: 11.8
+      facing: 274
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 473
+        storeys: 2
+        pitch: 57
+        crooked: 1.2
+        walls: 0xE4CFA2FF
+        beams: 0x6A4A32FF
+        roof: 0x6E4A38FF
+        door: 0x44617AFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: 31.4 z: 19.4
+      facing: 280
+      house {
+        width: 4.6
+        depth: 4.2
+        seed: 485
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xF1EBDCFF
+        beams: 0x3E2C20FF
+        roof: 0xA3583AFF
+        door: 0x7A3B2AFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xE0566EFF
+      }
+    }
+    buildings {
+      x: 20.6 z: 32
+      facing: 352
+      house {
+        width: 4.8
+        depth: 4.2
+        seed: 497
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xC3CBB0FF
+        beams: 0x4A3324FF
+        roof: 0x3D465EFF
+        door: 0x4A5A3AFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xE8743BFF
+      }
+    }
+    buildings {
+      x: -32.6 z: 12.8
+      facing: 86
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 509
+        storeys: 3
+        pitch: 56
+        crooked: 1.2
+        gabled: true
+        walls: 0xDDBE8AFF
+        beams: 0x33291FFF
+        roof: 0x7A4436FF
+        door: 0x6A2E3AFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: -32.7 z: 20.8
+      facing: 82
+      house {
+        width: 4.8
+        depth: 4.2
+        seed: 521
+        storeys: 2
+        pitch: 57
+        crooked: 1.2
+        walls: 0xD9A996FF
+        beams: 0x6A4A32FF
+        roof: 0x4F6B52FF
+        door: 0x3A5E6EFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xB58BE0FF
+      }
+    }
+    buildings {
+      x: -27.8 z: 28.2
+      facing: 48
+      house {
+        width: 4.6
+        depth: 4.2
+        seed: 533
+        storeys: 2
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xB9C6CFFF
+        beams: 0x3E2C20FF
+        roof: 0x46586AFF
+        door: 0x44617AFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: -14 z: 32.2
+      facing: 3
+      house {
+        width: 4.8
+        depth: 4.2
+        seed: 545
+        storeys: 3
+        pitch: 55
+        crooked: 1.2
+        walls: 0xEBD49AFF
+        beams: 0x4A3324FF
+        roof: 0x6E4A38FF
+        door: 0x7A3B2AFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xE8743BFF
+      }
+    }
+    buildings { x: -29.4 z: -23.6 tree { species: "broadleaf" } }
+    buildings { x: -24.8 z: -29.2 tree { species: "fir" } }
+    buildings { x: 32.2 z: -24.6 tree { species: "fir" } }
+    buildings { x: 28.6 z: 27.2 tree { species: "broadleaf" } }
+    buildings { x: -21.4 z: 33 tree { species: "broadleaf" } }
+    buildings { x: 33.4 z: 5 tree { species: "broadleaf" } }
+    buildings { x: -27.4 z: -16.2 lamp {} }
+    buildings { x: -22.4 z: -26 lamp {} }
+    buildings { x: 29.2 z: -21.6 lamp {} }
+    buildings { x: 17.4 z: -29.6 lamp {} }
+    buildings { x: 28.6 z: 14.8 lamp {} }
+    buildings { x: 24.8 z: 28.6 lamp {} }
+    buildings { x: -30.2 z: 16.8 lamp {} }
+    buildings { x: -23.8 z: 31.4 lamp {} }
+    buildings {
+      x: -33.6 z: -17.6
+      facing: 96
+      prop { kind: WOODPILE }
+    }
+    buildings {
+      x: -13.4 z: -33.2
+      facing: 180
+      prop { kind: BARRELS count: 3 }
+    }
+    buildings {
+      x: 28.8 z: -30
+      facing: 230
+      prop { kind: CRATES count: 3 }
+    }
+    buildings {
+      x: 16.6 z: -33
+      facing: 181
+      prop { kind: PLANTER color: 0xE0566EFF }
+    }
+    buildings {
+      x: 33.2 z: 15.6
+      facing: 274
+      prop { kind: WOODPILE }
+    }
+    buildings {
+      x: 24.6 z: 32
+      facing: 352
+      prop { kind: CART }
+    }
+    buildings {
+      x: -33.4 z: 16.6
+      facing: 86
+      prop { kind: BARRELS count: 2 }
+    }
+    buildings {
+      x: -31.4 z: 25
+      facing: 60
+      prop { kind: PLANTER color: 0xF2D24AFF }
+    }
+    buildings {
+      x: -10.4 z: 33
+      facing: 3
+      prop { kind: SACKS count: 3 }
+    }
   }
   stones {
     color: 0x807870FF
@@ -1537,9 +1887,10 @@ lands {
     earth: 0xA98A5CFF
     lanterns: 7
     through { x: 47.6 z: 6.8 }
-    through { x: 50.4 z: 12 }
-    through { x: 50.6 z: 19 }
-    through { x: 50 z: 26 }
+    through { x: 51 z: 12 }
+    through { x: 54.6 z: 18 }
+    through { x: 57.4 z: 23 }
+    through { x: 58 z: 28 }
   }
   roads {
     width: 2.6

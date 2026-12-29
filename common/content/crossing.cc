@@ -12,6 +12,7 @@
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 
@@ -260,7 +261,7 @@ absl::Status CheckCrossing(const world::Land& land) {
   const float reach = ReachOf(crossing) + crossing.slope();
   const float from_town = std::hypot(crossing.x(), crossing.z()) - reach;
   if (town.radius() > 0.0f &&
-      from_town < town.radius() * (1.0f + town.bulge())) {
+      from_town < WallToward(town, crossing.x(), crossing.z()).outside) {
     return absl::InvalidArgumentError(absl::StrCat(
         whose, " comes within ", from_town, " m of the middle, into its town"));
   }

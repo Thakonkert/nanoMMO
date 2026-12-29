@@ -393,11 +393,11 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
   // Up to the stones, where the blades that would come through them stay
   // short.
   const bool stone = own.town().has_stone_wall();
-  Around(middle_.x, middle_.z, terrain.town() * (1.0f + town.bulge) + past_town,
+  Around(middle_.x, middle_.z, town.Farthest() + past_town,
          [&](Spot& spot, float x, float z) {
            const LocalPlace at = terrain.Local(x, z);
            const float out = std::hypot(at.x, at.z);
-           const float past = out - terrain.TownEdge(x, z);
+           const float past = (out - terrain.TownEdge(x, z)) * town.Square(at);
            if (past < 0.0f) {
              const float by_wall = Ramp(past, -kWallGrass, -1.0f);
              spot.cover *= 0.7f * by_wall;

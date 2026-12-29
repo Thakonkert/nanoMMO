@@ -7,6 +7,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/message.h"
@@ -85,7 +86,7 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
   EXPECT_FLOAT_EQ(meadows.wading, 0.4f);
   EXPECT_FLOAT_EQ(meadows.clearing, 42.0f);
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).clearing, 16.0f);
-  EXPECT_FLOAT_EQ(meadows.lake.across, 26.0f);
+  EXPECT_FLOAT_EQ(meadows.lake.across, 28.0f);
   EXPECT_FLOAT_EQ(meadows.lake.bed, -2.8f);
   EXPECT_FLOAT_EQ(meadows.old_wood.across, 120.0f);
   EXPECT_FLOAT_EQ(meadows.town.radius, 39.0f);
@@ -642,10 +643,11 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
         Meadows(world).mutable_town()->clear_campfires();
         Meadows(world).mutable_lake()->set_out(40.0f);
       }),
-      "Meadows's town, out to 41.73 m, runs into its lake, from 24.75 m out");
+      "Meadows's town, out to 51.4806 m, runs into its lake, from 23.75 m out");
   EXPECT_EQ(
       Refusal([](auto& world) {
         Meadows(world).mutable_town()->set_radius(14.0f);
+        Meadows(world).mutable_town()->clear_corners();
         Meadows(world).mutable_town()->clear_campfires();
         Meadows(world).mutable_town()->clear_buildings();
         Meadows(world).clear_crossing();
@@ -659,6 +661,21 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
       }),
       "Meadows's town wall, from 13.02 to 14.98 m out, runs across its gate "
       "at 0, -10");
+}
+
+TEST(World, RefusesATownWithCornersThatDontFitIt) {
+  const auto corners = [](const std::vector<float>& radii) {
+    return Refusal([&radii](auto& world) {
+      Meadows(world).mutable_town()->mutable_corners()->Assign(radii.begin(),
+                                                               radii.end());
+    });
+  };
+  EXPECT_EQ(corners({17.0f, 23.0f, 19.0f, 26.0f}), "");
+  EXPECT_EQ(corners({17.0f, 23.0f}),
+            "Meadows's town has 2 corners, where a square wall has 4");
+  EXPECT_EQ(corners({17.0f, 23.0f, 40.0f, 26.0f}),
+            "Meadows's town has a corner with a radius of 40 m, which needs to "
+            "be above 0 and up to that of the town, 39");
 }
 
 TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
@@ -700,13 +717,13 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
               Meadows(world).mutable_falls(0)->set_z(0.0f);
             }),
             "Meadows has a fall at -30, 0, whose hill and pool reach 16.5529 m "
-            "from it, into the middle out to 42 m");
+            "from it, into the middle out to 51.4806 m");
   EXPECT_EQ(
       Refusal([](auto& world) {
-        Meadows(world).mutable_falls(0)->set_x(60.0f);
+        Meadows(world).mutable_falls(0)->set_x(75.0f);
         Meadows(world).mutable_falls(0)->set_z(-20.0f);
       }),
-      "Meadows has a fall at 60, -20, whose hill and pool reach 16.5529 m "
+      "Meadows has a fall at 75, -20, whose hill and pool reach 16.5529 m "
       "from it, to where its lake can be");
 }
 
@@ -732,10 +749,10 @@ TEST(World, RefusesATerminalInItsTownOrOnItsSide) {
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Terminal& terminal =
                   *Meadows(world).add_terminals();
-              terminal.set_x(50.0f);
-              terminal.set_z(41.0f);
+              terminal.set_x(58.0f);
+              terminal.set_z(43.0f);
             }),
-            "Meadows's terminal at 50, 41 is at its crossing");
+            "Meadows's terminal at 58, 43 is at its crossing");
 }
 
 TEST(World, StandsItsTerminalsInTheWildWithinReach) {

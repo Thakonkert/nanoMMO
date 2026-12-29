@@ -154,7 +154,7 @@ TEST(Crossing, RefusesCrossingsThatDontAddUp) {
             }).substr(0, 25),
             "Meadows's crossing comes ");
   EXPECT_EQ(Refusal([](auto& land) { land.clear_crossing(); }),
-            "Meadows's gate at 50, 50.6 has a mark or an inlay, which are for "
+            "Meadows's gate at 58, 52.6 has a mark or an inlay, which are for "
             "the gates of a crossing");
 }
 
@@ -165,15 +165,15 @@ TEST(Crossing, RefusesGatesThatDontFitIt) {
       land.mutable_gates(0)->set_z(z);
     });
   };
-  EXPECT_EQ(ashlands_at(50.0f, 50.6f), "");
-  EXPECT_EQ(ashlands_at(80.0f, 50.6f),
-            "Meadows's gate at 80, 50.6 has a mark or an inlay, and is off the "
+  EXPECT_EQ(ashlands_at(58.0f, 52.6f), "");
+  EXPECT_EQ(ashlands_at(88.0f, 52.6f),
+            "Meadows's gate at 88, 52.6 has a mark or an inlay, and is off the "
             "crossing");
-  EXPECT_EQ(ashlands_at(50.0f, 44.0f),
-            "Meadows's gate at 50, 44 is 3 m from the center of its crossing, "
+  EXPECT_EQ(ashlands_at(58.0f, 46.0f),
+            "Meadows's gate at 58, 46 is 3 m from the center of its crossing, "
             "which needs from 7.4 to 10");
-  EXPECT_EQ(ashlands_at(44.0f, 47.0f),
-            "Meadows's gate at 40.4, 41 is too close to the one at 44, 47");
-  EXPECT_EQ(ashlands_at(50.0f, 31.4f),
-            "Meadows's gate at 50, 31.4 stands in the way in to its crossing");
+  EXPECT_EQ(ashlands_at(53.0f, 49.0f),
+            "Meadows's gate at 48.4, 43 is too close to the one at 53, 49");
+  EXPECT_EQ(ashlands_at(58.0f, 33.4f),
+            "Meadows's gate at 58, 33.4 stands in the way in to its crossing");
 }

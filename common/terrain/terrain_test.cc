@@ -378,6 +378,32 @@ TEST(Terrain, GrowsAShareOfTheTrees) {
   EXPECT_TRUE(nanommo::Terrain(1, shape).trees().empty());
 }
 
+TEST(Terrain, RunsASquareWallStraightBetweenItsCorners) {
+  const nanommo::Town round{.radius = 40.0f, .bulge = 0.1f};
+  EXPECT_EQ(round.Side({.x = 3.0f, .z = -4.0f}), 40.0f);
+  EXPECT_EQ(round.Square({.x = 3.0f, .z = -4.0f}), 1.0f);
+  EXPECT_FLOAT_EQ(round.Farthest(), 44.0f);
+
+  nanommo::Town square = round;
+  square.corners = {10.0f, 40.0f, 20.0f, 30.0f};
+  for (float along = -9.0f; along <= 29.0f; along += 1.0f) {
+    const nanommo::LocalPlace at{.x = along, .z = -40.0f};
+    const float out = std::hypot(at.x, at.z);
+    EXPECT_NEAR(square.Side(at), out, 1e-3f) << along;
+    EXPECT_NEAR(square.Square(at), 40.0f / out, 1e-4f) << along;
+  }
+  const float diagonal = std::sqrt(2.0f);
+  EXPECT_NEAR(square.Side({.x = 1.0f, .z = -1.0f}), 30.0f * diagonal + 10.0f,
+              1e-3f);
+  EXPECT_NEAR(square.Side({.x = 1.0f, .z = 1.0f}), 40.0f, 1e-3f);
+  EXPECT_NEAR(square.Side({.x = -1.0f, .z = 1.0f}), 20.0f * diagonal + 20.0f,
+              1e-3f);
+  EXPECT_NEAR(square.Side({.x = -1.0f, .z = -1.0f}), 10.0f * diagonal + 30.0f,
+              1e-3f);
+  EXPECT_NEAR(square.Square({.x = 1.0f, .z = -1.0f}), 1.0f, 1e-3f);
+  EXPECT_NEAR(square.Farthest(), 1.1f * (30.0f * diagonal + 10.0f), 1e-3f);
+}
+
 TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {
   const nanommo::Terrain meadows = Island(1, 0);
   const float wading = Shape(0).wading;

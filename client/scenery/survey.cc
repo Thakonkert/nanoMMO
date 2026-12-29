@@ -147,7 +147,7 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
   }
   if (terrain.town() > 0.0f) {
     const Town& town = terrain.shape().town;
-    const float reach = terrain.town() * (1.0f + town.bulge) + kWallRoom;
+    const float reach = town.Farthest() + kWallRoom;
     const auto [middle_x, middle_z] = terrain.middle();
     Around(middle_x, middle_z, reach + 1.0f,
            [&](std::size_t k, float x, float z, float away) {

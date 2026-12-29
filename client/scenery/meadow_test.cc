@@ -87,7 +87,9 @@ TEST(Meadow, KnowsHowFarTheNearestTreeOrStoneWallIs) {
     }
     const nanommo::Town& town = sown.terrain.shape().town;
     if (std::min(std::abs(x), std::abs(z)) > town.way_in / 2.0f) {
-      const float past = std::hypot(x, z) - sown.terrain.TownEdge(x, z);
+      const nanommo::LocalPlace at{x, z};
+      const float past =
+          (std::hypot(x, z) - sown.terrain.TownEdge(x, z)) * town.Square(at);
       nearest = std::min(
           nearest, past < 0.0f ? -town.wall_in - past : past - town.wall_out);
     }

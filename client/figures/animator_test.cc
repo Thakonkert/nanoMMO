@@ -832,7 +832,7 @@ TEST(Animator, TellsWadingSwimmingAndDivingApart) {
   EXPECT_EQ(figure.depth, 0.0f);
   EXPECT_EQ(figure.swim, Swim::kNone);
   EXPECT_EQ(figure.afloat, 0.0f);
-  figure = Swum(animator, -43.5f, 0.0f, idle, 0.05f);
+  figure = Swum(animator, -44.5f, 0.0f, idle, 0.05f);
   EXPECT_GT(figure.depth, 0.0f);
   EXPECT_EQ(figure.swim, Swim::kNone);
   figure = Swum(animator, -53.0f, 0.0f, idle, 0.05f);
@@ -892,7 +892,7 @@ TEST(Animator, DriesFromTheWaterlineOfTheWade) {
   nanommo::Animator animator;
   const auto idle = nanommo::protocol::MOTION_IDLE;
   EXPECT_EQ(Swum(animator, 0.0f, 0.0f, idle, 0.05f).wet, 0.0f);
-  const nanommo::Figure wading = Swum(animator, -43.5f, 0.0f, idle, 0.05f);
+  const nanommo::Figure wading = Swum(animator, -44.5f, 0.0f, idle, 0.05f);
   EXPECT_EQ(wading.wet, 1.0f);
   EXPECT_FLOAT_EQ(wading.soaked, wading.depth);
   EXPECT_GT(Swum(animator, -53.0f, 0.0f, idle, 0.05f).soaked, 1.8f);
