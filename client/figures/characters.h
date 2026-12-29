@@ -26,6 +26,7 @@
 #include "client/render/instances.h"
 #include "client/render/triangles.h"
 #include "client/sound/soundscape.h"
+#include "common/content/figures.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
 #include "common/content/made.h"
@@ -222,6 +223,8 @@ class Characters {
     mutable std::map<int, Hair> hairs;
     /// Those with locks as they are under an item with `tucks_hair`.
     mutable std::map<int, Hair> tucked;
+    /// Built when first drawn.
+    mutable std::map<FacePick, Mesh> faces;
     std::map<uint32_t, Garment> garments;
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
@@ -268,6 +271,9 @@ class Characters {
   /// Null for a style without hair.
   const Hair* HairOf(const Character& character, int style,
                      bool tucked = false) const;
+
+  /// Null for a face without eyes and a mouth.
+  const Mesh* FaceOn(const Character& character, const FacePick& pick) const;
 
   static void Unload(Character& character);
 

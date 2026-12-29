@@ -601,7 +601,9 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   const absl::StatusOr<Result> result = database_.Run(
       "SELECT name, x_mm, z_mm, experience, health, land, items_revision, "
       "quests, "
-      "gold, build, skin, hair_color, hair, shirt, faction FROM players "
+      "gold, build, skin, hair_color, hair, shirt, faction, eyes, eye_lines, "
+      "mouth "
+      "FROM players "
       "WHERE id = ? AND world = ?",
       {std::to_string(id), world});
   if (!result.ok()) {
@@ -637,6 +639,19 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
         return absl::InternalError("looks that aren't numbers");
       }
       looks.set_shirt(shirt);
+    }
+    uint32_t eyes = 0;
+    uint32_t lines = 0;
+    uint32_t mouth = 0;
+    if (!row[15].empty() && !row[16].empty() && !row[17].empty()) {
+      if (!absl::SimpleAtoi(row[15], &eyes) ||
+          !absl::SimpleAtoi(row[16], &lines) ||
+          !absl::SimpleAtoi(row[17], &mouth)) {
+        return absl::InternalError("looks that aren't numbers");
+      }
+      looks.set_eyes(eyes);
+      looks.set_eye_lines(lines);
+      looks.set_mouth(mouth);
     }
     player.looks = looks;
   }

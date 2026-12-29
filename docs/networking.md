@@ -540,10 +540,11 @@ numbered over all lands, and the square of the land in the lower 24.
 ## A character's looks
 
 Looks are chosen once, at character creation ([Making a character](gameplay.md#making-a-character)), and go as
-four small numbers in a `Looks`. They are `build`, a place in the rig's builds, and `skin`,
-`hair_color` and `hair`, places in the figures file's lists. Clients wrap each place round to the
-length of their lists, which makes all numbers draw as a real look, the same on all clients in a
-world, and leaves the servers to check that it fits its column ([Accounts](accounts.md#characters)).
+small numbers in a `Looks`. They are `build`, a place in the rig's builds, `skin`, `hair_color`, `hair`,
+`eyes`, `eye_lines` and `mouth`, places in the figures file's lists, and `shirt`, one of the client's colours.
+Clients wrap each place round to the length of their lists, which makes all numbers draw as a real look, the same on
+all clients in a world, and leaves the servers to check that it fits its column
+([Accounts](accounts.md#characters)).
 
 | Message | Field | What |
 |---|---|---|

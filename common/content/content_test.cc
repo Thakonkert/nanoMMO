@@ -115,7 +115,8 @@ TEST(Content, RefusesAPresetPastTheEndOfItsLists) {
   const std::string lists =
       "skins: 1 skins: 2 hair_colors: 1 hairs { name: \"Bald\" }\n";
   EXPECT_TRUE(nanommo::ParseFigures(lists + "presets { skin: 1 }").ok());
-  for (const char* wrong : {"skin: 2", "hair_color: 1", "hair: 1"}) {
+  for (const char* wrong : {"skin: 2", "hair_color: 1", "hair: 1", "eyes: 1",
+                            "eye_lines: 1", "mouth: 1"}) {
     const absl::Status refused =
         nanommo::ParseFigures(lists + "presets { " + wrong + " }").status();
     EXPECT_TRUE(absl::StrContains(refused.message(), "a preset")) << wrong;
@@ -664,6 +665,47 @@ TEST(Content, PicksEachPlayersFeaturesFromTheFigures) {
   const nanommo::Features none = nanommo::FeaturesOf({}, 1);
   EXPECT_EQ(none.skin, 0xFFFFFFFFu);
   EXPECT_EQ(none.hair, -1);
+}
+
+TEST(Content, PicksAllKindsOfFacesByIdUnlessTheyWereChosen) {
+  const nanommo::figures::Figures figures =
+      nanommo::ReadContent(NANOMMO_CONTENT)->figures;
+  std::set<nanommo::FacePick> picks;
+  for (uint32_t id = 100; id < 124; ++id) {
+    picks.insert(nanommo::FaceOf(figures, {}, id));
+  }
+  EXPECT_EQ(picks.size(), 24u);
+
+  const nanommo::Features chosen{.eyes = 1, .eye_lines = 1, .mouth = 2};
+  EXPECT_EQ(nanommo::FaceOf(figures, chosen, 7),
+            (nanommo::FacePick{.eyes = 1, .lines = 1, .mouth = 2}));
+  const nanommo::Features past{.eyes = 255, .eye_lines = 255, .mouth = 255};
+  EXPECT_EQ(nanommo::FaceOf(figures, past, 7),
+            (nanommo::FacePick{.eyes = 0, .lines = 1, .mouth = 3}));
+  EXPECT_EQ(nanommo::FaceOf({}, chosen, 7), nanommo::FacePick{});
+}
+
+TEST(Content, RefusesEyesThatCantBeDrawn) {
+  const std::string square =
+      "outline { x: -1 y: 1 } outline { x: 1 y: 1 } outline { x: 1 y: -1 } ";
+  EXPECT_TRUE(
+      nanommo::ParseFigures("eyes { " + square + "outline { x: -1 y: -1 } }")
+          .ok());
+  EXPECT_FALSE(
+      nanommo::ParseFigures("eyes { " + square + "outline { x: 0.5 y: 0.5 } }")
+          .ok());
+  EXPECT_FALSE(nanommo::ParseFigures("eyes { outline { x: 1 } }").ok());
+  EXPECT_FALSE(nanommo::ParseFigures("eyes { outline { x: 1 y: 1 } "
+                                     "outline { x: -1 y: 1 } outline {} }")
+                   .ok());
+}
+
+TEST(Content, RefusesAMouthThatCantBeDrawnAndTakesNone) {
+  EXPECT_TRUE(nanommo::ParseFigures("mouths {}").ok());
+  EXPECT_FALSE(nanommo::ParseFigures("mouths { outline { x: 1 } }").ok());
+  EXPECT_FALSE(nanommo::ParseFigures("mouths { outline { x: 1 y: 1 } "
+                                     "outline { x: -1 y: 1 } outline {} }")
+                   .ok());
 }
 
 TEST(Content, UnfoldsMirroredPartsOntoTheRight) {

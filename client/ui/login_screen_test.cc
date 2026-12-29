@@ -18,6 +18,7 @@
 #include "client/platform/window.h"
 #include "client/render/login_scene.h"
 #include "client/ui/theme.h"
+#include "common/content/figures.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.h"
 #include "common/content/rig.pb.h"
@@ -191,6 +192,26 @@ nanommo::figures::Figures TwoPresets() {
     figures.add_hair_colors(color);
   }
   figures.add_hairs()->set_name("Bald");
+  for (int shape = 0; shape < 3; ++shape) {
+    nanommo::figures::Eyes& eyes = *figures.add_eyes();
+    for (const auto& [x, y] : {std::pair{-0.1f, 0.1f}, std::pair{0.1f, 0.1f},
+                               std::pair{0.0f, -0.1f}}) {
+      nanommo::figures::Point& corner = *eyes.add_outline();
+      corner.set_x(x);
+      corner.set_y(y);
+    }
+  }
+  figures.add_eye_lines();
+  figures.add_eye_lines()->mutable_brow()->mutable_to()->set_x(0.2f);
+  for (const float half : {0.1f, 0.2f}) {
+    nanommo::figures::Mouth& mouth = *figures.add_mouths();
+    for (const auto& [x, y] : {std::pair{-half, 0.1f}, std::pair{half, 0.1f},
+                               std::pair{0.0f, -0.1f}}) {
+      nanommo::figures::Point& corner = *mouth.add_outline();
+      corner.set_x(x);
+      corner.set_y(y);
+    }
+  }
   figures.add_presets();
   nanommo::figures::Preset& other = *figures.add_presets();
   other.set_skin(1);
@@ -660,6 +681,29 @@ TEST_F(LoginScreens, LogOutOnceTheSessionIsOver) {
   Show(reply);
   EXPECT_EQ(screen_.step(), Step::kAccount);
   EXPECT_TRUE(screen_.View().characters.empty());
+}
+
+TEST_F(LoginScreens, SendTheFaceThatIsClicked) {
+  Show(LoggedIn());
+  Click("##new");
+  Wait();
+  const ImGuiWindow* column = ImGui::FindWindowByName("##login");
+  ASSERT_NE(column, nullptr);
+  std::set<std::pair<uint32_t, uint32_t>> eyes;
+  std::set<uint32_t> mouths;
+  for (float y = 120.0f; y < 420.0f && (eyes.size() < 6u || mouths.size() < 2u);
+       y += 12.0f) {
+    for (float x = 140.0f; x < 410.0f; x += 20.0f) {
+      frames_.Click(build_, ImVec2{column->Pos.x + x, column->Pos.y + y});
+      const nanommo::LoginView view = screen_.View();
+      ASSERT_TRUE(view.draft.has_value()) << y;
+      const nanommo::Features& features = *view.draft->features;
+      eyes.emplace(features.eyes.value(), features.eye_lines.value());
+      mouths.insert(features.mouth.value());
+    }
+  }
+  EXPECT_EQ(eyes.size(), 6u);
+  EXPECT_EQ(mouths.size(), 2u);
 }
 
 TEST_F(LoginScreens, TakeTheLooksOfThePresetThatIsClicked) {

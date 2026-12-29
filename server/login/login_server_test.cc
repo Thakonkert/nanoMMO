@@ -12,6 +12,7 @@
 #include "common/protocol/limits.h"
 #include "common/protocol/version.h"
 #include "server/login/characters.h"
+#include "server/storage/players.h"
 #include "server/testing/test_services.h"
 
 namespace {
@@ -118,6 +119,45 @@ TEST_F(LoginTest, MakesCharactersAndEntersAsOne) {
   const auto someone_else = Ask(enter);
   EXPECT_FALSE(someone_else.ok());
   EXPECT_TRUE(someone_else.token().empty());
+}
+
+TEST_F(LoginTest, KeepsTheFaceThatWasChosen) {
+  nanommo::protocol::LoginRequest request;
+  request.set_session(LogIn("correct horse", true).session());
+  request.set_create_character(true);
+  request.set_world("Ember");
+  request.set_name(name_.substr(0, 12) + "_new");
+  request.mutable_looks()->set_skin(3);
+  request.mutable_looks()->set_eyes(1);
+  request.mutable_looks()->set_eye_lines(1);
+  request.mutable_looks()->set_mouth(256);
+  EXPECT_EQ(Ask(request).error(), "That isn't a look there is.");
+  request.mutable_looks()->set_mouth(2);
+  const auto made = Ask(request);
+  ASSERT_TRUE(made.ok()) << made.error();
+  ASSERT_EQ(made.characters_size(), 1);
+  EXPECT_EQ(made.characters(0).looks().skin(), 3u);
+  EXPECT_EQ(made.characters(0).looks().eyes(), 1u);
+  EXPECT_EQ(made.characters(0).looks().eye_lines(), 1u);
+  EXPECT_EQ(made.characters(0).looks().mouth(), 2u);
+  EXPECT_FALSE(made.characters(0).looks().has_shirt());
+
+  request.set_name(name_.substr(0, 12) + "_old");
+  request.mutable_looks()->clear_eyes();
+  request.mutable_looks()->clear_eye_lines();
+  request.mutable_looks()->clear_mouth();
+  const auto older = Ask(request);
+  ASSERT_EQ(older.characters_size(), 2);
+  EXPECT_FALSE(older.characters(1).looks().has_eyes());
+  EXPECT_FALSE(older.characters(1).looks().has_mouth());
+
+  const absl::StatusOr<nanommo::Player> player =
+      nanommo::Players(*database_, *redis_)
+          .Load("Ember", made.characters(0).id());
+  ASSERT_TRUE(player.ok()) << player.status();
+  EXPECT_EQ(player->looks->eyes(), 1u);
+  EXPECT_EQ(player->looks->eye_lines(), 1u);
+  EXPECT_EQ(player->looks->mouth(), 2u);
 }
 
 TEST_F(LoginTest, RefusesATakenNameAndTooManyCharacters) {

@@ -28,19 +28,22 @@ A character's looks are indices into lists in the content, chosen once at creati
 with its name (see [Content](content.md) and
 [decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).
 
-![Choosing a build, skin tone, hairstyle and shirt color for Rowan](screens/new-character.webp)
+![Choosing a build, skin tone, eyes, mouth, hairstyle and shirt color for Rowan](screens/new-character.webp)
 
 | Look | List |
 |---|---|
 | Build | `builds` in `data/rig.txtpb` |
 | Skin | `skins` in `data/figures.txtpb` |
+| Eyes | `eyes` and `eye_lines` in `data/figures.txtpb`, three shapes that are plain or have a brow and a line under them |
+| Mouth | `mouths` in `data/figures.txtpb`, a full one, a straight one, a smile and none |
 | Hair | `hairs` in `data/figures.txtpb` |
 | Hair color | `hair_colors` in `data/figures.txtpb` |
 | Shirt | The player colours the Linen Shirt is dyed in |
 
 New looks start from one of the `presets` in `data/figures.txtpb`, which the creation screen shows in a
 row, and Random mixes them. Characters made before 0.94.0, and the bots, take their looks from their id,
-while those made with 0.94.0 take the shirt alone from it.
+while those made with 0.94.0 take the shirt alone from it. The id also picks the eyes and the mouth
+of characters from before the choice of a face.
 
 ## Fighting
 

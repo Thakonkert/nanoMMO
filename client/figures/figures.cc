@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <map>
 #include <numbers>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -14,6 +15,7 @@
 #include <raymath.h>
 #include "absl/base/no_destructor.h"
 
+#include "client/figures/face.h"
 #include "client/figures/hair.h"
 #include "client/figures/plumes.h"
 #include "client/figures/sheets.h"
@@ -49,9 +51,14 @@ class Builder {
   // By the shape's normals, as the corners can come in either order.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc,
            Color color, int bone) {
+    // A corner on a crease takes the normal of its own side.
+    constexpr float kAside = 0.1f;
+    const Vector3 middle =
+        Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3.0f);
     for (const auto& [at, normal] :
          {std::pair{&a, &na}, std::pair{&b, &nb}, std::pair{&c, &nc}}) {
-      *normal = head_.NormalAt(*at, *normal);
+      *normal = head_.NormalAt(
+          head_.Creases(*at) ? Vector3Lerp(*at, middle, kAside) : *at, *normal);
       *at = head_.At(*at);
     }
     Vector3 face = FaceNormal(a, b, c);
@@ -107,6 +114,8 @@ class Builder {
     bent_ = share;
     mass_ = mass;
   }
+
+  bool empty() const { return positions_.empty(); }
 
   void Rebase(Vector3 origin, float scale) {
     for (std::size_t i = 0; i < positions_.size(); i += 3) {
@@ -212,9 +221,51 @@ void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
   }
 }
 
-// Each level of detail splits the faces of an icosahedron in four.
+using Triangle = std::array<Vector3, 3>;
+
+// Cuts the triangles of a unit ball in two where `axis` is 0. Neighbors get the
+// same corners on a shared edge.
+std::vector<Triangle> Cut(const std::vector<Triangle>& faces,
+                          float Vector3::*axis) {
+  constexpr float kOn = 1e-4f;
+  std::vector<Triangle> halves;
+  halves.reserve(faces.size());
+  for (const Triangle& face : faces) {
+    std::array<std::vector<Vector3>, 2> sides;
+    for (std::size_t i = 0; i < face.size(); ++i) {
+      const Vector3 a = face[i];
+      const Vector3 b = face[(i + 1) % face.size()];
+      const float from = a.*axis;
+      const float to = b.*axis;
+      if (from > -kOn) {
+        sides[0].push_back(a);
+      }
+      if (from < kOn) {
+        sides[1].push_back(a);
+      }
+      if ((from > kOn && to < -kOn) || (from < -kOn && to > kOn)) {
+        Vector3 on = Vector3Lerp(a, b, from / (from - to));
+        on.*axis = 0.0f;
+        on = Vector3Normalize(on);
+        sides[0].push_back(on);
+        sides[1].push_back(on);
+      }
+    }
+    for (const std::vector<Vector3>& side : sides) {
+      const bool flat = std::ranges::all_of(
+          side, [&](const Vector3& p) { return std::fabs(p.*axis) <= kOn; });
+      for (std::size_t i = 2; i < side.size() && !flat; ++i) {
+        halves.push_back({side[0], side[i - 1], side[i]});
+      }
+    }
+  }
+  return halves;
+}
+
+// Each level of detail splits the faces of an icosahedron in four. `half` is
+// multiplied into the front of the left half.
 void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
-             int detail) {
+             int detail, std::optional<Color> half = std::nullopt) {
   const float t = (1.0f + std::sqrt(5.0f)) / 2.0f;
   std::array<Vector3, 12> corners = {{{-1, t, 0},
                                       {1, t, 0},
@@ -243,16 +294,18 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
     return Vector3Normalize({p.x / radii.x, p.y / radii.y, p.z / radii.z});
   };
   auto add = [&](Vector3 a, Vector3 b, Vector3 c) {
+    const bool halved =
+        half && a.x + b.x + c.x > 0.0f && a.z + b.z + c.z > 0.0f;
     out.Add(place(a), place(b), place(c), normal(a), normal(b), normal(c),
-            color, bone);
+            halved ? ColorTint(color, *half) : color, bone);
   };
-  std::vector<std::array<Vector3, 3>> faces;
+  std::vector<Triangle> faces;
   faces.reserve(kFaces.size());
   for (const auto& [i, j, k] : kFaces) {
     faces.push_back({corners[i], corners[j], corners[k]});
   }
   for (int level = 0; level < detail; ++level) {
-    std::vector<std::array<Vector3, 3>> finer;
+    std::vector<Triangle> finer;
     for (const auto& [a, b, c] : faces) {
       const Vector3 ab = Vector3Normalize(Vector3Add(a, b));
       const Vector3 bc = Vector3Normalize(Vector3Add(b, c));
@@ -262,6 +315,9 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
     }
     faces = std::move(finer);
   }
+  if (half) {
+    faces = Cut(Cut(faces, &Vector3::x), &Vector3::z);
+  }
   for (const auto& [a, b, c] : faces) {
     add(a, b, c);
   }
@@ -269,8 +325,10 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
 
 constexpr float kThin = 0.6f;
 
+// `half` is for the left half of the face.
 Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
-               float metre, float blend, const HeadShape& head) {
+               float metre, float blend, const HeadShape& head,
+               std::optional<Color> half = std::nullopt) {
   Builder out(head);
   std::vector<Solid> solids = SolidsOf(model, parts, metre);
   const auto details = std::stable_partition(
@@ -286,8 +344,9 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
       const Vector3 at = Density(flesh, solid.start, blend) > 1.0f
                              ? OntoSkin(flesh, solid.start, blend)
                              : solid.start;
-      AddBall(out, at, solid.size, solid.color, solid.bone,
-              head.Shapes(at) ? 2 : 1);
+      const bool face = head.Shapes(at);
+      AddBall(out, at, solid.size, solid.color, solid.bone, face ? 2 : 1,
+              face ? half : std::nullopt);
     } else {
       AddLimb(out, solid.start, solid.end, solid.size.x, solid.size.y,
               solid.flatten, solid.color, solid.bone);
@@ -312,8 +371,9 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
 }
 
 Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
-           float metre, float blend, const HeadShape& head) {
-  return Shaped(model, parts, metre, blend, head).Upload();
+           float metre, float blend, const HeadShape& head,
+           std::optional<Color> half = std::nullopt) {
+  return Shaped(model, parts, metre, blend, head, half).Upload();
 }
 
 }  // namespace
@@ -372,9 +432,58 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   return out.Upload();
 }
 
+Mesh DrawFace(const Model& model, const std::vector<figures::Part>& body,
+              const figures::Figures& figures, const FacePick& pick,
+              float metre, const HeadShape& head) {
+  // Radii of the ball off the skin, more than the flat faces of the head are
+  // inside of it.
+  constexpr float kOff = 0.022f;
+  constexpr float kLineOff = 0.028f;
+  const int bone = BoneNamed(model, "Head");
+  const auto [middle, radius] = HeadBallOf(model, body, metre);
+  if (radius <= 0.0f) {
+    return {};
+  }
+  Builder out(head);
+  const auto add = [&](const FacePiece& piece, const figures::Point& from,
+                       float side) {
+    const float off = piece.line ? kLineOff : kOff;
+    const auto normal = [&](Vector2 at) {
+      const float x = from.x() + at.x;
+      const float y = from.y() + at.y;
+      return Vector3Normalize(
+          {side * x, y, std::sqrt(std::max(1.0f - x * x - y * y, 0.01f))});
+    };
+    const auto place = [&](Vector2 at) {
+      return Vector3Add(middle,
+                        Vector3Scale(normal(at), (1.0f + off) * radius));
+    };
+    Vector2 mean{};
+    for (const Vector2 corner : piece.outline) {
+      mean = Vector2Add(
+          mean, Vector2Scale(corner,
+                             1.0f / static_cast<float>(piece.outline.size())));
+    }
+    for (std::size_t i = 0; i < piece.outline.size(); ++i) {
+      const Vector2 a = piece.outline[i];
+      const Vector2 b = piece.outline[(i + 1) % piece.outline.size()];
+      out.Add(place(mean), place(a), place(b), normal(mean), normal(a),
+              normal(b), GetColor(piece.color), bone);
+    }
+  };
+  for (const FacePiece& piece : EyePieces(figures, pick)) {
+    add(piece, figures.face().eye(), 1.0f);
+    add(piece, figures.face().eye(), -1.0f);
+  }
+  for (const FacePiece& piece : MouthPieces(figures, pick)) {
+    add(piece, figures.face().mouth(), 1.0f);
+  }
+  return out.empty() ? Mesh{} : out.Upload();
+}
+
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
-           float blend, const HeadShape& head) {
-  const Mesh mesh = Build(model, parts, metre, blend, head);
+           float blend, const HeadShape& head, std::optional<Color> half) {
+  const Mesh mesh = Build(model, parts, metre, blend, head, half);
   for (int i = 0; i < model.meshCount; ++i) {
     UnloadMesh(model.meshes[i]);
   }

@@ -1,13 +1,16 @@
 #include "server/login/characters.h"
 
+#include <array>
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_join.h"
 
 #include "common/protocol/limits.h"
 #include "common/protocol/messages.h"
@@ -21,7 +24,8 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
     uint32_t account) {
   const absl::StatusOr<Result> rows = database_.Run(
       "SELECT id, name, world, experience, land, COALESCE(weapon, 0), "
-      "items_revision IS NULL, build, skin, hair_color, hair, shirt "
+      "items_revision IS NULL, build, skin, hair_color, hair, shirt, eyes, "
+      "eye_lines, mouth "
       "FROM players WHERE account_id = ? ORDER BY id",
       {absl::StrCat(account)});
   if (!rows.ok()) {
@@ -70,6 +74,19 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
         }
         looks.set_shirt(shirt);
       }
+      uint32_t eyes = 0;
+      uint32_t lines = 0;
+      uint32_t mouth = 0;
+      if (!row[12].empty() && !row[13].empty() && !row[14].empty()) {
+        if (!absl::SimpleAtoi(row[12], &eyes) ||
+            !absl::SimpleAtoi(row[13], &lines) ||
+            !absl::SimpleAtoi(row[14], &mouth)) {
+          return absl::InternalError("looks that aren't numbers");
+        }
+        looks.set_eyes(eyes);
+        looks.set_eye_lines(lines);
+        looks.set_mouth(mouth);
+      }
     }
   }
   for (protocol::CharacterListing& character : characters) {
@@ -116,25 +133,30 @@ absl::StatusOr<uint32_t> Characters::Create(
   }
   // Not checked against the content. Clients wrap numbers past the last look.
   std::vector<std::string> values = {absl::StrCat(account), world, name};
-  const char* chosen = "NULL, NULL, NULL, NULL, NULL";
+  std::array<std::optional<uint32_t>, 8> places;
   if (looks) {
-    for (const uint32_t look :
-         {looks->build(), looks->skin(), looks->hair_color(), looks->hair()}) {
-      if (look > kMostLook) {
-        return Refusal(absl::StatusCode::kInvalidArgument,
-                       Msg("That isn't a look there is."));
-      }
-      values.push_back(absl::StrCat(look));
-    }
-    chosen = "?, ?, ?, ?, NULL";
-    // 0.94.0 clients send no shirt color, and the id picks it.
+    places = {looks->build(), looks->skin(), looks->hair_color(),
+              looks->hair()};
+    // 0.94.0 clients send no shirt color, and those before 0.118.77 no face.
+    // The id picks them.
     if (looks->has_shirt()) {
-      if (looks->shirt() > kMostLook) {
-        return Refusal(absl::StatusCode::kInvalidArgument,
-                       Msg("That isn't a look there is."));
-      }
-      values.push_back(absl::StrCat(looks->shirt()));
-      chosen = "?, ?, ?, ?, ?";
+      places[4] = looks->shirt();
+    }
+    if (looks->has_eyes() && looks->has_eye_lines() && looks->has_mouth()) {
+      places[5] = looks->eyes();
+      places[6] = looks->eye_lines();
+      places[7] = looks->mouth();
+    }
+  }
+  std::vector<std::string_view> chosen;
+  for (const std::optional<uint32_t>& place : places) {
+    if (place.value_or(0) > kMostLook) {
+      return Refusal(absl::StatusCode::kInvalidArgument,
+                     Msg("That isn't a look there is."));
+    }
+    chosen.push_back(place ? "?" : "NULL");
+    if (place) {
+      values.push_back(absl::StrCat(*place));
     }
   }
   values.insert(values.end(), {absl::StrCat(account), world,
@@ -143,9 +165,10 @@ absl::StatusOr<uint32_t> Characters::Create(
   // key reports a taken name.
   const absl::StatusOr<Result> inserted = database_.Run(
       absl::StrCat("INSERT INTO players (account_id, world, name, x_mm, z_mm, "
-                   "build, skin, hair_color, hair, shirt) "
+                   "build, skin, hair_color, hair, shirt, eyes, eye_lines, "
+                   "mouth) "
                    "SELECT ?, ?, ?, 0, 0, ",
-                   chosen,
+                   absl::StrJoin(chosen, ", "),
                    " FROM DUAL WHERE (SELECT COUNT(*) FROM players WHERE "
                    "account_id = ? AND world = ?) < ?"),
       values);

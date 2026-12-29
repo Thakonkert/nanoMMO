@@ -372,6 +372,9 @@ class Swarm {
     looks.set_skin((hash >> 2u) % 10u);
     looks.set_hair_color((hash >> 6u) % 8u);
     looks.set_hair((hash >> 9u) % 8u);
+    looks.set_eyes((hash >> 12u) % 3u);
+    looks.set_eye_lines((hash >> 16u) % 2u);
+    looks.set_mouth((hash >> 18u) % 4u);
     return {.account = account, .name = name, .looks = looks};
   }
 

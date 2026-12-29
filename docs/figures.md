@@ -93,9 +93,22 @@ a joint the rig lacks.
   cheekbones, two rows of teeth and a jaw. The bone is a distance field that surface nets mesh once
   (`client/figures/contour.cc`, which the bodies use too), and the `size` of the part scales it. All skeletons have
   one.
-- Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
-  hairstyles (Short to Bald), one of each chosen when
-  [making a character](gameplay.md#making-a-character).
+- Body parts are white, tinted by the skin. The file lists skins, eyes, mouths, hair colours and hairstyles (Short
+  to Bald), one of each chosen when [making a character](gameplay.md#making-a-character).
+- Eyes are flat polygons on the face (`DrawFace` in `client/figures/figures.cc`), an olive, a rectangle or a
+  polygon of nine corners. A mouth is one polygon, or none, cut in two at the middle of the face. The brow and
+  the line under an eye taper and bend round the head in three pieces, and they start at the upper and the
+  lower edge of the shape, which lets one pair of lines fit all shapes. Eyes and
+  mouths lie 2.2 % and lines 2.8 % of the head's radius off the skin, which is more than its flat faces are inside of the
+  round head. The pieces join the mesh of the clothes and the hair (`Outfits`), which keeps a figure at one draw
+  call.
+
+  ![Four faces with a full mouth, a straight one, a smile and none, under olive, rectangular and round eyes](screens/faces.webp)
+- The `ridge` of the head brings the middle of the face forward to an edge from the forehead to the chin, by a
+  tenth of the head's radius at the nose and less on the forehead, where the hair lies. The ball of the head is cut
+  there and at the ears, and the `half_color` of the face is multiplied into the left half, which shows the middle
+  of the face from the front, where the print style has no shading for it. Corners on the edge take the normal of
+  their side, for light that differs between the halves.
 - `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
   distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
   bone, and exponents that flatten the top, the face and the chin. `HeadShape` in `client/figures/head.cc` is a

@@ -1397,6 +1397,14 @@ msgid "Skin"
 msgstr ""
 
 #: client/ui/login_screen.cc
+msgid "Eyes"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Mouth"
+msgstr ""
+
+#: client/ui/login_screen.cc
 msgid "Hair"
 msgstr ""
 

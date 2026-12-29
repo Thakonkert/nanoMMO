@@ -16,6 +16,9 @@ namespace {
 // Exponents of the outline where it's round.
 constexpr float kRound = 2.2f;
 
+// Half the width of the ridge down the face.
+constexpr float kRidge = 0.75f;
+
 float Smooth(float from, float to, float x) {
   const float t = std::clamp((x - from) / (to - from), 0.0f, 1.0f);
   return t * t * (3.0f - 2.0f * t);
@@ -87,8 +90,19 @@ Vector3 HeadShape::At(Vector3 p) const {
   }
   const Vector3 way = Vector3Normalize(from);
   const float share = std::min(away, 1.0f) * (1.0f - Smooth(1.0f, kEnd, away));
-  return Vector3Add(
-      p, Vector3Scale(way, (Reach(way) - 1.0f) * share * ball_.radius));
+  // Lower on the forehead, which the hair lies on.
+  const float ridge =
+      head_.ridge() * std::max(1.0f - std::fabs(way.x) / kRidge, 0.0f) *
+      Smooth(0.0f, 0.6f, way.z) * (1.0f - 0.7f * Smooth(0.1f, 0.7f, way.y));
+  const Vector3 by =
+      Vector3Add(Vector3Scale(way, Reach(way) - 1.0f), {0.0f, 0.0f, ridge});
+  return Vector3Add(p, Vector3Scale(by, share * ball_.radius));
+}
+
+bool HeadShape::Creases(Vector3 p) const {
+  return ball_.radius > 0.0f && head_.ridge() > 0.0f &&
+         std::fabs(p.x - ball_.middle.x) < 1e-3f * ball_.radius &&
+         Vector3Distance(p, ball_.middle) < kEnd * ball_.radius;
 }
 
 Vector3 HeadShape::NormalAt(Vector3 p, Vector3 normal) const {
