@@ -63,8 +63,20 @@ void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
     return;
   }
   const bool hostile = player != 0 && Hostile(id, player);
-  found->second.target = hostile ? 0 : monster;
-  found->second.target_player = hostile ? player : 0;
+  found->second.picked = hostile ? 0 : monster;
+  found->second.picked_player = hostile ? player : 0;
+  const uint32_t rival = found->second.target_player;
+  const bool over = rival != 0 && !Hostile(id, rival);
+  // The blows of a skill all go to the target that it started on, unless the
+  // duel or the war with it is over.
+  if (found->second.motion != Motion::kSkill || over) {
+    TakePick(found->second);
+  }
+}
+
+void World::TakePick(Player& player) {
+  player.target = player.picked;
+  player.target_player = player.picked_player;
 }
 
 void World::SetSaw(uint32_t id, std::chrono::nanoseconds ago) {
