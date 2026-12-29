@@ -1036,6 +1036,7 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
     Model seated = character.model;
     Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, seated);
+    RestHand(character, figure, 1.0f - figure.seated);
     Apply(Partly(BendAt(ride_, 0.0f), figure.seated), character.joints,
           1.0f / character.scale, seated);
     return;
@@ -1046,6 +1047,7 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
     Model floating = character.model;
     Blend(*dry.clip, dry.frame, *rest.clip, rest.frame, afloat, floating);
+    RestHand(character, figure, 1.0f - afloat);
     Apply(Partly(SwimmingBend(figure), afloat), character.joints,
           1.0f / character.scale, floating);
     return;
@@ -1058,6 +1060,7 @@ void Characters::PoseBody(const Character& character,
     Model moving = character.model;
     Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne + dashes,
           moving);
+    RestHand(character, figure, 1.0f - dashes);
     PoseLeap(character, figure, airborne);
     if (character.dash && dashes > 0.0f) {
       if (figure.to == protocol::MOTION_IDLE && airborne <= 0.0f) {
@@ -1078,6 +1081,14 @@ void Characters::PoseBody(const Character& character,
   // Players share the model's bones, which are posed right before each draw.
   Model model = character.model;
   Blend(*from.clip, from.frame, *to.clip, to.frame, figure.blend, model);
+  const auto rests = [](protocol::Motion motion) {
+    return motion == protocol::MOTION_IDLE || motion == protocol::MOTION_WALK ||
+                   motion == protocol::MOTION_RUN
+               ? 1.0f
+               : 0.0f;
+  };
+  RestHand(character, figure,
+           Lerp(rests(figure.from), rests(figure.to), figure.blend));
   PoseArmed(character, figure, figure.from, from, 1.0f - figure.blend);
   PoseArmed(character, figure, figure.to, to, figure.blend);
   const float metre = 1.0f / character.scale;
@@ -1112,6 +1123,24 @@ void Characters::PoseBody(const Character& character,
   PoseLeap(character, figure, 0.0f);
   Spread(character, figure);
   SkinBones(model);
+}
+
+void Characters::RestHand(const Character& character, const Figure& figure,
+                          float share) const {
+  const ArmBones& arm = character.arms[0];
+  if (HeldIn(0, figure) != nullptr) {
+    share *= LetsGo(figure.stows[0]);
+  }
+  if (arm.lower < 0 || arm.hand < 0 || share <= 0.0f) {
+    return;
+  }
+  const Transform* bind = character.model.skeleton.bindPose;
+  const Transform* pose = character.model.currentPose;
+  const Quaternion along = QuaternionMultiply(
+      QuaternionInvert(bind[arm.lower].rotation), bind[arm.hand].rotation);
+  Quaternion& turn = character.model.currentPose[arm.hand].rotation;
+  turn = QuaternionSlerp(
+      turn, QuaternionMultiply(pose[arm.lower].rotation, along), share);
 }
 
 void Characters::PoseArmed(const Character& character, const Figure& figure,
