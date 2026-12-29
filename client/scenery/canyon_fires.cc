@@ -127,13 +127,14 @@ std::vector<CanyonPiece> FireBowls(std::span<const Frame> fires) {
   return pieces;
 }
 
-std::vector<TaperFlame> FireFlames(std::span<const Frame> fires,
-                                   const world::Canyons::Fires& look) {
-  std::vector<TaperFlame> flames;
+std::vector<Flame> FireFlames(std::span<const Frame> fires,
+                              const world::Canyons::Fires& look) {
+  std::vector<Flame> flames;
   flames.reserve(fires.size());
   for (const Frame& fire : fires) {
     flames.push_back({.at = fire.At(0.0f, -0.05f, 0.0f),
                       .tall = look.flame(),
+                      .wide = 0.36f,
                       .color = ColorOf(look.color())});
   }
   return flames;
