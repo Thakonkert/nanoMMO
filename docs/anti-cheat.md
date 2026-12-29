@@ -56,8 +56,8 @@ trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a 
 
 | Cheat | Sends | Result |
 |---|---|---|
-| speed | Three running inputs a tick | 4.66 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) |
-| teleport | A direction of 1000, then a NaN | 4.66 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force |
+| speed | Three running inputs a tick | 5.2 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) |
+| teleport | A direction of 1000, then a NaN | 5.2 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force |
 | none, a test | A dive of 1000, then a NaN | The dive speed, down to the bed, as the vertical input is clamped to [-1, 1] and a NaN is ignored (`Swimming.AModifiedClientDivesNoFasterAndNoDeeper`) |
 | none, a test | A walk backwards with the run key | 1.32 m/s, as the run is ignored, with the facing set by the server (`World.WalksBackwardsFacingAgainstTheWay`) |
 | reach | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first |
