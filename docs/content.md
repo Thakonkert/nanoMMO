@@ -259,7 +259,7 @@ loaded content, and `ReadPack`, which opens a pack into the same `Content` and p
 
 | Part | What it is |
 |---|---|
-| `pack.proto` | `nanommo.pack.Pack`, the eleven files' messages in one, with the designed skills, in protobuf's binary format |
+| `pack.proto` | `nanommo.pack.Pack`, the messages of all files in `data/` in one, with the designed skills, in protobuf's binary format |
 | The seal | AES-256-GCM (`common/content/seal.h`), a random 12-byte nonce, then the ciphertext, then the 16-byte tag, with OpenSSL on computers and phones and Web Crypto in a browser (`seal_web.cc`), which a page has on `https://` or `localhost` |
 | The build key | `NANOMMO_CONTENT_KEY`, 64 lower-case hex digits, which a configure without one fills in at random and keeps in the CMake cache. CMake writes it to `build/content.key` and compiles it into the client (`KeyFromHex`) |
 | `nanommo_pack <content folder> <key file> <pack>` | Reads and checks the folder as `ReadContent` does, seals it, opens the pack again and checks that its client hash is the folder's |
