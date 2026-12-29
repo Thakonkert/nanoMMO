@@ -58,7 +58,7 @@ void Cinema::Clear() {
   }
 }
 
-void Cinema::Open(int shot) {
+cinema::ShotView& Cinema::Open(int shot) {
   Clear();
   if (!animator_) {
     animator_.emplace(*content_);
@@ -68,11 +68,11 @@ void Cinema::Open(int shot) {
       Lands()[cinema::LandOf(reel_.cinematic().shots(shot))].battle);
   renderer_.set_arrivals(false);
   shot_ = shot;
-  view_.emplace(reel_.cinematic().shots(shot), *content_,
-                cinema::Studio{.renderer = renderer_,
-                               .animator = *animator_,
-                               .glass = glass_,
-                               .terrain = *terrain_});
+  return view_.emplace(reel_.cinematic().shots(shot), *content_,
+                       cinema::Studio{.renderer = renderer_,
+                                      .animator = *animator_,
+                                      .glass = glass_,
+                                      .terrain = *terrain_});
 }
 
 void Cinema::Update(float seconds, bool tall, WireLook own, Vector2 here) {
@@ -84,11 +84,10 @@ void Cinema::Update(float seconds, bool tall, WireLook own, Vector2 here) {
     }
     return;
   }
-  if (!showing() || shot_ != reel_.shot()) {
-    Open(reel_.shot());
-  }
-  view_->Advance(passed);
-  view_->Update(tall, own, here);
+  cinema::ShotView& view =
+      view_ && shot_ == reel_.shot() ? *view_ : Open(reel_.shot());
+  view.Advance(passed);
+  view.Update(tall, own, here);
 }
 
 }  // namespace nanommo

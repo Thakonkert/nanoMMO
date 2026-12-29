@@ -1,6 +1,7 @@
 #include "client/figures/cover.h"
 
 #include <algorithm>
+#include <limits>
 #include <optional>
 #include <span>
 
@@ -23,22 +24,23 @@ std::optional<HiddenDepths> CoverOf(const Viewpoint& sight, Vector3 caster,
   const auto depth = [&sight](Vector3 at) {
     return Vector3DotProduct(Vector3Subtract(at, sight.eye), sight.forward);
   };
-  std::optional<HiddenDepths> cover;
+  HiddenDepths cover{.front = std::numeric_limits<float>::infinity(),
+                     .back = -std::numeric_limits<float>::infinity()};
   for (const Stature& body : struck) {
     const float middle = depth(body.at);
     const float half = std::max(body.half_wide, body.half_long) + kLimbs;
-    if (!cover) {
-      cover = HiddenDepths{.front = middle - half, .back = middle + half};
-    }
-    cover->front = std::min(cover->front, middle - half);
-    cover->back = std::max(cover->back, middle + half);
+    cover.front = std::min(cover.front, middle - half);
+    cover.back = std::max(cover.back, middle + half);
   }
-  cover->back += kBehind;
-  if (const float own = depth(caster); own < cover->front) {
-    cover->front = std::max(cover->front, own + kCaster);
+  cover.back += kBehind;
+  if (const float own = depth(caster); own < cover.front) {
+    cover.front = std::max(cover.front, own + kCaster);
   }
-  cover->front = std::max(cover->front, kNearest);
-  return cover->front < cover->back ? cover : std::nullopt;
+  cover.front = std::max(cover.front, kNearest);
+  if (cover.front >= cover.back) {
+    return std::nullopt;
+  }
+  return cover;
 }
 
 float Uncovered(float depth, const HiddenDepths& cover) {

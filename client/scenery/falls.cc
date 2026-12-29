@@ -1012,7 +1012,8 @@ int Falls::Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
         sheets, std::back_inserter(thinned),
         [&](const Raised& raised) { return Reached(*gives, raised); });
   }
-  if (!thinned.empty() && layer->Begin()) {
+  if (gives != nullptr && layer != nullptr && !thinned.empty() &&
+      layer->Begin()) {
     for (const Raised& raised : thinned) {
       draw(raised, Drawn::kAll);
     }

@@ -47,7 +47,9 @@ void Gui::Begin(const Fingers& fingers, float player_scale) {
   if (TouchScreen()) {
     Touch(fingers);
   }
-  keys_->Read();
+  if (keys_) {
+    keys_->Read();
+  }
   rlImGuiBegin();
   ShareDensity();
 }

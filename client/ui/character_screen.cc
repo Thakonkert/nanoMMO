@@ -182,7 +182,8 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
     }
     for (std::size_t i = column; i < shown.size(); i += kColumns) {
       const auto& [value, name] = shown[i];
-      const float y = top + static_cast<float>(i / kColumns) * row;
+      const std::size_t line = i / kColumns;
+      const float y = top + static_cast<float>(line) * row;
       const float tall =
           looks::Say(draw, fonts.number, size, {left, y}, looks::kChalk, value);
       looks::Say(draw, fonts.text, Ui(page.small ? 14.0f : 16.0f),

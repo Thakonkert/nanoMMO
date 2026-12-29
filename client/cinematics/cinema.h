@@ -66,7 +66,7 @@ class Cinema {
  private:
   /// Leaves the land without figures and effects, as at the start of a shot.
   void Clear();
-  void Open(int shot);
+  cinema::ShotView& Open(int shot);
 
   Renderer& renderer_;
   StandingGlass& glass_;

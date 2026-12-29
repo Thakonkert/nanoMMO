@@ -184,7 +184,7 @@ const Figure* NpcOf(const std::vector<Figure>& figures, uint32_t id) {
 // the shot.
 protocol::Looks LooksOf(const protocol::Player& player,
                         const Content& content) {
-  const protocol::Looks derived =
+  protocol::Looks derived =
       DerivedLooks(content.figures, content.rig, player.id());
   if (!player.has_looks()) {
     return derived;

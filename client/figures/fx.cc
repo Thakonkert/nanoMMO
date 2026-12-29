@@ -732,16 +732,23 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
   return at;
 }
 
+std::span<const Fx::Mark> Fx::MarksOf(const Cast& cast, int index) {
+  if (std::cmp_less(index, cast.marks.size())) {
+    if (const std::optional<std::vector<Mark>>& marks = cast.marks[index]) {
+      return *marks;
+    }
+  }
+  return {};
+}
+
 std::vector<Fx::ArtPlace> Fx::FeetOf(const Cast& cast, int index) const {
   const skills::Fx& fx = Drawn(SkillOf(cast.figure.to_skill)->look())[index];
   std::vector<ArtPlace> places;
-  if (std::cmp_less(index, cast.marks.size()) && cast.marks[index]) {
-    for (const Mark& mark : *cast.marks[index]) {
-      places.push_back(
-          {.at = mark.at,
-           .size = fx.size() * mark.scale * Shrunk(fx.kind(), mark.room),
-           .marked = true});
-    }
+  for (const Mark& mark : MarksOf(cast, index)) {
+    places.push_back(
+        {.at = mark.at,
+         .size = fx.size() * mark.scale * Shrunk(fx.kind(), mark.room),
+         .marked = true});
   }
   if (!places.empty()) {
     return places;
@@ -758,9 +765,10 @@ std::vector<Fx::ArtPlace> Fx::PlacesOf(const Cast& cast, int index,
                                        const Terrain& terrain) const {
   const skills::Fx& fx = Drawn(SkillOf(cast.figure.to_skill)->look())[index];
   std::vector<ArtPlace> places = FeetOf(cast, index);
-  if (!places.empty() && places.front().marked) {
+  if (const std::span<const Mark> marks = MarksOf(cast, index);
+      !marks.empty()) {
     for (std::size_t i = 0; i < places.size(); ++i) {
-      const Mark& mark = (*cast.marks[index])[i];
+      const Mark& mark = marks[i];
       Vector3& at = places[i].at;
       at.y = terrain.HeightUnder(at.x, at.y, at.z) + fx.up() * mark.scale +
              fx.high() * mark.height;

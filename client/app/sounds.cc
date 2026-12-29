@@ -180,22 +180,22 @@ void Sounds::PlaySong(size_t index) {
   song_ = index;
 }
 
-void Sounds::PlayMusic(float seconds, bool in_world, int land, bool war,
-                       float gain) {
+void Sounds::PlayMusic(Programs& programs, float seconds, bool in_world,
+                       int land, bool war, float gain) {
   if (coming_ && Fetch(songs_[*coming_]) != SongFile::kComing) {
-    PlaySong(*std::exchange(coming_, std::nullopt));
+    PlaySong(*coming_);
+    coming_.reset();
   }
-  switch (
-      jukebox_.Update(seconds, {.in_world = in_world,
-                                .coming = coming_.has_value(),
-                                .playing = music_ && music_->playing(),
-                                .fits = programs_->Has(land, war, song_)})) {
+  switch (jukebox_.Update(seconds, {.in_world = in_world,
+                                    .coming = coming_.has_value(),
+                                    .playing = music_ && music_->playing(),
+                                    .fits = programs.Has(land, war, song_)})) {
     case Jukebox::Cue::kChange:
       leaving_ = std::move(music_);
-      coming_ = programs_->Next(land, war);
+      coming_ = programs.Next(land, war);
       break;
     case Jukebox::Cue::kStart:
-      coming_ = programs_->Next(land, war);
+      coming_ = programs.Next(land, war);
       break;
     case Jukebox::Cue::kStop:
       music_.reset();
@@ -260,7 +260,8 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
     PlayScore(seconds, Gain(sound.music));
   }
   if (programs_) {
-    PlayMusic(seconds, in_world, land, war, Gain(sound.music) * score_.music());
+    PlayMusic(*programs_, seconds, in_world, land, war,
+              Gain(sound.music) * score_.music());
   }
   if (ambience_stream_) {
     if (!in_world && !at_login_) {
