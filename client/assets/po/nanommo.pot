@@ -1195,6 +1195,34 @@ msgid "The game stopped last time, as happens when the browser runs out of memor
 msgstr ""
 
 #: client/ui/login_screen.cc
+msgid "About"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "About nanoMMO"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "An open source MMORPG in C++, under the MIT license. The code is on GitHub, where you can report a bug or change the game yourself."
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Open the GitHub page"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Contributors"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Back"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Website"
+msgstr ""
+
+#: client/ui/login_screen.cc
 msgid "Another authority"
 msgstr ""
 
@@ -1282,10 +1310,6 @@ msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "Download"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Back"
 msgstr ""
 
 #: client/ui/login_screen.cc

@@ -7,6 +7,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <imgui.h>
@@ -108,17 +109,45 @@ class Frames {
   }
 
   Built Click(const std::function<Built()>& build, const char* id) {
+    const std::optional<ImVec2> at = Find(build, id);
+    return at ? Click(build, *at) : std::nullopt;
+  }
+
+  std::pair<float, float> Across(const std::function<Built()>& build,
+                                 const char* id) {
+    const std::optional<ImVec2> at = Find(build, id);
+    if (!at) {
+      return {};
+    }
+    std::pair<float, float> ends = {at->x, at->x};
+    while (Hovers(build, id, {ends.first - 1.0f, at->y})) {
+      --ends.first;
+    }
+    while (Hovers(build, id, {ends.second + 1.0f, at->y})) {
+      ++ends.second;
+    }
+    return ends;
+  }
+
+ private:
+  bool Hovers(const std::function<Built()>& build, const char* id, ImVec2 at) {
+    Frame(build, at);
+    Frame(build, at);
+    const ImGuiWindow* column = ImGui::FindWindowByName("##login");
+    return ImGui::GetHoveredID() ==
+           ImGui::GetIDWithSeed(id, nullptr, column->ID);
+  }
+
+  std::optional<ImVec2> Find(const std::function<Built()>& build,
+                             const char* id) {
     for (int step = 1; step < 16; ++step) {
       const float across = static_cast<float>(step) / 16.0f;
       const ImGuiWindow* column = ImGui::FindWindowByName("##login");
-      const ImGuiID wanted = ImGui::GetIDWithSeed(id, nullptr, column->ID);
       for (float y = 4.0f; y < column->Size.y; y += 8.0f) {
         const ImVec2 at{column->Pos.x + across * column->Size.x,
                         column->Pos.y + y};
-        Frame(build, at);
-        Frame(build, at);
-        if (ImGui::GetHoveredID() == wanted) {
-          return Click(build, at);
+        if (Hovers(build, id, at)) {
+          return at;
         }
       }
     }
@@ -126,7 +155,6 @@ class Frames {
     return std::nullopt;
   }
 
- private:
   absl::StatusOr<std::unique_ptr<nanommo::Window>> window_;
 };
 
@@ -402,6 +430,37 @@ TEST_F(LoginScreens, OpenTheAddressThatCouldntBeReached) {
   Press(ImGuiKey_End);
   Type("m");
   EXPECT_EQ(screen_.server(), "play.example.com");
+}
+
+TEST_F(LoginScreens, SpreadTheLinksOverTheWidthOfTheForm) {
+  screen_.set_server("", "localhost:7780");
+  nanommo::GraphicsSettings graphics;
+  screen_.set_graphics(&graphics);
+  Wait();
+  const auto form = frames_.Across(build_, "##submit");
+  const auto account = frames_.Across(build_, "##account");
+  const auto server = frames_.Across(build_, "##server-link");
+  const auto options = frames_.Across(build_, "##graphics");
+  const auto offline = frames_.Across(build_, "##offline");
+  EXPECT_NEAR(account.first, form.first, 2.0f);
+  EXPECT_NEAR(offline.second, form.second, 2.0f);
+  const float apart = server.first - account.second;
+  EXPECT_GT(apart, 10.0f);
+  EXPECT_NEAR(options.first - server.second, apart, 2.0f);
+  EXPECT_NEAR(offline.first - options.second, apart, 2.0f);
+}
+
+TEST_F(LoginScreens, ShowTheCreditsUntilTheWayBack) {
+  Click("##about");
+  Wait();
+  Click("##back");
+  Wait();
+  Click("##about");
+  Wait();
+  screen_.GoBack();
+  Wait();
+  Click("##offline");
+  EXPECT_TRUE(screen_.TakeOffline());
 }
 
 TEST_F(LoginScreens, AnswerTheQuestionAboutACertificate) {

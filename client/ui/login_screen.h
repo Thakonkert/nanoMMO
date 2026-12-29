@@ -128,6 +128,9 @@ class LoginScreen {
 
   Request BuildAccount();
   void BuildGraphics();
+  /// The version, and the link to the credits.
+  void BuildFooter();
+  void BuildCredits();
   void BuildQuestion();
   Request BuildLost();
   Request BuildOutdated();
@@ -191,6 +194,7 @@ class LoginScreen {
   bool server_open_ = false;
   GraphicsSettings* graphics_ = nullptr;
   bool graphics_open_ = false;
+  bool credits_open_ = false;
   bool crashed_ = false;
   bool offline_ = false;
   bool connecting_ = false;

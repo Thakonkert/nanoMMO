@@ -30,6 +30,7 @@
 #include "client/platform/full_screen.h"
 #include "client/render/login_scene.h"
 #include "client/render/scene.h"
+#include "client/ui/credits.h"
 #include "client/ui/graphics_rows.h"
 #include "client/ui/logo.h"
 #include "client/ui/looks/carve.h"
@@ -104,7 +105,7 @@ Column ColumnNow() {
       std::min(Ui(kWide), screen.x - safe.left - safe.right - Ui(32.0f));
   const float lowest =
       screen.y - safe.bottom - Ui(Tight() ? kTallestTight : kTallest);
-  const float top = screen.y * (column.upright ? 0.44f : 0.36f);
+  const float top = screen.y * (column.upright ? 0.44f : 0.41f);
   column.at.y = std::max(safe.top + Ui(10.0f), std::min(top, lowest));
   column.at.x = column.upright
                     ? (screen.x - column.wide) / 2.0f
@@ -250,45 +251,69 @@ bool MainButton(const char* id, const std::string& text, bool enabled = true) {
   return clicked;
 }
 
-// Quiet text buttons on one line, or on more where they don't fit.
-class Links {
- public:
-  Links() : wide_(WidthLeft()) {}
-
-  bool Add(const char* id, const std::string& text) {
-    constexpr float kApart = 26.0f;
-    ImFont* font = GetFonts().text;
-    const float size = Ui(18.0f);
-    const ImVec2 extent =
-        font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
-    const float tall = TouchScreen() ? Ui(42.0f) : extent.y + Ui(12.0f);
-    if (used_ > 0.0f && used_ + Ui(kApart) + extent.x <= wide_) {
-      ImGui::SameLine(0.0f, Ui(kApart));
-      used_ += Ui(kApart);
-    } else {
-      used_ = 0.0f;
-    }
-    used_ += extent.x;
-    ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-    const bool clicked = ImGui::InvisibleButton(id, {extent.x, tall},
-                                                ImGuiButtonFlags_EnableNav);
-    ImGui::PopStyleColor();
-    const ImVec2 min = ImGui::GetItemRectMin();
-    const ImVec2 at{min.x, min.y + (tall - extent.y) / 2.0f};
-    const bool lit = Pointed();
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    if (lit) {
-      const float y = at.y + extent.y + Ui(1.0f);
-      looks::Hairline(draw, {at.x, y}, {at.x + extent.x, y}, kOchre, 1.5f);
-    }
-    looks::Say(draw, font, size, at, lit ? kChalk : kLink, text);
-    return clicked;
-  }
-
- private:
-  float wide_;
-  float used_ = 0.0f;
+struct Link {
+  const char* id;
+  std::string text;
 };
+
+constexpr float kLinkSize = 18.0f;
+
+float LinkWidth(const std::string& text) {
+  return GetFonts()
+      .text->CalcTextSizeA(Ui(kLinkSize), FLT_MAX, 0.0f, text.c_str())
+      .x;
+}
+
+bool LinkButton(const Link& link) {
+  const float size = Ui(kLinkSize);
+  const ImVec2 extent{LinkWidth(link.text), size};
+  const float tall = TouchScreen() ? Ui(42.0f) : extent.y + Ui(12.0f);
+  ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
+  const bool clicked = ImGui::InvisibleButton(link.id, {extent.x, tall},
+                                              ImGuiButtonFlags_EnableNav);
+  ImGui::PopStyleColor();
+  const ImVec2 min = ImGui::GetItemRectMin();
+  const ImVec2 at{min.x, min.y + (tall - extent.y) / 2.0f};
+  const bool lit = Pointed();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  if (lit) {
+    const float y = at.y + extent.y + Ui(1.0f);
+    looks::Hairline(draw, {at.x, y}, {at.x + extent.x, y}, kOchre, 1.5f);
+  }
+  looks::Say(draw, GetFonts().text, size, at, lit ? kChalk : kLink, link.text);
+  return clicked;
+}
+
+// Quiet text buttons, spread over the width of the column. Those that don't fit
+// on one line go on more, from the left. Returns the id of the clicked one.
+std::string_view LinkRow(const std::vector<Link>& links) {
+  constexpr float kApart = 26.0f;
+  const float wide = WidthLeft();
+  float text = 0.0f;
+  for (const Link& link : links) {
+    text += LinkWidth(link.text);
+  }
+  const float gaps = static_cast<float>(links.size()) - 1.0f;
+  const bool fits = gaps > 0.0f && text + gaps * Ui(kApart) <= wide;
+  const float apart = fits ? (wide - text) / gaps : Ui(kApart);
+  std::string_view clicked;
+  float used = 0.0f;
+  for (const Link& link : links) {
+    const float extent = LinkWidth(link.text);
+    // Half a pixel for the rounding of the gaps.
+    if (used > 0.0f && used + apart + extent <= wide + 0.5f) {
+      ImGui::SameLine(0.0f, apart);
+      used += apart;
+    } else {
+      used = 0.0f;
+    }
+    used += extent;
+    if (LinkButton(link)) {
+      clicked = link.id;
+    }
+  }
+  return clicked;
+}
 
 // A label on the left. Returns the width that's left for the control, at the
 // cursor. Call EndRow() after the control.
@@ -625,16 +650,6 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
   DrawShade(back, column);
   DrawLogoOver(back, column);
 
-  const std::string version = absl::StrCat("nanoMMO ", kVersion);
-  constexpr float kCorner = 14.0f;
-  const float size = Ui(14.0f);
-  const ImVec2 extent =
-      GetFonts().text->CalcTextSizeA(size, FLT_MAX, 0.0f, version.c_str());
-  looks::WriteOver(back, GetFonts().text, size,
-                   {screen.x - safe.right - extent.x - Ui(kCorner),
-                    screen.y - safe.bottom - extent.y - Ui(kCorner)},
-                   kAsh, version);
-
   if (shown_step_ != step_ || shown_since_ == 0.0) {
     shown_step_ = step_;
     shown_since_ = ImGui::GetTime();
@@ -661,6 +676,8 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
       case Step::kAccount:
         if (question_) {
           BuildQuestion();
+        } else if (credits_open_) {
+          BuildCredits();
         } else {
           request = BuildAccount();
         }
@@ -737,6 +754,10 @@ void LoginScreen::GoBack() {
   }
   if (outdated()) {
     LeaveServer();
+    return;
+  }
+  if (credits_open_) {
+    credits_open_ = false;
     return;
   }
   if (deleting_) {
@@ -1028,24 +1049,29 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
                         : (registering_ ? Tr("Create account") : Tr("Log in")),
                  ready);
   BuildError(About::kForm, 14.0f);
-  Links links;
-  if (links.Add("##account",
-                registering_ ? Tr("Existing account") : Tr("New account"))) {
+  std::vector<Link> links = {
+      {"##account", registering_ ? Tr("Existing account") : Tr("New account")}};
+  if (server_hint_) {
+    links.push_back({"##server-link", Tr("Server")});
+  }
+  if (graphics_ != nullptr) {
+    links.push_back({"##graphics", Tr("Graphics")});
+  }
+  links.push_back({"##offline", Tr("Play offline")});
+  const std::string_view link = LinkRow(links);
+  bool opened = false;
+  if (link == "##account") {
     registering_ = !registering_;
     refocus_ = true;
     error_.clear();
-  }
-  bool opened = false;
-  if (server_hint_ && links.Add("##server-link", Tr("Server"))) {
+  } else if (link == "##server-link") {
     server_open_ = !server_open_;
     opened = server_open_;
     graphics_open_ = graphics_open_ && !server_open_;
-  }
-  if (graphics_ != nullptr && links.Add("##graphics", Tr("Graphics"))) {
+  } else if (link == "##graphics") {
     graphics_open_ = !graphics_open_;
     server_open_ = server_open_ && !graphics_open_;
-  }
-  if (links.Add("##offline", Tr("Play offline"))) {
+  } else if (link == "##offline") {
     offline_ = true;
   }
   bool addressed = false;
@@ -1065,6 +1091,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   if (graphics_ != nullptr && graphics_open_) {
     BuildGraphics();
   }
+  BuildFooter();
 
   if (!pressed && !entered && !addressed && !(named && password_[0] != '\0')) {
     return std::nullopt;
@@ -1085,7 +1112,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
 }
 
 void LoginScreen::BuildGraphics() {
-  Space(8.0f);
+  Space(14.0f);
   if (CanFillScreen()) {
     uint32_t on = graphics_->full_screen ? 1 : 0;
     Stepper(N_("Full screen"), {Tr("switch", "Off"), Tr("switch", "On")}, &on);
@@ -1101,6 +1128,57 @@ void LoginScreen::BuildGraphics() {
        crashed_ ? Tr("The game stopped last time, as happens when the "
                      "browser runs out of memory. Lower graphics use less.")
                 : GraphicsNote(*graphics_));
+}
+
+void LoginScreen::BuildFooter() {
+  constexpr float kApart = 16.0f;
+  constexpr float kVersionSize = 16.0f;
+  const std::string version = absl::StrCat("nanoMMO ", kVersion);
+  const Link about{"##about", Tr("About")};
+  const ImVec2 extent = GetFonts().text->CalcTextSizeA(
+      Ui(kVersionSize), FLT_MAX, 0.0f, version.c_str());
+  Space(26.0f);
+  const float wide = extent.x + Ui(kApart) + LinkWidth(about.text);
+  const ImVec2 at{ImGui::GetCursorScreenPos().x + (WidthLeft() - wide) / 2.0f,
+                  ImGui::GetCursorScreenPos().y};
+  ImGui::SetCursorScreenPos({at.x + extent.x + Ui(kApart), at.y});
+  credits_open_ = LinkButton(about);
+  const ImVec2 min = ImGui::GetItemRectMin();
+  const ImVec2 max = ImGui::GetItemRectMax();
+  looks::Say(ImGui::GetWindowDrawList(), GetFonts().text, Ui(kVersionSize),
+             {at.x, (min.y + max.y - extent.y) / 2.0f}, kAsh, version);
+}
+
+void LoginScreen::BuildCredits() {
+  Heading(Tr("About nanoMMO"));
+  Line(GetFonts().text, kText, kChalk,
+       Tr("An open source MMORPG in C++, under the MIT license. The code is on "
+          "GitHub, where you can report a bug or change the game yourself."));
+  Space(24.0f);
+  if (MainButton("##github", Tr("Open the GitHub page"))) {
+    OpenURL(kRepository);
+  }
+  Space(26.0f);
+  Line(GetFonts().text, kSmall, kAsh, Tr("Contributors"));
+  Space(2.0f);
+  std::vector<Link> people;
+  for (const char* name : Contributors()) {
+    people.push_back({name, name});
+  }
+  if (const std::string_view person = LinkRow(people); !person.empty()) {
+    OpenURL(absl::StrCat("https://github.com/", person).c_str());
+  }
+  Space(26.0f);
+  const std::string_view link = LinkRow({{"##back", Tr("Back")},
+                                         {"##website", Tr("Website")},
+                                         {"##discord", "Discord"}});
+  if (link == "##website") {
+    OpenURL(kWebsite);
+  } else if (link == "##discord") {
+    OpenURL(kDiscord);
+  } else if (link == "##back") {
+    credits_open_ = false;
+  }
 }
 
 void LoginScreen::ShowCrashed() {
@@ -1215,8 +1293,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildOutdated() {
   if (MainButton("##newest", OnThePage() ? Tr("Reload") : Tr("Download"))) {
     GetNewestClient();
   }
-  Links links;
-  if (links.Add("##log-out", Tr("Back"))) {
+  if (LinkRow({{"##log-out", Tr("Back")}}) == "##log-out") {
     LeaveServer();
     return std::nullopt;
   }
@@ -1305,16 +1382,17 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
     ImGui::Dummy(size);
   }
   BuildError(About::kForm, 18.0f);
-  Links links;
-  bool back = false;
+  std::vector<Link> links;
   if (world_) {
-    back = links.Add("##back", Tr("Back"));
+    links.push_back({"##back", Tr("Back")});
   }
-  if (links.Add("##log-out", Tr("Log out"))) {
+  links.push_back({"##log-out", Tr("Log out")});
+  const std::string_view link = LinkRow(links);
+  if (link == "##log-out") {
     LogOut();
     return std::nullopt;
   }
-  if (back) {
+  if (link == "##back") {
     GoTo(Here().empty() ? Step::kCreate : Step::kCharacters);
     return std::nullopt;
   }
@@ -1475,20 +1553,25 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
             twice || EnterPressed();
   }
   BuildError(About::kForm, 14.0f);
-  Links links;
-  const bool create = links.Add("##new", Tr("New character"));
-  if (Entries().size() > 1 && links.Add("##worlds", Tr("Change world"))) {
+  std::vector<Link> links = {{"##new", Tr("New character")}};
+  if (Entries().size() > 1) {
+    links.push_back({"##worlds", Tr("Change world")});
+  }
+  links.push_back({"##delete", Tr("Delete")});
+  links.push_back({"##log-out", Tr("Log out")});
+  const std::string_view link = LinkRow(links);
+  if (link == "##worlds") {
     GoTo(Step::kWorlds);
     return std::nullopt;
   }
-  if (links.Add("##delete", Tr("Delete"))) {
+  if (link == "##delete") {
     deleting_ = !deleting_;
   }
-  if (links.Add("##log-out", Tr("Log out"))) {
+  if (link == "##log-out") {
     LogOut();
     return std::nullopt;
   }
-  if (create) {
+  if (link == "##new") {
     if (static_cast<int>(here.size()) < kCharactersPerWorld) {
       StartCreating();
       return std::nullopt;
@@ -1555,16 +1638,20 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
       named;
   BuildError(About::kForm, 14.0f);
   const bool alone = Here().empty();
-  Links links;
-  if (links.Add("##random", Tr("Random"))) {
+  std::vector<Link> links = {{"##random", Tr("Random")}};
+  if (alone && Entries().size() > 1) {
+    links.push_back({"##worlds", Tr("Change world")});
+  }
+  links.push_back({"##back", alone ? Tr("Log out") : Tr("Back")});
+  const std::string_view link = LinkRow(links);
+  if (link == "##random") {
     PickAnyLooks();
   }
-  if (alone && Entries().size() > 1 &&
-      links.Add("##worlds", Tr("Change world"))) {
+  if (link == "##worlds") {
     GoTo(Step::kWorlds);
     return std::nullopt;
   }
-  if (links.Add("##back", alone ? Tr("Log out") : Tr("Back"))) {
+  if (link == "##back") {
     if (alone) {
       LogOut();
     } else {
