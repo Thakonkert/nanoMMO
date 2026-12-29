@@ -259,9 +259,9 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 | Loop | Made of |
 |---|---|
-| Rain | hundreds of drops a second, short ticks that differ in pitch, over a soft low bed |
-| Downpour | thousands of drops a second |
-| Drops on water | ticks rising in pitch, as each traps a bubble |
+| Rain | 420 splashes a second between 700 and 9,000 Hz, over a bed of two bands of noise for the drops farther away |
+| Downpour | 1,800 splashes a second |
+| Drops on water | 190 splashes a second between 450 and 2,400 Hz |
 | Wind | noise through a band that wanders and swells |
 | Fire falling | crackles in bursts, with a hiss now and then |
 | Lava | slow low bubbles |
@@ -279,6 +279,25 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   redistribution, which keeps them out of git like the music, and a browser synthesises its own.
 - The level follows the Effects setting, and the ambience is silent outside the world.
 
+### Water
+
+The rain, the drops on water and the fountain come from `client/sound/water.h`. They have no notes in them,
+since a short sine is heard as a pitch however fast it dies away, and many of them ring like a glass.
+
+- `AddSplashes` puts bursts of noise at random times, each in a band an octave wide around a frequency that is
+  drawn log-uniformly. A splash fades by 1/e after 7 to 9 periods, which makes the low ones last longer.
+- The sheets of a fountain are four bands of noise from 260 to 5,600 Hz, whose levels wander by a third to a
+  half, 5 to 13 times a second.
+- The rain follows a recording in its spectrum and in how far a 23 ms window repeats, the highest
+  autocorrelation at lags of 220 Hz to 3.7 kHz. `client/sound/water_test.cc` keeps the median of that under 0.27.
+
+| Sound | Repeats, median |
+|---|---|
+| A recording of rain | 0.17 |
+| Rain, a downpour, drops on water | 0.18, 0.16, 0.21 |
+| The fountain | 0.20 |
+| Drops made of sines, as they were until 0.118.72 | 0.29 to 0.54 |
+
 ### Loops at a place
 
 `Loops` (`client/sound/loops.h`) plays loops that come from a place, such as a fountain, the violinist and the bard, into the
@@ -288,12 +307,12 @@ stream of the ambience.
   to the camera's right.
 - `Renderer::playing` gives the position in a loop with each frame. A loop that is more than 0.15 s away from it, as after a
   stall, fades out for a moment and goes on from there, which keeps the violin in step with the bow.
-- `Loops::Use` sets the samples of a name. `fountain` is synthesized at startup (`FountainSound`) from two bands of noise for the
-  sheets of water and about 230 bubbles a second that ring with a rising pitch.
+- `Loops::Use` sets the samples of a name. `fountain` is synthesized at startup (`FountainSound`) as
+  [water](#water).
 - `Loops::Make` synthesizes a loop on a separate thread, as `violin` and `lute` need. The loop is silent until the first frame that finds it
   ready, where `Hear` takes the samples over. As the client quits, the synthesis stops early and the thread is joined.
 - A loop has 16 bits a sample in memory, as the takes of the [sound effects](#sound-effects) do.
-- A loop peaks at 0.8 and plays at half of that, which puts the violin at a median of -17 LUFS within 5 m, 1 dB above the
+- A loop peaks at 0.8 and plays at half of that, which puts the violin at a median of -17 LUFS within 5 m, 4 dB above the
   fountain.
 
 ### The violin
