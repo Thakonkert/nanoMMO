@@ -488,6 +488,8 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 
 ![Severing Moon cuts a moon with seas and craters in two](screens/severing-moon.webp)
 
+![Earthsplitter in the Meadows, in the Ashlands and on snow, with fixed browns in the upper row and dust and stones in the colors of the ground in the lower one](screens/ground-dust.webp)
+
 | Kind in `art` | What it draws | File |
 |---|---|---|
 | `BRUSH` | The way of the blade as one stroke of a brush, `angle` degrees round the player, which dries into its bristles | `arts.cc` |
@@ -496,11 +498,11 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade, with two circles of air that spread from it. The spikes the way of the blow are the longest | `arts.cc` |
 | `SWELL` | A wave that stands up behind the path of the blade, `size` meters tall, and breaks outward over `stay_ms`, with `count` pieces thrown off its crest | `arts.cc` |
 | `CRESCENT` | An arc of air that leaves the blade, tilted by `angle`, and flies `size` meters ahead with two fainter ones behind it. It bends the picture behind it and dissolves over `stay_ms`, from its ends inward | `arts.cc` |
-| `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones | `arts.cc` |
+| `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones. A `STONE` without a color and `shades` has four tones of the land's rock, mixed with the ground at the place (`StoneOn`) | `arts.cc` |
 | `PULL`, `WHIRL` | `count` of a `piece` drawn in from `size` away, or carried round the player by a wind and let go | `arts.cc` |
 | `WIND`, `LANCE`, `DART` | Ribbons of wind, a needle of light through rings of air, and what flies from the blade to the target | `arts.cc` |
 | `SHOCK` | A wave that bends the picture behind it, leans the grass outward and rings the water | `arts.cc` |
-| `PUFFS`, `FLAMES` | Dust that rolls out over the ground, and small fires spread over the skill's arc | `arts.cc` |
+| `PUFFS`, `FLAMES` | Dust that rolls out over the ground, in the color of the ground at the place (`DustOn`) unless it has a color or `shades`, and small fires spread over the skill's arc | `arts.cc` |
 | `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
 | `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in crystals of clear ice. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each crystal into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
 | `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating. With `drawn_ms`, the outline of its wings is drawn in front of the player first, and it flies off after that | `showpieces.cc` |
@@ -519,7 +521,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `GHOSTS` | A translucent copy of the player at each spot they have left, which fades over `stay_ms` | `fx.cc` |
 | `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over itself and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |
 | `INRUSH` | `count` lines of light that spiral in from `size` away, and a glint that grows where they meet | `blasts.cc` |
-| `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, and a `SCRAP` burns with a tail | `blasts.cc` |
+| `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, as a `STONE` has without a color, and a `SCRAP` burns with a tail | `blasts.cc` |
 | `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
 | `SHELL`, `GEODE` | Plates of stone that rise out of the ground and close into a ball, and the ball broken open, with the bands of an agate in its edges and `count` crystals standing in it | `geode.cc` |
 | `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day | `fx.cc` |
@@ -541,6 +543,8 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
   thick rim, the burns of `ROOTS` are grooves with a glowing bed between raised lips, and the spokes of a
   `FRACTURE` have lips of earth. Frost of 4.1 m takes about 1,500 triangles before its crystals
   rise, and burns of 2.6 m take about 3,400.
+- Dust and stones without a color or `shades` take that of the ground where they rise, from the land's
+  colors for that height. Bare ground gives its own color, and grass gives that of dry earth.
 - Ink covers what's behind it with a dark rim and a narrow bright core, since additive light on green
   grass turns green.
 - `client/figures/growth.h` has the patterns that grow, as plain functions of a seed. `GrowSnowflake`

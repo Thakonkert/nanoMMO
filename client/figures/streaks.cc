@@ -66,15 +66,6 @@ constexpr std::array<Puff, 7> kPuffs = {{
 constexpr float kSpreads = 0.16f;
 constexpr float kSettles = 0.42f;
 
-Color DustOn(const Terrain& terrain, const Look& look, Vector3 at) {
-  constexpr float kLevel = 1.0f;
-  const float height = BeltHeight(terrain, at.y);
-  const Color ground = SurfaceAt(height, kLevel, look.belts) == Surface::kGrass
-                           ? EarthOf(look)
-                           : GroundColor(look, height, kLevel);
-  return ColorLerp(ground, Color{255, 243, 220, 255}, 0.42f);
-}
-
 void DrawDust(Canvas& canvas, Vector3 start, Vector3 way, Vector3 right,
               float age, uint32_t seed) {
   if (!canvas.look || age >= kSettles) {

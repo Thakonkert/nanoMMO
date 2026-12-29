@@ -58,6 +58,10 @@ struct SkillTable {
 
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text);
 
+/// Whether an art is dust or stones without a color and shades, which take the
+/// colors of the ground where they rise.
+bool TakesLand(const skills::Fx& art);
+
 absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
     std::string_view text);
 

@@ -77,7 +77,7 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
     *skill.mutable_look()->add_fx() = std::move(fx);
   }
   for (skills::Fx& art : *skill.mutable_look()->mutable_art()) {
-    if (art.shades().empty()) {
+    if (art.shades().empty() && !TakesLand(art)) {
       art.set_color(element.color());
     }
     if (art.at() == skills::Fx::PLAYER) {
@@ -165,6 +165,15 @@ bool Unroll(google::protobuf::RepeatedPtrField<Entry>& entries) {
 }
 
 }  // namespace
+
+bool TakesLand(const skills::Fx& art) {
+  const bool thrown =
+      art.kind() == skills::Fx::SCATTER || art.kind() == skills::Fx::HURL;
+  const bool loose = art.kind() == skills::Fx::PUFFS ||
+                     (thrown && art.piece() == skills::Fx::STONE);
+  return loose && art.color() == 0 && art.shades().empty() &&
+         art.at() != skills::Fx::HARVEST;
+}
 
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   skills::Skills file;

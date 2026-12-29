@@ -225,6 +225,38 @@ Color EarthOf(const Look& look) {
                    Color{62, 47, 33, 255}, 0.55f);
 }
 
+namespace {
+
+// What comes off the ground at a place, which is dry earth under green grass.
+Color LooseOn(const Terrain& terrain, const Look& look, Vector3 at) {
+  constexpr Color kDry{190, 150, 105, 255};
+  // How much more green than red a color has, as a share, to count as grass.
+  constexpr float kGreen = 0.2f;
+  const float height =
+      BeltHeight(terrain, terrain.HeightUnder(at.x, at.y, at.z));
+  const Color ground = GroundColor(look, height, 1.0f);
+  const float more = static_cast<float>(ground.g - ground.r) /
+                     std::max(static_cast<float>(ground.g), 1.0f);
+  return ColorLerp(ground, ColorLerp(EarthOf(look), kDry, 0.5f),
+                   std::clamp(more / kGreen, 0.0f, 1.0f));
+}
+
+}  // namespace
+
+Color DustOn(const Terrain& terrain, const Look& look, Vector3 at, uint32_t i) {
+  constexpr std::array<float, 2> kTones = {1.0f, 0.88f};
+  const Color dust =
+      ColorLerp(LooseOn(terrain, look, at), Color{255, 243, 220, 255}, 0.42f);
+  return Vary(dust, kTones[i % kTones.size()]);
+}
+
+Color StoneOn(const Terrain& terrain, const Look& look, Vector3 at,
+              uint32_t i) {
+  constexpr std::array<float, 4> kTones = {1.0f, 0.74f, 1.2f, 0.88f};
+  const Color stone = ColorLerp(look.rock, LooseOn(terrain, look, at), 0.35f);
+  return Vary(stone, kTones[i % kTones.size()]);
+}
+
 void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
              Vector2 way, float along, float across, Color earth, float share) {
   constexpr int kSides = 18;
