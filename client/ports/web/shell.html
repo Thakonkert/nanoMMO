@@ -79,6 +79,14 @@
       enterkeyhint="done"
     />
     <script>
+      // The Play page of the website shows this page in a frame and has the same greeting.
+      if (window === window.top) {
+        console.log(
+          '%cnanoMMO%c Hello! nanoMMO is open source, and you can contribute at\nhttps://github.com/nanoMMO/nanoMMO',
+          'padding: 2px 8px; border-radius: 4px; background: #3d1c0d; color: #ffd34d; font-weight: bold',
+          ''
+        );
+      }
       var statusLine = document.getElementById('status');
       var Module = {
         canvas: document.getElementById('canvas'),
