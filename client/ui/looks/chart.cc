@@ -462,8 +462,6 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                Rect({at.x - half, at.y - half}, {at.x + half, at.y + half}),
                Solid(figure.color));
         }
-      } else if (marks.all && !dead && in(at) && beside(figure)) {
-        Dot(draw, at, Ui(2.4f), kRed, kSheet);
       }
     }
   }
