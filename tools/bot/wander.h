@@ -34,8 +34,8 @@ struct Trip {
   std::optional<uint32_t> through = std::nullopt;
 };
 
-/// Out of those that open with the player's flags. nullptr in a land without
-/// one.
+/// Out of those that open with the player's flags, without the ones between
+/// joined lands, which have a road. nullptr in a land without one.
 const Gate* RandomGate(std::mt19937& random, int land,
                        const std::set<std::string>& flags = {});
 

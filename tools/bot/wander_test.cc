@@ -173,7 +173,7 @@ TEST(Wander, WalksToTheLandNextToItOnATripInFive) {
   EXPECT_TRUE(none.empty());
 }
 
-TEST(Wander, LeavesOutTheGatesThatDoNotOpenYet) {
+TEST(Wander, TakesGatesToTheLandsWithoutARoad) {
   ASSERT_TRUE(nanommo::ReadWorld(NANOMMO_CONTENT).ok());
   std::mt19937 random(1);
   const int meadows = nanommo::LandNamed("Meadows");
@@ -195,7 +195,7 @@ TEST(Wander, LeavesOutTheGatesThatDoNotOpenYet) {
 
   EXPECT_EQ(apart, (std::set<std::string>{"Ashlands", "Candlemere", "Crypt"}));
   EXPECT_EQ(before, (std::set<std::string>{"Crypt"}));
-  EXPECT_EQ(after, (std::set<std::string>{"Ashlands", "Crypt"}));
+  EXPECT_EQ(after, (std::set<std::string>{"Crypt"}));
 }
 
 TEST(Wander, GoesThroughTheGateOnATripInFive) {

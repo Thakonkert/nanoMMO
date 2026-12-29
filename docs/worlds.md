@@ -210,7 +210,8 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
   seam too.
 - `NANOMMO_JOINED=1 ./build/bin/nanommo_client --offline` has the joined lands without a server.
 - The bots walk to the middle of a neighboring land on one trip in five (`NextLand` in `tools/bot/wander.h`)
-  and take a gate on one in five of the others.
+  and take a gate on one in five of the others. The gates between joined lands are left out (`RandomGate`), since
+  a road leads there.
 
 `lands_test.cc` checks both tables, and `joined_copies_test.cc` has a joined world with its monsters, gates and saves.
 
