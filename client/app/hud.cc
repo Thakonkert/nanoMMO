@@ -187,11 +187,6 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
       WalkTo(connection, terrain, *to);
     }
   }
-  // The menu would cover the chat input.
-  if (land_map.TakeShare()) {
-    windows_.game_menu.Close();
-    ShareMark();
-  }
   if (windows_.game_menu.tab() == MenuTab::kSkills && !now_.layout.touch) {
     hotbar_.Build(input_, renderer_.figures(), world, target_, target_player_,
                   windows_.game_menu.bar(), true);

@@ -82,7 +82,6 @@ class LandMap {
     party_ = std::move(party);
   }
 
-  bool TakeShare() { return std::exchange(share_, false); }
   void set_zoom(int zoom);
 
   struct Marked {
@@ -163,7 +162,6 @@ class LandMap {
   /// them in the middle until then.
   bool moved_ = false;
   std::optional<Place> pin_;
-  bool share_ = false;
   Marked marked_;
   std::optional<Place> walk_;
   bool dragged_ = false;

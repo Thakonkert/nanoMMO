@@ -227,7 +227,7 @@ what it rolled. Links work in world, nearby and guild lines and in whispers.
 
 ## Map marks
 
-`/loc`, or a click on where you stand under the map, puts the land and place in brackets at the end
+`/loc` puts the land and place in brackets at the end
 of the field, "[Meadows 12, -40]", as an item link does. Readers see it in sky blue, and a click on
 it pins the place on the map and the minimap and opens the map, while the compass points at the pin,
 held at its ends while the pin is behind you. The pin goes once the player comes within 4 m of it or
