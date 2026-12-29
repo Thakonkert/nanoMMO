@@ -84,6 +84,8 @@ class GameMenu {
   void Open(MenuTab tab);
   void Open() { Open(tab_); }
   void Close() { open_ = false; }
+  /// Closes the menu and keeps it closed, as while the player is dead.
+  void set_shut(bool shut);
   void Toggle(MenuTab tab);
   void Turn(int by);
 
@@ -117,6 +119,7 @@ class GameMenu {
   void ToggleSettings(bool helps);
 
   bool open_ = false;
+  bool shut_ = false;
   bool map_held_ = false;
   bool helps_ = false;
   bool view_ = false;

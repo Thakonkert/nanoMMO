@@ -104,7 +104,15 @@ TabRow SpreadTabs(const std::array<float, kMenuTabs>& names, float size,
   return row;
 }
 
+void GameMenu::set_shut(bool shut) {
+  shut_ = shut;
+  open_ = open_ && !shut;
+}
+
 void GameMenu::Open(MenuTab tab) {
+  if (shut_) {
+    return;
+  }
   if (tab != tab_) {
     side_ = tab > tab_ ? 1.0f : -1.0f;
     turned_ = open_ ? 0.0f : 1.0f;
