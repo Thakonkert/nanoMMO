@@ -86,7 +86,9 @@ cancels the checks still running for the previous one.
 The Dockerfile stages compile through ccache, in a cache mount that outlives the build, which
 compiles protobuf and the other libraries once and then what changed. Builds print the hit rate
 (`ccache --show-stats`). The mount lives in the Docker build cache on your machine, while CI starts
-each job with a fresh one and moves its ccache in and out of the GitHub cache around its builds.
+each job with a fresh one and moves its ccache in and out of the GitHub cache around its builds. Pull
+requests start from the cache of `main` and save none, since GitHub keeps 10 GB for a repository and
+drops the oldest caches past that.
 
 #### Sanitizers
 
