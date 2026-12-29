@@ -14,7 +14,9 @@
 #include "absl/strings/str_cat.h"
 
 #include "common/protocol/messages.h"
+#include "server/world/inventory.h"
 #include "server/world/levels.h"
+#include "server/world/world_helpers.h"
 
 namespace nanommo {
 
@@ -122,6 +124,53 @@ absl::StatusOr<Membership> LockFor(Database& database, uint32_t player) {
   membership.name = guild->rows.front()[0];
   membership.rank = *rank;
   return membership;
+}
+
+// The caller has locked the guild row.
+absl::StatusOr<uint32_t> GoldIn(Database& database, uint32_t guild) {
+  const absl::StatusOr<Result> rows = database.Run(
+      "SELECT gold FROM guilds WHERE id = ? FOR UPDATE", {absl::StrCat(guild)});
+  if (!rows.ok()) {
+    return rows.status();
+  }
+  uint32_t gold = 0;
+  if (rows->rows.empty() || !absl::SimpleAtoi(rows->rows.front()[0], &gold)) {
+    return absl::InternalError("a guild without a number of gold");
+  }
+  return gold;
+}
+
+// A row that News() returns until the saver has written a bag with it.
+absl::Status PayOut(Database& database, uint32_t guild, uint32_t player,
+                    uint32_t gold) {
+  return database
+      .Run(
+          "INSERT INTO guild_gold (id, guild, player, gold) "
+          "VALUES (?, ?, ?, ?)",
+          {absl::StrCat(NewSerial()), absl::StrCat(guild), absl::StrCat(player),
+           absl::StrCat(-int64_t{gold})})
+      .status();
+}
+
+// Pays the bank out to the last member and deletes the guild. Returns the gold.
+absl::StatusOr<uint32_t> EndGuild(Database& database, uint32_t guild,
+                                  uint32_t last) {
+  const absl::StatusOr<uint32_t> gold = GoldIn(database, guild);
+  if (!gold.ok()) {
+    return gold.status();
+  }
+  if (*gold > 0) {
+    if (const absl::Status paid = PayOut(database, guild, last, *gold);
+        !paid.ok()) {
+      return paid;
+    }
+  }
+  const absl::StatusOr<Result> ended =
+      database.Run("DELETE FROM guilds WHERE id = ?", {absl::StrCat(guild)});
+  if (!ended.ok()) {
+    return ended.status();
+  }
+  return gold;
 }
 
 }  // namespace
@@ -374,8 +423,8 @@ absl::StatusOr<Changed> Guilds::Kick(uint32_t from, uint32_t player) {
   return changed;
 }
 
-absl::StatusOr<Membership> Guilds::Disband(uint32_t from) {
-  Membership ended;
+absl::StatusOr<Left> Guilds::Disband(uint32_t from) {
+  Left ended{.ended = true};
   const absl::Status done = database_.Transaction([&]() -> absl::Status {
     const absl::StatusOr<Membership> leading = LockFor(database_, from);
     if (!leading.ok()) {
@@ -392,15 +441,129 @@ absl::StatusOr<Membership> Guilds::Disband(uint32_t from) {
         !free.ok()) {
       return free;
     }
-    ended = *leading;
-    return database_
-        .Run("DELETE FROM guilds WHERE id = ?", {absl::StrCat(ended.guild)})
-        .status();
+    ended.guild = leading->guild;
+    ended.name = leading->name;
+    const absl::StatusOr<uint32_t> gold =
+        EndGuild(database_, leading->guild, from);
+    if (gold.ok()) {
+      ended.gold = *gold;
+    }
+    return gold.status();
   });
   if (!done.ok()) {
     return done;
   }
   return ended;
+}
+
+absl::StatusOr<Membership> Guilds::Withdraw(uint32_t from, uint32_t gold) {
+  if (gold == 0) {
+    return Refusal(absl::StatusCode::kInvalidArgument,
+                   Msg("Say how much gold."));
+  }
+  Membership membership;
+  const absl::Status done = database_.Transaction([&]() -> absl::Status {
+    const absl::StatusOr<Membership> leading = LockFor(database_, from);
+    if (!leading.ok()) {
+      return leading.status();
+    }
+    if (leading->rank != protocol::RANK_LEADER) {
+      return Refusal(absl::StatusCode::kPermissionDenied,
+                     Msg("Only the leader takes gold out of the bank."));
+    }
+    const absl::StatusOr<uint32_t> held = GoldIn(database_, leading->guild);
+    if (!held.ok()) {
+      return held.status();
+    }
+    if (gold > *held) {
+      return Refusal(absl::StatusCode::kFailedPrecondition,
+                     Msg("There's $0 in the bank.", Gold(*held)));
+    }
+    membership = *leading;
+    const absl::StatusOr<Result> taken = database_.Run(
+        "UPDATE guilds SET gold = ? WHERE id = ?",
+        {absl::StrCat(*held - gold), absl::StrCat(leading->guild)});
+    if (!taken.ok()) {
+      return taken.status();
+    }
+    return PayOut(database_, leading->guild, from, gold);
+  });
+  if (!done.ok()) {
+    return done;
+  }
+  return membership;
+}
+
+absl::StatusOr<Bank> Guilds::BankOf(uint32_t guild) {
+  Bank bank;
+  // One snapshot, or the log could have a deposit that the gold hasn't.
+  const absl::Status read = database_.Transaction([&]() -> absl::Status {
+    const absl::StatusOr<Result> gold = database_.Run(
+        "SELECT gold FROM guilds WHERE id = ?", {absl::StrCat(guild)});
+    if (!gold.ok()) {
+      return gold.status();
+    }
+    if (gold->rows.empty() ||
+        !absl::SimpleAtoi(gold->rows.front()[0], &bank.gold)) {
+      return absl::NotFoundError("no such guild");
+    }
+    const absl::StatusOr<Result> rows = database_.Run(
+        absl::StrCat(
+            "SELECT guild_gold.id, COALESCE(players.name, ''), "
+            "guild_gold.gold, FLOOR(UNIX_TIMESTAMP(moved_at)) FROM guild_gold "
+            "LEFT JOIN players ON players.id = guild_gold.player "
+            "WHERE guild = ? ORDER BY moved_at DESC, guild_gold.id LIMIT ",
+            kBankLog),
+        {absl::StrCat(guild)});
+    if (!rows.ok()) {
+      return rows.status();
+    }
+    for (const std::vector<std::string>& row : rows->rows) {
+      BankEntry& entry = bank.log.emplace_back();
+      entry.name = row[1];
+      if (!absl::SimpleAtoi(row[0], &entry.id) ||
+          !absl::SimpleAtoi(row[2], &entry.gold) ||
+          !absl::SimpleAtoi(row[3], &entry.at)) {
+        return absl::InternalError("a bank entry that isn't numbers");
+      }
+    }
+    return absl::OkStatus();
+  });
+  if (!read.ok()) {
+    return read;
+  }
+  return bank;
+}
+
+absl::StatusOr<BankNews> Guilds::News(const std::vector<uint64_t>& moves) {
+  BankNews news;
+  const absl::StatusOr<Result> waiting = database_.Run(
+      "SELECT id, player, -gold FROM guild_gold WHERE settled_at IS NULL "
+      "ORDER BY moved_at, id");
+  if (!waiting.ok()) {
+    return waiting.status();
+  }
+  for (const std::vector<std::string>& row : waiting->rows) {
+    Payout& payout = news.payouts.emplace_back();
+    if (!absl::SimpleAtoi(row[0], &payout.id) ||
+        !absl::SimpleAtoi(row[1], &payout.player) ||
+        !absl::SimpleAtoi(row[2], &payout.gold)) {
+      return absl::InternalError("a payout that isn't numbers");
+    }
+  }
+  // A query each, since the text of a SELECT keeps its prepared statement.
+  for (const uint64_t move : moves) {
+    const absl::StatusOr<Result> settled = database_.Run(
+        "SELECT id FROM guild_gold WHERE id = ? AND settled_at IS NOT NULL",
+        {absl::StrCat(move)});
+    if (!settled.ok()) {
+      return settled.status();
+    }
+    if (!settled->rows.empty()) {
+      news.settled.insert(move);
+    }
+  }
+  return news;
 }
 
 absl::StatusOr<std::vector<protocol::GuildMember>> Guilds::Roster(
@@ -641,11 +804,12 @@ absl::StatusOr<Left> LeaveGuild(Database& database, uint32_t player) {
   }
   if (next->rows.empty()) {
     left.ended = true;
-    const absl::StatusOr<Result> ended = database.Run(
-        "DELETE FROM guilds WHERE id = ?", {absl::StrCat(left.guild)});
-    if (!ended.ok()) {
-      return ended.status();
+    const absl::StatusOr<uint32_t> gold =
+        EndGuild(database, left.guild, player);
+    if (!gold.ok()) {
+      return gold.status();
     }
+    left.gold = *gold;
     return left;
   }
   if (!absl::SimpleAtoi(next->rows.front()[0], &left.successor)) {

@@ -206,6 +206,51 @@ docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM gu
 docker compose exec redis redis-cli KEYS 'guild_invite:*'
 ```
 
+## Gold in a guild's bank
+
+The gold of a player is in their bag, which the world server holds in memory and saves through Redis, and
+the gold of a guild is in its row in MySQL, `guilds.gold` (V25). Gold that moves between the two passes
+through a table and through the bag.
+
+| Where | Holds |
+|---|---|
+| `guild_gold` (V25) | A row per move, with a random id, the guild, the player, the gold (above 0 into the bank, below 0 out of it), when it moved, and `settled_at`, which is NULL while a payout isn't in a saved bag |
+| `Inventory.bank_moves` | The moves of this bag that MySQL may not have yet. It is a field of the bag message, which saves it with the gold as a unit |
+
+```
+ deposit      bag in memory            Redis             saver, one MySQL transaction
+              gold - 60, move 7 -----> bag ------------> guild_gold 7, guilds.gold + 60, players.gold
+
+ withdrawal   MySQL transaction        bag in memory            Redis      saver, one transaction
+              guilds.gold - 25,  ----> gold + 25, payout 9 ---> bag -----> guild_gold 9 settled,
+              guild_gold 9, NULL                                           players.gold
+```
+
+- The saver adds a deposit to the guild in the transaction that writes the bag (`WriteDeposits` in
+  `server/storage/players.cc`), after an `INSERT IGNORE` of its id. A bag that is written again, as after a
+  failed flush, finds the id and adds nothing.
+- `Guilds::Withdraw` takes the gold from the guild and adds a row that isn't settled. The world server reads
+  those rows once players have joined, after a withdrawal and at ten-second intervals
+  (`GuildService::SettleGold`), and `Bags::PayOut` puts the gold in the bag unless the bag has a move with
+  that id. The saver settles the row in the transaction that writes the bag.
+- The sum of `players.gold`, `guilds.gold` and the payouts that aren't settled stays the same through each
+  transaction. `GuildBankTest.AServerThatStopsLosesAndDoublesNoGold` stops a server after each step of a
+  withdrawal and starts from what was saved.
+- A bag drops the moves that MySQL has, which the world server asks about once a second while there are some.
+  A bag holds up to 20 (`Inventory::kMostBankMoves`), and a deposit over that is refused.
+- A payout can be read while its player leaves for another instance and comes back. The answer to that read
+  applies to the players who have been here since it began.
+- Deposits lock the guilds before the rows of the players, in the order of the ids, as the changes of a guild do.
+- A bag that a player brings along with moves in it is saved again as they join, since a saver from before V25
+  writes the gold and leaves the moves.
+
+[Decision 74](decisions/0074-gold-for-a-guilds-bank-travels-in-the-bag-until-mysql-has-it.md) has the
+alternatives.
+
+```bash
+docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM guild_gold ORDER BY moved_at'
+```
+
 ## Guild wars
 
 A war ([Guild wars](guilds.md#guild-wars)) changes two guilds and lives in MySQL as well, in

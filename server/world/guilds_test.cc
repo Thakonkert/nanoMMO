@@ -339,7 +339,7 @@ TEST_F(GuildsTest, OnlyTheLeaderDisbands) {
   ASSERT_TRUE(guilds.Accept(bob_).ok());
 
   EXPECT_TRUE(absl::IsPermissionDenied(guilds.Disband(bob_).status()));
-  const absl::StatusOr<nanommo::Membership> ended = guilds.Disband(alice_);
+  const absl::StatusOr<nanommo::Left> ended = guilds.Disband(alice_);
   ASSERT_TRUE(ended.ok()) << ended.status();
   EXPECT_EQ(ended->name, "Iron Wolves");
   EXPECT_TRUE(absl::IsNotFound(guilds.Of(bob_).status()));

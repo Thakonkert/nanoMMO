@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 
 #include <imgui.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
+#include "absl/time/time.h"
 
 #include "client/i18n/translations.h"
 #include "client/ui/game_menu.h"
@@ -154,12 +156,147 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                  absl::Substitute(Tr("$0 left"), TimeLeft(WarLeft(war))))) +
          Ui(18.0f);
   }
+  MenuPage rest = page;
+  rest.min.y = y;
+  BuildSwitch(rest);
+  rest.min.y += Ui(page.small ? 34.0f : 44.0f);
+  action = shows_bank_ ? BuildBank(rest, yours) : BuildRoster(rest, yours, you);
+  const float button = Ui(210.0f);
+  ImGui::SetCursorScreenPos(
+      {page.max.x - button, page.max.y - Ui(kButtonHeight)});
+  if (GameButton("Leave the guild", button)) {
+    action.emplace().set_leave(true);
+  }
+  if (yours.rank() == protocol::RANK_LEADER) {
+    ImGui::SetCursorScreenPos({page.max.x - 2.0f * button - Ui(16.0f),
+                               page.max.y - Ui(kButtonHeight)});
+    if (GameButton("Disband the guild", button)) {
+      disbanding_ = true;
+    }
+  }
+  if (disbanding_) {
+    if (std::optional<protocol::GuildAction> disband = BuildDisband(yours)) {
+      action = std::move(disband);
+    }
+  }
+  return action;
+}
+
+void GuildWindow::BuildSwitch(const MenuPage& page) {
+  const Fonts& fonts = GetFonts();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const float size = Ui(20.0f);
+  const float tall = Ui(page.small ? 28.0f : 32.0f);
+  ImVec2 at = page.min;
+  for (const bool bank : {false, true}) {
+    const std::string name = bank ? Tr("Bank") : Tr("Members");
+    const float wide = looks::Extent(fonts.bold, size, name).x;
+    ImGui::SetCursorScreenPos(at);
+    if (ImGui::InvisibleButton(bank ? "##bank" : "##members", {wide, tall})) {
+      shows_bank_ = bank;
+    }
+    const bool hovered = ImGui::IsItemHovered();
+    if (hovered) {
+      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    }
+    const bool picked = shows_bank_ == bank;
+    looks::Say(draw, fonts.bold, size, at,
+               picked || hovered ? looks::kChalk : looks::kDust, name);
+    if (picked) {
+      looks::Hairline(draw, {at.x, at.y + tall - Ui(3.0f)},
+                      {at.x + wide, at.y + tall - Ui(3.0f)}, looks::kVermilion,
+                      2.0f);
+    }
+    at.x += wide + Ui(28.0f);
+  }
+}
+
+std::optional<protocol::GuildAction> GuildWindow::BuildBank(
+    const MenuPage& page, const protocol::Guild& yours) {
+  const Fonts& fonts = GetFonts();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  std::optional<protocol::GuildAction> action;
+  const float left = page.min.x;
+  float y = page.min.y;
+  const uint32_t held = yours.bank().gold();
+  y += looks::Say(draw, fonts.bold, Ui(24.0f), {left, y}, looks::kChalk,
+                  absl::Substitute(TrN("$0 gold", "$0 gold", held), held)) +
+       Ui(page.small ? 6.0f : 14.0f);
+  const float field = Ui(page.small ? 130.0f : 170.0f);
+  const float button = Ui(page.small ? 110.0f : 130.0f);
+  const float gap = Ui(12.0f);
+  ImGui::SetCursorScreenPos({left, y});
+  ImGui::SetNextItemWidth(field);
+  TextBox("##gold", Tr("How much"), gold_, ImGuiInputTextFlags_CharsDecimal);
+  const std::optional<uint32_t> typed = TypedGold(gold_.data());
+  ImGui::SetCursorScreenPos({left + field + gap, y});
+  if (GameButton("Put in", button, false, typed.has_value())) {
+    action.emplace().set_deposit(*typed);
+  }
+  if (yours.rank() == protocol::RANK_LEADER) {
+    ImGui::SetCursorScreenPos({left + field + button + 2.0f * gap, y});
+    if (GameButton("Take out", button, false, typed && *typed <= held)) {
+      action.emplace().set_withdraw(*typed);
+    }
+  }
+  if (action) {
+    gold_.fill('\0');
+  }
+  y += TextBoxHeight() + Ui(page.small ? 12.0f : 22.0f);
+  const float foot = page.max.y - Ui(54.0f);
+  const float row = Ui(page.small ? 28.0f : 32.0f);
+  ImGui::SetCursorScreenPos({left, y});
+  ImGui::BeginChild("##log", {page.wide(), std::max(foot - y, row)},
+                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+  ImDrawList* inner = ImGui::GetWindowDrawList();
+  ImVec2 at = ImGui::GetCursorScreenPos();
+  const float wide = page.wide() - Ui(16.0f);
+  if (yours.bank().log().empty()) {
+    at.y += looks::Say(
+        inner, fonts.text, Ui(18.0f), at, looks::kAsh,
+        Tr("Nobody has put gold in yet. All members can, and the leader takes "
+           "it out."),
+        wide);
+  }
+  for (const protocol::BankEntry& entry : yours.bank().log()) {
+    const bool in = entry.gold() > 0;
+    looks::Say(inner, fonts.text, Ui(18.0f), {at.x, at.y + Ui(4.0f)},
+               looks::kChalk,
+               entry.name().empty() ? Tr("Someone who is gone") : entry.name());
+    looks::Say(inner, fonts.bold, Ui(18.0f),
+               {at.x + wide * 0.45f, at.y + Ui(4.0f)},
+               in ? looks::kChalk : looks::kVermilion,
+               absl::StrCat(in ? "+" : "", entry.gold()));
+    looks::SayRight(
+        inner, fonts.text, Ui(16.0f), {at.x + wide, at.y + Ui(5.0f)},
+        looks::kAsh,
+        entry.at() == 0
+            ? Tr("on its way")
+            : absl::FormatTime("%d/%m %H:%M", absl::FromUnixSeconds(entry.at()),
+                               absl::LocalTimeZone()));
+    looks::Hairline(inner, {at.x, at.y + row - Ui(1.0f)},
+                    {at.x + wide, at.y + row - Ui(1.0f)},
+                    Faded(looks::kChalk, 0.14f));
+    at.y += row;
+  }
+  ImGui::SetCursorScreenPos(at);
+  ImGui::Dummy({1.0f, 1.0f});
+  looks::ShowMore();
+  ImGui::EndChild();
+  return action;
+}
+
+std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
+    const MenuPage& page, const protocol::Guild& yours, uint32_t you) {
+  const Fonts& fonts = GetFonts();
+  std::optional<protocol::GuildAction> action;
+  const float left = page.min.x;
   const bool leads = yours.rank() == protocol::RANK_LEADER;
   const bool asks = yours.rank() != protocol::RANK_MEMBER;
   const float foot = page.max.y - Ui(asks ? 100.0f : 54.0f);
   const float row = Ui(page.small ? 32.0f : 38.0f);
-  ImGui::SetCursorScreenPos({left, y});
-  ImGui::BeginChild("##roster", {page.wide(), std::max(foot - y, row)},
+  ImGui::SetCursorScreenPos(page.min);
+  ImGui::BeginChild("##roster", {page.wide(), std::max(foot - page.min.y, row)},
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* inner = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
@@ -210,30 +347,10 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
   ImGui::Dummy({1.0f, 1.0f});
   looks::ShowMore();
   ImGui::EndChild();
-  y = foot + Ui(12.0f);
   if (asks && Asks("##player", Tr("Someone playing here"), player_,
-                   N_("Ask them in"), {left, y}, field)) {
+                   N_("Ask them in"), {left, foot + Ui(12.0f)}, Ui(300.0f))) {
     action.emplace().set_invite(player_.data());
     player_.fill('\0');
-  }
-  const float button = Ui(210.0f);
-  ImGui::SetCursorScreenPos(
-      {page.max.x - button, page.max.y - Ui(kButtonHeight)});
-  if (GameButton("Leave the guild", button)) {
-    action.emplace().set_leave(true);
-  }
-  if (leads) {
-    ImGui::SetCursorScreenPos({page.max.x - 2.0f * button - Ui(16.0f),
-                               page.max.y - Ui(kButtonHeight)});
-    if (GameButton("Disband the guild", button)) {
-      disbanding_ = true;
-    }
-  }
-  if (disbanding_) {
-    if (std::optional<protocol::GuildAction> disband =
-            BuildDisband(yours.name())) {
-      action = std::move(disband);
-    }
   }
   return action;
 }

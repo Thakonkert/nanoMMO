@@ -391,6 +391,18 @@ message Inventory {
   map<uint32, items.Stack> worn = 2;
   uint32 revision = 3;
   uint32 gold = 4;
+  // Saved with the gold until MySQL has them. Not sent to clients.
+  repeated BankMove bank_moves = 5;
+}
+
+// Gold between a bag and a guild's bank.
+message BankMove {
+  // Random, as in the table guild_gold.
+  fixed64 id = 1;
+  // Of a deposit, which the saver adds to the guild. 0 for a payout, which is
+  // in the bag's gold.
+  uint32 guild = 2;
+  uint32 gold = 3;
 }
 
 // `on` maps quest ids to progress, a kill count or a mask of the people met, by
@@ -766,6 +778,9 @@ message GuildAction {
     bool disband = 10;
     // Guild name. Declares war, or accepts the other guild's declaration.
     string war = 11;
+    // Gold into the guild's bank, and out of it, which the leader can.
+    uint32 deposit = 12;
+    uint32 withdraw = 13;
   }
 }
 
@@ -782,6 +797,23 @@ message Guild {
   // Sorted by descending rank, then name.
   repeated GuildMember members = 3;
   GuildWar war = 4;
+  GuildBank bank = 5;
+}
+
+message GuildBank {
+  uint32 gold = 1;
+  // The latest, newest first.
+  repeated BankEntry log = 2;
+}
+
+message BankEntry {
+  // Empty for a deleted character.
+  string name = 1;
+  // Above 0 into the bank, below 0 out of it.
+  sint32 gold = 2;
+  // Seconds since the epoch. 0 for a deposit that is still on its way to the
+  // bank, and not in GuildBank.gold.
+  int64 at = 3;
 }
 
 // Refreshed from MySQL every few seconds.

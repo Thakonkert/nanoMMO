@@ -101,6 +101,7 @@ The records by what they're about, each group in the order they were written.
 | [0027](0027-gold-in-the-bag.md) | Gold in the bag's message, with its revision | Accepted | 74 |
 | [0028](0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | A trade is checked against the bags, and saved as one | Accepted | 75 |
 | [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | MySQL and the logins run on a thread beside the tick | Accepted | 0.118.64 |
+| [0074](0074-gold-for-a-guilds-bank-travels-in-the-bag-until-mysql-has-it.md) | Gold for a guild's bank travels in the bag until MySQL has it | Accepted | 0.118.77 |
 
 ### Accounts and security
 

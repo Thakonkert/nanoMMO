@@ -6,6 +6,7 @@
 #include <deque>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include "client/ui/game_menu.h"
 #include "common/protocol/nanommo.pb.h"
@@ -21,6 +22,9 @@ std::string TimeLeft(uint32_t seconds);
 /// minute for. now is in seconds since the epoch.
 const protocol::Chat* WarAsk(const std::deque<protocol::Chat>& chat,
                              const protocol::Guild& yours, int64_t now);
+
+/// An amount of gold as typed, from 1 to 999,999,999.
+std::optional<uint32_t> TypedGold(std::string_view text);
 
 /// Counts a war down between the server's messages.
 class WarClock {
@@ -50,13 +54,23 @@ class GuildWindow {
                                                  uint32_t you);
 
  private:
-  std::optional<protocol::GuildAction> BuildDisband(const std::string& guild);
+  std::optional<protocol::GuildAction> BuildDisband(
+      const protocol::Guild& yours);
+  void BuildSwitch(const MenuPage& page);
+  std::optional<protocol::GuildAction> BuildRoster(const MenuPage& page,
+                                                   const protocol::Guild& yours,
+                                                   uint32_t you);
+  std::optional<protocol::GuildAction> BuildBank(const MenuPage& page,
+                                                 const protocol::Guild& yours);
 
   std::array<char, 25> name_{};
   std::array<char, 17> player_{};
+  std::array<char, 10> gold_{};
   std::optional<protocol::GuildInvite> invite_;
   double invited_at_ = 0.0;
   bool disbanding_ = false;
+  // In place of the members.
+  bool shows_bank_ = false;
   // Time of the last ask answered.
   int64_t war_answered_ = 0;
   WarClock war_clock_;

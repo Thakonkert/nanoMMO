@@ -60,6 +60,18 @@ class GuildService {
 
   void ReadWars();
 
+  /// Hands over the gold out of the banks to the players `here`, and forgets
+  /// the bank moves that MySQL has. Each tick, and reads MySQL once a second
+  /// while there are moves to settle, else every ten.
+  ///
+  /// ```
+  ///  Withdraw() --> guild_gold, settled_at NULL --> Guilds::News()
+  ///                      ^                              |
+  ///                      | the saver settles it         v
+  ///                      +-- with the bag <-- Bags::PayOut(), once per id
+  /// ```
+  void SettleGold(const std::vector<uint32_t>& here);
+
   /// Sends the guild window to the players whose guild changed.
   void SendNews();
 
@@ -79,16 +91,27 @@ class GuildService {
   void Founded(const Actor& actor, const Membership& founded);
   void Joined(const Actor& actor, const Membership& joined);
   void Quit(const Actor& actor, const Left& left);
+  void PutInBank(uint32_t id, uint32_t gold);
+  void Withdraw(uint32_t id, uint32_t gold);
+  void TakeNews(const BankNews& news);
   void Promoted(uint32_t player, protocol::Rank rank, const Changed& changed);
   void Kicked(const Actor& actor, uint32_t player, const Changed& kicked);
-  void Disbanded(const Actor& actor, const Membership& ended);
+  void Disbanded(const Actor& actor, const Left& ended);
   void Challenged(const Actor& actor, const War& war);
   void TakeWars(std::vector<War> read);
 
-  using Rosters = std::map<uint32_t, std::vector<protocol::GuildMember>>;
+  /// As read from MySQL.
+  struct Read {
+    std::vector<protocol::GuildMember> roster;
+    Bank bank;
+  };
+  using Rosters = std::map<uint32_t, Read>;
 
   /// An empty Guild tells the client that the player has none.
   void Show(uint32_t id, const Rosters& rosters);
+
+  /// With the deposits that are on their way to it.
+  protocol::GuildBank Shown(uint32_t guild, const Bank& bank) const;
 
   /// No effect if the player has left.
   void SetGuild(uint32_t id, uint32_t guild);
@@ -106,6 +129,15 @@ class GuildService {
   /// While the storage thread reads them, one read at a time.
   bool reading_wars_ = false;
   bool reading_rosters_ = false;
+  bool reading_gold_ = false;
+  std::chrono::steady_clock::time_point gold_read_;
+  /// Read again at the next tick.
+  bool gold_waits_ = false;
+  /// Those here since the read of the gold began. Who has left and come back
+  /// may have had a payout elsewhere that the read shows as waiting.
+  std::set<uint32_t> here_;
+  /// Payouts whose player was told that they can't carry them.
+  std::set<uint64_t> told_;
 };
 
 }  // namespace nanommo

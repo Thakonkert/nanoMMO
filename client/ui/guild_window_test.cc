@@ -25,6 +25,14 @@ TEST(GuildWindow, CountsAWarDownBetweenTheServersMessages) {
   EXPECT_EQ(clock.Left(war, 9000.0), 0);
 }
 
+TEST(GuildWindow, ReadsAnAmountOfGold) {
+  EXPECT_EQ(nanommo::TypedGold("120"), 120u);
+  EXPECT_EQ(nanommo::TypedGold("999999999"), 999'999'999u);
+  for (const char* typed : {"", "0", "-5", "1.5", "+", "1000000000"}) {
+    EXPECT_FALSE(nanommo::TypedGold(typed).has_value()) << typed;
+  }
+}
+
 TEST(GuildWindow, ShowsTheLeaderAnAskForAWarForAMinute) {
   std::deque<nanommo::protocol::Chat> chat(3);
   chat[0].set_at(1000);

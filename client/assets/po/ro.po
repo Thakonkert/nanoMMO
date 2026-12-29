@@ -239,7 +239,7 @@ msgid "There's nothing called $0."
 msgstr "Nu există nimic cu numele $0."
 
 # To check: galbeni, the old gold coins; or "$0 aur"?
-#: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
+#: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/social_page.cc client/ui/trade_window.cc server/world/world_helpers.h
 msgid "$0 gold"
 msgid_plural "$0 gold"
 msgstr[0] "$0 galben"
@@ -862,6 +862,13 @@ msgstr "Desființare?"
 #: client/ui/guild_window.cc
 msgid "Disband $0, for everyone in it, for good?"
 msgstr "Se desființează breasla $0, pentru toți cei din ea, pentru totdeauna?"
+
+#: client/ui/guild_window.cc
+msgid "The $0 gold in its bank goes to you."
+msgid_plural "The $0 gold in its bank goes to you."
+msgstr[0] "Galbenul din banca ei ajunge la lider."
+msgstr[1] "Cei $0 galbeni din banca ei ajung la lider."
+msgstr[2] "Cei $0 de galbeni din banca ei ajung la lider."
 
 #: client/ui/guild_window.cc
 msgid "Disband"
@@ -2361,6 +2368,46 @@ msgid "$0 left"
 msgstr "Mai sunt $0"
 
 #: client/ui/social_page.cc
+msgid "Leave the guild"
+msgstr "Ieșire din breaslă"
+
+#: client/ui/social_page.cc
+msgid "Disband the guild"
+msgstr "Desființarea breslei"
+
+#: client/ui/social_page.cc
+msgid "Bank"
+msgstr "Bancă"
+
+#: client/ui/social_page.cc
+msgid "Members"
+msgstr "Membri"
+
+#: client/ui/social_page.cc
+msgid "How much"
+msgstr "Cât"
+
+#: client/ui/social_page.cc
+msgid "Put in"
+msgstr "Depunere"
+
+#: client/ui/social_page.cc
+msgid "Take out"
+msgstr "Retragere"
+
+#: client/ui/social_page.cc
+msgid "Nobody has put gold in yet. All members can, and the leader takes it out."
+msgstr "Încă nu a depus nimeni galbeni. Toți membrii pot depune, iar liderul retrage."
+
+#: client/ui/social_page.cc
+msgid "Someone who is gone"
+msgstr "Cineva care nu mai e"
+
+#: client/ui/social_page.cc
+msgid "on its way"
+msgstr "pe drum"
+
+#: client/ui/social_page.cc
 msgid "Make an officer"
 msgstr "Avansare la ofițer"
 
@@ -2375,14 +2422,6 @@ msgstr "Excludere din breaslă"
 #: client/ui/social_page.cc
 msgid "Ask them in"
 msgstr "Invitare"
-
-#: client/ui/social_page.cc
-msgid "Leave the guild"
-msgstr "Ieșire din breaslă"
-
-#: client/ui/social_page.cc
-msgid "Disband the guild"
-msgstr "Desființarea breslei"
 
 #: client/ui/talk_window.cc
 msgid "Go on"
@@ -2794,7 +2833,7 @@ msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1
 msgid "You're talking too fast, so nobody heard that."
 msgstr "Mesajele vin prea repede, așa că pe acesta nu l-a auzit nimeni."
 
-#: server/net/chat_service.cc server/world/guilds.cc
+#: server/net/chat_service.cc server/net/guild_service.cc server/world/guilds.cc
 msgid "You're in no guild."
 msgstr "Personajul nu e în nicio breaslă."
 
@@ -2893,6 +2932,10 @@ msgstr "Invitație trimisă lui $0 în breasla $1."
 #: server/net/guild_service.cc
 msgid "$0 joined $1."
 msgstr "$0 a intrat în breasla $1."
+
+#: server/net/guild_service.cc
+msgid "$0 took $1 out of the guild's bank."
+msgstr "$0 a retras $1 din banca breslei."
 
 #. $2 is who leads the guild after them.
 #: server/net/guild_service.cc
@@ -3113,6 +3156,18 @@ msgstr "Rucsacul e plin, așa că livrarea din magazinul de pe site, $0, așteap
 msgid "A delivery from the webshop, $0, for $1."
 msgstr "Livrare din magazinul de pe site, $0, pentru $1."
 
+#: server/world/bags.cc server/world/guilds.cc
+msgid "Say how much gold."
+msgstr "Lipsește suma de galbeni."
+
+#: server/world/bags.cc
+msgid "You can't carry the $0 from the guild's bank, so it waits until there's room."
+msgstr "Punga e prea plină pentru cei $0 din banca breslei, care așteaptă până se face loc."
+
+#: server/world/bags.cc
+msgid "You got $0 from the guild's bank."
+msgstr "Din banca breslei au venit $0."
+
 # The monster without an article, as "De la Schelet:", which needs none.
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
 #: server/world/bags.cc
@@ -3313,6 +3368,14 @@ msgid "A guild at war can't be disbanded until the war's over."
 msgstr "O breaslă în război nu se poate desființa până nu se termină războiul."
 
 #: server/world/guilds.cc
+msgid "Only the leader takes gold out of the bank."
+msgstr "Doar liderul retrage galbeni din bancă."
+
+#: server/world/guilds.cc
+msgid "There's $0 in the bank."
+msgstr "În bancă sunt $0."
+
+#: server/world/guilds.cc
 msgid "Only the leader takes the guild to war."
 msgstr "Doar liderul duce breasla la război."
 
@@ -3362,6 +3425,10 @@ msgstr "Doar locurile întregi se pot schimba între ele."
 #: server/world/inventory.cc
 msgid "There aren't that many there."
 msgstr "Acolo nu sunt atâtea."
+
+#: server/world/inventory.cc
+msgid "The bank is still counting what you put in before."
+msgstr "Banca încă numără depunerile dinainte."
 
 #: server/world/parties.cc
 msgid "You can't invite yourself."
@@ -6990,9 +7057,6 @@ msgstr "Masiv"
 
 #~ msgid "Name"
 #~ msgstr "Nume"
-
-#~ msgid "Rank"
-#~ msgstr "Rang"
 
 #~ msgid "Level"
 #~ msgstr "Nivel"
