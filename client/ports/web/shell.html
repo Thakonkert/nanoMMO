@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Replaces Emscripten's default shell. #safe-area is read by
      client/ui/safe_area.cc, #text-bar is used by library_nanommo.js. -->
-<html lang="en">
+<html lang="en" class="banner">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -96,9 +96,76 @@
       #stopped[hidden] {
         display: none;
       }
+      #banner {
+        display: none;
+      }
+      /* A phone has neither a desktop client to download nor the room. */
+      @media (pointer: fine) {
+        /* The transform makes the body the window of its fixed elements, which
+           keeps them on the canvas below the banner. */
+        .banner:not(:fullscreen) body {
+          height: calc(100% - 36px);
+          overflow: visible;
+          transform: translateY(36px);
+        }
+        .banner:not(:fullscreen) #banner {
+          position: absolute;
+          top: -36px;
+          left: 0;
+          right: 0;
+          box-sizing: border-box;
+          height: 36px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 18px;
+          padding: 0 44px;
+          border-bottom: 2px solid #8a6226;
+          background: #1e0e11;
+          color: #f3e9dc;
+          font: 14px system-ui, -apple-system, sans-serif;
+          white-space: nowrap;
+        }
+      }
+      @media (max-width: 800px) {
+        #banner span {
+          display: none;
+        }
+      }
+      #banner a {
+        color: #ffd34d;
+      }
+      #banner a:first-of-type {
+        padding: 4px 12px;
+        background: #ede1c8;
+        color: #1e0e11;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      #banner button {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 40px;
+        height: 34px;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: 20px/1 system-ui, -apple-system, sans-serif;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
+    <div id="banner" role="region" aria-label="Desktop client">
+      <span>This is a build for the browser with limited functionality.</span>
+      <a href="https://github.com/nanoMMO/nanoMMO/releases/latest" target="_blank" rel="noopener"
+        >Download the desktop client</a
+      >
+      <a href="https://github.com/nanoMMO/nanoMMO" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://nanommo.github.io/" target="_blank" rel="noopener">Docs</a>
+      <button type="button" aria-label="Close">×</button>
+    </div>
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
     <div id="status">Loading…</div>
     <div id="stopped" role="alert" hidden>
@@ -124,6 +191,33 @@
           ''
         );
       }
+      var page = document.documentElement;
+      var banner = document.getElementById('banner');
+      // raylib sizes the canvas by it. The banner has no height while it's hidden.
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        get: function () {
+          return page.clientHeight - banner.offsetHeight;
+        },
+      });
+      document.addEventListener('fullscreenchange', function () {
+        window.dispatchEvent(new Event('resize'));
+      });
+      // localStorage throws in a frame whose browser blocks its storage.
+      try {
+        if (localStorage.getItem('nanommo:banner') === 'closed') page.classList.remove('banner');
+      } catch (error) {}
+      banner.addEventListener('click', function (event) {
+        if (event.target.closest('button')) {
+          page.classList.remove('banner');
+          window.dispatchEvent(new Event('resize'));
+          try {
+            localStorage.setItem('nanommo:banner', 'closed');
+          } catch (error) {}
+        }
+        // Otherwise Space and Enter press the link or the button again.
+        document.getElementById('canvas').focus();
+      });
       var statusLine = document.getElementById('status');
       var Module = {
         canvas: document.getElementById('canvas'),
