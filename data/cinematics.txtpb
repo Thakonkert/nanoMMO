@@ -197,3 +197,246 @@ cinematics {
   }
 }
 # --8<-- [end:first]
+
+# The player has walked to the crossroads and found grass.
+cinematics {
+  id: 2
+  name: "Wenfold"
+  land: "Meadows"
+  reached: 9
+  song: "rain-on-the-boulevard"
+  shots {
+    id: "road"
+    camera {
+      at: 0
+      eye { x: 5 z: -85 up: 9 }
+      look { x: -30 z: -74 up: 1 }
+      fov: 45
+    }
+    camera {
+      at: 8
+      eye { x: 3 z: -84 up: 7 }
+      look { x: -28 z: -74 up: 1 }
+    }
+    ease: 0.5
+    sky { day: 0.72 }
+    fade_in: 1
+    seconds: 8
+    players {
+      id: 1
+      at { x: -5 z: -79 }
+      yaw: 290
+      you: true
+      legs { at: 1 to { x: -11 z: -75.4 } }
+    }
+    lines { at: 1.6 lasts: 5.4 title: true text: "Wenfold, on the north road" }
+  }
+  shots {
+    id: "forty"
+    portrait { player: 1 turn: 28 side: 0.35 drift: 0.2 back: 2 }
+    sky { day: 0.73 }
+    players {
+      id: 1
+      at { x: -11 z: -75.4 }
+      yaw: 290
+      you: true
+    }
+    lines {
+      text: "There should have been forty houses here, with a well, an inn, and a dog that slept in the middle of the road."
+    }
+  }
+  shots {
+    id: "rows"
+    camera {
+      at: 0
+      eye { x: 2 z: -78.5 up: 8 }
+      look { x: -16 z: -74.6 up: 0 }
+      fov: 50
+    }
+    camera {
+      at: 12
+      eye { x: -1 z: -80 up: 13 }
+      look { x: -16 z: -74.6 up: 0 }
+    }
+    ease: 0.4
+    sky { day: 0.76 }
+    players {
+      id: 1
+      at { x: -11 z: -75.4 }
+      yaw: 270
+      you: true
+    }
+    patches { at { x: -8.5 z: -83 } radius: 3.2 spreads_at: 1.2 spread_at: 3.4 fog: true }
+    patches { at { x: -9 z: -67.4 } radius: 3.2 spreads_at: 1.9 spread_at: 4 fog: true }
+    patches { at { x: -16 z: -82.4 } radius: 3.2 spreads_at: 2.6 spread_at: 4.7 fog: true }
+    patches { at { x: -16.6 z: -66.4 } radius: 3.2 spreads_at: 3.2 spread_at: 5.4 fog: true }
+    patches { at { x: -23.4 z: -82 } radius: 3.2 spreads_at: 3.8 spread_at: 6 fog: true }
+    patches { at { x: -24 z: -66.6 } radius: 3.2 spreads_at: 4.4 spread_at: 6.6 fog: true }
+    lines {
+      text: "Then the light went, and the ground turned black in two rows along the road."
+    }
+    lines {
+      text: "Each patch was about as wide as a house."
+    }
+  }
+  shots {
+    id: "after"
+    camera {
+      at: 0
+      eye { x: -20 z: -72.6 up: 1.7 }
+      look { x: -11 z: -75.4 up: 1.4 }
+      fov: 40
+    }
+    camera {
+      at: 10
+      eye { x: -18 z: -73 up: 1.6 }
+      look { x: -11 z: -75.6 up: 1.5 }
+    }
+    sky { day: 0.77 }
+    fade_in: 0.6
+    fade_out: 1.2
+    players {
+      id: 1
+      at { x: -11 z: -75.4 }
+      yaw: 290
+      you: true
+    }
+    lines {
+      text: "A moment later the grass was back. The hedge of the first field met the hedge of the last, and the road was shorter by the length of a village."
+    }
+  }
+}
+
+# The player stands before the glass in the Ashlands.
+cinematics {
+  id: 3
+  name: "The Standing Glass"
+  land: "Ashlands"
+  reached: 14
+  song: "old-europe"
+  shots {
+    id: "hill"
+    camera {
+      at: 0
+      eye { x: -47 z: -95 up: 6.4 }
+      look { x: -59 z: -111 up: 2 }
+      fov: 42
+    }
+    camera {
+      at: 8
+      eye { x: -51 z: -99 up: 3.8 }
+      look { x: -59 z: -111 up: 2 }
+    }
+    ease: 0.5
+    sky { day: 0.74 }
+    fade_in: 1.2
+    seconds: 8
+    players {
+      id: 1
+      at { x: -52 z: -100 }
+      yaw: 220
+      you: true
+      legs { at: 0 to { x: -58.4 z: -107.4 } }
+    }
+    lines { at: 1.8 lasts: 5 title: true text: "The standing glass" }
+  }
+  shots {
+    id: "frame"
+    camera {
+      at: 0
+      eye { x: -55.8 z: -103.8 up: 1.9 }
+      look { x: -59 z: -110.4 up: 1.1 }
+      fov: 40
+    }
+    camera {
+      at: 10
+      eye { x: -56.8 z: -104.8 up: 1.7 }
+      look { x: -59 z: -110.4 up: 1 }
+    }
+    sky { day: 0.75 }
+    players {
+      id: 1
+      at { x: -58.4 z: -107.4 }
+      yaw: 187
+      you: true
+    }
+    lines {
+      text: "It looked as if it had been broken for centuries, and the ash around it was as smooth as if somebody had put it there that morning."
+    }
+  }
+  shots {
+    id: "wave"
+    portrait { player: 1 turn: 35 side: 0.45 drift: 0.2 back: 3.4 }
+    sky { day: 0.76 }
+    players {
+      id: 1
+      at { x: -58.4 z: -107.4 }
+      yaw: 187
+      you: true
+      gestures { at: 1.6 emote: 1 }
+    }
+    lines {
+      text: "The Ash Warden's reflection had raised its hand a moment after the Warden did."
+    }
+  }
+  shots {
+    id: "reflection"
+    portrait { player: 2 drift: 0.3 back: 3.6 }
+    sky { day: 0.02 light: 0.7 }
+    players {
+      id: 2
+      at { x: -58.9 z: -114 }
+      yaw: 0
+      you: true
+      gestures { at: 0.5 emote: 1 }
+    }
+    lines { text: "Yours raised its hand first." }
+  }
+  shots {
+    id: "lines"
+    camera {
+      at: 0
+      eye { x: -55.5 z: -101.5 up: 2.6 }
+      look { x: -60 z: -112 up: 1.9 }
+      fov: 46
+    }
+    camera {
+      at: 9
+      eye { x: -53.5 z: -97.5 up: 5 }
+      look { x: -60 z: -112 up: 1.9 }
+    }
+    ease: 0.4
+    sky { day: 0.77 }
+    touch { at: 0.4 terminal: 1 }
+    players {
+      id: 1
+      at { x: -58.4 z: -107.4 }
+      yaw: 187
+      you: true
+    }
+    lines {
+      text: "Then the pane lit up, and for a few seconds all the hills were drawn in thin lines."
+    }
+  }
+  shots {
+    id: "leaving"
+    camera {
+      at: 0
+      eye { x: -58.6 z: -110 up: 1.6 }
+      look { x: -59 z: -115 up: 1.3 }
+      fov: 36
+    }
+    sky { day: 0.02 light: 0.7 }
+    players {
+      id: 2
+      at { x: -58.9 z: -114.6 }
+      yaw: 0
+      you: true
+      legs { at: 2.6 to { x: -60.2 z: -124 } }
+    }
+    fade_out: 1.4
+    lines {
+      text: "When they had faded, the reflection turned to leave a moment before you did."
+    }
+  }
+}

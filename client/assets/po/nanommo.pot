@@ -3941,6 +3941,12 @@ msgctxt "npc 14"
 msgid "on the way to the east gate"
 msgstr ""
 
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 6"
+msgid "by the armory"
+msgstr ""
+
 #. A line of a cinematic.
 #: data/cinematics.txtpb
 msgctxt "cinematic 1"
@@ -3987,6 +3993,72 @@ msgstr ""
 #: data/cinematics.txtpb
 msgctxt "cinematic 1"
 msgid "Hello! You've picked a strange week to arrive. Settle in first, and then I'd like to hear what you make of it all."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "Wenfold, on the north road"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "There should have been forty houses here, with a well, an inn, and a dog that slept in the middle of the road."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "Then the light went, and the ground turned black in two rows along the road."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "Each patch was about as wide as a house."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "A moment later the grass was back. The hedge of the first field met the hedge of the last, and the road was shorter by the length of a village."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "The standing glass"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "It looked as if it had been broken for centuries, and the ash around it was as smooth as if somebody had put it there that morning."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "The Ash Warden's reflection had raised its hand a moment after the Warden did."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "Yours raised its hand first."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "Then the pane lit up, and for a few seconds all the hills were drawn in thin lines."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "When they had faded, the reflection turned to leave a moment before you did."
 msgstr ""
 
 #. An item's name.
@@ -5583,6 +5655,14 @@ msgctxt "monster 14"
 msgid "Grove Stag"
 msgstr ""
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 14"
+msgid "$0 Grove Stag"
+msgid_plural "$0 Grove Stags"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 25"
@@ -5618,6 +5698,14 @@ msgstr ""
 msgctxt "monster 19"
 msgid "Magma Beetle"
 msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 19"
+msgid "$0 Magma Beetle"
+msgid_plural "$0 Magma Beetles"
+msgstr[0] ""
+msgstr[1] ""
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -5667,6 +5755,14 @@ msgctxt "monster 27"
 msgid "Sleepless Scholar"
 msgstr ""
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 27"
+msgid "$0 Sleepless Scholar"
+msgid_plural "$0 Sleepless Scholars"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 28"
@@ -5713,6 +5809,12 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 5"
 msgid "Storyteller"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 5"
+msgid "The Librarian at Candlemere is expecting you. Take the gate at the Tapers, and ask about the two copies."
 msgstr ""
 
 #. An NPC's name.
@@ -5763,6 +5865,12 @@ msgctxt "npc 11"
 msgid "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
 msgstr ""
 
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 11"
+msgid "The Ash Warden is waiting for you in the Ashlands. Go back to the Meadows, and take the gate to the Ashlands at the Tapers. Tell the Warden that I've kept all three copies open at the same page."
+msgstr ""
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 12"
@@ -5791,6 +5899,12 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 14"
 msgid "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "I'm plowing again. I go around the line, which makes for a crooked field, and I've decided that I can live with a crooked field."
 msgstr ""
 
 #. A quest's name.
@@ -5905,6 +6019,294 @@ msgstr ""
 #: data/quests.txtpb
 msgctxt "quest 4"
 msgid "There you are! Now you know who to ask when you need something, and they know your face. Here's a bit of gold to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "The Field beyond the Lake"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "I'm Osric Penn, and you'll have heard what I hit with the plow. I haven't been back since, and people have started asking me whether I made it up. Would you walk out past the lake and look at the furrow for me? I'd rather hear it from someone who hasn't seen it before."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "The field beyond the lake"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "So the furrow runs straight across, and the grass beyond it stands in rows. That's what I saw as well, and I've been plowing that field since I was ten. People have started to call it the Fault, after that line. I'm glad it isn't just me."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "Two Squares"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "The carpenter still has both squares hanging on the wall, and won't use either. I'd like to know who else has seen the corruption before I go back out there. The Guard keeps a count of it by the gate, and the Healer has been treating people for something."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "Osric sent you? I've got eleven reports on the board, and nine of them are from the last two weeks. They come from the wood, from the pasture and from under a floor in town."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "What bothers me is that they agree with each other. When people make things up, one of them always has a dragon in it. All eleven say black squares, gone by morning."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "I've dressed four of those burns by now. They're cold to the touch, they have a straight edge, and they close by themselves before the next day."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "The shepherd had a scar on that hand since childhood, and I've known that scar for years. It went away with the burn. I don't have a word for a wound that takes an older one with it."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "Eleven, and the Healer's four on top of that. I don't know whether that makes me feel better. The carpenter has made a new square by now, and it disagrees with both of the old ones."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 7"
+msgid "What Walks in Circles"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 7"
+msgid "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on its hide, don't fight it alone."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 7"
+msgid "The path is quiet again. One of the hunters told me the stags had worn a ring into the grass, and it was the same size as the one the horse left. I measured both, and I'd have been happier if they had been different."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "Cold Burns"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "The shepherd remembers two places from that night, the pasture south of the river and the spot where the road goes into the southern wood. I'd like to know what the ground looks like there now. Take these potions with you, and please don't touch it if it's still black."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "The pasture south of the river"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "The road into the southern wood"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "Green grass in both places, then, and no sign of a fire. I compared the shepherd's hand with my notes this morning. I had written that the scar was on the left, and the shepherd says it was on the right. One of us is wrong, and I was very sure."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The Road to Wenfold"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "I used to tell a story about the baker of Wenfold, and last night I couldn't finish it. Wenfold is a village on the north road, forty houses or so, between the mill bridge and the crossroads. Would you go there and ask how it ends? Start at the crossroads, and you'll see the first roofs from there."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The mill bridge"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The crossroads on the north road"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The bridge, and then the crossroads, with grass in between? I had lunch there in the autumn. There was a well, and a dog that slept in the road, and carts had to go around it. A village doesn't just go away. Sit down for a moment, I think I need to as well."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Names for the Houses"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "I want to write Wenfold down while we still can. Most people in this town have a cousin there. Ask the Merchant who bought from the stall, ask the Trainer about the students, and ask the Farmer who lived in the first house on the left. I'll put the names next to one another."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Wenfold? Of course, I sold them candles for years. There was a woman with a green door who took two dozen at a time, and her name was... give me a moment."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "That's odd. I have her in my book. Two dozen candles, paid in full, and where the name should be the page is just clean. I don't leave names out, it's how I get my money."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Three of my students came from Wenfold. Good kids, always late, because it was an hour on foot. I still set out eight practice swords in the morning, and then I put three of them back."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "I couldn't tell you what they looked like. I can tell you how each of them held a sword."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "First house on the left was my cousin's. I helped build the roof, two summers ago. I could draw you the beams."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Don't ask me for the name, though. I've been standing here all morning, trying to get to it."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Candles, three practice swords and a roof. Everybody remembers what they did for those people, and nobody can say who they were. The Librarian at Candlemere keeps a history of the Meadows. The gate at the Tapers leads there, so please go and see what the book says."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 11"
+msgid "Two Copies"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 11"
+msgid "The Storyteller sent you about Wenfold? Then you should know that I have two copies of A History of the Meadows, from the same press. One lists five villages on the north road, and the other lists four. A third copy went down to the cellar with the Sleepless Scholars, who don't give books back. Get past three of them, and I'll have it."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 11"
+msgid "Thank you. I've read all three side by side now. The third one has five villages and a blank half page, as long as the part about Wenfold in the first. The ink hasn't faded, because there was no ink. The Ash Warden wrote to me about something in the Ashlands that wasn't there last year. I think you should see it."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 12"
+msgid "Beetles on the Trail"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 12"
+msgid "The Librarian writes that you can look at a thing and tell it as it was. Good, because something stands out there, north of the second bend, and I'd like another pair of eyes on it. The beetles have come up out of the rock since then and sit all over the trail. Clear five of them, and we can talk about the rest."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 12"
+msgid "That will do for the trail. I've walked it for twenty years, and those beetles used to run from the heat of a torch. Now they gather on that side of the hill, all of them facing the same way. I've stopped telling people that part."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "Marks in the Ash"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "I left a mark at both bends of the trail when I went out there. I'd like you to walk from the first one to the second and count your steps. I counted sixty-one on the way out, and fifty-four on the way back."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "The mark at the first bend"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "The mark at the second bend"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "Fifty-four, both ways? Then it has settled on a number, and I don't know whether that's better. Drink something before you go on, because there's no shade between the second bend and the glass."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "The Standing Glass"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised its hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "The standing glass, north of the second bend"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "Before you did? No, don't say it again, I heard you. I'll write it down the way you told me, and I'll send one page to the Librarian and one to Kindlewick. If one of them comes back with a line missing, we'll at least know where to look. You've done more here than anybody had a right to ask."
 msgstr ""
 
 #. A recipe's name.
