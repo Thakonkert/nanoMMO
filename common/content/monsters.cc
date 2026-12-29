@@ -160,6 +160,13 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
     if (const absl::Status ids = ById(kind.skills()).status(); !ids.ok()) {
       return ids;
     }
+    if (!(kind.fight().girth() >= 0.0f) ||
+        (kind.fight().girth() > 0.0f &&
+         kind.fight().girth() >= kind.fight().reach())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " has a girth of ",
+                       kind.fight().girth(), " m, past its own reach"));
+    }
     for (const monsters::Skill& skill : kind.skills()) {
       if (const absl::Status checked = CheckSkill(kind, skill); !checked.ok()) {
         return checked;

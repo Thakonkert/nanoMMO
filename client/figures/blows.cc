@@ -38,11 +38,11 @@ bool InReach(const skills::Effect& effect, const items::Weapon* weapon,
     return middle != nullptr &&
            std::hypot(other.position.x - middle->position.x,
                       other.position.z - middle->position.z) <=
-               effect.blast() + kSlack;
+               effect.blast() + other.girth + kSlack;
   }
   const float reach = (effect.weapon() && weapon != nullptr ? weapon->reach()
                                                             : effect.reach()) +
-                      kSlack;
+                      other.girth + kSlack;
   const float dx = other.position.x - attacker.position.x;
   const float dz = other.position.z - attacker.position.z;
   if (std::hypot(dx, dz) > reach) {
@@ -122,7 +122,7 @@ std::optional<uint32_t> HopOf(const skills::Skill& skill,
                                   other.position.z - attacker.position.z);
     const bool ally = other.faction != 0 && other.faction == attacker.faction;
     if (attacker.target != 0 && other.monster && !ally && Strikable(other) &&
-        away <= skill.effect().reach()) {
+        away <= skill.effect().reach() + other.girth) {
       near.push_back(other.id);
     }
   }

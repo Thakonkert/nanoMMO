@@ -1119,6 +1119,106 @@ TEST(World, SwingingRunsUpToThePickedMonster) {
   EXPECT_LT(world.monsters().at(skeleton).health, 50);
 }
 
+TEST(World, SwingingStopsAtTheEdgeOfALargeMonster) {
+  const auto swings_from = [](float girth) {
+    nanommo::World world(1, nanommo::Terrain(),
+                         nanommo::testing::With(nanommo::testing::Sword()));
+    world.Join(1, {});
+    nanommo::Monster large =
+        nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, -5.0f);
+    large.girth = girth;
+    large.sight = 0.0f;
+    large.wander = 0.0f;
+    const uint32_t id = world.Spawn(large);
+    world.Pick(1, id);
+    world.SetInput(1, 0.0f, 0.0f, false, true);
+    for (int tick = 0; tick < 80; ++tick) {
+      world.Step(kTick);
+      if (world.players().at(1).motion == nanommo::Motion::kSkill) {
+        break;
+      }
+    }
+    EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kSkill);
+    for (int tick = 0; tick < 30; ++tick) {
+      world.Step(kTick);
+    }
+    EXPECT_LT(world.monsters().at(id).health, 50);
+    return world.players().at(1).z.metres() + 5.0f;
+  };
+
+  EXPECT_NEAR(swings_from(2.5f), swings_from(0.0f) + 2.5f, 0.3f);
+}
+
+TEST(World, StridesThatCloseStopShortOfTheTargetsEdge) {
+  const auto stops_at = [](float girth) {
+    nanommo::World world(
+        1, nanommo::Terrain(),
+        nanommo::testing::With(nanommo::testing::Sword(),
+                               *nanommo::ParseSkills(R"pb(
+                                 skills {
+                                   id: 1
+                                   name: "Dash"
+                                   level: 1
+                                   effect {
+                                     cast_ms: 1000
+                                     hit_ms: 500
+                                     reach: 9
+                                     damage: 4
+                                     closes: true
+                                     strides { at_ms: 200 }
+                                     strides { at_ms: 400 ahead: 9 }
+                                   }
+                                 }
+                               )pb")));
+    world.Join(1, {.skills = {1}});
+    nanommo::Monster large =
+        nanommo::MonsterOf(nanommo::testing::Skeleton(), 6.0f, 0.0f);
+    large.girth = girth;
+    large.sight = 0.0f;
+    large.wander = 0.0f;
+    world.Pick(1, world.Spawn(large));
+    world.UseSkill(1, 1);
+    for (int tick = 0; tick < 9; ++tick) {
+      world.Step(kTick);
+    }
+    return world.players().at(1).x.metres();
+  };
+
+  EXPECT_NEAR(stops_at(0.0f), 4.8f, 0.05f);
+  EXPECT_NEAR(stops_at(2.0f), 2.8f, 0.05f);
+}
+
+TEST(World, SkillsLandOnALargeMonsterWhoseEdgeIsInReach) {
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(
+          nanommo::testing::Sword(), *nanommo::ParseSkills(R"pb(
+            skills {
+              id: 1
+              name: "Frost Nova"
+              level: 1
+              effect { cast_ms: 1000 hit_ms: 500 reach: 3 damage: 20 all: true }
+            }
+          )pb")));
+  world.Join(1, {.skills = {1}});
+  const auto spawn = [&](float x, float girth) {
+    nanommo::Monster monster =
+        nanommo::MonsterOf(nanommo::testing::Skeleton(), x, 0.0f);
+    monster.girth = girth;
+    monster.sight = 0.0f;
+    monster.wander = 0.0f;
+    return world.Spawn(monster);
+  };
+  const uint32_t large = spawn(5.0f, 2.2f);
+  const uint32_t slim = spawn(-5.0f, 0.0f);
+
+  world.UseSkill(1, 1);
+  RunOneSecond(world);
+
+  EXPECT_EQ(world.monsters().at(large).health, 50 - 20);
+  EXPECT_EQ(world.monsters().at(slim).health, 50);
+}
+
 TEST(World, SwingingRunsRoundATreeToThePickedMonster) {
   const nanommo::Terrain island(
       1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));

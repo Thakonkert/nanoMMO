@@ -1105,6 +1105,9 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
             "the body \"hen\" is on a rig \"bird\" that isn't in the file");
   EXPECT_EQ(refused("kinds { id: 1 name: \"Hen\" fight { run_speed: -2 } }"),
             "the Hen walks at 0 m/s and runs at -2 m/s");
+  EXPECT_EQ(
+      refused("kinds { id: 1 name: \"Hen\" fight { reach: 1.5 girth: 2 } }"),
+      "the Hen has a girth of 2 m, past its own reach");
 
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::figures::Part* part = content.monsters.bodies.at("cat").add_parts();

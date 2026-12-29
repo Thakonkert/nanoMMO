@@ -233,8 +233,8 @@ void World::Approach(Player& player, float reach,
   const float distance = std::hypot(to->x - player.x, to->z - player.z);
   const float step =
       player.stats.pace.run * std::chrono::duration<float>(time).count();
-  const float share =
-      std::clamp((distance - reach * kCloseIn) / step, 0.0f, 1.0f);
+  const float share = std::clamp(
+      (distance - TargetGirth(player) - reach * kCloseIn) / step, 0.0f, 1.0f);
   const Position from = At(player);
   Go(player, (to->x - player.x) / distance * share,
      (to->z - player.z) / distance * share, true, time);
@@ -247,7 +247,31 @@ void World::Approach(Player& player, float reach,
   }
 }
 
+float World::TargetGirth(const Player& player) const {
+  if (player.target_player != 0) {
+    return 0.0f;
+  }
+  if (const auto found = monsters_.find(player.target);
+      found != monsters_.end()) {
+    return found->second.girth;
+  }
+  if (battlefield_.field() == nullptr) {
+    return 0.0f;
+  }
+  const entt::registry& units = battlefield_.field()->units();
+  const entt::entity unit = battlefield_.field()->Find(player.target);
+  if (unit == entt::null) {
+    return 0.0f;
+  }
+  if (const Monster* boss = units.try_get<Monster>(unit)) {
+    return boss->girth;
+  }
+  const Tower* tower = units.try_get<Tower>(unit);
+  return tower != nullptr ? tower->girth : 0.0f;
+}
+
 std::optional<Position> World::Target(const Player& player, float reach) const {
+  reach += TargetGirth(player);
   if (player.target_player == 0 &&
       (battlefield_.field() == nullptr || monsters_.contains(player.target))) {
     const std::optional<Position> at =
@@ -319,10 +343,12 @@ void World::Stride(Player& player, const skills::Effect& effect,
     from = at;
     metres -= ahead(before);
     if (const std::optional<Position> target = Target(player, kAnyDistance)) {
+      // From the target's edge, in meters.
       constexpr float kShort = 1.2f;
       const float gap = (target->x - at.x) * std::sin(player.yaw) +
                         (target->z - at.z) * std::cos(player.yaw);
-      metres = std::min(metres, std::max(gap - kShort, 0.0f));
+      metres =
+          std::min(metres, std::max(gap - kShort - TargetGirth(player), 0.0f));
     }
   }
   const Position to = ground().Inside(from.x + std::sin(player.yaw) * metres,

@@ -91,6 +91,18 @@ TEST(Blows, StrikeTheTargetInReach) {
                   .empty());
 }
 
+TEST(Blows, StrikeALargeTargetAtItsEdge) {
+  const nanommo::items::Weapon hammer = Hammer();
+  const Figure you = {.id = 1, .target = kWolf};
+  Figure large = Wolf(4.5f);
+
+  EXPECT_TRUE(
+      nanommo::StruckBy(Swing(1.0f), &hammer, you, {you, large}).empty());
+  large.girth = 2.6f;
+  EXPECT_EQ(nanommo::StruckBy(Swing(1.0f), &hammer, you, {you, large}),
+            std::vector<uint32_t>{kWolf});
+}
+
 TEST(Blows, StrikeAroundTheTargetWithABlast) {
   nanommo::skills::Skill blast;
   blast.mutable_effect()->set_damage(20);

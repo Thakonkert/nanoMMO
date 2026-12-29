@@ -220,16 +220,17 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   // Skip evading monsters, or they could be killed from outside their leash.
   const auto open = [&](const Monster& monster) {
     return monster.motion != Motion::kDead && !monster.evading &&
-           scene_.Reaches(middle, At(monster), reach);
+           scene_.Reaches(middle, At(monster), reach + monster.girth);
   };
   const auto guards = [&](const Side& side, const Monster& boss) {
     return Fights(side.faction, player.faction) &&
            boss.motion != Motion::kDead && !boss.evading &&
-           Distance(middle, At(boss)) <= reach;
+           Distance(middle, At(boss)) <= reach + boss.girth;
   };
   const auto towers = [&](const Side& side, const Tower& tower) {
     return Fights(side.faction, player.faction) && tower.health > 0 &&
-           Distance(middle, {.x = tower.x, .z = tower.z}) <= reach;
+           Distance(middle, {.x = tower.x, .z = tower.z}) <=
+               reach + tower.girth;
   };
   uint32_t aimed_at = player.target;
   if (effect.hops() && player.target != 0) {

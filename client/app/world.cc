@@ -729,7 +729,8 @@ bool App::InReach(const Figure& target) const {
                                               : 0.0f;
   return you->storey == target.storey &&
          std::hypot(target.position.x - you->position.x,
-                    target.position.z - you->position.z) <= reach;
+                    target.position.z - you->position.z) <=
+             reach + target.girth;
 }
 
 void App::Touch(int terminal) {

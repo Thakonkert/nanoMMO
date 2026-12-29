@@ -260,7 +260,10 @@ class World {
   void Approach(Player& player, float reach, std::chrono::nanoseconds time);
   void Follow(Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
+  /// Where the target is, if its edge is within `reach` meters.
   std::optional<Position> Target(const Player& player, float reach) const;
+  /// Meters from the target's middle to its edge, 0 without one.
+  float TargetGirth(const Player& player) const;
   /// Lag-compensated position of the other player.
   Position Seen(const Player& player, uint32_t other) const;
   void Aim(Player& player, float reach);

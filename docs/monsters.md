@@ -148,6 +148,27 @@ The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/
 
 Players on foot aren't held up by monsters, so they can walk through that room to get away.
 
+### Girth
+
+The reach of a player ends at the edge of a monster's body, which is `girth` meters from its middle in the
+kind's `fight`. A kind as slim as a person leaves it out, and the edge is then its middle. The content check
+refuses a girth past the reach of the monster, which couldn't hit back from there.
+
+| Kind | Girth | Its own reach |
+|---|---|---|
+| Warden of Mars, Guardian | 2.6 m | 4.4 m |
+| Brood Mother | 2.4 m | 4.4 m |
+| Woolly Mammoth | 1.8 m | 3.2 m |
+| Tower | 1.5 m | 18 m |
+| Bone Colossus, Wild Griffin | 1 m | 3 m, 2.4 m |
+| Wild Horse, Mossback Tortoise | 0.8 m | 1.8 m |
+| Ash Drake | 0.7 m | 1.9 m |
+| Grove Stag | 0.6 m | 1.6 m |
+
+`World::TargetGirth` gives it to the run up to a target, the start of a skill and the strides that close in,
+`World::Land` to each monster under a blow, and `StruckBy` in `client/figures/blows.cc` to the hits that the
+client predicts.
+
 ![Three Woolly Mammoths stroll round a player who has logged in where one of them stood](screens/beside-mammoths.webp)
 
 ## Skills
