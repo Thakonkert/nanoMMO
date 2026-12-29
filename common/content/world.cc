@@ -695,6 +695,10 @@ absl::Status CheckLands(const world::World& world) {
           land.name(),
           " is a dungeon and the battle land, which can't be both"));
     }
+    if (land.open_s() > 0 && !land.dungeon()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          land.name(), " has an open_s, which only a dungeon can have"));
+    }
     battles += static_cast<int>(land.battle());
   }
   const world::Land& first = world.lands(0);

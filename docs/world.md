@@ -38,6 +38,7 @@ look at a land.
 | `name` | What saves, spawns, the metrics and the logs call it, and its title in the client, translated as `land` |
 | `seed` | Added to the world's seed, which gives each land a different island |
 | `dungeon` | A party that goes in shares a copy of the land, made at its gate, and a player without a party gets a separate one (see [Worlds and lands](worlds.md#lands)) |
+| `open_s` | Of a dungeon, the seconds from the first player who goes in until it closes and puts everyone out at its gate, and 0 for one that stays open. The servers alone read it, and it stays out of the client hash |
 | `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
 | `biome` | Its biome, by name |
 | `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back. A gate on a crossing also takes an `inlay` and a mark ([Crossings](#crossings)) |

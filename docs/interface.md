@@ -253,6 +253,15 @@ events have windows over the world as well.
 
   ![The foot of the screen, with the chat, the hotbar and the events at one height](screens/hud-foot.webp)
 
+- The board at the top left (`client/ui/battle_board.cc`) has a title in ochre and a countdown. A phone
+  shows the board of Campus Martius alone.
+
+  | Where | Title | Under it |
+  |---|---|---|
+  | Campus Martius | Its name and the time to the end of the battle, or of the lobby | Score, kills and towers per faction |
+  | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers |
+  | Elsewhere, during a guild war | Guild war and the time to its end | The kills of the two guilds |
+
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished quest and a new

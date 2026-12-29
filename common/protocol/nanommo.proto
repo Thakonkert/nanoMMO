@@ -607,6 +607,8 @@ message World {
   float tired = 52;
   // Unset before the first press.
   Dash dash = 60;
+  // In each datagram. Unset outside of a dungeon that closes.
+  Dungeon dungeon = 61;
   // Nearby and unchanged since the acked snapshot. Unused if `changes` is set.
   repeated uint32 still_players = 24;
   repeated uint32 still_monsters = 25;
@@ -890,6 +892,12 @@ message Battle {
   optional uint32 lobby = 6;
   // Players in the lobbies by faction id.
   map<uint32, uint32> waiting = 7;
+}
+
+// The copy of a dungeon that the player is in.
+message Dungeon {
+  // Seconds until it closes.
+  uint32 left = 1;
 }
 
 message FishAction {

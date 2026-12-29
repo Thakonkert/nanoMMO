@@ -12,6 +12,7 @@
 #include <imgui_internal.h>
 #include <raylib.h>
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_format.h"
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
@@ -129,6 +130,11 @@ void DrawFaction(ImDrawList* draw, float left, float right, float top,
 
 }  // namespace
 
+std::string HoursLeft(uint32_t seconds) {
+  return absl::StrFormat("%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60,
+                         seconds % 60);
+}
+
 std::vector<Rank> Ranked(
     const protocol::Battle& battle,
     const std::map<uint32_t, factions::Faction>& factions) {
@@ -238,6 +244,32 @@ void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
                  side.name);
     line += Ui(kRow);
   }
+}
+
+void DrawDungeonBoard(const protocol::Dungeon& dungeon, const std::string& land,
+                      const Box& place) {
+  constexpr float kTitle = 27.0f;
+  constexpr float kTime = 40.0f;
+  constexpr float kPad = 12.0f;
+  const Fonts& fonts = GetFonts();
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const std::string title = LandName(land);
+  const std::string time = HoursLeft(dungeon.left());
+  const ImVec2 named = looks::Extent(fonts.title, Ui(kTitle), title);
+  const ImVec2 numbers = looks::Extent(fonts.bold, Ui(kTime), time);
+  // Of the widest time, which keeps the smoke still while the numbers change.
+  const float across =
+      std::max(named.x, looks::Extent(fonts.bold, Ui(kTime), "00:00:00").x);
+  const ImVec2 min{place.min.x, place.min.y};
+  const ImVec2 max{min.x + across + 2.0f * Ui(kPad),
+                   min.y + named.y + numbers.y + Ui(kPad)};
+  looks::Dusk(min, max, 0.7f);
+  const float middle = (min.x + max.x) / 2.0f;
+  const float top = min.y + Ui(kPad / 2.0f);
+  looks::Write(draw, fonts.title, Ui(kTitle), {middle - named.x / 2.0f, top},
+               looks::kOchre, title);
+  looks::Write(draw, fonts.bold, Ui(kTime),
+               {middle - numbers.x / 2.0f, top + named.y}, looks::kBone, time);
 }
 
 }  // namespace nanommo

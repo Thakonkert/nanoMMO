@@ -146,8 +146,9 @@ void App::Frame() {
   if (const Link* connection = session_.connection()) {
     now_.board =
         Lands()[land_].battle && connection->world().battle().left() > 0;
-    board =
-        now_.board || (!TouchScreen() && connection->guild().war().left() > 0);
+    board = now_.board ||
+            (!TouchScreen() && (connection->guild().war().left() > 0 ||
+                                connection->world().dungeon().left() > 0));
   }
   const float height = static_cast<float>(GetScreenHeight());
   now_.layout =

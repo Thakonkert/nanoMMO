@@ -257,6 +257,17 @@ TEST(Parts, TakesCampusMartiussTimeLeftFromTheNewestWorld) {
   EXPECT_EQ(assembled.world().battle().left(), 0u);
 }
 
+TEST(Parts, TakesTheTimeLeftInADungeonFromTheNewestWorld) {
+  nanommo::protocol::World inside = MakeWorld(1, 1);
+  inside.mutable_dungeon()->set_left(1200);
+  nanommo::Parts assembled;
+  assembled.Add(inside);
+  EXPECT_EQ(assembled.world().dungeon().left(), 1200u);
+
+  assembled.Add(MakeWorld(1, 2));
+  EXPECT_EQ(assembled.world().dungeon().left(), 0u);
+}
+
 TEST(Parts, TakesTheSkyFromTheNewestWorld) {
   nanommo::protocol::World first = MakeWorld(1, 1);
   first.mutable_sky()->set_day(0.5f);

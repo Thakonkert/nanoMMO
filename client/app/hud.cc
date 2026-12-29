@@ -403,6 +403,8 @@ void App::DrawFrames(Link& connection) {
   }
   if (now_.board) {
     DrawBattleBoard(world.battle(), content_, layout.board);
+  } else if (world.dungeon().left() > 0 && !layout.touch) {
+    DrawDungeonBoard(world.dungeon(), Lands()[land_].name, layout.board);
   } else if (connection.guild().war().left() > 0 && !layout.touch) {
     DrawWarBoard(connection.guild(),
                  windows_.guild.WarLeft(connection.guild().war()),
