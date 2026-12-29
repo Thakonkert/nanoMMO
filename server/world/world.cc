@@ -430,9 +430,11 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
     return stands;
   }
   const items::Stack* pet = nullptr;
+  uint32_t animal = 0;
   if (struck->second.needs_pet()) {
+    animal = townsfolk_.AnimalBeside(player);
     pet = player.inventory.At(Worn(items::SLOT_PET));
-    if (pet == nullptr) {
+    if (pet == nullptr && animal == 0) {
       return Refusal(absl::StatusCode::kFailedPrecondition,
                      Msg("You need a pet in your pet slot for that."));
     }
@@ -451,6 +453,14 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
                           : std::chrono::milliseconds::zero();
   // Restarts the animation on the clients when the same emote repeats.
   ++player.casts;
+  if (animal != 0) {
+    const Npc& stroked = townsfolk_.all().at(animal);
+    townsfolk_.Attend(id, animal);
+    player.yaw = std::atan2(stroked.x - player.x, stroked.z - player.z);
+    // Translators: $0 is a player and $1 an animal of a town, as "Marmalade".
+    return Msg("$0 pets $1.", Name(player.name),
+               Of(scene_.content().npcs.kinds.at(stroked.kind)));
+  }
   if (pet != nullptr) {
     return Msg(struck->second.says(), Name(player.name),
                Of(scene_.content().items.by_id.at(pet->item())));

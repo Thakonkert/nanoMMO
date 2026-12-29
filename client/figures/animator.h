@@ -129,6 +129,8 @@ struct Figure {
   /// Without them, the id picks the looks.
   std::optional<Features> features;
   bool talks = false;
+  /// An NPC with the body of an animal, which players can pet.
+  bool animal = false;
   std::vector<uint32_t> teaches;
   std::vector<npcs::Ware> sells;
   /// Quests an NPC gives in this land.
@@ -295,6 +297,26 @@ void Heel(Figure& pet, const Figure& owner, float seconds);
 /// afterwards. Radians on top of that yaw, from `turned` in the last frame.
 float TurnToPet(const Figure& owner, const Figure& pet, float turned,
                 float seconds);
+
+/// Meters from an animal to the feet of the figure who pets it.
+constexpr float kPetInReach = 0.8f;
+
+/// The hands of players on an animal that lives in a town.
+struct Petting {
+  bool on = false;
+  /// Seconds since the first hand came.
+  float time = 0.0f;
+  /// [0, 1], since `on` changed.
+  float blend = 1.0f;
+  /// Risen since `on` was set.
+  int hearts = 0;
+};
+
+/// The animal that `owner` pets in place of their own pet, or null.
+const Figure* PettedBy(const Figure& owner, const std::vector<Figure>& figures);
+
+/// Raises an animal to the hand of a player while it is `petted`.
+void RaiseToHand(Figure& animal, Petting& petting, bool petted, float seconds);
 
 /// Where a pet takes its place, behind its owner.
 Vector3 HeelOf(const Figure& owner);

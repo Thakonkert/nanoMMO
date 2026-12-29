@@ -21,6 +21,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/figures/figures.h"
 #include "client/figures/rig.h"
 #include "client/figures/strides.h"
 #include "client/render/glsl.h"
@@ -460,7 +461,10 @@ void Renderer::Dress() {
   for (const auto& [id, kind] : content_.npcs.kinds) {
     if (content_.monsters.bodies.contains(kind.look().body())) {
       npc_looks_.Add(id, [this, look = kind.look()] {
-        return LooksOf(look.body(), look.height(), kWalkSpeed, kRunSpeed);
+        const monsters::Body& body = content_.monsters.bodies.at(look.body());
+        return LooksOf(
+            look.girth() > 0.0f ? Fattened(body, look.girth()) : body,
+            look.height(), kWalkSpeed, kRunSpeed);
       });
     }
   }
@@ -468,13 +472,15 @@ void Renderer::Dress() {
     const items::Pet& pet = item.look().pet();
     if (content_.monsters.bodies.contains(pet.body())) {
       pet_looks_.Add(id, [this, pet] {
-        return LooksOf(pet.body(), pet.height(), kWalkSpeed, kRunSpeed, true);
+        return LooksOf(content_.monsters.bodies.at(pet.body()), pet.height(),
+                       kWalkSpeed, kRunSpeed, true);
       });
     }
     const items::Mount& mount = item.mount();
     if (content_.monsters.bodies.contains(mount.body())) {
       mount_looks_.Add(id, [this, mount] {
-        return LooksOf(mount.body(), mount.height(), mount.walk(), mount.run());
+        return LooksOf(content_.monsters.bodies.at(mount.body()),
+                       mount.height(), mount.walk(), mount.run());
       });
     }
   }
@@ -519,13 +525,12 @@ std::unique_ptr<Characters> Renderer::MonsterLooks(uint32_t id) {
   return looks;
 }
 
-std::unique_ptr<Characters> Renderer::LooksOf(const std::string& body,
+std::unique_ptr<Characters> Renderer::LooksOf(const monsters::Body& body,
                                               float height, float walk,
                                               float run, bool heels) const {
-  const monsters::Body& own = content_.monsters.bodies.at(body);
-  const rig::Rig& rig = RigOf(own);
+  const rig::Rig& rig = RigOf(body);
   auto looks = std::make_unique<Characters>(
-      heels ? KeepingUp(rig, height, kWalkSpeed, kRunSpeed) : rig, own, height,
+      heels ? KeepingUp(rig, height, kWalkSpeed, kRunSpeed) : rig, body, height,
       character_shader_);
   if (looks->size() == 0) {
     return nullptr;
@@ -1154,6 +1159,7 @@ const Figure* Renderer::PetOf(uint32_t player) const {
 
 void Renderer::MovePets(float seconds) {
   std::map<uint64_t, Pet> pets;
+  std::set<uint32_t> petted;
   for (Figure& owner : figures_) {
     if (owner.monster) {
       continue;
@@ -1163,6 +1169,13 @@ void Renderer::MovePets(float seconds) {
     // Players who come into view have their pet with them already.
     const bool known = was != pets_.end();
     Pet pet = known ? std::move(was->second) : Pet{};
+    const Figure* animal = PettedBy(owner, figures_);
+    if (animal != nullptr) {
+      petted.insert(animal->id);
+      pet.turned = TurnToPet(owner, *animal, pet.turned, seconds);
+      // Their own pet isn't called.
+      owner.pets = false;
+    }
     const bool flies =
         owner.leap.aloft && (pet.item == 0 || owner.leap.wings > kCarried);
     const bool stays = !flies && PetWades(pet.item != 0, DepthBy(owner, pet));
@@ -1203,35 +1216,53 @@ void Renderer::MovePets(float seconds) {
       }
       pet.figure.dissolve = std::max(
           owner.dissolve, 1.0f - Clamp(formed / kMountForming, 0.0f, 1.0f));
-      SendHearts(pet);
+      SendHearts(pet.figure, pet_looks_.Find(pet.item), pet.hearts);
     }
-    if (pet.item != 0) {
+    if (animal == nullptr) {
       pet.turned = TurnToPet(owner, pet.figure, pet.turned, seconds);
-      owner.yaw += pet.turned;
     }
+    owner.yaw += pet.turned;
     pets.emplace(who, std::move(pet));
   }
   pets_ = std::move(pets);
+  RaiseAnimals(petted, seconds);
 }
 
-void Renderer::SendHearts(Pet& pet) {
+void Renderer::RaiseAnimals(const std::set<uint32_t>& petted, float seconds) {
+  std::map<uint32_t, Petting> pettings;
+  for (Figure& figure : figures_) {
+    const auto was = pettings_.find(figure.id);
+    if (!figure.animal ||
+        (was == pettings_.end() && !petted.contains(figure.id))) {
+      continue;
+    }
+    Petting& petting = pettings[figure.id];
+    if (was != pettings_.end()) {
+      petting = was->second;
+    }
+    RaiseToHand(figure, petting, petted.contains(figure.id), seconds);
+    SendHearts(figure, npc_looks_.Find(figure.kind), petting.hearts);
+  }
+  pettings_ = std::move(pettings);
+}
+
+void Renderer::SendHearts(const Figure& animal, const Characters* looks,
+                          int& hearts) {
   // Seconds from the first stroke.
   constexpr float kFirst = 0.6f;
   constexpr float kApart = 0.26f;
   constexpr int kMost = 9;
-  if (!pet.figure.petted) {
-    pet.hearts = 0;
+  if (!animal.petted) {
+    hearts = 0;
     return;
   }
-  if (pet.hearts >= kMost ||
-      pet.figure.to_time < kFirst + kApart * static_cast<float>(pet.hearts)) {
+  if (hearts >= kMost ||
+      animal.to_time < kFirst + kApart * static_cast<float>(hearts)) {
     return;
   }
-  ++pet.hearts;
-  const Characters* looks = pet_looks_.Find(pet.item);
+  ++hearts;
   const float height = looks != nullptr ? looks->height() : 0.0f;
-  weather_->Heart(
-      Vector3Add(pet.figure.position, {0.0f, 1.05f * height, 0.0f}));
+  weather_->Heart(Vector3Add(animal.position, {0.0f, 1.05f * height, 0.0f}));
 }
 
 float Renderer::DepthBy(const Figure& owner, const Pet& pet) const {

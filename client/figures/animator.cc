@@ -40,7 +40,6 @@ constexpr float kPetBrakes = 40.0f;
 constexpr float kPetBehindMount = 0.9f;
 
 // The place under the hand of an owner who pets it.
-constexpr float kPetInReach = 0.8f;
 constexpr float kPetTooNear = 0.12f;
 // Cosine of the angle to its owner.
 constexpr float kPetFaces = 0.95f;
@@ -395,6 +394,7 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   if (kind != table.kinds.end()) {
     const npcs::Look& look = kind->second.look();
     figure.name = NameOf(kind->second);
+    figure.animal = !look.body().empty();
     figure.color = GetColor(look.color());
     figure.height = look.height();
     figure.features = Features{.skin = look.skin(),
@@ -579,6 +579,55 @@ float TurnToPet(const Figure& owner, const Figure& pet, float turned,
   // From the last turn, since a pet right behind its owner is as far to the
   // left as to the right.
   return Turn(turned, pets ? to_pet - owner.yaw : 0.0f, kTurnsToPet * seconds);
+}
+
+const Figure* PettedBy(const Figure& owner,
+                       const std::vector<Figure>& figures) {
+  if (!owner.pets || owner.to != protocol::MOTION_IDLE) {
+    return nullptr;
+  }
+  const Figure* nearest = nullptr;
+  float least = kStrokeReach;
+  for (const Figure& figure : figures) {
+    const float away = std::hypot(figure.position.x - owner.position.x,
+                                  figure.position.z - owner.position.z);
+    if (figure.animal && figure.storey == owner.storey && away <= least) {
+      nearest = &figure;
+      least = away;
+    }
+  }
+  return nearest;
+}
+
+void RaiseToHand(Figure& animal, Petting& petting, bool petted, float seconds) {
+  if (animal.to != protocol::MOTION_IDLE) {
+    petting = {};
+    return;
+  }
+  if (petted != petting.on) {
+    petting.on = petted;
+    petting.blend = 0.0f;
+    if (petted) {
+      petting.time = 0.0f;
+      petting.hearts = 0;
+    }
+  }
+  petting.time += seconds;
+  petting.blend =
+      std::min(petting.blend + seconds / Animator::kBlendTime, 1.0f);
+  if (petted) {
+    animal.from = protocol::MOTION_IDLE;
+    animal.from_time = animal.to_time;
+    animal.from_petted = false;
+    animal.to_time = petting.time;
+    animal.petted = true;
+    animal.blend = petting.blend;
+  } else if (petting.blend < 1.0f) {
+    animal.from = protocol::MOTION_IDLE;
+    animal.from_time = petting.time;
+    animal.from_petted = true;
+    animal.blend = petting.blend;
+  }
 }
 
 namespace {

@@ -15,7 +15,7 @@ ground isn't walkable, which another world seed can cause.
 | 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](factions.md#factions)) |
 | 10 | Gate Guard | Meadows, two just outside each of the town's four ways in | keeps the gate, with a line to say |
 | 11 | Librarian | Candlemere, in the library | gives a quest of the main story |
-| 13 | Marmalade | Meadows, round the square and the small one to the south-west | strolls, sits, washes and naps, as an orange cat |
+| 13 | Marmalade | Meadows, round the square and the small one to the south-west | strolls, sits, washes and naps, as an orange cat, and takes [petting](#petting-an-animal) |
 | 14 | Farmer | Meadows, on the way to the east gate | is Osric Penn of [the story](story.md), gives the first quests of [the main story](quests.md#the-main-story), and speaks in the first [cinematic](cinematics.md) |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
@@ -37,7 +37,7 @@ players to meet it is in the quest's `meet` ([People to meet](quests.md#people-t
 | `teaches` | both | The skills it teaches, by id, which makes it a trainer |
 | `sells` | both | The items it sells, by id, with the `price` of one in gold, which makes it a merchant |
 | `lines` | client | What it says over its quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in its `needs` and none of those in its `unless` |
-| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal has a `body` of the monsters file and a `height` in meters instead |
+| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal has a `body` of the monsters file and a `height` in meters instead, with an optional `girth` |
 
 The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
 the middle of the land, facing `yaw` radians, on a `storey` of the land's
@@ -117,6 +117,26 @@ talking reach. The first of several players keeps it.
 | Steward, Candlemere | the hall, beside the tables |
 | Librarian, Candlemere | the library, along the reading desks |
 
+## Petting an animal
+
+An NPC with a `body` is an animal, which players pet.
+
+- A click on it from within 4 m (`kTalkReach`) walks the player to 0.8 m from it (`App::WalkToAnimal`) and
+  sends the `/pet` emote there. The inputs on the way name the animal in `talks_to`, which stops it and
+  turns it to the player.
+- `World::Emote` gives the emote to the nearest animal within 1.3 m (`kStrokeReach`,
+  `Townsfolk::AnimalBeside`) before the player's worn pet, and takes it from a player without a pet too. It
+  turns the player to the animal, and players nearby read "alice pets Marmalade."
+- Clients find the animal with the same reach (`PettedBy`, `client/figures/animator.cc`). It plays the
+  `PETTED` idle of its rig under the hand, with the hearts that [a pet](pets-and-mounts.md#pets) sends up, and
+  the player's own pet keeps its place.
+
+![A player kneels beside Marmalade, a round orange cat, with hearts rising over it](screens/town-cat-petted.webp)
+
+`girth` widens the trunk of an animal, as a multiple of its body's from 1 to 2.5. `Fattened`
+(`client/figures/figures.cc`) scales the parts on the hips and the spine by it, the neck and the thighs by
+a share, and hangs half of the added radius under the belly. Marmalade has a girth of 1.55.
+
 ## Checks
 
 A route has stops, each within 60 m of the place and outside the buildings (`CheckRoutes` in
@@ -125,12 +145,12 @@ it on spawn, and an NPC with a stop that no path reaches stays at its place, wit
 The test `RoundOf.ReachesTheStopsOfTheGamesRoutes` walks the routes of the content folder in worlds of
 three seeds.
 
-A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), or a body with a height, and each
-spawn names a kind and a land that exist. Across files, a kind's body is in the monsters file, its hair in the figures file, what it wears and holds in
+A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), or a body with a height and
+a girth from 1 to 2.5, and each spawn names a kind and a land that exist. Across files, a kind's body is in the monsters file, its hair in the figures file, what it wears and holds in
 the items file, what it teaches in the skills file, and what it sells in the items file at a price
 above 0 ([Content](content.md#reading-and-checking)).
 Kinds go into the content hash with their names, `talks`, looks, `teaches`, `sells` and `lines`, which makes
-a change to them a client rebuild.
+a change to them a client rebuild. The `girth` stays out of it.
 
 ## On the server and the client
 

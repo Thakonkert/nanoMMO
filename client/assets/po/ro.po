@@ -3803,6 +3803,11 @@ msgstr "E nevoie de un companion purtat pentru asta."
 msgid "You can't, while you're riding."
 msgstr "Nu se poate în timpul călăritului."
 
+#. $0 is a player and $1 an animal of a town, as "Marmalade".
+#: server/world/world.cc
+msgid "$0 pets $1."
+msgstr "$0 mângâie animalul $1."
+
 #: server/world/world.cc server/world/world_movement.cc
 msgid "You aren't playing."
 msgstr "Personajul nu e în joc."

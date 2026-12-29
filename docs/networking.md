@@ -613,7 +613,7 @@ and at each change of its leg, and the client moves it along the leg in between.
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `talks_to`, 58 | The NPC whose window is open, by its id, in each input while it is. The NPC stops, turns to the player, and goes on 4 s after the last one |
+| `Input` | `talks_to`, 58 | The NPC whose window is open, or the animal that the player walks to, by its id, in each input while it is. The NPC stops, turns to the player, and goes on 4 s after the last one |
 | `Npc` | `to_x_cm`, 13, and `to_z_cm`, 14 | The corner it walks to in a straight line, from `x_cm` and `z_cm` |
 | `Npc` | `arrives_in`, 15 | Milliseconds until it is there. Absent for one that stands |
 | `Npc` | `heeds`, 16 | The player it has stopped for |

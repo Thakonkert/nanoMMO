@@ -76,6 +76,7 @@ void App::Restart() {
   fetching_ = 0;
   slow_time_ = SlowTime();
   gathering_ = 0;
+  petting_ = 0;
   harvests_shown_.reset();
   cinema_.Stop();
   watched_.clear();
@@ -125,7 +126,8 @@ void App::SendKeys(Link& connection) {
                          : keys_.dash_yaw);
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
-  sent_.set_talks_to(windows_.TalksTo());
+  // An animal waits for the hand, as an NPC does who talks.
+  sent_.set_talks_to(petting_ != 0 ? petting_ : windows_.TalksTo());
   if (cinema_.playing()) {
     StandStill();
   }
@@ -149,6 +151,7 @@ void App::SendKeys(Link& connection) {
     destination_.reset();
     fetching_ = 0;
     gathering_ = 0;
+    petting_ = 0;
   }
 }
 
@@ -187,6 +190,7 @@ void App::PressDash(Vector3 direction) {
     destination_.reset();
     fetching_ = 0;
     gathering_ = 0;
+    petting_ = 0;
   }
 }
 
@@ -237,6 +241,7 @@ void App::Arrive(Link& connection) {
     lying_drops_ = LyingDrops();
     fetching_ = 0;
     gathering_ = 0;
+    petting_ = 0;
     harvests_shown_.reset();
   } else if (!arrived || new_land || session_.moving()) {
     loading_.Cover();
@@ -712,6 +717,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
         // One swing for a click, and more while the button is down.
         attack_due_ = click_attacks_ = monster != nullptr && InReach(*monster);
       }
+    } else if (npc->animal) {
+      WalkToAnimal(connection, *npc);
     } else {
       windows_.Open(*npc, connection.quests());
     }
@@ -815,6 +822,59 @@ void App::ReachForNode(Link& connection) {
   }
 }
 
+void App::WalkToAnimal(Link& connection, const Figure& animal) {
+  const Vector3& at = animal.position;
+  const float dx = now_.here.x - at.x;
+  const float dz = now_.here.z - at.z;
+  const float away = std::max(std::hypot(dx, dz), 0.01f);
+  const Vector3 beside{at.x + dx / away * kPetInReach, at.y,
+                       at.z + dz / away * kPetInReach};
+  WalkTo(connection, ground_->At(beside.x, beside.z),
+         ground_->At(beside.x, beside.z).Under(beside.x, beside.y, beside.z));
+  petting_ = animal.id;
+  petting_for_ = 0.0f;
+}
+
+void App::ReachForAnimal(Link& connection) {
+  // Meters off the place beside it, and from it for one who has stopped.
+  constexpr float kBeside = 0.1f;
+  constexpr float kReach = 1.2f;
+  // Seconds in which the animal hears of it and turns.
+  constexpr float kTurnsRound = 0.3f;
+  if (petting_ == 0) {
+    return;
+  }
+  petting_for_ += window_.step();
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto animal = std::ranges::find_if(figures, [this](const Figure& f) {
+    return f.animal && f.id == petting_;
+  });
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  const auto pets = std::ranges::find_if(
+      content_.emotes, [](const auto& e) { return e.second.needs_pet(); });
+  if (now_.dead || animal == figures.end() || you == figures.end() ||
+      pets == content_.emotes.end()) {
+    petting_ = 0;
+    return;
+  }
+  const float away = std::hypot(animal->position.x - now_.here.x,
+                                animal->position.z - now_.here.z);
+  const bool stands =
+      you->to == protocol::MOTION_IDLE && petting_for_ > kSetOff;
+  const bool beside =
+      std::abs(away - kPetInReach) <= kBeside && petting_for_ > kTurnsRound;
+  if (!beside && !stands) {
+    return;
+  }
+  if (away <= kReach) {
+    protocol::Input pet = sent_;
+    pet.set_emote(pets->first);
+    connection.Send(pet);
+    destination_.reset();
+  }
+  petting_ = 0;
+}
+
 void App::Harvest(Link& connection, uint32_t node) {
   gathering_ = 0;
   destination_.reset();
@@ -836,6 +896,7 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
               to.storey == 0 ? std::max(height, Terrain::kSeaLevel) : height,
               to.z.metres()};
   walking_for_ = 0.0f;
+  petting_ = 0;
   threshold_.Cancel();
 }
 

@@ -182,8 +182,9 @@ tap, to be struck with a number key, a click or a finger anywhere.
   for the name, a `move` with keys over the stance of the human rig as a skill has, and an `ending` of
   `ONCE`, `HOLD` or `LOOP`. `ParseEmotes` refuses a missing or shared name, an empty `says`, and a move
   without keys or going back in time. A new emote needs no code.
-- An emote with `needs_pet` takes a worn pet, whose name is `$1` in the sentence. `World::Emote` refuses
-  it without one and on a mount.
+- An emote with `needs_pet` takes a worn pet, whose name is `$1` in the sentence, or an
+  [animal of a town](npcs.md#petting-an-animal) in reach. `World::Emote` refuses it without either and on
+  a mount.
 - The client finds the command among the emotes and sends its id as `emote` (47) in the input, once.
   `World::Emote` refuses a dead player and a player using a skill, stops crafting or fishing, clears a
   walk, and raises `casts`, which starts the same emote again on the clients, as a skill does. Players

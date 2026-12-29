@@ -395,7 +395,9 @@ class Renderer {
   /// The steps of Animate().
   void AnimateFigures(float seconds);
   void MovePets(float seconds);
-  void SendHearts(Pet& pet);
+  /// From an animal under a hand, with the number that have risen.
+  void SendHearts(const Figure& animal, const Characters* looks, int& hearts);
+  void RaiseAnimals(const std::set<uint32_t>& petted, float seconds);
   /// The pet item that `owner` wears, or 0.
   uint32_t PetWornBy(const Figure& owner) const;
   /// Of the water at the owner or at the pet, whichever is deeper.
@@ -443,7 +445,7 @@ class Renderer {
   /// Teaches limbs_ what comes off it.
   std::unique_ptr<Characters> MonsterLooks(uint32_t id);
   /// Null for a rig without the legs it needs.
-  std::unique_ptr<Characters> LooksOf(const std::string& body, float height,
+  std::unique_ptr<Characters> LooksOf(const monsters::Body& body, float height,
                                       float walk, float run,
                                       bool heels = false) const;
   /// [0, 1]. 0 at night or with shadows off.
@@ -629,6 +631,8 @@ class Renderer {
   LazyCharacters npc_looks_;
   LazyCharacters pet_looks_;
   std::map<uint64_t, Pet> pets_;
+  // By NPC id.
+  std::map<uint32_t, Petting> pettings_;
   std::unique_ptr<Cloaks> cloaks_;
   std::unique_ptr<DropModels> drop_models_;
   LazyCharacters mount_looks_;

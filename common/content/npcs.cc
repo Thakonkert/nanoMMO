@@ -35,6 +35,12 @@ absl::StatusOr<NpcTable> ParseNpcs(std::string_view text) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", kind.name(), " has a body without a height"));
     }
+    if (look.girth() != 0.0f &&
+        (look.body().empty() || look.girth() < 1.0f || look.girth() > 2.5f)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " has a girth of ", look.girth(),
+                       ", which is for a body, from 1 to 2.5"));
+    }
   }
   for (const npcs::Spawn& spawn : table.spawns) {
     const absl::Status checked = CheckSpawn(table.kinds, spawn);

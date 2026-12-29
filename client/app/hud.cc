@@ -274,6 +274,7 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   const bool pressed = !input_.Typing() && IsKeyPressed(KEY_F);
   PickUp(pressed && !to && !near);
   ReachForNode(connection);
+  ReachForAnimal(connection);
   uint32_t offered = 0;
   if (to) {
     const Gate* gate = GateBetween(land_, *to);

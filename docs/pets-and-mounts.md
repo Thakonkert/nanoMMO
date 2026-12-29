@@ -33,7 +33,8 @@ website shop sells them at the same prices.
   kneels and strokes its head. The pet plays the idle of its rig of the kind `PETTED`
   ([Idles](characters.md#idles)), and up to nine hearts of about 25 cm pop up over it and rise by a meter.
   The server knows the emote alone. The way of the pet and the turn of the player are up to the clients,
-  which show the player at the server's yaw again afterwards.
+  which show the player at the server's yaw again afterwards. Beside an animal of a town, the hand goes to
+  [that animal](npcs.md#petting-an-animal).
 
   ![Two players kneel beside a kitten and a drakeling, with red hearts rising over the pets](screens/petting.webp)
 

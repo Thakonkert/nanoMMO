@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <memory>
+#include <numbers>
 #include <string_view>
 
 #include "gtest/gtest.h"
@@ -51,6 +52,26 @@ TEST_F(PettingTest, NeedsAPet) {
   ASSERT_TRUE(said.ok()) << said.status();
   EXPECT_EQ(said->english, "alice pets their Kitten.");
   EXPECT_EQ(world_.players().at(1).emote, petting_);
+}
+
+TEST_F(PettingTest, GoesToAnAnimalOfTheTownInReach) {
+  const Player& alice = world_.players().at(1);
+  Npc cat{.name = "Marmalade", .kind = 13, .x = alice.x + 2.0f, .z = alice.z};
+  world_.Spawn(cat);
+  EXPECT_FALSE(world_.Emote(1, petting_).ok());
+
+  cat.x = alice.x + 0.8f;
+  const uint32_t beside = world_.Spawn(cat);
+  world_.Spawn({.name = "Guard", .kind = 1, .x = alice.x, .z = alice.z});
+  const auto said = world_.Emote(1, petting_);
+  ASSERT_TRUE(said.ok()) << said.status();
+  EXPECT_EQ(said->english, "alice pets Marmalade.");
+  EXPECT_EQ(alice.emote, petting_);
+  EXPECT_NEAR(alice.yaw, 0.5f * std::numbers::pi_v<float>, 0.01f);
+  EXPECT_EQ(world_.townsfolk().all().at(beside).with, 1u);
+
+  Wear(world_, "Kitten", items::SLOT_PET);
+  EXPECT_EQ(world_.Emote(1, petting_)->english, "alice pets Marmalade.");
 }
 
 TEST_F(PettingTest, IsRefusedOnAMount) {

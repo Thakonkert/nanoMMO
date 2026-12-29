@@ -197,7 +197,7 @@ kinds {
 kinds {
   id: 13
   name: "Marmalade"
-  look { color: 0xFFFFFFFF body: "cat" height: 0.5 }
+  look { color: 0xFFFFFFFF body: "cat" height: 0.5 girth: 1.55 }
 }
 kinds {
   id: 14

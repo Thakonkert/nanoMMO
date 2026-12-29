@@ -28,6 +28,9 @@ class Townsfolk {
   /// of several players keeps it.
   void Attend(uint32_t id, uint32_t npc);
 
+  /// Id of the nearest NPC with the body of an animal in kStrokeReach, or 0.
+  uint32_t AnimalBeside(const Player& player) const;
+
   absl::Status Learn(uint32_t id, uint32_t npc, uint32_t skill);
 
   absl::Status Buy(uint32_t id, uint32_t npc, uint32_t item);

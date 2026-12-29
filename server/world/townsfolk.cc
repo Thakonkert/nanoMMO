@@ -32,6 +32,22 @@ void Townsfolk::Attend(uint32_t id, uint32_t npc) {
   }
 }
 
+uint32_t Townsfolk::AnimalBeside(const Player& player) const {
+  uint32_t nearest = 0;
+  float least = kStrokeReach;
+  for (const auto& [id, npc] : npcs_) {
+    const auto kind = scene_.content().npcs.kinds.find(npc.kind);
+    const float away = Distance(player, At(npc));
+    if (npc.storey == player.storey && away <= least &&
+        kind != scene_.content().npcs.kinds.end() &&
+        !kind->second.look().body().empty()) {
+      nearest = id;
+      least = away;
+    }
+  }
+  return nearest;
+}
+
 absl::Status Townsfolk::Learn(uint32_t id, uint32_t npc, uint32_t skill) {
   const auto player = scene_.players().find(id);
   const auto trainer = npcs_.find(npc);

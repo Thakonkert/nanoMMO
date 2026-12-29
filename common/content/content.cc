@@ -962,6 +962,7 @@ uint64_t ClientHash(const Content& content) {
     seen.set_name(kind.name());
     seen.set_talks(kind.talks());
     *seen.mutable_look() = kind.look();
+    seen.mutable_look()->clear_girth();
     *seen.mutable_teaches() = kind.teaches();
     *seen.mutable_sells() = kind.sells();
     *seen.mutable_lines() = kind.lines();
