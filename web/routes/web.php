@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GuildRankingController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\RegisterController;
@@ -27,3 +28,5 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::get('/reports', [ReportController::class, 'index']);
     Route::post('/reports/{report}', [ReportController::class, 'update']);
 });
+Route::get('/', RankingController::class);
+Route::get('/guilds', GuildRankingController::class);
