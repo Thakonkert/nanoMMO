@@ -35,7 +35,7 @@ constexpr float kPetGallops = 3.4f;
 constexpr float kPetTrots = 2.8f;
 // m/s^2.
 constexpr float kPetSpeedsUp = 13.0f;
-constexpr float kPetBrakes = 32.0f;
+constexpr float kPetBrakes = 40.0f;
 // More of them behind a mount, clear of its hind legs.
 constexpr float kPetBehindMount = 0.9f;
 

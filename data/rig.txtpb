@@ -1065,8 +1065,8 @@ back {
   arms_back: -4
 }
 run {
-  speed: 4.66
-  cycle_ms: 640
+  speed: 5.2
+  cycle_ms: 600
   stance: 0.3
   lift: 0.36
   width: 0.18
@@ -1101,7 +1101,7 @@ run {
       }
     }
     keys {
-      at_ms: 320
+      at_ms: 300
       turns {
         joint: RIGHT_ARM
         yaw: 4
@@ -1112,7 +1112,7 @@ run {
       }
     }
     keys {
-      at_ms: 640
+      at_ms: 600
       turns {
         joint: RIGHT_ARM
         pitch: 10

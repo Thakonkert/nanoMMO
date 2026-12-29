@@ -24,7 +24,7 @@ constexpr uint32_t kWorldSeed = 1;
 constexpr float kFov = 45.0f;
 // m/s, same as World.
 constexpr float kWalkSpeed = 2.2f;
-constexpr float kRunSpeed = 4.66f;
+constexpr float kRunSpeed = 5.2f;
 constexpr float kBackSpeed = 1.32f;
 // Same as the server's.
 constexpr float kGravity = 14.0f;

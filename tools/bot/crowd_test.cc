@@ -235,7 +235,7 @@ TEST(Crowd, SetsOffAtDifferentMoments) {
   float last = 0.0f;
   for (const auto& [number, at] : crowd.set_off()) {
     EXPECT_LT(Between(crowd.players().at(number), crowd.players().at(kLeader)),
-              30.0f);
+              33.0f);
     first = std::min(first, at);
     last = std::max(last, at);
   }

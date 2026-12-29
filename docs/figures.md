@@ -247,7 +247,7 @@ them, and its clips keep up. The client smooths positions between server ticks.
 | | |
 |---|---|
 | Walk | 2.2 m/s |
-| Run | 4.66 m/s |
+| Run | 5.2 m/s |
 | Walk backwards | 1.32 m/s |
 | Blend between clips | 0.25 s |
 

@@ -290,7 +290,7 @@ worlds the client already has.
   delay, between 60 ms (`kLeastDelay`) and 150 ms (`kMostDelay`). An even link gives
   60 ms, a lost world 100 ms and more once it happens more than twice in four seconds.
 - The drawing clock goes at most 5% faster or slower than the server clock while it closes on a new
-  delay, which changes a run of 4.66 m/s by 0.23 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
+  delay, which changes a run of 5.2 m/s by 0.26 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
   starts with and that of an even link. It goes over at once in the first second of worlds, when the
   delay is 100 ms (`kDelay`), and when it is more than 0.25 s off, as with another server's clock.
 - When no world is newer than that time, as when the next one is lost, the last two carry units on
@@ -669,8 +669,8 @@ is under [Anti-cheat](anti-cheat.md#what-the-server-checks).
 
 A client draws everyone else 60 to 150 ms in the past (above), and its keys reach the server a round trip
 after the world they answer left it, which means the target has moved on from where the attacker saw
-them by the time a blow lands. Running at 4.66 m/s with a round trip of 50 to 200 ms, that is 0.7 to
-1.4 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
+them by the time a blow lands. Running at 5.2 m/s with a round trip of 50 to 200 ms, that is 0.8 to
+1.6 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
 looked out of reach to land. The server makes up for it (lag compensation) for blows in a duel or a
 war.
 

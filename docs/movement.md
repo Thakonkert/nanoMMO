@@ -11,7 +11,7 @@ The movement keys lead relative to the camera, and the server applies them at on
 | Movement | Keys | Speed | Facing |
 |---|---|---|---|
 | Walk | The movement keys | 2.2 m/s (`kWalkSpeed`) | The way walked |
-| Run | The same with Shift, or the stick pulled far | 4.66 m/s (`kRunSpeed`) | The way walked |
+| Run | The same with Shift, or the stick pulled far | 5.2 m/s (`kRunSpeed`) | The way walked |
 | Walk backwards | S, also with A or D, or the stick pulled a little toward the camera | 1.32 m/s (`kBackSpeed`) | Against the way walked |
 
 - S with Shift turns the character round and runs toward the camera, which keeps running away as fast as running

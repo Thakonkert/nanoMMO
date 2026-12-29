@@ -20,6 +20,9 @@ namespace nanommo {
 
 namespace {
 
+// Positions are rounded to centimeters after a step.
+constexpr float kRoundsOff = 0.01f;
+
 template <typename Unit>
 std::optional<Position> Within(const IdMap<Unit>& units, uint32_t id,
                                const Player& player, float reach) {
@@ -206,7 +209,8 @@ void World::Follow(Player& player, std::deque<Position>& way,
     const Coordinate z = player.z;
     Go(player, (next.x - x) / distance * share, (next.z - z) / distance * share,
        true, false, time);
-    if (player.x == x && player.z == z) {
+    // A corner this close is reached, while a longer way is blocked.
+    if (player.x == x && player.z == z && distance > kRoundsOff) {
       way.clear();
       return;
     }
