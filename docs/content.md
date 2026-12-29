@@ -1,6 +1,6 @@
 # Content
 
-The game content is data in `data/`, sixteen files in protobuf text format that the world servers,
+The game content is data in `data/`, seventeen files in protobuf text format that the world servers,
 the client, the bots and the tools read. Their schemas are in `common/content`, beside the C++ that
 reads and checks them, and the first two lines of each file, `# proto-file:` and `# proto-message:`,
 name its schema for editors and tools that check text protos and complete their fields.
@@ -23,10 +23,11 @@ name its schema for editors and tools that check text protos and complete their 
 | `fireworks.txtpb` | `fireworks.proto` | kinds of fireworks, with the shape, the colors and the timing of their stars | [Fireworks](sky.md#fireworks) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
+| `guilds.txtpb` | `guilds.proto` | the price of founding a guild | [The guilds file](guilds.md#the-guilds-file) |
 
 The pages show each schema in full, an entry taken from the file as the docs build, the fields and
-the checks that refuse a bad entry. Quests, recipes, factions and the campus file are short enough to
-show whole.
+the checks that refuse a bad entry. Quests, recipes, factions, the guilds file and the campus file
+are short enough to show whole.
 
 A kind of monster and an item are entries that the code points to by id, which is the
 [Type Object](https://gameprogrammingpatterns.com/type-object.html) pattern of Game Programming
@@ -137,7 +138,7 @@ serialization of what the client reads, which covers the following.
   the idles, and so does the `material` of a body or a look
   ([Monsters](monsters.md#what-a-monster-is-made-of)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
-- Quests, recipes, resources, factions and the campus file in full.
+- Quests, recipes, resources, factions, the guilds file and the campus file in full.
 - Skills and parts without their `effect` and `art`, and skills without the `move`, the `variants` and
   the `casts` of their look, which change the picture alone, with the skills' `fishing` poses.
 - The emotes in full.
@@ -173,8 +174,9 @@ has its field's standards and towers and the player starts at the first base, in
 | A file fails to parse or to check | Keeps the content it had, and shows the error with its file and line in the events window and on standard error |
 | `world.txtpb` or `resources.txtpb` is among the saved files | Builds the land again behind the loading screen as well |
 
-The windows hold the content by reference, while the client makes these again from the new content,
-which shows a saved file's changes without a restart.
+The windows hold the content they read by reference, while the client makes these again from the
+new content, which shows a saved file's changes without a restart. The guild window instead keeps
+the founding price it read when the client started.
 
 | Made again | What it holds |
 |---|---|
@@ -196,6 +198,7 @@ which shows a saved file's changes without a restart.
 | `resources.txtpb` | What a harvest takes and gives | Which plants and crystals can be harvested |
 | `automatons.txtpb` | | The clockwork figures |
 | `figures.txtpb`, `rig.txtpb` | The figures | |
+| `guilds.txtpb` | | The price of founding a guild, on the next start of the client |
 
 Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the
 client, which looks them up by id, while changing and adding entries is safe.

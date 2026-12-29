@@ -13,6 +13,7 @@
 #include "common/content/factions.h"
 #include "common/content/figures.h"
 #include "common/content/fireworks.h"
+#include "common/content/guilds.h"
 #include "common/content/items.h"
 #include "common/content/monsters.h"
 #include "common/content/npcs.h"
@@ -52,6 +53,7 @@ struct Content {
   std::map<uint32_t, factions::Faction> factions;
   figures::Figures figures;
   fireworks::Fireworks fireworks;
+  guilds::Guilds guilds;
   ItemTable items;
   MonsterTable monsters;
   NpcTable npcs;

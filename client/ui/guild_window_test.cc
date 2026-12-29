@@ -1,10 +1,64 @@
 #include "client/ui/guild_window.h"
 
+#include <cstdint>
 #include <deque>
+#include <optional>
 
+#include <imgui.h>
 #include "gtest/gtest.h"
 
+#include "client/ui/theme.h"
 #include "common/protocol/nanommo.pb.h"
+
+TEST(GuildWindow, FoundingByEnterOrClickRequiresTheDisplayedPrice) {
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  nanommo::ApplyTheme(1.0f);
+  nanommo::guilds::Guilds rules;
+  rules.set_founding_gold(37);
+  nanommo::GuildWindow guild(rules);
+  std::optional<nanommo::protocol::GuildAction> asked;
+  ImVec2 button;
+  const auto frame = [&](uint32_t gold, bool focus = false) {
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos({0.0f, 0.0f});
+    ImGui::SetNextWindowSize(io.DisplaySize);
+    ImGui::Begin("Guild test");
+    if (focus) {
+      ImGui::SetKeyboardFocusHere();
+    }
+    asked = guild.BuildPage({{30.0f, 60.0f}, {800.0f, 600.0f}}, {}, 1, gold);
+    button = ImGui::GetItemRectMin();
+    ImGui::End();
+    ImGui::Render();
+  };
+  frame(36, true);
+  frame(36);
+  io.AddInputCharactersUTF8("Meadow");
+  frame(36);
+  io.AddKeyEvent(ImGuiKey_Enter, true);
+  frame(36);
+  EXPECT_FALSE(asked.has_value());
+  io.AddKeyEvent(ImGuiKey_Enter, false);
+  frame(36);
+  io.AddMousePosEvent(button.x + 10.0f, button.y + 10.0f);
+  frame(36);
+  for (const uint32_t gold : {36u, 37u}) {
+    io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+    frame(gold);
+    io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+    frame(gold);
+    EXPECT_EQ(asked.has_value(), gold == 37);
+    if (asked) {
+      EXPECT_EQ(asked->create(), "Meadow");
+    }
+  }
+  ImGui::DestroyContext();
+}
 
 TEST(GuildWindow, SaysHowLongAWarHasLeftInMinutesAndSeconds) {
   EXPECT_EQ(nanommo::TimeLeft(1800), "30:00");

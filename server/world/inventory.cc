@@ -316,8 +316,28 @@ absl::Status Inventory::Take(const protocol::Place& place, uint32_t count) {
   return absl::OkStatus();
 }
 
-absl::Status Inventory::TakeGold(uint32_t amount) {
+absl::Status Inventory::ReserveGold(uint32_t amount) {
+  if (reserved_gold_ != 0) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You're doing that too fast."));
+  }
   if (amount > gold()) {
+    return NotThatMuchGold();
+  }
+  reserved_gold_ = amount;
+  return absl::OkStatus();
+}
+
+void Inventory::SettleGold(bool spent) {
+  const uint32_t reserved = std::exchange(reserved_gold_, 0);
+  if (spent && reserved > 0) {
+    items_.set_gold(gold() - reserved);
+    Changed();
+  }
+}
+
+absl::Status Inventory::TakeGold(uint32_t amount) {
+  if (amount > gold() - reserved_gold_) {
     return NotThatMuchGold();
   }
   if (amount > 0) {

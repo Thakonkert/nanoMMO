@@ -71,7 +71,7 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls, Settings settings,
       copies_(settings.seed, content, services.battles != nullptr),
       clients_(metrics_),
       held_(name_, players_, services.tokens, copies_, clients_, metrics_),
-      guilds_(name_, storage_, copies_, clients_),
+      guilds_(name_, storage_, copies_, clients_, held_),
       chat_(name_, services.chat_log, storage_, copies_, clients_, guilds_,
             metrics_),
       parties_(name_, copies_, clients_),
@@ -343,9 +343,14 @@ void Server::Join(const Greeting& greeting, uint32_t id, Loaded loaded) {
 }
 
 void Server::Leave(uint32_t id) {
+  if (held_.DeferLeave(id, [this, id] { Leave(id); })) {
+    return;
+  }
   LOG(INFO) << copies_.PlayerOf(id).name << " left";
   if (!handing_over_) {
     guilds_.Announce(id, false);
+  }
+  if (held_.Holds(id)) {
     const absl::StatusOr<std::set<uint32_t>> lost = held_.Save({id});
     if (!lost.ok() || !lost->empty()) {
       copies_.BagLost(id);

@@ -103,6 +103,26 @@ void HeldPlayers::Release(uint32_t id) {
   returns_.erase(id);
 }
 
+bool HeldPlayers::BeginFounding(uint32_t id) {
+  return Holds(id) && founding_.try_emplace(id).second;
+}
+
+bool HeldPlayers::DeferLeave(uint32_t id, std::function<void()> leave) {
+  const auto pending = founding_.find(id);
+  if (pending == founding_.end()) {
+    return false;
+  }
+  pending->second = std::move(leave);
+  return true;
+}
+
+void HeldPlayers::EndFounding(uint32_t id) {
+  auto pending = founding_.extract(id);
+  if (!pending.empty() && pending.mapped()) {
+    pending.mapped()();
+  }
+}
+
 std::vector<uint32_t> HeldPlayers::Ids() const {
   std::vector<uint32_t> ids;
   ids.reserve(leases_.size());
@@ -231,6 +251,12 @@ int HeldPlayers::Move(const std::vector<uint32_t>& ids, const std::string& host,
   for (const uint32_t id : ids) {
     const auto lease = leases_.find(id);
     if (lease == leases_.end()) {
+      continue;
+    }
+    if (const auto pending = founding_.find(id); pending != founding_.end()) {
+      if (!pending->second) {
+        pending->second = [this, id, host, port] { Move({id}, host, port); };
+      }
       continue;
     }
     absl::StatusOr<std::string> token = tokens_.Issue(id);

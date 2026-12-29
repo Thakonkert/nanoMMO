@@ -49,6 +49,7 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   AddAll(content.factions, *pack.mutable_factions()->mutable_factions());
   *pack.mutable_figures() = content.figures;
   *pack.mutable_fireworks() = content.fireworks;
+  *pack.mutable_guilds() = content.guilds;
   items::Items& items = *pack.mutable_items();
   AddAll(content.items.by_id, *items.mutable_items());
   items.mutable_starting()->Add(content.items.starting.begin(),
@@ -117,6 +118,7 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
                   .factions = Indexed(pack.factions().factions()),
                   .figures = pack.figures(),
                   .fireworks = pack.fireworks(),
+                  .guilds = pack.guilds(),
                   .items = {.by_id = Indexed(pack.items().items()),
                             .starting = {pack.items().starting().begin(),
                                          pack.items().starting().end()}},

@@ -66,6 +66,10 @@ class Inventory {
 
   absl::Status TakeGold(uint32_t amount);
 
+  /// Keeps gold in the bag but unavailable to spend until the result arrives.
+  absl::Status ReserveGold(uint32_t amount);
+  void SettleGold(bool spent);
+
   absl::Status Destroy(const protocol::Place& place);
 
  private:
@@ -75,6 +79,7 @@ class Inventory {
   void Changed() { items_.set_revision(items_.revision() + 1); }
 
   protocol::Inventory items_;
+  uint32_t reserved_gold_ = 0;
 };
 
 }  // namespace nanommo

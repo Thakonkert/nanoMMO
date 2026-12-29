@@ -223,6 +223,15 @@ absl::Status Bags::Use(uint32_t id, uint32_t slot) {
   return player.inventory.TakeOne(place);
 }
 
+absl::Status Bags::ReserveGuildFee(uint32_t id) {
+  return scene_.players().at(id).inventory.ReserveGold(
+      scene_.content().guilds.founding_gold());
+}
+
+void Bags::SettleGuildFee(uint32_t id, bool founded) {
+  scene_.players().at(id).inventory.SettleGold(founded);
+}
+
 absl::Status Bags::Deliver(uint32_t id, uint32_t item, uint32_t count,
                            uint32_t price) {
   const auto player = scene_.players().find(id);

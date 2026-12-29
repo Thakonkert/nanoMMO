@@ -1732,6 +1732,8 @@ message Continent {
 }
 
 message World {
+  reserved 7;
+  reserved "guild_founding_gold";
   // Default for messages unset in a land.
   Land defaults = 1;
   repeated Land lands = 2;

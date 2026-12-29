@@ -221,6 +221,22 @@ TEST(Inventory, CarriesGoldUpToTheMost) {
   EXPECT_EQ(inventory.revision(), 2u);
 }
 
+TEST(Inventory, ReservedGoldCanOnlyBeSpentOnce) {
+  nanommo::Inventory bag;
+  bag.AddGold(70);
+  EXPECT_FALSE(bag.ReserveGold(71).ok());
+  ASSERT_TRUE(bag.ReserveGold(50).ok());
+  EXPECT_FALSE(bag.ReserveGold(10).ok());
+  EXPECT_FALSE(bag.TakeGold(21).ok());
+  EXPECT_TRUE(bag.TakeGold(20).ok());
+  bag.SettleGold(false);
+  EXPECT_EQ(bag.gold(), 50u);
+  ASSERT_TRUE(bag.ReserveGold(50).ok());
+  bag.SettleGold(true);
+  EXPECT_EQ(bag.gold(), 0u);
+  EXPECT_EQ(bag.revision(), 3u);
+}
+
 TEST(Inventory, TakesSomeOffAStackAndGoldAway) {
   const nanommo::ItemTable gear = nanommo::testing::Gear();
   nanommo::Inventory inventory;

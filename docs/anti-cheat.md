@@ -17,6 +17,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | `drawn`, the time that a client says it was drawing | Clamped to the last 200 ms (`kMostRewind`) | [Lag compensation](networking.md#blows-where-the-attacker-saw-them) |
 | Item actions | Applied by the bag rules on the server (`server/world/inventory.h`), or refused | [Items](items.md#on-the-server) |
 | Trades | Checked against the bags, with the offered slots locked and a revision per change | [Trading](trading.md) |
+| Guild founding | The server reserves the fee from the character's bag and accepts one founding request per character until MySQL answers | [Guilds](guilds.md) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
 | Commands of a game master, such as `teleport`, `give` and `ban` | Dropped silently unless the character is one of the world's game masters (`GameMasters::Act`) | [Game masters](game-masters.md) |
 | Hello to Campus Martius with a token from the login server | Turned away with its lease released unless the character is sworn to a faction. A sworn one lands at its faction's base, as a march would put it, and is saved by its herald | [Campus Martius](networking.md#campus-martiuss-messages) |

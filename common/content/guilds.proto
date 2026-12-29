@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package nanommo.guilds;
+
+// data/guilds.txtpb. Read by the servers and the client.
+message Guilds {
+  // Gold taken from the founder of a guild.
+  uint32 founding_gold = 1;
+}

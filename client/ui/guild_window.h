@@ -8,6 +8,7 @@
 #include <string>
 
 #include "client/ui/game_menu.h"
+#include "common/content/guilds.pb.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -35,6 +36,9 @@ class WarClock {
 
 class GuildWindow {
  public:
+  explicit GuildWindow(const guilds::Guilds& guilds)
+      : founding_gold_(guilds.founding_gold()) {}
+
   void Invited(protocol::GuildInvite invite);
 
   /// Seconds.
@@ -47,11 +51,12 @@ class GuildWindow {
 
   std::optional<protocol::GuildAction> BuildPage(const MenuPage& page,
                                                  const protocol::Guild& yours,
-                                                 uint32_t you);
+                                                 uint32_t you, uint32_t gold);
 
  private:
   std::optional<protocol::GuildAction> BuildDisband(const std::string& guild);
 
+  uint32_t founding_gold_ = 0;
   std::array<char, 25> name_{};
   std::array<char, 17> player_{};
   std::optional<protocol::GuildInvite> invite_;

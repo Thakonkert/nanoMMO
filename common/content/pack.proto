@@ -8,6 +8,7 @@ import "common/content/corruption.proto";
 import "common/content/factions.proto";
 import "common/content/figures.proto";
 import "common/content/fireworks.proto";
+import "common/content/guilds.proto";
 import "common/content/items.proto";
 import "common/content/monsters.proto";
 import "common/content/npcs.proto";
@@ -37,4 +38,5 @@ message Pack {
   automatons.Automatons automatons = 15;
   fireworks.Fireworks fireworks = 16;
   resources.Resources resources = 17;
+  guilds.Guilds guilds = 18;
 }

@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <set>
@@ -48,6 +49,11 @@ class HeldPlayers {
 
   bool Holds(uint32_t id) const { return leases_.contains(id); }
 
+  /// Keep the bag and lease here until the storage thread settles the fee.
+  bool BeginFounding(uint32_t id);
+  bool DeferLeave(uint32_t id, std::function<void()> leave);
+  void EndFounding(uint32_t id);
+
   std::vector<uint32_t> Ids() const;
 
   /// One transaction. If a lease is lost, saves none and returns those players.
@@ -79,6 +85,7 @@ class HeldPlayers {
   Metrics& metrics_;
   std::map<uint32_t, std::string> leases_;
   std::map<uint32_t, Progress> saved_;
+  std::map<uint32_t, std::function<void()>> founding_;
   std::map<uint32_t, Return> returns_;
   std::chrono::steady_clock::time_point renewed_;
 };
