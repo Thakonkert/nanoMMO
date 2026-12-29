@@ -112,8 +112,10 @@ TEST(World, KeepsPlayersOnTheGround) {
 }
 
 TEST(World, WalksTheIslandButNotIntoTheSea) {
-  const nanommo::Terrain island(
-      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
+  nanommo::IslandShape shape =
+      nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT));
+  shape.liquid.floats = 0.0f;
+  const nanommo::Terrain island(1, shape);
   nanommo::World world(7, island);
   world.Join(1, {.x = 1000.0f});
   EXPECT_EQ(world.players().at(1).x, 0.0f);

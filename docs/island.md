@@ -23,9 +23,12 @@ both build the same island from it in `common/terrain/`, which keeps the island 
   wall stands in their way from 0.45 m inside its line to 0.7 m outside it for a palisade, whose logs
   lean out, and half its thickness either side for a stone wall, leaving its four ways in open
   (`Terrain::InTheWall`). The wall itself stands where the ground is free of the rest
-  (`Terrain::GroundFree`). Running into the sea, a tree, a building or the wall, they slide along
-  whichever way stays open, and go right up to it the other way, eight halvings of the step finding
-  the last open place within 1.4 mm (`Walk` in `server/world/walking.cc`). A step that stopped short
+  (`Terrain::GroundFree`). A step into the sea, a tree, a building or the wall goes
+  right up to it, eight halvings of the step finding the last open place within 1.4 mm, and what is
+  left of it slides along (`Slide` in `server/world/slide.h`). That part goes along x or z alone, or
+  turned to a side by the smallest angle up to 75 degrees that is open, within a degree, and shorter by
+  the cosine of the turn. The longest of these is taken. The turns are for walls that run at an angle
+  to both axes. A step that stopped short
   of it left the server, at a tick a step, and the client, which leads you on between ticks, up to a
   step apart, which drew the player shaking against it. A player saved somewhere that is now sea
   starts in the middle.

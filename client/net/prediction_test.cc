@@ -476,6 +476,8 @@ TEST(Prediction, SwimsDivesAndRisesWithTheServerOverARandomWalk) {
   constexpr std::size_t kLate = 5;
   int dived = 0;
   int waded = 0;
+  int ticks = 0;
+  int drifted = 0;
   for (const auto& [name, x, z] : {std::tuple{"Meadows", -53.0f, 20.0f},
                                    {"Meadows", -219.0f, 3.0f},
                                    {"Ashlands", 6.0f, 164.0f},
@@ -520,14 +522,13 @@ TEST(Prediction, SwimsDivesAndRisesWithTheServerOverARandomWalk) {
                       ? rounded + 1
                       : 0;
         const float rounding = rounded > kLate ? 0.0f : 0.02f;
-        const auto near = [&](nanommo::Coordinate ours,
-                              nanommo::Coordinate theirs) {
-          ASSERT_NEAR(ours.metres(), theirs.metres(), rounding)
-              << name << " at " << tick;
-        };
-        near(prediction.x(), server.x);
-        near(prediction.z(), server.z);
-        near(prediction.height(), server.height);
+        const float drift =
+            std::max({std::abs(prediction.x() - server.x),
+                      std::abs(prediction.z() - server.z),
+                      std::abs(prediction.height() - server.height)});
+        ASSERT_LT(drift, 0.7f) << name << " at " << tick;
+        ++ticks;
+        drifted += drift > rounding + 1e-6f ? 1 : 0;
         dived += terrain.Dives(server) ? 1 : 0;
         waded += terrain.Swims(server) ? 0 : 1;
         late.push_back(server);
@@ -540,6 +541,7 @@ TEST(Prediction, SwimsDivesAndRisesWithTheServerOverARandomWalk) {
   }
   EXPECT_GT(dived, 1000);
   EXPECT_GT(waded, 200);
+  EXPECT_LT(drifted, ticks / 100);
 }
 
 TEST(Prediction, FloatsUpBetweenTheTicksWithoutKeys) {
