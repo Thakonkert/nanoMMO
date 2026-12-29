@@ -7,6 +7,68 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.77 (2026-12-29)
+
+The story begins, with ten quests and three cinematics, characters have faces, guilds have a bank, and the lands have
+their own music and a new look. The clients and the servers have to be updated together, since the content of the two
+has changed. The migrations `db/V24__faces.sql` and `db/V25__guild_bank.sql` run before the servers start.
+
+Story
+
+- Ten quests lead from the Meadows to the Ashlands ([The main story](docs/quests.md#the-main-story)), some of which ask
+  for a visit to a place. The Farmer on the way to the east gate gives the first ones.
+- Three cinematics with shots, lines and music play for new characters and in the quests, and can be skipped
+  ([Cinematics](docs/cinematics.md)).
+
+Characters
+
+- A character has eyes and a mouth, chosen where it is made. Characters from before get theirs from their id.
+- Legs and arms narrow toward the ankle and the wrist, the shoulders are joined to the chest, and an empty hand hangs
+  in line with the arm.
+- The light on the hair lies on single locks and differs from character to character.
+- Cloth, armor, weapons and bones show wear.
+- Players wear the uniform of their faction in the battle on Campus Martius as well, in place of a flag over the head.
+
+Moving
+
+- S walks backwards, and with Shift it turns round and runs
+  ([Walking and running](docs/movement.md#walking-and-running)).
+- The running speed is 5.2 m/s, from 4.66.
+
+Guilds
+
+- A guild has a bank for gold, into which all members pay and from which the leader withdraws
+  ([The bank](docs/guilds.md#the-bank)).
+
+Combat
+
+- A player's reach counts to the edge of a large monster, such as the Guardian or the Brood Mother
+  ([Girth](docs/monsters.md#girth)).
+- The numbers of your damage grow with how hard a hit is and go from gold to red.
+- The dust and stones of skills take the colors of the ground that they rise from.
+- The Cinder Scorpions are twice as big, and the ten legs of the Guardian and the Warden of Mars stand further apart.
+
+World
+
+- Grass, bare ground and paths vary in color, and broad-leaved trees have four kinds of crown.
+- Lava and ooze are slabs of crust that drift on a melt, and the sand and the grass of the Ashlands vary.
+- The obsidian of Campus Martius is black and dull.
+- All fires burn with the flames of the skills.
+- A dungeon closes 20 minutes after the first player goes in, with a countdown at the top left.
+- The bots walk to a joined land by road in place of its gate.
+
+Interface
+
+- The Map takes the full width of the screen.
+- The hotbar and the health bar are hidden while a player is dead.
+- The lines of the events panel start at the left, and the panel is as tall as the chat.
+
+Sounds
+
+- Each land has its songs, with a crossfade between them, and guild wars have songs too. Three songs are new.
+- Steps on stone are a low knock without a ring, the steps of a crowd are quieter, and the grass of the Crypt sounds
+  like grass.
+
 ## 0.118.76 (2026-12-29)
 
 Players can make a skill out of moves, area skills show at each monster that they hit, and the browser version pastes,
