@@ -1449,10 +1449,6 @@ msgid "Phase $0 of $1"
 msgstr ""
 
 #: client/ui/map.cc
-msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
-msgstr ""
-
-#: client/ui/map.cc
 msgid "Nobody has drawn a map of this land."
 msgstr ""
 

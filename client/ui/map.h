@@ -161,8 +161,8 @@ class LandMap {
   float wide_ = 1.0f;
   /// Of the view on the full map.
   Place middle_;
-  /// Whether the player dragged or zoomed the map of joined lands, which has
-  /// them in the middle until then.
+  /// Whether the player dragged or zoomed the map, which has them in the middle
+  /// until then.
   bool moved_ = false;
   std::optional<Place> pin_;
   std::vector<Place> quests_;
