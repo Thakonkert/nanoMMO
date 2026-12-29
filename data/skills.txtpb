@@ -381,6 +381,11 @@ skills {
       size: 3.2 count: 30 up: 1.05
     }
     art {
+      kind: CRESCENT from_ms: 470 for_ms: 420 stay_ms: 260
+      color: 0xCFE6FFFF
+      size: 6 up: 1.1 angle: 16
+    }
+    art {
       kind: SHOCK at: TARGET from_ms: 495 for_ms: 320
       size: 3.0
     }

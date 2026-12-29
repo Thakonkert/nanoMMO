@@ -482,6 +482,8 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 
 ![Frost Nova lays a flake of ice with clear crystals under each of four skeletons around the player](screens/frost-nova.webp)
 
+![Strike cuts from right to left, and a wave of air flies on past the skeleton that it hit](screens/strike-wave.webp)
+
 ![Heart of Stone raises a rock out of the ground, which splits open on violet crystals](screens/heart-of-stone.webp)
 
 ![Severing Moon cuts a moon with seas and craters in two](screens/severing-moon.webp)
@@ -493,6 +495,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `BURST` | `count` splinters of light out of a blow, full for a frame or two and then drawn out from the middle | `arts.cc` |
 | `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade, with two circles of air that spread from it. The spikes the way of the blow are the longest | `arts.cc` |
 | `SWELL` | A wave that stands up behind the path of the blade, `size` meters tall, and breaks outward over `stay_ms`, with `count` pieces thrown off its crest | `arts.cc` |
+| `CRESCENT` | An arc of air that leaves the blade, tilted by `angle`, and flies `size` meters ahead with two fainter ones behind it. It bends the picture behind it and dissolves over `stay_ms`, from its ends inward | `arts.cc` |
 | `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones | `arts.cc` |
 | `PULL`, `WHIRL` | `count` of a `piece` drawn in from `size` away, or carried round the player by a wind and let go | `arts.cc` |
 | `WIND`, `LANCE`, `DART` | Ribbons of wind, a needle of light through rings of air, and what flies from the blade to the target | `arts.cc` |
