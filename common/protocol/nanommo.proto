@@ -22,6 +22,8 @@ message Buy {
 message Design {
   repeated uint32 parts = 1;
   string name = 2;
+  // Beat ids of a made skill, in order. `parts` then has its element or nothing.
+  repeated uint32 beats = 3;
 }
 
 message Quest {

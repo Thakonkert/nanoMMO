@@ -30,6 +30,12 @@ constexpr Camera3D kCamera = {.position = {4.0f, 2.6f, -6.5f},
                               .fovy = 34.0f,
                               .projection = CAMERA_PERSPECTIVE};
 
+constexpr Camera3D kRoomyCamera = {.position = {5.0f, 3.1f, -7.6f},
+                                   .target = {-1.5f, 1.75f, -1.2f},
+                                   .up = {0.0f, 1.0f, 0.0f},
+                                   .fovy = 30.0f,
+                                   .projection = CAMERA_PERSPECTIVE};
+
 /// Sets what Interpolation does, which a world stepped in each frame can do
 /// without.
 template <typename Unit>
@@ -40,8 +46,11 @@ void Settle(Unit& unit) {
 
 }  // namespace
 
-SkillPreview::SkillPreview(const Content& content)
-    : rehearsal_(content, ground_, 0), animator_(content), fx_(content.skills) {
+SkillPreview::SkillPreview(const Content& content, Frame frame)
+    : frame_(frame),
+      rehearsal_(content, ground_, 0),
+      animator_(content),
+      fx_(content.skills) {
   Begin();
 }
 
@@ -63,9 +72,11 @@ void SkillPreview::Show(uint32_t skill) {
 }
 
 void SkillPreview::Render(const Renderer& renderer, float seconds, int width) {
+  const bool roomy = frame_ == Frame::kRoomy;
   if (!sheet_ || sheet_->texture().width != width) {
     sheet_.reset();
-    sheet_.emplace(width, static_cast<int>(static_cast<float>(width) / kShape));
+    sheet_.emplace(width, static_cast<int>(static_cast<float>(width) /
+                                           (roomy ? kRoomyShape : kShape)));
     SetTextureFilter(sheet_->texture(), TEXTURE_FILTER_BILINEAR);
   }
   rehearsal_.Step(seconds, false);
@@ -82,6 +93,11 @@ void SkillPreview::Render(const Renderer& renderer, float seconds, int width) {
   std::vector<Figure> figures = animator_.Update(world, seconds, &ground);
   const auto you = std::ranges::find_if(renderer.figures(), &Figure::you);
   const auto caster = std::ranges::find_if(figures, &Figure::you);
+  playing_.reset();
+  if (skill_ != 0 && caster != figures.end() && caster->to_skill == skill_ &&
+      caster->to == protocol::MOTION_SKILL) {
+    playing_ = caster->to_time;
+  }
   if (you != renderer.figures().end() && caster != figures.end()) {
     caster->color = you->color;
     caster->features = you->features;
@@ -92,7 +108,8 @@ void SkillPreview::Render(const Renderer& renderer, float seconds, int width) {
   fx_.Hold(figures);
   fx_.TakeShocks();
   fx_.TakeContacts();
-  sheet_->RenderPreview(renderer, figures, fx_, ground_, kCamera);
+  sheet_->RenderPreview(renderer, figures, fx_, ground_,
+                        roomy ? kRoomyCamera : kCamera);
   if (rehearsal_.done() && fx_.casts() == 0) {
     rested_ += seconds;
   }

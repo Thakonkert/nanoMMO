@@ -89,7 +89,7 @@ uint32_t Number(auto value) { return static_cast<uint32_t>(value); }
 
 // Masks the modifier of a designed skill, which has no fx.
 uint32_t SoundsLike(uint32_t skill) {
-  return (skill & kDesigned) != 0 ? skill & ~0xFFu : skill;
+  return IsDesigned(skill) ? skill & ~0xFFu : skill;
 }
 
 bool ShowsOnTarget(const skills::Skill& skill) {
@@ -206,6 +206,7 @@ void Soundboard::Learn(const Content& content) {
       skills_[id] = skill;
     }
   }
+  made_ = content.skills.made;
   for (const auto& [id, resource] : content.resources) {
     const skills::Skill* pose = SkillOf(resource.pose());
     if (pose != nullptr) {
@@ -265,8 +266,10 @@ float Soundboard::LevelOf(uint32_t skill) const {
 }
 
 const skills::Skill* Soundboard::SkillOf(uint32_t id) const {
-  const auto found = skills_.find(id);
-  return found != skills_.end() ? &found->second : nullptr;
+  if (const auto found = skills_.find(id); found != skills_.end()) {
+    return &found->second;
+  }
+  return IsMade(id) && made_ != nullptr ? made_->Find(id) : nullptr;
 }
 
 monsters::Material Soundboard::MaterialOf(const Figure& monster) const {
@@ -354,9 +357,11 @@ Takes::Key Soundboard::WantCast(const Voicing& voicing) {
   const Takes::Key key = {kCast, voicing.skill,
                           Bits(voicing.manner, voicing.muffled), 0};
   const int count =
-      voicing.muffled || (voicing.skill & kDesigned) != 0 ? 1 : kSkillTakes;
+      voicing.muffled || IsDesigned(voicing.skill) || IsMade(voicing.skill)
+          ? 1
+          : kSkillTakes;
   takes_.Want(key, count,
-              [skill = skills_.at(voicing.skill), manner = voicing.manner,
+              [skill = *SkillOf(voicing.skill), manner = voicing.manner,
                muffled = voicing.muffled](uint32_t seed) {
                 Stereo sound = CastSound(skill, manner, seed);
                 return muffled ? Muffled(sound) : sound;
@@ -368,7 +373,7 @@ Takes::Key Soundboard::WantHit(const Voicing& voicing, int beat) {
   const Takes::Key key = {kHit, voicing.skill,
                           Bits(voicing.manner, voicing.muffled), Number(beat)};
   takes_.Want(key, voicing.muffled ? 1 : kSkillTakes,
-              [skill = skills_.at(voicing.skill), manner = voicing.manner,
+              [skill = *SkillOf(voicing.skill), manner = voicing.manner,
                muffled = voicing.muffled, beat](uint32_t seed) {
                 Stereo sound = HitSound(skill, manner, beat, seed);
                 return muffled ? Muffled(sound) : sound;
@@ -626,7 +631,7 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
 
 void Soundboard::Hit(const Figure& attacker, const Contact& contact,
                      monsters::Material material, const Heard& heard) {
-  const skills::Skill& skill = skills_.at(contact.skill);
+  const skills::Skill& skill = *SkillOf(contact.skill);
   const Role role = attacker.you ? Role::kYourHit : Role::kHit;
   const float volume =
       heard.volume * (attacker.you ? 1.0f : kOthers * ShareOf(attacker));

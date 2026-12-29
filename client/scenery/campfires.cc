@@ -314,7 +314,8 @@ void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
       const float side = 0.34f *
                          std::sin(2.4f * static_cast<float>(i) + phase) *
                          (1.0f - 0.4f * age);
-      const Vector3 at = {body.at.x + near.x + right.x * side, body.at.y + rise,
+      const Vector3 at = {body.at.x + near.x + right.x * side,
+                          body.at.y + body.lift + rise,
                           body.at.z + near.z + right.z * side};
       const float size = 0.36f * (1.0f - 0.7f * age) * flicker;
       Blob(at, 0.55f * size, 2.4f * size, right,

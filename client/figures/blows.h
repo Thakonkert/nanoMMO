@@ -27,7 +27,8 @@ std::vector<Beat> BeatsOf(const skills::Skill& skill,
 /// Ids of the monsters in reach, predicted on the client from the drawn
 /// positions. The server decides on the damage. Includes monsters that died
 /// within the last 0.2 s, since the death may arrive before the hit frame.
-/// `beat` picks the target of a skill that hops.
+/// `beat` picks the blow, which can have its own reach, and the target of a
+/// skill that hops.
 std::vector<uint32_t> StruckBy(const skills::Skill& skill,
                                const items::Weapon* weapon,
                                const Figure& attacker,
@@ -42,7 +43,8 @@ std::optional<uint32_t> HopOf(const skills::Skill& skill,
 
 /// True if the duel or war target is in reach.
 bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,
-                  const Figure& attacker, const std::vector<Figure>& figures);
+                  const Figure& attacker, const std::vector<Figure>& figures,
+                  int beat = 0);
 
 /// Hit frame of a player. Hit stop and impact sound both start on it.
 struct Contact {

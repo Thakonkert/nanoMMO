@@ -237,7 +237,7 @@ one part of the world alone. A designed skill is saved as a learnt one is, with 
 `player_skills.name` ([Saving](saving.md)), and stays with the player for good, as a learnt one
 does.
 
-In the game, the button "Design a skill" on the Skills page of the menu and `/design` in the chat open
+In the game, `/design` in the chat opens
 a window of the parts, with those past the player's level greyed out, and what the picked ones make
 below them, worked out from the client's copy of the file. The window suggests a name from the parts,
 such as Fire Bolt of Reach, which the skill gets unless the player types another, and says how many
@@ -258,6 +258,50 @@ A burn hurts the monster once a second as a blow of the player's, with its threa
 experience theirs, until the fire's out, the monster dies or heads home, or the player leaves. A
 chill halves the speed of the monster's steps and swings, and the rest of what it does but a push or
 a fall, and leaves a boss alone, as a push does. Neither touches another player in a duel or at war.
+
+## Skills made of moves
+
+The button "Design a skill" on the Skills page of the menu opens the creator (`client/ui/skill_creator.h`), which
+joins two to five of the file's `beats` and at most one element into a skill. `Compose` in
+`common/content/made.h` builds its effect and its look on the servers and on the clients.
+
+![The creator with a Rising Cut, a Slash and a Slam of fire, which the player on the left tries on a skeleton](screens/skill-creator.webp)
+
+| Move | Damage | Reach | Does |
+|---|---|---|---|
+| Slash | 13 | 2.3 m | Cuts from right to left, and back again when another one follows |
+| Rising Cut | 11 | 2.3 m | Throws the target 1.7 m up |
+| Thrust | 17 | 2.7 m | Steps 0.9 m forward |
+| Spin | 12 | 2.6 m | Hits all around the player |
+| Leap | none | | Carries the player 1.3 m ahead in the air, and as far again until the next move lands |
+| Slam | 20 | 2.8 m | Hits all around the player and pulls down what is in the air |
+
+A move starts from the last key of the one before, and what the one before did changes its damage.
+
+| The move | Damage times |
+|---|---|
+| is one of the two after a Rising Cut | 1.2, and 1.5 for a Slam |
+| follows a Leap | 1.3, and 1.5 for a Slam |
+| repeats the one before, except for a Slash | 0.7 |
+| is the last one that hits | 1.25, and its push times 1.8 |
+
+- The cooldown is 225 ms for each point of damage, with a quarter more for blows that hit all around, rounded to
+  half a second and 4 s at the least. An element changes the damage and the cooldown as it does for a designed skill.
+- A cast ends 380 ms after the last move. With `closes`, its strides stop 1.2 m short of the target.
+- The skill has the highest level of its moves, and the icon of the last one that hits.
+
+The id is the whole recipe (`MadeId`), which lets a client draw the skills of the players around it without
+another message.
+
+| Bits | Hold |
+|---|---|
+| 29 | 1 for a skill made of moves |
+| 25 to 27 | The part id of the element, or 0 |
+| 0 to 24 | The ids of the moves in order, five bits each, and 0 after the last |
+
+The client sends the ids of the moves in `Input.design.beats`. `World::Design` refuses fewer than two moves or more
+than five, an unknown one, a recipe that doesn't hit, and what it refuses for a designed skill, whose limit of four
+counts both kinds. A design can't be deleted yet.
 
 ## The skills file
 
@@ -352,6 +396,8 @@ The servers and the client refuse a file whose skills break these rules (`common
 | A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
 | An `art` lasts longer than 0 ms, and a `LETTER` is one of the same glyphs | It would be over before a frame showed it |
 | A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
+| A beat's `id` is from 1 to 31, and its keys, blows and strides go forward in time and end within its `ms` | The id of a skill made of moves has five bits for each |
+| A beat's blow has `damage` and `reach` | The effect of the made skill adds them up |
 
 A skill without its `effect`, its `move`, its `variants`, its `casts`, its `spots` and its `art` goes into the content hash, which
 makes a new name or icon a client rebuild, while damage, reach and timing change with a restart of

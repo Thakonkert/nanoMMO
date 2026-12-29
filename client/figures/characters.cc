@@ -835,6 +835,15 @@ void Characters::Learn(uint32_t skill, const skills::Look& look) {
   }
 }
 
+const skills::Move* Characters::MoveOf(uint32_t skill) const {
+  if (const auto found = moves_.find(skill); found != moves_.end()) {
+    return &found->second;
+  }
+  const skills::Skill* made =
+      IsMade(skill) && made_ != nullptr ? made_->Find(skill) : nullptr;
+  return made != nullptr ? &made->look().move() : nullptr;
+}
+
 void Characters::LearnEmote(const skills::Emote& emote) {
   emotes_[emote.id()] = emote;
 }
@@ -1057,16 +1066,16 @@ void Characters::PoseBody(const Character& character,
   if (figure.from == protocol::MOTION_IDLE && figure.blend < 1.0f) {
     PoseIdle(character, figure, true, 1.0f - figure.blend);
   }
-  const auto move = moves_.find(figure.to_skill);
+  const skills::Move* move = MoveOf(figure.to_skill);
   if (swing_) {
     PoseFight(character, figure);
-  } else if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
-    Turn(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
-         metre, model.skeleton, model.currentPose);
-    if (!move->second.tracks().empty()) {
-      const auto [grip, fresh] = character.grips.try_emplace(move->first);
+  } else if (figure.to == protocol::MOTION_SKILL && move != nullptr) {
+    Turn(BendAt(*move, figure.to_time * 1000.0f), character.joints, metre,
+         model.skeleton, model.currentPose);
+    if (!move->tracks().empty()) {
+      const auto [grip, fresh] = character.grips.try_emplace(figure.to_skill);
       if (fresh) {
-        grip->second = character.rigging.Of(move->second);
+        grip->second = character.rigging.Of(*move);
       }
       const PlayedMove played{.move = &grip->second,
                               .ms = figure.to_time * 1000.0f};

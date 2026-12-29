@@ -10,6 +10,11 @@ message Blow {
   float push = 2;
   // Height the target is thrown to, in meters. Negative slams it down.
   float lift = 3;
+  // Set in the beats of made skills, in place of those of the effect.
+  uint32 damage = 4;
+  float reach = 5;
+  bool all = 6;
+  float arc = 7;
 }
 
 // Movement in meters from the start, along the player's initial direction.
@@ -51,6 +56,8 @@ message Effect {
   // A blow hits one monster in reach, the target first and then the next by id.
   // See HopAt().
   bool hops = 17;
+  // Strides stop a step short of the target.
+  bool closes = 18;
 }
 
 enum Joint {
@@ -431,6 +438,38 @@ message Part {
   uint32 color = 9;
 }
 
+// Times count from the start of the cut. The next one goes on from its last key.
+message Cut {
+  // Duration.
+  uint32 ms = 1;
+  repeated Blow blows = 2;
+  repeated Stride strides = 3;
+  Move move = 4;
+  // Without a color, both take the element's.
+  repeated Fx fx = 5;
+  repeated Fx art = 6;
+  // Ends with the blade on the left side.
+  bool left = 7;
+  // Meters that the body is up in the air at the end. The next beats hit from
+  // there.
+  float aloft = 8;
+  // Meters that the next beat goes on ahead through the air until it lands.
+  float glide = 9;
+}
+
+// A piece of a made skill, such as a slash. See common/content/made.h.
+message Beat {
+  // [1, 31], since MadeId() has 5 bits per beat.
+  uint32 id = 1;
+  string name = 2;
+  uint32 level = 3;
+  // Font Awesome code point.
+  uint32 icon = 4;
+  Cut cut = 5;
+  // In place of `cut` with the blade on the left side.
+  Cut back = 6;
+}
+
 // Skills.skills ids, whose animations and effects play while fishing.
 message Fishing {
   uint32 cast = 1;
@@ -445,6 +484,7 @@ message Skills {
   uint32 attack = 3;
   repeated Part parts = 4;
   Fishing fishing = 5;
+  repeated Beat beats = 6;
 }
 
 message Emote {

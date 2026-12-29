@@ -99,21 +99,32 @@ absl::Status World::Design(uint32_t id, const protocol::Design& design) {
     }
   }
   const auto player = scene_.players().find(id);
-  const auto designed = scene_.content().skills.designs.find(
-      DesignedId(kinds[skills::Part::SHAPE], kinds[skills::Part::ELEMENT],
-                 kinds[skills::Part::MODIFIER]));
-  if (player == scene_.players().end() ||
-      designed == scene_.content().skills.designs.end()) {
+  const bool made = !design.beats().empty();
+  const uint32_t element = kinds[skills::Part::ELEMENT];
+  const uint32_t number =
+      made ? MadeId({.beats = {design.beats().begin(), design.beats().end()},
+                     .element = element})
+           : DesignedId(kinds[skills::Part::SHAPE], element,
+                        kinds[skills::Part::MODIFIER]);
+  const skills::Skill* designed = FindSkill(scene_.content().skills, number);
+  if (made && (design.beats_size() < 2 ||
+               design.parts_size() > (element != 0 ? 1 : 0) ||
+               designed == nullptr || designed->effect().damage() == 0)) {
+    return Refusal(
+        absl::StatusCode::kInvalidArgument,
+        Msg("A skill takes two to five moves, and one of them has to hit."));
+  }
+  if (player == scene_.players().end() || designed == nullptr) {
     return Refusal(
         absl::StatusCode::kInvalidArgument,
         Msg("A skill takes a shape, an element and at most one modifier."));
   }
-  const uint32_t level = designed->second.level();
+  const uint32_t level = designed->level();
   if (LevelFor(player->second.experience).number < static_cast<int>(level)) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can design that from level $0.", level));
   }
-  if (player->second.skills.contains(designed->first)) {
+  if (player->second.skills.contains(number)) {
     return Refusal(absl::StatusCode::kAlreadyExists,
                    Msg("You've designed that skill already."));
   }
@@ -130,16 +141,18 @@ absl::Status World::Design(uint32_t id, const protocol::Design& design) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("A skill's name is 3 to 20 letters and spaces."));
   }
-  player->second.skills.insert(designed->first);
-  player->second.designs[designed->first] = name;
+  player->second.skills.insert(number);
+  player->second.designs[number] = name;
   scene_.Tell(id, Msg("You've designed $0.", Name(name)));
   return absl::OkStatus();
 }
 
 const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
+  if (!player.skills.contains(id) || player.cooldowns.contains(id)) {
+    return nullptr;
+  }
   const skills::Skill* found = FindSkill(scene_.content().skills, id);
-  if (found == nullptr || !player.skills.contains(id) ||
-      player.cooldowns.contains(id)) {
+  if (found == nullptr) {
     return nullptr;
   }
   const skills::Effect& effect = found->effect();
@@ -186,7 +199,12 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       static_cast<int>(effect.damage()) +
       static_cast<int>(std::lround(
           pace * static_cast<float>(ExtraDamage(level) + player.stats.damage)));
-  const int damage = total / blows + (index == blows - 1 ? total % blows : 0);
+  const int damage =
+      blow.damage() > 0
+          ? static_cast<int>(std::lround(static_cast<float>(total) *
+                                         static_cast<float>(blow.damage()) /
+                                         static_cast<float>(effect.damage())))
+          : total / blows + (index == blows - 1 ? total % blows : 0);
   // Skip evading monsters, or they could be killed from outside their leash.
   const auto open = [&](const Monster& monster) {
     return monster.motion != Motion::kDead && !monster.evading &&

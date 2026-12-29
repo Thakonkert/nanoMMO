@@ -44,6 +44,8 @@ void DrawChimneys(const std::vector<Chimney>& chimneys, const Camera3D& camera,
 struct Ablaze {
   Vector3 at;
   float tall;
+  /// Meters over the ground, of one thrown up.
+  float lift = 0.0f;
   bool by_lava = false;
 };
 

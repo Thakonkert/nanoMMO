@@ -152,9 +152,12 @@ void App::Learn(const protocol::World& world) {
   }
   windows_.skills.Learned(fresh);
   for (const uint32_t id : fresh) {
-    if (const auto skill = content_.skills.by_id.find(id);
-        skill != content_.skills.by_id.end()) {
-      announcements_.Announce(NameOf(skill->second), Tr("New skill"),
+    if (IsDesigned(id) || IsMade(id)) {
+      hotbar_.Add(id);
+    }
+    if (const skills::Skill* skill = hotbar_.Find(id);
+        skill != nullptr && EmoteOf(id) == 0) {
+      announcements_.Announce(NameOf(*skill), Tr("New skill"),
                               Announcements::Tone::kReached);
     }
   }

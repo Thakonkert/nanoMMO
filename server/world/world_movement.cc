@@ -302,16 +302,31 @@ void World::Aim(Player& player, float reach) {
   }
 }
 
-void World::Stride(Player& player, const skills::Effect& effect) {
+void World::Stride(Player& player, const skills::Effect& effect,
+                   std::chrono::nanoseconds before) {
   if (effect.strides_size() == 0) {
     return;
   }
-  const float ahead = AheadAt(
-      effect, std::chrono::duration<float, std::milli>(player.cast).count());
+  const auto ahead = [&effect](std::chrono::nanoseconds cast) {
+    return AheadAt(effect,
+                   std::chrono::duration<float, std::milli>(cast).count());
+  };
   Position at = At(player);
-  const Position to =
-      ground().Inside(player.cast_x + std::sin(player.yaw) * ahead,
-                      player.cast_z + std::cos(player.yaw) * ahead);
+  Position from{.x = player.cast_x, .z = player.cast_z};
+  float metres = ahead(player.cast);
+  if (effect.closes()) {
+    // By the step since the last tick, since what's cut off here stays off.
+    from = at;
+    metres -= ahead(before);
+    if (const std::optional<Position> target = Target(player, kAnyDistance)) {
+      constexpr float kShort = 1.2f;
+      const float gap = (target->x - at.x) * std::sin(player.yaw) +
+                        (target->z - at.z) * std::cos(player.yaw);
+      metres = std::min(metres, std::max(gap - kShort, 0.0f));
+    }
+  }
+  const Position to = ground().Inside(from.x + std::sin(player.yaw) * metres,
+                                      from.z + std::cos(player.yaw) * metres);
   Walk(ground(), at, to.x, to.z, &scene_.built());
   MoveTo(player, at);
 }

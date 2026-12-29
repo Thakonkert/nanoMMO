@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include <imgui.h>
@@ -22,21 +21,6 @@
 #include "client/ui/theme.h"
 
 namespace nanommo {
-
-namespace {
-
-void DrawFigure(ImDrawList* draw, const skills::Skill& skill, ImVec2 middle,
-                float side, ImU32 color) {
-  if (const std::string_view icon = looks::SkillIcon(skill.look().icon());
-      !icon.empty()) {
-    looks::CutOver(draw, icon, middle, side, color,
-                   color == looks::kChalk ? looks::kAsh : color);
-    return;
-  }
-  looks::GlyphOver(draw, skill.look().icon(), middle, side * 0.9f, color);
-}
-
-}  // namespace
 
 bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
                              const protocol::World& world) {
@@ -90,13 +74,14 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
             .slot = -1, .skill = skill->id(), .grab = {half, half}};
         ImGui::SetDragDropPayload(kSkillPayload, &dragged, sizeof(dragged),
                                   ImGuiCond_Once);
-        DrawFigure(ImGui::GetForegroundDrawList(), *skill, ImGui::GetMousePos(),
-                   Ui(looks::kSkillSlot), looks::kChalk);
+        looks::DrawSkillFigure(ImGui::GetForegroundDrawList(),
+                               skill->look().icon(), ImGui::GetMousePos(),
+                               Ui(looks::kSkillSlot), looks::kChalk);
         ImGui::EndDragDropSource();
       }
       const bool front = front_ == skill->id();
-      DrawFigure(draw, *skill, middle, figure,
-                 front ? looks::kChalk : looks::kAsh);
+      looks::DrawSkillFigure(draw, skill->look().icon(), middle, figure,
+                             front ? looks::kChalk : looks::kAsh);
       const std::string name = NameOf(*skill);
       ImVec2 extent = looks::Extent(fonts.bold, size, name);
       float letters = size;
@@ -160,8 +145,9 @@ float SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
   const bool tight = side < Ui(48.0f);
   float y = page.min.y;
   if (!tight) {
-    DrawFigure(draw, *skill, {page.min.x + side / 2.0f, y + side / 2.0f}, side,
-               looks::kChalk);
+    looks::DrawSkillFigure(draw, skill->look().icon(),
+                           {page.min.x + side / 2.0f, y + side / 2.0f}, side,
+                           looks::kChalk);
     y += side + Ui(page.small ? 6.0f : 24.0f);
   }
   y += looks::Say(draw, fonts.title, Ui(page.small ? 28.0f : 46.0f),

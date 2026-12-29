@@ -140,6 +140,7 @@ serialization of what the client reads, which covers the following.
 - Quests, recipes, resources, factions and the campus file in full.
 - Skills and parts without their `effect` and `art`, and skills without the `move`, the `variants` and
   the `casts` of their look, which change the picture alone, with the skills' `fishing` poses.
+- The `beats` of skills without their cuts.
 - The emotes in full.
 - The world file, from which the clients build the islands as the servers do. It leaves out the biomes'
   catches, which the servers alone read, and what the clients alone read without a change to an

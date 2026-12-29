@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <span>
@@ -24,6 +25,7 @@
 #include "client/sound/synth.h"
 #include "client/sound/takes.h"
 #include "common/content/content.h"
+#include "common/content/made.h"
 
 namespace nanommo {
 
@@ -171,6 +173,7 @@ class Soundboard {
   /// By item id.
   std::map<uint32_t, Held> held_;
   std::map<uint32_t, skills::Skill> skills_;
+  std::shared_ptr<const MadeSkills> made_;
   /// By Resource.pose.
   std::map<uint32_t, Harvesting> harvests_;
   /// Position of each basic attack in the combo, [0, 1].

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -76,6 +77,9 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   skills.set_attack(content.skills.attack);
   *skills.mutable_fishing() = content.skills.fishing;
   AddAll(content.skills.parts, *skills.mutable_parts());
+  if (content.skills.made != nullptr) {
+    AddAll(content.skills.made->beats(), *skills.mutable_beats());
+  }
   AddAll(content.skills.designs, *pack.mutable_designs());
   *pack.mutable_world() = content.world;
   AddAll(content.emotes, *pack.mutable_emotes()->mutable_emotes());
@@ -140,7 +144,10 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
                              .attack = pack.skills().attack(),
                              .parts = Indexed(pack.skills().parts()),
                              .designs = Indexed(pack.designs()),
-                             .fishing = pack.skills().fishing()},
+                             .fishing = pack.skills().fishing(),
+                             .made = std::make_shared<const MadeSkills>(
+                                 Indexed(pack.skills().beats()),
+                                 Indexed(pack.skills().parts()))},
                   .world = pack.world()};
   UseWorld(content.world);
   return content;

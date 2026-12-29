@@ -28,6 +28,7 @@
 #include "client/ui/party_window.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/settings.h"
+#include "client/ui/skill_creator.h"
 #include "client/ui/skills_window.h"
 #include "client/ui/talk_window.h"
 #include "client/ui/trade_window.h"
@@ -97,6 +98,7 @@ struct Windows {
   QuestLog quest_log;
   CraftWindow craft;
   SkillsWindow skills;
+  SkillCreator skill_creator;
   PredictedBag predicted_bag;
   LandMap land_map;
   bool trading = false;

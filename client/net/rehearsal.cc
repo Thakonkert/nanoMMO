@@ -153,6 +153,9 @@ absl::Status Rehearsal::Begin(Place at, uint32_t target,
         kind->second, PositionOf({.x = at.x + away * std::sin(kAhead),
                                   .z = at.z + away * std::cos(kAhead)})));
   }
+  if (casts) {
+    player_.skills.insert(which);
+  }
   world_->Join(kId, player_);
   world_->Pick(kId, struck);
   if (emote != 0) {
