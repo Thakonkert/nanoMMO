@@ -158,13 +158,17 @@ inline constexpr std::chrono::seconds kFireBurning{3};
 
 inline constexpr std::chrono::milliseconds kPushTime{200};
 
+/// Meters that pushes move a monster by in all, whoever they come from. It
+/// stands firm after them until kSteady has gone by without one.
+inline constexpr float kMostPushed = 1.5f;
+
 /// m/s^2. Above Earth's 9.81, which looks floaty for knocked-up monsters.
 inline constexpr float kGravity = 14.0f;
 
 /// m/s. Upward speed when a hit without lift lands on an airborne monster.
 inline constexpr float kPop = 2.5f;
 
-/// Air time cap, then the launch immunity that follows.
+/// Air time cap, then the immunity that follows to launches, as to pushes.
 inline constexpr std::chrono::milliseconds kMostInAir{2000};
 inline constexpr std::chrono::milliseconds kSteady{2000};
 
@@ -235,6 +239,9 @@ struct Monster {
   float push_x = 0.0f;
   float push_z = 0.0f;
   std::chrono::nanoseconds pushed = kPushTime;
+  /// Meters it was pushed by, and the time until they are forgotten.
+  float shoved = 0.0f;
+  std::chrono::nanoseconds firm{0};
   /// Meters off the ground, thrown by a skill, and m/s.
   float height = 0.0f;
   float rise = 0.0f;

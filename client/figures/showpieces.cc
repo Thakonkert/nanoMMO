@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -11,6 +12,7 @@
 #include <raymath.h>
 
 #include "client/figures/growth.h"
+#include "client/figures/relief.h"
 #include "client/render/triangles.h"
 #include "client/scenery/ground.h"
 #include "common/content/glyphs.h"
@@ -70,57 +72,6 @@ void AddSlab(Canvas& canvas, const Slab& slab, Color turf, Color earth,
   }
 }
 
-/// The unit ball that the moon is cut from, in a face for each of 80.
-const std::vector<std::array<Vector3, 3>>& Ball() {
-  static const auto* const kBall = [] {
-    constexpr float kGolden = 1.618034f;
-    std::array<Vector3, 12> corners = {
-        Vector3{-1, kGolden, 0}, {1, kGolden, 0},   {-1, -kGolden, 0},
-        {1, -kGolden, 0},        {0, -1, kGolden},  {0, 1, kGolden},
-        {0, -1, -kGolden},       {0, 1, -kGolden},  {kGolden, 0, -1},
-        {kGolden, 0, 1},         {-kGolden, 0, -1}, {-kGolden, 0, 1}};
-    constexpr std::array<std::array<int, 3>, 20> kFaces = {{
-        {0, 11, 5}, {0, 5, 1},  {0, 1, 7},   {0, 7, 10}, {0, 10, 11},
-        {1, 5, 9},  {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8},
-        {3, 9, 4},  {3, 4, 2},  {3, 2, 6},   {3, 6, 8},  {3, 8, 9},
-        {4, 9, 5},  {2, 4, 11}, {6, 2, 10},  {8, 6, 7},  {9, 8, 1},
-    }};
-    auto* ball = new std::vector<std::array<Vector3, 3>>();
-    for (const auto& [i, j, k] : kFaces) {
-      const Vector3 a = Vector3Normalize(corners[i]);
-      const Vector3 b = Vector3Normalize(corners[j]);
-      const Vector3 c = Vector3Normalize(corners[k]);
-      const Vector3 ab = Vector3Normalize(Vector3Add(a, b));
-      const Vector3 bc = Vector3Normalize(Vector3Add(b, c));
-      const Vector3 ca = Vector3Normalize(Vector3Add(c, a));
-      ball->push_back({a, ab, ca});
-      ball->push_back({ab, b, bc});
-      ball->push_back({ca, bc, c});
-      ball->push_back({ab, bc, ca});
-    }
-    return ball;
-  }();
-  return *kBall;
-}
-
-/// What's left of a face on the side of the plane that the way points to.
-std::vector<Vector3> Clip(const std::array<Vector3, 3>& face, Vector3 way) {
-  std::vector<Vector3> kept;
-  for (int i = 0; i < 3; ++i) {
-    const Vector3& a = face[i];
-    const Vector3& b = face[(i + 1) % 3];
-    const float da = Vector3DotProduct(a, way);
-    const float db = Vector3DotProduct(b, way);
-    if (da >= 0.0f) {
-      kept.push_back(a);
-    }
-    if ((da >= 0.0f) != (db >= 0.0f)) {
-      kept.push_back(Vector3Lerp(a, b, da / (da - db)));
-    }
-  }
-  return kept;
-}
-
 /// A glyph's strokes, in two where the pen turns sharply.
 std::vector<GlyphStroke> Penned(const std::vector<GlyphStroke>& glyph) {
   constexpr float kSharp = 0.75f;
@@ -169,7 +120,76 @@ float PenAt(const Moment& m, float quick) {
   return pen;
 }
 
+/// How the two ends of a twig meet its neighbors.
+struct Joint {
+  Vector2 side_from;
+  Vector2 side_to;
+  float tall_from = 1.0f;
+  float tall_to = 1.0f;
+  bool last = true;
+};
+
+/// Miters the bends, where two twigs of one line share a side and a height.
+std::vector<Joint> JoinTwigs(const Moment& m, std::span<const Twig> twigs) {
+  std::vector<Joint> joints;
+  joints.reserve(twigs.size());
+  // The latest twig of each depth.
+  std::array<std::size_t, 8> latest{};
+  for (std::size_t i = 0; i < twigs.size(); ++i) {
+    const Twig& twig = twigs[i];
+    const Vector2 way = Vector2Normalize(Vector2Subtract(twig.to, twig.from));
+    const Vector2 side = {way.y, -way.x};
+    const auto tall = [&](uint32_t what) {
+      return 0.6f + 0.8f * m.Random(static_cast<uint32_t>(i), what);
+    };
+    Joint joint = {.side_from = side,
+                   .side_to = side,
+                   .tall_from = tall(94),
+                   .tall_to = tall(95)};
+    std::size_t& before = latest[static_cast<std::size_t>(twig.depth) % 8];
+    if (before < i && twigs[before].depth == twig.depth &&
+        twigs[before].to.x == twig.from.x &&
+        twigs[before].to.y == twig.from.y) {
+      Joint& other = joints[before];
+      other.side_to = Vector2Normalize(Vector2Add(other.side_to, side));
+      other.last = false;
+      joint.side_from = other.side_to;
+      joint.tall_from = other.tall_to;
+    }
+    before = i;
+    joints.push_back(joint);
+  }
+  return joints;
+}
+
 }  // namespace
+
+/// Raised earth on both sides of a crack, which is `wide` from its middle to
+/// its side at most.
+void AddLips(const Moment& m, Canvas& canvas, std::span<const Vector3> line,
+             float wide, float grown, float left) {
+  std::vector<Station> stations;
+  for (std::size_t i = 0; i < line.size(); ++i) {
+    const float share =
+        static_cast<float>(i) / static_cast<float>(line.size() - 1);
+    if (share > grown) {
+      break;
+    }
+    const Vector3 way = Vector3Subtract(line[std::min(i + 1, line.size() - 1)],
+                                        line[i > 0 ? i - 1 : 0]);
+    const float full = wide * (1.0f - 0.8f * share);
+    stations.push_back(
+        {.at = {line[i].x, line[i].y - 0.05f, line[i].z},
+         .side = Vector3Normalize({way.z, 0.0f, -way.x}),
+         .wide = full,
+         .tall =
+             (0.9f + 0.5f * m.Random(static_cast<uint32_t>(i), 93)) * full});
+  }
+  AddGroove(
+      canvas.pieces, stations,
+      {.lip = canvas.look ? EarthOf(*canvas.look) : BROWN, .filled = false},
+      left);
+}
 
 void DrawFracture(const Moment& m, Canvas& canvas) {
   constexpr float kBreak = 0.09f;
@@ -214,6 +234,7 @@ void DrawFracture(const Moment& m, Canvas& canvas) {
     run(spoke);
     paint.seed = m.Random(static_cast<uint32_t>(i), 0);
     PaintLine(canvas, line, paint);
+    AddLips(m, canvas, line, 0.5f * paint.wide, grown, 1.0f - gone);
   }
   paint.wide *= 0.5f;
   paint.swell = 0.5f;
@@ -291,74 +312,382 @@ void DrawFracture(const Moment& m, Canvas& canvas) {
   }
 }
 
+/// A ridge of ice, its crest a little off the middle.
+std::array<Edge, 4> IceSection(Color pale, Color deep) {
+  return {Edge{1.0f, 0.0f, ColorLerp(deep, pale, 0.85f)},
+          {0.25f, 1.0f, pale},
+          {-0.15f, 0.95f, ColorLerp(deep, pale, 0.4f)},
+          {-1.0f, 0.0f}};
+}
+
+/// The pattern of a snowflake on the ground. A line grows out from the middle
+/// once the blade has passed over it, and the rime from the lines into the
+/// sectors between them.
+///
+///          |     /      A point of a sector is `along` one arm and then
+///          |    /       `aside` at 60 degrees from it, both as shares of the
+///          |  _/ aside  reach. The hexagon ends where they sum up to 1.
+///    along |_/
+///          o
+class Frost {
+ public:
+  static constexpr int kArms = 6;
+  static constexpr float kSixth = PI / 3.0f;
+
+  Frost(const Moment& m, const Canvas& canvas,
+        const std::array<float, kArms>& grown)
+      : m_(m), canvas_(canvas), grown_(grown) {}
+
+  /// Straight ridges of ice from the middle to the corners.
+  void DrawArms(Color color, Color deep, float left, float gleam) const {
+    constexpr int kParts = 8;
+    for (int k = 0; k < kArms; ++k) {
+      const float front = std::min(grown_[k], 1.0f);
+      if (front <= 0.0f) {
+        continue;
+      }
+      const Vector2 way = Way(k);
+      std::array<Station, kParts + 1> line;
+      for (int j = 0; j <= kParts; ++j) {
+        const float share = front * static_cast<float>(j) / kParts;
+        const float tip = std::min((front - share) * 5.0f, 1.0f);
+        const float wide = m_.fx.size() * (0.034f - 0.018f * share) * tip;
+        line[j] = {.at = Laid(Vector2Scale(way, share * m_.fx.size()), kBase),
+                   .side = {way.y, 0.0f, -way.x},
+                   .wide = wide,
+                   .tall = 0.95f * wide + 0.02f * tip};
+      }
+      AddRelief(canvas_.pieces, line, IceSection(color, deep),
+                {.glow = 0.12f + 0.4f * gleam, .gloss = 0.6f, .left = left});
+      if (front < 1.0f) {
+        // The end that grows shines.
+        const Vector3 at = Laid(Vector2Scale(way, front * m_.fx.size()), 0.14f);
+        const float half = 0.09f;
+        canvas_.strokes.Use({.style = Strokes::Style::kSoft,
+                             .bright = 1.6f * m_.calm,
+                             .cover = 0.8f});
+        canvas_.strokes.Quad(
+            {OnScreen(canvas_, at, -half, -half), -1, -1, color},
+            {OnScreen(canvas_, at, half, -half), 1, -1, color},
+            {OnScreen(canvas_, at, -half, half), -1, 1, color},
+            {OnScreen(canvas_, at, half, half), 1, 1, color});
+      }
+    }
+  }
+
+  /// Fine needles at 60 degrees off the arms, which meet halfway to the next.
+  void DrawNeedles(Color color, Color deep, float left) const {
+    constexpr int kNeedles = 9;
+    for (int k = 0; k < kArms; ++k) {
+      for (int i = 1; i <= kNeedles; ++i) {
+        const float along = static_cast<float>(i) / (kNeedles + 1);
+        const float longest = std::min(along, 1.0f - along);
+        const float shown = std::min(0.8f * (grown_[k] - along), longest);
+        if (shown <= 0.0f) {
+          continue;
+        }
+        for (const int next : {1, -1}) {
+          const Vector2 way = Way(k + next);
+          const Vector2 root = Vector2Scale(Way(k), along * m_.fx.size());
+          const Vector2 tip =
+              Vector2Add(root, Vector2Scale(way, shown * m_.fx.size()));
+          const Vector3 side{way.y, 0.0f, -way.x};
+          const float wide = 0.0085f * m_.fx.size();
+          const std::array<Station, 2> line = {
+              Station{.at = Laid(root, kBase + 0.02f),
+                      .side = side,
+                      .wide = wide,
+                      .tall = 1.3f * wide},
+              {.at = Laid(tip, kBase + 0.02f),
+               .side = side,
+               .wide = 0.0f,
+               .tall = 0.0f}};
+          AddRelief(canvas_.pieces, line, IceSection(color, deep),
+                    {.glow = 0.1f, .gloss = 0.5f, .left = left});
+        }
+      }
+    }
+  }
+
+  /// Plates of ice between the arms, broken off along the edge of the hexagon.
+  void DrawRime(Color color, Color deep, float left) const {
+    constexpr int kSteps = 6;
+    const auto corner = [&](int k, int a, int b) {
+      const float along = static_cast<float>(a) / kSteps;
+      const float aside = static_cast<float>(b) / kSteps;
+      const float there =
+          std::clamp(
+              3.0f * std::max(grown_[k] - along - 1.75f * aside,
+                              grown_[(k + 1) % kArms] - aside - 1.75f * along),
+              0.0f, 1.0f) *
+          left;
+      const Vector2 off =
+          Vector2Scale(Vector2Add(Vector2Scale(Way(k), along),
+                                  Vector2Scale(Way(k + 1), aside)),
+                       m_.fx.size());
+      // Level along the arms, where the next sector meets it.
+      const float rises =
+          a == 0 || b == 0
+              ? 0.015f
+              : 0.07f *
+                    m_.Random(static_cast<uint32_t>(k * 64 + a * 8 + b), 90);
+      return Plate{.at = Laid(off, kBase + rises * there), .there = there};
+    };
+    const auto lay = [&](const Plate& a, const Plate& b, const Plate& c,
+                         uint32_t which) {
+      if (std::max({a.there, b.there, c.there}) <= 0.0f) {
+        return;
+      }
+      const Color tone =
+          ColorLerp(deep, color, 0.3f + 0.4f * m_.Random(which, 91));
+      const auto finish = [](const Plate& one) {
+        return Finish{.glow = 0.05f, .gloss = 0.75f, .left = one.there};
+      };
+      canvas_.pieces.Add({a.at, b.at, c.at}, {tone, tone, tone},
+                         {finish(a), finish(b), finish(c)});
+    };
+    for (int k = 0; k < kArms; ++k) {
+      for (int a = 0; a < kSteps; ++a) {
+        for (int b = 0; a + b < kSteps; ++b) {
+          const auto which = static_cast<uint32_t>(k * 128 + a * 16 + 2 * b);
+          const Plate right = corner(k, a + 1, b);
+          const Plate far = corner(k, a, b + 1);
+          lay(corner(k, a, b), right, far, which);
+          if (a + b + 2 <= kSteps) {
+            lay(right, corner(k, a + 1, b + 1), far, which + 1);
+          }
+        }
+      }
+      DrawRim(k, color, deep, left);
+    }
+  }
+
+ private:
+  /// In meters, how far the ice is over the ground.
+  static constexpr float kBase = 0.05f;
+
+  struct Plate {
+    Vector3 at;
+    float there = 0.0f;
+  };
+
+  // The thick edge from one corner of the hexagon to the next.
+  void DrawRim(int k, Color color, Color deep, float left) const {
+    constexpr int kParts = 7;
+    const float reach = m_.fx.size();
+    const Vector2 out = Vector2Normalize(Vector2Add(Way(k), Way(k + 1)));
+    std::array<Station, kParts + 1> line;
+    float most = 0.0f;
+    for (int j = 0; j <= kParts; ++j) {
+      const float aside = static_cast<float>(j) / kParts;
+      const float along = 1.0f - aside;
+      const float there = std::clamp(
+          3.0f * std::max(grown_[k] - along - 1.75f * aside,
+                          grown_[(k + 1) % kArms] - aside - 1.75f * along),
+          0.0f, 1.0f);
+      most = std::max(most, there);
+      const Vector2 off =
+          Vector2Scale(Vector2Add(Vector2Scale(Way(k), along),
+                                  Vector2Scale(Way(k + 1), aside)),
+                       reach);
+      const bool ends = j == 0 || j == kParts;
+      const float rough = m_.Random(static_cast<uint32_t>(k * 16 + j), 92);
+      line[j] = {
+          .at = Laid(off, 0.0f),
+          .side = {out.x, 0.0f, out.y},
+          .wide = reach * (0.02f + (ends ? 0.0f : 0.012f * rough)) * there,
+          .tall = (ends ? 0.1f : 0.1f + 0.09f * rough) * there};
+    }
+    if (most <= 0.0f) {
+      return;
+    }
+    const std::array<Edge, 4> section = {
+        Edge{1.6f, 0.0f, ColorLerp(deep, color, 0.25f)},
+        {0.7f, 0.85f, color},
+        {-0.5f, 1.0f, ColorLerp(deep, color, 0.55f)},
+        {-1.6f, 0.4f}};
+    AddRelief(canvas_.pieces, line, section,
+              {.glow = 0.08f, .gloss = 0.8f, .left = left});
+  }
+
+  Vector2 Way(int arm) const {
+    const float turn = m_.yaw + kSixth * static_cast<float>(arm);
+    return {std::sin(turn), std::cos(turn)};
+  }
+
+  // On the ground, and up to 9 cm over a dip in it to keep the lines straight.
+  Vector3 Laid(Vector2 off, float above) const {
+    Vector3 at = OnGround(canvas_.terrain, m_.at, off, above);
+    const float far = Vector2Length(off) / m_.fx.size();
+    if (far > 0.001f) {
+      const Vector3 rim = OnGround(canvas_.terrain, m_.at,
+                                   Vector2Scale(off, 1.0f / far), above);
+      const Vector3 middle = OnGround(canvas_.terrain, m_.at, {}, above);
+      at.y = std::clamp(std::lerp(middle.y, rim.y, far), at.y, at.y + 0.09f);
+    }
+    return at;
+  }
+
+  const Moment& m_;
+  const Canvas& canvas_;
+  /// How far each line has got as a share of the reach, and on past it.
+  std::array<float, kArms> grown_;
+};
+
+/// When the blade has passed over a direction, in seconds into the cast.
+std::optional<float> PassedAt(const Moment& m, float turn) {
+  const Vector2 way{std::sin(turn), std::cos(turn)};
+  std::optional<float> before;
+  for (const BladeAt& blade : m.blade) {
+    if (blade.at < m.now - m.age) {
+      continue;
+    }
+    if (blade.at > m.now) {
+      break;
+    }
+    const Vector2 tip{blade.tip.x - m.feet.x, blade.tip.z - m.feet.z};
+    const float side = tip.x * way.y - tip.y * way.x;
+    const bool ahead = tip.x * way.x + tip.y * way.y > 0.0f;
+    if (before && ahead && (*before < 0.0f) != (side < 0.0f)) {
+      return blade.at;
+    }
+    before = ahead ? std::optional(side) : std::nullopt;
+  }
+  return std::nullopt;
+}
+
+/// How far the lines of a snowflake have got, as shares of its reach. They go
+/// on to 1.8 for the rime between them.
+std::array<float, Frost::kArms> GrownArms(const Moment& m) {
+  constexpr float kGrow = 0.26f;
+  constexpr float kArm = 0.6f;
+  std::array<float, Frost::kArms> grown{};
+  const float drawn = static_cast<float>(m.fx.drawn_ms()) / 1000.0f;
+  if (drawn <= 0.0f) {
+    grown.fill(1.12f * EaseOut(std::min(m.age / kGrow, 1.0f)) +
+               0.7f * std::clamp((m.age - kGrow) / kGrow, 0.0f, 1.0f));
+    return grown;
+  }
+  for (int k = 0; k < Frost::kArms; ++k) {
+    // Lines that the blade has missed grow as the ice is about to rise.
+    const float last = m.now - m.age + drawn - 0.5f * kArm;
+    const float from =
+        PassedAt(m, m.yaw + Frost::kSixth * static_cast<float>(k))
+            .value_or(last);
+    grown[k] =
+        1.8f * std::clamp((m.now - std::min(from, last)) / kArm, 0.0f, 1.0f);
+  }
+  return grown;
+}
+
+/// A crystal as it stands on the ground.
+struct Standing {
+  Vector3 foot;
+  /// Its tip's way, and the way across it.
+  Vector3 up;
+  Vector3 across;
+  float tall = 1.0f;
+  float wide = 0.2f;
+};
+
+/// The shards of a broken crystal `t` seconds after it broke.
+void DrawShards(const Moment& m, Canvas& canvas, const Standing& crystal,
+                uint32_t which, int count, float t) {
+  constexpr float kGravity = 9.8f;
+  const Color pale = m.Main();
+  const Color deep = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(pale, 0.5f);
+  const Vector3 out = Vector3Normalize(
+      {crystal.foot.x - m.at.x, 0.0f, crystal.foot.z - m.at.z});
+  for (int k = 0; k < count; ++k) {
+    const uint32_t i = which * 8u + static_cast<uint32_t>(k);
+    const float life = m.stay * (0.55f + 0.45f * m.Random(i, 20));
+    if (t >= life) {
+      continue;
+    }
+    const float share =
+        (static_cast<float>(k) + 0.3f) / static_cast<float>(count);
+    const float fast = 2.0f + 5.0f * m.Random(i, 21);
+    const float aside = 3.0f * (m.Random(i, 22) - 0.5f);
+    const float rise = 2.0f + 4.5f * m.Random(i, 23) * (0.5f + share);
+    // The air slows them.
+    const float gone = (1.0f - std::exp(-1.6f * t)) / 1.6f;
+    Vector3 at = Along(crystal.foot, crystal.up, share * crystal.tall);
+    at.x += (fast * out.x - aside * out.z) * gone;
+    at.z += (fast * out.z + aside * out.x) * gone;
+    at.y += rise * t - 0.5f * kGravity * t * t;
+    const float ground = canvas.terrain.HeightUnder(at.x, m.at.y, at.z) + 0.03f;
+    const bool lies = at.y < ground;
+    at.y = std::max(at.y, ground);
+    const Vector3 axis = Vector3Normalize(
+        {m.Random(i, 24) - 0.5f, 0.3f, m.Random(i, 25) - 0.5f});
+    const float spin =
+        (lies ? 0.6f : 1.0f) * (6.0f + 12.0f * m.Random(i, 26)) * t;
+    const float left = std::clamp(2.2f * (1.0f - t / life), 0.0f, 1.0f);
+    // One that flies at the camera would hide the rest.
+    const float clear =
+        std::clamp(0.4f * (Vector3Distance(at, canvas.eye) - 1.5f), 0.0f, 1.0f);
+    const float small = (0.7f + 0.5f * m.Random(i, 27)) * left * clear;
+    if (small <= 0.02f) {
+      continue;
+    }
+    canvas.pieces.Add(
+        Pieces::Shape::kCrystal,
+        Laid(at, Vector3RotateByAxisAngle(crystal.across, axis, spin),
+             Vector3RotateByAxisAngle(crystal.up, axis, spin),
+             {small * 0.8f * crystal.wide,
+              small * 1.3f * crystal.tall / static_cast<float>(count),
+              small * 0.8f * crystal.wide}),
+        deep, pale, {.glow = 0.35f * left, .gloss = 1.0f, .left = 1.0f});
+  }
+}
+
 void DrawSnowflake(const Moment& m, Canvas& canvas) {
   constexpr float kGrow = 0.26f;
   const float reach = m.fx.size();
-  const std::vector<Twig> flake = GrowSnowflake(m.Seed(), reach);
-  const float front = 1.12f * EaseOut(std::min(m.age / kGrow, 1.0f));
+  const std::vector<Twig> flake = GrowSnowflake(m.Seed(), reach, m.yaw);
+  const float drawn = static_cast<float>(m.fx.drawn_ms()) / 1000.0f;
+  const std::array<float, Frost::kArms> grown = GrownArms(m);
   const float gone = m.Gone();
   const Color pale = m.Main();
   const Color deep = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(pale, 0.5f);
-  // A sheet of rime under it, as far as it has got.
-  constexpr int kSides = 36;
-  canvas.strokes.Use({.style = Strokes::Style::kFrost,
-                      .bright = 1.1f * m.calm,
-                      .cover = 0.85f,
-                      .seed = m.Random(0, 0)});
-  constexpr std::array<float, 4> kRings = {0.0f, 0.4f, 0.75f, 1.05f};
-  const float rime = std::min(front, 1.0f);
-  for (std::size_t k = 1; k < kRings.size(); ++k) {
-    for (int i = 0; i < kSides; ++i) {
-      const auto corner = [&](float share, int j) {
-        const float turn = 2.0f * PI * static_cast<float>(j) / kSides;
-        const float far = share * reach * rime;
-        const Vector2 off{far * std::sin(turn), far * std::cos(turn)};
-        const float left =
-            std::clamp(1.25f - 1.15f * share, 0.0f, 1.0f) * (1.0f - gone);
-        return Strokes::Corner{OnGround(canvas.terrain, m.at, off, 0.05f),
-                               off.x, off.y, Fade(pale, left)};
-      };
-      canvas.strokes.Quad(corner(kRings[k - 1], i),
-                          corner(kRings[k - 1], i + 1), corner(kRings[k], i),
-                          corner(kRings[k], i + 1));
-    }
-  }
   const float glint = std::fmod(m.age * 1.1f, 1.6f);
+  const Frost frost(m, canvas, grown);
+  frost.DrawRime(pale, deep, 1.0f - gone);
+  frost.DrawNeedles(pale, deep, 1.0f - gone);
+  frost.DrawArms(pale, deep, 1.0f - gone,
+                 std::max(0.0f, 1.0f - 2.0f * std::abs(glint - 0.5f)));
   uint32_t i = 0;
   for (const Twig& twig : flake) {
+    const float front = std::min(
+        grown[i * static_cast<uint32_t>(Frost::kArms) / flake.size()], 1.12f);
     ++i;
     if (front <= twig.starts) {
       continue;
     }
-    const float shown = std::min(
-        (front - twig.starts) / std::max(twig.ends - twig.starts, 0.01f), 1.0f);
-    const Vector2 end = Vector2Lerp(twig.from, twig.to, shown);
-    const std::array<Vector3, 3> line = {
-        OnGround(canvas.terrain, m.at, twig.from, 0.08f),
-        OnGround(canvas.terrain, m.at, Vector2Lerp(twig.from, end, 0.5f),
-                 0.08f),
-        OnGround(canvas.terrain, m.at, end, 0.08f)};
-    const Vector3 side = Vector3Normalize(
-        Vector3CrossProduct(Vector3Subtract(line[2], line[0]), kUp));
     // A gleam runs out along the arms from time to time.
     const float gleam = std::max(
         0.0f, 1.0f - 6.0f * std::abs(glint - 0.5f * (twig.starts + twig.ends)));
-    canvas.strokes.Use({.style = Strokes::Style::kBrush,
-                        .bright = (0.95f + 0.7f * gleam) * m.calm,
-                        .cover = 1.0f,
-                        .seed = m.Random(i, 1)});
-    std::array<Strokes::Rib, 3> ribs;
-    for (std::size_t j = 0; j < 3; ++j) {
-      const float share = 0.5f * static_cast<float>(j) * shown;
-      const float wide =
-          0.036f * reach *
-          std::max(std::lerp(twig.wide_from, twig.wide_to, share), 0.06f);
-      ribs[j] = {.at = line[j],
-                 .side = Vector3Scale(side, wide),
-                 .along = static_cast<float>(j) * 0.3f,
-                 .color = Fade(pale, 1.0f - gone)};
+    if (twig.depth > 0) {
+      const float shown = std::min(
+          (front - twig.starts) / std::max(twig.ends - twig.starts, 0.01f),
+          1.0f);
+      const Vector2 end = Vector2Lerp(twig.from, twig.to, shown);
+      const Vector2 way = Vector2Normalize(Vector2Subtract(twig.to, twig.from));
+      const Vector3 side{way.y, 0.0f, -way.x};
+      const float wide = 0.032f * reach * twig.wide_from;
+      const std::array<Station, 2> line = {
+          Station{.at = OnGround(canvas.terrain, m.at, twig.from, 0.06f),
+                  .side = side,
+                  .wide = wide,
+                  .tall = 1.05f * wide},
+          {.at = OnGround(canvas.terrain, m.at, end, 0.06f),
+           .side = side,
+           .wide = wide * std::max(twig.wide_to, 0.12f),
+           .tall = 0.3f * wide}};
+      AddRelief(
+          canvas.pieces, line, IceSection(pale, deep),
+          {.glow = 0.12f + 0.4f * gleam, .gloss = 0.6f, .left = 1.0f - gone});
     }
-    canvas.strokes.Strip(ribs);
     // Ice stands along the arms and at the ends of what branches off them.
     const int stands = twig.depth == 0 ? 2 : 1;
     if (twig.depth == 2 && m.many < 0.8f) {
@@ -371,8 +700,10 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
       const Vector2 at = Vector2Lerp(twig.from, twig.to, on);
       const float far = Vector2Length(at) / reach;
       const float when = std::lerp(twig.starts, twig.ends, on);
-      const float t =
-          (front - when) * kGrow / 1.12f * 1.6f + std::max(m.age - kGrow, 0.0f);
+      // From the blade outward once it's in the ground.
+      const float t = drawn > 0.0f ? m.age - drawn - 0.14f * far
+                                   : (front - when) * kGrow / 1.12f * 1.6f +
+                                         std::max(m.age - kGrow, 0.0f);
       if (far < 0.24f || t <= 0.0f) {
         continue;
       }
@@ -393,18 +724,79 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
       const Vector3 turned = Vector3Normalize(
           Vector3CrossProduct(way, {std::cos(6.0f * m.Random(one, 6)), 0.0f,
                                     std::sin(6.0f * m.Random(one, 6))}));
+      const Vector3 foot = OnGround(canvas.terrain, m.at, at, -0.05f);
+      // They break from the blade outward.
+      const float broken = m.age - m.span - 0.09f * far;
+      if (m.fx.count() > 0 && broken > 0.0f) {
+        const int shards =
+            std::max(static_cast<int>(m.fx.count()) - 2 * twig.depth, 1);
+        DrawShards(m, canvas,
+                   {.foot = foot,
+                    .up = way,
+                    .across = turned,
+                    .tall = tall,
+                    .wide = wide},
+                   one, shards, broken);
+        continue;
+      }
       canvas.pieces.Add(Pieces::Shape::kCrystal,
-                        Laid(OnGround(canvas.terrain, m.at, at, -0.05f), turned,
-                             way, {wide, tall, wide}),
-                        deep, pale,
+                        Laid(foot, turned, way, {wide, tall, wide}), deep, pale,
                         {.glow = 0.1f + 0.3f * gleam,
                          .gloss = 1.0f,
-                         .left = 1.0f - crumbles});
+                         .left = m.fx.count() > 0 ? 1.0f : 1.0f - crumbles});
     }
   }
 }
 
-void DrawFirebird(const Moment& m, Canvas& canvas) {
+void DrawOutline(const Moment& m, float drawn, Canvas& canvas) {
+  constexpr float kFades = 0.16f;
+  constexpr float kWide = 1.25f;
+  constexpr std::array<Vector2, 5> kBird = {{{-1.0f, 0.1f},
+                                             {-0.55f, 0.62f},
+                                             {0.0f, -0.3f},
+                                             {0.55f, 0.62f},
+                                             {1.0f, 0.1f}}};
+  const float gone = std::max((m.age - drawn) / kFades, 0.0f);
+  if (drawn <= 0.0f || gone >= 1.0f) {
+    return;
+  }
+  const Vector3 ahead = AheadOf(m.yaw);
+  const Vector3 right = RightOf(m.yaw);
+  const float pushed = 0.95f + 1.8f * gone;
+  const Vector3 middle = OnGround(canvas.terrain, m.at,
+                                  {ahead.x * pushed, ahead.z * pushed}, 1.4f);
+  std::array<Vector3, 33> line;
+  for (std::size_t i = 0; i < line.size(); ++i) {
+    const std::size_t k = std::min(i / 8, kBird.size() - 2);
+    const Vector2 at = Vector2Lerp(kBird[k], kBird[k + 1],
+                                   static_cast<float>(i - 8 * k) / 8.0f);
+    line[i] = Along(Along(middle, right, kWide * at.x), kUp, kWide * at.y);
+  }
+  const Color gold = m.Main();
+  for (const auto& [wide, color] :
+       {std::pair{0.36f, gold}, std::pair{0.15f, Hot(gold, 0.9f)}}) {
+    PaintLine(canvas, line,
+              {.style = Strokes::Style::kFlame,
+               .wide = wide,
+               .color = color,
+               .bright = 1.5f * m.calm,
+               .seed = m.Random(3, 0),
+               .full = 0.4f,
+               .to = Smooth(std::min(m.age / (0.66f * drawn), 1.0f)),
+               .left = 1.0f - gone,
+               .flow = -2.0f * m.age});
+  }
+}
+
+void DrawFirebird(const Moment& cast, Canvas& canvas) {
+  const float drawn = static_cast<float>(cast.fx.drawn_ms()) / 1000.0f;
+  DrawOutline(cast, drawn, canvas);
+  if (cast.age < drawn) {
+    return;
+  }
+  Moment m = cast;
+  m.age -= drawn;
+  m.span -= drawn;
   constexpr int kFeathers = 9;
   constexpr int kSteps = 7;
   const float u = std::min(m.age / m.span, 1.0f);
@@ -626,34 +1018,45 @@ void DrawRoots(const Moment& m, Canvas& canvas) {
   const float hot = 1.0f - Smooth(m.age / m.span);
   const float gone = m.Gone();
   const Color burnt = m.fx.shades_size() > 0 ? m.Shade(0) : BLACK;
-  const Color glow = ColorLerp(burnt, m.Main(), std::sqrt(hot));
-  canvas.strokes.Use({.style = Strokes::Style::kBrush,
-                      .bright = (0.3f + 1.2f * hot) * m.calm,
-                      .cover = 1.0f,
-                      .seed = m.Random(0, 0)});
-  float along = 0.0f;
-  for (const Twig& twig : roots) {
+  const Color earth = canvas.look ? EarthOf(*canvas.look) : BROWN;
+  const Groove groove = {
+      .lip = ColorLerp(ColorLerp(earth, WHITE, 0.12f), burnt, 0.15f * hot),
+      .bed = ColorLerp(burnt, m.Main(), std::sqrt(hot)),
+      .glow = std::sqrt(hot)};
+  // For the finest twigs, 6 triangles where a groove takes 10.
+  const std::array<Edge, 4> thin = {Edge{1.7f, -0.5f, groove.lip},
+                                    {0.7f, 0.6f, groove.bed, groove.glow},
+                                    {-0.7f, 0.6f, groove.lip},
+                                    {-1.7f, -0.5f}};
+  const std::vector<Joint> joints = JoinTwigs(m, roots);
+  for (std::size_t i = 0; i < roots.size(); ++i) {
+    const Twig& twig = roots[i];
     if (front <= twig.starts || (twig.depth > 1 && m.many < 0.6f)) {
       continue;
     }
-    const Vector3 from = OnGround(canvas.terrain, m.at, twig.from, 0.07f);
-    const Vector3 to = OnGround(canvas.terrain, m.at, twig.to, 0.07f);
-    const Vector3 side =
-        Vector3Normalize(Vector3CrossProduct(Vector3Subtract(to, from), kUp));
+    const auto station = [&](Vector2 at, float share, Vector2 side,
+                             float tall) {
+      const float far = std::min(Vector2Length(at) / reach, 1.0f);
+      const float wide =
+          (0.036f * reach * share + 0.012f) * (1.0f - 0.7f * far);
+      return Station{.at = OnGround(canvas.terrain, m.at, at, 0.03f),
+                     .side = {side.x, 0.0f, side.y},
+                     .wide = share > 0.0f ? wide : 0.0f,
+                     .tall = tall * (0.6f * wide + 0.012f)};
+    };
+    const Joint& joint = joints[i];
+    const std::array<Station, 2> line = {
+        station(twig.from, twig.wide_from, joint.side_from, joint.tall_from),
+        station(twig.to, joint.last ? 0.0f : twig.wide_to, joint.side_to,
+                joint.tall_to)};
     const float far = Vector2Length(twig.from) / reach;
     const float left =
         std::clamp(1.0f - gone * (0.8f + 0.7f * far), 0.0f, 1.0f);
-    const float wide = 0.036f * reach;
-    canvas.strokes.Strip(std::array<Strokes::Rib, 2>{
-        {{.at = from,
-          .side = Vector3Scale(side, wide * twig.wide_from + 0.012f),
-          .along = along,
-          .color = Fade(glow, left)},
-         {.at = to,
-          .side = Vector3Scale(side, wide * twig.wide_to + 0.012f),
-          .along = along + 0.3f,
-          .color = Fade(glow, left)}}});
-    along += 0.3f;
+    if (twig.depth > 1) {
+      AddRelief(canvas.pieces, line, thin, {.left = left});
+    } else {
+      AddGroove(canvas.pieces, line, groove, left);
+    }
   }
 }
 
@@ -698,131 +1101,6 @@ void DrawRift(const Moment& m, Canvas& canvas) {
                       .cover = 1.0f,
                       .seed = m.Random(0, 2)});
   canvas.strokes.Strip(ribs);
-}
-
-void DrawMoon(const Moment& m, Canvas& canvas) {
-  const float radius = m.fx.size();
-  const float waxed = std::min(m.age / m.span, 1.0f);
-  const float gone = m.Gone();
-  const float since = std::max(m.age - m.span, 0.0f);
-  Vector3 middle = m.at;
-  middle.y += (Smooth(waxed / 0.75f) - 1.0f) * (m.fx.up() + 0.4f * radius);
-  const Vector3 eyeward = Vector3Normalize(Vector3Subtract(canvas.eye, middle));
-  const Vector3 right = Vector3Normalize(Vector3CrossProduct(kUp, eyeward));
-  // The sun goes round from behind it, as over a month.
-  const float phase = PI * (1.0f - Smooth(waxed * 1.05f));
-  const Vector3 sun = Vector3Add(Vector3Scale(eyeward, std::cos(phase)),
-                                 Vector3Scale(right, std::sin(phase)));
-  const float slant = m.fx.angle() * DEG2RAD;
-  const Vector3 along = Vector3Add(Vector3Scale(canvas.right, std::cos(slant)),
-                                   Vector3Scale(canvas.up, std::sin(slant)));
-  const Vector3 cut = Vector3Normalize(Vector3CrossProduct(along, eyeward));
-  const Color pale = m.Main();
-  const Color dark = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(pale, 0.2f);
-  // The cut hangs for a moment before the halves know of it.
-  const float apart = std::max(since - 0.09f, 0.0f);
-  const float left = 1.0f - Smooth(std::max(gone - 0.22f, 0.0f) / 0.78f);
-  const float turn = 0.6f * m.Random(0, 0) + 0.25f * m.now;
-  const bool whole = since <= 0.0f;
-  for (const float side : {1.0f, -1.0f}) {
-    const Vector3 way = Vector3Scale(cut, side);
-    const float slid = 0.55f * radius * EaseOut(std::min(apart / 0.7f, 1.0f));
-    Vector3 off = Vector3Scale(along, side * slid);
-    off = Vector3Add(
-        off, Vector3Scale(way, 0.12f * radius * std::min(apart / 0.2f, 1.0f)));
-    off.y += side > 0.0f ? 0.25f * apart : -0.55f * apart * apart;
-    const float tips = side * 0.55f * Smooth(apart / 0.9f);
-    std::vector<Vector3> rim;
-    for (const std::array<Vector3, 3>& face : Ball()) {
-      std::array<Vector3, 3> turned = face;
-      for (Vector3& corner : turned) {
-        corner = Vector3RotateByAxisAngle(corner, kUp, turn);
-      }
-      const Vector3 normal = Vector3Normalize(
-          Vector3Add(Vector3Add(turned[0], turned[1]), turned[2]));
-      const std::vector<Vector3> kept =
-          whole ? std::vector<Vector3>(turned.begin(), turned.end())
-                : Clip(turned, way);
-      if (kept.size() < 3) {
-        continue;
-      }
-      const float seas =
-          Random(7, 0, static_cast<uint32_t>(&face - Ball().data()), 0);
-      const float day =
-          std::clamp(2.6f * Vector3DotProduct(normal, sun) + 0.35f, 0.0f, 1.0f);
-      // Its seas are a deep blue, and the rest about as pale as bone.
-      const Color ground =
-          seas < 0.36f ? ColorLerp(pale, Color{104, 116, 186, 255}, 0.6f)
-                       : Lit(pale, 0.86f + 0.16f * seas);
-      const Color color = ColorLerp(dark, ground, day);
-      const auto place = [&](Vector3 corner) {
-        const Vector3 tipped = Vector3RotateByAxisAngle(corner, eyeward, tips);
-        return Vector3Add(Vector3Add(middle, off),
-                          Vector3Scale(tipped, radius));
-      };
-      // About as bright by day as by night.
-      const float shine = std::lerp(0.42f, 0.05f, canvas.daylight);
-      const Pieces::How how{.glow = shine * (0.4f + 0.6f * day), .left = left};
-      for (std::size_t c = 2; c < kept.size(); ++c) {
-        canvas.pieces.Add(place(kept[0]), place(kept[c - 1]), place(kept[c]),
-                          color, how);
-      }
-      if (!whole) {
-        for (const Vector3& corner : kept) {
-          if (std::abs(Vector3DotProduct(corner, way)) < 1e-3f) {
-            rim.push_back(corner);
-          }
-        }
-      }
-    }
-    // The cut face shines, like the inside of a shell.
-    if (rim.size() >= 3) {
-      const Vector3 other = Vector3CrossProduct(way, along);
-      std::ranges::sort(rim, {}, [&](const Vector3& corner) {
-        return std::atan2(Vector3DotProduct(corner, other),
-                          Vector3DotProduct(corner, along));
-      });
-      const auto place = [&](Vector3 corner) {
-        return Vector3Add(
-            Vector3Add(middle, off),
-            Vector3Scale(Vector3RotateByAxisAngle(corner, eyeward, tips),
-                         radius));
-      };
-      for (std::size_t c = 0; c < rim.size(); ++c) {
-        canvas.pieces.Add(place({}), place(rim[c]),
-                          place(rim[(c + 1) % rim.size()]), Hot(pale, 0.4f),
-                          {.glow = 0.45f, .left = left});
-      }
-    }
-    if (whole) {
-      break;
-    }
-  }
-  canvas.strokes.Use({.style = Strokes::Style::kSoft,
-                      .bright = 0.5f * m.calm,
-                      .cover = 0.1f,
-                      .seed = 0.0f});
-  const float halo = radius * (1.9f + 0.15f * std::sin(3.0f * m.age));
-  canvas.strokes.Sheet(
-      Along(middle, eyeward, -0.9f * radius), Vector3Scale(canvas.right, halo),
-      Vector3Scale(canvas.up, halo), Fade(pale, 0.5f * waxed * (1.0f - gone)));
-  if (!whole) {
-    std::array<Vector3, 9> line;
-    for (std::size_t i = 0; i < line.size(); ++i) {
-      line[i] = Along(Along(middle, eyeward, 1.05f * radius), along,
-                      radius * (static_cast<float>(i) - 4.0f) * 0.55f);
-    }
-    const float faded = std::clamp(since / 0.6f, 0.0f, 1.0f);
-    PaintLine(canvas, line,
-              {.wide = 0.34f * radius * (1.0f - 0.7f * faded),
-               .color = pale,
-               .bright = 1.5f * m.calm,
-               .seed = m.Random(0, 1),
-               .swell = 0.6f,
-               .to = EaseOut(std::min(since / 0.05f, 1.0f)),
-               .left = 1.0f - faded,
-               .ahead = 0.4f});
-  }
 }
 
 void DrawLetter(const Moment& m, Canvas& canvas) {
@@ -884,7 +1162,8 @@ void DrawLetter(const Moment& m, Canvas& canvas) {
     line.back() = Along(line.back(), Vector3Normalize(last), 0.09f * scale);
     const auto i = static_cast<uint32_t>(s);
     PaintLine(canvas, line,
-              {.wide = (0.15f + 0.03f * m.Random(i, 0)) * scale,
+              {.style = Strokes::Style::kRift,
+               .wide = (0.15f + 0.03f * m.Random(i, 0)) * scale,
                .color = m.Main(),
                .bright = (1.5f + 0.9f * (to < 1.0f ? 1.0f : 0.0f)) * m.calm,
                .seed = m.Random(i, 1),
@@ -898,7 +1177,8 @@ void DrawLetter(const Moment& m, Canvas& canvas) {
 
 void DrawVoid(const Moment& m, Canvas& canvas) {
   const float gone = m.Gone();
-  const float open = Overshoot(Smooth(m.Done())) * (1.0f - EaseIn(gone));
+  const float open = Overshoot(Smooth(m.Done())) *
+                     (1.0f - EaseIn(std::max(2.0f * gone - 1.0f, 0.0f)));
   const float ahead = m.fx.ahead() > 0.0f ? m.fx.ahead() : 1.2f;
   Vector3 middle = Along(m.feet, AheadOf(m.yaw), ahead);
   middle.y += m.fx.up();
@@ -1070,72 +1350,6 @@ void DrawPolygon(const Moment& m, Canvas& canvas) {
          .to = to,
          .left = 1.0f - 1.1f * gone,
          .ahead = 0.4f});
-  }
-}
-
-void DrawRose(const Moment& m, Canvas& canvas) {
-  constexpr int kAcross = 4;
-  constexpr int kAlong = 4;
-  const int count = m.Count();
-  const float gone = m.Gone();
-  const Color rim = m.Main();
-  const Color heart = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(rim, 0.4f);
-  for (int k = 0; k < count; ++k) {
-    const auto i = static_cast<uint32_t>(k);
-    const float share = (static_cast<float>(k) + 0.5f) / count;
-    // The heart comes first, and the wide petals round it last.
-    const float t = m.age - 0.72f * m.span * share;
-    if (t < 0.0f) {
-      continue;
-    }
-    const float opened = Overshoot(std::min(t / 0.3f, 1.0f));
-    const float turn = kGoldenAngle * static_cast<float>(k) - 3.4f * m.now;
-    const float off =
-        std::clamp(1.5f * gone - 0.5f * (1.0f - share), 0.0f, 1.0f);
-    const float far =
-        (0.42f + 0.62f * share) * m.fx.size() / 2.0f * (0.45f + 0.55f * opened);
-    const float length = (0.42f + 0.58f * share) * m.fx.size() / 2.0f * opened;
-    const float leans =
-        std::lerp(0.3f, 1.18f, share) * (0.35f + 0.65f * opened) + 0.5f * off;
-    const Vector3 out{std::sin(turn), 0.0f, std::cos(turn)};
-    const Vector3 aside{std::cos(turn), 0.0f, -std::sin(turn)};
-    Vector3 root = OnGround(canvas.terrain, m.feet, {far * out.x, far * out.z},
-                            0.06f + 0.12f * (1.0f - share));
-    root = Along(root, out, 2.2f * EaseOut(off));
-    root.y += 1.3f * std::sin(0.5f * PI * off) - 0.6f * off * off;
-    root.x += 0.6f * off * canvas.wind.x * 0.5f;
-    root.z += 0.6f * off * canvas.wind.y * 0.5f;
-    const auto on = [&](int a, int b) {
-      const float u = static_cast<float>(a) / kAcross * 2.0f - 1.0f;
-      const float v = static_cast<float>(b) / kAlong;
-      const float wide =
-          0.62f * length * std::pow(std::sin(PI * (0.14f + 0.62f * v)), 0.9f);
-      // It cups inwards at its sides, and its lip rolls out.
-      const float cup = 0.32f * u * u * length * (1.0f - 0.5f * v);
-      const float lip = v > 0.7f ? (v - 0.7f) * 1.6f : 0.0f;
-      const float lean = leans + lip;
-      const float notch =
-          b == kAlong ? 0.06f * length * (1.0f - std::abs(u)) : 0.0f;
-      const float along = length * v - notch;
-      Vector3 at =
-          Along(root, out, along * std::sin(lean) - cup * std::cos(lean));
-      at.y += along * std::cos(lean) + cup * std::sin(lean) * 0.6f;
-      return Along(at, aside, u * wide);
-    };
-    const float dice = m.Random(i, 0);
-    const Pieces::How how{.glow = 0.2f, .gloss = 0.12f, .left = 1.0f - off};
-    for (int b = 0; b < kAlong; ++b) {
-      const auto shade = [&](int row) {
-        return ColorLerp(heart, ColorLerp(rim, WHITE, 0.12f * dice),
-                         std::pow(static_cast<float>(row) / kAlong, 0.8f));
-      };
-      for (int a = 0; a < kAcross; ++a) {
-        canvas.pieces.Add({on(a, b), on(a + 1, b), on(a + 1, b + 1)},
-                          {shade(b), shade(b), shade(b + 1)}, how);
-        canvas.pieces.Add({on(a, b), on(a + 1, b + 1), on(a, b + 1)},
-                          {shade(b), shade(b + 1), shade(b + 1)}, how);
-      }
-    }
   }
 }
 

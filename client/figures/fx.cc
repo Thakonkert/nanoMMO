@@ -739,19 +739,22 @@ void Fx::Press(std::vector<Foot>& feet) const {
           const float front = fx.size() * EaseOut(std::min(age / span, 1.0f));
           feet.push_back({.at = at,
                           .radius = front + 0.2f,
-                          .weight = 1.0f - age / life,
+                          .weight = 0.25f * (1.0f - age / life),
                           .inner = std::max(front - 1.0f, 0.0f)});
           break;
         }
         case skills::Fx::FRACTURE:
         case skills::Fx::SNOWFLAKE:
-        case skills::Fx::ROOTS:
+        case skills::Fx::ROOTS: {
+          const float flat =
+              std::max(static_cast<float>(fx.drawn_ms()) / 1000.0f, 0.12f);
           // It's flat for as long as there's a pattern to see on the ground.
           feet.push_back(
               {.at = at,
-               .radius = fx.size() * EaseOut(std::min(age / 0.12f, 1.0f)),
+               .radius = fx.size() * EaseOut(std::min(age / flat, 1.0f)),
                .weight = std::min(3.0f * (1.0f - age / life), 1.0f)});
           break;
+        }
         case skills::Fx::FIREBALL:
         case skills::Fx::GEODE: {
           // The gust leans the grass outward and lets it stand up again.

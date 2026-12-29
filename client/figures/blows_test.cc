@@ -45,6 +45,21 @@ TEST(Blows, LandWhenTheWeaponSays) {
   EXPECT_FLOAT_EQ(beats[0].at, 0.5f);
 }
 
+TEST(Blows, HoldLongerTheHarderTheyPushAndLift) {
+  const auto weight = [](float push, float lift) {
+    nanommo::skills::Skill skill;
+    nanommo::skills::Blow& blow = *skill.mutable_effect()->add_blows();
+    blow.set_push(push);
+    blow.set_lift(lift);
+    return nanommo::BeatsOf(skill, nullptr).at(0).weight;
+  };
+
+  EXPECT_FLOAT_EQ(weight(0.0f, 0.0f), 1.0f);
+  EXPECT_FLOAT_EQ(weight(0.4f, 0.0f), 1.5f);
+  EXPECT_FLOAT_EQ(weight(0.0f, -1.0f), 1.5f);
+  EXPECT_FLOAT_EQ(weight(1.5f, 2.0f), 2.5f);
+}
+
 TEST(Blows, StrikeTheTargetInReach) {
   const nanommo::items::Weapon hammer = Hammer();
   const Figure you = {.id = 1, .target = kWolf};

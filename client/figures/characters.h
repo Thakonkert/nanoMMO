@@ -246,6 +246,8 @@ class Characters {
     std::map<int, Piece> pieces;
     /// Corruption cells by variant, built when first drawn.
     mutable std::map<uint32_t, Mesh> cells;
+    /// Moves of skills with tracks of the hands, built when first played.
+    mutable std::map<uint32_t, RiggedMove> grips;
   };
 
   struct Pose {

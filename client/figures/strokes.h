@@ -29,7 +29,7 @@ class Strokes {
     kRift,
     kFrost,
     kWind,
-    /// A dark hole with a ring of light, by u and v as kSoft.
+    /// A black hole in a disk of light, by u and v as kSoft.
     kVoid,
     /// Lit by the land's light and not by its own.
     kDust,

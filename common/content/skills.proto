@@ -160,6 +160,8 @@ message Move {
 
 message Fx {
   enum Kind {
+    reserved 39;
+    reserved "ROSE";
     // Kinds up to GLYPH are for `fx`. SHAKE and ZOOM move the camera, SPLASH is
     // drawn, and the others select a sound. Ribbon along the path of the blade.
     TRAIL = 0;
@@ -210,7 +212,8 @@ message Fx {
     SHOCK = 24;
     // Broken ground along `count` spokes, with slabs `up` meters high.
     FRACTURE = 25;
-    // Snowflake that grows over the ground and rises as ice.
+    // Snowflake that grows over the ground and rises as ice. After for_ms its
+    // crystals dissolve, or break into `count` shards each.
     SNOWFLAKE = 26;
     FIREBIRD = 27;
     // Forked bolt from the sky.
@@ -233,8 +236,6 @@ message Fx {
     BLOOM = 37;
     // Star polygon {count/3}, one edge per hit.
     POLYGON = 38;
-    // Rose curve with `count` petals around the player.
-    ROSE = 39;
     // Point light without geometry, `count` times as bright as its color.
     LIGHT = 40;
     // `count` small fires in the skill's arc.
@@ -263,6 +264,21 @@ message Fx {
     RIPPLES = 50;
     // Bamboo that grows under the spots, `size` thick. It falls over stay_ms.
     BAMBOO = 51;
+    // `count` spikes out of the hit in all directions, `size` across, the longest
+    // the way of the blow.
+    STARBURST = 52;
+    // Wave that stands up behind the path of the blade, `size` tall, and breaks
+    // outward over stay_ms, with `count` pieces off its crest.
+    SWELL = 53;
+    // Jagged bolt from the sky, about `size` wide with `count` branches, that
+    // strikes three times. Threads of the first shade wind around it.
+    THUNDER = 54;
+    // `count` arcs that jump to the blade and crawl on it, more of them over
+    // for_ms, or all over the target. `size` is how far they stray.
+    ARCS = 55;
+    // Magic circle on the ground, `size` in radius, that is drawn over for_ms
+    // with an edge of its star for each blow.
+    SIGIL = 56;
   }
   enum Piece {
     PETAL = 0;
@@ -316,6 +332,9 @@ message Fx {
   float ahead = 14;
   // Added to `up`, as a share of the target's height.
   float high = 15;
+  // The outline is drawn first, for this long. The ice of a SNOWFLAKE rises
+  // after it, and a FIREBIRD flies off.
+  uint32 drawn_ms = 16;
 }
 
 // Place that the player strikes from, around the target as drawn. The figure

@@ -302,9 +302,13 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
 
 void World::Push(Position from, Monster& monster, float metres) {
   const float distance = Distance(from, At(monster));
-  if (metres == 0.0f || distance == 0.0f) {
+  // Less than this is what rounding leaves of kMostPushed.
+  constexpr float kLeast = 0.01f;
+  metres = std::min(metres, kMostPushed - monster.shoved);
+  if (metres < kLeast || distance == 0.0f) {
     return;
   }
+  monster.firm = kSteady;
   monster.pushed_from_x = monster.x;
   monster.pushed_from_z = monster.z;
   monster.push_x = (monster.x - from.x) / distance * metres;
@@ -315,13 +319,25 @@ void World::Push(Position from, Monster& monster, float metres) {
 // Ease-out quadratic over kPushTime.
 bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
   if (monster.pushed >= kPushTime) {
+    monster.firm =
+        std::max(monster.firm - time, std::chrono::nanoseconds::zero());
+    if (monster.firm == std::chrono::nanoseconds::zero()) {
+      monster.shoved = 0.0f;
+    }
     return false;
   }
+  const auto share = [](std::chrono::nanoseconds pushed) {
+    const float left = 1.0f - std::chrono::duration<float>(pushed) /
+                                  std::chrono::duration<float>(kPushTime);
+    return 1.0f - left * left;
+  };
+  const float before = share(monster.pushed);
   monster.pushed =
       std::min<std::chrono::nanoseconds>(monster.pushed + time, kPushTime);
-  const float done = std::chrono::duration<float>(monster.pushed) /
-                     std::chrono::duration<float>(kPushTime);
-  const float eased = 1.0f - (1.0f - done) * (1.0f - done);
+  const float eased = share(monster.pushed);
+  // Counted as it slides, since a later push cuts this one short.
+  monster.shoved +=
+      (eased - before) * std::hypot(monster.push_x, monster.push_z);
   Position at = At(monster);
   const Position to =
       ground().Inside(monster.pushed_from_x + monster.push_x * eased,

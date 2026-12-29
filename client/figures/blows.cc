@@ -63,12 +63,12 @@ bool Strikable(const Figure& figure) {
 
 }  // namespace
 
-// The hold grows by half per meter of push or lift.
+// The hold grows by 1.25 per meter of push and by half per meter of lift.
 std::vector<Beat> BeatsOf(const skills::Skill& skill,
                           const items::Weapon* weapon) {
   static constexpr float kHeaviest = 2.5f;
   auto weight = [](float push, float lift) {
-    return std::min(1.0f + 0.5f * (push + std::abs(lift)), kHeaviest);
+    return std::min(1.0f + 1.25f * push + 0.5f * std::abs(lift), kHeaviest);
   };
   const skills::Effect& effect = skill.effect();
   std::vector<Beat> beats;

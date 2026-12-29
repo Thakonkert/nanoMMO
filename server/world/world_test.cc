@@ -10,12 +10,15 @@
 #include <numbers>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
+#include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "gtest/gtest.h"
 
+#include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/protocol/drops.h"
 #include "common/terrain/paths.h"
@@ -287,12 +290,12 @@ TEST(World, UsesTheSkillsTheyKnowOnceTheyreReady) {
     world.Step(kTick);
   }
   EXPECT_EQ(world.monsters().at(skeleton).health, 50 - 10 - 5);
-  EXPECT_LT(world.monsters().at(skeleton).x, 4.0f);
+  EXPECT_LT(world.monsters().at(skeleton).x, 2.5f);
   for (int tick = 0; tick < 3; ++tick) {
     world.Step(kTick);
   }
   const nanommo::Monster& kicked = world.monsters().at(skeleton);
-  EXPECT_EQ(kicked.x, 4.0f);
+  EXPECT_EQ(kicked.x, 2.5f);
 
   RunOneSecond(world);
   EXPECT_EQ(world.monsters().at(skeleton).prey, 2u);
@@ -309,23 +312,24 @@ TEST(World, UsesTheSkillsTheyKnowOnceTheyreReady) {
 }
 
 TEST(World, SkillsThatLandMoreThanOnceShareTheirDamageAndPushEachTime) {
-  nanommo::World world(1, nanommo::Terrain(),
-                       nanommo::testing::With(nanommo::testing::Sword(),
-                                              *nanommo::ParseSkills(R"pb(
-                                                skills {
-                                                  id: 1
-                                                  name: "Whirlwind"
-                                                  level: 1
-                                                  effect {
-                                                    cast_ms: 1000
-                                                    reach: 5
-                                                    damage: 25
-                                                    all: true
-                                                    blows { at_ms: 300 push: 1 }
-                                                    blows { at_ms: 700 push: 1 }
-                                                  }
-                                                }
-                                              )pb")));
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Sword(),
+                             *nanommo::ParseSkills(R"pb(
+                               skills {
+                                 id: 1
+                                 name: "Whirlwind"
+                                 level: 1
+                                 effect {
+                                   cast_ms: 1000
+                                   reach: 5
+                                   damage: 25
+                                   all: true
+                                   blows { at_ms: 300 push: 0.5 }
+                                   blows { at_ms: 700 push: 0.5 }
+                                 }
+                               }
+                             )pb")));
   world.Join(1, {.skills = {1}});
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 2.0f));
@@ -341,7 +345,7 @@ TEST(World, SkillsThatLandMoreThanOnceShareTheirDamageAndPushEachTime) {
   for (int tick = 0; tick < 3; ++tick) {
     world.Step(kTick);
   }
-  EXPECT_EQ(world.monsters().at(skeleton).z, before + 1.0f);
+  EXPECT_EQ(world.monsters().at(skeleton).z, before + 0.5f);
 
   for (int tick = 0; tick < 4; ++tick) {
     world.Step(kTick);
@@ -352,7 +356,89 @@ TEST(World, SkillsThatLandMoreThanOnceShareTheirDamageAndPushEachTime) {
   for (int tick = 0; tick < 3; ++tick) {
     world.Step(kTick);
   }
-  EXPECT_EQ(world.monsters().at(skeleton).z, before + 1.0f);
+  EXPECT_EQ(world.monsters().at(skeleton).z, before + 0.5f);
+}
+
+constexpr std::string_view kShove = R"pb(
+  skills {
+    id: 1
+    name: "Shove"
+    level: 1
+    cooldown_ms: 10000
+    effect {
+      cast_ms: 400
+      reach: 5
+      damage: 1
+      all: true
+      blows { at_ms: 100 push: 1 }
+    }
+  }
+)pb";
+
+TEST(World, ACrowdPushesAMonsterNoFurtherThanItsMost) {
+  for (const int apart : {0, 1, 3}) {
+    nanommo::World world(1, nanommo::Terrain(),
+                         nanommo::testing::With(nanommo::testing::Sword(),
+                                                *nanommo::ParseSkills(kShove)));
+    constexpr int kPlayers = 15;
+    for (uint32_t id = 1; id <= kPlayers; ++id) {
+      world.Join(id, {.skills = {1}});
+    }
+    const uint32_t skeleton = world.Spawn(
+        nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
+
+    float furthest = 0.0f;
+    for (int tick = 0; tick < 45; ++tick) {
+      for (int i = 0; i < kPlayers; ++i) {
+        if (tick == i * apart) {
+          world.UseSkill(static_cast<uint32_t>(i) + 1, 1);
+        }
+      }
+      world.Step(kTick);
+      furthest = std::max(furthest, world.monsters().at(skeleton).x.metres());
+    }
+    EXPECT_EQ(world.monsters().at(skeleton).health, 50 - kPlayers);
+    EXPECT_GE(furthest, 2.0f - 1e-3f) << apart;
+    EXPECT_LE(furthest, 1.0f + nanommo::kMostPushed + 1e-3f) << apart;
+  }
+}
+
+TEST(World, AMonsterThatWasPushedFarActsThroughPushesForTwoSeconds) {
+  nanommo::SkillTable skills = *nanommo::ParseSkills(kShove);
+  skills.by_id.at(1).mutable_effect()->mutable_blows(0)->set_push(3.0f);
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Sword(), std::move(skills)));
+  for (uint32_t id = 1; id <= 3; ++id) {
+    world.Join(id, {.skills = {1}});
+  }
+  const uint32_t skeleton =
+      world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
+  const nanommo::Monster& monster = world.monsters().at(skeleton);
+  const auto step = [&](int ticks) {
+    for (int tick = 0; tick < ticks; ++tick) {
+      world.Step(kTick);
+    }
+  };
+  const auto moved = [&](uint32_t id) {
+    const int health = monster.health;
+    world.UseSkill(id, 1);
+    for (int tick = 0; tick < 10 && monster.health == health; ++tick) {
+      world.Step(kTick);
+    }
+    EXPECT_LT(monster.health, health);
+    const float before = monster.x.metres();
+    step(2);
+    return monster.x.metres() - before;
+  };
+
+  EXPECT_GT(moved(1), 0.5f);
+  step(1);
+  EXPECT_NEAR(monster.x.metres(), 1.0f + nanommo::kMostPushed, 1e-3f);
+  EXPECT_LE(moved(2), 0.0f);
+  EXPECT_EQ(monster.motion, nanommo::Motion::kAttack);
+  step(45);
+  EXPECT_GT(moved(3), 0.5f);
 }
 
 TEST(World, BlowsThatLiftThrowAMonsterUpAndBlowsInTheAirKeepItThere) {
@@ -458,6 +544,27 @@ TEST(World, OneWhoKnewARemovedSkillKnowsTheOneThatReplacesIt) {
   EXPECT_FALSE(world.players().at(1).skills.contains(9));
 }
 
+TEST(World, OneWhoKnewCycloneOrWhirlwindKnowsSeveringMoon) {
+  constexpr uint32_t kWhirlwind = 4;
+  constexpr uint32_t kCyclone = 13;
+  constexpr uint32_t kSeveringMoon = 14;
+  const absl::StatusOr<nanommo::Content> game =
+      nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(game.ok()) << game.status();
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Sword(), game->skills));
+  world.Join(1, {.skills = {kCyclone}});
+  world.Join(2, {.skills = {kWhirlwind, kCyclone, kSeveringMoon}});
+
+  for (const uint32_t id : {1u, 2u}) {
+    const auto& skills = world.players().at(id).skills;
+    EXPECT_TRUE(skills.contains(kSeveringMoon));
+    EXPECT_FALSE(skills.contains(kCyclone));
+    EXPECT_FALSE(skills.contains(kWhirlwind));
+  }
+}
+
 constexpr std::string_view kBlast = R"pb(
   skills {
     id: 1
@@ -469,7 +576,7 @@ constexpr std::string_view kBlast = R"pb(
       damage: 20
       blast: 3
       blows { at_ms: 100 }
-      blows { at_ms: 500 push: 2 }
+      blows { at_ms: 500 push: 1 }
     }
   }
 )pb";
@@ -498,10 +605,10 @@ TEST(World, ABlastHitsWhatStandsAroundTheTargetAndPushesItOutward) {
     world.Step(kTick);
   }
 
-  EXPECT_FLOAT_EQ(world.monsters().at(beside).push_x, 2.0f);
+  EXPECT_FLOAT_EQ(world.monsters().at(beside).push_x, 1.0f);
   EXPECT_FLOAT_EQ(world.monsters().at(beside).push_z, 0.0f);
   EXPECT_FLOAT_EQ(world.monsters().at(target).push_x, 0.0f);
-  EXPECT_FLOAT_EQ(world.monsters().at(target).push_z, 2.0f);
+  EXPECT_FLOAT_EQ(world.monsters().at(target).push_z, 1.0f);
 }
 
 TEST(World, ABlastStaysWhereItsFirstBlowWas) {
@@ -746,7 +853,7 @@ TEST(World, SkillsWithAnArcHitOnlyWhatsInFront) {
                                               *nanommo::ParseSkills(R"pb(
                                                 skills {
                                                   id: 1
-                                                  name: "Searing Arc"
+                                                  name: "Phoenix Arc"
                                                   level: 1
                                                   effect {
                                                     cast_ms: 1000
@@ -1438,7 +1545,7 @@ TEST(World, ASkillLandsWhereItWasAimed) {
   world.Pick(1, slammer);
   world.UseSkill(1, 1);
   RunOneSecond(world);
-  EXPECT_EQ(world.monsters().at(slammer).x, -3.0f);
+  EXPECT_EQ(world.monsters().at(slammer).x, -1.5f);
   UntilItLands(world, slammer);
   EXPECT_EQ(world.players().at(1).health, 120 - 30);
 }

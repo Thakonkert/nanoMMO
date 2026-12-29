@@ -4909,7 +4909,7 @@ msgstr ""
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 8"
-msgid "Searing Arc"
+msgid "Phoenix Arc"
 msgstr ""
 
 #. A skill's name.
@@ -4946,12 +4946,6 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 11"
 msgid "Tempest Flurry"
-msgstr ""
-
-#. A skill's name.
-#: data/skills.txtpb
-msgctxt "skill 13"
-msgid "Cyclone"
 msgstr ""
 
 #. A skill's name.
@@ -5144,6 +5138,12 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 44"
 msgid "Pick a Plant"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 49"
+msgid "Woodpecker"
 msgstr ""
 
 #. A part of the skills players design, a shape, an element or a modifier.
