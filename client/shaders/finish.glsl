@@ -95,6 +95,9 @@ float FinishShown(vec3 place, float depth) {
 // `mark` is the frame's alpha, which is low on a blade of grass and a little
 // short of 1 on a tree's leaves.
 vec3 Finished(vec3 color, vec2 at, float mark) {
+  // A bent place lies between pixels, where the nearest texels on its two
+  // sides aren't equally far and a flat slope would take lines.
+  at = (floor(at / finishPixel) + 0.5) * finishPixel;
   float depth = texture(depthMap, at).r;
   float away = FinishMeters(depth);
   vec4 back = finishBack * vec4(at * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
