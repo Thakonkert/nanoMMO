@@ -1,7 +1,6 @@
 #include "client/ui/game_menu.h"
 
 #include <array>
-#include <cstddef>
 #include <utility>
 #include <vector>
 
@@ -19,9 +18,12 @@ using nanommo::MenuTab;
 const std::vector<std::pair<int, MenuTab>> kKeys = {
     {KEY_C, MenuTab::kCharacter}, {KEY_P, MenuTab::kSkills},
     {KEY_T, MenuTab::kQuests},    {KEY_M, MenuTab::kMap},
-    {KEY_K, MenuTab::kCrafting},  {KEY_Y, MenuTab::kSocial},
-    {KEY_G, MenuTab::kSocial},    {KEY_O, MenuTab::kSettings},
+    {KEY_K, MenuTab::kCrafting},  {KEY_Y, MenuTab::kParty},
+    {KEY_G, MenuTab::kGuild},     {KEY_O, MenuTab::kSettings},
     {KEY_H, MenuTab::kSettings}};
+
+constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60, 70, 40,
+                                                          80, 55, 58, 85};
 
 }  // namespace
 
@@ -73,6 +75,13 @@ TEST(GameMenu, TurnsTheTabsAndGoesRoundAtTheEnds) {
   menu.Press(KEY_Q);
   EXPECT_EQ(menu.tab(), MenuTab::kSettings);
   menu.Press(KEY_RIGHT);
+  EXPECT_EQ(menu.tab(), MenuTab::kCharacter);
+  menu.Press(KEY_UP);
+  EXPECT_EQ(menu.tab(), MenuTab::kSettings);
+  menu.Press(KEY_UP);
+  EXPECT_EQ(menu.tab(), MenuTab::kGuild);
+  menu.Press(KEY_DOWN);
+  menu.Press(KEY_DOWN);
   EXPECT_EQ(menu.tab(), MenuTab::kCharacter);
   EXPECT_TRUE(menu.open());
 }
@@ -130,34 +139,28 @@ TEST(GameMenu, StaysClosedWhileShut) {
   EXPECT_EQ(menu.tab(), MenuTab::kQuests);
 }
 
-TEST(GameMenu, SpreadsTheTabsEvenlyUpToTheCross) {
-  constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60,  70, 40,
-                                                            80, 150, 85};
-  constexpr float kSize = 33.0f;
-  constexpr float kRoom = 1700.0f;
-  const nanommo::TabRow row = nanommo::SpreadTabs(kNames, kSize, kRoom, 26.0f);
-  EXPECT_TRUE(row.icons);
-  EXPECT_FLOAT_EQ(row.scale, 1.0f);
-  EXPECT_FLOAT_EQ(row.left.front(), 0.0f);
-  for (std::size_t i = 1; i < kNames.size(); ++i) {
-    EXPECT_NEAR(row.left[i] - row.left[i - 1] - row.wide[i - 1], row.gap, 0.01f)
-        << i;
-  }
-  EXPECT_NEAR(row.left.back() + row.wide.back() + row.gap,
-              kRoom - nanommo::TabRow::kCross * kSize, 0.01f);
+TEST(GameMenu, StacksTheTabsAsWideAsTheLongestName) {
+  const nanommo::TabColumn column =
+      nanommo::StackTabs(kNames, 33.0f, 66.0f, {1688.0f, 868.0f}, 960.0f);
+  EXPECT_TRUE(column.names);
+  EXPECT_FLOAT_EQ(column.size, 33.0f);
+  EXPECT_FLOAT_EQ(column.step, 66.0f);
+  EXPECT_GT(column.wide, 90.0f + 33.0f);
+  EXPECT_LT(column.wide, 90.0f + 2.0f * 33.0f);
 }
 
-TEST(GameMenu, LeavesTheIconsOutBeforeTheNamesShrink) {
-  constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60,  70, 40,
-                                                            80, 150, 85};
-  const nanommo::TabRow tight = nanommo::SpreadTabs(kNames, 33.0f, 800.0f, 26);
-  EXPECT_FALSE(tight.icons);
-  EXPECT_FLOAT_EQ(tight.scale, 1.0f);
-  const nanommo::TabRow least = nanommo::SpreadTabs(kNames, 33.0f, 500.0f, 26);
-  EXPECT_FALSE(least.icons);
-  EXPECT_LT(least.scale, 1.0f);
-  EXPECT_LE(least.left.back() + least.wide.back(), 500.0f);
-  EXPECT_GT(least.gap, 0.0f);
+TEST(GameMenu, ShrinksTheTabsOfAShortScreen) {
+  const nanommo::TabColumn column =
+      nanommo::StackTabs(kNames, 33.0f, 66.0f, {1688.0f, 264.0f}, 960.0f);
+  EXPECT_FLOAT_EQ(column.step * nanommo::kMenuTabs, 264.0f);
+  EXPECT_FLOAT_EQ(column.size, 16.5f);
+}
+
+TEST(GameMenu, LeavesTheNamesOutWhereThePageNeedsTheRoom) {
+  const nanommo::TabColumn column =
+      nanommo::StackTabs(kNames, 33.0f, 66.0f, {1000.0f, 868.0f}, 960.0f);
+  EXPECT_FALSE(column.names);
+  EXPECT_LE(column.wide, 33.0f);
 }
 
 TEST(GameMenu, ShowsTheWorldForAMomentOnABlowAndStaysOpen) {

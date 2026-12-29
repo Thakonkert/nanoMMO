@@ -1,7 +1,7 @@
 # Parties
 
 A party holds up to 40 players (`kMaxParty`), who see the name and health of the others in rows at the
-left of the screen, and all of them with their levels on the Party and guild tab of the menu (Y).
+left of the screen, and all of them with their levels on the Party tab of the menu (Y).
 `/invite` and a name, whatever its case, asks a player on this instance,
 who answers from a question, "Join a party?", with Join or Not now. `/leave` takes a player out.
 

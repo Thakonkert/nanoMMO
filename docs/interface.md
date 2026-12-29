@@ -145,9 +145,10 @@ their licenses, and the build copies them next to the client.
 
 ### The menu
 
-`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with seven tabs.
+`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with a column of eight tabs at its
+left.
 
-![The row of tabs over the map of the Meadows](screens/menu.webp)
+![The column of tabs beside the map of the Meadows](screens/menu.webp)
 
 ![The skills of a player, over the hotbar](screens/skills.webp)
 
@@ -158,11 +159,13 @@ their licenses, and the build copies them next to the client.
 | Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
 | Crafting | K | The recipes, with what each takes and what you have of it |
-| Party and guild | Y or G | Both lists beside each other, as both are about who you play with |
+| Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone |
+| Guild | G | The roster of your [guild](guilds.md) or its bank, and what your rank can do |
 | Settings | O, or H for the help | The settings, the help, Log out and Quit |
 
-- The tabs spread over the row up to the cross with equal gaps (`SpreadTabs`), each with an icon. A row that
-  is too narrow for that leaves the icons out before it makes the names smaller.
+- The column is as wide as its longest name (`StackTabs`), each with an icon. A screen that is too low for eight
+  tabs makes them smaller. One that would leave the page less than 960 points, or 760 on a touch screen, has the
+  icons alone, with the names in tooltips.
 - Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
   it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
   ends. W, A, S and D close it at once, since they walk.

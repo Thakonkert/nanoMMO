@@ -390,7 +390,7 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: client/ui/chat_window.cc client/ui/social_page.cc
+#: client/ui/chat_window.cc client/ui/game_menu.cc client/ui/social_page.cc
 msgid "Guild"
 msgstr ""
 
@@ -783,8 +783,8 @@ msgstr ""
 msgid "Crafting"
 msgstr ""
 
-#: client/ui/game_menu.cc
-msgid "Party and guild"
+#: client/ui/game_menu.cc client/ui/party_window.cc client/ui/social_page.cc
+msgid "Party"
 msgstr ""
 
 #: client/ui/game_menu.cc client/ui/menu.cc
@@ -1968,10 +1968,6 @@ msgstr ""
 msgid "Anti-aliasing"
 msgstr ""
 
-#: client/ui/party_window.cc client/ui/social_page.cc
-msgid "Party"
-msgstr ""
-
 #: client/ui/party_window.cc
 msgid "Join a party?"
 msgstr ""
@@ -2294,7 +2290,7 @@ msgid "You're in no party. Asking someone starts one."
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Level $0, leads"
+msgid "Leave the party"
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2306,7 +2302,7 @@ msgid "Ask them to join"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Leave the party"
+msgid "Level $0, leads"
 msgstr ""
 
 #: client/ui/social_page.cc
