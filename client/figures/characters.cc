@@ -31,8 +31,9 @@ namespace nanommo {
 
 namespace {
 
-// The Linen Shirt and the Cloth Trousers of items.txtpb.
-constexpr uint32_t kPlainShirt = 8;
+// Of items.txtpb.
+constexpr uint32_t kPlainJacket = 8;
+constexpr uint32_t kLinenShirt = 78;
 constexpr uint32_t kPlainTrousers = 9;
 
 // Die of Chance() that picks a monster's swing. Those of the idles are lower.
@@ -219,7 +220,9 @@ std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
       part.set_flatten(std::min(1.0f, part.flatten() * std::sqrt(by)));
     }
     part.set_start_radius(part.start_radius() * by);
-    part.set_end_radius(part.end_radius() * by);
+    // The belly narrows to the chest, which keeps it inside a coat.
+    part.set_end_radius(part.end_radius() *
+                        (round && part.to() == "Spine1" ? build->girth() : by));
     figures::Offset& size = *part.mutable_size();
     if (round && size.z() < size.x()) {
       size.set_z(std::min(size.x(), size.z() * std::pow(by, 0.3f)));
@@ -1832,7 +1835,8 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
   }
   if (figure.body && character.dressed && !character.tinted) {
     for (const auto& [plain, bare] :
-         {std::pair{kPlainShirt, !body}, std::pair{kPlainTrousers, !legs}}) {
+         {std::pair{figure.npc ? kLinenShirt : kPlainJacket, !body},
+          std::pair{kPlainTrousers, !legs}}) {
       const auto worn = character.garments.find(plain);
       if (bare && worn != character.garments.end()) {
         draw(worn->second.model, worn->second.dyed ? color : WHITE);

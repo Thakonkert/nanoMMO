@@ -48,7 +48,7 @@ kinds {
     skin: 0xDEAA80FF
     hair_color: 0x5C3822FF
     hair: 1
-    wearing: [8, 9, 10, 31]
+    wearing: [78, 9, 10, 31]
   }
 }
 # --8<-- [end:merchant]
@@ -60,7 +60,7 @@ kinds {
     skin: 0xFAD6B4FF
     hair_color: 0xE2BA5CFF
     hair: 2
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 kinds {
@@ -89,7 +89,7 @@ kinds {
     skin: 0xC48A62FF
     hair_color: 0x969696FF
     hair: 1
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 # --8<-- [start:trainer]
@@ -103,7 +103,7 @@ kinds {
     hair_color: 0x1C181AFF
     hair: 0
     weapon: 1
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 # --8<-- [end:trainer]
@@ -116,7 +116,7 @@ kinds {
     skin: 0xE8B98FFF
     hair_color: 0x3B2A20FF
     hair: 1
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 kinds {
@@ -127,7 +127,7 @@ kinds {
     skin: 0xB7835CFF
     hair_color: 0xD9A441FF
     hair: 2
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 kinds {
@@ -139,7 +139,7 @@ kinds {
     hair_color: 0x1C181AFF
     hair: 3
     weapon: 1
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 
@@ -176,7 +176,7 @@ kinds {
     skin: 0xE8BE98FF
     hair_color: 0xC9C6C0FF
     hair: 1
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 kinds {
@@ -190,7 +190,7 @@ kinds {
     skin: 0x8A5A3CFF
     hair_color: 0x231C19FF
     hair: 4
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 # --8<-- [end:candlemere]
@@ -215,7 +215,7 @@ kinds {
     skin: 0xC98F68FF
     hair_color: 0x8E8A84FF
     hair: 3
-    wearing: [4, 8, 9, 11]
+    wearing: [4, 78, 9, 11]
   }
 }
 

@@ -24,8 +24,8 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
     uint32_t account) {
   const absl::StatusOr<Result> rows = database_.Run(
       "SELECT id, name, world, experience, land, COALESCE(weapon, 0), "
-      "items_revision IS NULL, build, skin, hair_color, hair, shirt, eyes, "
-      "eye_lines, mouth "
+      "items_revision IS NULL, build, skin, hair_color, hair, eyes, eye_lines, "
+      "mouth "
       "FROM players WHERE account_id = ? ORDER BY id",
       {absl::StrCat(account)});
   if (!rows.ok()) {
@@ -67,20 +67,13 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
       looks.set_skin(skin);
       looks.set_hair_color(hair_color);
       looks.set_hair(hair);
-      uint32_t shirt = 0;
-      if (!row[11].empty()) {
-        if (!absl::SimpleAtoi(row[11], &shirt)) {
-          return absl::InternalError("looks that aren't numbers");
-        }
-        looks.set_shirt(shirt);
-      }
       uint32_t eyes = 0;
       uint32_t lines = 0;
       uint32_t mouth = 0;
-      if (!row[12].empty() && !row[13].empty() && !row[14].empty()) {
-        if (!absl::SimpleAtoi(row[12], &eyes) ||
-            !absl::SimpleAtoi(row[13], &lines) ||
-            !absl::SimpleAtoi(row[14], &mouth)) {
+      if (!row[11].empty() && !row[12].empty() && !row[13].empty()) {
+        if (!absl::SimpleAtoi(row[11], &eyes) ||
+            !absl::SimpleAtoi(row[12], &lines) ||
+            !absl::SimpleAtoi(row[13], &mouth)) {
           return absl::InternalError("looks that aren't numbers");
         }
         looks.set_eyes(eyes);
@@ -133,19 +126,15 @@ absl::StatusOr<uint32_t> Characters::Create(
   }
   // Not checked against the content. Clients wrap numbers past the last look.
   std::vector<std::string> values = {absl::StrCat(account), world, name};
-  std::array<std::optional<uint32_t>, 8> places;
+  std::array<std::optional<uint32_t>, 7> places;
   if (looks) {
     places = {looks->build(), looks->skin(), looks->hair_color(),
               looks->hair()};
-    // 0.94.0 clients send no shirt color, and those before 0.118.77 no face.
-    // The id picks them.
-    if (looks->has_shirt()) {
-      places[4] = looks->shirt();
-    }
+    // Clients before 0.118.77 send no face. The id picks one.
     if (looks->has_eyes() && looks->has_eye_lines() && looks->has_mouth()) {
-      places[5] = looks->eyes();
-      places[6] = looks->eye_lines();
-      places[7] = looks->mouth();
+      places[4] = looks->eyes();
+      places[5] = looks->eye_lines();
+      places[6] = looks->mouth();
     }
   }
   std::vector<std::string_view> chosen;
@@ -165,8 +154,7 @@ absl::StatusOr<uint32_t> Characters::Create(
   // key reports a taken name.
   const absl::StatusOr<Result> inserted = database_.Run(
       absl::StrCat("INSERT INTO players (account_id, world, name, x_mm, z_mm, "
-                   "build, skin, hair_color, hair, shirt, eyes, eye_lines, "
-                   "mouth) "
+                   "build, skin, hair_color, hair, eyes, eye_lines, mouth) "
                    "SELECT ?, ?, ?, 0, 0, ",
                    absl::StrJoin(chosen, ", "),
                    " FROM DUAL WHERE (SELECT COUNT(*) FROM players WHERE "

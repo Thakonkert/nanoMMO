@@ -13,7 +13,6 @@
 
 #include "client/figures/arts.h"
 #include "client/figures/strokes.h"
-#include "client/render/scene.h"
 #include "client/scenery/ground.h"
 #include "common/terrain/terrain.h"
 
@@ -110,7 +109,7 @@ Color Streaks::ColorOf(const Figure& figure) const {
       return cloak->second;
     }
   }
-  return nanommo::ColorOf(figure);
+  return figure.color;
 }
 
 void Streaks::Update(const std::vector<Figure>& figures, float seconds) {

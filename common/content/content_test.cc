@@ -1913,7 +1913,7 @@ TEST(Content, RefusesUniformsThatDontAddUp) {
   EXPECT_EQ(refusal(1),
             "the uniform of Concordia has the Sword, which isn't clothing");
   EXPECT_EQ(refusal(8),
-            "the uniform of Concordia has the Linen Shirt over another of its "
+            "the uniform of Concordia has the Plain Jacket over another of its "
             "items");
 }
 

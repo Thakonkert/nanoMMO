@@ -532,12 +532,12 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   const nanommo::Pixel dressed = target.ReadPixel(chest.x, chest.y);
   EXPECT_GT(dressed.b, dressed.g);
 
-  renderer.set_figures({{.id = 1, .wearing = {8}}});
+  renderer.set_figures({{.id = 1, .color = ORANGE, .wearing = {8}}});
   target.Render(renderer);
   const nanommo::Pixel orange = target.ReadPixel(chest.x, chest.y);
   EXPECT_GT(orange.r, orange.g);
   EXPECT_GT(orange.g, orange.b);
-  renderer.set_figures({{.id = 2, .wearing = {8}}});
+  renderer.set_figures({{.id = 2, .color = BLUE, .wearing = {8}}});
   renderer.Animate(5.0f);
   target.Render(renderer);
   const nanommo::Pixel blue = target.ReadPixel(chest.x, chest.y);
@@ -573,11 +573,54 @@ TEST(Characters, DrawsAFaceForEachPickOfEyes) {
   const nanommo::Renderer renderer(content);
   content.figures.clear_eyes();
   const nanommo::Renderer blank(content);
-  EXPECT_EQ(face(blank, {.skin = 0xFAD6B4FF}), 0);
+  const int without = face(blank, {.skin = 0xFAD6B4FF});
   for (uint32_t shape = 0; shape < 3; ++shape) {
     EXPECT_GT(
-        face(renderer, {.skin = 0xFAD6B4FF, .eyes = shape, .eye_lines = 0}), 40)
+        face(renderer, {.skin = 0xFAD6B4FF, .eyes = shape, .eye_lines = 0}),
+        without + 40)
         << shape;
+  }
+}
+
+TEST(Characters, KeepsTheBodyInsideTheStartingJacketOnEachBuild) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Content content = GamesContent();
+  google::protobuf::RepeatedPtrField<nanommo::figures::Part>& parts =
+      *content.items.by_id.at(8).mutable_look()->mutable_parts();
+  const auto layer = std::remove_if(
+      parts.begin(), parts.end(), [](const nanommo::figures::Part& part) {
+        return part.shape() == nanommo::figures::Part::SHAPE_LIMB &&
+               part.bone().starts_with("Spine");
+      });
+  ASSERT_EQ(parts.end() - layer, 2);
+  parts.erase(layer, parts.end());
+  const nanommo::Renderer renderer(content);
+  constexpr int kSize = 32;
+  nanommo::Offscreen target(kSize, kSize);
+
+  for (uint32_t build = 0; build < 4; ++build) {
+    for (const float from : {2.2f, -2.2f}) {
+      target.RenderPreview(renderer,
+                           {.id = 1,
+                            .wearing = {8, 9, 10},
+                            .features = {{.build = build, .skin = 0x00FF00FF}}},
+                           {.position = {0.0f, 1.35f, from},
+                            .target = {0.0f, 1.35f, 0.0f},
+                            .up = {0.0f, 1.0f, 0.0f},
+                            .fovy = 10.0f,
+                            .projection = CAMERA_PERSPECTIVE});
+      int skin = 0;
+      for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize; ++x) {
+          const nanommo::Pixel pixel = target.ReadPixel(x, y);
+          skin += pixel.g > 2 * pixel.r ? 1 : 0;
+        }
+      }
+      EXPECT_EQ(skin, 0) << "build " << build << " from " << from;
+    }
   }
 }
 

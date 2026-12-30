@@ -27,7 +27,6 @@ protocol::Looks DerivedLooks(const figures::Figures& figures,
   looks.set_hair_color((mixed >> 16) %
                        PickedFrom(figures.hair_colors_size(), 0));
   looks.set_hair((mixed >> 24) % PickedFrom(figures.hairs_size(), 0));
-  looks.set_shirt(id - 1);
   const FacePick face = FaceOf(figures, {}, id);
   looks.set_eyes(static_cast<uint32_t>(face.eyes));
   looks.set_eye_lines(static_cast<uint32_t>(face.lines));

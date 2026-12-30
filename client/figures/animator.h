@@ -293,6 +293,10 @@ inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
 /// Players, monsters and NPCs each count their ids from one.
 uint64_t Who(const Figure& figure);
 
+/// Tint of the clothes on a player's body, which their effects and the dyed
+/// items over them take. Without any, that of the starting ones.
+Color ClothColor(const std::vector<uint32_t>& wearing, const ItemTable& items);
+
 /// Wraps looks out of range round, which still draws someone.
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);

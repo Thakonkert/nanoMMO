@@ -17,7 +17,7 @@ profession at or below their level in it.
 |---|---|---|---|---|---|---|
 | Carve a Bone Shield | Armorsmithing | 12 bones | A Bone Shield, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
 | Stud Leather Boots | Armorsmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
-| Quilt a Gambeson | Armorsmithing | The Linen Shirt and 10 bones | A Quilted Gambeson, with an armour of 1 and 15 health | 1 | 50 | 6 s |
+| Quilt a Gambeson | Armorsmithing | The Plain Jacket and 10 bones | A Quilted Gambeson, with an armour of 1 and 15 health | 1 | 50 | 6 s |
 | Rivet a Jerkin | Armorsmithing | A Leather Tunic and 20 bones | A Riveted Jerkin, with an armour of 2 and 10 health | 2 | 100 | 10 s |
 | Link Mail Leggings | Armorsmithing | The Cloth Trousers and 20 bones | Mail Leggings, with an armour of 1 and 5 health | 2 | 100 | 10 s |
 | Temper an Ash Shield | Armorsmithing | A Bone Shield and 20 bones | An Ash Shield, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
@@ -50,7 +50,7 @@ profession at or below their level in it.
 | Steep a Strength Potion | Alchemy | A Health Potion and 3 Fire Lilies | A Strength Potion | 2 | 100 | 6 s |
 | Steep a Greater Health Potion | Alchemy | A Health Potion and 3 Glowcaps | A Greater Health Potion | 3 | 150 | 6 s |
 
-The sword, the shirt, the trousers and the shoes are the starting ones, bones drop from Spiders, all
+The sword, the jacket, the trousers and the shoes are the starting ones, bones drop from Spiders, all
 skeletons and others, fifty to a slot, and the Ash Blade and Ash Shield also drop in the Ashlands and the
 Crypt. The Spear, the Sabre, the Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the
 Crystal Sword, the Morning Star, the Riveted Jerkin and the Mail Leggings each drop now and then too,

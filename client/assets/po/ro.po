@@ -1386,10 +1386,6 @@ msgstr "Păr"
 msgid "Hair color"
 msgstr "Culoarea părului"
 
-#: client/ui/login_screen.cc
-msgid "Shirt"
-msgstr "Cămașă"
-
 #: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Create"
 msgstr "Creare"
@@ -4323,17 +4319,17 @@ msgstr[2] "$0 de Scuturi de cenușă"
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "Linen Shirt"
-msgstr "Cămașă de in"
+msgid "Plain Jacket"
+msgstr "Jachetă simplă"
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "a Linen Shirt"
-msgid_plural "$0 Linen Shirts"
-msgstr[0] "o Cămașă de in"
-msgstr[1] "$0 Cămăși de in"
-msgstr[2] "$0 de Cămăși de in"
+msgid "a Plain Jacket"
+msgid_plural "$0 Plain Jackets"
+msgstr[0] "o Jachetă simplă"
+msgstr[1] "$0 Jachete simple"
+msgstr[2] "$0 de Jachete simple"
 
 #. An item's name.
 #: data/items.txtpb
@@ -5332,6 +5328,21 @@ msgid_plural "$0 Victoria Cloaks"
 msgstr[0] "o Pelerină Victoria"
 msgstr[1] "$0 Pelerine Victoria"
 msgstr[2] "$0 de Pelerine Victoria"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "Linen Shirt"
+msgstr "Cămașă de in"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "a Linen Shirt"
+msgid_plural "$0 Linen Shirts"
+msgstr[0] "o Cămașă de in"
+msgstr[1] "$0 Cămăși de in"
+msgstr[2] "$0 de Cămăși de in"
 
 #. A skill's name.
 #: data/skills.txtpb
@@ -6860,6 +6871,20 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Shirt"
+#~ msgstr "Cămașă"
+
+#~ msgctxt "item 8"
+#~ msgid "Linen Shirt"
+#~ msgstr "Cămașă de in"
+
+#~ msgctxt "item 8"
+#~ msgid "a Linen Shirt"
+#~ msgid_plural "$0 Linen Shirts"
+#~ msgstr[0] "o Cămașă de in"
+#~ msgstr[1] "$0 Cămăși de in"
+#~ msgstr[2] "$0 de Cămăși de in"
 
 #~ msgid "/design opens a window to design your own skill."
 #~ msgstr "/design deschide o fereastră în care se creează o abilitate proprie."

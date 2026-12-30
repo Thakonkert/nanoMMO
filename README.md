@@ -116,7 +116,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Choosing who to play, with the last one already picked"></a><br><sub>Choosing who to play, with the last one already picked</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Rowan"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Rowan</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, face and hairstyle for Rowan"></a><br><sub>Choosing a build, skin tone, face and hairstyle for Rowan</sub></td>
     <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="The gear, health and experience of a character"></a><br><sub>The gear, health and experience of a character</sub></td>
   </tr>
   <tr>
