@@ -819,17 +819,20 @@ void AddBody(std::vector<SpiderPart>& parts, const Frame& f, float open,
   }
 }
 
-// A thigh, a shin and a foot, with balls at the hip, the joints and the claw.
-void AddLeg(std::vector<SpiderPart>& parts, const Frame& f, Vector3 hip,
-            Vector3 knee, Vector3 foot, Color tint) {
+Vector3 AnkleOf(const Frame& f, Vector3 hip, Vector3 knee, Vector3 foot) {
   const Vector3 shin = Vector3Subtract(foot, knee);
   const Vector3 thigh = Vector3Subtract(knee, hip);
   const Vector3 out = Vector3Subtract(
       thigh, Vector3Scale(shin, Vector3DotProduct(thigh, shin) /
                                     Vector3DotProduct(shin, shin)));
-  const Vector3 ankle =
-      Vector3Add(Vector3Lerp(knee, foot, kAnkle),
-                 Vector3Scale(Vector3Normalize(out), kBow * f.scale));
+  return Vector3Add(Vector3Lerp(knee, foot, kAnkle),
+                    Vector3Scale(Vector3Normalize(out), kBow * f.scale));
+}
+
+// A thigh, a shin and a foot, with balls at the hip, the joints and the claw.
+void AddLeg(std::vector<SpiderPart>& parts, const Frame& f, Vector3 hip,
+            Vector3 knee, Vector3 foot, Color tint) {
+  const Vector3 ankle = AnkleOf(f, hip, knee, foot);
   const Color joint = Shade(kJointColor, tint);
   const Color leg = Shade(kLegColor, tint);
   const auto ball = [&](Vector3 at, float radius) {
@@ -844,6 +847,19 @@ void AddLeg(std::vector<SpiderPart>& parts, const Frame& f, Vector3 hip,
   ball(ankle, 1.05f * kFootRadius);
   AddTaper(parts, ankle, foot, kFootRadius * f.scale, leg);
   ball(foot, kClaw);
+}
+
+void AddBoneLeg(std::vector<SpiderPart>& parts, const Frame& f, Vector3 hip,
+                Vector3 knee, Vector3 foot, Color bone) {
+  const Vector3 ankle = AnkleOf(f, hip, knee, foot);
+  const auto limb = [&](Vector3 from, Vector3 to, float knuckle, float thin,
+                        float far_knuckle) {
+    AddBoneLimb(parts, from, to, knuckle * f.scale, thin * f.scale,
+                far_knuckle * f.scale, bone);
+  };
+  limb(hip, knee, 0.016f, 0.0085f, 0.017f);
+  limb(knee, ankle, 0.013f, 0.0065f, 0.0135f);
+  limb(ankle, foot, 0.01f, 0.005f, kClaw);
 }
 
 // How wide a taper is at its far end, next to 1 at its near end.
@@ -978,7 +994,7 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
   const Frame f = FrameOf(s, figure);
   const Color tint = figure.color;
   std::vector<SpiderPart> parts;
-  parts.reserve(kBodyParts + 7 * s.count);
+  parts.reserve(kBodyParts + 9 * s.count);
   // Stained with a faction's color, not dyed.
   const bool held = figure.faction_color.a > 0;
   const Color bone = Shade(kBone, held ? ColorLerp(WHITE, tint, 0.4f) : tint);
@@ -1008,10 +1024,7 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
     const Vector3 knee = Vector3Add(hip, Turned(f, bent.knee));
     const Vector3 foot = Vector3Add(hip, Turned(f, bent.foot));
     if (figure.bones) {
-      AddBoneLimb(parts, hip, knee, 0.016f * f.scale, 0.0085f * f.scale,
-                  0.017f * f.scale, bone);
-      AddBoneLimb(parts, knee, foot, 0.013f * f.scale, 0.0065f * f.scale,
-                  kClaw * f.scale, bone);
+      AddBoneLeg(parts, f, hip, knee, foot, bone);
       continue;
     }
     AddLeg(parts, f, hip, knee, foot, tint);
