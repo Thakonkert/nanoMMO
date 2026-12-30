@@ -29,8 +29,9 @@ struct Popup {
   float age = 0.0f;
 };
 
-/// How a number is drawn at its age. It lands large, settles, and rises once it
-/// has been read.
+/// How a number is drawn at its age. It lands large and settles. Your hits on
+/// monsters stay with their cut and are gone after 1.1 s, and the others rise
+/// once they have been read.
 ///
 /// ```
 ///  scale 1.25 \                                rise       ___--- 1.2 m
@@ -44,6 +45,9 @@ struct PopupPose {
   float rise = 0.0f;
   float shown = 1.0f;
 };
+
+/// Whether the number is on a cut of a brush, as your hits on monsters are.
+bool OnCut(const Popup& popup);
 
 PopupPose PoseOf(const Popup& popup);
 
@@ -60,6 +64,10 @@ class CombatText {
   const std::vector<Popup>& popups() const { return popups_; }
 
  private:
+  /// Your hits take turns at a few places, and a quick fourth one would be
+  /// written over the first.
+  void LeavePlaceTo(const Popup& hit);
+
   std::vector<Popup> popups_;
   /// The average of your last hits, or 0 before the first.
   float usual_ = 0.0f;
