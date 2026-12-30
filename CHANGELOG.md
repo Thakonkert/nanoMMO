@@ -10,8 +10,13 @@ the same major and minor version, and turns the others away.
 ## 0.118.79 (2026-12-30)
 
 Maud Tilling comes back to Wenfold, the windows are drawn on charred wood, big weapons take both hands, and griffins fly
-over Candlemere. The clients and the servers have to be updated together, since the content of the two has changed.
-There are no new migrations.
+over Candlemere. The downloads start at our server. The clients and the servers have to be updated together, since the
+content of the two has changed. There are no new migrations.
+
+Downloads
+
+- The clients for Windows, macOS and Linux start at nanommo-live.nenuadrian.com in place of localhost, and come with the
+  certificate of its authority. A client that has logged in elsewhere keeps its address.
 
 Story
 
@@ -19,6 +24,8 @@ Story
   fourth cinematic ([The main story](docs/quests.md#the-main-story)).
 - Each of the three heralds has a quest about the Fault, of which a character does one. Turning it in closes the other
   two ([The heralds' quests](docs/quests.md#the-heralds-quests)).
+- The first cinematic plays at the first start of the client, before the login
+  ([The prologue](docs/cinematics.md#the-prologue)). The rest of it starts straight out of the loading screen.
 - The corruption is drawn as solid black squares, on the ground and on animals.
 
 Characters
@@ -49,6 +56,8 @@ World
 Interface
 
 - Windows, tooltips and the bag are on dark charred wood.
+- The names of items, skills and quests are in the gothic font of the titles, and speech and stories are in a serif.
+- The number of a hit on a monster stands on the cut of a brush, black for a usual hit and vermilion for a hard one.
 - A skill that is ready has an ember light on the hotbar, and health is blood red.
 - The tabs of the menu stand in a column at the left, with Party on Y and Guild on G. Cmd or Ctrl and a number go to a
   tab.
@@ -57,6 +66,7 @@ Interface
 - A blow that lands while the menu is open crosses the screen as the cut of a brush.
 - The arrows at the edges of a list scroll it, and a tap on a trackpad counts as a click.
 - The logo is in the middle of the login, with errors in a box below it.
+- About has anshii360 and umarcodes among the contributors.
 
 Website
 
