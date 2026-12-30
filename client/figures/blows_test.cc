@@ -122,6 +122,31 @@ TEST(Blows, StrikeAroundTheTargetWithABlast) {
       nanommo::StruckBy(blast, nullptr, you, {you, beside, nearer}).empty());
 }
 
+TEST(Blows, StrikeTheRivalsThatAnAreaCovers) {
+  nanommo::skills::Skill skill;
+  skill.mutable_effect()->set_damage(20);
+  skill.mutable_effect()->set_reach(4.0f);
+  const Figure you = {.id = 1, .faction = 1, .target_player = 2};
+  const std::vector<Figure> figures = {
+      you,
+      {.id = 2, .faction = 2, .position = {0.0f, 0.0f, 2.0f}},
+      {.id = 3, .faction = 2, .position = {1.0f, 0.0f, 2.0f}},
+      {.id = 4, .faction = 1, .position = {-1.0f, 0.0f, 2.0f}},
+      {.id = 5, .faction = 2, .position = {0.0f, 0.0f, 9.0f}},
+      {.id = 6, .faction = 2, .npc = true, .position = {0.0f, 0.0f, 1.0f}},
+      Wolf(1.0f)};
+  const auto struck = [&](bool battle) {
+    return nanommo::RivalsStruckBy(skill, nullptr, you, figures, 0, battle);
+  };
+
+  EXPECT_EQ(struck(true), std::vector<uint32_t>{2});
+  skill.mutable_effect()->set_all(true);
+  EXPECT_EQ(struck(true), (std::vector<uint32_t>{2, 3}));
+  EXPECT_EQ(struck(false), std::vector<uint32_t>{2});
+  skill.mutable_effect()->set_damage(0);
+  EXPECT_TRUE(struck(true).empty());
+}
+
 TEST(Blows, HopFromTheTargetToTheOthersInReach) {
   nanommo::skills::Skill skip;
   skip.mutable_effect()->set_damage(20);

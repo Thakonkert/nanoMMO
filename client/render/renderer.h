@@ -294,6 +294,9 @@ class Renderer {
     held_poses_.Hit(monster, player);
   }
 
+  /// See Fx::set_battle().
+  void set_battle(bool battle) { fx_->set_battle(battle); }
+
   /// Strength of a heavy hit, [0, 1]. Fades out over kJoltTime seconds.
   static constexpr float kJoltTime = 0.45f;
   void Jolt(float strength);

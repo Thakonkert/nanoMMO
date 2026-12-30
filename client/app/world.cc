@@ -336,6 +336,7 @@ void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
   const bool battle = Lands()[land_].battle;
   const bool lobbied = battle && world.battle().lobby() > 0;
   animator_.set_battle(battle);
+  renderer_.set_battle(battle);
   if (lobbied == lobby_.has_value() && lobbied == renderer_.has_hall()) {
     return;
   }

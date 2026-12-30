@@ -31,6 +31,11 @@ void HeldPoses::Hit(uint32_t monster, uint32_t player) {
   players_hit_.push_back(player);
 }
 
+void HeldPoses::HitRival(uint32_t rival, uint32_t player) {
+  players_hit_.push_back(rival);
+  players_hit_.push_back(player);
+}
+
 void HeldPoses::Apply(std::vector<Figure>& figures, float seconds) {
   constexpr float kStep = 1.0f / kPosesASecond;
   for (auto& [who, held] : held_) {

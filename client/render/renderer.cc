@@ -1099,6 +1099,12 @@ void Renderer::AnimateFigures(float seconds) {
   fx_->Update(figures_, seconds);
   fireworks_->Update(seconds);
   contacts_ = fx_->TakeContacts();
+  for (const Contact& contact : contacts_) {
+    for (const uint32_t rival : contact.rivals) {
+      reactions_.HitRival(rival, contact.player, contact.weight);
+      held_poses_.HitRival(rival, contact.player);
+    }
+  }
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
