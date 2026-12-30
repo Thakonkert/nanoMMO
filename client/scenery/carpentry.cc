@@ -408,12 +408,36 @@ Carpenter::Glazed Carpenter::Window(const Side& side, const Glazing& glazing) {
              0.028f, Pane(glass, 97 * i + 13 * row + column));
     }
   }
+  // By corner of the arch, from the right, and by how far out of the glass.
+  constexpr int kSegments = 5;
+  const auto arch = [&](int k, float grow) {
+    const float turn = kPi * static_cast<float>(k) / kSegments;
+    return Vector2{glazing.u + (half + grow) * std::cos(turn),
+                   high + (0.75f * half + grow) * std::sin(turn)};
+  };
+  const auto top = [&](float x) {
+    for (int k = 0; glazing.arched && k < kSegments; ++k) {
+      const Vector2 a = arch(k, 0.0f);
+      const Vector2 b = arch(k + 1, 0.0f);
+      if (x >= b.x && x <= a.x) {
+        return std::lerp(a.y, b.y, (a.x - x) / (a.x - b.x));
+      }
+    }
+    return high;
+  };
   const Color lead = Shade(glazing.frame, 0.8f);
   for (int column = 1; column < columns; ++column) {
     const float x = std::lerp(
         left, right, static_cast<float>(column) / static_cast<float>(columns));
-    square(parts_.fine, x - 0.014f, low, x + 0.014f, high, 0.045f, lead);
-    square(parts_.inside, x - 0.014f, low, x + 0.014f, high, 0.02f, lead, true);
+    square(parts_.fine, x - 0.014f, low, x + 0.014f, top(x), 0.045f, lead);
+    square(parts_.inside, x - 0.014f, low, x + 0.014f, top(x), 0.02f, lead,
+           true);
+  }
+  if (glazing.arched) {
+    square(parts_.fine, left, high - 0.014f, right, high + 0.014f, 0.044f,
+           lead);
+    square(parts_.inside, left, high - 0.014f, right, high + 0.014f, 0.02f,
+           lead, true);
   }
   for (int row = 1; row < rows; ++row) {
     const float y = std::lerp(
@@ -427,12 +451,6 @@ Carpenter::Glazed Carpenter::Window(const Side& side, const Glazing& glazing) {
   Plate(parts_.trim, side, right, low - 0.02f, right + kBar, high, kFrameOut,
         glazing.frame);
   if (glazing.arched) {
-    constexpr int kSegments = 5;
-    const auto arch = [&](int k, float grow) {
-      const float turn = kPi * static_cast<float>(k) / kSegments;
-      return Vector2{glazing.u + (half + grow) * std::cos(turn),
-                     high + (0.75f * half + grow) * std::sin(turn)};
-    };
     const Vector3 behind =
         Vector3Subtract(On(side, glazing.u, high, 0.0f), ahead);
     for (int k = 0; k < kSegments; ++k) {
@@ -515,7 +533,7 @@ Carpenter::Glazed Carpenter::Window(const Side& side, const Glazing& glazing) {
                            .low = low,
                            .high = high - (glazing.arched ? 0.0f : kWithin)},
                   .rise = glazing.arched ? 0.75f * half - kWithin : 0.0f,
-                  .segments = 5,
+                  .segments = kSegments,
                   .lining = Shade(glazing.frame, 0.9f)},
       .dark = dark};
 }
