@@ -1,5 +1,6 @@
 #include "client/net/inbox.h"
 
+#include <cstdint>
 #include <deque>
 #include <string>
 
@@ -60,6 +61,34 @@ TEST(Inbox, KeepsTheChatFromBeforeAMove) {
   inbox.KeepChat(std::deque<protocol::Chat>(200));
   EXPECT_EQ(inbox.chat().size(), 100u);
   EXPECT_EQ(inbox.chat().back().text(), "Welcome back.");
+}
+
+TEST(Inbox, KeepsARefusalThatRepeatsOnce) {
+  const auto refusal = [](const std::string& text, int64_t at) {
+    protocol::World world;
+    protocol::Chat& line = *world.add_chat();
+    line.set_text(text);
+    line.set_refused(true);
+    line.set_at(at);
+    return world.SerializeAsString();
+  };
+  Inbox inbox;
+  for (const int64_t at : {100, 101, 102}) {
+    ASSERT_TRUE(inbox.Take(refusal("You need a Pickaxe.", at)).ok());
+    ASSERT_TRUE(inbox.Take(refusal("You're too fast.", at)).ok());
+  }
+  ASSERT_EQ(inbox.chat().size(), 2u);
+  EXPECT_EQ(inbox.chat()[0].at(), 100);
+  ASSERT_TRUE(inbox.Take(refusal("You need a Pickaxe.", 111)).ok());
+  EXPECT_EQ(inbox.chat().size(), 3u);
+
+  protocol::World said;
+  said.add_chat()->set_text("hello");
+  ASSERT_TRUE(inbox.Take(said.SerializeAsString()).ok());
+  ASSERT_TRUE(inbox.Take(said.SerializeAsString()).ok());
+  EXPECT_EQ(inbox.chat().size(), 5u);
+  ASSERT_TRUE(inbox.Take(refusal("You need a Pickaxe.", 112)).ok());
+  EXPECT_EQ(inbox.chat().size(), 6u);
 }
 
 TEST(Inbox, RefusesWhatIsntAMessage) {

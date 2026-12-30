@@ -1,5 +1,6 @@
 #include "client/ui/chat_window.h"
 
+#include <deque>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -12,6 +13,37 @@ TEST(ChatWindow, SendsALineThatStartsWithSlashGToTheGuild) {
   EXPECT_EQ(nanommo::GuildLine("meet at the gate"), std::nullopt);
   EXPECT_EQ(nanommo::GuildLine("/g "), "");
   EXPECT_EQ(nanommo::GuildLine("/go away"), std::nullopt);
+}
+
+TEST(ChatWindow, KeepsTheHelpWhereItWasAskedFor) {
+  const auto said = [](const std::string& text) {
+    nanommo::protocol::Chat line;
+    line.set_text(text);
+    return line;
+  };
+  std::deque<nanommo::protocol::Chat> lines = {said("one"), said("two")};
+  nanommo::HelpSpot help;
+  EXPECT_EQ(help.In(lines), std::nullopt);
+  help.Ask();
+  EXPECT_EQ(help.In(lines), 2u);
+  lines.push_back(said("three"));
+  lines.push_back(said("four"));
+  EXPECT_EQ(help.In(lines), 2u);
+  lines.pop_front();
+  EXPECT_EQ(help.In(lines), 1u);
+  help.Ask();
+  EXPECT_EQ(help.In(lines), 3u);
+  lines = {said("five")};
+  EXPECT_EQ(help.In(lines), std::nullopt);
+}
+
+TEST(ChatWindow, HasTheHelpFirstIfItWasAskedForInAnEmptyChat) {
+  std::deque<nanommo::protocol::Chat> lines;
+  nanommo::HelpSpot help;
+  help.Ask();
+  EXPECT_EQ(help.In(lines), 0u);
+  lines.emplace_back().set_text("one");
+  EXPECT_EQ(help.In(lines), 0u);
 }
 
 TEST(ChatWindow, WhispersTheLineAfterSlashWToThePlayerNamed) {
