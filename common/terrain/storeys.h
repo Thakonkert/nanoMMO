@@ -232,9 +232,9 @@ class Storeys {
     friend class Storeys;
 
     int CellOf(float x, float z) const;
-    /// Top of the doorway that opens the walls at a place, or nullopt.
-    std::optional<float> Through(int cell, float x, float z, float height,
-                                 float room) const;
+    /// The doorway that opens the walls at a place, or nullptr.
+    const Doorway* Through(int cell, float x, float z, float height,
+                           float room) const;
 
     StoreyPlan plan_;
     Bounds bounds_;

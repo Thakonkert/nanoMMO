@@ -1453,16 +1453,21 @@ std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
       (deep ? shape_.liquid.floats <= 0.0f : FromCanyons(x, z) > 0.0f)) {
     return std::nullopt;
   }
-  if (!deep && OnACrag(x, z)) {
+  const bool cliff = !deep && OnACrag(x, z);
+  if (cliff) {
     room.under = std::max(room.under, rest + kLeastTop);
     if (room.under > level + Storeys::kLip) {
       return std::nullopt;
     }
     room.carries = false;
-    std::tie(room.off_x, room.off_z) = OffTheCrag(x, z);
   }
-  if (!Carry(x, z, level, room)) {
+  // Closed by a solid, or by a top too close under a floor or a bridge.
+  if (!Carry(x, z, level, room) || room.under > room.over) {
     return std::nullopt;
+  }
+  // Off a rock there too, whose side can face the crag and hold a body.
+  if (cliff && !room.carries) {
+    std::tie(room.off_x, room.off_z) = OffTheCrag(x, z);
   }
   return room;
 }

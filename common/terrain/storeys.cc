@@ -483,8 +483,8 @@ Storeys::Footing Storeys::Under(float height, float x, float z,
   return under;
 }
 
-std::optional<float> Storeys::Site::Through(int cell, float x, float z,
-                                            float height, float room) const {
+const Doorway* Storeys::Site::Through(int cell, float x, float z, float height,
+                                      float room) const {
   for (const uint16_t k : doorways_in_[cell]) {
     const Doorway& door = plan_.doorways[k];
     const float dx = std::abs(x - door.x);
@@ -493,10 +493,10 @@ std::optional<float> Storeys::Site::Through(int cell, float x, float z,
     const float across = door.along_x ? dz : dx;
     if (along <= door.reach && across <= door.half - room &&
         door.sill <= height + kKnee && door.top >= height + kHead) {
-      return door.top;
+      return &door;
     }
   }
-  return std::nullopt;
+  return nullptr;
 }
 
 std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
@@ -556,12 +556,23 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
       }
     }
     if (walled) {
-      const std::optional<float> top =
+      const Doorway* door =
           site.Through(cell, x, z, std::max(level - kHair, room.rest), kBody);
-      if (!top) {
+      if (door == nullptr) {
         return std::nullopt;
       }
-      ceiling = std::min(ceiling, *top);
+      ceiling = std::min(ceiling, door->top);
+      // The wall under a doorway at the head of a stair.
+      if (door->sill > room.rest + kKnee) {
+        if (door->sill > level + kLip) {
+          return std::nullopt;
+        }
+        if (door->sill > room.under) {
+          room.under = door->sill;
+          carrier = nullptr;
+          roof = nullptr;
+        }
+      }
     }
     for (const uint16_t k : site.covers_in_[cell]) {
       const Cover& cover = site.plan_.covers[k];
@@ -628,7 +639,7 @@ bool Storeys::Blocked(float x, float z, float height) const {
       }
       walled = true;
     }
-    if (walled && !site.Through(cell, x, z, height, kBody).has_value()) {
+    if (walled && site.Through(cell, x, z, height, kBody) == nullptr) {
       return true;
     }
   }
