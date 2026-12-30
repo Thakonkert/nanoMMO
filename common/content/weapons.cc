@@ -495,6 +495,20 @@ absl::Status CheckWeaponLook(const items::Look& look) {
                      " of the way up, where it's longer than 0 and held "
                      "from 0 to 1 of the way"));
   }
+  if (look.has_second_grip() &&
+      !(look.second_grip() >= 0.0f && look.second_grip() <= 1.0f)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the left hand holds it ", look.second_grip(),
+                     " of the way up, where it holds it from 0 to 1"));
+  }
+  constexpr float kFists = 0.1f;
+  if (look.has_second_grip() &&
+      !(std::abs(look.second_grip() - look.grip()) * look.length() >= kFists)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the hands hold it ", look.grip(), " and ",
+                     look.second_grip(), " of the way up its ", look.length(),
+                     " m, where they need ", kFists, " m between them"));
+  }
   if (look.has_raise() && !(std::abs(look.raise()) <= 180.0f)) {
     return absl::InvalidArgumentError(
         absl::StrCat("a weapon is raised ", look.raise(),

@@ -20,6 +20,10 @@ const char* StatName(items::Stat stat);
 
 void StackTooltip(const ItemTable& items, const items::Stack& stack);
 
+/// The weapon in the main hand if it takes the off hand as well, or nullptr.
+const items::Item* TwoHanded(const ItemTable& items,
+                             const protocol::Inventory& bag);
+
 std::optional<uint32_t> FirstEmptySlot(const protocol::Inventory& bag);
 
 /// Use, equip or unequip, for a double click.

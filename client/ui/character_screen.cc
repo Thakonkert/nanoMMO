@@ -262,6 +262,9 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
                           ? items_.by_id.find(worn->second.item())
                           : items_.by_id.end();
     const bool empty = item == items_.by_id.end();
+    const items::Item* both = empty && slot == items::SLOT_OFF_HAND
+                                  ? TwoHanded(items_, bag)
+                                  : nullptr;
     const float text = at.x + side + Ui(16.0f);
     if (page.small) {
       looks::Say(draw, fonts.text, Ui(16.0f),
@@ -274,7 +277,9 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
                looks::kAsh, NameOf(slot));
     looks::Say(draw, empty ? fonts.text : fonts.bold, Ui(21.0f),
                {text, at.y + Ui(25.0f)}, empty ? looks::kDust : looks::kChalk,
-               empty ? Tr("Empty") : NameOf(item->second));
+               both != nullptr ? NameOf(*both)
+               : empty         ? Tr("Empty")
+                               : NameOf(item->second));
   }
 
   float y = page.min.y + Ui(6.0f) + static_cast<float>(rows) * step +

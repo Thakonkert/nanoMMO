@@ -578,6 +578,10 @@ void Characters::Hold(uint32_t id, const items::Look& look) {
                    : SlingOf(Corners(weapon, glow, sized),
                              look.has_polearm() || look.has_staff() ||
                                  look.has_pole()),
+      .second = look.has_second_grip()
+                    ? std::optional((look.second_grip() - look.grip()) *
+                                    look.length())
+                    : std::nullopt,
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
       .tip = {middle_x, box.max.y, middle_z},
       .lean = look.has_flask() || look.has_shield() ? 0.0f
@@ -866,6 +870,18 @@ void Characters::Learn(uint32_t skill, const skills::Look& look) {
   if (!look.move().keys().empty()) {
     moves_[skill] = look.move();
   }
+  const bool swings = std::ranges::any_of(look.fx(), [](const skills::Fx& fx) {
+    return fx.kind() == skills::Fx::TRAIL || fx.at() == skills::Fx::HARVEST;
+  });
+  const bool led =
+      std::ranges::any_of(look.move().tracks(), [](const skills::Track& track) {
+        return track.joint() == "LeftHand" || track.mirrored();
+      });
+  if (swings && !led) {
+    swings_.insert(skill);
+  } else {
+    swings_.erase(skill);
+  }
   for (const Character& character : characters_) {
     character.grips.erase(skill);
   }
@@ -936,7 +952,7 @@ void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
   PoseBody(character, figure);
   Carry(character, figure);
-  CurlFingers(character, figure);
+  CurlFingers(character, figure, HoldWithBoth(character, figure));
 }
 
 bool Characters::Covered(const Character& character, const Figure& figure,
@@ -1039,6 +1055,128 @@ void Characters::Carry(const Character& character, const Figure& figure) const {
   }
 }
 
+namespace {
+// Slides the left hand from where it holds a haft toward the right one, down to
+// a fist away, until it's within `reach` of the shoulder.
+Vector3 OnHaft(const Matrix& held, float second, Vector3 shoulder,
+               float reach) {
+  constexpr float kFistAway = 0.11f;
+  const Vector3 from = Vector3Transform({0.0f, 0.0f, 0.0f}, held);
+  const Vector3 whole =
+      Vector3Subtract(Vector3Transform({0.0f, second, 0.0f}, held), from);
+  const Vector3 off = Vector3Subtract(from, shoulder);
+  // |off + t * whole| = reach
+  const float a = Vector3DotProduct(whole, whole);
+  const float b = Vector3DotProduct(off, whole);
+  const float c = Vector3DotProduct(off, off) - reach * reach;
+  const float t = (std::sqrt(std::max(b * b - a * c, 0.0f)) - b) / a;
+  const float least = std::min(kFistAway / std::abs(second), 1.0f);
+  return Vector3Add(from, Vector3Scale(whole, std::clamp(t, least, 1.0f)));
+}
+}  // namespace
+
+float Characters::WithBoth(const Figure& figure, protocol::Motion motion,
+                           uint32_t skill, uint32_t stance,
+                           uint32_t emote) const {
+  // One that keeps it drawn stands and walks with it at its side.
+  const bool kept = figure.npc || figure.stows[0].rest < 0.0f;
+  switch (motion) {
+    case protocol::MOTION_ATTACK:
+      return 1.0f;
+    case protocol::MOTION_SKILL:
+      return swings_.contains(skill) ? 1.0f : 0.0f;
+    case protocol::MOTION_IDLE:
+      if (emote != 0 || !figure.pose.empty()) {
+        return 0.0f;
+      }
+      return stance != 0 || !kept ? 1.0f : 0.0f;
+    case protocol::MOTION_DEAD:
+      return 0.0f;
+    default:
+      return kept ? 0.0f : 1.0f;
+  }
+}
+
+float Characters::HoldWithBoth(const Character& character,
+                               const Figure& figure) const {
+  const Weapon* weapon = HeldIn(0, figure);
+  const ArmBones& arm = character.arms[1];
+  const ArmBones& other = character.arms[0];
+  if (weapon == nullptr || !weapon->second || arm.hand < 0 || other.hand < 0 ||
+      figure.riding) {
+    return 0.0f;
+  }
+  const float free =
+      HeldIn(1, figure) != nullptr ? LetsGo(figure.stows[1]) : 1.0f;
+  // The left hand lets go first as the right one puts it away.
+  constexpr float kLetsGo = 0.35f;
+  float share = Lerp(WithBoth(figure, figure.from, figure.from_skill,
+                              figure.from_stance, figure.from_emote),
+                     WithBoth(figure, figure.to, figure.to_skill, figure.stance,
+                              figure.emote),
+                     figure.blend) *
+                free * (1.0f - Afloat(figure)) *
+                (1.0f - Airborne(character, figure)) *
+                std::max(1.0f - figure.stows[0].share / kLetsGo, 0.0f);
+  if (share <= 0.0f) {
+    return 0.0f;
+  }
+  Matrix& held = carried_[0];
+  Model model = character.model;
+  Transform* pose = model.currentPose;
+  const auto origin = [](const Matrix& at) {
+    return Vector3{at.m12, at.m13, at.m14};
+  };
+  const Vector3 shoulder = pose[arm.upper].translation;
+  const Vector3 elbow = pose[arm.lower].translation;
+  const Vector3 fist = origin(InHand(character, arm.hand, weapon->grips[1]));
+  const float longest =
+      Vector3Distance(shoulder, elbow) + Vector3Distance(elbow, fist);
+  // The right arm brings it as near as the left one needs, up to a limit, both
+  // in shares of the arm. A monster keeps its blade on whom it hits.
+  constexpr float kEasy = 0.92f;
+  constexpr float kBrings = 0.5f;
+  Vector3 to = OnHaft(held, *weapon->second, shoulder, kEasy * longest);
+  const float past = Vector3Distance(shoulder, to) - kEasy * longest;
+  if (past > 0.0f && !figure.monster) {
+    const Transform had = pose[other.hand];
+    const Vector3 brought =
+        Vector3Add(had.translation,
+                   Vector3Scale(Vector3Normalize(Vector3Subtract(shoulder, to)),
+                                share * std::min(past, kBrings * longest)));
+    Reach(other, had.translation, brought, {}, 0.0f, model);
+    pose[other.hand].rotation = had.rotation;
+    SkinBone(model, other.hand);
+    const Vector3 by =
+        Vector3Subtract(pose[other.hand].translation, had.translation);
+    held = MatrixMultiply(held, MatrixTranslate(by.x, by.y, by.z));
+    to = Vector3Add(to, by);
+  }
+  // Lets go of what's still past its reach.
+  constexpr float kPast = 1.25f;
+  share *= std::clamp(
+      (kPast - Vector3Distance(shoulder, to) / longest) / (kPast - 1.0f), 0.0f,
+      1.0f);
+  const Matrix& chest = model.boneMatrices[character.chest];
+  const Vector3 out = Vector3Normalize(Vector3Subtract(
+      Vector3Transform({0.8f, -0.6f, 0.0f}, chest), origin(chest)));
+  // The turn of the wrist moves the fist, which the second pass makes up for.
+  for (int pass = 0; pass < 2; ++pass) {
+    const Matrix grip = InHand(character, arm.hand, weapon->grips[1]);
+    const Vector3 along = Vector3Normalize({grip.m4, grip.m5, grip.m6});
+    const Vector3 haft = Vector3Normalize({held.m4, held.m5, held.m6});
+    Quaternion& turn = pose[arm.hand].rotation;
+    turn = QuaternionMultiply(
+        QuaternionSlerp(QuaternionIdentity(),
+                        QuaternionFromVector3ToVector3(along, haft), share),
+        turn);
+    const Vector3 now = origin(InHand(character, arm.hand, weapon->grips[1]));
+    Reach(arm, now, Vector3Lerp(pass == 0 ? fist : now, to, share), {out, out},
+          share, model);
+  }
+  return share;
+}
+
 void Characters::PoseBody(const Character& character,
                           const Figure& figure) const {
   if (figure.riding) {
@@ -1138,12 +1276,15 @@ float Characters::Bare(const Figure& figure) const {
   return HeldIn(0, figure) != nullptr ? LetsGo(figure.stows[0]) : 1.0f;
 }
 
-void Characters::CurlFingers(const Character& character,
-                             const Figure& figure) const {
+void Characters::CurlFingers(const Character& character, const Figure& figure,
+                             float both) const {
   for (int hand = 0; hand < static_cast<int>(character.hands.size()); ++hand) {
-    const float grip = HeldIn(hand, figure) != nullptr
-                           ? 1.0f - LetsGo(figure.stows[hand])
-                           : 0.0f;
+    float grip = HeldIn(hand, figure) != nullptr
+                     ? 1.0f - LetsGo(figure.stows[hand])
+                     : 0.0f;
+    if (hand == 1) {
+      grip = std::max(grip, both);
+    }
     Model model = character.model;
     // A rider holds the reins.
     Curl(character.hands[hand], hand,

@@ -1313,7 +1313,42 @@ std::string LookProblem(std::string_view look) {
   return items.ok() ? "" : std::string(items.status().message());
 }
 
+TEST(Content, RefusesTwoHandedItemsWithoutAPlaceForEachHand) {
+  const auto problem = [](std::string_view slot, std::string_view look) {
+    return nanommo::ParseItems(
+               absl::StrCat("items { id: 1 name: \"Pike\" equip { slot: ", slot,
+                            " two_handed: true } look { ", look, " } }"))
+        .status();
+  };
+  constexpr char kHeld[] = "polearm {} length: 2 grip: 0.3 second_grip: 0.5";
+  EXPECT_TRUE(problem("SLOT_MAIN_HAND", kHeld).ok());
+  EXPECT_EQ(problem("SLOT_OFF_HAND", kHeld).message(),
+            "the Pike is two-handed, which needs the main hand and a "
+            "second_grip");
+  EXPECT_EQ(
+      problem("SLOT_MAIN_HAND", "polearm {} length: 2 grip: 0.3").message(),
+      "the Pike is two-handed, which needs the main hand and a second_grip");
+}
+
+TEST(Content, KeepsATwoHandedWeaponOutOfTheOffHand) {
+  const nanommo::ItemTable items = nanommo::ReadContent(NANOMMO_CONTENT)->items;
+  constexpr uint32_t kSword = 1;
+  constexpr uint32_t kGreatsword = 23;
+  const auto fits = [&](uint32_t id, nanommo::items::Slot slot) {
+    return nanommo::GoesIn(items.by_id.at(id), slot);
+  };
+  EXPECT_TRUE(fits(kSword, nanommo::items::SLOT_OFF_HAND));
+  EXPECT_TRUE(fits(kGreatsword, nanommo::items::SLOT_MAIN_HAND));
+  EXPECT_FALSE(fits(kGreatsword, nanommo::items::SLOT_OFF_HAND));
+}
+
 TEST(Content, RefusesWeaponsThatWouldntForge) {
+  EXPECT_EQ(LookProblem("polearm {} length: 2 grip: 0.3 second_grip: 1.2"),
+            "the Pike's look: the left hand holds it 1.2 of the way up, where "
+            "it holds it from 0 to 1");
+  EXPECT_EQ(LookProblem("polearm {} length: 2 grip: 0.3 second_grip: 0.32"),
+            "the Pike's look: the hands hold it 0.3 and 0.32 of the way up its "
+            "2 m, where they need 0.1 m between them");
   EXPECT_EQ(LookProblem("polearm {} length: 2.2 grip: 0.3"), "");
   EXPECT_EQ(LookProblem("polearm {} grip: 0.3"),
             "the Pike's look: a weapon 0 m long, held 0.3 of the way up, "

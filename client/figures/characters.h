@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -304,7 +305,8 @@ class Characters {
   float Bare(const Figure& figure) const;
 
   /// Closes the hands round what they hold.
-  void CurlFingers(const Character& character, const Figure& figure) const;
+  void CurlFingers(const Character& character, const Figure& figure,
+                   float both) const;
 
   /// Adds what a gait does with the weapons in the hands.
   void PoseArmed(const Character& character, const Figure& figure,
@@ -325,6 +327,14 @@ class Characters {
   /// Puts what the hands hold in them, on the back or on its way there, along
   /// with the arms.
   void Carry(const Character& character, const Figure& figure) const;
+
+  /// Puts the free left hand on the haft of what the right one swings. Returns
+  /// how much it holds it, from 0 to 1.
+  float HoldWithBoth(const Character& character, const Figure& figure) const;
+
+  /// Share of the left hand on it in a motion, from 0 to 1.
+  float WithBoth(const Figure& figure, protocol::Motion motion, uint32_t skill,
+                 uint32_t stance, uint32_t emote) const;
 
   std::optional<Slung> SlungIn(const Character& character, const Figure& figure,
                                std::size_t hand, const Matrix& placed) const;
@@ -371,6 +381,8 @@ class Characters {
     Matrix sized;
     std::array<Matrix, 2> grips;
     Sling sling;
+    /// Where the left hand holds it as well, in meters from the grip.
+    std::optional<float> second;
     /// In the model's own units.
     Vector3 hilt;
     Vector3 tip;
@@ -429,6 +441,8 @@ class Characters {
   /// Of the figure posed last, from its own space to the model's.
   mutable std::array<Matrix, 2> carried_{};
   std::map<uint32_t, Weapon> weapons_;
+  /// Skills that swing the weapon, without a path for the left hand.
+  std::set<uint32_t> swings_;
   uint32_t armed_ = 0;
   std::optional<Swing> swing_;
   /// nullptr for a skill without one.

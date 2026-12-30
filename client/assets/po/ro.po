@@ -272,6 +272,10 @@ msgid "$0, rolled"
 msgstr "$0, la noroc"
 
 #: client/ui/bag_window.cc
+msgid "Takes both hands"
+msgstr "Ocupă ambele mâini"
+
+#: client/ui/bag_window.cc
 msgid "Harvests $0% faster"
 msgstr "Recoltează cu $0% mai repede"
 
@@ -3412,6 +3416,10 @@ msgstr "Locul pentru „$0”: $1."
 #: server/world/inventory.cc
 msgid "There's no such place."
 msgstr "Locul acesta nu există."
+
+#: server/world/inventory.cc
+msgid "There's no room in your bag for the $0."
+msgstr "Nu e loc în rucsac pentru $0."
 
 #: server/world/inventory.cc
 msgid "That stack is full."
