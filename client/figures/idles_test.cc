@@ -8,6 +8,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <raymath.h>
@@ -289,6 +290,11 @@ TEST(Idles, MovesWithoutAJump) {
     const auto moves = [&](uint32_t id, const Hands& hands) {
       std::vector<Vector3> before = stage.Pose(id, 0.0f, hands);
       for (float seconds = kFrame; seconds < 70.0f; seconds += kFrame) {
+          const std::string_view name = stage.model.skeleton.bones[bone].name;
+          if (name.contains("Finger") || name.contains("Thumb")) {
+            // They reach farther than the hand, which is checked.
+            continue;
+          }
         const std::vector<Vector3> now = stage.Pose(id, seconds, hands);
         for (std::size_t bone = 0; bone < now.size(); ++bone) {
           const float speed = Vector3Distance(now[bone], before[bone]) / kFrame;

@@ -15,6 +15,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/fingers.h"
 #include "client/figures/head.h"
 #include "client/figures/idles.h"
 #include "client/figures/moves.h"
@@ -243,6 +244,7 @@ class Characters {
     float runs_at = 0.0f;
     /// The right one, and the left.
     std::array<ArmBones, 2> arms;
+    std::array<HandBones, 2> hands;
     int chest = -1;
     Rear rear;
     Joints joints{};
@@ -290,10 +292,20 @@ class Characters {
 
   void PoseBody(const Character& character, const Figure& figure) const;
 
-  /// Turns the right hand back along its forearm where it holds nothing, as the
-  /// stance has it round the grip of a sword.
-  void RestHand(const Character& character, const Figure& figure,
-                float share) const;
+  /// Turns the right hand back along its forearm, as the stance has it bent
+  /// for a blade that points ahead.
+  static void RestHand(const Character& character, float share);
+
+  /// Has a weapon that stays drawn point down ahead of the feet, unless it is
+  /// upright.
+  void LowerWeapon(const Character& character, const Figure& figure,
+                   float share) const;
+
+  /// How far the right hand is without a weapon, [0, 1].
+  float Bare(const Figure& figure) const;
+
+  /// Closes the hands round what they hold.
+  void CurlFingers(const Character& character, const Figure& figure) const;
 
   /// Adds what a gait does with the weapons in the hands.
   void PoseArmed(const Character& character, const Figure& figure,

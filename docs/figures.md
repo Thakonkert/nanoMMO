@@ -80,9 +80,13 @@ a joint the rig lacks.
   from the shoulder to the wrist. A knee is a separate patch in a darker shade, on rings that share the motion
   of the thigh, and a limb from the shoulder joint to the upper arm closes the gap between the arm and the
   chest.
-- A hand is a shell with flat sides for the palm and four fingers, bent as round a grip, and two limbs for
-  the thumb.
-  Gloves have the same shape 5 mm larger.
+- A hand is a shell with flat sides for the palm and four fingers, and two limbs for the thumb. Gloves have
+  the same shape 5 mm larger. The four fingers bend as one at two joints, `Fingers` and `Fingertips`, with
+  the `Thumb` as a third (`client/figures/fingers.h`). The rings of the shell go to the joint that is nearest
+  along the hand when the model is built (`OntoFingers`), which covers the gloves of `items.txtpb` and the
+  bones of a skeleton as well. `Curl` closes the fingers from 16 and 24 degrees at ease to 88 and 92 round
+  the hilt of a weapon, the grip of a shield or the reins of a mount, and folds the thumb over them. They
+  open as the weapon goes to the back.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.

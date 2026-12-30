@@ -17,6 +17,7 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/face.h"
+#include "client/figures/fingers.h"
 #include "client/figures/hair.h"
 #include "client/figures/plumes.h"
 #include "client/figures/sheets.h"
@@ -327,10 +328,11 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
 constexpr float kThin = 0.6f;
 
 // `half` is for the left half of the face.
-Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
+Builder Shaped(const Model& model, const std::vector<figures::Part>& given,
                float metre, float blend, const HeadShape& head,
                std::optional<Color> half = std::nullopt) {
   Builder out(head);
+  const std::vector<figures::Part> parts = OntoFingers(model, given, metre);
   std::vector<Solid> solids = SolidsOf(model, parts, metre);
   const auto details = std::stable_partition(
       solids.begin(), solids.end(), [blend](const Solid& solid) {

@@ -187,10 +187,33 @@ TEST(Characters, TurnsTheRightHandForASwordAndRestsAnEmptyOne) {
     figure.weapon = 0;
     EXPECT_LT(bend(figure), 1.0f) << motion;
     figure.weapon = sword->first;
-    EXPECT_GT(bend(figure), 30.0f) << motion;
+    const float bent = bend(figure);
+    EXPECT_EQ(bent > 30.0f, motion != nanommo::protocol::MOTION_IDLE) << bent;
   }
   figure.stows[0].share = 1.0f;
   EXPECT_LT(bend(figure), 1.0f);
+}
+
+TEST(Characters, LowersTheBladeOfAWeaponThatStaysDrawn) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  nanommo::Characters people(content.rig, shader, content.figures);
+  const auto falls = [&](uint32_t weapon) {
+    people.Hold(weapon, content.items.by_id.at(weapon).look());
+    nanommo::Figure figure{
+        .id = 1, .weapon = weapon, .to_time = 1.0f, .pose = "at rest"};
+    figure.stows.fill(nanommo::kKept);
+    const auto [grip, tip] = people.Blade(figure).value();
+    return (grip.y - tip.y) / Vector3Distance(grip, tip);
+  };
+  constexpr uint32_t kAshBlade = 6;
+  constexpr uint32_t kSpear = 24;
+  EXPECT_GT(falls(kAshBlade), 0.7f);
+  EXPECT_LT(falls(kSpear), 0.0f);
 }
 
 TEST(Characters, BendsTheBacksOfSkeletonsAndNotOfArmor) {
@@ -271,7 +294,7 @@ TEST(Characters, LeavesAnIdleForAnAttackWithoutAJump) {
   const int hand = people.BoneOf("RightHand");
 
   nanommo::Figure stands{.id = 0, .to_time = 8.0f};
-  stands.stows.fill(nanommo::kStowed);
+  stands.stows.fill(nanommo::Stow{.rest = 3.0f});
   nanommo::Figure plain = stands;
   float moved = 0.0f;
   for (uint32_t id = 4; id < 200; id += 4) {
