@@ -11,12 +11,13 @@ that lacks them, Ubuntu installs them with this command.
 sudo apt install libgl1 libx11-6 libssl3t64
 ```
 
-From this folder, `./nanommo_client` opens the login screen, whose Server row takes the address of
-the servers, such as `192.168.1.20`, or `play.example.com:7800` with a port other than 7778. Play
+From this folder, `./nanommo_client` opens the login screen, whose Server row starts at our server,
+`nanommo-live.nenuadrian.com`. It takes the address of other servers, such as `192.168.1.20`, or
+`play.example.com:7800` with a port other than 7778. Play
 offline, or `./nanommo_client --offline`, plays the Meadows, a world the client holds alone, which
 starts afresh when you open it again.
 
-The first login at an address shows the SHA-256 fingerprint of the authority that signed the
+The first login at another address shows the SHA-256 fingerprint of the authority that signed the
 servers' certificate. Its owner reads the same fingerprint at the end of `docker compose logs
 certificates`, or of what `scripts/certificates.sh` prints, and Trust keeps the authority once the
 two match, in `authorities/` beside the settings. A server whose certificate comes from another
@@ -27,6 +28,7 @@ with Trust for the new one once its owner says it's theirs.
 |---|---|
 | `nanommo_client` | The game |
 | `content/`, `fonts/`, `po/`, `music/` | What the worlds hold, the fonts, the translations and the songs |
+| `authorities/` | The certificate that our server is checked with |
 
 The settings go to `~/.config/nanommo`, or to `nanommo` in `XDG_CONFIG_HOME`, with the last address
 a login succeeded at, which the Server row starts with. The

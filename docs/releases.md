@@ -51,6 +51,12 @@ scripts/release-notes.sh 0.115.0
 | `macos` | packs the macOS client as an app on `macos-15` (arm64) and `macos-15-intel` (amd64), without MySQL's library and libsodium, which the servers alone use, signs it ad hoc, and checks that it links macOS libraries alone |
 | `images` | joins the two builds of each image into a manifest list, from which Docker pulls the one for its processor |
 
+The packed clients are built with `NANOMMO_PACKAGE`, which starts their Server field at
+`nanommo-live.nenuadrian.com`. `client/assets/authorities/` has the certificate of its authority, in a file
+named after the address as in the player's own folder
+([decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)). A release for other
+servers sets `-DNANOMMO_SERVER=play.example.com` and adds the authority of that server.
+
 | Image | Runs |
 |---|---|
 | `ghcr.io/nanommo/nanommo/server` | A world, or its Campus Martius |

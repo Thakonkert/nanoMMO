@@ -38,9 +38,11 @@ The Windows and macOS downloads aren't signed by a known developer, which makes 
 them the first time. On Windows, More info in the SmartScreen message has Run anyway. On macOS, open
 the app once, then choose Open Anyway under System Settings, Privacy & Security.
 
-- Server, under the login, takes the server address, such as `192.168.1.20` or
-  `play.example.com:7800`, and Play offline beside it plays the Meadows locally.
-- The first login at an address shows the SHA-256 fingerprint of the authority the server sent.
+- Server, under the login, starts at our server, `nanommo-live.nenuadrian.com`, whose authority comes
+  with the client ([decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)).
+- It takes the address of other servers, such as `192.168.1.20` or `play.example.com:7800`, and Play
+  offline beside it plays the Meadows locally.
+- The first login at another address shows the SHA-256 fingerprint of the authority the server sent.
   The owner reads theirs in `docker compose logs certificates` or at the end of
   `scripts/certificates.sh`, and Trust saves it once they match
   ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
@@ -157,7 +159,7 @@ Start a world in another terminal.
 ./build/bin/nanommo_client
 ```
 
-The client logs in at `localhost`.
+The client logs in at `localhost`, the default of `NANOMMO_SERVER` in a build from source.
 
 | Step | Do |
 |---|---|

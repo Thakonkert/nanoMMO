@@ -37,8 +37,10 @@ inline constexpr bool kPackaged = true;
 inline constexpr bool kPackaged = false;
 #endif
 
-/// Tries the saved file, NANOMMO_TLS_CA, then tls/ca.crt unless packaged.
+/// Tries the saved file, NANOMMO_TLS_CA, the one that the client ships for the
+/// address, then tls/ca.crt unless packaged.
 std::optional<std::string> AuthorityFor(const std::string& saved,
+                                        const std::string& shipped,
                                         bool packaged = kPackaged);
 
 }  // namespace nanommo
