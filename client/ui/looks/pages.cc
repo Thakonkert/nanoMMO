@@ -39,7 +39,7 @@ void CutCoin(ImDrawList* draw, ImVec2 centre, float side) {
 
 float StoryLine() { return std::round(Ui(29.0f)); }
 float StorySide() { return 2.0f * StoryLine() - Ui(2.0f); }
-float StorySize() { return std::round(Ui(20.0f)); }
+float StorySize() { return std::round(Ui(24.0f)); }
 
 /// Bytes of the first letter.
 size_t FirstLetter(const std::string& text) {
@@ -62,8 +62,8 @@ float LayStory(float width, const std::string& text, Line line) {
   float y = -Ui(1.0f);
   while (words < end) {
     const float x = y + tall * 0.4f < side ? side + Ui(8.0f) : 0.0f;
-    const char* stop = GetFonts().text->CalcWordWrapPosition(StorySize(), words,
-                                                             end, width - x);
+    const char* stop = GetFonts().speech->CalcWordWrapPosition(
+        StorySize(), words, end, width - x);
     stop = std::max(stop, words + 1);
     line(ImVec2{x, y}, std::string(words, stop));
     words = stop;
@@ -173,7 +173,7 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
         {at.x + (side - letter.x) / 2.0f, at.y + (side - letter.y) / 2.0f},
         kChalk, first);
   return LayStory(width, text, [&](ImVec2 by, const std::string& line) {
-    Write(draw, fonts.text, StorySize(), {at.x + by.x, at.y + by.y}, kChalk,
+    Write(draw, fonts.speech, StorySize(), {at.x + by.x, at.y + by.y}, kChalk,
           line);
   });
 }

@@ -77,60 +77,47 @@ std::optional<protocol::Input> HeraldWindow::Build(
   std::optional<protocol::Input> asked;
   if (yours == theirs && battle.lobby() > kLastMinute) {
     const uint32_t minutes = (battle.lobby() + 59) / 60;
-    ImGui::TextWrapped(
-        "%s",
-        absl::Substitute(
-            TrN("The lobbies of Campus Martius are open for $0 more minute.",
-                "The lobbies of Campus Martius are open for $0 more minutes.",
-                minutes),
-            minutes)
-            .c_str());
+    SpokenText(absl::Substitute(
+        TrN("The lobbies of Campus Martius are open for $0 more minute.",
+            "The lobbies of Campus Martius are open for $0 more minutes.",
+            minutes),
+        minutes));
     if (GameButton("To Campus Martius", -1.0f, true)) {
       asked.emplace().set_march(*npc_);
       open = false;
     }
   } else if (yours == theirs && battle.lobby() > 0) {
-    ImGui::TextWrapped(
-        "%s", Tr("The lobbies of Campus Martius close in under a minute."));
+    SpokenText(Tr("The lobbies of Campus Martius close in under a minute."));
   } else if (yours == theirs && battle.left() > kLastMinute) {
     const uint32_t minutes = (battle.left() + 59) / 60;
-    ImGui::TextWrapped(
-        "%s", absl::Substitute(
-                  TrN("Campus Martius is open for $0 more minute.",
-                      "Campus Martius is open for $0 more minutes.", minutes),
-                  minutes)
-                  .c_str());
+    SpokenText(absl::Substitute(
+        TrN("Campus Martius is open for $0 more minute.",
+            "Campus Martius is open for $0 more minutes.", minutes),
+        minutes));
     if (GameButton("To Campus Martius", -1.0f, true)) {
       asked.emplace().set_march(*npc_);
       open = false;
     }
   } else if (yours == theirs && battle.left() > 0) {
-    ImGui::TextWrapped("%s", Tr("Campus Martius closes in under a minute."));
+    SpokenText(Tr("Campus Martius closes in under a minute."));
   } else if (yours == theirs) {
-    ImGui::TextWrapped(
-        "%s", absl::Substitute(Tr("Campus Martius opens every day at $0 UTC."),
-                               Clock(NextOpening(campus_, now)))
-                  .c_str());
+    SpokenText(absl::Substitute(Tr("Campus Martius opens every day at $0 UTC."),
+                                Clock(NextOpening(campus_, now))));
   } else if (yours != factions_.end()) {
-    ImGui::TextWrapped("%s", absl::Substitute(Tr("You're sworn to $0 already."),
-                                              NameOf(yours->second))
-                                 .c_str());
+    SpokenText(absl::Substitute(Tr("You're sworn to $0 already."),
+                                NameOf(yours->second)));
   } else if (!asking_) {
-    ImGui::TextWrapped(
-        "%s",
+    SpokenText(
         absl::Substitute(Tr("Swear to $0, and its color goes by your name, "
                             "for everyone to see."),
-                         faction)
-            .c_str());
+                         faction));
     if (GameButton("Enlist", -1.0f, true)) {
       asking_ = true;
     }
   } else {
-    ImGui::TextWrapped(
-        "%s", absl::Substitute(Tr("It's for good: there's no leaving $0, nor "
-                                  "swearing to another."),
-                               faction)
-                  .c_str());
+    SpokenText(absl::Substitute(Tr("It's for good: there's no leaving $0, nor "
+                                   "swearing to another."),
+                                faction));
     if (GameButton("Swear", Ui(170.0f), true)) {
       asked.emplace().set_enlist(*npc_);
       open = false;

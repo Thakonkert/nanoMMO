@@ -37,8 +37,11 @@ ImU32 Mixed(ImU32 from, ImU32 to, float share);
 struct Fonts {
   ImFont* text = nullptr;
   ImFont* bold = nullptr;
+  /// Titles, and the names of items, skills, quests and recipes.
   ImFont* title = nullptr;
   ImFont* number = nullptr;
+  /// What people say, and the stories of quests.
+  ImFont* speech = nullptr;
 };
 const Fonts& GetFonts();
 
@@ -114,6 +117,11 @@ inline constexpr float kButtonHeight = 42.0f;
 bool GameButton(const char* label, float width = 0.0f, bool primary = false,
                 bool enabled = true,
                 ImGuiButtonFlags flags = ImGuiButtonFlags_None);
+
+/// Wraps the words in the window, in the font for speech.
+void SpokenText(const std::string& words);
+/// The name of an item or a skill, beside text of kTextSize.
+void NameText(const std::string& name);
 
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
              ImU32 dark, const char* text);

@@ -54,8 +54,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
   bool open = true;
   BeginPanel(name_.c_str(), &open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
-  ImGui::TextWrapped("%s",
-                     Tr("I can teach you these, once you're ready for them."));
+  SpokenText(Tr("I can teach you these, once you're ready for them."));
   ImGui::Separator();
   std::optional<protocol::Learn> learn;
   for (const uint32_t id : teaches_) {
@@ -71,7 +70,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
     ImGui::SameLine();
     ImGui::SetCursorPosY(top + (side - ImGui::GetFrameHeight()) / 2.0f);
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(NameOf(skill));
+    NameText(NameOf(skill));
     ImGui::SameLine(Ui(kButtons));
     ImGui::SetCursorPosY(top + (Ui(kPicture) - ImGui::GetFrameHeight()) / 2.0f);
     ImGui::AlignTextToFramePadding();

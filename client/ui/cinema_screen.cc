@@ -20,8 +20,8 @@ namespace nanommo {
 
 namespace {
 
-constexpr float kTextPoints = 32.0f;
-constexpr float kSpeakerPoints = 28.0f;
+constexpr float kTextPoints = 38.0f;
+constexpr float kSpeakerPoints = 40.0f;
 constexpr float kTitlePoints = 94.0f;
 constexpr float kHintPoints = 16.0f;
 
@@ -97,7 +97,7 @@ void DrawTitleLine(ImDrawList* draw, const cinema::Line& line, int typed,
 
 void DrawLine(ImDrawList* draw, const cinema::Line& line, int typed,
               float shown, ImVec2 screen, float floor) {
-  ImFont* font = GetFonts().text;
+  ImFont* font = GetFonts().speech;
   const float size = Ui(kTextPoints);
   const float widest = std::min(Ui(kWidest), kWidestShare * screen.x);
   const std::vector<std::string_view> rows =
@@ -106,7 +106,7 @@ void DrawLine(ImDrawList* draw, const cinema::Line& line, int typed,
   const float leading = std::round(kLeading * size);
   float y = floor - Ui(26.0f) - leading * static_cast<float>(rows.size());
   if (!line.who().empty()) {
-    WriteOver(draw, GetFonts().bold, Ui(kSpeakerPoints),
+    WriteOver(draw, GetFonts().title, Ui(kSpeakerPoints),
               {left, y - Ui(kSpeakerPoints) - Ui(9.0f)}, looks::kOchre, shown,
               line.who());
   }

@@ -133,9 +133,11 @@ the world's own `Renderer` with the graphics settings of the game.
 ## The interface
 
 The interface is ImGui with custom shapes, drawn as if cut in wood. The land's name, the tabs and
-the other headings are in Grenze Gotisch, and the rest is in Commissioner, whose FlairBold cut is for
-large numbers. Letters they lack, such as Greek and Cyrillic ones, come from Alegreya Sans, which is
-merged into each (see [Translations](translations.md)). The fonts are in `client/assets/fonts` with
+the other headings are in Grenze Gotisch, as are the names of items, skills and quests. What people say
+and the stories of quests are in Alegreya, a serif, and the rest is in Commissioner, whose FlairBold cut
+is for large numbers. The long lists of recipes and finished quests stay in Commissioner, which is easier
+to scan. Letters a font lacks, such as Greek and Cyrillic ones, come from Alegreya Sans, which is merged
+into each (see [Translations](translations.md)). The fonts are in `client/assets/fonts` with
 their licenses, and the build copies them next to the client.
 
 | Color | For |

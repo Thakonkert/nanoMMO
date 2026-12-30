@@ -56,7 +56,7 @@ std::optional<protocol::Buy> MerchantWindow::Build(
   bool open = true;
   BeginPanel(name_.c_str(), &open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
-  ImGui::TextWrapped("%s", Tr("Take your time, and tell me what you like."));
+  SpokenText(Tr("Take your time, and tell me what you like."));
   ImGui::Separator();
   std::optional<protocol::Buy> buy;
   for (const npcs::Ware& ware : sells_) {
@@ -72,7 +72,7 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     StackSlot(items_, &one, picture);
     const float line = ImGui::GetTextLineHeightWithSpacing();
     ImGui::SetCursorPos({Ui(kNames), top + (picture / 2.0f) - line});
-    ImGui::TextUnformatted(NameOf(item->second));
+    NameText(NameOf(item->second));
     const bool enough = bag.gold() >= ware.price();
     const bool fits = Inventory(bag).Add(items_, one) == 0;
     ImGui::SetCursorPos({Ui(kNames), top + (picture / 2.0f)});

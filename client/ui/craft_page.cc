@@ -136,8 +136,8 @@ std::optional<protocol::CraftAction> CraftWindow::BuildPicked(
     const bool enough = have >= input.count();
     looks::DrawItemTile(draw, {left, y}, {left + side, y + side}, input.item());
     const float middle = y + side / 2.0f;
-    looks::Say(draw, fonts.text, Ui(21.0f),
-               {left + side + Ui(16.0f), middle - Ui(14.0f)},
+    looks::Say(draw, fonts.title, Ui(30.0f),
+               {left + side + Ui(16.0f), middle - Ui(20.0f)},
                enough ? looks::kChalk : looks::kAsh, name(input.item()));
     looks::SayRight(draw, fonts.bold, Ui(22.0f),
                     {left + wide, middle - Ui(14.0f)},
@@ -168,7 +168,7 @@ std::optional<protocol::CraftAction> CraftWindow::BuildPicked(
       now != content_.recipes.end()) {
     const float from = left + Ui(230.0f);
     const float middle = y + Ui(kButtonHeight) / 2.0f;
-    looks::Say(draw, fonts.text, Ui(17.0f), {from, middle - Ui(24.0f)},
+    looks::Say(draw, fonts.title, Ui(24.0f), {from, middle - Ui(29.0f)},
                looks::kAsh, NameOf(now->second));
     looks::Level(draw, {from, middle + Ui(3.0f)},
                  {left + wide + Ui(120.0f), middle + Ui(8.0f)},

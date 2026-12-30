@@ -67,7 +67,7 @@ const Fonts& GetFonts() {
   }
   Fonts& fallback = state.fallback;
   fallback.text = fallback.bold = fallback.title = fallback.number =
-      ImGui::GetFont();
+      fallback.speech = ImGui::GetFont();
   return fallback;
 }
 
@@ -97,6 +97,8 @@ void LoadFonts(const std::string& folder) {
   AddPageLetters(kTextSize, kBold);
   fonts.number = LoadFont(folder, "Commissioner-FlairBold.ttf", kBoldLetters);
   AddPageLetters(kTextSize, kBold);
+  fonts.speech = LoadFont(folder, "Alegreya-Medium.ttf", kLetters);
+  AddPageLetters(kTextSize, kRegular);
   // Must be last, since rlImGui merges Font Awesome into the last font added.
   fonts.text = LoadFont(folder, "Commissioner-Regular.ttf", kLetters);
   AddPageLetters(kTextSize, kRegular);
@@ -474,6 +476,18 @@ bool GameButton(const char* label, float width, bool primary, bool enabled,
                  (face.min.y + face.max.y - extent.y) / 2.0f},
                 face.ink, text.c_str());
   return clicked;
+}
+
+void SpokenText(const std::string& words) {
+  ImGui::PushFont(GetFonts().speech, 22.0f);
+  ImGui::TextWrapped("%s", words.c_str());
+  ImGui::PopFont();
+}
+
+void NameText(const std::string& name) {
+  ImGui::PushFont(GetFonts().title, 26.0f);
+  ImGui::TextUnformatted(name.c_str());
+  ImGui::PopFont();
 }
 
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
