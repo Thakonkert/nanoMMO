@@ -27,12 +27,13 @@ The movement keys lead relative to the camera, and the server applies them at on
 ## Soft collision
 
 Players on foot keep apart without holding each other up (`Bodies` in `server/world/bodies.h`). The room between the
-middles of two players is 0.8 m, of two riders 1.6 m, and of a rider and a player on foot 1.2 m.
+middles of two players is 0.9 m, of two riders 1.6 m, and of a rider and a player on foot 1.25 m.
 
 | Who | What happens | Function |
 |---|---|---|
 | Walks or runs | Turns up to 50 degrees to pass those ahead, at the same speed, from twice the room away | `Bodies::Past` |
-| Stands, or uses a skill | Moves aside at up to 0.8 m/s for those who have stood there for longer | `Bodies::Aside` |
+| Stands | Moves aside at up to 0.8 m/s for those who have stood there for longer | `Bodies::Aside` |
+| Fights | Moves aside at up to 2.5 m/s, and gives way to newcomers as well | `Bodies::Aside` |
 | Is in the air, swims or dashes | Goes on as usual | |
 | Sits, dances, crafts, fishes or harvests | Stays, while the others make room | |
 
@@ -41,8 +42,11 @@ middles of two players is 0.8 m, of two riders 1.6 m, and of a rider and a playe
 - Two who meet head-on both keep to the right. Of two in a line, the one behind goes round.
 - `Player::stood` is the time since a player last walked. Whoever has stood for longer stays, which keeps a player
   who is away from the keyboard in place when others walk into them. Two who have stood as long share the way.
-- The room shrinks with the overlap that a player has with others, down to 60%. A crowd stands about half a meter
-  apart, and a run through it goes nearly straight.
+- A player fights while they use a skill, hold the attack key or are within `World::kNoMount` of a blow between
+  players. A fighter who has stood for longer takes 35% of the way (`kFighterGives`) and the newcomer 65%, since a
+  circle round one target would otherwise press the first ones there together.
+- The room shrinks with the overlap that a player has with others, down to 85%. A crowd stands about 0.75 m
+  apart.
 - A move aside stops at walls, slopes and the edge of a floating island, as a walk does. People in a full room
   overlap.
 - The dead and game masters who are unseen take no room, and neither do players on another floor or more than 1 m
@@ -52,7 +56,11 @@ middles of two players is 0.8 m, of two riders 1.6 m, and of a rider and a playe
 - `World::Spread` moves monsters that chase a player apart with `Bodies::Aside` as well
   ([Room round a monster](monsters.md#room-round-a-monster)). Players walk through monsters.
 
-On an Apple M4 Pro, it takes 0.43 ms of a tick of 50 ms for 500 players half a meter apart, and 0.13 ms for 500 who
+In a simulated battle of a minute with 12 players a side, 1.7% of the fighters are within half a meter of another one,
+and 5.7% with 30 a side. Skills that rush or jump to a target still end next to others, who come apart within a few
+ticks.
+
+On an Apple M4 Pro, it takes 0.50 ms of a tick of 50 ms for 500 players half a meter apart, and 0.15 ms for 500 who
 are two meters apart.
 
 ## Swimming

@@ -111,7 +111,7 @@ TEST(Bodies, ManyInOnePlaceStandCloserAndComeToRest) {
     }
   }
   EXPECT_GT(nearest, 0.3f);
-  EXPECT_LT(nearest, 0.7f);
+  EXPECT_LT(nearest, 0.8f);
   EXPECT_LT(farthest, 3.0f);
 
   std::vector<nanommo::Position> before;
@@ -124,6 +124,47 @@ TEST(Bodies, ManyInOnePlaceStandCloserAndComeToRest) {
                                        nanommo::At(world.players().at(id))),
               0.1f);
   }
+}
+
+TEST(Bodies, FightersInOnePlaceComeApartAndTheIdleOneStays) {
+  constexpr uint32_t kIdle = 1;
+  constexpr uint32_t kFighters = 6;
+  nanommo::World world;
+  world.Join(kIdle, {.x = 0.0f, .z = 0.0f});
+  Step(world, 20);
+  for (uint32_t id = 2; id <= kIdle + kFighters; ++id) {
+    world.Join(id, {.x = 0.1f * static_cast<float>(id), .z = 0.1f});
+    world.SetInput(id, 0.0f, 0.0f, false, true);
+    Step(world, 2);
+  }
+  Step(world, 60);
+
+  EXPECT_EQ(world.players().at(kIdle).x, 0.0f);
+  EXPECT_EQ(world.players().at(kIdle).z, 0.0f);
+  for (uint32_t a = 1; a <= kIdle + kFighters; ++a) {
+    for (uint32_t b = a + 1; b <= kIdle + kFighters; ++b) {
+      EXPECT_GT(Apart(world, a, b), 0.65f) << a << ", " << b;
+    }
+  }
+}
+
+TEST(Bodies, TheSharesOfTwoAddUpToTheWay) {
+  const auto way = [](nanommo::Body own, nanommo::Body other) {
+    nanommo::Bodies bodies;
+    own.id = 1;
+    other.id = 2;
+    other.at.x = 0.5f;
+    bodies.Fill({own, other});
+    return -bodies.Aside(own).x;
+  };
+  const float whole = way({}, {.stood = 1.0f});
+  EXPECT_GT(whole, 0.0f);
+  EXPECT_EQ(way({.stood = 1.0f}, {}), 0.0f);
+  const float stays = way({.stood = 1.0f, .fights = true}, {});
+  EXPECT_GT(stays, 0.0f);
+  EXPECT_LT(stays, 0.5f * whole);
+  EXPECT_NEAR(stays + way({}, {.stood = 1.0f, .fights = true}), whole, 1e-5f);
+  EXPECT_NEAR(way({}, {}), 0.5f * whole, 1e-5f);
 }
 
 TEST(Bodies, ARunThroughManyKeepsItsSpeed) {

@@ -28,15 +28,22 @@ constexpr float kRoundsOff = 0.01f;
 
 // m/s, of a player who makes room for others.
 constexpr float kAsideSpeed = 0.8f;
+constexpr float kAsideInAFight = 2.5f;
 
 // Share of the way aside that a tick goes at most, which settles a crowd.
 constexpr float kSettles = 0.5f;
+
+bool Fights(const Player& player) {
+  return player.motion == Motion::kSkill || player.input_attack ||
+         player.no_mount > std::chrono::nanoseconds::zero();
+}
 
 Body BodyOf(uint32_t id, const Player& player) {
   return {.id = id,
           .at = At(player),
           .room = RoomOf(player.stats.pace),
-          .stood = std::chrono::duration<float>(player.stood).count()};
+          .stood = std::chrono::duration<float>(player.stood).count(),
+          .fights = Fights(player)};
 }
 
 // Whether a step aside would end or spoil what the player does.
@@ -226,7 +233,8 @@ void World::MakeRoom(uint32_t id, Player& player,
   if (distance == 0.0f) {
     return;
   }
-  const float step = kAsideSpeed * std::chrono::duration<float>(time).count();
+  const float step = (body.fights ? kAsideInAFight : kAsideSpeed) *
+                     std::chrono::duration<float>(time).count();
   const float share = std::min(step / distance, kSettles);
   way = {.x = share * way.x, .z = share * way.z};
   if (StepsOff(ground(), at, way.x, way.z)) {

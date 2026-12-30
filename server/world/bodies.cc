@@ -28,7 +28,10 @@ constexpr float kLooksAhead = 2.0f;
 // How fast the room shrinks with the overlap around a body, and its smallest
 // share.
 constexpr float kShrinks = 0.4f;
-constexpr float kLeast = 0.6f;
+constexpr float kLeast = 0.85f;
+
+// Share of the way that a fighter moves for one who has stood for less time.
+constexpr float kFighterGives = 0.35f;
 
 // Meters. Bodies this close to their room stay where they are.
 constexpr float kNear = 0.02f;
@@ -48,6 +51,16 @@ struct CellAt {
 CellAt CellIn(Position at, float cell) {
   return {.x = static_cast<int>(std::floor(at.x.metres() / cell)),
           .z = static_cast<int>(std::floor(at.z.metres() / cell))};
+}
+
+// Of the way between two, by the one who asks.
+float ShareOf(const Body& body, const Body& other) {
+  if (body.stood == other.stood) {
+    return 0.5f;
+  }
+  const bool stays = body.stood > other.stood;
+  const float gives = (stays ? body : other).fights ? kFighterGives : 0.0f;
+  return stays ? gives : 1.0f - gives;
 }
 
 // The golden angle keeps the ways of neighboring ids apart.
@@ -150,10 +163,10 @@ Place Bodies::Aside(const Body& body) const {
   }
   for (const Beside& beside : Around(body).beside) {
     const float overlap = beside.room - beside.apart;
-    if (overlap < kNear || beside.body->stood < body.stood) {
+    const float share = ShareOf(body, *beside.body);
+    if (overlap < kNear || share == 0.0f) {
       continue;
     }
-    const float share = beside.body->stood > body.stood ? 1.0f : 0.5f;
     Place off;
     if (beside.apart < kSamePlace) {
       off = WayOf(body.id);
