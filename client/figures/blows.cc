@@ -130,16 +130,29 @@ std::optional<uint32_t> HopOf(const skills::Skill& skill,
   return HopAt(near, attacker.target, beat);
 }
 
-bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,
-                  const Figure& attacker, const std::vector<Figure>& figures,
-                  int beat) {
-  return attacker.target_player != 0 && Damages(skill) &&
-         std::ranges::any_of(figures, [&](const Figure& other) {
-           return !other.monster && !other.npc &&
-                  other.id == attacker.target_player && Strikable(other) &&
-                  InReach(EffectAt(skill.effect(), beat), weapon, attacker,
-                          other, figures);
-         });
+std::vector<uint32_t> RivalsStruckBy(const skills::Skill& skill,
+                                     const items::Weapon* weapon,
+                                     const Figure& attacker,
+                                     const std::vector<Figure>& figures,
+                                     int beat, bool battle) {
+  std::vector<uint32_t> struck;
+  if (!Damages(skill)) {
+    return struck;
+  }
+  const skills::Effect effect = EffectAt(skill.effect(), beat);
+  const bool area = effect.all() || effect.blast() > 0.0f;
+  for (const Figure& other : figures) {
+    if (other.monster || other.npc || other.id == attacker.id) {
+      continue;
+    }
+    const bool rival = battle && area && attacker.faction != 0 &&
+                       other.faction != 0 && other.faction != attacker.faction;
+    if ((rival || other.id == attacker.target_player) && Strikable(other) &&
+        InReach(effect, weapon, attacker, other, figures)) {
+      struck.push_back(other.id);
+    }
+  }
+  return struck;
 }
 
 }  // namespace nanommo

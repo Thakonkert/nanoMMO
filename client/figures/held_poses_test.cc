@@ -85,6 +85,11 @@ TEST_F(HeldPosesTest, ShowsTheFrameOfAHit) {
   poses_.Hit(9, 1);
   Frame();
   EXPECT_EQ(drawn_.to_time, figure_.to_time);
+  Frame();
+  ASSERT_NE(drawn_.to_time, figure_.to_time);
+  poses_.HitRival(1, 2);
+  Frame();
+  EXPECT_EQ(drawn_.to_time, figure_.to_time);
 }
 
 TEST_F(HeldPosesTest, SpreadsACrowdOverTheFrames) {

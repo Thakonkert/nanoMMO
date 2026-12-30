@@ -668,6 +668,15 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 - A hit from the server lights the monster by the shader's emission, fading over 0.15 s, and tips it
   back about its feet, away from the attacker, in 0.03 s, before it slowly comes upright
   (`client/figures/reactions.h`).
+- A blow on another player does the same from the frame it lands in the client's view, since the
+  server names no attacker with the damage. It also shoves the body 0.2 m away from the attacker,
+  times the weight of the blow in `BeatsOf`, and lets it back over 0.16 s, which is drawn alone and
+  leaves the player where the server has them. Your own figure stays under the camera. An area skill
+  reaches the players of other factions in a land with a battle (`RivalsStruckBy` in
+  `client/figures/blows.cc`), with its art on those that it hits, up to six for your own skills and
+  three for those of others.
+- A player who is hit in the middle of a skill isn't held still, because the strokes of that skill
+  would run ahead of the body.
 - A monster thrown up is drawn at the server's height, smoothed, and tipped the way the last blow
   sent it, more the higher it is, landing upright.
 

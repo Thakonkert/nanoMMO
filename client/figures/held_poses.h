@@ -32,6 +32,7 @@ class HeldPoses {
  public:
   /// Gives both a new pose in the next Apply.
   void Hit(uint32_t monster, uint32_t player);
+  void HitRival(uint32_t rival, uint32_t player);
 
   void Apply(std::vector<Figure>& figures, float seconds);
 

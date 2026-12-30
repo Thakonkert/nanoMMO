@@ -626,7 +626,7 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
   const Recording* recording = RecordingOf(contact.skill);
   const bool recorded = recording != nullptr && !recording->hits.empty();
   std::optional<monsters::Material> soft;
-  if (contact.struck_player != 0) {
+  if (!contact.rivals.empty()) {
     soft = monsters::FLESH;
   }
   bool struck_hard = false;
