@@ -17,6 +17,7 @@
 #include "client/figures/topple.h"
 #include "client/sound/foley.h"
 #include "client/sound/mixer.h"
+#include "client/sound/recordings.h"
 #include "client/sound/soundscape.h"
 #include "client/sound/synth.h"
 #include "client/sound/takes.h"
@@ -40,7 +41,10 @@ constexpr uint32_t kTower = 7;
 constexpr uint32_t kBoneHound = 13;
 constexpr uint32_t kHorse = 25;
 constexpr uint32_t kLivingArmor = 26;
+constexpr uint32_t kThrust = 1;
+constexpr uint32_t kPhoenixArc = 8;
 constexpr uint32_t kStrike = 5;
+constexpr uint32_t kMining = 43;
 constexpr uint32_t kSword = 1;
 
 const nanommo::Content& Data() {
@@ -86,6 +90,10 @@ Samples Heard(Soundboard& board, const Moment& moment) {
   Samples right(length);
   board.mixer().Fill(left, right);
   return left;
+}
+
+std::size_t BytesOf(const nanommo::Stereo& sound) {
+  return 2 * sizeof(int16_t) * sound.left.size();
 }
 
 }  // namespace
@@ -144,6 +152,52 @@ TEST(Soundboard, PlaysAnImpactOnHardMaterialsAndTheHitOfTheSkillOnTheRest) {
   EXPECT_EQ(shots(kSkeleton), 1u);
   EXPECT_EQ(shots(kLivingArmor), 1u);
   EXPECT_EQ(shots(kHorse), 2u);
+}
+
+TEST(Soundboard, PlaysTheRecordingOfASkillFromItsStart) {
+  const auto recordings = nanommo::SkillRecordings(Data().skills);
+  Soundboard board(Data(), Takes::On::kWork, recordings);
+  const std::size_t before = board.takes().bytes();
+  Figure you = You();
+  you.to = nanommo::protocol::MOTION_SKILL;
+  you.to_skill = kPhoenixArc;
+
+  Heard(board, {.figures = {you}});
+
+  EXPECT_EQ(board.mixer().Count(Role::kYourSkill), 1u);
+  EXPECT_EQ(board.takes().bytes() - before,
+            BytesOf(nanommo::CastOf(recordings.at(kPhoenixArc))));
+}
+
+TEST(Soundboard, PlaysTheRecordedHitOnAllMaterialsAndNotForAMiss) {
+  const auto shots = [](std::vector<uint32_t> struck, uint32_t kind) {
+    Soundboard board(Data(), Takes::On::kWork,
+                     nanommo::SkillRecordings(Data().skills));
+    Contact blow = Blow(std::move(struck));
+    blow.skill = kThrust;
+    Heard(board, {.figures = {You(), Monster(7, kind)}, .contacts = {blow}});
+    return board.mixer().Count(Role::kYourHit);
+  };
+
+  EXPECT_EQ(shots({7}, kHorse), 1u);
+  EXPECT_EQ(shots({7}, kSkeleton), 2u);
+  EXPECT_EQ(shots({}, kHorse), 0u);
+}
+
+TEST(Soundboard, PlaysTheRecordedPickaxeOncePerSwing) {
+  Soundboard board(Data(), Takes::On::kWork,
+                   nanommo::SkillRecordings(Data().skills));
+  Figure miner = You();
+  miner.to = nanommo::protocol::MOTION_SKILL;
+  miner.to_skill = kMining;
+  Heard(board, {.figures = {miner}});
+  EXPECT_EQ(board.mixer().Count(Role::kYourHit), 1u);
+  miner.to_time = 0.3f;
+  Heard(board, {.figures = {miner}});
+  EXPECT_EQ(board.mixer().Count(Role::kYourHit), 1u);
+  miner.to_time = 0.0f;
+  Heard(board, {.figures = {miner}});
+  EXPECT_EQ(board.mixer().Count(Role::kYourHit), 2u);
 }
 
 TEST(Soundboard, KeepsYourBlowInACrowdOnOneSkeleton) {

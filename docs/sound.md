@@ -1,6 +1,7 @@
 # Sound
 
-The client makes its sound effects from code as it starts, and streams its music from files.
+The client makes its sound effects from code as it starts, apart from those of the skills, which are recordings
+like its music.
 
 ## Music
 
@@ -55,9 +56,10 @@ joined lands from changing the music back and forth. The names of the songs aren
 
 ## Sound effects
 
-Steps, hits, skills and gates have sounds synthesized in C++, which keeps sound files for them out of the
-repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits of a frame into shots, and
-`Mixer` (`client/sound/mixer.h`) plays them on 28 voices in the callback of the audio device.
+Steps, swings, impacts and gates have sounds synthesized in C++, and the skills of a player have
+[recordings](#the-recordings-of-the-skills). `Soundboard` (`client/sound/soundboard.h`) turns the figures
+and the hits of a frame into shots, and `Mixer` (`client/sound/mixer.h`) plays them on 28 voices in the
+callback of the audio device.
 
 <!-- diagram: sound -->
 
@@ -95,10 +97,11 @@ repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits 
   number, as skills do.
 - `Slide` is the leather of a weapon that goes onto a [back](figures.md#weapons-on-the-back), with a little steel
   when it's drawn. It plays at a quarter of a sound's volume.
-- A skill's sound comes from its `fx` (see [Moves and fx](figures.md#moves-and-fx)), a layer per kind at the
-  fx's `from_ms`, which gives new skills sound without extra work. `TARGET` fx sound when a monster
-  is picked. The fx color sets the pitch of what rings, two octaves from red up to blue, which makes frost
-  ring higher than fire. [How a fight sounds](#how-a-fight-sounds) has the way the layers fit together.
+- A skill without a recording takes its sound from its `fx` (see [Moves and fx](figures.md#moves-and-fx)), a
+  layer per kind at the fx's `from_ms`, which gives new skills and designed ones sound without extra work.
+  `TARGET` fx sound when a monster is picked. The fx color sets the pitch of what rings, two octaves from
+  red up to blue, which makes frost ring higher than fire. [How a fight sounds](#how-a-fight-sounds) has the
+  way the layers fit together.
 
 | Fx | Sound |
 |---|---|
@@ -161,11 +164,30 @@ hits have a `Boom` under them (`client/sound/boom.h`), which is a crack of 8 ms,
 | Material | Hit | Swing of a basic attack |
 |---|---|---|
 | `BONE`, `PLATE`, `STONE` | `Impact` (`client/sound/impacts.cc`) by weapon, material and weight | `Swing` (`client/sound/swings.cc`) |
-| `FLESH`, `SHELL` and players | `HitSound` (`client/sound/strikes.cc`) from the fx of the skill, with a layer for the material | the rush of air from its `TRAIL` |
+| `FLESH`, `SHELL` and players | the recording of the skill, or `HitSound` (`client/sound/strikes.cc`) from its fx with a layer for the material | the rush of air from its `TRAIL` |
 
 - A swing without a target sounds as one at a hard material does, and louder, since a hit seldom follows.
 - `Bladed` tells the skills that hit with the weapon, by a `SLASH`, or by a `TRAIL` in a skill with `blows`.
   The spells keep their blows in the sound of the cast.
+
+#### The recordings of the skills
+
+`client/assets/sounds/skills` has the sounds of 23 skills, made with an open sound model on our own machine
+([client/assets/sounds/README.md](../client/assets/sounds/README.md#the-skills)). `SkillRecordings`
+(`client/sound/recordings.h`) finds them by the name of the skill, and `Soundboard` plays a skill without a
+file from its `fx`.
+
+| File | Has | Plays |
+|---|---|---|
+| `phantom-rush.ogg` | the swings, the magic, and the ground or the spell that bursts | as the skill starts, with or without a target |
+| `phantom-rush-hits.ogg` | the cuts and thuds on a target, on the same timeline | as a blow lands, from its `at_ms` up to the next blow |
+
+- The second file is there for skills that hit with a blade or the body. A spell keeps its blows in the first.
+- On a hard material the recorded hit plays with the `Impact` of the weapon under it, at half of its volume.
+- A swing of the pickaxe plays its recording from the start of the swing, once per swing.
+- A recording is decoded when it's first wanted, which takes about 3 ms on one core of an M-series Mac, and
+  is kept in one take, or two with the duller copy for other players.
+- The files hold 1 MB in all, which a browser downloads with the page.
 
 #### Hits on hard materials
 
@@ -190,9 +212,9 @@ in bands that decay at different rates (`client/sound/matter.h`).
 
 #### Hits from the fx of a skill
 
-`client/sound/strikes.cc` puts a skill's layers together in the style of sword fights in Korean action
-MMOs, where a swing is a short, bright rush of air, a hit is several sounds at once, and a combo grows
-toward its last blow.
+For the basic attack, designed skills and others without a recording, `client/sound/strikes.cc` puts a
+skill's layers together in the style of sword fights in Korean action MMOs, where a swing is a short, bright
+rush of air, a hit is several sounds at once, and a combo grows toward its last blow.
 
 - `CastSound` has the layers of a skill without its hits, and `HitSound` one hit from its first cut on. Both
   take their gain from the skill as a whole.
@@ -227,9 +249,9 @@ toward its last blow.
 
 - Your own hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
   thud for flesh. A spell adds a [clatter](#bones) on bone, a rattle on plate and grit on a tower's stone.
-- A skill has two takes, a skill designed from parts one, and a duller copy for when others use it. Those
-  play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`), which keeps
-  a crowd of fighters about as loud as one of them.
+- A synthesized skill has two takes, a skill designed from parts one, and a duller copy for when others use
+  it. Those play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`),
+  which keeps a crowd of fighters about as loud as one of them.
 - A skeleton's swing starts late enough for its rush of air to end as its blow lands.
 
 ### Bones

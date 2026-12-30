@@ -21,6 +21,7 @@
 #include "client/scenery/weather.h"
 #include "client/sound/foley.h"
 #include "client/sound/lute.h"
+#include "client/sound/recordings.h"
 #include "client/sound/tune.h"
 #include "client/sound/violin.h"
 
@@ -70,7 +71,8 @@ void Sounds::Open(const Content& content) {
   }
   output_.reset();
   soundboard_ = std::make_unique<Soundboard>(
-      content, kMade, LoadMono(SoundsFolder() + "/teleport.ogg"));
+      content, kMade, SkillRecordings(content.skills),
+      LoadMono(SoundsFolder() + "/teleport.ogg"));
   output_ = Output::Open(*audio_, soundboard_->mixer());
 }
 
