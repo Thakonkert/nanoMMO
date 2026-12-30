@@ -22,6 +22,12 @@ message Look {
   // Of the trunk of an animal, as a multiple of its body's, [1, 2.5]. 1 if 0.
   // Read by the client only.
   float girth = 10;
+  // 0-based indexes into Rig.builds, and Figures.eyes, eye_lines and mouths.
+  // By the id of the NPC if unset. Read by the client only.
+  optional uint32 build = 11;
+  optional uint32 eyes = 12;
+  optional uint32 eye_lines = 13;
+  optional uint32 mouth = 14;
 }
 
 // Shown to players who have all flags in `needs` and none in `unless`.

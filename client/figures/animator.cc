@@ -385,12 +385,24 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   if (kind != table.kinds.end()) {
     const npcs::Look& look = kind->second.look();
     figure.name = NameOf(kind->second);
-    figure.animal = !look.body().empty();
+    figure.animal = IsAnimal(look, content.monsters);
     figure.color = GetColor(look.color());
     figure.height = look.height();
     figure.features = Features{.skin = look.skin(),
                                .hair_color = look.hair_color(),
                                .hair = static_cast<int>(look.hair())};
+    if (look.has_build()) {
+      figure.features->build = look.build();
+    }
+    if (look.has_eyes()) {
+      figure.features->eyes = look.eyes();
+    }
+    if (look.has_eye_lines()) {
+      figure.features->eye_lines = look.eye_lines();
+    }
+    if (look.has_mouth()) {
+      figure.features->mouth = look.mouth();
+    }
     figure.weapon = look.weapon();
     figure.wearing = {look.wearing().begin(), look.wearing().end()};
     figure.teaches = {kind->second.teaches().begin(),

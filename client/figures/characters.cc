@@ -1531,10 +1531,11 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
   } else if (!idles.empty()) {
     const bool weapon = HeldIn(0, figure) != nullptr;
     const bool off_hand = HeldIn(1, figure) != nullptr;
-    playing =
-        idles.At(figure.id, seconds,
-                 idles.readies() ? HandsOf(figure, weapon, off_hand, leaving)
-                                 : Hands{.full = weapon || off_hand});
+    playing = idles.At(
+        figure.id, seconds,
+        idles.readies()
+            ? HandsOf(figure, weapon, off_hand, leaving)
+            : Hands{.full = weapon || off_hand, .stopped = figure.stopped});
   }
   // An idle that moves the hand has the weapon as the stance does.
   LowerWeapon(character, figure, played * (1.0f - idles.Wielding(playing)));

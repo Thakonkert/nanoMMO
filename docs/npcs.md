@@ -17,6 +17,8 @@ ground isn't walkable, which another world seed can cause.
 | 11 | Librarian | Candlemere, in the library | gives a quest of the main story |
 | 13 | Marmalade | Meadows, round the square and the small one to the south-west | strolls, sits, washes and naps, as an orange cat, and takes [petting](#petting-an-animal) |
 | 14 | Farmer | Meadows, on the way to the east gate | is Osric Penn of [the story](story.md), gives the first quests of [the main story](quests.md#the-main-story), and speaks in the first [cinematic](cinematics.md) |
+| 15 | Villager | Meadows, in the grass past the crossroads | is Maud Tilling of the story, and gives a quest of the main story |
+| 16 | Bread Carrier | Meadows, from the north gate to the grass past the crossroads | is a clockwork figure that stops forty times where the houses of Wenfold were, and holds out a loaf |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
 NPCs on in the settings, and the mark of a quest for you either way. What an NPC says when a quest asks
@@ -37,7 +39,7 @@ players to meet it is in the quest's `meet` ([People to meet](quests.md#people-t
 | `teaches` | both | The skills it teaches, by id, which makes it a trainer |
 | `sells` | both | The items it sells, by id, with the `price` of one in gold, which makes it a merchant |
 | `lines` | client | What it says over its quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in its `needs` and none of those in its `unless` |
-| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal has a `body` of the monsters file and a `height` in meters instead, with an optional `girth` |
+| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal or a clockwork figure has a `body` of the monsters file and a `height` in meters instead, with an optional `girth`. `build`, `eyes`, `eye_lines` and `mouth` pick a face and a build by their place in the rig and figures files, which otherwise follow from the NPC's id |
 
 The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
 the middle of the land, facing `yaw` radians, on a `storey` of the land's
@@ -92,7 +94,9 @@ when the NPC moves to another place and turns it with the gate for a spawn with 
 A rest lasts up to half as long again, by chance, which keeps the guards of two gates out of step.
 `RoundOf` (`server/world/strolls.h`) finds the way between the stops once, as the server spawns the NPC,
 with the same path finding as the monsters' ([Paths](algorithms.md)), and a tick then moves the NPC
-along straight legs.
+along straight legs. The world's seed places the trees and stones, which means that one can stand on a stop. The
+NPC then stops at the nearest free place that a path reaches, up to 2 m away. When there is none, as for a stop in deep
+water, the NPC stays at its place, and the server logs a warning.
 
 ```
          rest is over               corner with a rest
@@ -116,10 +120,17 @@ talking reach. The first of several players keeps it.
 | Ash Warden, Ashlands | the camp, 60 m |
 | Steward, Candlemere | the hall, beside the tables |
 | Librarian, Candlemere | the library, along the reading desks |
+| Bread Carrier, Meadows | from the north gate past the crossroads, with 40 stops of 2.6 s or longer on both sides of two lanes |
+
+The Bread Carrier has the body `bread carrier` in `data/monsters.txtpb`, which is on the players' rig and has its own
+`idles`. The one that is `first` plays at each stop and holds out the loaf in the right hand.
+
+![The bread carrier, a clockwork figure in a smock with a basket of bread on its back, holds out a loaf in a meadow by a wooden bridge](screens/story/bread-carrier.webp)
 
 ## Petting an animal
 
-An NPC with a `body` is an animal, which players pet.
+An NPC with a `body` on another rig than the players' is an animal, which players pet (`IsAnimal`,
+`common/content/content.h`).
 
 - A click on it from within 4 m (`kTalkReach`) walks the player to 0.8 m from it (`App::WalkToAnimal`) and
   sends the `/pet` emote there. The inputs on the way name the animal in `talks_to`, which stops it and

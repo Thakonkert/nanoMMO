@@ -372,6 +372,14 @@ absl::Status CheckRig(const rig::Rig& rig) {
           absl::StrCat("the ", name, " doesn't end as it begins"));
     }
   }
+  // The bodies of NPCs say who plays an idle, and the rig is everyone's.
+  for (const rig::Idle& idle : rig.idles()) {
+    if (idle.first() && idle.npcs().empty()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the idle \"", idle.name(),
+                       "\" comes first, which takes the NPCs that play it"));
+    }
+  }
   return CheckIdles(rig.idles(), rig);
 }
 
@@ -417,10 +425,9 @@ absl::Status CheckIdles(
           absl::StrCat("the ", name, " plays over \"", idle.over(),
                        "\", which takes a fidget and a stance"));
     }
-    if (idle.first() &&
-        (idle.kind() != rig::Idle::FIDGET || idle.npcs().empty())) {
-      return absl::InvalidArgumentError(absl::StrCat(
-          "the ", name, " comes first, which takes a fidget of NPCs"));
+    if (idle.first() && idle.kind() != rig::Idle::FIDGET) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " comes first, which takes a fidget"));
     }
     if ((idle.kind() == rig::Idle::FIDGET ||
          idle.kind() == rig::Idle::PETTED) &&

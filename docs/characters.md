@@ -160,7 +160,7 @@ characters at the login do.
 | `free_hands` | Empty hands, with the weapons and the shield on the back or none worn |
 | `over` | A stance, by name, such as a cat's washing to `sit` |
 | `npcs` | Kinds of NPC, by id, which play it besides what everyone plays |
-| `first` | The moment an NPC stops after a walk or a turn, before its other fidgets, such as a guard who looks along the wall |
+| `first` | The moment an NPC stops after a walk or a turn, before its other fidgets, such as a guard who looks along the wall. In the rig file it takes `npcs` |
 
 `either_side` mirrors half of the picks left to right.
 

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <numbers>
+#include <optional>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -310,8 +311,35 @@ TEST(Animator, DressesAnNpcAsItsKind) {
   EXPECT_EQ(figures[0].features->skin, 0xF1C49CFFu);
   EXPECT_EQ(figures[0].features->hair_color, 0x1C181AFFu);
   EXPECT_EQ(figures[0].features->hair, 3);
+  EXPECT_EQ(figures[0].features->build, std::nullopt);
+  EXPECT_EQ(figures[0].features->eyes, std::nullopt);
+  EXPECT_EQ(figures[0].features->eye_lines, std::nullopt);
+  EXPECT_EQ(figures[0].features->mouth, std::nullopt);
   EXPECT_EQ(figures[0].weapon, 1u);
   EXPECT_EQ(figures[0].wearing, (std::vector<uint32_t>{4, 5}));
+}
+
+TEST(Animator, GivesAnNpcTheFaceOfItsKind) {
+  nanommo::protocol::World world;
+  nanommo::protocol::Npc* npc = world.add_npcs();
+  npc->set_id(1);
+  npc->set_kind(1);
+  nanommo::Content content;
+  content.npcs = *nanommo::ParseNpcs(R"pb(
+    kinds {
+      id: 1
+      name: "Villager"
+      look { skin: 0xF1C49CFF build: 0 eyes: 2 eye_lines: 0 mouth: 3 }
+    }
+  )pb");
+
+  const auto figures = nanommo::Animator(content).Update(world, 0.1f);
+  ASSERT_EQ(figures.size(), 1u);
+  ASSERT_TRUE(figures[0].features.has_value());
+  EXPECT_EQ(figures[0].features->build, 0u);
+  EXPECT_EQ(figures[0].features->eyes, 2u);
+  EXPECT_EQ(figures[0].features->eye_lines, 0u);
+  EXPECT_EQ(figures[0].features->mouth, 3u);
 }
 
 TEST(Animator, TakesStoriesFromTheServerAndNotFromTheKind) {

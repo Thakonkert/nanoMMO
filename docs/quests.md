@@ -14,9 +14,10 @@ needs no code.
 
 ## The main story
 
-Ten quests tell the story of the corruption ([Story](story.md)), from a furrow in the Meadows to a pane of black
-glass in the Ashlands. Each `sets` a flag that the next one `needs`, and the giver of the next quest gets the `!`
-as the one before is turned in. They take a new character to about level 7.
+Thirteen quests tell the story of the corruption ([Story](story.md)), from a furrow in the Meadows to a pane of black
+glass in the Ashlands and back to the grass where Wenfold was. Each `sets` a flag that the next one `needs`, and the
+giver of the next quest gets the `!` as the one before is turned in. The first ten take a new character to about
+level 7.
 
 | Quest | Giver | Asks for | Gives |
 |---|---|---|---|
@@ -30,6 +31,9 @@ as the one before is turned in. They take a new character to about level 7.
 | Beetles on the Trail | The ash warden, Ashlands | 5 Magma Beetles | 500 experience, 80 gold |
 | Marks in the Ash | The ash warden, Ashlands | Both marks on the trail | 500 experience, 2 Greater Health Potions |
 | The Standing Glass | The ash warden, Ashlands | The glass, where the cinematic The Standing Glass plays | 1,200 experience, 250 gold, the Night Cloak |
+| Forty Stops | The storyteller, Meadows | The first and the eleventh stop of the [bread carrier](npcs.md#rounds), where the cinematic The Green Door plays | 700 experience, 100 gold |
+| Two Dozen Candles | The villager, Meadows | The merchant, the trainer and the farmer | 900 experience, 120 gold |
+| The Baker of Wenfold | The storyteller, Meadows | The villager | 1,000 experience, 150 gold, 3 Greater Health Potions |
 
 The `lines` of the storyteller and the librarian say which land to go to next, while the player has the flag of
 one quest and lacks that of the next.

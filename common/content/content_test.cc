@@ -1060,9 +1060,9 @@ TEST(Content, RefusesIdlesThatDontAddUp) {
             "a stance");
   EXPECT_EQ(refused(nod("weight: 1 npcs: 1 first: true", nods)), "");
   EXPECT_EQ(refused(nod("weight: 1 first: true", nods)),
-            "the idle \"nod\" comes first, which takes a fidget of NPCs");
+            "the idle \"nod\" comes first, which takes the NPCs that play it");
   EXPECT_EQ(refused(nod("weight: 1 npcs: 1 kind: STANCE first: true", nods)),
-            "the idle \"nod\" comes first, which takes a fidget of NPCs");
+            "the idle \"nod\" comes first, which takes a fidget");
 
   const std::string shakes =
       "keys { at_ms: 100 aside: 0.1 } keys { at_ms: 200 aside: -0.1 "
@@ -1740,6 +1740,15 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
   content.npcs.kinds.at(1).mutable_look()->set_hair(9);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Guard has a hair 9 that isn't in the figures file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.npcs.kinds.at(1).mutable_look()->set_build(9);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard has a build 9 that isn't in the rig file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.npcs.kinds.at(1).mutable_look()->set_mouth(9);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard has eyes, eye lines or a mouth that aren't in the "
+            "figures file");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.npcs.kinds.at(1).mutable_look()->set_body("dog");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
