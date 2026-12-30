@@ -119,7 +119,8 @@ off, a dark pane stands in each doorway in their place.
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
 - A statue (`client/scenery/castle/statue.cc`) is a keeper of the castle in a long gown, with a sword or a lit
-  candle in its hands by the seed of the fitting. Its hood is hollow, with a lining of the same stone.
+  candle in its hands by the seed of the fitting. Its hood is hollow, with a lining of the same stone. The statues
+  in the rooms are 2.7 m high and have 5/8 of the corners round their folds.
 
   ![A player before a statue in the great court, whose hood is empty and whose hands rest on a sword](screens/castle-statue.webp)
 

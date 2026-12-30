@@ -115,6 +115,12 @@ class Keeper {
                             size_));
   }
 
+  // Corners round a part, with fewer on the small ones in the rooms.
+  int Fine(int corners) const {
+    constexpr float kSmall = 0.95f;
+    return size_ < kSmall ? 5 * corners / 8 : corners;
+  }
+
   void Build(bool armed) {
     AddCore();
     AddRobe();
@@ -176,7 +182,7 @@ class Keeper {
                                      {1.62f, 0.31f, 0.2f, 0.0f, 0.004f},
                                      {1.8f, 0.14f, 0.13f, 0.0f, 0.0f}};
     constexpr int kFolds = 13;
-    Sheet robe{.columns = 8 * kFolds, .closed = true};
+    Sheet robe{.columns = Fine(8) * kFolds, .closed = true};
     for (const float y : {0.0f, 0.05f, 0.2f, 0.4f, 0.65f, 0.9f, 1.1f, 1.2f,
                           1.35f, 1.5f, 1.62f, 1.72f, 1.8f}) {
       const Belt belt = Between(belts, y);
@@ -248,17 +254,17 @@ class Keeper {
                                      {1.5f, 0.4f, 0.24f, -0.02f, 0.012f},
                                      {1.72f, 0.3f, 0.19f, -0.02f, 0.0f}};
     constexpr int kFolds = 9;
-    constexpr int kAcross = 8 * kFolds;
+    const int across = Fine(8) * kFolds;
     constexpr float kThick = 0.028f;
-    Sheet outer{.columns = kAcross + 1};
-    Sheet inner{.columns = kAcross + 1};
+    Sheet outer{.columns = across + 1};
+    Sheet inner{.columns = across + 1};
     for (const float y :
          {0.02f, 0.08f, 0.25f, 0.5f, 0.8f, 1.1f, 1.3f, 1.5f, 1.62f, 1.72f}) {
       const Belt belt = Between(belts, y);
       // Closed at the neck, and open by a third of a turn at the ground.
       const float open = std::lerp(0.98f, 0.5f, y / 1.72f);
-      for (int k = 0; k <= kAcross; ++k) {
-        const float share = static_cast<float>(k) / kAcross;
+      for (int k = 0; k <= across; ++k) {
+        const float share = static_cast<float>(k) / static_cast<float>(across);
         const float turn = std::lerp(open, 2.0f * PI - open, share);
         const float fold = Fold(2.0f * PI * kFolds * share);
         const auto spot = [&](float in) {
@@ -282,7 +288,7 @@ class Keeper {
       fine_.AddFlat(a.at, b.at, c.at, d.at, out, stone_);
     };
     for (int row = 0; row + 1 < outer.rows(); ++row) {
-      for (const int column : {0, kAcross}) {
+      for (const int column : {0, across}) {
         hem(outer.Of(row, column), outer.Of(row + 1, column),
             inner.Of(row + 1, column), inner.Of(row, column), ahead_);
       }
@@ -292,7 +298,7 @@ class Keeper {
   // Over the shoulders, down to a point on the chest.
   void AddMantle() {
     constexpr int kFolds = 8;
-    Sheet mantle{.columns = 8 * kFolds, .closed = true};
+    Sheet mantle{.columns = Fine(8) * kFolds, .closed = true};
     struct Row {
       float y;
       float x;
@@ -345,13 +351,14 @@ class Keeper {
       float tall;
       float shade;
     };
-    constexpr int kRound = 40;
+    const int around = Fine(40);
     const auto rings = [&](const std::vector<Row>& rows) {
-      Sheet sheet{.columns = kRound, .closed = true};
+      Sheet sheet{.columns = around, .closed = true};
       for (const Row& row : rows) {
-        for (int k = 0; k < kRound; ++k) {
-          const Vector2 rim = Rim(2.0f * PI * static_cast<float>(k) / kRound,
-                                  row.wide, row.tall);
+        for (int k = 0; k < around; ++k) {
+          const Vector2 rim = Rim(
+              2.0f * PI * static_cast<float>(k) / static_cast<float>(around),
+              row.wide, row.tall);
           // Its top reaches further ahead than its foot.
           const float lean = 0.17f * rim.y;
           sheet.spots.push_back(
@@ -385,7 +392,7 @@ class Keeper {
 
   // Wide at the wrists, where they hang open.
   void AddSleeves() {
-    constexpr int kRound = 24;
+    const int around = Fine(24);
     for (const float side : {-1.0f, 1.0f}) {
       const std::vector<Vector3> path = {{side * 0.3f, 1.6f, -0.01f},
                                          {side * 0.37f, 1.42f, 0.04f},
@@ -397,16 +404,17 @@ class Keeper {
                                           {0.1f, 0.125f},
                                           {0.085f, 0.13f},
                                           {0.075f, 0.13f}};
-      Sheet sleeve{.columns = kRound, .closed = true};
-      Sheet lining{.columns = kRound, .closed = true};
+      Sheet sleeve{.columns = around, .closed = true};
+      Sheet lining{.columns = around, .closed = true};
       for (std::size_t k = 0; k < path.size(); ++k) {
         const Vector3 way = Vector3Normalize(Vector3Subtract(
             path[std::min(k + 1, path.size() - 1)], path[k > 0 ? k - 1 : 0]));
         const Vector3 across =
             Vector3Normalize(Vector3CrossProduct(way, {0.0f, 1.0f, 0.001f}));
         const Vector3 over = Vector3CrossProduct(across, way);
-        for (int c = 0; c < kRound; ++c) {
-          const float turn = -side * 2.0f * PI * static_cast<float>(c) / kRound;
+        for (int c = 0; c < around; ++c) {
+          const float turn = -side * 2.0f * PI * static_cast<float>(c) /
+                             static_cast<float>(around);
           const float up = std::sin(turn);
           // The cloth hangs, in folds below the arm.
           const float hangs = up < 0.0f ? 1.25f : 0.8f;
@@ -435,16 +443,18 @@ class Keeper {
 
   // Closed one over the other, with the fingers round what they hold.
   void AddHands() {
-    constexpr int kRound = 24;
-    constexpr int kUp = 12;
+    const int around = Fine(24);
+    const int up = Fine(12);
     for (const float side : {-1.0f, 1.0f}) {
-      Sheet hand{.columns = kRound, .closed = true};
+      Sheet hand{.columns = around, .closed = true};
       const Vector3 heart{side * 0.045f, side > 0.0f ? 1.27f : 1.2f, 0.345f};
-      for (int row = 0; row <= kUp; ++row) {
-        const float v = std::lerp(-1.0f, 1.0f, static_cast<float>(row) / kUp);
+      for (int row = 0; row <= up; ++row) {
+        const float v = std::lerp(
+            -1.0f, 1.0f, static_cast<float>(row) / static_cast<float>(up));
         const float wide = std::sqrt(std::max(1.0f - v * v, 0.0f));
-        for (int k = 0; k < kRound; ++k) {
-          const float turn = 2.0f * PI * static_cast<float>(k) / kRound;
+        for (int k = 0; k < around; ++k) {
+          const float turn =
+              2.0f * PI * static_cast<float>(k) / static_cast<float>(around);
           const float ahead = std::max(std::cos(turn), 0.0f);
           // Four fingers lie across the front.
           const float finger = std::abs(std::sin(2.0f * PI * v));

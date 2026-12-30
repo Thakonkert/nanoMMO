@@ -164,9 +164,6 @@ class FittingBuilder {
       case castle::Fitting::BARREL:
         Barrel();
         break;
-      case castle::Fitting::ARMOR:
-        Armor();
-        break;
       case castle::Fitting::GLOBE:
         Globe();
         break;
@@ -575,46 +572,6 @@ class FittingBuilder {
       Lathe(0, up * h_, 0, {{r, 0.0f}, {r + 0.012f, 0.02f}, {r, 0.06f}}, 10,
             quarry_.iron);
     }
-  }
-
-  void Armor() {
-    // On a stand, with its hands on a sword.
-    Skin steel = quarry_.iron;
-    steel.tint = {132, 136, 144, 255};
-    Box(0, 0.08f, 0, w_, 0.08f, d_, quarry_.wood);
-    const auto ring = [&](float x, float y, float z, float across, float up) {
-      return Ring{frame_.At(x, y, z), across, up};
-    };
-    AddLoft(main_,
-            std::vector<Ring>{ring(0, 0.92f, 0, 0.2f, 0.14f),
-                              ring(0, 1.1f, 0, 0.17f, 0.13f),
-                              ring(0, 1.4f, 0.02f, 0.25f, 0.18f),
-                              ring(0, 1.58f, 0, 0.17f, 0.12f),
-                              ring(0, 1.66f, 0, 0.08f, 0.08f)},
-            8, steel);
-    AddLoft(main_,
-            std::vector<Ring>{ring(0, 1.64f, 0, 0.11f, 0.12f),
-                              ring(0, 1.8f, 0.02f, 0.13f, 0.15f),
-                              ring(0, 1.96f, 0, 0.06f, 0.07f)},
-            7, steel);
-    Box(0, 1.8f, 0.15f, 0.09f, 0.012f, 0.02f, quarry_.dark);
-    for (const float side : {-1.0f, 1.0f}) {
-      AddLoft(main_,
-              std::vector<Ring>{ring(side * 0.11f, 0.94f, 0, 0.1f, 0.11f),
-                                ring(side * 0.12f, 0.56f, 0.02f, 0.07f, 0.08f),
-                                ring(side * 0.12f, 0.2f, 0, 0.06f, 0.07f),
-                                ring(side * 0.13f, 0.17f, 0.12f, 0.06f, 0.03f)},
-              6, steel);
-      AddLoft(main_,
-              std::vector<Ring>{ring(side * 0.29f, 1.52f, 0, 0.11f, 0.11f),
-                                ring(side * 0.33f, 1.3f, 0.04f, 0.07f, 0.07f),
-                                ring(side * 0.27f, 1.12f, 0.16f, 0.06f, 0.06f),
-                                ring(side * 0.05f, 1.08f, 0.27f, 0.05f, 0.05f)},
-              6, steel);
-    }
-    AddBeam(main_, frame_.At(0, 0.17f, 0.3f), frame_.At(0, 1.0f, 0.3f), 0.035f,
-            0.01f, steel);
-    Box(0, 1.02f, 0.3f, 0.13f, 0.02f, 0.025f, quarry_.gold);
   }
 
   void Globe() {
