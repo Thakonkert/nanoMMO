@@ -213,6 +213,7 @@ message Cloister {
 
 message Fitting {
   enum Kind {
+    reserved 16;
     TABLE = 0;
     BENCH = 1;
     SHELF = 2;
@@ -229,7 +230,6 @@ message Fitting {
     PILLAR = 13;
     DESK = 14;
     BARREL = 15;
-    ARMOR = 16;
     LAWN = 17;
     TREE = 18;
     GLOBE = 19;
