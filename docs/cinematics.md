@@ -8,7 +8,7 @@ lines of text. A quest or a new character starts it, and the player can skip it.
 
 | Cinematic | Land | Starts |
 |---|---|---|
-| The Furrow | Meadows | With a new character |
+| The Furrow | Meadows | Before the first login, and with a new character ([The prologue](#the-prologue)) |
 | Wenfold | Meadows | At the second of the two places in the quest The Road to Wenfold |
 | The Standing Glass | Ashlands | At the glass, in the quest of that name |
 | The Green Door | Meadows | At the second of the two stops in the quest Forty Stops |
@@ -65,8 +65,33 @@ text.
 - The client waits until the player has stood in peace for 0.8 s (`App::Quiet`, `client/app/cinematics.cc`),
   which means without an open window or a loading screen, out of deep water and with the monsters within 14 m at
   rest.
+- A cinematic that is due as the player arrives in its land starts out of the loading screen. The screen lifts on
+  the first shot (`Loading::lifts`), and the game appears once the scene is over.
 - The log of a finished quest has a button to watch its cinematic again, in the land that the scene is set in.
 - A client with `--watch` skips those of `new_character`, since each of its starts is a new character.
+
+## The prologue
+
+The cinematic of `new_character` plays in two parts, split at the first shot that has a player with `you`
+(`client/cinematics/prologue.h`). The shots before it need no character.
+
+```
+ first start --> loading --> PrologueOf --> login --> loading --> ArrivalOf --> game
+                             5 shots                              2 shots
+```
+
+- The prologue plays at the first start of the client on a computer, in place of the login screen, over the land
+  that the [login scene](interface.md#the-login-scene) uses. Escape goes to the login.
+- The settings keep `prologue_seen` once it is over or skipped. A new character on that computer gets the arrival
+  alone.
+- Both parts play with the new character where the prologue hasn't been shown.
+
+| Start of the client | Prologue before the login |
+|---|---|
+| With a login in the settings, from an earlier version | No |
+| On low graphics, or on a page that crashed at its last visit | No, since the login has no land behind it there |
+| With `--offline`, `--watch` or `--view` | No, since these have no login |
+| With a cinematic in another land than the Meadows | No |
 
 ## The shots
 
@@ -167,6 +192,7 @@ the player from harm for its length and 3 s more.
 | `Reel` | `client/cinematics/reel.h` | Keeps the times of the scene, without a renderer |
 | `ShotView` | `client/cinematics/shot_view.h` | Draws a shot, also for `nanommo_cinema` |
 | `Stage` | `client/cinematics/stage.h` | Moves the figures of a shot |
+| `PrologueOf`, `ArrivalOf` | `client/cinematics/prologue.h` | Split the cinematic of a new character at the login |
 | `Cinema` | `client/cinematics/cinema.h` | Puts the shots in place of the game and takes them back |
 | `CinemaScreen` | `client/ui/cinema_screen.h` | Draws the bars and the words |
 

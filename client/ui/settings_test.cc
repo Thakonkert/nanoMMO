@@ -167,6 +167,16 @@ TEST(Settings, KeepsTheLastAddressALoginSucceededAt) {
   EXPECT_EQ(loaded->servers.last, "play.example.com:7800");
 }
 
+TEST(Settings, KeepsThatThePrologueHasPlayed) {
+  const std::string path = TestPath("prologue.txtpb");
+  nanommo::Settings settings;
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  EXPECT_FALSE(nanommo::LoadSettings(path)->prologue_seen);
+  settings.prologue_seen = true;
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  EXPECT_TRUE(nanommo::LoadSettings(path)->prologue_seen);
+}
+
 TEST(Settings, KeepsWhoPlayedLastAndWhere) {
   const std::string path = TestPath("played.txtpb");
   nanommo::Settings settings;

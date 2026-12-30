@@ -16,6 +16,7 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 
+#include "client/cinematics/prologue.h"
 #include "client/i18n/translations.h"
 #include "client/net/local_connection.h"
 #include "client/net/servers.h"
@@ -81,6 +82,10 @@ App::App(const Args& args, Content content, uint64_t content_hash,
   const ServerRow row = FirstServerRow(args_.host, settings_.servers.last);
   login_screen_.set_server(row.address, row.hint);
   login_screen_.Remember(settings_.servers);
+  if (PrologueDue(args_, settings_, crashed_)) {
+    prologue_ = Prologue::kDue;
+    loading_.CoverAtOnce();
+  }
 }
 
 void App::PickGraphics() {
@@ -242,12 +247,15 @@ void App::Frame() {
     }
     windows_.Render(renderer_, content_);
   } else {
-    cinema_.Stop();
     nerd_.Close();
-    glass_ = {};
-    renderer_.wires().Reset();
     renderer_.set_parts({});
-    if (LoggingIn()) {
+    const bool opens = PlayPrologue();
+    if (prologue_ == Prologue::kOver) {
+      cinema_.Stop();
+      glass_ = {};
+      renderer_.wires().Reset();
+    }
+    if (LoggingIn() && !opens) {
       MoveLogin();
     }
   }
@@ -280,13 +288,8 @@ void App::MoveLogin() {
   // Building the terrain blocks, so the login UI is drawn once first.
   if (!login_scene_ && login_drawn_ && !session_.entering() &&
       ShowsLoginScene()) {
-    // The land that the player left will do with another seed too.
-    const Terrain& terrain =
-        Settle(terrain_ && land_ == LoginScene::kLand
-                   ? terrain_->seed()
-                   : LoginScene::kSeed + Lands()[LoginScene::kLand].seed,
-               LoginScene::kLand, false);
-    login_scene_ = std::make_unique<LoginScene>(renderer_, content_, terrain);
+    login_scene_ =
+        std::make_unique<LoginScene>(renderer_, content_, SettleLogin());
   }
   login_drawn_ = true;
   if (!login_scene_ || !terrain_) {
@@ -302,6 +305,14 @@ void App::MoveLogin() {
   sounds_.HearLogin(renderer_, *terrain_, land_, login_scene_->here());
 }
 
+const Terrain& App::SettleLogin() {
+  // The land that the player left will do with another seed too.
+  return Settle(terrain_ && land_ == LoginScene::kLand
+                    ? terrain_->seed()
+                    : LoginScene::kSeed + Lands()[LoginScene::kLand].seed,
+                LoginScene::kLand, false);
+}
+
 bool App::ShowsLoginScene() const {
   const LoginScreen::Step step = login_screen_.step();
   const bool characters = step == LoginScreen::Step::kCharacters ||
@@ -313,7 +324,8 @@ bool App::ShowsLoginScene() const {
 void App::Draw() {
   const double began = GetTime();
   ResetTally();
-  if (now_.in_world || login_scene_) {
+  const bool scene = now_.in_world || login_scene_ || cinema_.showing();
+  if (scene) {
     const GraphicsSettings& graphics = settings_.graphics;
     const Drawing drawing = nerd_.Applied(DrawingOf(graphics));
     renderer_.set_shadows(drawing.shadows);
@@ -322,7 +334,7 @@ void App::Draw() {
     renderer_.set_grass(drawing.grass);
     renderer_.set_sight(drawing.sight);
     renderer_.set_heavy_blows(graphics.heavy_blows);
-    renderer_.set_clear(now_.in_world ? loading_.clear() : 1.0f);
+    renderer_.set_clear(login_scene_ ? 1.0f : loading_.clear());
     post_.Begin(drawing);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
     post_.set_aloft(renderer_.Aloft());
@@ -339,7 +351,8 @@ void App::Draw() {
   frame_.world = static_cast<float>(drawn - began);
   BeginDrawing();
   // The last frame of the old land stays up while the cover fades in.
-  if (now_.in_world || login_scene_ || (terrain_ && loading_.covering())) {
+  if (scene ||
+      (terrain_ && loading_.covering() && prologue_ != Prologue::kDue)) {
     post_.set_veil(now_.in_world ? windows_.game_menu.veil() : 0.0f,
                    windows_.game_menu.veiled());
     post_.Draw();
@@ -384,13 +397,17 @@ void App::Draw() {
     nerd_.Build();
     DrawCinematic();
   } else if (LoggingIn()) {
-    session_.LogIn(settings_.servers);
+    if (!ShowsPrologue()) {
+      session_.LogIn(settings_.servers);
+    }
+    DrawCinematic();
   }
   if (session_.offline() && session_.connection() == nullptr &&
       !session_.entering()) {
     session_.StartOffline();
   }
-  if (session_.connection() == nullptr && !session_.entering()) {
+  if (session_.connection() == nullptr && !session_.entering() &&
+      prologue_ == Prologue::kOver) {
     loading_ = Loading();
   }
   DrawLoading();

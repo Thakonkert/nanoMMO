@@ -21,6 +21,8 @@ land mid-frame.
 - Entering a world and building a land each stall their frame, and wait until the cover hides
   everything. `Loading::covered()` turns true once a frame with the full cover is on screen, and the
   land is built in the next one.
+- At the first start of the client the cover is up from the first frame (`CoverAtOnce`) and lifts on
+  [the prologue](cinematics.md#the-prologue).
 - The cover stays up at least 2.1 s from when it went up (`Loading::kShortest`), however soon the land
   is built, which keeps it from flashing by. A land built later lifts it at once.
 - The cover then fades out over 0.4 s as well while the fog lifts over 1.5 s (`kLift`), easing out,
@@ -124,6 +126,8 @@ the world's own `Renderer` with the graphics settings of the game.
   scene a `LoginView` of them once a frame. The scene answers with where the characters are in the
   window (`LoginSpots`), where the screen takes the clicks on them.
 - `Sounds::HearLogin` plays what the place sounds like in the game, such as the wind and the birds.
+- The first start of the client shows [the prologue](cinematics.md#the-prologue) over this land before the
+  login.
 - The first frame has the form on a dark ground. The terrain and its models are built in the frame
   after it, and the scene then fades in over 1.2 s.
 - `App::Settle` builds a terrain, unless the renderer has it already. A player who enters the Meadows

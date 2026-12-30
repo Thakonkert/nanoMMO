@@ -13,6 +13,7 @@
 #include "absl/status/status.h"
 
 #include "client/app/app.h"
+#include "client/cinematics/prologue.h"
 #include "client/i18n/names.h"
 #include "client/net/viewer.h"
 #include "common/terrain/lands.h"
@@ -101,13 +102,8 @@ void App::DirectCinematic(Link& connection) {
   if (cinema_.playing()) {
     const protocol::Player* you = YouIn(connection.world());
     const int health = you != nullptr ? static_cast<int>(you->health()) : 0;
-    if (now_.escape || health < health_then_) {
-      cinema_.Skip();
-    } else if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
-      cinema_.Next();
-    }
+    SteerCinematic(health < health_then_);
     health_then_ = health;
-    now_.escape = false;
     return;
   }
   if (std::exchange(sheltered_, false)) {
@@ -129,14 +125,86 @@ void App::DirectCinematic(Link& connection) {
     return;
   }
   const cinematics::Cinematic* due = DueCinematic(connection);
-  quiet_for_ = due != nullptr && Quiet() ? quiet_for_ + window_.step() : 0.0f;
-  if (quiet_for_ >= kQuiet) {
+  const bool quiet = due != nullptr && Quiet();
+  quiet_for_ = quiet ? quiet_for_ + window_.step() : 0.0f;
+  // Out of the loading screen, without a look at the game in between.
+  const bool arrives = quiet && loading_.lifts();
+  if (arrives || quiet_for_ >= kQuiet) {
     protocol::Input watch = sent_;
     watch.set_watch(due->id());
     connection.Send(watch);
     sheltered_ = true;
     StartCinematic(connection, *due);
+    if (arrives && cinema_.playing()) {
+      cinema_.JumpTo(0);
+    }
   }
+}
+
+void App::SteerCinematic(bool hurt) {
+  if (now_.escape || hurt) {
+    cinema_.Skip();
+  } else if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
+    cinema_.Next();
+  }
+  now_.escape = false;
+}
+
+bool App::PlayPrologue() {
+  // Seconds. The first frame of a land takes longer.
+  constexpr float kLongest = 0.05f;
+  if (prologue_ == Prologue::kOver) {
+    return false;
+  }
+  if (prologue_ == Prologue::kDue) {
+    if (loading_.covered()) {
+      SettleLogin();
+      loading_.Lift();
+    }
+    if (!loading_.lifts()) {
+      return true;
+    }
+    prologue_ = StartPrologue() ? Prologue::kPlays : Prologue::kOver;
+  }
+  if (cinema_.playing()) {
+    SteerCinematic(false);
+    ShowCinematic({}, *terrain_, std::min(window_.step(), kLongest));
+  } else {
+    // Fades to the login, which has set its own sky.
+    cinema_.Update(window_.step(), now_.layout.portrait, nerd_.look(), {});
+  }
+  if (!cinema_.playing()) {
+    settings_.prologue_seen = true;
+    login_drawn_ = true;
+  }
+  if (cinema_.idle()) {
+    prologue_ = Prologue::kOver;
+  }
+  return ShowsPrologue();
+}
+
+bool App::StartPrologue() {
+  const auto found =
+      std::ranges::find_if(content_.cinematics, [this](const auto& entry) {
+        return entry.second.new_character() &&
+               entry.second.land() == Lands()[land_].name;
+      });
+  if (found == content_.cinematics.end()) {
+    return false;
+  }
+  cinematics::Cinematic prologue =
+      PrologueOf(Translated(found->second, content_.npcs));
+  if (prologue.shots().empty()) {
+    return false;
+  }
+  if (const absl::Status started =
+          cinema_.Start(std::move(prologue), content_, *terrain_, nullptr);
+      !started.ok()) {
+    std::cerr << "nanommo client: " << started << "\n";
+    return false;
+  }
+  cinema_.JumpTo(0);
+  return true;
 }
 
 void App::StartCinematic(const Link& connection,
@@ -145,8 +213,16 @@ void App::StartCinematic(const Link& connection,
   watched_.insert(cinematic.id());
   const protocol::Player* you = YouIn(connection.world());
   health_then_ = you != nullptr ? static_cast<int>(you->health()) : 0;
-  if (const absl::Status started = cinema_.Start(
-          Translated(cinematic, content_.npcs), content_, *terrain_, you);
+  cinematics::Cinematic scene = Translated(cinematic, content_.npcs);
+  if (cinematic.new_character() &&
+      std::exchange(settings_.prologue_seen, true)) {
+    scene = ArrivalOf(std::move(scene));
+  }
+  if (scene.shots().empty()) {
+    return;
+  }
+  if (const absl::Status started =
+          cinema_.Start(std::move(scene), content_, *terrain_, you);
       !started.ok()) {
     std::cerr << "nanommo client: " << started << "\n";
     return;
@@ -181,11 +257,12 @@ void App::Screen(Viewer& viewer) {
   viewer.Reached(cinema_.reel().shot());
 }
 
-bool App::ShowCinematic(const protocol::World& world, const Terrain& terrain) {
+bool App::ShowCinematic(const protocol::Sky& sky, const Terrain& terrain,
+                        float seconds) {
   // Those that a shot has set come after them.
-  renderer_.set_sky(world.sky(), {});
-  cinema_.Update(args_.view ? step_ : window_.step(), now_.layout.portrait,
-                 nerd_.look(), {now_.here.x, now_.here.z});
+  renderer_.set_sky(sky, {});
+  cinema_.Update(seconds, now_.layout.portrait, nerd_.look(),
+                 {now_.here.x, now_.here.z});
   if (!cinema_.showing()) {
     return false;
   }
@@ -195,7 +272,11 @@ bool App::ShowCinematic(const protocol::World& world, const Terrain& terrain) {
       eye.position,
       Vector3Scale(Vector3Normalize(Vector3Subtract(eye.target, eye.position)),
                    kEars));
-  sounds_.Hear(renderer_, terrain, land_, ears, eye, renderer_.shown_sky());
+  if (now_.in_world) {
+    sounds_.Hear(renderer_, terrain, land_, ears, eye, renderer_.shown_sky());
+  } else {
+    sounds_.HearLogin(renderer_, terrain, land_, ears);
+  }
   if (!glass_.idle()) {
     const world::Terminal& own = own_land_.terminals(glass_.terminal());
     sounds_.Hum(glass_.lit(), std::hypot(own.x() - ears.x, own.z() - ears.z));

@@ -1,9 +1,9 @@
 # The client in a browser
 
 The client builds to WebAssembly with Emscripten and draws with WebGL 2 from the same C++. Browser
-gaps sit behind a small seam, and a few settings differ. A page opens on the login screen, as the
-desktop client does, and reaches the servers through the gateway. Play offline on that screen starts
-a local world in the page.
+gaps sit behind a small seam, and a few settings differ. A page opens on the login screen, or on
+[the prologue](cinematics.md#the-prologue) at the first visit, as the desktop client does, and reaches
+the servers through the gateway. Play offline on the login screen starts a local world in the page.
 
 ## Build it
 
