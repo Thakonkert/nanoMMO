@@ -27,7 +27,8 @@ using nanommo::Stow;
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr uint32_t kSword = 1;
 constexpr uint32_t kAshBlade = 6;
-constexpr uint32_t kBuckler = 7;
+constexpr uint32_t kShield = 7;
+constexpr uint32_t kTowerShield = 12;
 constexpr uint32_t kGreatsword = 23;
 constexpr uint32_t kNightCloak = 36;
 constexpr uint32_t kPlatedCoat = 40;
@@ -121,8 +122,10 @@ class SlingsTest : public testing::Test {
         content_.rig, LoadShaderFromMemory(nullptr, nullptr), content_.figures);
     for (const auto& [id, item] : content_.items.by_id) {
       if (item.has_weapon()) {
-        people_->Hold(id, item.look());
         weapons_[id] = item.name();
+      }
+      if (item.has_weapon() || item.look().has_shield()) {
+        people_->Hold(id, item.look());
       } else if (item.look().parts_size() > 0) {
         people_->Wear(id, item.look(), item.equip().slot());
       }
@@ -189,12 +192,37 @@ TEST_F(SlingsTest, CrossesTwoBladesWithoutTouching) {
   EXPECT_GT(Between(right.from, right.to, left.from, left.to), 0.015f);
 }
 
-TEST_F(SlingsTest, LaysAWeaponOverAShield) {
-  const Figure figure = Stowed(kSword, {kBuckler});
-  const nanommo::Slung shield = OnTheBack(figure, 1);
-  EXPECT_NEAR(shield.from.x, 0.0f, 0.05f);
-  EXPECT_LT(shield.from.z, -0.05f);
-  EXPECT_LT(OnTheBack(figure).from.z, OnTheBack(Stowed(kSword)).from.z);
+TEST_F(SlingsTest, LaysAShieldOverAWeapon) {
+  for (const uint32_t shield : {kShield, kTowerShield}) {
+    const Figure figure = Stowed(kSword, {shield});
+    const nanommo::Slung over = OnTheBack(figure, 1);
+    const nanommo::Slung sword = OnTheBack(figure);
+    EXPECT_NEAR(over.from.x, 0.0f, 0.05f);
+    EXPECT_LT(over.from.y, over.to.y);
+    EXPECT_GT(over.from.y, 0.3f);
+    EXPECT_LT(over.from.z, sword.from.z);
+    EXPECT_LT(over.to.z, sword.from.z);
+    EXPECT_EQ(sword.from.z, OnTheBack(Stowed(kSword)).from.z);
+  }
+}
+
+TEST_F(SlingsTest, HoldsAShieldUprightInFrontOfTheArm) {
+  constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
+  constexpr Vector3 kOut{1.0f, 0.0f, 0.0f};
+  constexpr Vector3 kElbow{0.3f, 1.1f, 0.0f};
+  for (const Vector3 wrist :
+       {Vector3{0.3f, 0.85f, 0.0f}, Vector3{0.3f, 1.1f, 0.25f},
+        Vector3{0.3f, 1.35f, 0.0f}, Vector3{0.3f, 1.3f, 0.15f}}) {
+    const Matrix arm = nanommo::OnArm(kElbow, wrist, kOut, kUp);
+    const Vector3 at = Vector3Transform({0.0f, 0.0f, 0.0f}, arm);
+    const Vector3 top =
+        Vector3Subtract(Vector3Transform({0.0f, 1.0f, 0.0f}, arm), at);
+    const Vector3 front =
+        Vector3Subtract(Vector3Transform({0.0f, 0.0f, 1.0f}, arm), at);
+    EXPECT_GT(top.y, 0.9f) << wrist.y;
+    EXPECT_NEAR(front.x, 1.0f, 1e-4f);
+    EXPECT_GT(at.x, kElbow.x);
+  }
 }
 
 TEST_F(SlingsTest, KeepsEachWeaponOffEachBuildAndTheGround) {

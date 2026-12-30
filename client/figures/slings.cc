@@ -29,6 +29,12 @@ constexpr float kPastHead = 0.2f;
 constexpr float kPastElbow = 0.055f;
 constexpr float kSlant = 34.0f * DEG2RAD;
 constexpr float kLeaning = 42.0f * DEG2RAD;
+// Height of a shield's middle on a back, and its place on an arm, from the
+// elbow to the wrist and off the bone and the knuckles.
+constexpr float kShieldAt = 1.08f;
+constexpr float kArmAt = 0.6f;
+constexpr float kArmOff = 0.03f;
+constexpr float kHand = 0.1f;
 
 Vector3 Along(const Matrix& matrix, Vector3 way) {
   return Vector3Subtract(Vector3Transform(way, matrix),
@@ -103,6 +109,24 @@ Sling SlingOf(std::span<const Vector3> corners, bool upright) {
   return sling;
 }
 
+Sling ShieldSlingOf(std::span<const Vector3> corners) {
+  Sling sling{.flat = true};
+  float back = 0.0f;
+  float front = 0.0f;
+  for (const Vector3& corner : corners) {
+    sling.foot = std::min(sling.foot, corner.y);
+    sling.tip = std::max(sling.tip, corner.y);
+    sling.wide = std::max(sling.wide, std::abs(corner.x));
+    back = std::min(back, corner.z);
+    front = std::max(front, corner.z);
+  }
+  sling.slim = -back;
+  sling.thick = front - back;
+  // Near the top of its rim.
+  sling.take = 0.75f * sling.tip;
+  return sling;
+}
+
 void Rear::Cover(const Rear& other) {
   high = std::max(high, other.high);
   low = std::max(low, other.low);
@@ -132,6 +156,12 @@ Rear RearOf(const Mesh& mesh) {
 }
 
 Matrix OnBack(const Sling& sling, const Rear& rear, float side) {
+  if (sling.flat) {
+    const float behind = std::max(rear.high, (rear.high + rear.low) / 2.0f);
+    return Turned({-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f},
+                  {0.0f, kShieldAt - 0.5f * (sling.foot + sling.tip),
+                   -(behind + kGap + sling.slim)});
+  }
   const float across = std::sin(sling.slant);
   const float down = std::cos(sling.slant);
   const float along = sling.upright ? 1.0f : -1.0f;
@@ -155,23 +185,32 @@ Matrix OnBack(const Sling& sling, const Rear& rear, float side) {
                         Turned(Vector3CrossProduct(tip, flat), tip, flat, at));
 }
 
-Plate PlateOf(const Mesh& mesh) {
-  const BoundingBox box = GetMeshBoundingBox(mesh);
-  return {.middle = {(box.min.x + box.max.x) / 2.0f, box.min.y,
-                     (box.min.z + box.max.z) / 2.0f},
-          .thick = box.max.y - box.min.y,
-          .reach = (box.max.x - box.min.x) / 2.0f};
+Matrix OnArm(Vector3 elbow, Vector3 wrist, Vector3 out, Vector3 up) {
+  const Vector3 front = Vector3Normalize(out);
+  const auto across = [&](Vector3 way) {
+    return Vector3Subtract(way,
+                           Vector3Scale(front, Vector3DotProduct(way, front)));
+  };
+  // The way to the elbow keeps it from spinning as its front turns up.
+  constexpr float kSteady = 0.3f;
+  const Vector3 toward = Vector3Normalize(Vector3Subtract(elbow, wrist));
+  const Vector3 top = Vector3Normalize(
+      Vector3Add(across(up), Vector3Scale(across(toward), kSteady)));
+  const Vector3 middle = Vector3Lerp(elbow, wrist, kArmAt);
+  const Vector3 knuckles = Vector3Subtract(wrist, Vector3Scale(toward, kHand));
+  const auto past = [&](Vector3 joint) {
+    return Vector3DotProduct(Vector3Subtract(joint, middle), front);
+  };
+  const Vector3 at = Vector3Add(
+      middle, Vector3Scale(front, kArmOff + std::max({0.0f, past(elbow),
+                                                      past(knuckles)})));
+  return Turned(Vector3CrossProduct(top, front), top, front, at);
 }
 
-Matrix OnBack(const Plate& plate, const Rear& rear) {
-  const float behind = std::max(rear.high, (rear.high + rear.low) / 2.0f);
-  return MatrixMultiply(
-      MatrixTranslate(-plate.middle.x, -plate.middle.y, -plate.middle.z),
-      Turned({1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f},
-             {0.0f, 1.26f, -(behind + kGap)}));
-}
+namespace {
 
-Way WayOf(const Load& load, const Matrix& chest, float side, bool upright) {
+Way RoundTheShoulder(const Load& load, const Matrix& chest, float side,
+                     bool upright) {
   const Vector3 tip = Vector3Normalize(Along(load.hung, {0.0f, 1.0f, 0.0f}));
   const Quaternion hung = QuaternionFromMatrix(load.hung);
   const auto toward = [&](Vector3 way) {
@@ -191,12 +230,17 @@ Way WayOf(const Load& load, const Matrix& chest, float side, bool upright) {
           .elbow = {toward({1.0f, 0.1f, 0.3f}), toward({0.4f, 0.8f, 0.45f})}};
 }
 
-Way FlatWayOf(const Load& load, const Matrix& chest, float side) {
-  Way way = WayOf(load, chest, side, false);
-  const Quaternion held = QuaternionFromMatrix(load.held);
-  const Quaternion hung = QuaternionFromMatrix(load.hung);
-  way.turns = {QuaternionSlerp(held, hung, 1.0f / 3.0f),
-               QuaternionSlerp(held, hung, 2.0f / 3.0f)};
+}  // namespace
+
+Way WayOf(const Load& load, const Matrix& chest, float side,
+          const Sling& sling) {
+  Way way = RoundTheShoulder(load, chest, side, sling.upright);
+  if (sling.flat) {
+    const Quaternion held = QuaternionFromMatrix(load.held);
+    const Quaternion hung = QuaternionFromMatrix(load.hung);
+    way.turns = {QuaternionSlerp(held, hung, 1.0f / 3.0f),
+                 QuaternionSlerp(held, hung, 2.0f / 3.0f)};
+  }
   return way;
 }
 

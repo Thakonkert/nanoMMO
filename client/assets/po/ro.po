@@ -4308,14 +4308,14 @@ msgstr[2] "$0 de Lame de cenușă"
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "Ash Buckler"
+msgid "Ash Shield"
 msgstr "Scut de cenușă"
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "an Ash Buckler"
-msgid_plural "$0 Ash Bucklers"
+msgid "an Ash Shield"
+msgid_plural "$0 Ash Shields"
 msgstr[0] "un Scut de cenușă"
 msgstr[1] "$0 Scuturi de cenușă"
 msgstr[2] "$0 de Scuturi de cenușă"
@@ -4386,14 +4386,14 @@ msgstr[2] "$0 de perechi de Cizme de piele"
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "Bone Buckler"
+msgid "Bone Shield"
 msgstr "Scut de os"
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "a Bone Buckler"
-msgid_plural "$0 Bone Bucklers"
+msgid "a Bone Shield"
+msgid_plural "$0 Bone Shields"
 msgstr[0] "un Scut de os"
 msgstr[1] "$0 Scuturi de os"
 msgstr[2] "$0 de Scuturi de os"
@@ -6520,7 +6520,7 @@ msgstr "Înainte? Nu, o dată ajunge, am auzit bine. O să scriu totul așa cum 
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 1"
-msgid "Carve a Bone Buckler"
+msgid "Carve a Bone Shield"
 msgstr "Cioplirea unui scut de os"
 
 #. A recipe's name.
@@ -6556,7 +6556,7 @@ msgstr "Țintuirea unor cizme de piele"
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 7"
-msgid "Temper an Ash Buckler"
+msgid "Temper an Ash Shield"
 msgstr "Călirea unui scut de cenușă"
 
 #. A recipe's name.
@@ -6688,7 +6688,7 @@ msgstr "Ascuțirea unei lame de cenușă cu obsidian"
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 29"
-msgid "Face an Ash Buckler with Obsidian"
+msgid "Face an Ash Shield with Obsidian"
 msgstr "Placarea unui scut de cenușă cu obsidian"
 
 #. A recipe's name.

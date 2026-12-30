@@ -177,7 +177,6 @@ class Characters {
     /// Left out under an item that covers it.
     std::optional<Model> hood;
     Rear hood_rear;
-    Plate plate;
   };
 
   struct Hair {
@@ -339,9 +338,6 @@ class Characters {
 
   static float ShoulderOf(const Character& character, const Mesh& mesh);
 
-  static const Garment* ShieldOf(const Character& character,
-                                 const Figure& figure);
-
   /// Weight of the swimming pose. 0 for a rig without the moves.
   float Afloat(const Figure& figure) const;
 
@@ -358,6 +354,8 @@ class Characters {
 
   Matrix Placed(const Character& character, const Figure& figure) const;
 
+  /// From a shield's own space to the model's.
+  static Matrix OnForearm(const Character& character, const ArmBones& arm);
   static Matrix InHand(const Character& character, int hand_bone,
                        const Matrix& grip);
 

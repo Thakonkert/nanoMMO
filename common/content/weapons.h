@@ -14,6 +14,7 @@ items::Axe Filled(const items::Axe& axe);
 items::Mace Filled(const items::Mace& mace);
 items::Staff Filled(const items::Staff& staff);
 items::Pickaxe Filled(const items::Pickaxe& pickaxe);
+items::Shield Filled(const items::Shield& shield);
 
 /// Meters. Head of a mace or gem of a staff, including the collar.
 float HeadHeight(const items::Mace& mace);

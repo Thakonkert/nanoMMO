@@ -31,7 +31,7 @@ TEST(Events, MakesARowForClickHouse) {
   EXPECT_EQ(json["world"], "Ember");
   EXPECT_EQ(json["land"], "Ashlands");
   EXPECT_EQ(json["kind"], "loot");
-  EXPECT_EQ(json["what"], "Ash Buckler");
+  EXPECT_EQ(json["what"], "Ash Shield");
   EXPECT_EQ(json["player"], "alice");
   EXPECT_EQ(json["x"], 1.5);
   EXPECT_EQ(json["monster"], 2);

@@ -12,6 +12,7 @@
 #include <raymath.h>
 
 #include "client/figures/crystals.h"
+#include "client/figures/shields.h"
 #include "client/figures/weapons.h"
 #include "client/scenery/plants.h"
 #include "common/content/scatter.h"
@@ -556,6 +557,9 @@ std::vector<Face> ForgeWhole(const items::Look& look) {
   if (look.has_plant()) {
     return ForgePlant(look.plant());
   }
+  if (look.has_shield()) {
+    return ForgeShield(look.shield(), look.length());
+  }
   return {};
 }
 
@@ -575,6 +579,10 @@ std::pair<float, Color> EdgeGlowOf(const items::Look& look) {
   if (look.has_mace()) {
     const items::Mace mace = Filled(look.mace());
     return {mace.glow(), GetColor(mace.edge())};
+  }
+  if (look.has_shield()) {
+    const items::Shield shield = Filled(look.shield());
+    return {shield.glow(), GetColor(shield.edge())};
   }
   return {0.0f, BLANK};
 }
@@ -605,7 +613,7 @@ bool Forged(const items::Look& look) {
   return look.has_sword() || look.has_polearm() || look.has_axe() ||
          look.has_mace() || look.has_staff() || look.has_flask() ||
          look.has_bone() || look.has_pole() || look.has_fish() ||
-         look.has_pickaxe() || look.has_plant();
+         look.has_pickaxe() || look.has_plant() || look.has_shield();
 }
 
 float RaiseOf(const items::Look& look) {
