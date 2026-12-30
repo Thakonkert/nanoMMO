@@ -94,8 +94,9 @@ has the certificate, the address and the ports. Opening a port on a router or a 
      discards them, and add them again on a branch from `main`.
    - A change to the code needs the build from [Run a server](#run-a-server), up to its tests. It goes on a branch from
      `main`, with one change in it.
-5. Have the person try the change in the game and take a screenshot. They know the change and can answer questions
-   about it before it goes to review.
+5. Have the person try the change in the game, which lets them answer questions about it in the review. A change that
+   players can see requires a screenshot from the game in the pull request, and one of before when it changes what was
+   there. Ask them to take it.
 6. Run all the tests and the lint stage, which take Docker or the build. For a change to `data/` on a machine without
    them, run `scripts/po.py check`, and say in the pull request that the tests are left to CI.
 7. Fork the repository, push the branch to the fork, and fill in

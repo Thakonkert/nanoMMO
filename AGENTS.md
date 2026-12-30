@@ -77,7 +77,7 @@ docker build --target docs --output site .  # the docs site, which fails on a br
 - State belongs to an object that is passed to its users. clang-tidy refuses mutable globals.
 - Comments are technical and take a line or two. They give units, threads, failure behavior and the reason for
   unusual code. Tests have none.
-- A change in behavior comes with a test. A change that is purely visual comes with a picture.
+- A change in behavior comes with a test. A purely visual change needs a screenshot in place of one.
 - Performance work starts from a measurement and reports the numbers before and after, with the machine and the
   scene. [Stats for nerds](docs/frame.md#stats-for-nerds) and
   [Benchmarking and profiling](docs/benchmarking.md) have the tools.
@@ -149,6 +149,10 @@ Rendering
 - Branch from `main` and keep a pull request to one change.
 - Fill in [the template](.github/pull_request_template.md), with what changes and why, how it was tried, and the
   checklist. Tick the checks that ran, and say which ones didn't.
-- Add a screenshot of a change that can be seen in the game, and `Closes #N` when it resolves an issue.
+- A change that players can see requires a screenshot from the running game, which covers the interface, figures,
+  items, lands, effects, shaders and the entries in `data/` behind them. Add one of before when it changes what was
+  there, and a short video for movement. An agent that can't take or upload one asks the person for it, and doesn't
+  tick that box of the template.
+- Add `Closes #N` when it resolves an issue.
 - The version in `CMakeLists.txt` and `CHANGELOG.md` change in the pull request of a release
   ([Versions and dependencies](docs/releases.md)).

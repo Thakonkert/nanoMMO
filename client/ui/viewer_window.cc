@@ -79,6 +79,14 @@ bool Option(const char* name, bool picked) {
   return clicked;
 }
 
+template <typename Iterator, typename Name>
+void SortByName(std::vector<Iterator>& shown, Name name) {
+  // Views in the comparison, since `name` may return a temporary string.
+  std::ranges::sort(shown, [&name](const Iterator& a, const Iterator& b) {
+    return std::string_view(name(a)) < std::string_view(name(b));
+  });
+}
+
 }  // namespace
 
 void ViewerWindow::Build(Viewer& viewer) {
@@ -242,9 +250,7 @@ void ViewerWindow::BuildKinds(Viewer& viewer) const {
       shown.push_back(&kind);
     }
   }
-  std::ranges::sort(shown, {}, [](const monsters::Kind* kind) {
-    return std::string_view(NameOf(*kind));
-  });
+  SortByName(shown, [](const monsters::Kind* kind) { return NameOf(*kind); });
   for (const monsters::Kind* kind : shown) {
     ImGui::PushID(static_cast<int>(kind->id()));
     if (looks::DrawOption(NameOf(*kind), viewer.kind() == kind->id())) {
@@ -255,17 +261,24 @@ void ViewerWindow::BuildKinds(Viewer& viewer) const {
 }
 
 void ViewerWindow::BuildItems(Viewer& viewer) const {
+  const auto& items = viewer.content().items.by_id;
   for (int number = items::SLOT_MAIN_HAND; items::Slot_IsValid(number);
        ++number) {
     const auto slot = static_cast<items::Slot>(number);
-    bool titled = false;
-    for (const auto& [id, item] : viewer.content().items.by_id) {
-      if (!item.has_equip() || !GoesIn(item, slot) || !Listed(NameOf(item))) {
-        continue;
+    std::vector<decltype(items.begin())> shown;
+    for (auto it = items.begin(); it != items.end(); ++it) {
+      const auto& [id, item] = *it;
+      if (item.has_equip() && GoesIn(item, slot) && Listed(NameOf(item))) {
+        shown.push_back(it);
       }
-      if (!std::exchange(titled, true)) {
-        ImGui::SeparatorText(NameOf(slot));
-      }
+    }
+    SortByName(shown, [](const auto& it) { return NameOf(it->second); });
+    if (shown.empty()) {
+      continue;
+    }
+    ImGui::SeparatorText(NameOf(slot));
+    for (const auto it : shown) {
+      const auto& [id, item] = *it;
       ImGui::PushID(number);
       ImGui::PushID(static_cast<int>(id));
       if (looks::DrawOption(NameOf(item),
@@ -280,10 +293,17 @@ void ViewerWindow::BuildItems(Viewer& viewer) const {
 }
 
 void ViewerWindow::BuildSkills(Viewer& viewer) const {
-  for (const auto& [id, skill] : viewer.content().skills.by_id) {
-    if (!Fights(skill.effect()) || !Listed(NameOf(skill))) {
-      continue;
+  const auto& skills = viewer.content().skills.by_id;
+  std::vector<decltype(skills.begin())> shown;
+  for (auto it = skills.begin(); it != skills.end(); ++it) {
+    const auto& [id, skill] = *it;
+    if (Fights(skill.effect()) && Listed(NameOf(skill))) {
+      shown.push_back(it);
     }
+  }
+  SortByName(shown, [](const auto& it) { return NameOf(it->second); });
+  for (const auto it : shown) {
+    const auto& [id, skill] = *it;
     ImGui::PushID(static_cast<int>(id));
     if (looks::DrawOption(NameOf(skill),
                           viewer.character() != nullptr &&
@@ -297,10 +317,16 @@ void ViewerWindow::BuildSkills(Viewer& viewer) const {
 }
 
 void ViewerWindow::BuildEmotes(Viewer& viewer) const {
-  for (const auto& [id, emote] : viewer.content().emotes) {
-    if (!Listed(emote.name().c_str())) {
-      continue;
+  const auto& emotes = viewer.content().emotes;
+  std::vector<decltype(emotes.begin())> shown;
+  for (auto it = emotes.begin(); it != emotes.end(); ++it) {
+    if (Listed(it->second.name().c_str())) {
+      shown.push_back(it);
     }
+  }
+  SortByName(shown, [](const auto& it) { return it->second.name(); });
+  for (const auto it : shown) {
+    const auto& [id, emote] = *it;
     if (looks::DrawOption(absl::StrCat("/", emote.name()).c_str(),
                           viewer.character() != nullptr &&
                               viewer.motion() == protocol::MOTION_SKILL &&
