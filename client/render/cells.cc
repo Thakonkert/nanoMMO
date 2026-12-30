@@ -37,7 +37,7 @@ float Axis(const Vector3& v, int axis) {
   return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
 }
 
-Mesh MeshOf(std::span<const Cuboid> cells) {
+Mesh MeshOf(std::span<const Cuboid> cells, std::span<const CellCorner> skin) {
   std::vector<float> positions;
   std::vector<float> normals;
   std::vector<float> faces;
@@ -66,29 +66,48 @@ Mesh MeshOf(std::span<const Cuboid> cells) {
       extents.insert(extents.end(), {wide, high});
       middles.insert(middles.end(),
                      {cell.middle.x, cell.middle.y, cell.middle.z, cell.pitch});
-      states.insert(states.end(),
-                    {cell.dice, cell.from,
-                     cell.side * static_cast<float>(cell.axis + 1), cell.rise});
+      states.insert(
+          states.end(),
+          {cell.dice, cell.from,
+           cell.side * static_cast<float>(cell.axis + 1 + (cell.loose ? 3 : 0)),
+           cell.rise});
       const int bits =
           16 * static_cast<int>(cell.kind) + (outer ? cell.edges : 0);
-      colors.insert(colors.end(), {cell.color.r, cell.color.g, cell.color.b,
+      // Black cells have the weights of further bones there.
+      const Color color = cell.kind == Cuboid::Kind::kLit ? cell.color : BLANK;
+      colors.insert(colors.end(), {color.r, color.g, color.b,
                                    static_cast<unsigned char>(bits)});
       bones.insert(bones.end(),
                    {static_cast<unsigned char>(cell.bone), 0, 0, 0});
     }
   };
   for (const Cuboid& cell : cells) {
-    if (cell.kind >= Cuboid::Kind::kFrame) {
+    if (cell.kind == Cuboid::Kind::kLit) {
       add(cell, cell.axis, cell.side);
       continue;
     }
     for (int axis = 0; axis < 3; ++axis) {
       for (const float side : {-1.0f, 1.0f}) {
-        if (axis != cell.axis || side == cell.side) {
+        if (axis != cell.axis || side == cell.side || cell.whole) {
           add(cell, axis, side);
         }
       }
     }
+  }
+  for (const CellCorner& corner : skin) {
+    positions.insert(positions.end(), {corner.at.x, corner.at.y, corner.at.z});
+    normals.insert(normals.end(),
+                   {corner.normal.x, corner.normal.y, corner.normal.z});
+    faces.insert(faces.end(), {0.0f, 0.0f});
+    extents.insert(extents.end(), {1.0f, 1.0f});
+    middles.insert(middles.end(),
+                   {corner.at.x, corner.at.y, corner.at.z, 0.0f});
+    states.insert(states.end(), {corner.dice, 0.0f, 1.0f, 0.0f});
+    for (const float weight : corner.weights) {
+      colors.push_back(static_cast<unsigned char>(255.0f * weight + 0.5f));
+    }
+    colors.push_back(0);
+    bones.insert(bones.end(), corner.bones.begin(), corner.bones.end());
   }
   Mesh mesh{};
   mesh.vertexCount = static_cast<int>(positions.size() / 3);

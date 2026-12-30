@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -22,19 +21,9 @@ constexpr float kPitch = kBlightPitch;
 constexpr float kStep = kBlightStep;
 constexpr int kHalfSide = Blight::kSide / 2;
 
-// Texture units of the maps. grass.vert has 0 to 4 for its own.
-constexpr std::array<int, Blight::kMaps> kMapSlots = {6, 7};
-
-struct Level {
-  int pitches;
-  float least;
-  float often;
-};
-// Least strength of a stray cell, and the share of the squares with one.
-constexpr float kStrays = -0.35f;
-constexpr float kStray = 0.05f;
-constexpr std::array<Level, 3> kLevels = {
-    {{4, 0.4f, 0.35f}, {2, 0.18f, 0.75f}, {1, 0.0f, 0.9f}}};
+// Texture unit of the maps. grass.vert has 0 to 4 for its own.
+constexpr int kMapUnit = 6;
+constexpr int kMapFormat = RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
 
 float Roll(uint32_t seed, int i, int j, int die) {
   return static_cast<float>(Hash(seed + 8191u * die, i, j) & 0xffffff) /
@@ -56,203 +45,228 @@ std::pair<float, float> Ground(const Terrain& terrain, float x, float z,
   return {low, high};
 }
 
+// The low corner of a patch's map on the grid of the land, at a multiple of the
+// largest cells.
+struct Corner {
+  int i;
+  int j;
+};
+
+Corner CornerOf(const Blighted& patch) {
+  constexpr float kLargest = 4.0f * kPitch;
+  return {4 * static_cast<int>(std::floor(patch.x / kLargest)) - kHalfSide,
+          4 * static_cast<int>(std::floor(patch.z / kLargest)) - kHalfSide};
+}
+
+// Share of the squares of a meter that are one block.
+constexpr float kWholeBlocks = 0.75f;
+
+// Radius under which a patch is a single level.
+constexpr float kFlat = 2.5f;
+
+// Steps of a cell over the ground, the most where the patch is oldest.
+int Raised(const Blighted& patch, float strength, int pitches, float roll) {
+  if (patch.radius < kFlat) {
+    return 1;
+  }
+  const float old = std::clamp((strength - 0.15f) / 0.6f, 0.0f, 1.0f);
+  if (pitches == 4 && old > 0.3f && roll > 0.72f) {
+    return 4 + static_cast<int>(3.0f * old * (roll - 0.72f) / 0.28f + 0.5f);
+  }
+  return 1 + static_cast<int>(2.6f * old * roll + 0.4f);
+}
+
+// Cubes that hang over the patch, smaller toward the top.
+void AddLoose(const Terrain& terrain, const Blighted& patch,
+              std::vector<Cuboid>& cells) {
+  const int loose = static_cast<int>(std::lround(2.4f * patch.radius));
+  constexpr float kHighest = 2.2f;
+  for (int n = 0, tried = 0; n < loose && tried < 20 * loose; ++tried) {
+    const auto roll = [&](int die) {
+      return Roll(patch.id + 53, tried, 7, die);
+    };
+    const float half = roll(0) < 0.4f ? 0.5f * kPitch : 0.25f * kPitch;
+    const auto on_grid = [half](float at) {
+      return (2.0f * std::floor(at / (2.0f * half)) + 1.0f) * half;
+    };
+    const float x = on_grid(patch.x + patch.radius * (2.0f * roll(1) - 1.0f));
+    const float z = on_grid(patch.z + patch.radius * (2.0f * roll(2) - 1.0f));
+    if (StrengthAt(patch, x, z) < 0.12f) {
+      continue;
+    }
+    const float up = std::lerp(0.7f, kHighest, roll(3) * roll(4));
+    const float y = on_grid(terrain.Height(x, z) + up);
+    cells.push_back({.middle = {x, y, z},
+                     .half = {half, half, half},
+                     .axis = 1,
+                     .side = 1.0f,
+                     .pitch = kStep,
+                     .rise = up,
+                     .dice = roll(5),
+                     .from = 0.5f + 0.4f * roll(6),
+                     .edges = 15,
+                     .whole = true,
+                     .loose = true});
+    ++n;
+  }
+}
+
 }  // namespace
 
-std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch,
-                            const GroundColors& colors) {
-  std::vector<Cuboid> cells;
+std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch) {
   constexpr int kWide = Blight::kSide;
-  // The map's low corner, on the largest cells' grid.
-  const float size = 4.0f * kPitch;
-  const int left = 4 * static_cast<int>(std::floor(patch.x / size)) - kWide / 2;
-  const int top = 4 * static_cast<int>(std::floor(patch.z / size)) - kWide / 2;
-  std::vector<bool> taken(kWide * kWide);
-  // Height of the cell on each square of the grid, for the hairlines.
+  const Corner corner = CornerOf(patch);
+  const auto middle_of = [&corner](int i, int j, int pitches) {
+    const float half = 0.5f * static_cast<float>(pitches);
+    return Vector2{(static_cast<float>(corner.i + i) + half) * kPitch,
+                   (static_cast<float>(corner.j + j) + half) * kPitch};
+  };
+  Blighted whole = patch;
+  whole.grown = 1.0f;
+  std::vector<bool> open(kWide * kWide);
+  for (int j = 0; j < kWide; ++j) {
+    for (int i = 0; i < kWide; ++i) {
+      const Vector2 at = middle_of(i, j, 1);
+      open[j * kWide + i] = Covers(whole, at.x, at.y);
+    }
+  }
+  std::vector<Cuboid> cells;
+  // Height of the cell on a square.
   std::vector<float> tops(kWide * kWide, -1e3f);
-  for (const Level& level : kLevels) {
-    const float half = 0.5f * static_cast<float>(level.pitches) * kPitch;
-    for (int j = 0; j < kWide; j += level.pitches) {
-      for (int i = 0; i < kWide; i += level.pitches) {
-        const int at_i = left + i;
-        const int at_j = top + j;
+  for (const int pitches : {4, 2, 1}) {
+    const float half = 0.5f * static_cast<float>(pitches) * kPitch;
+    for (int j = 0; j < kWide; j += pitches) {
+      for (int i = 0; i < kWide; i += pitches) {
+        const auto squares = [&](const auto& visit) {
+          for (int dj = 0; dj < pitches; ++dj) {
+            for (int di = 0; di < pitches; ++di) {
+              visit((j + dj) * kWide + i + di);
+            }
+          }
+        };
+        bool covered = true;
+        squares([&](int square) { covered = covered && open[square]; });
         const auto roll = [&](int die) {
-          return Roll(patch.id + level.pitches, at_i, at_j, die);
+          return Roll(patch.id + pitches, corner.i + i, corner.j + j, die);
         };
-        const float x = static_cast<float>(at_i) * kPitch + half;
-        const float z = static_cast<float>(at_j) * kPitch + half;
-        const float strength = StrengthAt(patch, x, z);
-        // Single cells lie loose in the grass round the patch.
-        const bool stray = level.pitches == 1 && strength > kStrays &&
-                           strength < 0.0f && roll(0) < kStray;
-        // Groups a meter wide stand higher where the patch is oldest, in cells
-        // of different heights.
-        const auto group = [&](int die) {
-          return Roll(patch.id + 5, static_cast<int>(std::floor(x / size)),
-                      static_cast<int>(std::floor(z / size)), die);
-        };
-        const bool tall = group(1) < 1.7f * (strength - 0.38f);
-        if (taken[j * kWide + i] || (tall && level.pitches == 4) ||
-            (!stray && (strength < level.least || roll(0) > level.often))) {
+        if (!covered || (pitches == 4 && roll(0) > kWholeBlocks)) {
           continue;
         }
-        for (int dj = 0; dj < level.pitches; ++dj) {
-          for (int di = 0; di < level.pitches; ++di) {
-            taken[(j + dj) * kWide + i + di] = true;
-          }
-        }
+        const auto [x, z] = middle_of(i, j, pitches);
+        const float strength = StrengthAt(patch, x, z);
         const auto [low, high] = Ground(terrain, x, z, half);
-        const float height = roll(1);
-        // Steps over the ground, more than a row sinks by.
-        int raised = 2 + static_cast<int>(3.0f * height);
-        if (tall) {
-          raised += static_cast<int>((5.0f + 12.0f * group(2)) *
-                                     (0.4f + 0.6f * height));
-        } else if (strength > 0.1f && group(1) > 0.8f) {
-          raised += 2;
-        }
         const float over =
-            (std::ceil((high + 0.01f) / kStep) + static_cast<float>(raised)) *
+            (std::ceil((high + 0.01f) / kStep) +
+             static_cast<float>(Raised(patch, strength, pitches, roll(1)))) *
             kStep;
         const float under = low - 0.1f;
-        Cuboid cell{
-            .middle = {x, 0.5f * (over + under), z},
-            .half = {half, 0.5f * (over - under), half},
-            .axis = 1,
-            .side = 1.0f,
-            .color = colors(x, z),
-            .pitch = 2.0f * kStep,
-            .rise = over - low + 0.05f,
-            .dice = roll(2),
-            .from = std::min(CoveredFrom(strength) + 0.12f * roll(3), 0.98f)};
-        const float border = 1.0f - std::clamp(strength / 0.4f, 0.0f, 1.0f);
-        const float which = roll(4);
-        if (level.pitches <= 2 && !stray && which < 0.45f * border) {
-          Cuboid hole = cell;
-          hole.half.y = 0.5f * (high + 0.02f - under);
-          hole.middle.y = under + hole.half.y;
-          cells.push_back(hole);
-          Cuboid plate = cell;
-          plate.kind = level.pitches == 1 && which < 0.1f * border
-                           ? Cuboid::Kind::kBare
-                           : Cuboid::Kind::kCut;
-          const float lifted = high + (roll(5) < 0.5f ? 3.0f : 6.0f) * kStep;
-          plate.half.y = 0.035f;
-          plate.middle = {x + 0.4f * kPitch, lifted, z + 0.4f * kPitch};
-          cells.push_back(plate);
-          continue;
-        }
-        for (int dj = 0; dj < level.pitches; ++dj) {
-          for (int di = 0; di < level.pitches; ++di) {
-            tops[(j + dj) * kWide + i + di] = over;
-          }
-        }
-        cells.push_back(cell);
-        if (level.pitches >= 2 && roll(6) < 0.04f) {
-          Cuboid frame = cell;
-          frame.kind = Cuboid::Kind::kFrame;
-          frame.edges = 15;
-          frame.middle.x += 0.45f * kPitch;
-          frame.middle.z += 0.45f * kPitch;
-          frame.middle.y += 0.02f;
-          cells.push_back(frame);
-        }
+        squares([&](int square) {
+          open[square] = false;
+          tops[square] = over;
+        });
+        cells.push_back(
+            {.middle = {x, 0.5f * (over + under), z},
+             .half = {half, 0.5f * (over - under), half},
+             .axis = 1,
+             .side = 1.0f,
+             .pitch = kStep,
+             .rise = over - low + 0.05f,
+             .dice = roll(2),
+             .from = std::min(CoveredFrom(strength) + 0.12f * roll(3), 0.98f)});
       }
     }
   }
-  // Hairlines where some of the groups stand over what's next to them.
+  const auto top_at = [&](float x, float z) {
+    const int i = static_cast<int>(std::floor(x / kPitch)) - corner.i;
+    const int j = static_cast<int>(std::floor(z / kPitch)) - corner.j;
+    return i < 0 || j < 0 || i >= kWide || j >= kWide ? -1e3f
+                                                      : tops[j * kWide + i];
+  };
+  // Lines where most of an edge is over what's next to it.
   for (Cuboid& cell : cells) {
-    if (cell.kind != Cuboid::Kind::kBlack ||
-        Roll(patch.id + 19, static_cast<int>(std::floor(cell.middle.x / size)),
-             static_cast<int>(std::floor(cell.middle.z / size)), 1) > 0.3f) {
-      continue;
-    }
-    const auto top_at = [&](float x, float z) {
-      const int i = static_cast<int>(std::floor(x / kPitch)) - left;
-      const int j = static_cast<int>(std::floor(z / kPitch)) - top;
-      return i < 0 || j < 0 || i >= kWide || j >= kWide ? -1e3f
-                                                        : tops[j * kWide + i];
-    };
-    const float over = cell.middle.y + cell.half.y;
-    const float past = cell.half.x + 0.5f * kPitch;
-    for (const auto& [x, z, edge] : {std::tuple{past, 0.0f, Cuboid::kTop},
-                                     std::tuple{-past, 0.0f, Cuboid::kBottom},
-                                     std::tuple{0.0f, past, Cuboid::kRight},
-                                     std::tuple{0.0f, -past, Cuboid::kLeft}}) {
-      const float next = top_at(cell.middle.x + x, cell.middle.z + z);
-      if (next > -1e2f && over - next > 4.5f * kStep) {
+    const float over = cell.middle.y + cell.half.y - 0.5f * kStep;
+    const int pitches =
+        static_cast<int>(std::lround(2.0f * cell.half.x / kPitch));
+    for (const auto& [dx, dz, edge] :
+         {std::tuple{1.0f, 0.0f, Cuboid::kTop},
+          std::tuple{-1.0f, 0.0f, Cuboid::kBottom},
+          std::tuple{0.0f, 1.0f, Cuboid::kRight},
+          std::tuple{0.0f, -1.0f, Cuboid::kLeft}}) {
+      int lower = 0;
+      for (int k = 0; k < pitches; ++k) {
+        const float along =
+            (static_cast<float>(k) + 0.5f) * kPitch - cell.half.x;
+        const float past = cell.half.x + 0.5f * kPitch;
+        lower += top_at(cell.middle.x + dx * past + dz * along,
+                        cell.middle.z + dz * past + dx * along) < over
+                     ? 1
+                     : 0;
+      }
+      if (2 * lower > pitches) {
         cell.edges |= edge;
       }
     }
   }
+  if (patch.fog) {
+    AddLoose(terrain, patch, cells);
+  }
   return cells;
 }
 
-Mesh FogOver(const Terrain& terrain, const Blighted& patch) {
-  constexpr int kSlats = 15;
-  constexpr float kHighest = 1.05f;
-  constexpr float kOut = 0.62f;
-  Mesh mesh{};
-  mesh.vertexCount = 6 * kSlats;
-  mesh.triangleCount = 2 * kSlats;
-  const auto floats = [&mesh](int each) {
-    return static_cast<float*>(MemAlloc(static_cast<unsigned int>(
-        static_cast<std::size_t>(mesh.vertexCount * each) * sizeof(float))));
+std::vector<uint8_t> GrassLeft(const Blighted& patch) {
+  constexpr int kWide = Blight::kSide;
+  const Corner corner = CornerOf(patch);
+  Blighted whole = patch;
+  whole.grown = 1.0f;
+  std::vector<uint8_t> map(4 * kWide * kWide, 255);
+  // Squares past the outline where the grass is cut, with the height left.
+  constexpr std::array<float, 4> kLeft = {0.0f, 0.12f, 0.12f, 0.3f};
+  constexpr int kMargin = static_cast<int>(kLeft.size()) - 1;
+  const auto channel = [](float share) {
+    return static_cast<uint8_t>(255.0f * std::clamp(share, 0.0f, 1.0f));
   };
-  mesh.vertices = floats(3);
-  mesh.texcoords = floats(2);
-  mesh.texcoords2 = floats(2);
-  mesh.normals = floats(3);
-  int vertex = 0;
-  for (int slat = 0; slat < kSlats; ++slat) {
-    const auto roll = [&](int die) {
-      return Roll(patch.id + 53, slat, 7, die);
-    };
-    const float turn = 2.0f * PI * roll(0);
-    const float out = kOut * patch.radius * std::sqrt(roll(1));
-    const float x = patch.x + out * std::cos(turn);
-    const float z = patch.z + out * std::sin(turn);
-    const float wide = kPitch * std::round(4.0f + 7.0f * roll(2));
-    const float high = 0.5f * kPitch * (roll(3) < 0.35f ? 1.0f : 0.5f);
-    // In layers, with gaps between them.
-    const float up =
-        0.2f + (kHighest - 0.2f) * std::floor(5.0f * roll(4)) / 4.0f;
-    const float y = terrain.Height(x, z) + up;
-    for (const auto& [u, v] : {std::pair{-1.0f, -1.0f}, std::pair{1.0f, -1.0f},
-                               std::pair{1.0f, 1.0f}, std::pair{-1.0f, -1.0f},
-                               std::pair{1.0f, 1.0f}, std::pair{-1.0f, 1.0f}}) {
-      std::ranges::copy(std::array{x, y, z}, mesh.vertices + 3 * vertex);
-      std::ranges::copy(std::array{u * wide, v * high},
-                        mesh.texcoords + 2 * vertex);
-      std::ranges::copy(std::array{wide, high}, mesh.texcoords2 + 2 * vertex);
-      std::ranges::copy(std::array{roll(5), 0.3f + 0.5f * roll(6), 0.0f},
-                        mesh.normals + 3 * vertex);
-      ++vertex;
+  for (int j = 0; j < kWide; ++j) {
+    for (int i = 0; i < kWide; ++i) {
+      const float x = (static_cast<float>(corner.i + i) + 0.5f) * kPitch;
+      const float z = (static_cast<float>(corner.j + j) + 0.5f) * kPitch;
+      if (!Covers(whole, x, z)) {
+        continue;
+      }
+      const float from = CoveredFrom(StrengthAt(patch, x, z));
+      for (int dj = -kMargin; dj <= kMargin; ++dj) {
+        for (int di = -kMargin; di <= kMargin; ++di) {
+          if (i + di < 0 || j + dj < 0 || i + di >= kWide || j + dj >= kWide) {
+            continue;
+          }
+          const auto away =
+              static_cast<std::size_t>(std::max(std::abs(di), std::abs(dj)));
+          uint8_t* square = &map[4 * ((j + dj) * kWide + i + di)];
+          square[0] = std::min(square[0], channel(kLeft[away]));
+          square[1] = std::min(square[1], channel(from));
+        }
+      }
     }
   }
-  UploadMesh(&mesh, false);
-  return mesh;
+  return map;
 }
 
 Blight::~Blight() { Forget(); }
 
-void Blight::Unload(Patch& patch) {
-  UnloadMesh(patch.mesh);
-  if (patch.fog.vertexCount > 0) {
-    UnloadMesh(patch.fog);
-  }
-  rlUnloadTexture(patch.map);
-}
+void Blight::Unload(Patch& patch) { UnloadMesh(patch.mesh); }
 
 void Blight::Forget() {
   for (auto& [id, patch] : patches_) {
     Unload(patch);
   }
   patches_.clear();
+  if (maps_ != 0) {
+    rlUnloadTexture(maps_);
+    maps_ = 0;
+  }
 }
 
 void Blight::Update(float seconds, const Terrain& terrain,
-                    std::span<const Blighted> patches,
-                    const GroundColors& colors) {
+                    std::span<const Blighted> patches) {
   std::erase_if(patches_, [&](auto& entry) {
     if (std::ranges::contains(patches, entry.first, &Blighted::id)) {
       return false;
@@ -271,56 +285,31 @@ void Blight::Update(float seconds, const Terrain& terrain,
       continue;
     }
     patch.grown = given.grown;
-    const std::vector<Cuboid> cells = Overrun(terrain, given, colors);
-    patch.mesh = MeshOf(cells);
+    patch.mesh = MeshOf(Overrun(terrain, given));
     patch.box = GetMeshBoundingBox(patch.mesh);
-    if (given.fog) {
-      patch.fog = FogOver(terrain, given);
-      patch.box.max.y += 1.5f;
+    patch.box.max.y += 2.0f * kStep;
+    patch.map = FreeMap();
+    if (patch.map < kMaps) {
+      const std::vector<uint8_t> map = GrassLeft(given);
+      rlUpdateTexture(maps_, 0, patch.map * kSide, kSide, kSide, kMapFormat,
+                      map.data());
     }
-    std::vector<uint8_t> map(4 * kSide * kSide, 255);
-    const float size = 4.0f * kPitch;
-    const float left = (std::floor(given.x / size) * 4 - kHalfSide) * kPitch;
-    const float top = (std::floor(given.z / size) * 4 - kHalfSide) * kPitch;
-    for (int j = 0; j < kSide; ++j) {
-      for (int i = 0; i < kSide; ++i) {
-        const float strength =
-            StrengthAt(given, left + (static_cast<float>(i) + 0.5f) * kPitch,
-                       top + (static_cast<float>(j) + 0.5f) * kPitch);
-        if (strength > -0.05f) {
-          // Cut at a few heights, one per square.
-          const float cut =
-              0.15f + 0.2f * std::floor(3.0f * Roll(given.id, i, j, 9));
-          map[4 * (j * kSide + i)] = static_cast<uint8_t>(255.0f * cut);
-          map[4 * (j * kSide + i) + 1] =
-              static_cast<uint8_t>(255.0f * CoveredFrom(strength));
-        }
-      }
-    }
-    for (const Cuboid& cell : cells) {
-      if (cell.kind != Cuboid::Kind::kBlack) {
-        continue;
-      }
-      const auto from = [](float at, float low) {
-        return static_cast<int>(std::lround((at - low) / kPitch));
-      };
-      for (int j = from(cell.middle.z - cell.half.z, top);
-           j < from(cell.middle.z + cell.half.z, top); ++j) {
-        for (int i = from(cell.middle.x - cell.half.x, left);
-             i < from(cell.middle.x + cell.half.x, left); ++i) {
-          map[4 * (j * kSide + i)] = 0;
-          map[4 * (j * kSide + i) + 1] =
-              static_cast<uint8_t>(255.0f * cell.from);
-        }
-      }
-    }
-    patch.map = rlLoadTexture(map.data(), kSide, kSide,
-                              RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1);
-    rlTextureParameters(patch.map, RL_TEXTURE_MIN_FILTER,
-                        RL_TEXTURE_FILTER_NEAREST);
-    rlTextureParameters(patch.map, RL_TEXTURE_MAG_FILTER,
-                        RL_TEXTURE_FILTER_NEAREST);
   }
+}
+
+int Blight::FreeMap() {
+  if (maps_ == 0) {
+    maps_ = rlLoadTexture(nullptr, kSide, kMaps * kSide, kMapFormat, 1);
+    for (const int filter : {RL_TEXTURE_MIN_FILTER, RL_TEXTURE_MAG_FILTER}) {
+      rlTextureParameters(maps_, filter, RL_TEXTURE_FILTER_NEAREST);
+    }
+  }
+  int map = 0;
+  while (std::ranges::any_of(
+      patches_, [map](const auto& entry) { return entry.second.map == map; })) {
+    ++map;
+  }
+  return map;
 }
 
 bool Blight::Covers(float x, float z) const {
@@ -354,50 +343,28 @@ int Blight::Draw(Shader shader,
   return triangles;
 }
 
-int Blight::DrawFog(
-    Shader shader, const std::function<bool(const BoundingBox&)>& shown) const {
-  int draws = 0;
-  for (const auto& [id, patch] : patches_) {
-    if (patch.fog.vertexCount == 0 || patch.grown <= 0.0f ||
-        !shown(patch.box)) {
-      continue;
-    }
-    SetShaderValue(shader, GetShaderLocation(shader, "grown"), &patch.grown,
-                   SHADER_UNIFORM_FLOAT);
-    Material material = LoadMaterialDefault();
-    material.shader = shader;
-    rlDisableBackfaceCulling();
-    DrawMesh(patch.fog, material, MatrixIdentity());
-    rlEnableBackfaceCulling();
-    MemFree(material.maps);
-    ++draws;
-  }
-  return draws;
-}
-
 void Blight::Shade(Shader shader) const {
   std::array<Vector4, kMaps> places{};
-  int nth = 0;
+  int cuts = 0;
   for (const auto& [id, patch] : patches_) {
-    if (nth == kMaps) {
-      break;
+    if (patch.map >= kMaps) {
+      continue;
     }
-    const float size = 4.0f * kPitch;
-    places[nth] = {(std::floor(patch.at.x / size) * 4 - kHalfSide) * kPitch,
-                   (std::floor(patch.at.z / size) * 4 - kHalfSide) * kPitch,
-                   1.0f / kPitch, patch.grown};
-    rlActiveTextureSlot(kMapSlots[nth]);
-    rlEnableTexture(patch.map);
-    ++nth;
+    const Corner corner = CornerOf(patch.at);
+    places[patch.map] = {static_cast<float>(corner.i) * kPitch,
+                         static_cast<float>(corner.j) * kPitch, 1.0f / kPitch,
+                         patch.grown};
+    cuts = std::max(cuts, patch.map + 1);
   }
+  rlActiveTextureSlot(kMapUnit);
+  rlEnableTexture(maps_);
   rlActiveTextureSlot(0);
+  SetShaderValue(shader, GetShaderLocation(shader, "cuts"), &cuts,
+                 SHADER_UNIFORM_INT);
   SetShaderValueV(shader, GetShaderLocation(shader, "cutPlaces"), places.data(),
                   SHADER_UNIFORM_VEC4, kMaps);
-  for (int k = 0; k < kMaps; ++k) {
-    const std::string name = "cutMap" + std::to_string(k);
-    SetShaderValue(shader, GetShaderLocation(shader, name.c_str()),
-                   &kMapSlots[k], SHADER_UNIFORM_INT);
-  }
+  SetShaderValue(shader, GetShaderLocation(shader, "cutMap"), &kMapUnit,
+                 SHADER_UNIFORM_INT);
 }
 
 }  // namespace nanommo

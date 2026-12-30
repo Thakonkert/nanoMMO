@@ -43,7 +43,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `bark.vert`, `bark.frag` | Trunks and branches, in the coordinates of their wood | `client/render/renderer.cc` |
 | `parting.frag` | What gives way between the camera and the player | `client/render/renderer.cc` |
 | `submerged.vert`, `submerged.frag` | Figures under water, seen from above it | `client/render/renderer.cc` |
-| `cells.vert`, `cells_instanced.vert`, `cells.frag`, `slats.vert`, `slats.frag` | The cells of corruption on ground and bodies, and the fog over corrupted ground | `client/render/renderer.cc` |
+| `cells.vert`, `cells_instanced.vert`, `cells.frag` | The cells of corruption on ground and bodies | `client/render/renderer.cc` |
 | `glow.vert`, `glow.frag` | The light of lamps and fires, added up into a picture of the land from above | `client/render/glow.cc` |
 | `bright.frag`, `spread.frag`, `shafts.frag`, `combine.frag`, `fxaa.frag` | The passes over the whole frame ([Post-processing](#post-processing)) | `client/render/postprocess.cc` |
 | `sky.vert`, `sky.frag`, `clouds.vert`, `clouds.frag` | The sky with its sun, moon and stars, and the clouds | `client/scenery/sky.cc`, `low_clouds.cc` |

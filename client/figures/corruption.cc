@@ -5,8 +5,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
-#include <ranges>
+#include <set>
 #include <span>
 #include <tuple>
 #include <utility>
@@ -23,7 +24,6 @@ namespace {
 struct SkinPoint {
   Vector3 at{};
   Vector3 normal{};
-  Color color = WHITE;
   int bone = 0;
 };
 
@@ -81,10 +81,6 @@ std::vector<SkinPoint> Sampled(const Mesh& mesh, float apart) {
       SkinPoint point{.at = Vector3Add(a, Vector3Add(Vector3Scale(ab, u),
                                                      Vector3Scale(ac, v))),
                       .normal = normals[nearest]};
-      if (mesh.colors != nullptr) {
-        const unsigned char* color = mesh.colors + 4 * nearest;
-        point.color = {color[0], color[1], color[2], 255};
-      }
       if (mesh.boneIndices != nullptr) {
         const float* weights = mesh.boneWeights + 4 * nearest;
         const auto most = std::max_element(weights, weights + 4) - weights;
@@ -116,7 +112,15 @@ float StrengthAt(const Region& region, Vector3 at) {
   const float bay = 0.35f * region.radius;
   const float ragged = 0.5f * (Noise(71, (at.x + at.z) / bay, at.y / bay) +
                                Noise(72, (at.x - at.z) / bay, at.y / bay));
-  return 1.0f - Away(region, at) / region.radius + 0.4f * ragged;
+  return 1.0f - Away(region, at) / region.radius + 0.28f * ragged;
+}
+
+// Whether the middle of a cell of the grid is in the region.
+bool Holds(const Region& region, const std::array<int, 3>& cell, float pitch) {
+  return StrengthAt(region, {(static_cast<float>(cell[0]) + 0.5f) * pitch,
+                             (static_cast<float>(cell[1]) + 0.5f) * pitch,
+                             (static_cast<float>(cell[2]) + 0.5f) * pitch}) >
+         0.0f;
 }
 
 // On one side, round a shoulder, on the head or down a leg.
@@ -189,25 +193,32 @@ Region RegionOn(std::span<const SkinPoint> points, uint32_t seed, Dice& dice) {
   return region;
 }
 
-// Long axis of the bones too thin for more than bands, by bone.
-std::map<int, int> ThinBones(std::span<const SkinPoint> points, float thin) {
-  std::map<int, std::pair<Vector3, Vector3>> bounds;
-  for (const SkinPoint& point : points) {
-    auto [bone, added] =
-        bounds.try_emplace(point.bone, std::pair{point.at, point.at});
-    bone->second.first = Vector3Min(bone->second.first, point.at);
-    bone->second.second = Vector3Max(bone->second.second, point.at);
+// Points of the surface under one block.
+struct Filled {
+  std::vector<std::size_t> points;
+};
+
+// A square of the grid on one face of the body.
+struct Place {
+  int axis = 0;
+  int side = 1;
+  int i = 0;
+  int j = 0;
+  // Along the axis, for a body with several layers.
+  int layer = 0;
+
+  auto operator<=>(const Place&) const = default;
+};
+
+// The bone of most of the points.
+int BoneOf(const Filled& cell, std::span<const SkinPoint> points) {
+  std::map<int, int> votes;
+  for (const std::size_t i : cell.points) {
+    ++votes[points[i].bone];
   }
-  std::map<int, int> found;
-  for (const auto& [bone, box] : bounds) {
-    const Vector3 size = Vector3Subtract(box.second, box.first);
-    std::array<int, 3> axes = {0, 1, 2};
-    std::ranges::sort(axes, {}, [&](int axis) { return Axis(size, axis); });
-    if (Axis(size, axes[1]) < thin) {
-      found[bone] = axes[2];
-    }
-  }
-  return found;
+  return std::ranges::max_element(votes, {},
+                                  [](const auto& vote) { return vote.second; })
+      ->first;
 }
 
 // Outward axis of a normal, and its sign.
@@ -219,266 +230,380 @@ std::pair<int, int> Outward(const Vector3& n) {
   return {axis, Axis(n, axis) < 0.0f ? -1 : 1};
 }
 
-// Depths of the surface along each axis, by square of one pitch. Tells the
-// parts too thin for a cell, such as antlers.
-class Depths {
+}  // namespace
+
+float PitchFor(float reach) { return std::clamp(0.055f * reach, 0.04f, 0.25f); }
+
+namespace {
+
+// A corner of a piece of a triangle, by its shares of the three corners.
+using Shares = std::array<float, 3>;
+using Piece = std::vector<Shares>;
+
+// The triangles of a mesh, with a normal per place for what lies over them.
+class Surface {
  public:
-  Depths(std::span<const SkinPoint> points, float pitch) : pitch_(pitch) {
-    for (const SkinPoint& point : points) {
-      const auto [axis, side] = Outward(point.normal);
-      depths_[Square(axis, side, point.at)].push_back(Axis(point.at, axis));
+  explicit Surface(const Mesh& mesh)
+      : mesh_(mesh),
+        at_(reinterpret_cast<const Vector3*>(mesh.vertices)),
+        normals_(reinterpret_cast<const Vector3*>(mesh.normals)) {
+    for (int t = 0; t < mesh.triangleCount; ++t) {
+      const std::array<int, 3> corners = CornersOf(t);
+      const Vector3 normal = Vector3CrossProduct(
+          Vector3Subtract(at_[corners[1]], at_[corners[0]]),
+          Vector3Subtract(at_[corners[2]], at_[corners[0]]));
+      for (const int corner : corners) {
+        Vector3& sum = outward_[KeyOf(at_[corner])];
+        sum = Vector3Add(sum, normal);
+      }
     }
   }
 
-  bool Thin(int axis, int side, const Vector3& at) const {
-    const auto found = depths_.find(Square(axis, -side, at));
-    return found != depths_.end() &&
-           std::ranges::any_of(found->second, [&](float depth) {
-             const float thick =
-                 static_cast<float>(side) * (Axis(at, axis) - depth);
-             return thick > 0.0f && thick < kThin * pitch_;
-           });
+  std::array<int, 3> CornersOf(int triangle) const {
+    std::array<int, 3> corners{};
+    for (int k = 0; k < 3; ++k) {
+      corners[k] = mesh_.indices != nullptr ? mesh_.indices[3 * triangle + k]
+                                            : 3 * triangle + k;
+    }
+    return corners;
+  }
+  Vector3 At(int corner) const { return at_[corner]; }
+
+  Vector3 At(const std::array<int, 3>& corners, const Shares& shares) const {
+    return Mixed(shares, [&](int k) { return at_[corners[k]]; });
+  }
+
+  // On the skin, or `over` above it.
+  CellCorner CornerAt(const std::array<int, 3>& corners, const Shares& shares,
+                      float over, float dice) const {
+    const Vector3 out = Vector3Normalize(Mixed(shares, [&](int k) {
+      return Vector3Normalize(outward_.at(KeyOf(at_[corners[k]])));
+    }));
+    CellCorner corner{
+        .at = Vector3Add(At(corners, shares), Vector3Scale(out, over)),
+        .normal = Vector3Normalize(
+            Mixed(shares, [&](int k) { return normals_[corners[k]]; })),
+        .dice = dice};
+    if (mesh_.boneIndices == nullptr) {
+      return corner;
+    }
+    std::map<unsigned char, float> weights;
+    for (int k = 0; k < 3; ++k) {
+      for (int b = 0; b < 4; ++b) {
+        const float weight = mesh_.boneWeights[4 * corners[k] + b];
+        if (weight > 0.0f) {
+          weights[mesh_.boneIndices[4 * corners[k] + b]] += shares[k] * weight;
+        }
+      }
+    }
+    std::vector<std::pair<float, unsigned char>> most;
+    for (const auto& [bone, weight] : weights) {
+      most.emplace_back(weight, bone);
+    }
+    std::ranges::sort(most, std::greater<>());
+    most.resize(std::min<std::size_t>(most.size(), 4));
+    float sum = 0.0f;
+    for (const auto& [weight, bone] : most) {
+      sum += weight;
+    }
+    for (std::size_t b = 0; b < most.size(); ++b) {
+      corner.bones[b] = most[b].second;
+      if (b > 0) {
+        corner.weights[b - 1] = most[b].first / sum;
+      }
+    }
+    return corner;
   }
 
  private:
-  static constexpr float kThin = 2.5f;
+  using Key = std::array<int, 3>;
 
-  std::tuple<int, int, int, int> Square(int axis, int side,
-                                        const Vector3& at) const {
-    return {axis, side,
-            static_cast<int>(std::floor(Axis(at, (axis + 1) % 3) / pitch_)),
-            static_cast<int>(std::floor(Axis(at, (axis + 2) % 3) / pitch_))};
+  static Key KeyOf(const Vector3& at) {
+    constexpr float kApart = 1e4f;
+    return {static_cast<int>(std::lround(at.x * kApart)),
+            static_cast<int>(std::lround(at.y * kApart)),
+            static_cast<int>(std::lround(at.z * kApart))};
   }
 
-  float pitch_;
-  std::map<std::tuple<int, int, int, int>, std::vector<float>> depths_;
-};
-
-// Points with the same outward axis in one square of the grid.
-struct Group {
-  std::vector<std::size_t> points;
-  float low = 0.0f;
-  float high = 0.0f;
-  float mean = 0.0f;
-};
-
-std::vector<Group> Split(std::vector<std::size_t> found, float apart,
-                         std::span<const SkinPoint> points, int axis) {
-  const auto depth = [&](std::size_t i) { return Axis(points[i].at, axis); };
-  std::ranges::sort(found, {}, depth);
-  std::vector<Group> groups;
-  for (const std::size_t i : found) {
-    if (groups.empty() || depth(i) - groups.back().high > apart) {
-      groups.push_back({.low = depth(i)});
+  template <typename Of>
+  static Vector3 Mixed(const Shares& shares, const Of& of) {
+    Vector3 sum{};
+    for (int k = 0; k < 3; ++k) {
+      sum = Vector3Add(sum, Vector3Scale(of(k), shares[k]));
     }
-    groups.back().points.push_back(i);
-    groups.back().high = depth(i);
-    groups.back().mean += depth(i);
+    return sum;
   }
-  for (Group& group : groups) {
-    group.mean /= static_cast<float>(group.points.size());
-  }
-  return groups;
-}
 
-int BoneOf(const Group& group, std::span<const SkinPoint> points,
-           float* share) {
-  std::map<int, int> votes;
-  for (const std::size_t i : group.points) {
-    ++votes[points[i].bone];
-  }
-  const auto most = std::ranges::max_element(
-      votes, {}, [](const auto& vote) { return vote.second; });
-  *share = static_cast<float>(most->second) /
-           static_cast<float>(group.points.size());
-  return most->first;
-}
-
-Color ColorOf(const Group& group, std::span<const SkinPoint> points) {
-  std::array<float, 3> sum{};
-  for (const std::size_t i : group.points) {
-    sum[0] += points[i].color.r;
-    sum[1] += points[i].color.g;
-    sum[2] += points[i].color.b;
-  }
-  const auto count = static_cast<float>(group.points.size());
-  return {static_cast<unsigned char>(sum[0] / count),
-          static_cast<unsigned char>(sum[1] / count),
-          static_cast<unsigned char>(sum[2] / count), 255};
-}
-
-struct Level {
-  int pitches;
-  // Least strength of the region.
-  float least;
-  // Share of the squares that take a cell.
-  float often;
+  const Mesh& mesh_;
+  const Vector3* at_;
+  const Vector3* normals_;
+  std::map<Key, Vector3> outward_;
 };
-constexpr std::array<Level, 3> kLevels = {
-    {{4, 0.62f, 0.35f}, {2, 0.3f, 0.6f}, {1, 0.0f, 0.95f}}};
+
+// The part of a piece on one side of a plane. `off` is the distance of a corner
+// from it, over 0 for what stays.
+template <typename Off>
+Piece Clipped(const Piece& piece, const Off& off) {
+  Piece left;
+  for (std::size_t k = 0; k < piece.size(); ++k) {
+    const Shares& from = piece[k];
+    const Shares& to = piece[(k + 1) % piece.size()];
+    const float here = off(from);
+    const float there = off(to);
+    if (here >= 0.0f) {
+      left.push_back(from);
+    }
+    if ((here > 0.0f && there < 0.0f) || (here < 0.0f && there > 0.0f)) {
+      const float share = here / (here - there);
+      Shares& cut = left.emplace_back();
+      for (int c = 0; c < 3; ++c) {
+        cut[c] = std::lerp(from[c], to[c], share);
+      }
+    }
+  }
+  return left;
+}
+
+using Square = std::array<int, 3>;
+
+// Pieces of the triangles by cell of the grid.
+using Pieces = std::map<Square, std::vector<std::pair<int, Piece>>>;
+
+// Cuts the triangles along the grid and keeps the pieces in the region.
+Pieces CutAlong(const Mesh& mesh, const Surface& surface, const Region& region,
+                float pitch) {
+  const auto square = [pitch](float at) {
+    return static_cast<int>(std::floor(at / pitch));
+  };
+  std::map<Square, bool> known;
+  const auto held = [&](const Square& at) {
+    const auto [found, added] = known.try_emplace(at);
+    if (added) {
+      found->second = Holds(region, at, pitch);
+    }
+    return found->second;
+  };
+  Pieces kept;
+  for (int t = 0; t < mesh.triangleCount; ++t) {
+    const std::array<int, 3> corners = surface.CornersOf(t);
+    Vector3 low = surface.At(corners[0]);
+    Vector3 high = low;
+    for (const int corner : corners) {
+      low = Vector3Min(low, surface.At(corner));
+      high = Vector3Max(high, surface.At(corner));
+    }
+    bool some = false;
+    for (int i = square(low.x); i <= square(high.x); ++i) {
+      for (int j = square(low.y); j <= square(high.y); ++j) {
+        for (int k = square(low.z); k <= square(high.z); ++k) {
+          some = some || held({i, j, k});
+        }
+      }
+    }
+    if (!some) {
+      continue;
+    }
+    std::vector<std::pair<Square, Piece>> pieces;
+    pieces.emplace_back(
+        Square{}, Piece{Shares{1.0f, 0.0f, 0.0f}, Shares{0.0f, 1.0f, 0.0f},
+                        Shares{0.0f, 0.0f, 1.0f}});
+    for (int axis = 0; axis < 3; ++axis) {
+      std::vector<std::pair<Square, Piece>> split;
+      for (const auto& [at, piece] : pieces) {
+        for (int nth = square(Axis(low, axis)); nth <= square(Axis(high, axis));
+             ++nth) {
+          const auto from = [&](const Shares& shares) {
+            return Axis(surface.At(corners, shares), axis) -
+                   static_cast<float>(nth) * pitch;
+          };
+          Piece part = Clipped(Clipped(piece, from), [&](const Shares& shares) {
+            return pitch - from(shares);
+          });
+          if (part.size() > 2) {
+            Square there = at;
+            there[axis] = nth;
+            split.emplace_back(there, std::move(part));
+          }
+        }
+      }
+      pieces = std::move(split);
+    }
+    for (auto& [at, piece] : pieces) {
+      if (held(at)) {
+        kept[at].emplace_back(t, std::move(piece));
+      }
+    }
+  }
+  return kept;
+}
+
+// Leaves the largest group of cells that touch.
+void KeepLargest(Pieces& pieces) {
+  std::set<Square> left;
+  for (const auto& [at, cut] : pieces) {
+    left.insert(at);
+  }
+  std::set<Square> largest;
+  while (!left.empty()) {
+    std::set<Square> group;
+    std::vector<Square> next = {*left.begin()};
+    left.erase(left.begin());
+    while (!next.empty()) {
+      const Square at = next.back();
+      next.pop_back();
+      group.insert(at);
+      for (int axis = 0; axis < 3; ++axis) {
+        for (const int step : {-1, 1}) {
+          Square beside = at;
+          beside[axis] += step;
+          if (left.erase(beside) > 0) {
+            next.push_back(beside);
+          }
+        }
+      }
+    }
+    if (group.size() > largest.size()) {
+      largest = std::move(group);
+    }
+  }
+  std::erase_if(pieces, [&largest](const auto& entry) {
+    return !largest.contains(entry.first);
+  });
+}
+
+// Lays the pieces over the skin, with a rim where they end.
+std::vector<CellCorner> SkinOver(const Pieces& pieces, const Surface& surface,
+                                 float pitch, uint32_t seed) {
+  const float over = 0.08f * pitch;
+  std::vector<CellCorner> skin;
+  const auto cover = [&](const std::array<int, 3>& corners, const Square& at,
+                         const Piece& piece) {
+    const float dice =
+        static_cast<float>(Hash(seed + 7 * at[2], at[0], at[1]) & 0xffff) /
+        65536.0f;
+    const auto put = [&](const Shares& shares, float up) {
+      skin.push_back(surface.CornerAt(corners, shares, up, dice));
+    };
+    for (std::size_t k = 2; k < piece.size(); ++k) {
+      put(piece[0], over);
+      put(piece[k - 1], over);
+      put(piece[k], over);
+    }
+    for (std::size_t k = 0; k < piece.size(); ++k) {
+      const Shares& from = piece[k];
+      const Shares& to = piece[(k + 1) % piece.size()];
+      const Vector3 a = surface.At(corners, from);
+      const Vector3 b = surface.At(corners, to);
+      for (int axis = 0; axis < 3; ++axis) {
+        for (const int step : {0, 1}) {
+          const float plane = static_cast<float>(at[axis] + step) * pitch;
+          Square beside = at;
+          beside[axis] += 2 * step - 1;
+          if (std::abs(Axis(a, axis) - plane) > 1e-3f * pitch ||
+              std::abs(Axis(b, axis) - plane) > 1e-3f * pitch ||
+              pieces.contains(beside)) {
+            continue;
+          }
+          for (const auto& [shares, up] : {std::pair{from, -over},
+                                           {to, -over},
+                                           {to, over},
+                                           {from, -over},
+                                           {to, over},
+                                           {from, over}}) {
+            put(shares, up);
+            skin.back().normal = {};
+            Axis(skin.back().normal, axis) = static_cast<float>(2 * step - 1);
+          }
+        }
+      }
+    }
+  };
+  for (const auto& [at, cut] : pieces) {
+    for (const auto& [triangle, piece] : cut) {
+      cover(surface.CornersOf(triangle), at, piece);
+    }
+  }
+  return skin;
+}
+
+// Blocks on some of the squares that are flat enough.
+std::vector<Cuboid> BlocksOn(std::span<const SkinPoint> points,
+                             const Pieces& pieces, float pitch, float samples,
+                             Dice& dice) {
+  const auto square = [pitch](float at) {
+    return static_cast<int>(std::floor(at / pitch));
+  };
+  std::map<Place, Filled> filled;
+  for (std::size_t p = 0; p < points.size(); ++p) {
+    const auto [axis, side] = Outward(points[p].normal);
+    const Vector3 at = points[p].at;
+    const Place place{.axis = axis,
+                      .side = side,
+                      .i = square(Axis(at, (axis + 1) % 3)),
+                      .j = square(Axis(at, (axis + 2) % 3)),
+                      .layer = square(Axis(at, axis))};
+    filled[place].points.push_back(p);
+  }
+  std::vector<Cuboid> blocks;
+  for (const auto& [place, cell] : filled) {
+    const float roll = dice.Next();
+    const float height = dice.Next();
+    const float full =
+        static_cast<float>(cell.points.size()) / (samples * samples);
+    Square at{};
+    at[place.axis] = place.layer;
+    at[(place.axis + 1) % 3] = place.i;
+    at[(place.axis + 2) % 3] = place.j;
+    if (full < 0.8f || roll > 0.16f || !pieces.contains(at)) {
+      continue;
+    }
+    float low = 1e6f;
+    float high = -1e6f;
+    for (const std::size_t p : cell.points) {
+      const float out =
+          static_cast<float>(place.side) * Axis(points[p].at, place.axis);
+      low = std::min(low, out);
+      high = std::max(high, out);
+    }
+    if (high - low > 0.6f * pitch) {
+      continue;
+    }
+    const float over = high + (height < 0.6f ? 0.25f : 0.6f) * pitch;
+    const float under = low - 0.6f * pitch;
+    Cuboid block{.axis = place.axis,
+                 .side = static_cast<float>(place.side),
+                 .bone = BoneOf(cell, points),
+                 .pitch = 0.4f * pitch,
+                 .rise = pitch,
+                 .dice = dice.Next(),
+                 .edges = Cuboid::kRight | Cuboid::kTop};
+    for (int axis = 0; axis < 3; ++axis) {
+      Axis(block.half, axis) = 0.5f * pitch;
+      Axis(block.middle, axis) = (static_cast<float>(at[axis]) + 0.5f) * pitch;
+    }
+    Axis(block.half, place.axis) = 0.5f * (over - under);
+    Axis(block.middle, place.axis) = block.side * 0.5f * (over + under);
+    blocks.push_back(block);
+  }
+  return blocks;
+}
 
 }  // namespace
 
-float PitchFor(float reach) {
-  return std::clamp(0.021f * reach, 0.016f, 0.09f);
-}
-
-std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
-  constexpr float kSamples = 2.4f;
+Infested Infest(const Mesh& mesh, float pitch, uint32_t seed) {
+  // Per side of a cell.
+  constexpr float kSamples = 4.0f;
   const std::vector<SkinPoint> points = Sampled(mesh, pitch / kSamples);
-  std::vector<Cuboid> cells;
   if (points.empty()) {
-    return cells;
+    return {};
   }
   Dice dice(seed);
   const Region region = RegionOn(points, seed, dice);
-  const std::map<int, int> thin = ThinBones(points, 5.0f * pitch);
-  const Depths depths(points, pitch);
-  const Vector3 slip = Vector3Scale({1.0f, -1.0f, 1.0f}, 0.5f * pitch);
-
-  std::vector<bool> covered(points.size());
-  for (const Level& level : kLevels) {
-    const float size = static_cast<float>(level.pitches) * pitch;
-    std::map<std::tuple<int, int, int, int>, std::vector<std::size_t>> squares;
-    for (std::size_t i = 0; i < points.size(); ++i) {
-      if (covered[i] || StrengthAt(region, points[i].at) < level.least - 0.2f) {
-        continue;
-      }
-      const auto [axis, side] = Outward(points[i].normal);
-      squares[{axis, side,
-               static_cast<int>(
-                   std::floor(Axis(points[i].at, (axis + 1) % 3) / size)),
-               static_cast<int>(
-                   std::floor(Axis(points[i].at, (axis + 2) % 3) / size))}]
-          .push_back(i);
-    }
-    for (auto& [key, found] : squares) {
-      const auto& [axis, side, i, j] = key;
-      for (const Group& group :
-           Split(std::move(found), 0.7f * size, points, axis)) {
-        const float filled =
-            static_cast<float>(group.points.size()) /
-            (kSamples * kSamples *
-             static_cast<float>(level.pitches * level.pitches));
-        const float roll = dice.Next();
-        float share = 0.0f;
-        const int bone = BoneOf(group, points, &share);
-        Vector3 middle{};
-        Axis(middle, axis) = 0.5f * (group.low + group.high);
-        Axis(middle, (axis + 1) % 3) = (static_cast<float>(i) + 0.5f) * size;
-        Axis(middle, (axis + 2) % 3) = (static_cast<float>(j) + 0.5f) * size;
-        const float strength = StrengthAt(region, middle);
-        // Thins out toward the edge.
-        float often = level.often * std::min(0.3f + 2.2f * strength, 1.0f);
-        const auto limb = thin.find(bone);
-        bool thinly = limb != thin.end();
-        if (limb != thin.end()) {
-          // Bands two pitches wide across the limb.
-          const int band = static_cast<int>(
-              std::floor(Axis(middle, limb->second) / (2.0f * pitch)));
-          const bool banded =
-              static_cast<float>(Hash(seed, bone, band) & 0xff) < 128.0f;
-          often = level.pitches == 1 && banded ? 0.9f : 0.0f;
-        } else if (depths.Thin(axis, side, points[group.points.front()].at)) {
-          thinly = true;
-          often = level.pitches == 1 ? 0.35f : 0.0f;
-        }
-        // The larger ones on flat parts alone, where they don't stick out.
-        const bool large = level.pitches > 1;
-        if (filled < (large ? 0.75f : 0.5f) || strength < level.least ||
-            roll >= often ||
-            group.high - group.low > (large ? 0.35f : 1.1f) * size ||
-            (large && share < 0.7f)) {
-          continue;
-        }
-        for (const std::size_t p : group.points) {
-          covered[p] = true;
-        }
-        const float step = 0.5f * pitch;
-        const auto way = static_cast<float>(side);
-        // Between the mean and the highest point, which sinks it in.
-        const float surface = std::lerp(
-            way * group.mean, side > 0 ? group.high : -group.low, 0.6f);
-        const float under = side > 0 ? group.low : -group.high;
-        const float height = dice.Next();
-        const float raised = thinly                    ? 0.0f
-                             : height > 0.97f && large ? 4.0f
-                             : height > 0.9f           ? 2.0f
-                             : height > 0.75f          ? 1.0f
-                                                       : 0.0f;
-        const float notch = 0.5f * step;
-        float top =
-            std::ceil((surface + 0.5f * notch) / notch) * notch + raised * step;
-        float foot = under - step;
-        if (thinly && limb == thin.end()) {
-          top = surface + 0.15f * pitch;
-          foot = under - 0.3f * pitch;
-        }
-        Cuboid cell{.axis = axis,
-                    .side = way,
-                    .color = ColorOf(group, points),
-                    .bone = bone,
-                    .pitch = pitch,
-                    .rise = pitch,
-                    .dice = dice.Next()};
-        for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
-          Axis(cell.half, across) = 0.5f * size;
-        }
-        if (thinly) {
-          // As wide as the limb or the branch.
-          for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
-            if (limb != thin.end() && across == limb->second) {
-              continue;
-            }
-            const auto [least, most] = std::ranges::minmax(
-                group.points | std::views::transform([&](std::size_t p) {
-                  return Axis(points[p].at, across);
-                }));
-            Axis(middle, across) = 0.5f * (least + most);
-            Axis(cell.half, across) =
-                std::min(0.5f * (most - least) + 0.15f * pitch, 0.5f * size);
-          }
-        }
-        const auto put = [&](Cuboid placed, float from, float to) {
-          Axis(placed.half, axis) = 0.5f * (to - from);
-          placed.middle = middle;
-          Axis(placed.middle, axis) = way * 0.5f * (from + to);
-          return placed;
-        };
-        const float border = 1.0f - std::clamp(strength / 0.4f, 0.0f, 1.0f);
-        const float which = dice.Next();
-        if (which < 0.25f * border && level.pitches <= 2 && !thinly) {
-          // Lifted off, with a black square where it was.
-          cells.push_back(put(cell, foot, surface + 0.2f * step));
-          Cuboid plate = put(cell, top + step, top + 1.6f * step);
-          plate.kind =
-              which < 0.04f * border ? Cuboid::Kind::kBare : Cuboid::Kind::kCut;
-          for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
-            Axis(plate.middle, across) += Axis(slip, across);
-          }
-          cells.push_back(plate);
-          continue;
-        }
-        cell = put(cell, foot, top);
-        // Two edges that meet, on some of those that stand out.
-        if (raised >= 2.0f && dice.Next() < 0.6f) {
-          cell.edges = static_cast<uint8_t>((dice.Next() < 0.5f ? 1 : 2) |
-                                            (dice.Next() < 0.5f ? 4 : 8));
-        }
-        cells.push_back(cell);
-        if (level.pitches >= 2 && dice.Next() < 0.05f) {
-          Cuboid frame = put(cell, top - step, top + 0.2f * step);
-          frame.kind = Cuboid::Kind::kFrame;
-          frame.edges = 15;
-          for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
-            Axis(frame.middle, across) += Axis(slip, across);
-          }
-          cells.push_back(frame);
-        }
-      }
-    }
-  }
-  return cells;
+  const Surface surface(mesh);
+  Pieces pieces = CutAlong(mesh, surface, region, pitch);
+  KeepLargest(pieces);
+  return {.cells = BlocksOn(points, pieces, pitch, kSamples, dice),
+          .skin = SkinOver(pieces, surface, pitch, seed)};
 }
 
 namespace {
@@ -500,10 +625,9 @@ Matrix Turned(const Matrix& m, Vector3 from) {
 
 }  // namespace
 
-Instances::Look CellLook(uint32_t figure, float dissolve, Color color) {
+Instances::Look CellLook(uint32_t figure, float dissolve) {
   constexpr uint32_t kPhases = 97;
-  return {.color = color,
-          .emission = static_cast<float>(figure % kPhases) / kPhases,
+  return {.emission = static_cast<float>(figure % kPhases) / kPhases,
           .rimmed = dissolve};
 }
 
@@ -511,7 +635,6 @@ PartCells::PartCells(std::span<const RigidPart> parts, Vector3 at, float reach,
                      uint32_t seed) {
   std::vector<Vector3> corners;
   std::vector<Vector3> normals;
-  std::vector<Color> colors;
   std::vector<unsigned char> bones;
   std::vector<float> weights;
   for (std::size_t part = 0; part < parts.size(); ++part) {
@@ -532,7 +655,6 @@ PartCells::PartCells(std::span<const RigidPart> parts, Vector3 at, float reach,
       for (const Vector3& each : corner) {
         corners.push_back(each);
         normals.push_back(normal);
-        colors.push_back(parts[part].color);
         bones.insert(bones.end(), {static_cast<unsigned char>(part), 0, 0, 0});
         weights.insert(weights.end(), {1.0f, 0.0f, 0.0f, 0.0f});
       }
@@ -543,10 +665,10 @@ PartCells::PartCells(std::span<const RigidPart> parts, Vector3 at, float reach,
   body.triangleCount = body.vertexCount / 3;
   body.vertices = &corners[0].x;
   body.normals = &normals[0].x;
-  body.colors = &colors[0].r;
   body.boneIndices = bones.data();
   body.boneWeights = weights.data();
-  mesh_ = MeshOf(Infest(body, PitchFor(reach), seed));
+  const Infested infested = Infest(body, PitchFor(reach), seed);
+  mesh_ = MeshOf(infested.cells, infested.skin);
 }
 
 PartCells::~PartCells() { UnloadMesh(mesh_); }

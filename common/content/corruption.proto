@@ -46,7 +46,7 @@ message Ground {
   // Share of the maximum health that a player in it loses each `hurts_ms`.
   float hurts = 9;
   uint32 hurts_ms = 10;
-  // Chance of fog over a patch. One in a land has it at a time.
+  // Chance of loose cubes over a patch. One in a land has them at a time.
   float fog = 11;
 }
 

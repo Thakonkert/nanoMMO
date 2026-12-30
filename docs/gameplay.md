@@ -115,7 +115,7 @@ The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands.
 | `clear` | town 14 m, roads 3 m, gates 14 m, buildings 6 m, spawns 11 m | roads 2 m, gates 12 m, buildings 4 m, spawns 8 m | the distance that its edge keeps, where `gates` counts for the middle of the land and NPCs as well, and `town` for the crossing |
 | `near_roads` | 45 m | | the furthest that its edge is from a road, or 0 for anywhere |
 | `hurts`, `hurts_ms` | 0.07, 1000 ms | 0.07, 1000 ms | the share of a player's maximum health that it takes, and how often |
-| `fog` | 0.35 | 0 | the chance of fog over a patch, on one patch of a land at a time |
+| `fog` | 0.35 | 0 | the chance of loose cubes over a patch, on one patch of a land at a time |
 
 - `Blights::Fits` tries one random place per tick until one fits. It has to be walkable and
   fairly level, to lie at least 0.6 m above the water over its whole width, which keeps patches away

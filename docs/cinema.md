@@ -37,7 +37,7 @@ a land, a length and a camera.
 | `tall`, `tall_orbit` | a separate camera for a vertical frame, such as a short's |
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
 | `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
-| `patches` | corrupted ground, with a place, a `radius`, `fog`, and the times `spreads_at` and `spread_at` between which it grows |
+| `patches` | corrupted ground, with a place, a `radius`, `fog` for loose cubes over it, and the times `spreads_at` and `spread_at` between which it grows |
 | `fireworks` | shells of a `kind` from `data/fireworks.txtpb`, by the game time at which they burst (`bursts`) and the place, with an optional launch place (`from`), `size`, `colors` by layer and `yaw` for the side a drawing shows, which is toward the camera without it |
 | `lobby` | the hall in which a faction waits for a battle in Campus Martius, with the flags of `lobby_faction` |
 

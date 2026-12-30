@@ -354,10 +354,9 @@ Renderer::Renderer(const Content& content)
   Dress();
 }
 
-std::array<Shader, 3> Renderer::LoadCellShaders() {
+std::array<Shader, 2> Renderer::LoadCellShaders() {
   return {LoadGlslFiles("cells_instanced.vert", "cells.frag"),
-          LoadGlslFiles("cells.vert", "cells.frag"),
-          LoadGlslFiles("slats.vert", "slats.frag")};
+          LoadGlslFiles("cells.vert", "cells.frag")};
 }
 
 void Renderer::UseShaders() {
@@ -1955,7 +1954,6 @@ RenderFrame Renderer::StartFrame() const {
                                 .instanced = character_shader_,
                                 .instanced_depth = depth_shader_,
                                 .cells = cell_shaders_[1],
-                                .slats = cell_shaders_[2],
                                 .shadows = shadow_map_.get(),
                                 .glow = glow_map_.get(),
                                 .sky = sky_dome_.get()},
@@ -2252,9 +2250,6 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
   }
   // Flush the batch before the depth mask changes.
   rlDrawRenderBatchActive();
-  for (const std::unique_ptr<LandScene>& scene : scenes_) {
-    scene->DrawBlightFog(frame);
-  }
   EndBlendMode();
   rlEnableDepthMask();
 }
@@ -2740,9 +2735,7 @@ void Renderer::AddSpiderCells(const Figure& figure,
   std::vector<RigidPart> rigid;
   rigid.reserve(parts.size());
   for (const SpiderPart& part : parts) {
-    rigid.push_back({.mesh = &MeshOf(part),
-                     .transform = part.transform,
-                     .color = part.color});
+    rigid.push_back({.mesh = &MeshOf(part), .transform = part.transform});
   }
   constexpr uint32_t kVariants = 3;
   constexpr float kAcross = 2.0f;
@@ -2752,7 +2745,7 @@ void Renderer::AddSpiderCells(const Figure& figure,
     cells = std::make_unique<PartCells>(rigid, figure.position,
                                         kAcross * figure.height, variant + 1);
   }
-  cells->Add(rigid, CellLook(figure.id, figure.dissolve, WHITE), into);
+  cells->Add(rigid, CellLook(figure.id, figure.dissolve), into);
 }
 
 void Renderer::Gather() const {

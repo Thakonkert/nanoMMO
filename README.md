@@ -75,7 +75,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/castle.webp"><img src="docs/screens/castle.webp" alt="The castle of Candlemere, at the end of its bridge"></a><br><sub>The castle of Candlemere, at the end of its bridge</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/corrupted.webp"><img src="docs/screens/corrupted.webp" alt="Gawain faces a corrupted Woolly Mammoth, whose body comes apart into black squares"></a><br><sub>Gawain faces a corrupted Woolly Mammoth, whose body comes apart into black squares</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/corrupted.webp"><img src="docs/screens/corrupted.webp" alt="Gawain faces a corrupted Woolly Mammoth, whose flank has turned into black squares"></a><br><sub>Gawain faces a corrupted Woolly Mammoth, whose flank has turned into black squares</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/heart-of-stone.webp"><img src="docs/screens/heart-of-stone.webp" alt="Heart of Stone raises a rock out of the ground, which splits open on violet crystals"></a><br><sub>Heart of Stone raises a rock out of the ground, which splits open on violet crystals</sub></td>

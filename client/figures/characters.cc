@@ -1677,7 +1677,7 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
   }
   DrawLoose(character, figure, color, into);
   if (figure.corrupted && cells != nullptr) {
-    AddCells(character, figure, placed, color, *cells);
+    AddCells(character, figure, placed, *cells);
   }
 }
 
@@ -1692,22 +1692,23 @@ const Mesh& Characters::CellsOf(const Character& character,
     const float pitch =
         PitchFor(character.scale * std::max(size.y, 0.7f * size.z)) /
         character.scale;
-    found = character.cells
-                .emplace(variant, MeshOf(Infest(body, pitch, variant + 1)))
-                .first;
+    const Infested infested = Infest(body, pitch, variant + 1);
+    found =
+        character.cells.emplace(variant, MeshOf(infested.cells, infested.skin))
+            .first;
   }
   return found->second;
 }
 
 void Characters::AddCells(const Character& character, const Figure& figure,
-                          const Matrix& placed, Color color, Instances& cells) {
+                          const Matrix& placed, Instances& cells) {
   if (!figure.body) {
     return;
   }
   const Mesh& mesh = CellsOf(character, figure);
   const Model& whole = character.model;
   cells.Add(mesh, {whole.boneMatrices, whole.skeleton.boneCount}, placed,
-            CellLook(figure.id, figure.dissolve, color));
+            CellLook(figure.id, figure.dissolve));
   for (const Loose& loose : figure.loose) {
     const auto piece = character.pieces.find(loose.bone);
     const float dissolve = std::max(figure.dissolve, loose.dissolve);
@@ -1727,7 +1728,7 @@ void Characters::AddCells(const Character& character, const Figure& figure,
     cells.Add(mesh, bones,
               MatrixMultiply(QuaternionToMatrix(loose.where.turn),
                              MatrixTranslate(at.x, at.y, at.z)),
-              CellLook(figure.id, dissolve, color));
+              CellLook(figure.id, dissolve));
   }
 }
 
