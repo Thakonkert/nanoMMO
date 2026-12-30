@@ -58,8 +58,9 @@ writes the picture that the client shows over the login and on the loading scree
 - The icon is the N of the logo with bolder strokes and an edge of 7%, which read at 16 pixels.
   `--icon` writes it for the docs, `docs/assets/logo.svg`, and for the web app,
   `web/public/favicon.ico`.
-- Over the login the logo is as wide as the column under it, 400 points at most, and is left out where
-  the window is too low for it. On the loading screen its letters take 46% of the width of the screen.
+- Over the login and on the loading screen the letters are in the middle of the window and take 46% of
+  its width, or 84% over the login in a window that is taller than wide. A low window makes the logo
+  over the login smaller, and leaves it out below a height of 22 points.
 
 ![The icon at 16, 32 and 200 pixels, on a light and on a dark tab](screens/icon.webp)
 
@@ -69,13 +70,19 @@ writes the picture that the client shows over the login and on the loading scree
 steps in a column of 420 points, which starts at 41% of the height of the window, or higher where a step
 needs the room.
 
-![The credits behind About on the login screen](screens/login-about.webp)
+![The login after a wrong password, with the error in a box between the logo and the form](screens/login-error.webp)
 
+- An error is in a box over the form (`LoginScreen::BuildError`), which stays where it is, and the field
+  that the error is about gets a red edge. Where the form reaches up to the logo, as in a low window,
+  the box is to the right of the form.
 - The links under the main button spread over the width of the column (`LinkRow`). Where they don't fit on
   one line they wrap from the left, 26 points apart.
 - The version of the client is under the form, next to About. That opens the credits, with the page on
   GitHub, the contributors, the website and the chat. The names are in `client/ui/credits.cc`, and
   `client/ui/credits_test.cc` checks them against the list in `README.md`.
+
+![The credits behind About on the login screen](screens/login-about.webp)
+
 - Server and Graphics open under the links, one of them at a time, and Escape closes what's open.
 
 ## The login scene
@@ -89,7 +96,7 @@ the world's own `Renderer` with the graphics settings of the game.
 ```
  window
  +----------------+------------------------------+
- |  logo          |                              |
+ |               the logo                        |
  |                |         the town             |
  |  one column    |                              |
  |  for all the   |            characters,       |

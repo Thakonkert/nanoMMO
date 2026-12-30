@@ -105,10 +105,10 @@ Camera3D LoginStage::CameraAt(float close, float aspect) const {
     // Radians to the right that the camera is turned.
     float turn;
   };
-  // The column takes the left of a wide window and the lower half of a tall
-  // one.
+  // The logo is over the town. The column takes the left of a wide window and
+  // the lower half of a tall one.
   constexpr std::array<Shot, 2> kWide = {
-      {{20.0f, 4.0f, 6.0f, 40.0f, 0.26f, 0.0f},
+      {{20.0f, 4.0f, 7.9f, 40.0f, 0.26f, 0.0f},
        {7.4f, 1.35f, 2.0f, 36.0f, 0.12f, -0.08f}}};
   constexpr std::array<Shot, 2> kTall = {
       {{20.0f, 4.0f, 1.0f, 60.0f, 0.0f, 0.17f},
