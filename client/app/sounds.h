@@ -66,9 +66,8 @@ class Sounds {
   /// before Play().
   void Accompany(const cinematics::Cinematic* cinematic);
 
-  /// `war` is whether the guild of the player is at war.
-  void Play(float seconds, bool in_world, bool covering, int land, bool war,
-            const SoundSettings& sound);
+  void Play(float seconds, bool in_world, bool covering,
+            const Programs::Place& place, const SoundSettings& sound);
 
   void PickUp(bool gold);
 
@@ -78,8 +77,8 @@ class Sounds {
   std::unique_ptr<AudioDevice> audio_;
   /// Logs an error and stays silent if the file doesn't load.
   void PlaySong(size_t index);
-  void PlayMusic(Programs& programs, float seconds, bool in_world, int land,
-                 bool war, float gain);
+  void PlayMusic(Programs& programs, float seconds, bool in_world,
+                 const Programs::Place& place, float gain);
   void PlayScore(float seconds, float gain);
   void Open(const Content& content);
   void HearFigures(Renderer& renderer, const Terrain& terrain, int land,

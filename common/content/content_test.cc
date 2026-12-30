@@ -227,6 +227,7 @@ TEST(Content, LeavesTheSongsAndTheTimeOfADungeonOutOfTheHash) {
 
   content.world.add_war_songs("march");
   content.world.mutable_lands(0)->clear_songs();
+  content.world.mutable_lands(0)->add_lobby_songs("march");
   content.world.mutable_lands(2)->set_open_s(60);
 
   EXPECT_EQ(nanommo::ClientHash(content), hash);

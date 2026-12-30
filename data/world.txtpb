@@ -303,6 +303,7 @@ continent {
 }
 # --8<-- [end:continent]
 
+war_songs: "thorn-and-banner"
 war_songs: "painted-blades"
 
 # River, lake, old wood, and a town at the center.
@@ -2198,6 +2199,7 @@ lands {
   name: "Crypt"
   songs: "night-train"
   songs: "ballroom-of-dust"
+  songs: "storm-over-the-towers"
   seed: 2000
   dungeon: true
   open_s: 1200
@@ -2274,7 +2276,13 @@ lands {
 
 lands {
   name: "Campus Martius"
-  songs: "painted-blades"
+  songs: "obsidian-road"
+  songs: "the-night-hunt"
+  songs: "wolves-at-the-gate"
+  lobby_songs: "candles-before-the-march"
+  lobby_songs: "velvet-and-iron"
+  lobby_songs: "thirteen-bells"
+  lobby_songs: "ravens-in-the-rafters"
   seed: 3000
   # Without gates, since players enter through the herald of their faction.
   battle: true
@@ -2434,6 +2442,7 @@ lands {
   songs: "the-grand-hall"
   songs: "snow-steppe"
   songs: "old-europe"
+  songs: "red-banners-at-dusk"
   proper: true
   # As over the Meadows. The great tower ends at about 95.
   ceiling: 140

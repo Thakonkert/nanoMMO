@@ -71,7 +71,7 @@ size_t Playlist::Next() {
 
 Programs::Programs(std::span<const std::string> files,
                    const world::World& world, uint32_t seed) {
-  const auto add = [&](int place, const auto& names) {
+  const auto add = [&](const Key& key, const auto& names) {
     std::vector<size_t> songs;
     for (size_t i = 0; i < files.size(); ++i) {
       if (std::ranges::contains(
@@ -83,31 +83,39 @@ Programs::Programs(std::span<const std::string> files,
       songs.resize(files.size());
       std::iota(songs.begin(), songs.end(), size_t{0});
     }
-    Playlist playlist(songs.size(), seed + static_cast<uint32_t>(place));
-    programs_.emplace(place, Program{std::move(songs), std::move(playlist)});
+    Playlist playlist(songs.size(), seed + static_cast<uint32_t>(key.first));
+    programs_.emplace(key, Program{std::move(songs), std::move(playlist)});
   };
   add(kWar, world.war_songs());
   for (int land = 0; land < world.lands_size(); ++land) {
-    add(land, world.lands(land).songs());
+    add({land, false}, world.lands(land).songs());
+    if (!world.lands(land).lobby_songs().empty()) {
+      add({land, true}, world.lands(land).lobby_songs());
+    }
     open_.push_back(!world.lands(land).dungeon() &&
                     !world.lands(land).battle());
   }
 }
 
-int Programs::PlaceOf(int land, bool war) const {
-  return war && open_[static_cast<size_t>(land)] ? kWar : land;
+Programs::Key Programs::KeyOf(const Place& place) const {
+  if (place.war && open_[static_cast<size_t>(place.land)]) {
+    return kWar;
+  }
+  const Key lobby{place.land, true};
+  return place.lobby && programs_.contains(lobby) ? lobby
+                                                  : Key{place.land, false};
 }
 
-std::optional<size_t> Programs::Next(int land, bool war) {
-  Program& program = programs_.at(PlaceOf(land, war));
+std::optional<size_t> Programs::Next(const Place& place) {
+  Program& program = programs_.at(KeyOf(place));
   if (program.songs.empty()) {
     return std::nullopt;
   }
   return program.songs[program.playlist.Next()];
 }
 
-bool Programs::Has(int land, bool war, size_t song) const {
-  return std::ranges::contains(programs_.at(PlaceOf(land, war)).songs, song);
+bool Programs::Has(const Place& place, size_t song) const {
+  return std::ranges::contains(programs_.at(KeyOf(place)).songs, song);
 }
 
 }  // namespace nanommo

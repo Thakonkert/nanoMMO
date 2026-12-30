@@ -269,7 +269,8 @@ void App::Frame() {
   const Link* connection = session_.connection();
   const bool war =
       connection != nullptr && connection->guild().war().left() > 0;
-  sounds_.Play(window_.step(), now_.in_world, loading_.covering(), land_, war,
+  sounds_.Play(window_.step(), now_.in_world, loading_.covering(),
+               {.land = land_, .war = war, .lobby = lobby_.has_value()},
                settings_.sound);
 }
 
