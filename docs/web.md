@@ -67,7 +67,8 @@ does, and relays game messages unchanged both ways, which leaves the servers as 
   per refusal.
 
 The login screen starts with the gateway the page was built for, `NANOMMO_GATEWAY` in
-`client/CMakeLists.txt`, which is our server at `wss://79.72.78.254`. A build for another server
+`client/CMakeLists.txt`, which is our server at
+`wss://nanommo-live.nenuadrian.com`. A build for another server
 changes it.
 
 ```bash
@@ -147,7 +148,8 @@ build.
 ## The banner
 
 A bar of 36 points above the game says that the browser build has limited functionality, with links to the
-desktop client on the latest [GitHub release](releases.md#github-releases), the repository and these docs.
+desktop client on the latest [GitHub release](releases.md#github-releases), our
+[website](website.md) with the rankings and the shop, the repository and these docs.
 
 ![The town square in a browser below a dark bar with a Download the desktop client button and links to GitHub and the docs](screens/web-banner.webp)
 

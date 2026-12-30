@@ -1,4 +1,10 @@
 <x-layout>
+    @if (config('nanommo.play_url'))
+        <p>
+            <a href="{{ config('nanommo.play_url') }}" role="button">Play in your browser</a>
+            <a href="https://github.com/nanoMMO/nanoMMO/releases/latest" role="button" class="secondary">Download the game</a>
+        </p>
+    @endif
     <h1>Rankings</h1>
     <table>
         <thead>

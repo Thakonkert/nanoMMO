@@ -13,8 +13,8 @@ and starts it, on http://localhost:8080.
 docker compose up -d --build web
 ```
 
-[Pico CSS](https://picocss.com), from a CDN, styles the plain HTML, which leaves the site without
-custom CSS or an npm build.
+[Pico CSS](https://picocss.com), from a CDN, styles the plain HTML, which leaves the site without an npm
+build. Two rules in `layout.blade.php` fit the menu and the tables to a phone.
 
 - The rankings list the hundred players with the most experience, from accounts that have played. The
   saver refreshes them at five-second intervals.
@@ -39,6 +39,44 @@ custom CSS or an npm build.
   is for your own machine. On a server, `scripts/deploy.sh` makes a new one (see
   [Deployment](deployment.md)). To make one yourself, run
   `docker compose run --rm --no-deps web php artisan key:generate --show`, and keep it out of git.
+
+## The live website
+
+Our server has the website at [nanommo-live.nenuadrian.com](https://nanommo-live.nenuadrian.com/), with the
+accounts and the rankings of the live game, and the [browser client](web.md) at
+[/play/](https://nanommo-live.nenuadrian.com/play/). `PLAY_URL` in the website's environment is the address
+of a browser client, which adds a Play link to the menu and a button over the rankings.
+
+A reverse proxy holds the certificate and passes the requests on. The login form of the website and the
+login WebSocket of the gateway share the path `/login`, which this Caddyfile tells apart by the upgrade
+that a WebSocket asks for.
+
+```
+play.example.com {
+	@gateway {
+		path /login /world/*
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	handle @gateway {
+		reverse_proxy gateway:8090
+	}
+	handle_path /play/* {
+		root * /srv/web
+		header Cache-Control no-cache
+		file_server
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}
+```
+
+The website takes a visitor's address and `https` from the headers of a proxy with a private address, as
+the gateway does (`trustProxies` in `web/bootstrap/app.php`). The limit on logins counts by that address.
+`SESSION_SECURE_COOKIE=true` keeps the session cookie to HTTPS.
+
+## Tests
 
 The website's tests and Pint, Laravel's formatter, which fails on code it would change, run in Docker.
 
