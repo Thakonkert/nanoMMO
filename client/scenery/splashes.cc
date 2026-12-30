@@ -25,6 +25,13 @@ constexpr float kDives = 0.7f;
 constexpr float kComesUp = 0.6f;
 constexpr float kKicks = 0.26f;
 
+// Behind each claw of a mount that skims the water, by the second, with its
+// meters to the side of the middle and ahead of it.
+constexpr float kTrails = 0.26f;
+constexpr float kTrailing = 0.09f;
+constexpr float kClawAside = 0.24f;
+constexpr float kClawAhead = 0.55f;
+
 // Radians round one who comes up.
 constexpr float kTongue = 1.25f;
 
@@ -99,8 +106,8 @@ void Splashes::Follow(const std::vector<Figure>& figures,
   for (const Figure& figure : figures) {
     if (figure.tower || figure.dissolve > 0.0f ||
         !territory.Has(figure.position.x, figure.position.z) ||
-        (figure.depth <= 0.0f && figure.wet <= 0.0f &&
-         figure.charred <= 0.0f)) {
+        (figure.depth <= 0.0f && figure.wet <= 0.0f && figure.charred <= 0.0f &&
+         figure.leap.dips < 1.0f)) {
       continue;
     }
     Swimmer& was =
@@ -126,6 +133,10 @@ void Splashes::Follow(const std::vector<Figure>& figures,
         Throw(figure.position,
               std::lerp(kEnters, kDives, jumped ? figure.leap.impact : 0.0f));
       }
+    }
+    if (figure.leap.dips >= 1.0f && clock_ - was.threw > kTrailing) {
+      was.threw = clock_;
+      Trail(figure);
     }
     const Stroke stroke = StrokeOf(figure);
     // The crawl has a strong kick with each arm.
@@ -165,6 +176,17 @@ void Splashes::Throw(Vector3 at, float size, float yaw, float arc) {
   crowns_.push_back(
       {.at = at, .size = size, .yaw = yaw, .arc = arc, .seed = ++rolls_});
   fresh_ = true;
+}
+
+void Splashes::Trail(const Figure& figure) {
+  const float ahead_x = std::sin(figure.yaw);
+  const float ahead_z = std::cos(figure.yaw);
+  for (const float side : {-kClawAside, kClawAside}) {
+    Throw({figure.position.x + kClawAhead * ahead_x - side * ahead_z,
+           figure.position.y,
+           figure.position.z + kClawAhead * ahead_z + side * ahead_x},
+          kTrails * (0.7f + 0.6f * Roll()), figure.yaw + PI, 0.8f * PI);
+  }
 }
 
 void Splashes::Spatter(const Crown& crown) {

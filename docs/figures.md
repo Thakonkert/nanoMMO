@@ -333,6 +333,7 @@ height that the server knows stays the same.
 | A ragged sheet of water that leans outward and falls back, with a few drops, gone after half a second, as a swimmer starts to swim, dives, comes up, kicks hard or lands in the water from a jump | `Splashes`, `client/scenery/splashes.h` |
 | Two rows of thin arcs in a V behind a swimmer, along the way they came, and rings around those who tread or wade | `Wake`, `client/scenery/wake.h`, drawn by `sea.frag` |
 | Bubbles that rise from a diver's head to the surface | `Splashes` |
+| Spray behind the claws of a mount that flies at its lowest over deep water, with the V of a swimmer behind it | `Splashes`, `Wake` |
 | A silhouette of what is under the surface, in the color of the water, which wobbles and fades with the depth | `submerged.vert` and `submerged.frag` |
 
 - A splash has a foot in the color of the water and pale tongues of uneven heights over it. A swimmer who

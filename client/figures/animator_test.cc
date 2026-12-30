@@ -1,17 +1,22 @@
 #include "client/figures/animator.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <numbers>
 #include <vector>
 
 #include "gtest/gtest.h"
 
+#include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/inventory.h"
 #include "server/world/walking.h"
+#include "server/world/world.h"
 
 namespace {
 nanommo::protocol::World WorldWith(float x, float z, float yaw,
@@ -1040,6 +1045,85 @@ TEST_F(WingedTest, BeatsOutOfStepWithOtherRiders) {
   Fly(second, 3.0f, 3.0f);
   const float apart = std::abs(first.leap.beats - second.leap.beats);
   EXPECT_GT(std::min(apart, 1.0f - apart), 0.2f);
+}
+
+TEST_F(WingedTest, TrailsItsClawsLowOverDeepWaterUntilTheRiderLetsGo) {
+  nanommo::Figure rider = Rider(1);
+  rider.to = nanommo::protocol::MOTION_RUN;
+  rider.position = {-53.0f, 0.0f, 20.0f};
+  const float floats = terrain_.shape().liquid.floats;
+  ASSERT_LT(terrain_.Height(-53.0f, 20.0f),
+            nanommo::Terrain::kSeaLevel - floats);
+
+  rider.elevation = floats + 4.0f;
+  Fly(rider, 4.0f, 0.0f);
+  EXPECT_EQ(rider.leap.dips, 0.0f);
+  EXPECT_EQ(rider.leap.spreads, 0.0f);
+
+  rider.elevation = floats + 1.0f;
+  Fly(rider, 1.0f, 0.0f);
+  EXPECT_EQ(rider.leap.dips, 1.0f);
+  EXPECT_EQ(rider.leap.spreads, 0.0f);
+  Fly(rider, 2.5f, 0.0f);
+  EXPECT_EQ(rider.leap.spreads, 1.0f);
+
+  rider.to = nanommo::protocol::MOTION_IDLE;
+  Fly(rider, 1.0f, 0.0f);
+  EXPECT_EQ(rider.leap.dips, 0.0f);
+  EXPECT_EQ(rider.leap.spreads, 0.0f);
+}
+
+TEST_F(WingedTest, TrailsItsClawsAsLowAsAPlayerCanFly) {
+  constexpr uint32_t kGriffin = 54;
+  constexpr float kTick = 0.05f;
+  const auto content = std::make_shared<const nanommo::Content>(
+      *nanommo::ReadContent(NANOMMO_CONTENT));
+  nanommo::World world(1, terrain_, content);
+  world.Join(1, {.name = "alice", .x = -170.0f, .z = 0.0f});
+  ASSERT_TRUE(world.GiveItem(1, "Griffin", 1).ok());
+  bool worn = false;
+  for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
+    worn = world.bags()
+               .Move(1, nanommo::InBag(slot),
+                     nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+               .ok();
+  }
+  ASSERT_TRUE(worn);
+  ASSERT_TRUE(world.Ride(1).ok());
+
+  nanommo::Figure rider = Rider(1);
+  uint32_t jumps = 0;
+  const auto fly = [&](int ticks, float rise) {
+    for (int tick = 0; tick < ticks; ++tick) {
+      world.SetInput(1, -1.0f, 0.0f, true, false, rise, jumps, rise > 0.0f);
+      world.Step(std::chrono::milliseconds(50));
+      const nanommo::Position at = nanommo::At(world.players().at(1));
+      rider.position = {at.x.metres(), 0.0f, at.z.metres()};
+      rider.elevation = at.height.metres();
+      rider.to = nanommo::protocol::MOTION_RUN;
+      nanommo::Soar(rider, terrain_, kTick, true);
+    }
+  };
+  fly(1, 0.0f);
+  ++jumps;
+  fly(40, 1.0f);
+  ASSERT_TRUE(world.players().at(1).air.wings);
+  EXPECT_EQ(rider.leap.dips, 0.0f);
+  fly(140, -1.0f);
+  ASSERT_TRUE(world.players().at(1).air.wings);
+  EXPECT_NEAR(rider.soles, nanommo::Terrain::kSeaLevel - 0.3f, 0.05f);
+  EXPECT_EQ(rider.leap.dips, 1.0f);
+  EXPECT_EQ(rider.leap.spreads, 1.0f);
+}
+
+TEST_F(WingedTest, KeepsTheReinsLowOverLand) {
+  nanommo::Figure rider = Rider(1);
+  rider.to = nanommo::protocol::MOTION_RUN;
+  rider.elevation = 1.0f;
+  Fly(rider, 4.0f, 0.0f);
+  EXPECT_GT(rider.leap.wings, 0.9f);
+  EXPECT_EQ(rider.leap.dips, 0.0f);
+  EXPECT_EQ(rider.leap.spreads, 0.0f);
 }
 
 TEST_F(WingedTest, FoldsItsWingsOverASecondAfterALanding) {

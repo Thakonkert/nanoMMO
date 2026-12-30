@@ -60,6 +60,9 @@ constexpr float kSplashing = 0.3f;
 // Splash of the softest landing in water, as a share of the hardest.
 constexpr float kSmallSplash = 0.3f;
 
+// Meters of water at the claws of a mount that skims it, for its wake.
+constexpr float kClawsDip = 0.1f;
+
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 
 // Meters.
@@ -750,11 +753,13 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   Arrive(figures);
   for (const Figure& figure : figures) {
     if (!figure.tower) {
+      const bool trails = figure.leap.dips >= 1.0f;
       wake_.Stir(Who(figure), figure.position.x, figure.position.z,
-                 figure.swim == Swim::kUnder
+                 trails ? kClawsDip
+                 : figure.swim == Swim::kUnder
                      ? 0.0f
                      : Terrain::kSeaLevel - figure.position.y,
-                 clock_, figure.swim == Swim::kSurface);
+                 clock_, trails || figure.swim == Swim::kSurface);
       if (figure.leap.down <= 0.0f && figure.position.y < Terrain::kSeaLevel) {
         const float hard = std::lerp(kSmallSplash, 1.0f, figure.leap.impact);
         wake_.Splash(figure.position.x, figure.position.z, hard, clock_);
@@ -788,6 +793,9 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   for (Figure& figure : figures) {
     if (const LandScene* land = SceneAt(figure.position.x, figure.position.z)) {
       figure.position.y += land->LiftAt(figure.position);
+      // The lowest flight is a little under the surface.
+      figure.position.y = std::lerp(figure.position.y, Terrain::kSeaLevel,
+                                    Eased(figure.leap.dips));
       figure.slope = SlopeUnder(figure, land->terrain()) + figure.leap.tilt;
     }
   }

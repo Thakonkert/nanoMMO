@@ -105,6 +105,9 @@ V sinks and the walking keys fly ahead. Without a key the mount glides to a stop
   first. The horse jumps there as before.
 - A mount lands where V takes it down to a place to stand on. Without V it stays 1 m above the ground, and it
   keeps that distance to deep water, trees, walls and roofs with V as well (`Soar`).
+- At less than 1.3 m over deep water and on the move, the client draws the mount with its claws at the
+  surface. After 1.8 s of it the rider lets go of the reins and spreads the arms, until the mount climbs, stops or
+  reaches land (`Skim`, `client/figures/animator.cc`). This happens in the client over water, and not over lava.
 - The town has a lowest height for flyers (`Terrain::LowestFlight`), 4 m above its highest roof. It rises to
   that from the ground over the 20 m outside the wall, and lifts a rider who comes in lower.
 - The climb fades out over the last 14 m below the `ceiling`.
@@ -121,3 +124,5 @@ V sinks and the walking keys fly ahead. Without a key the mount glides to a stop
 - A blow ends the ride, and the fall that follows doesn't hurt. Getting on takes both feet on the ground, and
   waits for the end of a fight with another player, as with other [mounts](#mounts).
 - Other solids that a rider passes over are described under [Jumping](movement.md#jumping).
+
+![A Griffin with its claws in the sea off the Meadows, and its rider with open arms](screens/griffin-skimming.webp)

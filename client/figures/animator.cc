@@ -746,6 +746,37 @@ void Beat(Leap& leap, uint32_t id, bool goes, float seconds) {
   leap.beats += leap.pace * seconds;
 }
 
+// Low over water, the claws trail in it, and the rider lets go of the reins.
+//
+//   skimmed   0 ----- kDips ----- kDares ------- + kSpreads
+//   dips      0 ------> 1
+//   spreads                       0 ---------------> 1
+void Skim(Leap& leap, bool low, float seconds) {
+  // Seconds.
+  constexpr float kDips = 0.6f;
+  constexpr float kDares = 1.8f;
+  constexpr float kSpreads = 1.1f;
+  constexpr float kGrasps = 0.6f;
+  const auto toward = [seconds](float share, bool on, float in, float out) {
+    return std::clamp(share + (on ? seconds / in : -seconds / out), 0.0f, 1.0f);
+  };
+  leap.skimmed = low ? leap.skimmed + seconds : 0.0f;
+  leap.dips = toward(leap.dips, low, kDips, kDips);
+  leap.spreads = toward(leap.spreads, leap.skimmed > kDares, kSpreads, kGrasps);
+}
+
+// Over water that is too deep to stand in, at the lowest that wings go.
+bool SkimsWater(const Figure& figure, const Terrain& terrain) {
+  // Meters over the surface. The lowest flight is 0.3 m under it.
+  constexpr float kLow = 1.3f;
+  const SwimRules& liquid = terrain.shape().liquid;
+  return figure.leap.aloft && figure.leap.wings > 0.5f && Going(figure.to) &&
+         !liquid.lava() && figure.storey == 0 &&
+         figure.soles < Terrain::kSeaLevel + kLow &&
+         terrain.Height(figure.position.x, figure.position.z) <
+             Terrain::kSeaLevel - liquid.floats;
+}
+
 void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
   const Position at{.x = figure.position.x,
                     .z = figure.position.z,
@@ -781,6 +812,7 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
   leap.aloft = aloft;
   if (winged) {
     Beat(leap, figure.id, Going(figure.to), seconds);
+    Skim(leap, SkimsWater(figure, terrain), seconds);
   }
   leap.tilt = Lerp(leap.tilt, aloft ? kTilts * leap.climb : 0.0f,
                    1.0f - std::exp(-kTiltRate * seconds));

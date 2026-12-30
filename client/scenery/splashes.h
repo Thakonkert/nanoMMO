@@ -87,6 +87,8 @@ class Splashes {
   };
 
   float Roll();
+  /// Behind the claws of a mount that flies low.
+  void Trail(const Figure& figure);
   void Spatter(const Crown& crown);
   void Bubble(Vector3 at);
   void Drip(const Figure& figure);

@@ -84,6 +84,12 @@ struct Leap {
   float open = 0.0f;
   /// Seconds of level flight.
   float level = 0.0f;
+  /// Seconds of flight low over water.
+  float skimmed = 0.0f;
+  /// From 0 to 1, how far the mount dips its claws into the water below.
+  float dips = 0.0f;
+  /// From 0 with the reins in hand to 1 for a rider with the arms spread.
+  float spreads = 0.0f;
 
   static constexpr float kFell = 1.0f;
 };
