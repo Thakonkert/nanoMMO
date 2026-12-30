@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -281,6 +282,25 @@ std::optional<float> Cover::Height(float at_x, float at_z) const {
   return eaves + (ridge - eaves) * share;
 }
 
+std::pair<float, float> Cover::Down(float at_x, float at_z) const {
+  constexpr float kNearby = 0.01f;
+  const float here = Height(at_x, at_z).value_or(eaves);
+  const auto falls = [&](float dx, float dz) {
+    return Height(at_x - dx, at_z - dz).value_or(here) -
+           Height(at_x + dx, at_z + dz).value_or(here);
+  };
+  float dx = falls(kNearby, 0.0f);
+  float dz = falls(0.0f, kNearby);
+  // Level, or on the ridge.
+  if (Length(dx, dz) < 0.1f * kNearby) {
+    dx = at_x - x;
+    dz = at_z - z;
+  }
+  const float length = Length(dx, dz);
+  return length > 0.0f ? std::pair(dx / length, dz / length)
+                       : std::pair(1.0f, 0.0f);
+}
+
 Storeys::Site::Site(StoreyPlan plan) : plan_(std::move(plan)) {
   bounds_ = {kFar, kFar, -kFar, -kFar};
   const auto grow = [this](const Box& box) {
@@ -507,6 +527,7 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
   }
   Room room = *found;
   const Obstacle* carrier = nullptr;
+  const Cover* roof = nullptr;
   // Underside of the solids overhead, which a body on the floor fits under too.
   float overhead = std::numeric_limits<float>::infinity();
   for (const Site& site : sites_) {
@@ -524,6 +545,7 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
         if (solid.high > room.under) {
           room.under = solid.high;
           carrier = &solid;
+          roof = nullptr;
         }
       } else if (solid.low >= level + kHead - kHair) {
         overhead = std::min(overhead, solid.low);
@@ -541,16 +563,18 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
       }
       ceiling = std::min(ceiling, *top);
     }
-    // A roof carries nobody, except by a solid that ends above it.
     for (const uint16_t k : site.covers_in_[cell]) {
-      const std::optional<float> roof = site.plan_.covers[k].Height(x, z);
-      if (!roof || *roof <= room.under) {
+      const Cover& cover = site.plan_.covers[k];
+      const std::optional<float> height = cover.Height(x, z);
+      if (!height || *height <= room.under) {
         continue;
       }
-      if (*roof <= level) {
-        return std::nullopt;
+      if (*height <= level + kLip) {
+        room.under = *height;
+        roof = &cover;
+      } else {
+        ceiling = std::min(ceiling, *height);
       }
-      ceiling = std::min(ceiling, *roof);
     }
   }
   if (overhead < room.under + kHead) {
@@ -560,6 +584,11 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
   room.over = std::max(ceiling - kHead, room.under);
   if (level > room.over + kLip) {
     return std::nullopt;
+  }
+  if (roof != nullptr) {
+    room.carries = false;
+    std::tie(room.off_x, room.off_z) = roof->Down(x, z);
+    return room;
   }
   if (carrier == nullptr) {
     return room;

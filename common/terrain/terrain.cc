@@ -13,6 +13,7 @@
 #include <numbers>
 #include <optional>
 #include <ranges>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -51,6 +52,10 @@ constexpr float kRockHalf = 0.45f;
 // is sampled, and the radius of its flat top.
 constexpr float kRockFoot = 0.25f;
 constexpr float kRockFlat = 0.3f;
+
+// A top keeps this much above the ground, which tells a body on it from one on
+// foot. Meters.
+constexpr float kLeastTop = 0.12f;
 
 // Maps the top 24 bits to [0, 1].
 float Unit(uint32_t hash) {
@@ -1336,12 +1341,9 @@ Position Terrain::Clamped(Position at) const {
 }
 
 bool Terrain::Carry(float x, float z, float level, Room& room) const {
-  // A top keeps this much above the ground, which tells a body on it from one
-  // on foot.
-  constexpr float kLeast = 0.12f;
   const auto passes = [&room, level](float top, bool carries, float past,
                                      float off_x, float off_z) {
-    const float raised = std::max(top, room.rest + kLeast);
+    const float raised = std::max(top, room.rest + kLeastTop);
     if (raised > level + Storeys::kLip) {
       return false;
     }
@@ -1448,11 +1450,30 @@ std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
     room = *found;
   }
   if (!OnTheGrid(x, z) || !HasGround(x, z) ||
-      (deep ? shape_.liquid.floats <= 0.0f : OnACrag(x, z)) ||
-      !Carry(x, z, level, room)) {
+      (deep ? shape_.liquid.floats <= 0.0f : FromCanyons(x, z) > 0.0f)) {
+    return std::nullopt;
+  }
+  if (!deep && OnACrag(x, z)) {
+    room.under = std::max(room.under, rest + kLeastTop);
+    if (room.under > level + Storeys::kLip) {
+      return std::nullopt;
+    }
+    room.carries = false;
+    std::tie(room.off_x, room.off_z) = OffTheCrag(x, z);
+  }
+  if (!Carry(x, z, level, room)) {
     return std::nullopt;
   }
   return room;
+}
+
+std::pair<float, float> Terrain::OffTheCrag(float x, float z) const {
+  constexpr float kNearby = 0.5f;
+  const float dx = FromCrag(x + kNearby, z) - FromCrag(x - kNearby, z);
+  const float dz = FromCrag(x, z + kNearby) - FromCrag(x, z - kNearby);
+  const float length = std::sqrt(dx * dx + dz * dz);
+  return length > 0.0f ? std::pair(dx / length, dz / length)
+                       : std::pair(1.0f, 0.0f);
 }
 
 float Terrain::FromCrag(float x, float z) const {

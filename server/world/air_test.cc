@@ -7,6 +7,7 @@
 #include <numbers>
 #include <optional>
 #include <random>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -15,7 +16,9 @@
 
 #include "common/content/world.h"
 #include "common/terrain/bridges.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
 #include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 #include "server/world/walking.h"
@@ -402,6 +405,42 @@ TEST(Air, LandsOnFloorsAndRailsAndFallsPastThem) {
   EXPECT_FLOAT_EQ(room(1.8f, 1.85f)->rest, 0.9f);
   EXPECT_FLOAT_EQ(room(2.3f, 1.85f)->rest, 0.0f);
   EXPECT_GT(room(2.3f, 1.85f)->off_x, 0.9f);
+}
+
+TEST(Air, SlidesDownARoof) {
+  Floor attic{.storey = 1, .x0 = -4.0f, .z0 = -2.0f, .x1 = 4.0f, .z1 = 2.0f};
+  attic.low = attic.high = 6.0f;
+  StoreyPlan plan;
+  plan.floors = {attic};
+  plan.covers = {{.kind = Cover::Kind::kGableX,
+                  .half_x = 4.0f,
+                  .half_z = 2.0f,
+                  .eaves = 8.0f,
+                  .ridge = 12.0f}};
+  Floor cellar{.storey = -1, .x0 = 8.0f, .z0 = -2.0f, .x1 = 12.0f, .z1 = 2.0f};
+  cellar.low = cellar.high = -3.0f;
+  StoreyPlan shed;
+  shed.floors = {cellar};
+  shed.covers = {{.x = 10.0f,
+                  .half_x = 2.0f,
+                  .half_z = 2.0f,
+                  .eaves = 3.0f,
+                  .ridge = 3.0f}};
+  const Storeys storeys({plan, shed});
+  const auto room = [&storeys](float x, float z, float level) {
+    return storeys.RoomAt(1, level, x, z, 0.0f, false);
+  };
+  EXPECT_NEAR(room(0.0f, 1.0f, 6.0f)->over, 10.0f - Storeys::kHead, 0.01f);
+  EXPECT_FALSE(room(0.0f, 1.0f, 9.0f).has_value());
+  const std::optional<Room> south = room(0.0f, 1.0f, 15.0f);
+  ASSERT_TRUE(south.has_value());
+  EXPECT_NEAR(south->under, 10.0f, 0.01f);
+  EXPECT_FALSE(south->carries);
+  EXPECT_NEAR(south->off_z, 1.0f, 0.01f);
+  EXPECT_NEAR(room(0.0f, -1.0f, 15.0f)->off_z, -1.0f, 0.01f);
+  EXPECT_NEAR(room(3.0f, 0.0f, 15.0f)->off_x, 1.0f, 0.01f);
+  EXPECT_NEAR(room(0.0f, 0.0f, 15.0f)->off_x, 1.0f, 0.01f);
+  EXPECT_NEAR(room(9.0f, 0.0f, 5.0f)->off_x, -1.0f, 0.01f);
 }
 
 TEST(Air, LandsOnTheRimOfAFountainAndStaysOutOfItsWater) {
@@ -902,8 +941,169 @@ TEST(Wings, StayOverTheTownAndClearOfSolids) {
   EXPECT_GT(landings, 10);
 }
 
+TEST(Wings, StayClearOfTheCastle) {
+  const Terrain& candlemere = Named("Candlemere");
+  constexpr Place kCastle{0.0f, -138.0f};
+  constexpr float kPi = std::numbers::pi_v<float>;
+  constexpr float kFastest = 9.0f * kTick;
+  std::mt19937 random(5);
+  std::uniform_real_distribution<float> turn(-0.8f, 0.8f);
+  std::uniform_real_distribution<float> aside(-60.0f, 60.0f);
+  std::uniform_int_distribution<int> key(0, 9);
+  int landings = 0;
+  int under_a_roof = 0;
+  std::set<int> storeys;
+  for (int flight = 0; flight < 120; ++flight) {
+    Flyer flyer(candlemere, {.x = 0.0f, .z = -24.0f});
+    flyer.For(5, 0.0f, 0.0f, 0.0f);
+    flyer.at() = {.x = aside(random), .z = kCastle.z + aside(random)};
+    flyer.at().height =
+        130.0f - candlemere.Rest({.x = flyer.at().x, .z = flyer.at().z});
+    flyer.air() = {.wings = true};
+    float way = kPi * static_cast<float>(flight) / 60.0f;
+    float rise = -1.0f;
+    for (int tick = 0; tick < 1200; ++tick) {
+      if (tick % 20 == 0) {
+        const float x = flyer.at().x.metres() - kCastle.x;
+        const float z = flyer.at().z.metres() - kCastle.z;
+        way =
+            std::hypot(x, z) > 80.0f ? std::atan2(-z, -x) : way + turn(random);
+        rise = key(random) < 3 ? 1.0f : -1.0f;
+      }
+      const Position before = flyer.at();
+      const bool flew = flyer.air().wings;
+      flyer.Tick(std::cos(way), std::sin(way), rise);
+      const Position at = flyer.at();
+      const float x = at.x.metres();
+      const float z = at.z.metres();
+      ASSERT_LE(std::hypot(at.x - before.x, at.z - before.z), kFastest + 0.5f)
+          << x << " " << z << " at " << flyer.level();
+      const auto room = candlemere.RoomAt(at.storey, at.x, at.z, flyer.level());
+      ASSERT_TRUE(room || !Terrain::Aloft(at))
+          << x << " " << z << " at " << flyer.level();
+      if (flyer.air().wings) {
+        ASSERT_GE(flyer.level(), room->under - 0.01f) << x << " " << z;
+        ASSERT_LE(flyer.level(), room->over + 0.03f) << x << " " << z;
+        under_a_roof += std::isinf(room->over) ? 0 : 1;
+      } else if (flew) {
+        ++landings;
+        storeys.insert(at.storey);
+        ASSERT_FALSE(candlemere.Swims(at)) << x << " " << z;
+      }
+    }
+  }
+  EXPECT_GT(landings, 100);
+  EXPECT_GT(under_a_roof, 1000);
+  EXPECT_GT(storeys.size(), 3u);
+}
+
+TEST(Air, AJumpOffTheCragOfTheCastleSlidesIntoTheLake) {
+  const Terrain& candlemere = Named("Candlemere");
+  float edge = -138.0f;
+  while (candlemere.FromCrag(-40.0f, edge) < -1.0f) {
+    edge -= 0.1f;
+  }
+  const Position top = candlemere.Placed({.x = -40.0f, .z = edge}).value();
+  ASSERT_GT(candlemere.Level(top), 19.0f);
+  Jumper jumper(candlemere, top);
+  int on_the_way = 0;
+  for (int tick = 0; tick < 200; ++tick) {
+    jumper.Tick(0.0f, -1.0f, tick < 5);
+    const float level = candlemere.Level(jumper.at());
+    on_the_way += level > 2.0f && level < 18.0f ? 1 : 0;
+  }
+  EXPECT_GT(on_the_way, 10);
+  ASSERT_TRUE(candlemere.Swims(jumper.at()));
+  float highest = -1.0f;
+  for (int tick = 0; tick < 400; ++tick) {
+    jumper.Tick(0.0f, 1.0f, tick % 20 < 5);
+    highest = std::max(highest, candlemere.Level(jumper.at()));
+  }
+  EXPECT_LT(highest, 4.0f);
+}
+
+TEST(Wings, DropARiderOverTheCastleWhereTheyCanGetAway) {
+  const Terrain& candlemere = Named("Candlemere");
+  const Position gate{.x = 0.0f, .z = -22.0f};
+  Paths paths{WorldGround(candlemere)};
+  std::mt19937 random(3);
+  std::uniform_real_distribution<float> across(-78.0f, 78.0f);
+  std::uniform_real_distribution<float> down(-205.0f, -72.0f);
+  std::uniform_real_distribution<float> drift(-9.0f, 9.0f);
+  const auto flies_off = [&candlemere](Position at) {
+    for (int way = 0; way < 9; ++way) {
+      const float turn =
+          std::numbers::pi_v<float> * static_cast<float>(way) / 4;
+      const float speed = way == 0 ? 0.0f : 0.5f;
+      Flyer flyer(candlemere, at);
+      flyer.For(8, speed * std::cos(turn), speed * std::sin(turn), 0.0f);
+      flyer.For(160, 0.0f, 0.0f, 1.0f);
+      if (flyer.level() > candlemere.Level(at) + 20.0f) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const auto gets_away = [&](Position at) {
+    if (candlemere.Depth(at) > 0.0f || flies_off(at)) {
+      return true;
+    }
+    const std::vector<Position> way = paths.Route(candlemere, gate, at);
+    return !Terrain::Aloft(at) && !way.empty() &&
+           way.back().storey == at.storey &&
+           std::hypot(way.back().x - at.x, way.back().z - at.z) < 1.5f;
+  };
+  const auto walks_away = [&](Position at) {
+    for (int way = 0; way < 8; ++way) {
+      const float turn =
+          std::numbers::pi_v<float> * static_cast<float>(way) / 4;
+      Jumper walker(candlemere, at);
+      for (int tick = 0; tick < 80; ++tick) {
+        walker.Tick(std::cos(turn), std::sin(turn), false);
+      }
+      if (!walker.flying() && gets_away(walker.at())) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (int fall = 0; fall < 1500; ++fall) {
+    Position from{.x = across(random), .z = down(random)};
+    from.height = 130.0f - candlemere.Rest(from);
+    Jumper rider(candlemere, from);
+    rider.air().drift_x = drift(random);
+    rider.air().drift_z = drift(random);
+    int tick = 0;
+    do {
+      rider.Tick(0.0f, 0.0f, false);
+    } while (rider.flying() && ++tick < 400);
+    ASSERT_FALSE(rider.flying()) << from.x << " " << from.z;
+    const Position end = rider.at();
+    EXPECT_TRUE(candlemere.Placed(end).has_value()) << from.x << " " << from.z;
+    EXPECT_TRUE(gets_away(end) || walks_away(end))
+        << end.x << " " << end.z << " on " << end.storey << " " << end.height;
+  }
+}
+
+TEST(Wings, SkimTheLakeUnderTheBridgeOfTheCastle) {
+  const Terrain& candlemere = Named("Candlemere");
+  constexpr float kUnder = -57.5f;
+  Flyer flyer(candlemere, {.x = 0.0f, .z = -24.0f});
+  flyer.For(5, 0.0f, 0.0f, 0.0f);
+  flyer.at() = {.x = 40.0f, .z = kUnder};
+  flyer.at().height = 6.0f - candlemere.Rest({.x = 40.0f, .z = kUnder});
+  flyer.air() = {.wings = true};
+  flyer.For(30, 0.0f, 0.0f, -1.0f);
+  for (int tick = 0; tick < 180; ++tick) {
+    flyer.Tick(-1.0f, 0.0f, -1.0f);
+    ASSERT_TRUE(flyer.air().wings) << flyer.at().x;
+    ASSERT_LT(flyer.level(), 0.5f) << flyer.at().x;
+  }
+  EXPECT_LT(flyer.at().x, -35.0f);
+}
+
 TEST(Wings, PassOverEachObstacle) {
-  for (const std::string land : {"Meadows", "Ashlands"}) {
+  for (const std::string land : {"Meadows", "Ashlands", "Candlemere"}) {
     const Terrain& terrain = Named(land);
     const float ceiling = terrain.shape().flight.ceiling;
     ASSERT_GT(ceiling, 0.0f) << land;

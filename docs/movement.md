@@ -153,6 +153,10 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
 - Walls, houses, gates, market stalls, trees and terminals don't carry (`carries`), and are too high for a
   jump. Who falls on one from above slides off its nearest side to the ground at 5 m/s. The height of a
   building (`TallOf`) is the upper bound of the drawn one.
+- The roofs of a [castle](castles.md) and the face of its [crag](island.md#crags) don't carry either, and a body
+  slides down their slope (`Cover::Down`, `Terrain::OffTheCrag`). One that is held up on the way, such as between two
+  walls, is put on the closest open ground within 8 m that has a meter of room around it (`OpenBy` in
+  `server/world/air.cc`).
 - Melee reaches 2 m above the ground, or above the solid that a player stands on (`Terrain::Within`), which
   ignores jumps. A monster beside a boulder has the reach to a player on it from the boulder's edge
   (`Terrain::Inset`), which leaves no boulder to fight from in safety.

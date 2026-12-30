@@ -2435,6 +2435,8 @@ lands {
   songs: "snow-steppe"
   songs: "old-europe"
   proper: true
+  # As over the Meadows. The great tower ends at about 95.
+  ceiling: 140
   seed: 4000
   biome: "highlands"
   # At the end of the bridge, facing the castle.

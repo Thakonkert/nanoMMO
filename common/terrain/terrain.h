@@ -833,6 +833,9 @@ class Terrain {
   }
   /// OnTheCliff() without the dykes.
   bool OnACrag(float x, float z) const;
+
+  /// Unit vector down the face of the crag.
+  std::pair<float, float> OffTheCrag(float x, float z) const;
   bool NearATrunk(float x, float z, float room) const;
   /// Puts the tops of the solids at x, z into the room. False if one of them is
   /// in the way at that level.
