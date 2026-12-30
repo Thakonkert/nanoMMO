@@ -62,6 +62,7 @@ constexpr std::array<std::pair<protocol::Weather, const char*>, 7> kWeathers = {
     }};
 
 constexpr std::array<int, 8> kHours = {0, 6, 8, 10, 12, 16, 18, 21};
+
 /// Those for a character, and not for a rod or for the swings of creatures.
 bool Fights(const skills::Effect& effect) {
   return effect.weapon() || effect.damage() > 0 || effect.heal() > 0;
@@ -80,8 +81,9 @@ bool Option(const char* name, bool picked) {
 
 template <typename Iterator, typename Name>
 void SortByName(std::vector<Iterator>& shown, Name name) {
-  std::ranges::sort(shown, {}, [&](const Iterator& item) {
-    return std::string_view(name(item));
+  // Views in the comparison, since `name` may return a temporary string.
+  std::ranges::sort(shown, [&name](const Iterator& a, const Iterator& b) {
+    return std::string_view(name(a)) < std::string_view(name(b));
   });
 }
 
@@ -248,9 +250,7 @@ void ViewerWindow::BuildKinds(Viewer& viewer) const {
       shown.push_back(&kind);
     }
   }
-  SortByName(shown, [](const monsters::Kind* kind) {
-    return NameOf(*kind);
-  });
+  SortByName(shown, [](const monsters::Kind* kind) { return NameOf(*kind); });
   for (const monsters::Kind* kind : shown) {
     ImGui::PushID(static_cast<int>(kind->id()));
     if (looks::DrawOption(NameOf(*kind), viewer.kind() == kind->id())) {
@@ -272,9 +272,7 @@ void ViewerWindow::BuildItems(Viewer& viewer) const {
         shown.push_back(it);
       }
     }
-    SortByName(shown, [](const auto& it) {
-      return NameOf(it->second);
-    });
+    SortByName(shown, [](const auto& it) { return NameOf(it->second); });
     if (shown.empty()) {
       continue;
     }
@@ -303,9 +301,7 @@ void ViewerWindow::BuildSkills(Viewer& viewer) const {
       shown.push_back(it);
     }
   }
-  SortByName(shown, [](const auto& it) {
-    return NameOf(it->second);
-  });
+  SortByName(shown, [](const auto& it) { return NameOf(it->second); });
   for (const auto it : shown) {
     const auto& [id, skill] = *it;
     ImGui::PushID(static_cast<int>(id));
@@ -328,9 +324,7 @@ void ViewerWindow::BuildEmotes(Viewer& viewer) const {
       shown.push_back(it);
     }
   }
-  SortByName(shown, [](const auto& it) {
-    return it->second.name();
-  });
+  SortByName(shown, [](const auto& it) { return it->second.name(); });
   for (const auto it : shown) {
     const auto& [id, emote] = *it;
     if (looks::DrawOption(absl::StrCat("/", emote.name()).c_str(),
