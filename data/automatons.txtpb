@@ -885,7 +885,7 @@ automatons {
 automatons {
   name: "violinist"
   scale: 0.96
-  stand: 0.5
+  stand: 2
   joints { name: "Key" parent: "Spine2" at { y: 1.33 z: -0.1 } }
   joints { name: "WheelA" parent: "Spine2" at { x: -0.013 y: 1.343 z: 0.118 } }
   joints { name: "WheelB" parent: "Spine2" at { x: 0.027 y: 1.318 z: 0.12 } }
@@ -893,15 +893,25 @@ automatons {
   joints { name: "Violin" parent: "Spine2" at { x: 0.083 y: 1.502 z: 0.062 } }
   joints { name: "Bow" parent: "Violin" at { x: 0.201 y: 1.537 z: 0.268 } }
   sets: ["frame", "head"]
-  # Plinth.
+  # Pedestal.
   pieces {
-    from { y: -0.62 } to { y: -0.5 } radii: [0.86, 0.82] sides: 10 color: 0x8E8779FF worn: 0.2
+    from { y: -2.12 } to { y: -1.8 } radii: [0.87, 0.84] sides: 10 color: 0x8E8779FF worn: 0.2
   }
   pieces {
-    from { y: -0.5 } to { y: -0.08 } radii: [0.74, 0.72] sides: 10 color: 0x9A9385FF worn: 0.24
+    from { y: -1.8 } to { y: -1.6 } radii: [0.76, 0.74, 0.62] sides: 10 color: 0x847D70FF worn: 0.2
   }
   pieces {
-    from { y: -0.08 } to {} radii: [0.8, 0.8] sides: 10 color: 0x8E8779FF worn: 0.2
+    from { y: -1.6 } to { y: -0.34 } radii: [0.58, 0.55, 0.54, 0.54] sides: 10 color: 0x9A9385FF
+    worn: 0.24
+  }
+  pieces {
+    from { y: -0.42 } to { y: -0.34 } radii: [0.58, 0.58] sides: 10 color: 0xB08A45FF worn: 0.16
+  }
+  pieces {
+    from { y: -0.34 } to { y: -0.12 } radii: [0.55, 0.6, 0.72] sides: 10 color: 0x847D70FF worn: 0.2
+  }
+  pieces {
+    from { y: -0.12 } to {} radii: [0.78, 0.76] sides: 10 color: 0x8E8779FF worn: 0.2
   }
   # Violin.
   pieces {
@@ -1418,13 +1428,26 @@ automatons {
 automatons {
   name: "dancer"
   scale: 0.62
-  stand: 0.86
+  stand: 3
   joints { name: "Key" at { y: -0.42 z: -0.62 } }
   joints { name: "Disc" at {} }
   sets: "head"
-  # Musical box that she turns on.
+  # Pedestal, and the musical box that she turns on.
   pieces {
-    from { y: -0.98 } to { y: -0.86 } radii: [0.98, 0.94] sides: 8 color: 0x8E8779FF worn: 0.2
+    from { y: -3.16 } to { y: -2.8 } radii: [1.2, 1.16] sides: 8 color: 0x8E8779FF worn: 0.2
+  }
+  pieces {
+    from { y: -2.8 } to { y: -2.56 } radii: [1.06, 1.04, 0.88] sides: 8 color: 0x847D70FF worn: 0.2
+  }
+  pieces {
+    from { y: -2.56 } to { y: -1.24 } radii: [0.82, 0.78, 0.77, 0.77] sides: 8 color: 0x9A9385FF
+    worn: 0.24
+  }
+  pieces {
+    from { y: -1.24 } to { y: -1.02 } radii: [0.79, 0.84, 1] sides: 8 color: 0x847D70FF worn: 0.2
+  }
+  pieces {
+    from { y: -1.02 } to { y: -0.86 } radii: [1.06, 1.03] sides: 8 color: 0x8E8779FF worn: 0.2
   }
   pieces {
     from { y: -0.86 } to { y: -0.12 } radii: [0.74, 0.78, 0.72, 0.78] sides: 8 color: 0x6E3B32FF
