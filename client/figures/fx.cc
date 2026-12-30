@@ -214,6 +214,9 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       }
     }
   }
+  // Drops hits and shocks from before the figure came into view, and those of a
+  // cast that ended before its swing.
+  constexpr float kLate = 0.15f;
   for (auto& [id, cast] : casts_) {
     const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
     MarkTargets(cast, skill, figures);
@@ -221,7 +224,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       const skills::Fx& fx = skill.look().art(index);
       const float from = Seconds(fx.from_ms());
       if (fx.kind() != skills::Fx::SHOCK || from <= cast.heard ||
-          from > cast.clock) {
+          from > cast.clock || cast.clock - from >= kLate) {
         continue;
       }
       for (const ArtPlace& place : FeetOf(cast, index)) {
@@ -249,8 +252,6 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       cast.struck.insert(contact.struck.begin(), contact.struck.end());
       cast.rivals.insert(contact.rivals.begin(), contact.rivals.end());
       cast.landed.push_back(!contact.struck.empty() || !contact.rivals.empty());
-      // Drops hits from before the figure came into view.
-      constexpr float kLate = 0.15f;
       if (late < kLate) {
         contacts_.push_back(std::move(contact));
       }
