@@ -605,8 +605,8 @@ TEST(Characters, KeepsTheBodyInsideTheStartingJacketOnEachBuild) {
     for (const float from : {2.2f, -2.2f}) {
       target.RenderPreview(renderer,
                            {.id = 1,
-                            .wearing = {8, 9, 10},
-                            .features = {{.build = build, .skin = 0x00FF00FF}}},
+                            .features = {{.skin = 0x00FF00FF, .build = build}},
+                            .wearing = {8, 9, 10}},
                            {.position = {0.0f, 1.35f, from},
                             .target = {0.0f, 1.35f, 0.0f},
                             .up = {0.0f, 1.0f, 0.0f},
@@ -645,8 +645,8 @@ TEST(Characters, KeepsTheBodyInsideAllClothesOnEachBuild) {
         target.RenderPreview(
             renderer,
             {.id = 1,
-             .wearing = {legs ? 8 : id, legs ? id : 9, 10},
-             .features = {{.build = build, .skin = 0x00FF00FF}}},
+             .features = {{.skin = 0x00FF00FF, .build = build}},
+             .wearing = {legs ? 8 : id, legs ? id : 9, 10}},
             {.position = {0.0f, height, from},
              .target = {0.0f, height, 0.0f},
              .up = {0.0f, 1.0f, 0.0f},
