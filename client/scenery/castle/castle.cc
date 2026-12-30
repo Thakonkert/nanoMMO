@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -132,6 +133,7 @@ Castle::~Castle() {
 
 void Castle::Keep(const CastleModel::Part& made) {
   const Works& works = made.works;
+  std::ranges::copy(works.fires, std::back_inserter(fires_));
   CastlePart part{.near = made.near, .inside = made.inside, .flat = made.flat};
   if (works.main.triangles() > 0) {
     part.main = works.main.Upload();

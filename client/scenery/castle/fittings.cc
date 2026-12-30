@@ -146,7 +146,8 @@ class FittingBuilder {
         Bed();
         break;
       case castle::Fitting::FIREPLACE:
-        Fireplace();
+        AddFireplace(works_, quarry_, fitting_, frame_.foot, frame_.yaw, lamps_,
+                     seed_);
         break;
       case castle::Fitting::CARPET:
         Carpet();
@@ -462,50 +463,6 @@ class FittingBuilder {
     Box(0, h_, 0, w_ + 0.03f, 0.06f, d_ + 0.03f, quarry_.wood);
     Box(0, h_ - 0.14f, 0, w_ + 0.01f, 0.09f, d_ + 0.01f, quarry_.cloth);
     Box(0, 0.9f, -d_ + 0.05f, w_, 0.6f, 0.04f, wood_);
-  }
-
-  void Fireplace() {
-    // Its back is to the wall, and its hood leans over the hearth.
-    const float open = w_ - 0.55f;
-    for (const float side : {-1.0f, 1.0f}) {
-      Box(side * (w_ - 0.27f), 0.85f, 0, 0.27f, 0.85f, d_, quarry_.trim);
-    }
-    Box(0, 1.8f, 0.04f, w_ + 0.08f, 0.14f, d_ + 0.06f, quarry_.trim);
-    // The hood goes in to the wall as it goes up.
-    const auto hood = [&](float x, float z, float up) {
-      const float in = 1.0f - 0.42f * up;
-      return frame_.At(x * (w_ + 0.02f) * in, std::lerp(1.92f, h_, up),
-                       z > 0.0f ? std::lerp(d_, -0.4f * d_, up) : -d_);
-    };
-    main_.AddFlat(hood(-1, 1, 0), hood(1, 1, 0), hood(1, 1, 1), hood(-1, 1, 1),
-                  frame_.ahead, quarry_.trim);
-    for (const float side : {-1.0f, 1.0f}) {
-      main_.AddFlat(hood(side, 1, 0), hood(side, 0, 0), hood(side, 0, 1),
-                    hood(side, 1, 1), Vector3Scale(frame_.right, side),
-                    quarry_.trim);
-    }
-    main_.AddFlat(
-        frame_.At(-open, 0.0f, -d_ + 0.05f), frame_.At(open, 0.0f, -d_ + 0.05f),
-        frame_.At(open, 1.7f, -d_ + 0.05f), frame_.At(-open, 1.7f, -d_ + 0.05f),
-        frame_.ahead, quarry_.dark);
-    for (int k = 0; k < 4; ++k) {
-      const float x = open * (0.6f * Dice(seed_, k, 11) - 0.3f);
-      const int layer = k / 2;
-      AddBeam(main_,
-              frame_.At(x - 0.5f, 0.1f + 0.09f * static_cast<float>(layer),
-                        -0.1f + 0.14f * static_cast<float>(k % 2)),
-              frame_.At(x + 0.5f, 0.12f + 0.09f * static_cast<float>(layer),
-                        -0.05f),
-              0.07f, 0.07f, quarry_.wood);
-    }
-    for (int k = 0; k < 5; ++k) {
-      AddFlame(works_, quarry_,
-               frame_.At(open * (0.3f * static_cast<float>(k) - 0.6f), 0.16f,
-                         -0.08f + 0.1f * Dice(seed_, k, 12)),
-               0.5f + 0.5f * Dice(seed_, k, 13), 0.34f);
-    }
-    lamps_.push_back(
-        {.at = frame_.At(0, 1.0f, d_ + 1.3f), .reach = 12.0f, .power = 1.1f});
   }
 
   void Carpet() {

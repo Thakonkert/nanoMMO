@@ -55,6 +55,8 @@ class Castle {
   const std::vector<Lamp>& lamps() const { return lamps_; }
   const std::vector<Lamp>& lanterns() const { return lanterns_; }
   const std::vector<Spout>& spouts() const { return spouts_; }
+  /// In the fireplaces, whose light the lamps have.
+  const std::vector<Flame>& fires() const { return fires_; }
 
   /// How brightly its torches light the place from all round, from 0 to 1.
   float Torchlit(Vector3 at) const;
@@ -81,6 +83,7 @@ class Castle {
   std::vector<Lamp> lamps_;
   std::vector<Lamp> lanterns_;
   std::vector<Spout> spouts_;
+  std::vector<Flame> fires_;
   std::vector<BoundingBox> rooms_;
 };
 

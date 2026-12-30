@@ -123,6 +123,12 @@ off, a dark pane stands in each doorway in their place.
 
   ![A player before a statue in the great court, whose hood is empty and whose hands rest on a sword](screens/castle-statue.webp)
 
+- A fireplace (`client/scenery/castle/hearth.cc`) has an arch between two columns, a mantel and a chimney breast
+  with the arms of the castle, in shares of the `width`, `depth` and `height` of its fitting. One
+  [fire](buildings.md#fire) burns on its logs. The two in the great hall are 6.4 m wide and 7 m high.
+
+  ![A player before a fireplace of the great hall, with one tall fire under its arch](screens/castle-hearth.webp)
+
 - The courts and the bridge are paved in the cobbles of [a town's streets](buildings.md#streets), since
   `LayCobbles` lays them on what a `CobbleBed` describes (`client/scenery/paving.h`). A bed gives it the height
   of the ground, the places to leave out, such as lawns and walls, and the color and moss of a stone.

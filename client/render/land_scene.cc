@@ -1443,6 +1443,13 @@ void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
       fires.Add(flame);
     }
   }
+  if (castle_) {
+    for (const Flame& flame : castle_->fires()) {
+      if (Vector3Distance(flame.at, frame.camera.position) < kCastleFine) {
+        fires.Add(flame);
+      }
+    }
+  }
   const auto surface = [&](float x, float z) {
     return Terrain::kSeaLevel + WaterAt(x, z, frame.clock).y;
   };

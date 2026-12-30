@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include "client/scenery/castle/masonry.h"
+#include "client/scenery/flames.h"
 #include "common/content/castle.h"
 #include "common/terrain/storeys.h"
 
@@ -47,6 +48,8 @@ struct Works {
   Masonry main;
   Masonry fine;
   Masonry shut;
+  /// Drawn with the campfires of the land.
+  std::vector<Flame> fires;
 };
 
 /// The feet of a wall and of a tower, by height over the court and how far they
@@ -141,6 +144,10 @@ void AddFitting(Works& works, const Quarry& quarry,
 void AddStatue(Works& works, const Quarry& quarry, const CastleFitting& fitting,
                Vector3 foot, float yaw, std::vector<Lamp>& lamps,
                uint32_t seed);
+/// With its back to a wall, up to a chimney breast with the castle's arms.
+void AddFireplace(Works& works, const Quarry& quarry,
+                  const CastleFitting& fitting, Vector3 foot, float yaw,
+                  std::vector<Lamp>& lamps, uint32_t seed);
 /// At its wick, in meters.
 void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
               float wide);

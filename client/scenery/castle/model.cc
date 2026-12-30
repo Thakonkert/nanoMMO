@@ -288,6 +288,9 @@ void Move(CastleModel& model, Place middle) {
     part.works.main.Move(by);
     part.works.fine.Move(by);
     part.works.shut.Move(by);
+    for (Flame& fire : part.works.fires) {
+      move(fire.at);
+    }
   }
   for (std::vector<Lamp>* lamps : {&model.lamps, &model.lanterns}) {
     for (Lamp& lamp : *lamps) {
