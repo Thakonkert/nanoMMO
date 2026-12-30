@@ -57,7 +57,7 @@ void SwingAsBobRunsOff(nanommo::World& world) {
   world.SetInput(1, 0.0f, 0.0f, false, true);
   world.Step(kTick);
   world.SetInput(1, 0.0f, 0.0f, false);
-  Wait(world, std::chrono::milliseconds(600));
+  Wait(world, std::chrono::milliseconds(650));
   world.SetInput(2, 1.0f, 0.0f, true);
   Wait(world, std::chrono::milliseconds(300));
 }

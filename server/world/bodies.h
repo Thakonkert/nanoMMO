@@ -12,7 +12,7 @@
 namespace nanommo {
 
 /// Meters between the middles of two players, and of two riders.
-inline constexpr float kRoomOnFoot = 0.8f;
+inline constexpr float kRoomOnFoot = 0.9f;
 inline constexpr float kRoomOfRider = 1.6f;
 
 inline float RoomOf(const Pace& pace) {
@@ -27,6 +27,8 @@ struct Body {
   float room = kRoomOnFoot;
   /// Seconds since it last moved by itself.
   float stood = 0.0f;
+  /// It gives way to newcomers too, see Bodies::Aside().
+  bool fights = false;
 };
 
 /// Soft collision. It holds nobody up, and gives way where there are many.
@@ -39,8 +41,11 @@ struct Body {
 ///                    o o  -->  o   o
 /// ```
 ///
+/// Someone who fights moves for newcomers as well, by a smaller share, or a
+/// circle round one target would press its first fighters together.
+///
 /// The room shrinks with the overlap that a body already has with others, from
-/// 0.8 m for two players to about 0.5 m in a crowd.
+/// 0.9 m for two players to 0.77 m in a crowd.
 class Bodies {
  public:
   void Fill(std::vector<Body> bodies);
@@ -48,8 +53,8 @@ class Bodies {
   /// The direction, turned to pass those ahead of the body.
   Place Past(const Body& body, Place direction) const;
 
-  /// Meters to where the body has room. Two who have stood as long share the
-  /// way.
+  /// Meters to where the body has room. The shares of two add up to the way
+  /// between them.
   Place Aside(const Body& body) const;
 
   bool empty() const { return bodies_.empty(); }
