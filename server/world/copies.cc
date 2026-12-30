@@ -138,6 +138,11 @@ const Copy* Copies::Of(uint32_t id) const {
   return where != where_.end() ? &copies_.at(where->second) : nullptr;
 }
 
+uint32_t Copies::IdOf(uint32_t id) const {
+  const auto where = where_.find(id);
+  return where != where_.end() ? where->second : 0;
+}
+
 World* Copies::WorldOf(uint32_t id) {
   Copy* copy = Of(id);
   return copy != nullptr ? &copy->world : nullptr;

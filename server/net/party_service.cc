@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,6 +13,7 @@
 
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/lands.h"
 #include "server/world/levels.h"
 
 namespace nanommo {
@@ -48,6 +50,7 @@ void PartyService::Act(uint32_t id, const protocol::PartyAction& action) {
         clients_.Refuse(id, Msg("You're in no party."));
         break;
       }
+      parties_.StayOut(id, copies_.IdOf(id));
       Quit(id);
       clients_.Notify(id, Msg("You left the party."));
       break;
@@ -122,14 +125,40 @@ void PartyService::Quit(uint32_t id) {
     return;
   }
   const std::vector<uint32_t> members = parties_.all().at(party).members;
+  const bool quiet = party == live_party_ || parties_.Shares(id);
   parties_.Leave(id);
   const Sentence left =
       Msg("$0 left the party.", Name(copies_.PlayerOf(id).name));
   for (const uint32_t member : members) {
     news_.insert(member);
-    if (member != id && party != live_party_) {
+    if (member != id && !quiet) {
       clients_.Notify(member, left);
     }
+  }
+}
+
+void PartyService::ShareDungeons() {
+  std::set<uint32_t> open;
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    open.insert(copy_id);
+  }
+  for (const uint32_t id : parties_.Finished(open)) {
+    Quit(id);
+  }
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    if (!Lands()[copy.land].dungeon) {
+      continue;
+    }
+    std::vector<uint32_t> inside;
+    for (const auto& [id, player] : copy.world.players()) {
+      if (!player.unseen) {
+        inside.push_back(id);
+      }
+    }
+    // Whoever made the dungeon leads.
+    std::ranges::partition(inside,
+                           [&](uint32_t id) { return id == copy.owner; });
+    parties_.Share(copy_id, inside);
   }
 }
 
@@ -150,7 +179,9 @@ void PartyService::SendNews() {
   if (ticks_ % kPlacesEvery == 0) {
     places_.clear();
   }
-  if (news_.empty() && ticks_ % kPartyEvery != 0) {
+  if (ticks_ % kPartyEvery == 0) {
+    ShareDungeons();
+  } else if (news_.empty()) {
     return;
   }
   for (const auto& [party_id, party] : parties_.all()) {

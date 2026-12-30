@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <set>
+#include <span>
 #include <vector>
 
 #include "absl/status/status.h"
@@ -47,6 +49,19 @@ class Parties {
 
   uint32_t Decline(uint32_t player);
 
+  /// Puts the players of a dungeon who are in no party in the one that somebody
+  /// there is in, or in a new one led by the first, up to kMaxParty.
+  void Share(uint32_t dungeon, std::span<const uint32_t> players);
+
+  /// Whether Share() put the player in their party.
+  bool Shares(uint32_t player) const { return shared_.contains(player); }
+
+  /// Share() leaves the player out in this dungeon from now on.
+  void StayOut(uint32_t player, uint32_t dungeon);
+
+  /// Returns the players in a party for a dungeon that isn't in `open`.
+  std::vector<uint32_t> Finished(const std::set<uint32_t>& open);
+
   /// Disbands a party of one, unless it's kept. Returns its id, or 0.
   uint32_t Leave(uint32_t player);
 
@@ -65,6 +80,9 @@ class Parties {
   std::map<uint32_t, Party> parties_;
   std::map<uint32_t, uint32_t> of_;
   std::map<uint32_t, Invitation> invitations_;
+  /// Dungeon ids by player.
+  std::map<uint32_t, uint32_t> shared_;
+  std::map<uint32_t, uint32_t> out_;
   uint32_t next_ = 1;
   uint32_t kept_ = 0;
 };
