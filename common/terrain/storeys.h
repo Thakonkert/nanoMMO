@@ -6,6 +6,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "common/terrain/height_field.h"
@@ -109,6 +110,9 @@ struct Cover {
   std::array<float, 2> along = {1.0f, 0.0f};
 
   std::optional<float> Height(float at_x, float at_z) const;
+
+  /// Unit vector down the slope, or away from the middle where it's level.
+  std::pair<float, float> Down(float at_x, float at_z) const;
 };
 
 /// Squares of StoreyPaths, with the middle of one of them at x, z.

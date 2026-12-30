@@ -53,12 +53,16 @@ struct Row {
   std::shared_ptr<Paths> paths;
 };
 
-const Row& Joined(uint32_t seed) {
-  static std::map<uint32_t, Row> made;
-  Row& lands = made[seed];
+const Row& Joined(uint32_t seed, bool northern_sky = true) {
+  static std::map<std::pair<uint32_t, bool>, Row> made;
+  Row& lands = made[{seed, northern_sky}];
   if (lands.tiles == nullptr) {
+    world::World world = Files()->world;
+    if (!northern_sky) {
+      world.mutable_lands(LandNamed("Candlemere"))->clear_ceiling();
+    }
     lands.tiles = std::make_shared<const std::vector<Terrain>>(
-        JoinedTerrainsOf(Files()->world, seed));
+        JoinedTerrainsOf(world, seed));
     lands.paths = std::make_shared<Paths>(
         WorldGround(std::span<const Terrain>(*lands.tiles)));
   }
@@ -83,8 +87,8 @@ class SeamsTest : public ::testing::TestWithParam<uint32_t> {
     Renew();
   }
 
-  void Renew() {
-    const Row& lands = Joined(GetParam());
+  void Renew(bool northern_sky = true) {
+    const Row& lands = Joined(GetParam(), northern_sky);
     world_.emplace(GetParam(), lands.tiles, content_, lands.paths);
   }
 
@@ -268,18 +272,19 @@ TEST_P(SeamsTest, AreJumpedAndDashedOverAsElsewhere) {
   }
 }
 
-TEST_P(SeamsTest, AreFlownOverInTheSouth) {
-  for (const float x : {OnTheRoad(kSouthSeam).x, 100.0f}) {
-    for (const float ahead : {-1.0f, 1.0f}) {
-      SCOPED_TRACE(::testing::Message() << x << " " << ahead);
-      const std::string from = ahead > 0.0f ? "Meadows" : "Ashlands";
-      Join(1, OnTheRoad(kSouthSeam, -20.0f * ahead));
+TEST_P(SeamsTest, AreFlownOver) {
+  for (const auto& [seam, ahead] : kCrossings) {
+    for (const float x : {OnTheRoad(seam).x, 100.0f}) {
+      SCOPED_TRACE(::testing::Message() << seam << " " << x << " " << ahead);
+      const std::string beyond = seam < 0.0f ? "Candlemere" : "Ashlands";
+      const std::string from = seam * ahead > 0.0f ? "Meadows" : beyond;
+      Join(1, OnTheRoad(seam, -20.0f * ahead));
       Mount(1);
       ClimbTo(35.0f);
-      FlyTo({.x = x, .z = kSouthSeam - 24.0f * ahead});
+      FlyTo({.x = x, .z = seam - 24.0f * ahead});
       Fly(30, 0.0f, ahead, 0.0f);
       EXPECT_EQ(LandOf(), from);
-      while ((player().z.metres() - kSouthSeam) * ahead < 30.0f) {
+      while ((player().z.metres() - seam) * ahead < 30.0f) {
         const Position before = At(player());
         const float level = LevelOf();
         Fly(1, 0.0f, ahead, 0.0f);
@@ -298,6 +303,7 @@ TEST_P(SeamsTest, AreFlownOverInTheSouth) {
 }
 
 TEST_P(SeamsTest, BringAFlyerDownBeforeTheLandWithoutASky) {
+  Renew(false);
   const float settle = Files()->world.defaults().flight().settle();
   // A landing from 1 m over the water takes a few meters.
   const float land = kNorthSeam - 8.0f;

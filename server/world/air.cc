@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <optional>
 #include <utility>
 
@@ -185,10 +186,45 @@ bool Soar(const WorldGround& ground, Position at, const Room& room, Air& air,
   return false;
 }
 
+std::optional<Position> OpenAt(const WorldGround& ground, Position at, float x,
+                               float z) {
+  Position to = ground.Inside(at.x + x, at.z + z);
+  to.storey = at.storey;
+  return ground.At(to).Placed(to);
+}
+
+// `at`, or open ground within 8 m of it, by squares that grow by half a meter.
+// Gaps between two walls are passed over.
+std::optional<Position> OpenBy(const WorldGround& ground, Position at) {
+  constexpr int kSquares = 16;
+  constexpr float kApart = 0.5f;
+  constexpr float kRoom = 1.0f;
+  if (const auto open = OpenAt(ground, at, 0.0f, 0.0f)) {
+    return open;
+  }
+  for (int reach = 1; reach <= kSquares; ++reach) {
+    for (int k = -reach; k <= reach; ++k) {
+      for (int j = -reach; j <= reach;
+           j += std::abs(k) == reach ? 1 : 2 * reach) {
+        const float x = kApart * static_cast<float>(k);
+        const float z = kApart * static_cast<float>(j);
+        const auto open = OpenAt(ground, at, x, z);
+        if (open && OpenAt(ground, at, x + kRoom, z) &&
+            OpenAt(ground, at, x - kRoom, z) &&
+            OpenAt(ground, at, x, z + kRoom) &&
+            OpenAt(ground, at, x, z - kRoom)) {
+          return open;
+        }
+      }
+    }
+  }
+  return std::nullopt;
+}
+
 // Onto the nearest open ground. Returns the seconds that are left, 0.
 float Put(const WorldGround& ground, Position& at, Air& air) {
   at.height = {};
-  at = ground.At(at).Placed(at).value_or(at);
+  at = OpenBy(ground, at).value_or(at);
   air = {.tired = air.tired, .presses = air.presses, .dash = air.dash};
   return 0.0f;
 }

@@ -8,6 +8,8 @@ the Meadows.
 
 ![The castle of Candlemere, at the end of its bridge](screens/castle.webp)
 
+![A player on a Griffin with its claws in the lake of Candlemere, below the castle at sunset](screens/griffin-candlemere.webp)
+
 ![The great hall of the castle in Candlemere, with long tables, candles and stained glass](screens/hall.webp)
 
 ![The great court of the castle in Candlemere, with a tree in a stone ring on its lawn](screens/courtyard.webp)
@@ -77,6 +79,8 @@ storey, a small integer that is 0 on the ground, for the reasons in
   a step leads to. A structure with several ways in from the ground is also a crossing, whose ways from one
   to another are worked out once and join the search over the ground. A monster that hunts within 40 m of
   a structure takes the same way, which leads it up a stair after a player.
+- A [mount with wings](pets-and-mounts.md#flying) lands on the courts, the ramparts and the towers with battlements. It
+  passes over the roofs, whose slope a body slides down (`Cover::Down`), and under the arches of the bridge.
 - NPCs and monsters have a `storey` in their spawns, and a monster goes home to the storey it came from.
 - The storey isn't saved. A player who comes back stands on the ground at their x and z where it's open,
   or on the lowest floor there that is (`Terrain::Standing`).
@@ -187,6 +191,7 @@ out in some games instead, which shows a room from above and hides what makes it
 | `Prediction.GoesUpAndDownACastlesStairsWithTheServer` | The client's place and storey against the server's, equal to the millimeter for 120 walks of five seconds, half of them on stairs, with the server's word four ticks late |
 | `Walking.RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey` | A walk into a wall that ends on a centimeter outside of it |
 | `Paths.GoUpACastlesStairsFromTheLandAroundItAndDownAgain` | Ways between the land and the floors |
+| `Wings` (`server/world/air_test.cc`) | Flights over and around the castle in all directions, one over the lake and under the bridge, and riders dropped over all of it, who end up in the open, in the lake or in a room with a way to the gate |
 | `Storeys` (`common/terrain/storeys_test.cc`) | Floors of each shape and slope, turned rails, sites one over the other |
 | `Paths.CrossARiverOverADeck`, `Paths.FarFromADeckAreThoseOfTheLandWithoutIt` | A structure on the way, and one that isn't |
 | `Budget`, `Parts` | A storey that travels with a place, whole or on its own, though worlds are lost |

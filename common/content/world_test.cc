@@ -366,7 +366,8 @@ TEST(World, FliesInTheLandsWithACeiling) {
   for (int land = 0; land < world.lands_size(); ++land) {
     const nanommo::FlightRules flight = nanommo::ShapeOf(world, land).flight;
     const std::string& name = world.lands(land).name();
-    EXPECT_EQ(flight.ceiling > 0.0f, name == "Meadows" || name == "Ashlands")
+    EXPECT_EQ(flight.ceiling > 0.0f,
+              name != "Campus Martius" && name != "Crypt")
         << name;
     EXPECT_GT(flight.lifting, 0.0f) << name;
   }

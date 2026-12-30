@@ -110,13 +110,25 @@ TEST_P(JoinedGroundTest, BringsTheCeilingFromOneLandToTheNext) {
   EXPECT_FLOAT_EQ(ground_.CeilingAt(0.0f, 500.0f), ashlands);
   EXPECT_FLOAT_EQ(ground_.CeilingAt(0.0f, kSouthSeam),
                   (meadows + ashlands) / 2.0f);
-  EXPECT_FLOAT_EQ(ground_.CeilingAt(0.0f, kNorthSeam), 0.0f);
-  EXPECT_LT(ground_.CeilingAt(0.0f, kNorthSeam - 10.0f), -1.0f);
-  EXPECT_LT(ground_.CeilingAt(0.0f, -512.0f), -1.0f);
+  for (float z = -700.0f; z <= 0.0f; z += 0.25f) {
+    EXPECT_FLOAT_EQ(ground_.CeilingAt(0.0f, z), meadows) << z;
+  }
+}
+
+TEST_P(JoinedGroundTest, SinksTheCeilingToTheSeaOnTheWayToALandWithoutOne) {
+  world::World world = World();
+  world.mutable_lands(LandNamed("Candlemere"))->clear_ceiling();
+  const std::vector<Terrain> tiles = JoinedTerrainsOf(world, GetParam());
+  const WorldGround ground{std::span<const Terrain>(tiles)};
+  const float meadows = Meadows().shape().flight.ceiling;
+  EXPECT_FLOAT_EQ(ground.CeilingAt(0.0f, 0.0f), meadows);
+  EXPECT_FLOAT_EQ(ground.CeilingAt(0.0f, kNorthSeam), 0.0f);
+  EXPECT_LT(ground.CeilingAt(0.0f, kNorthSeam - 10.0f), -1.0f);
+  EXPECT_LT(ground.CeilingAt(0.0f, -512.0f), -1.0f);
   const float most = 0.25f * 1.6f * 2.0f * meadows / kBlendBand;
-  float before = ground_.CeilingAt(0.0f, -700.0f);
+  float before = ground.CeilingAt(0.0f, -700.0f);
   for (float z = -700.0f; z <= 700.0f; z += 0.25f) {
-    const float ceiling = ground_.CeilingAt(0.0f, z);
+    const float ceiling = ground.CeilingAt(0.0f, z);
     EXPECT_LT(std::abs(ceiling - before), most) << z;
     before = ceiling;
   }
