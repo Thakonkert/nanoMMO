@@ -280,10 +280,6 @@ msgstr ""
 msgid "$0 for $1 s"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/character_screen.cc
-msgid "Empty"
-msgstr ""
-
 #: client/ui/bag_window.cc
 msgid "Offered in the trade"
 msgstr ""
@@ -306,10 +302,6 @@ msgstr ""
 
 #: client/ui/bag_window.cc
 msgid "Drop"
-msgstr ""
-
-#: client/ui/bag_window.cc
-msgid "Bag"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -376,6 +368,10 @@ msgstr ""
 
 #: client/ui/character_screen.cc
 msgid "meters a second, running"
+msgstr ""
+
+#: client/ui/character_screen.cc
+msgid "Empty"
 msgstr ""
 
 #: client/ui/character_screen.cc

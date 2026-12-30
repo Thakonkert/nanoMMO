@@ -75,10 +75,7 @@ class Drag {
   ImVec2 Slot(uint32_t slot) {
     Frame({1.0f, 1.0f}, false);
     Frame({1.0f, 1.0f}, false);
-    const ImGuiWindow* sheet = ImGui::FindWindowByName("Bag###Bag");
-    if (sheet == nullptr) {
-      sheet = ImGui::FindWindowByName("Bag");
-    }
+    const ImGuiWindow* sheet = ImGui::FindWindowByName("##Bag");
     ImGuiID wanted =
         ImHashStr("##slot", 0, ImHashData(&slot, sizeof(slot), sheet->ID));
     for (float y = sheet->Pos.y; y < sheet->Pos.y + sheet->Size.y; y += 20.0f) {
