@@ -2293,13 +2293,12 @@ lands {
     partitions { x0: 27 z0: -57.6 x1: 27 z1: -51.6 thickness: 1 }
     # The threshold
     fittings { kind: TORCH x: -4 z: -4.8 facing: 180 up: 2.5 along: 2 every_x: 8 }
-    fittings { kind: TORCH x: -7 z: 1.2 facing: 90 up: 2.5 down: 2 every_z: 6 }
-    fittings { kind: TORCH x: 7 z: 1.2 facing: 270 up: 2.5 down: 2 every_z: 6 }
+    fittings { kind: TORCH x: -7 z: 5.6 facing: 90 up: 2.5 }
+    fittings { kind: TORCH x: 7 z: 5.6 facing: 270 up: 2.5 }
     fittings { kind: TOMB x: -5.4 z: -1.8 facing: 90 }
     fittings { kind: TOMB x: 5.4 z: -1.8 facing: 270 }
     fittings { kind: STATUE x: -6 z: 11.6 facing: 90 height: 3.2 }
     fittings { kind: STATUE x: 6 z: 11.6 facing: 270 height: 3.2 }
-    fittings { kind: CANDLES x: 3.6 z: -3.4 width: 1.4 depth: 1.2 height: 0.5 }
     # The gallery of the dead
     fittings { kind: NICHES x: -4.5 z: -9.6 facing: 90 width: 3.6 down: 1 }
     fittings { kind: NICHES x: -4.5 z: -22 facing: 90 width: 4.6 down: 1 }
@@ -2336,7 +2335,6 @@ lands {
     fittings { kind: TOMB x: 11.2 z: -34.8 facing: 90 }
     fittings { kind: BONES x: 14.2 z: -37.6 }
     fittings { kind: BONES x: 8.6 z: -31.8 }
-    fittings { kind: CANDLES x: 11.2 z: -32.4 width: 1.8 depth: 1 height: 0.4 }
     # The maze
     fittings { kind: TORCH x: -2.5 z: -48.6 facing: 90 up: 2.2 }
     fittings { kind: TORCH x: -12 z: -52.1 facing: 0 up: 2.2 }
@@ -2382,12 +2380,9 @@ lands {
     fittings { kind: BONES x: -17.03 z: -46.44 }
     fittings { kind: NICHES x: -12 z: -45.6 facing: 0 width: 3.4 }
     fittings { kind: BONES x: 17.92 z: -46.44 }
-    fittings { kind: CANDLES x: -7.7 z: -80.3 width: 1 depth: 1 height: 0.4 }
-    fittings { kind: CANDLES x: -1.7 z: -62.3 width: 1 depth: 1 height: 0.4 }
-    fittings { kind: CANDLES x: 16.3 z: -74.3 width: 1 depth: 1 height: 0.4 }
-    fittings { kind: CANDLES x: 28.3 z: -56.3 width: 1 depth: 1 height: 0.4 }
     # The bell chamber
     fittings { kind: PILLAR x: -5 z: -98 width: 1.5 height: 5 along: 2 every_x: 10 down: 2 every_z: -8 }
+    fittings { kind: CANDLES x: 0 z: -102 up: 4.6 width: 1.6 depth: 3.6 }
     fittings { kind: TORCH x: -15 z: -94 facing: 90 up: 3 down: 2 every_z: -16 }
     fittings { kind: TORCH x: 15 z: -94 facing: 270 up: 3 down: 2 every_z: -16 }
     fittings { kind: TORCH x: -9 z: -114 facing: 180 up: 3 along: 2 every_x: 18 }
@@ -2402,6 +2397,7 @@ lands {
     # The nave of the king
     fittings { kind: PILLAR x: -6 z: -151.8 width: 1.8 height: 7.6 along: 2 every_x: 12 down: 5 every_z: -9 }
     fittings { kind: CARPET x: 0 z: -168 width: 3.4 depth: 40 }
+    fittings { kind: CANDLES x: 0 z: -151.8 up: 6.2 width: 2 depth: 5.4 down: 3 every_z: -18 }
     fittings { kind: THRONE x: 0 z: -194.6 facing: 180 width: 2.6 depth: 1.6 height: 5 }
     fittings { kind: TORCH x: -18 z: -147.3 facing: 90 up: 3.2 down: 6 every_z: -9 }
     fittings { kind: TOMB x: -14.04 z: -151.8 facing: 90 down: 5 every_z: -9 }
@@ -3665,13 +3661,13 @@ biomes {
     name: "bones"
     bones { color: 0xCFC6AEFF }
     size { smallest: 0.45 spread: 0.4 }
-    spacing: 7 share: 0.4 lowest: 0.6 highest: 30
+    spacing: 3.4 share: 0.5 lowest: 0.6 highest: 30
   }
   plants {
     name: "grave lily"
     flower { petals: 6 across: 0.18 colors: [0xE8E0FFFF, 0xF4ECF8FF] heart: 0xF0D878FF stem: 0x567258FF stalks: 3 }
     size { smallest: 0.34 spread: 0.2 }
-    spacing: 0.95 share: 0.45 drift: 12 drifts: 0.16 lowest: 0.7 highest: 30 glow: 0.25
+    spacing: 0.95 share: 0.5 drift: 8 drifts: 0.4 lowest: 0.7 highest: 30 glow: 0.25
   }
   plants {
     name: "shade fern"
