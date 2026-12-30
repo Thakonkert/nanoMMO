@@ -410,6 +410,11 @@ no other land goes on (`LandMap::DrawSheet`). Zooming out makes the lines of a s
 the shader raises their strength by as much as the texture shrinks. The marks that wait on the rim stay inside
 the fade and beside the name (`OnRim`).
 
+While the pointer is over the Map, the coordinates of the place under it follow those of the player at the top
+left, in whole meters from the middle of its land (`SpotAt` in `client/ui/map.h`). They are of the place that a
+click walks to, and have the name of the land in front when it's another one than the player's. They are left
+out past the edges of the lands, over the tabs and on a touch screen.
+
 ![The Map page at the border of the Meadows and the Ashlands](screens/map-joined.webp)
 
 Of the other players, the maps show the party alone (`ComradesOn`). A member in sight stands where the world

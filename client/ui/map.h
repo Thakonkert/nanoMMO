@@ -2,8 +2,10 @@
 #define NANOMMO_CLIENT_UI_MAP_H_
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -19,6 +21,7 @@
 #include "client/ui/looks/grounds.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -42,7 +45,31 @@ struct MapView {
     const ImVec2 way = Way((x - centre.x) * scale, (z - centre.z) * scale);
     return {origin.x + way.x, origin.y + way.y};
   }
+
+  /// The place drawn at a point on the screen.
+  Place Under(ImVec2 point) const {
+    const float c = std::cos(turn);
+    const float s = std::sin(turn);
+    const float x = (point.x - origin.x) / scale;
+    const float y = (point.y - origin.y) / scale;
+    return {.x = centre.x + x * c - y * s, .z = centre.z + x * s + y * c};
+  }
 };
+
+/// The square of a land on the map, with half its width in meters.
+struct MapTile {
+  int land = 0;
+  Place middle;
+  float half = 0.0f;
+};
+
+struct MapSpot {
+  int land = 0;
+  LocalPlace at;
+};
+
+/// The land that a place in the world is in. Unset past the edges of all tiles.
+std::optional<MapSpot> SpotAt(Place place, std::span<const MapTile> tiles);
 
 class LandMap {
  public:
@@ -101,6 +128,10 @@ class LandMap {
                  float wheel);
   std::optional<Place> TakeWalk() { return std::exchange(walk_, std::nullopt); }
 
+  /// Under the pointer on the full map. Unset on a touch screen, off the map
+  /// and past the edges of the lands.
+  std::optional<MapSpot> pointed() const { return pointed_; }
+
   /// True if the map shows a storey, which clicks then refer to.
   bool indoors() const { return level_.has_value(); }
 
@@ -125,17 +156,31 @@ class LandMap {
   };
   static PageFrame FrameOf(const MenuPage& page);
 
+  /// The text at the top left of the full map.
+  struct Written {
+    /// The bottom right corner.
+    ImVec2 max;
+    /// Where the line of the coordinates goes on.
+    ImVec2 next;
+  };
+
   float ScaleOn(const PageFrame& frame) const {
     return frame.across() * wide_ / (2.0f * half_);
   }
+  MapView ViewOn(const PageFrame& frame) const {
+    return {.centre = middle_, .origin = frame.origin, .scale = ScaleOn(frame)};
+  }
+  std::optional<MapSpot> SpotOnSheets(Place place) const;
   /// Multiplies the zoom by a factor and keeps the position under at fixed.
   void Zoom(float by, ImVec2 at, const PageFrame& frame);
   void KeepOnLand(const PageFrame& frame);
   /// Takes the drags, the wheel and the clicks on the map.
   void Steer(const PageFrame& frame, const std::vector<Figure>& figures,
              float wheel);
-  /// Returns the bottom right corner of the text.
-  ImVec2 WritePage(const MenuPage& page, const std::vector<Figure>& figures);
+  Written WritePage(const MenuPage& page, const std::vector<Figure>& figures);
+  /// Writes the coordinates under the pointer beside those of the player.
+  /// Returns the bottom right corner of all the text.
+  ImVec2 WritePointed(const Written& written) const;
   looks::ChartMarks MarksOf(uint32_t target, std::optional<Vector3> destination,
                             const std::vector<Banner>& standards,
                             bool all) const;
@@ -168,6 +213,7 @@ class LandMap {
   std::vector<Place> quests_;
   Marked marked_;
   std::optional<Place> walk_;
+  std::optional<MapSpot> pointed_;
   bool dragged_ = false;
 };
 
