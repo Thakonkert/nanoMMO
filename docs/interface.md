@@ -216,6 +216,9 @@ events have windows over the world as well.
 - A tooltip is on paper, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
   times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's `ScaleAllSizes`
   rounds that multiple down, which under a scale of one put tooltips under the pointer.
+- What is longer than its window has an arrow at the edge with more beyond it, in place of a scroll bar
+  (`ShowMore`, in `dark.cc`). A click on the arrow scrolls four fifths of the window that way and holding it goes
+  on, as the mouse wheel does. The click doesn't reach what is scrolled under the arrow.
 - Text fields are a `TextBox` (`client/ui/text_box.h`), a dark block cut by hand like the buttons, with 18 points
   at the sides of the text and 12 over and under it. The ridge along its foot turns ochre while someone types in
   it, and red where the login found a mistake. The chat and a small screen have less over and under the text.

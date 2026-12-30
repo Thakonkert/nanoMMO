@@ -69,7 +69,8 @@ void Stir(bool busy, float seconds);
 float Stirred();
 
 /// Stands in for a scroll bar. Fades the content and draws an arrow at an edge
-/// that has more beyond it. Call right before EndChild().
+/// that has more beyond it. A click on the arrow scrolls most of a page that
+/// way, and holding it goes on. Call right before EndChild().
 void ShowMore();
 
 }  // namespace nanommo::looks

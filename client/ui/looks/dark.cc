@@ -10,6 +10,7 @@
 #include <utility>
 
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <raylib.h>
 #include <rlgl.h>
 
@@ -340,6 +341,80 @@ float Stirred() {
   return stirred * stirred * (3.0f - 2.0f * stirred);
 }
 
+namespace {
+
+// Half of the width, and the height of the area around an arrow, in points.
+constexpr float kArrowReach = 34.0f;
+constexpr float kArrowTall = 24.0f;
+
+// Scrolls toward a place that a click on an arrow has set. -1 is up.
+class Scroller {
+ public:
+  Scroller()
+      : kept_(ImGui::GetStateStorage()),
+        goal_id_(ImGui::GetID("##scroll goal")),
+        goal_(kept_->GetFloat(goal_id_, kNone)) {}
+
+  // Whether the pointer is over the arrow.
+  bool Take(ImVec2 tip, float way) {
+    const float reach = Ui(kArrowReach);
+    const float tall = Ui(kArrowTall);
+    const ImVec2 min{tip.x - reach, way < 0.0f ? tip.y : tip.y - tall};
+    const ImVec2 max{tip.x + reach, min.y + tall};
+    const ImGuiID id =
+        ImGui::GetID(way < 0.0f ? "##scroll up" : "##scroll down");
+    const bool over = ImGui::IsWindowHovered(
+                          ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+                      ImGui::IsMouseHoveringRect(min, max);
+    if (over && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+      // Takes the click from what is scrolled under the arrow.
+      ImGui::SetActiveID(id, ImGui::GetCurrentWindow());
+      goal_ = ImGui::GetScrollY() + way * kPage * ImGui::GetWindowHeight();
+    }
+    if (ImGui::GetActiveID() == id) {
+      ImGui::KeepAliveID(id);
+      if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        ImGui::ClearActiveID();
+      } else if (ImGui::GetIO().MouseDownDuration[0] > kHeld) {
+        goal_ = ImGui::GetScrollY() + way * kPage * ImGui::GetWindowHeight();
+      }
+    }
+    return over;
+  }
+
+  void Scroll() {
+    const ImGuiIO& io = ImGui::GetIO();
+    if (goal_ == kNone) {
+      return;
+    }
+    goal_ = std::clamp(goal_, 0.0f, ImGui::GetScrollMaxY());
+    const float left = goal_ - ImGui::GetScrollY();
+    if (std::abs(left) < 1.0f || io.MouseWheel != 0.0f) {
+      goal_ = kNone;
+    } else {
+      const float by = left * (1.0f - std::exp(-kPull * io.DeltaTime));
+      ImGui::SetScrollY(ImGui::GetScrollY() +
+                        std::copysign(std::max(std::abs(by), 1.0f), left));
+    }
+    kept_->SetFloat(goal_id_, goal_);
+  }
+
+ private:
+  static constexpr float kNone = -1e9f;
+  // Of the height of the window.
+  static constexpr float kPage = 0.8f;
+  // Seconds.
+  static constexpr float kHeld = 0.3f;
+  // Per second.
+  static constexpr float kPull = 14.0f;
+
+  ImGuiStorage* kept_;
+  ImGuiID goal_id_;
+  float goal_;
+};
+
+}  // namespace
+
 void ShowMore() {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 min = ImGui::GetWindowPos();
@@ -349,8 +424,17 @@ void ShowMore() {
   const float clear = Ui(11.0f);
   const bool above = ImGui::GetScrollY() > 1.0f;
   const bool below = ImGui::GetScrollY() < ImGui::GetScrollMaxY() - 1.0f;
+  Scroller scroller;
+  const ImVec2 up{min.x + size.x / 2.0f, min.y};
+  const ImVec2 down{up.x, min.y + size.y};
+  const bool over_up = above && scroller.Take(up, -1.0f);
+  const bool over_down = below && scroller.Take(down, 1.0f);
+  scroller.Scroll();
   if (!above && !below) {
     return;
+  }
+  if (over_up || over_down) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
   }
   const float bottom = min.y + size.y;
   for (ImDrawVert& vertex : draw->VtxBuffer) {
@@ -362,19 +446,21 @@ void ShowMore() {
       vertex.col = Faded(vertex.col, std::max(share, 0.0f));
     }
   }
-  const auto arrow = [&](float y, float way) {
+  const auto arrow = [&](float y, float way, bool over) {
     const ImVec2 tip{min.x + size.x / 2.0f, y};
-    const Path line{{tip.x - Ui(8.0f), tip.y - way * Ui(5.0f)},
+    const float wide = Ui(over ? 11.0f : 8.0f);
+    const float tall = Ui(over ? 7.0f : 5.0f);
+    const Path line{{tip.x - wide, tip.y - way * tall},
                     tip,
-                    {tip.x + Ui(8.0f), tip.y - way * Ui(5.0f)}};
-    Stroke(draw, line, Even(Ui(5.0f)), Faded(kSoot, 0.8f));
-    Stroke(draw, line, Even(Ui(2.4f)), kChalk);
+                    {tip.x + wide, tip.y - way * tall}};
+    Stroke(draw, line, Even(Ui(over ? 6.0f : 5.0f)), Faded(kSoot, 0.8f));
+    Stroke(draw, line, Even(Ui(over ? 3.2f : 2.4f)), kChalk);
   };
   if (above) {
-    arrow(min.y + Ui(3.0f), -1.0f);
+    arrow(min.y + Ui(3.0f), -1.0f, over_up);
   }
   if (below) {
-    arrow(bottom - Ui(3.0f), 1.0f);
+    arrow(bottom - Ui(3.0f), 1.0f, over_down);
   }
 }
 
