@@ -15,7 +15,6 @@
 #include "client/ui/character_screen.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/craft_window.h"
-#include "client/ui/design_window.h"
 #include "client/ui/duel_window.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/guild_window.h"
@@ -92,7 +91,6 @@ struct Windows {
   TalkWindow talk;
   TrainerWindow trainer;
   MerchantWindow merchant;
-  DesignWindow design;
   HeraldWindow herald;
   QuestWindow quest;
   QuestLog quest_log;

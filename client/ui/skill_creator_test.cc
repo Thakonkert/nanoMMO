@@ -1,10 +1,14 @@
 #include "client/ui/skill_creator.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
+#include <set>
+#include <string>
 #include <vector>
 
 #include <imgui.h>
+#include "absl/strings/ascii.h"
 #include "gtest/gtest.h"
 
 #include "client/ui/game_menu.h"
@@ -12,12 +16,16 @@
 #include "client/ui/theme.h"
 #include "common/content/content.h"
 #include "common/content/made.h"
+#include "common/content/skills.h"
 
 namespace {
 
 constexpr uint32_t kSlash = 1;
 constexpr uint32_t kLeap = 5;
+constexpr uint32_t kNova = 2;
 constexpr uint32_t kFire = 4;
+constexpr uint32_t kFrost = 5;
+constexpr uint32_t kReach = 9;
 
 TEST(SkillCreator, TakesTwoToFiveMovesOfWhichOneHits) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
@@ -42,6 +50,26 @@ TEST(SkillCreator, TakesTwoToFiveMovesOfWhichOneHits) {
   creator.TakeOut(7);
   EXPECT_EQ(nanommo::RecipeOf(creator.picked())->beats.size(),
             nanommo::kMostBeats);
+}
+
+TEST(SkillCreator, SuggestsANameThatTheServerTakesForEachSpell) {
+  const nanommo::SkillTable skills =
+      nanommo::ReadContent(NANOMMO_CONTENT)->skills;
+  std::set<std::string> names;
+  for (const auto& [id, skill] : skills.designs) {
+    const auto modifier = skills.parts.find(id & 0xFF);
+    const std::string name = nanommo::SuggestedName(
+        skills.parts.at(id >> 16 & 0xFF), skills.parts.at(id >> 8 & 0xFF),
+        modifier != skills.parts.end() ? &modifier->second : nullptr);
+    EXPECT_GE(name.size(), 3u);
+    EXPECT_LE(name.size(), 20u) << name;
+    EXPECT_TRUE(std::ranges::all_of(name, [](char c) {
+      return c == ' ' || absl::ascii_isalpha(static_cast<unsigned char>(c));
+    })) << name;
+    names.insert(name);
+  }
+  EXPECT_TRUE(names.contains("Fire Bolt of Reach"));
+  EXPECT_TRUE(names.contains("Bolt of Reach"));
 }
 
 constexpr ImVec2 kScreen{1280.0f, 800.0f};
@@ -117,8 +145,31 @@ TEST_F(SkillCreatorPage, SendsTheRecipeOnceItWorks) {
   EXPECT_FALSE(Click(kCreate).has_value());
 }
 
+TEST_F(SkillCreatorPage, SendsASpellAsItsPartsAndKeepsTheMoves) {
+  creator_.Add(kLeap);
+  creator_.Add(kSlash);
+  const uint32_t moves = creator_.picked();
+  creator_.set_spell(true);
+  EXPECT_TRUE(creator_.Works());
+  creator_.set_shape(kNova);
+  creator_.set_element(kFrost);
+  creator_.set_modifier(kReach);
+  EXPECT_EQ(creator_.picked(), nanommo::DesignedId(kNova, kFrost, kReach));
+  const std::optional<nanommo::protocol::Design> design = Click(kCreate);
+  ASSERT_TRUE(design.has_value());
+  EXPECT_TRUE(design->beats().empty());
+  EXPECT_EQ(
+      std::vector<uint32_t>(design->parts().begin(), design->parts().end()),
+      (std::vector<uint32_t>{kNova, kFrost, kReach}));
+  EXPECT_EQ(design->name(), "Frost Nova of Reach");
+
+  creator_.set_spell(false);
+  creator_.set_element(0);
+  EXPECT_EQ(creator_.picked(), moves);
+}
+
 TEST_F(SkillCreatorPage, AClickAddsAMoveAndAClickInTheStripTakesItOut) {
-  for (float y = 180.0f; y < 260.0f && Beats().empty(); y += 10.0f) {
+  for (float y = 180.0f; y < 300.0f && Beats().empty(); y += 10.0f) {
     Click({kSide + 60.0f, y});
   }
   ASSERT_EQ(Beats(), std::vector<uint32_t>{kSlash});

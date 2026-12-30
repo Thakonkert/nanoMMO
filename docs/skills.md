@@ -239,22 +239,19 @@ one part of the world alone. A designed skill is saved as a learnt one is, with 
 `player_skills.name` ([Saving](saving.md)), and stays with the player for good, as a learnt one
 does.
 
-In the game, `/design` in the chat opens
-a window of the parts, with those past the player's level greyed out, and what the picked ones make
-below them, worked out from the client's copy of the file. The window suggests a name from the parts,
-such as Fire Bolt of Reach, which the skill gets unless the player types another, and says how many
-more skills they can design.
+The button "Design a skill" on the Skills page of the menu opens the creator (`client/ui/skill_creator.h`), which
+makes both kinds of skills. Under Spell it shows the parts, with those past the player's level greyed out, and what the
+picked ones make, worked out from the client's copy of the file. It suggests a name from the parts, such as Fire Bolt of
+Reach, which the skill gets unless the player types another, and says how many more skills they can design.
 
-Above the parts, `SkillPreview` (`client/render/skill_preview.h`) plays the picked skill over and over,
-by the player on a skeleton. The two are in a `Rehearsal` like the one of `--view`
-([Content](content.md)), which casts the skill by the rules of the game. The figures and the effects are
-drawn as in the land, into a texture for the window. On a screen that's too short for the picture and the
-parts, the window leaves the picture out.
+On the left, `SkillPreview` (`client/render/skill_preview.h`) plays the picked skill over and over, by the player on a
+skeleton. The two are in a `Rehearsal` like the one of `--view` ([Content](content.md)), which casts the skill by the
+rules of the game. The figures and the effects are drawn as in the land, into a texture for the page.
 
 Once the server agrees, the skill takes the next free slot on the hotbar under its name, and its
 tooltip says it's the player's own design.
 
-![The button "Design a skill" on the Skills page, and the designer, where a Fire Bolt hits a skeleton above the parts](screens/skill-designer.webp)
+![The creator under Spell with a Fire Bolt of Reach, which has set the skeleton on fire](screens/skill-spell.webp)
 
 A burn hurts the monster once a second as a blow of the player's, with its threat, kill and
 experience theirs, until the fire's out, the monster dies or heads home, or the player leaves. A
@@ -263,8 +260,7 @@ a fall, and leaves a boss alone, as a push does. Neither touches another player 
 
 ## Skills made of moves
 
-The button "Design a skill" on the Skills page of the menu opens the creator (`client/ui/skill_creator.h`), which
-joins two to five of the file's `beats` and at most one element into a skill. `Compose` in
+Under Moves, the creator joins two to five of the file's `beats` and at most one element into a skill. `Compose` in
 `common/content/made.h` builds its effect and its look on the servers and on the clients.
 
 ![The creator with a Rising Cut, a Slash and a Slam of fire, which the player on the left tries on a skeleton](screens/skill-creator.webp)

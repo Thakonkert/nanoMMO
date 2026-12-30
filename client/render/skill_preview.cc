@@ -23,18 +23,13 @@ constexpr float kApart = 3.5f;
 // Seconds between two casts.
 constexpr float kRests = 0.7f;
 
-// From the side, with the player on the left. The skeleton is northwest.
-constexpr Camera3D kCamera = {.position = {4.0f, 2.6f, -6.5f},
-                              .target = {-1.2f, 0.8f, -1.2f},
+// From the side, with the player on the left, and with room for a leap over the
+// heads. The skeleton is northwest.
+constexpr Camera3D kCamera = {.position = {5.0f, 3.1f, -7.6f},
+                              .target = {-1.5f, 1.75f, -1.2f},
                               .up = {0.0f, 1.0f, 0.0f},
-                              .fovy = 34.0f,
+                              .fovy = 30.0f,
                               .projection = CAMERA_PERSPECTIVE};
-
-constexpr Camera3D kRoomyCamera = {.position = {5.0f, 3.1f, -7.6f},
-                                   .target = {-1.5f, 1.75f, -1.2f},
-                                   .up = {0.0f, 1.0f, 0.0f},
-                                   .fovy = 30.0f,
-                                   .projection = CAMERA_PERSPECTIVE};
 
 /// Sets what Interpolation does, which a world stepped in each frame can do
 /// without.
@@ -46,11 +41,8 @@ void Settle(Unit& unit) {
 
 }  // namespace
 
-SkillPreview::SkillPreview(const Content& content, Frame frame)
-    : frame_(frame),
-      rehearsal_(content, ground_, 0),
-      animator_(content),
-      fx_(content.skills) {
+SkillPreview::SkillPreview(const Content& content)
+    : rehearsal_(content, ground_, 0), animator_(content), fx_(content.skills) {
   Begin();
 }
 
@@ -72,11 +64,9 @@ void SkillPreview::Show(uint32_t skill) {
 }
 
 void SkillPreview::Render(const Renderer& renderer, float seconds, int width) {
-  const bool roomy = frame_ == Frame::kRoomy;
   if (!sheet_ || sheet_->texture().width != width) {
     sheet_.reset();
-    sheet_.emplace(width, static_cast<int>(static_cast<float>(width) /
-                                           (roomy ? kRoomyShape : kShape)));
+    sheet_.emplace(width, static_cast<int>(static_cast<float>(width) / kShape));
     SetTextureFilter(sheet_->texture(), TEXTURE_FILTER_BILINEAR);
   }
   rehearsal_.Step(seconds, false);
@@ -108,8 +98,7 @@ void SkillPreview::Render(const Renderer& renderer, float seconds, int width) {
   fx_.Hold(figures);
   fx_.TakeShocks();
   fx_.TakeContacts();
-  sheet_->RenderPreview(renderer, figures, fx_, ground_,
-                        roomy ? kRoomyCamera : kCamera);
+  sheet_->RenderPreview(renderer, figures, fx_, ground_, kCamera);
   if (rehearsal_.done() && fx_.casts() == 0) {
     rested_ += seconds;
   }
