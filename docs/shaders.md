@@ -71,6 +71,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `waves.glsl` | The three waves of the sea, and the shares of the waters of joined lands | `sea.vert`, `sea.frag` |
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
 | `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
+| `stained.glsl` | The [stained glass](castles.md#drawing) of the castle | `masonry.glsl` |
 
 ## How water runs
 

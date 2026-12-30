@@ -638,7 +638,9 @@ CastleModel AtriumOf(const campus::Campus& campus,
     constexpr float kDeep = 0.7f;
     const Gap glass = gap.Inside(0.25f);
     AddReveal(works.main, frame, gap, glass, 0.0f, -kDeep, quarry.trim);
-    AddPane(works.main, frame, glass, -kDeep, quarry.pane);
+    AddPane(works.main, frame, glass, -kDeep,
+            Glazed(Stuff::kStainedPane, glass, CastleOpening::Kind::kLancet,
+                   500u + static_cast<uint32_t>(daylight.size())));
     const std::vector<Vector2> line = gap.Outline();
     AddMould(works.main, frame, line, false,
              std::vector<Vector2>{{-0.02f, 0.0f},

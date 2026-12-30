@@ -24,6 +24,8 @@ out vec2 baked;
 const float kGlass = 4.0;
 const float kPane = 5.0;
 const float kFlame = 12.0;
+const float kStained = 18.0;
+const float kStainedPane = 19.0;
 
 bool Is(float stuff) {
   return abs(vertexColor.a * 255.0 - (8.0 * stuff + 4.0)) < 4.0;
@@ -49,7 +51,8 @@ void main() {
   baked = vertexTexCoord2;
   gl_Position = mvp * vec4(at, 1.0);
   depth = gl_Position.w;
-  if (casting > 0.0 && (Is(kGlass) || Is(kPane) || Is(kFlame))) {
+  if (casting > 0.0 && (Is(kGlass) || Is(kPane) || Is(kFlame) ||
+                        Is(kStained) || Is(kStainedPane))) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   }
   int nth = gl_VertexID % 3;

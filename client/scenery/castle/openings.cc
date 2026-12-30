@@ -153,17 +153,22 @@ void AddTracery(Masonry& masonry, const WallFrame& frame, const Gap& glass,
   pair(glass.middle, half, glass.spring - 0.1f * half, 0.26f * half);
 }
 
-Color Stained(Color glass, uint32_t seed, int k) {
-  // Amber for the most part, with a cooler or a redder window here and there.
-  const float hue = Dice(seed, k, 3);
-  const Color tint = hue < 0.6f ? glass
-                     : hue < 0.8f
-                         ? ColorLerp(glass, {214, 122, 70, 255}, 0.5f)
-                         : ColorLerp(glass, {150, 170, 190, 255}, 0.55f);
-  return Tinted(tint, 0.8f + 0.3f * Dice(seed, k, 4));
-}
-
 }  // namespace
+
+Skin Glazed(Stuff stuff, const Gap& glass, CastleOpening::Kind kind,
+            uint32_t seed) {
+  constexpr int kKinds = 80;
+  const auto byte = [](float share) {
+    return static_cast<unsigned char>(
+        std::clamp(std::lround(255.0f * share), 0L, 255L));
+  };
+  const int nth = glass.round ? 2 : kind == CastleOpening::Kind::kCross ? 1 : 0;
+  const int design = static_cast<int>(Dice(seed, 0, 1) * kKinds);
+  return {
+      .stuff = stuff,
+      .tint = {byte(glass.half / 4.0f), byte((glass.top - glass.sill) / 16.0f),
+               static_cast<unsigned char>(kKinds * nth + design), 255}};
+}
 
 Gap GapOf(const CastleOpening& opening) {
   Gap gap{.middle = opening.at,
@@ -223,11 +228,8 @@ void DressWindow(Works& works, const Quarry& quarry, const WallFrame& frame,
   Skin splay = quarry.trim;
   splay.head = 0.6f;
   AddReveal(works.main, frame, gap, glass, 0.0f, -kDeep, splay);
-  Skin pane = slit ? quarry.dark : quarry.glass;
-  if (!slit) {
-    pane.tint = Stained(pane.tint, seed, 0);
-    pane.shift = {7.0f * Dice(seed, 0, 1), 0.0f};
-  }
+  const Skin pane =
+      slit ? quarry.dark : Glazed(Stuff::kStained, glass, opening.kind, seed);
   const int from = works.main.corners();
   AddPane(works.main, frame, glass, -kDeep, pane);
   // Some of the rooms are dark at night.
@@ -282,12 +284,10 @@ void DressInside(Masonry& masonry, const Quarry& quarry, const WallFrame& frame,
   const float deep = thickness - kDeep - 0.02f;
   Skin splay = quarry.trim;
   AddReveal(masonry, frame, wide, glass, 0.0f, -deep, splay);
-  Skin pane = quarry.pane;
+  Skin pane = Glazed(Stuff::kStainedPane, glass, opening.kind, seed);
   if (slit) {
+    pane = quarry.pane;
     pane.tint = {200, 214, 226, 255};
-  } else {
-    pane.tint = Stained(pane.tint, seed, 0);
-    pane.shift = {7.0f * Dice(seed, 0, 1), 0.0f};
   }
   AddPane(masonry, frame, glass, -deep, pane);
   if (!slit) {

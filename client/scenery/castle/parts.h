@@ -78,6 +78,9 @@ Gap GapOf(const CastleOpening& opening, float radius);
 WallFrame FaceOf(const CastleWall& wall, bool left);
 
 /// A window's splay, tracery, sill and hood, with its glass behind them.
+/// Colored glass, whose design is by the size and the kind of the window.
+Skin Glazed(Stuff stuff, const Gap& glass, CastleOpening::Kind kind,
+            uint32_t seed);
 void DressWindow(Works& works, const Quarry& quarry, const WallFrame& frame,
                  const CastleOpening& opening, const Gap& gap, uint32_t seed);
 void DressInside(Masonry& masonry, const Quarry& quarry, const WallFrame& frame,

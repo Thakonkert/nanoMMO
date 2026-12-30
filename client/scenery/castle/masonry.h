@@ -32,6 +32,10 @@ enum class Stuff {
   kDark,
   /// One stone of a mesh that has its joints as geometry, in one color.
   kStone,
+  /// A window of colored glass from outside and from inside, whose tint has its
+  /// size and design for stained.glsl.
+  kStained,
+  kStainedPane,
 };
 
 struct Skin {
