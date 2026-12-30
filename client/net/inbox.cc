@@ -5,6 +5,7 @@
 #include <ctime>
 #include <deque>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -15,7 +16,28 @@ namespace {
 
 constexpr std::size_t kChatLines = 100;
 
+// Seconds.
+constexpr int64_t kRepeats = 10;
+
 }  // namespace
+
+bool RepeatsRefusal(const std::deque<protocol::Chat>& lines,
+                    const protocol::Chat& line) {
+  if (!line.refused()) {
+    return false;
+  }
+  protocol::Chat same = line;
+  for (const protocol::Chat& earlier : std::views::reverse(lines)) {
+    if (!earlier.refused() || earlier.at() + kRepeats < line.at()) {
+      return false;
+    }
+    same.set_at(earlier.at());
+    if (same.SerializeAsString() == earlier.SerializeAsString()) {
+      return true;
+    }
+  }
+  return false;
+}
 
 absl::Status Inbox::Take(std::string_view message) {
   protocol::World world;
@@ -53,7 +75,9 @@ absl::Status Inbox::Take(std::string_view message) {
       if (line.at() == 0) {
         line.set_at(now);
       }
-      chat_.push_back(std::move(line));
+      if (!RepeatsRefusal(chat_, line)) {
+        chat_.push_back(std::move(line));
+      }
     }
     while (chat_.size() > kChatLines) {
       chat_.pop_front();

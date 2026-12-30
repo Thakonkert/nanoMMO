@@ -58,8 +58,9 @@ writes the picture that the client shows over the login and on the loading scree
 - The icon is the N of the logo with bolder strokes and an edge of 7%, which read at 16 pixels.
   `--icon` writes it for the docs, `docs/assets/logo.svg`, and for the web app,
   `web/public/favicon.ico`.
-- Over the login the logo is as wide as the column under it, 400 points at most, and is left out where
-  the window is too low for it. On the loading screen its letters take 46% of the width of the screen.
+- Over the login and on the loading screen the letters are in the middle of the window and take 46% of
+  its width, or 84% over the login in a window that is taller than wide. A low window makes the logo
+  over the login smaller, and leaves it out below a height of 22 points.
 
 ![The icon at 16, 32 and 200 pixels, on a light and on a dark tab](screens/icon.webp)
 
@@ -69,13 +70,19 @@ writes the picture that the client shows over the login and on the loading scree
 steps in a column of 420 points, which starts at 41% of the height of the window, or higher where a step
 needs the room.
 
-![The credits behind About on the login screen](screens/login-about.webp)
+![The login after a wrong password, with the error in a box between the logo and the form](screens/login-error.webp)
 
+- An error is in a box over the form (`LoginScreen::BuildError`), which stays where it is, and the field
+  that the error is about gets a red edge. Where the form reaches up to the logo, as in a low window,
+  the box is to the right of the form.
 - The links under the main button spread over the width of the column (`LinkRow`). Where they don't fit on
   one line they wrap from the left, 26 points apart.
 - The version of the client is under the form, next to About. That opens the credits, with the page on
   GitHub, the contributors, the website and the chat. The names are in `client/ui/credits.cc`, and
   `client/ui/credits_test.cc` checks them against the list in `README.md`.
+
+![The credits behind About on the login screen](screens/login-about.webp)
+
 - Server and Graphics open under the links, one of them at a time, and Escape closes what's open.
 
 ## The login scene
@@ -89,7 +96,7 @@ the world's own `Renderer` with the graphics settings of the game.
 ```
  window
  +----------------+------------------------------+
- |  logo          |                              |
+ |               the logo                        |
  |                |         the town             |
  |  one column    |                              |
  |  for all the   |            characters,       |
@@ -209,6 +216,9 @@ events have windows over the world as well.
 - A tooltip is on paper, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
   times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's `ScaleAllSizes`
   rounds that multiple down, which under a scale of one put tooltips under the pointer.
+- What is longer than its window has an arrow at the edge with more beyond it, in place of a scroll bar
+  (`ShowMore`, in `dark.cc`). A click on the arrow scrolls four fifths of the window that way and holding it goes
+  on, as the mouse wheel does. The click doesn't reach what is scrolled under the arrow.
 - Text fields are a `TextBox` (`client/ui/text_box.h`), a dark block cut by hand like the buttons, with 18 points
   at the sides of the text and 12 over and under it. The ridge along its foot turns ochre while someone types in
   it, and red where the login found a mistake. The chat and a small screen have less over and under the text.
@@ -307,6 +317,14 @@ events have windows over the world as well.
   point on macOS and in a browser, and the scale of the screen elsewhere.
 - GLFW draws a cursor on macOS at one pixel per point, and `tools/patches/raylib-cursor-points.patch`
   makes that two.
+
+### Clicks
+
+A trackpad that taps to click presses and releases the button within a millisecond. raylib compares the buttons at
+the ends of two frames, which misses it, and ImGui reads raylib. `MouseButtons` (`client/platform/mouse_buttons.h`)
+stands between GLFW and raylib and passes on one change of a button per frame, which gives the release of a tap to
+the frame after its press. The world, the menu and the windows see a tap as a short click in this way, on a
+computer and in a browser.
 
 ### How it's drawn
 

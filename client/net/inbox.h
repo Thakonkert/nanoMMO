@@ -16,6 +16,11 @@
 
 namespace nanommo {
 
+/// True if the last lines are refusals, and one of the past 10 s says the same.
+/// at() of line has to be set.
+bool RepeatsRefusal(const std::deque<protocol::Chat>& lines,
+                    const protocol::Chat& line);
+
 /// Parses the messages of a world server and keeps the latest of each kind.
 class Inbox {
  public:
