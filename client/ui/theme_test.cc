@@ -259,3 +259,43 @@ TEST(Theme, LeavesTheGroundOfAPanelBehindIt) {
   ImGui::Render();
   ImGui::DestroyContext(context);
 }
+
+TEST(Theme, HasTheLettersOfTheLanguagesInEachFont) {
+  ImGuiContext* context = ImGui::CreateContext();
+  ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  const nanommo::Fonts& fonts = nanommo::GetFonts();
+  for (ImFont* font :
+       {fonts.text, fonts.bold, fonts.title, fonts.number, fonts.speech}) {
+    ASSERT_NE(font, nullptr);
+    for (const ImWchar letter : {0x0041, 0x0219, 0x021B, 0x0436, 0x03BB}) {
+      EXPECT_TRUE(font->IsGlyphInFont(letter))
+          << font->GetDebugName() << " " << letter;
+    }
+  }
+  ImGui::DestroyContext(context);
+}
+
+TEST(Theme, WrapsWhatPeopleSayAndKeepsTheFontAfterIt) {
+  ImGuiContext* context = ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  ImGui::NewFrame();
+  ImGui::SetNextWindowSize({200.0f, 400.0f});
+  ImGui::Begin("Guard");
+  ImFont* before = ImGui::GetFont();
+  nanommo::NameText("Black Leather Trousers");
+  EXPECT_EQ(ImGui::GetFont(), before);
+  nanommo::SpokenText("Yes.");
+  const float line = ImGui::GetItemRectSize().y;
+  nanommo::SpokenText("100% of the spiders come out of the grass by the gate.");
+  EXPECT_GE(ImGui::GetItemRectSize().y, 2.0f * line);
+  EXPECT_LE(ImGui::GetItemRectSize().x, 200.0f);
+  EXPECT_EQ(ImGui::GetFont(), before);
+  ImGui::End();
+  ImGui::Render();
+  ImGui::DestroyContext(context);
+}
