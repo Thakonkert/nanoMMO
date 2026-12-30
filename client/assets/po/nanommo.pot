@@ -403,10 +403,6 @@ msgid "Server"
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "/design opens a window to design your own skill."
-msgstr ""
-
-#: client/ui/chat_window.cc
 msgid "/s and a line says it to the players nearby."
 msgstr ""
 
@@ -675,64 +671,6 @@ msgstr ""
 
 #: client/ui/death_screen.cc
 msgid "Respawn in $0"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "Shape"
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc
-msgid "Element"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "Modifier"
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/skills_window.cc
-msgid "Design a skill"
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc
-msgid "None"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "Pick a shape and an element."
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "$0 damage, $1 m reach, ready again after $2 s."
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "It burns for $0 a second, for $1 s."
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "It slows a monster to half speed for $0 s."
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc client/ui/social_page.cc
-msgid "Its name"
-msgstr ""
-
-#: client/ui/design_window.cc server/world/world_combat.cc
-msgid "You've designed that skill already."
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc server/world/world_combat.cc
-msgid "You have as many designed skills as you can keep."
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc
-msgid "You can design $0 more skill."
-msgid_plural "You can design $0 more skills."
-msgstr[0] ""
-msgstr[1] ""
-
-#: client/ui/design_window.cc
-msgid "Design"
 msgstr ""
 
 #: client/ui/duel_window.cc
@@ -2238,12 +2176,54 @@ msgid "Finishing blow"
 msgstr ""
 
 #: client/ui/skill_creator.cc
+msgid "$0 damage, ready again after $1 s."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "It burns for $0 a second, for $1 s."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "It slows a monster to half speed for $0 s."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Shape"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Element"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Modifier"
+msgstr ""
+
+#: client/ui/skill_creator.cc client/ui/social_page.cc
+msgid "Its name"
+msgstr ""
+
+#: client/ui/skill_creator.cc
 msgid "You have it, on $0."
 msgstr ""
 
 #: client/ui/skill_creator.cc
 msgid "You have it. It's with your skills."
 msgstr ""
+
+#: client/ui/skill_creator.cc server/world/world_combat.cc
+msgid "You have as many designed skills as you can keep."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "You can design $0 more skill."
+msgid_plural "You can design $0 more skills."
+msgstr[0] ""
+msgstr[1] ""
 
 #: client/ui/skill_creator.cc
 msgid "Pick two to five moves. Each goes on from the one before."
@@ -2262,11 +2242,11 @@ msgid "The moves decide how hard it hits and how long it rests."
 msgstr ""
 
 #: client/ui/skill_creator.cc
-msgid "$0 damage, ready again after $1 s."
+msgid "Moves"
 msgstr ""
 
 #: client/ui/skill_creator.cc
-msgid "Moves"
+msgid "Spell"
 msgstr ""
 
 #: client/ui/skill_creator.cc
@@ -2277,12 +2257,20 @@ msgstr ""
 msgid "Click a move to add it at the end."
 msgstr ""
 
+#: client/ui/skill_creator.cc
+msgid "None"
+msgstr ""
+
 #: client/ui/skills_window.cc
 msgid "Trainers teach skills, and they go here."
 msgstr ""
 
 #: client/ui/skills_window.cc client/ui/viewer_window.cc
 msgid "Emotes"
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "Design a skill"
 msgstr ""
 
 #: client/ui/skills_window.cc
@@ -3784,6 +3772,10 @@ msgstr ""
 
 #: server/world/world_combat.cc
 msgid "You can design that from level $0."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "You've designed that skill already."
 msgstr ""
 
 #: server/world/world_combat.cc

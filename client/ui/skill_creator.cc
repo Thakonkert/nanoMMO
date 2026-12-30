@@ -11,6 +11,7 @@
 
 #include <imgui.h>
 #include <raylib.h>
+#include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/names.h"
@@ -33,6 +34,8 @@ constexpr float kStage = 0.6f;
 constexpr float kSide = 0.66f;
 
 constexpr int kMostPixels = 1600;
+
+constexpr std::size_t kLongestName = 20;
 
 bool Throws(const skills::Cut& cut) {
   return std::ranges::any_of(
@@ -91,7 +94,51 @@ float Heading(ImVec2 at, const char* text) {
          Ui(6.0f);
 }
 
+uint32_t FirstOf(const SkillTable& skills, skills::Part::Kind kind) {
+  const auto part = std::ranges::find_if(skills.parts, [kind](const auto& one) {
+    return one.second.kind() == kind;
+  });
+  return part != skills.parts.end() ? part->first : 0;
+}
+
+// What a skill does, a line each.
+std::string Describe(const skills::Skill& skill, bool spell) {
+  const skills::Effect& effect = skill.effect();
+  const float rests = static_cast<float>(skill.cooldown_ms()) / 1000.0f;
+  if (!spell) {
+    return absl::Substitute(Tr("$0 damage, ready again after $1 s."),
+                            effect.damage(), rests);
+  }
+  std::string lines =
+      absl::Substitute(Tr("$0 damage, $1 m reach, ready again after $2 s."),
+                       effect.damage(), effect.reach(), rests);
+  if (effect.burn_ms() > 0) {
+    absl::StrAppend(&lines, "\n",
+                    absl::Substitute(Tr("It burns for $0 a second, for $1 s."),
+                                     effect.burn(), effect.burn_ms() / 1000));
+  }
+  if (effect.chill_ms() > 0) {
+    absl::StrAppend(
+        &lines, "\n",
+        absl::Substitute(Tr("It slows a monster to half speed for $0 s."),
+                         effect.chill_ms() / 1000));
+  }
+  return lines;
+}
+
 }  // namespace
+
+std::string SuggestedName(const skills::Part& shape,
+                          const skills::Part& element,
+                          const skills::Part* modifier) {
+  if (modifier == nullptr) {
+    return absl::StrCat(element.name(), " ", shape.name());
+  }
+  const std::string short_name =
+      absl::StrCat(shape.name(), " of ", modifier->name());
+  std::string name = absl::StrCat(element.name(), " ", short_name);
+  return name.size() <= kLongestName ? name : short_name;
+}
 
 void SkillCreator::Add(uint32_t beat) {
   if (recipe_.beats.size() < kMostBeats) {
@@ -107,11 +154,66 @@ void SkillCreator::TakeOut(int step) {
 
 void SkillCreator::set_element(uint32_t part) { recipe_.element = part; }
 
+void SkillCreator::set_spell(bool spell) {
+  spell_ = spell;
+  if (spell && shape_ == 0) {
+    shape_ = FirstOf(*skills_, skills::Part::SHAPE);
+  }
+  if (spell && recipe_.element == 0) {
+    recipe_.element = FirstOf(*skills_, skills::Part::ELEMENT);
+  }
+}
+
+uint32_t SkillCreator::picked() const {
+  return spell_ ? DesignedId(shape_, recipe_.element, modifier_)
+                : MadeId(recipe_);
+}
+
 const Composed* SkillCreator::Look() const {
-  return skills_->made != nullptr ? skills_->made->Look(picked()) : nullptr;
+  return !spell_ && skills_->made != nullptr ? skills_->made->Look(picked())
+                                             : nullptr;
+}
+
+const skills::Skill* SkillCreator::Made() const {
+  if (const Composed* composed = Look()) {
+    return &composed->skill;
+  }
+  const auto spell = skills_->designs.find(picked());
+  return spell != skills_->designs.end() ? &spell->second : nullptr;
+}
+
+std::string SkillCreator::Suggested() const {
+  const skills::Skill* made = Made();
+  if (made == nullptr || !spell_) {
+    return made != nullptr ? made->name() : "";
+  }
+  const auto modifier = skills_->parts.find(modifier_);
+  return SuggestedName(
+      skills_->parts.at(shape_), skills_->parts.at(recipe_.element),
+      modifier != skills_->parts.end() ? &modifier->second : nullptr);
+}
+
+protocol::Design SkillCreator::Ask() const {
+  protocol::Design design;
+  if (spell_) {
+    design.add_parts(shape_);
+  } else {
+    design.mutable_beats()->Add(recipe_.beats.begin(), recipe_.beats.end());
+  }
+  if (recipe_.element != 0) {
+    design.add_parts(recipe_.element);
+  }
+  if (spell_ && modifier_ != 0) {
+    design.add_parts(modifier_);
+  }
+  design.set_name(name_[0] != '\0' ? name_.data() : Suggested());
+  return design;
 }
 
 bool SkillCreator::Works() const {
+  if (spell_) {
+    return Made() != nullptr;
+  }
   const Composed* composed = Look();
   return composed != nullptr && recipe_.beats.size() > 1 &&
          composed->skill.effect().damage() > 0;
@@ -122,7 +224,7 @@ void SkillCreator::Render(const Renderer& renderer, const Content& content) {
     return;
   }
   if (!preview_ || previewed_ != content.skills.made.get()) {
-    preview_.emplace(content, SkillPreview::Frame::kRoomy);
+    preview_.emplace(content);
     previewed_ = content.skills.made.get();
   }
   preview_->Show(picked());
@@ -143,11 +245,13 @@ std::optional<protocol::Design> SkillCreator::BuildPage(
   const float foot = page.max.y - (page.small ? 0.0f : Ui(110.0f));
   MenuPage strip = page;
   strip.max = {page.min.x + page.wide() * kStage, foot};
-  strip.min.y = foot - Ui(page.small ? 78.0f : 134.0f);
+  strip.min.y = spell_ ? foot : foot - Ui(page.small ? 78.0f : 134.0f);
   MenuPage stage = page;
   stage.max = {strip.max.x, strip.min.y};
   DrawStage(stage);
-  BuildStrip(strip, Look());
+  if (!spell_) {
+    BuildStrip(strip, Look());
+  }
 
   MenuPage side = page;
   side.min.x += page.wide() * kSide;
@@ -158,21 +262,26 @@ std::optional<protocol::Design> SkillCreator::BuildPage(
   side.min = ImGui::GetCursorScreenPos();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
-  // After the click on a move, which changes the recipe.
-  const Composed* composed = Look();
-  float y = DrawFront(side, hotbar, composed);
-  MenuPage moves = side;
-  moves.min.y = y + Ui(page.small ? 8.0f : 22.0f);
-  y = BuildMoves(moves, level) + Ui(page.small ? 6.0f : 16.0f);
-  y += Heading({side.min.x, y}, Tr("Element"));
-  ImGui::SetCursorScreenPos({side.min.x, y});
-  BuildElements(level);
-  y = ImGui::GetCursorScreenPos().y + Ui(page.small ? 4.0f : 12.0f);
+  const float gap = Ui(page.small ? 4.0f : 12.0f);
+  MenuPage part = side;
+  part.min.y = DrawFront(side, world) + Ui(page.small ? 8.0f : 22.0f);
+  part.min.y = BuildKinds(part.min) + gap;
+  part.min.y = spell_ ? BuildParts(part, Tr("Shape"), skills::Part::SHAPE,
+                                   level, shape_, false)
+                      : BuildMoves(part, level);
+  part.min.y += gap;
+  part.min.y = BuildParts(part, Tr("Element"), skills::Part::ELEMENT, level,
+                          recipe_.element, !spell_);
+  if (spell_) {
+    part.min.y += gap;
+    part.min.y = BuildParts(part, Tr("Modifier"), skills::Part::MODIFIER, level,
+                            modifier_, true);
+  }
+  float y = part.min.y + gap;
   y += Heading({side.min.x, y}, Tr("Its name"));
   ImGui::SetCursorScreenPos({side.min.x, y});
   ImGui::SetNextItemWidth(side.wide() - Ui(4.0f));
-  const std::string suggested =
-      composed != nullptr ? composed->skill.name() : "";
+  const std::string suggested = Suggested();
   const bool entered = TextBox("##name", suggested.c_str(), name_,
                                ImGuiInputTextFlags_EnterReturnsTrue);
   y = ImGui::GetCursorScreenPos().y + Ui(8.0f);
@@ -210,12 +319,7 @@ std::optional<protocol::Design> SkillCreator::BuildPage(
   if ((!creates && !entered) || !ready) {
     return std::nullopt;
   }
-  protocol::Design design;
-  design.mutable_beats()->Add(recipe_.beats.begin(), recipe_.beats.end());
-  if (recipe_.element != 0) {
-    design.add_parts(recipe_.element);
-  }
-  design.set_name(name_[0] != '\0' ? name_.data() : suggested);
+  protocol::Design design = Ask();
   name_ = {};
   return design;
 }
@@ -224,9 +328,8 @@ void SkillCreator::DrawStage(const MenuPage& page) const {
   if (!preview_) {
     return;
   }
-  const float wide =
-      std::min(page.wide(), page.tall() * SkillPreview::kRoomyShape);
-  const float tall = wide / SkillPreview::kRoomyShape;
+  const float wide = std::min(page.wide(), page.tall() * SkillPreview::kShape);
+  const float tall = wide / SkillPreview::kShape;
   const float left = page.min.x + (page.wide() - wide) / 2.0f;
   ImGui::GetWindowDrawList()->AddImage(
       static_cast<ImTextureID>(preview_->texture().id),
@@ -300,23 +403,20 @@ void SkillCreator::BuildStrip(const MenuPage& page, const Composed* composed) {
   TakeOut(taken);
 }
 
-float SkillCreator::DrawFront(const MenuPage& page, const Hotbar& hotbar,
-                              const Composed* composed) const {
+float SkillCreator::DrawFront(const MenuPage& page,
+                              const protocol::World& world) const {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
   std::string title = Tr("A new skill");
   std::string line =
       Tr("The moves decide how hard it hits and how long it "
          "rests.");
-  if (composed != nullptr) {
-    const skills::Skill& skill = composed->skill;
-    const skills::Skill* known = hotbar.Find(skill.id());
-    title = name_[0] != '\0'   ? std::string(name_.data())
-            : known != nullptr ? NameOf(*known)
-                               : skill.name();
-    line = absl::Substitute(Tr("$0 damage, ready again after $1 s."),
-                            skill.effect().damage(),
-                            static_cast<float>(skill.cooldown_ms()) / 1000.0f);
+  if (const skills::Skill* skill = Made()) {
+    const auto owned = world.designs().find(skill->id());
+    title = name_[0] != '\0'                 ? std::string(name_.data())
+            : owned != world.designs().end() ? owned->second
+                                             : Suggested();
+    line = Describe(*skill, spell_);
   }
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 26.0f : 44.0f),
@@ -327,11 +427,23 @@ float SkillCreator::DrawFront(const MenuPage& page, const Hotbar& hotbar,
   return y;
 }
 
+float SkillCreator::BuildKinds(ImVec2 at) {
+  ImGui::SetCursorScreenPos(at);
+  if (looks::DrawOption(Tr("Moves"), !spell_)) {
+    set_spell(false);
+  }
+  ImGui::SameLine(0.0f, Ui(6.0f));
+  if (looks::DrawOption(Tr("Spell"), spell_)) {
+    set_spell(true);
+  }
+  return ImGui::GetCursorScreenPos().y;
+}
+
 float SkillCreator::BuildMoves(const MenuPage& page, int level) {
   constexpr int kAcross = 3;
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  float y = page.min.y + Heading(page.min, Tr("Moves"));
+  float y = page.min.y;
   const float cell = page.wide() / kAcross;
   const float figure = Ui(page.small ? 38.0f : 54.0f);
   const float tall = figure + Ui(page.small ? 24.0f : 32.0f);
@@ -381,29 +493,39 @@ float SkillCreator::BuildMoves(const MenuPage& page, int level) {
   return y + Ui(page.small ? 24.0f : 46.0f);
 }
 
-void SkillCreator::BuildElements(int level) {
-  if (looks::DrawOption(Tr("None"), recipe_.element == 0)) {
-    set_element(0);
+float SkillCreator::BuildParts(const MenuPage& page, const char* title,
+                               skills::Part::Kind kind, int level,
+                               uint32_t& picked, bool optional) {
+  ImGui::SetCursorScreenPos(
+      {page.min.x, page.min.y + Heading(page.min, title)});
+  ImGui::PushID(kind);
+  if (optional && looks::DrawOption(Tr("None"), picked == 0)) {
+    picked = 0;
   }
-  const float right = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x;
+  bool first = !optional;
   for (const auto& [id, part] : skills_->parts) {
-    if (part.kind() != skills::Part::ELEMENT) {
+    if (part.kind() != kind) {
       continue;
     }
-    ImGui::SameLine(0.0f, Ui(6.0f));
-    const float wide =
-        looks::Extent(GetFonts().bold, Ui(19.0f), NameOf(part)).x + Ui(20.0f);
-    if (ImGui::GetCursorScreenPos().x + wide > right) {
-      ImGui::NewLine();
+    if (!first) {
+      ImGui::SameLine(0.0f, Ui(6.0f));
+      const float wide =
+          looks::Extent(GetFonts().bold, Ui(19.0f), NameOf(part)).x + Ui(20.0f);
+      if (ImGui::GetCursorScreenPos().x + wide > page.max.x) {
+        ImGui::NewLine();
+      }
     }
+    first = false;
     ImGui::PushID(static_cast<int>(id));
     ImGui::BeginDisabled(level < static_cast<int>(part.level()));
-    if (looks::DrawOption(NameOf(part), recipe_.element == id)) {
-      set_element(id);
+    if (looks::DrawOption(NameOf(part), picked == id)) {
+      picked = id;
     }
     ImGui::EndDisabled();
     ImGui::PopID();
   }
+  ImGui::PopID();
+  return ImGui::GetCursorScreenPos().y;
 }
 
 }  // namespace nanommo

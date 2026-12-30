@@ -180,8 +180,6 @@ class ChatWindow {
                                    const Content& content, const Box& home,
                                    const Box& button);
 
-  bool TakeDesign() { return std::exchange(design_, false); }
-
   void Link(items::Stack stack, const ItemTable& items);
 
   /// Replaces the item name with "[]". nullopt if the name was edited out.
@@ -206,7 +204,6 @@ class ChatWindow {
   bool open_ = true;
   bool focus_ = false;
   HelpSpot help_;
-  bool design_ = false;
   bool game_master_ = false;
   bool events_ = true;
   Vector2 size_{};

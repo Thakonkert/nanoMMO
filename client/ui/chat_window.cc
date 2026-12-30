@@ -66,8 +66,7 @@ constexpr std::array<const char*, kChatTabs> kTabNames = {
 constexpr std::string_view kLinkMark = "[]";
 constexpr std::string_view kPlaceMark = "{}";
 
-constexpr std::array<const char*, 16> kHelp = {
-    N_("/design opens a window to design your own skill."),
+constexpr std::array<const char*, 15> kHelp = {
     N_("/s and a line says it to the players nearby."),
     N_("/wave and the other emotes in the skills window show the players "
        "nearby what you do."),
@@ -110,9 +109,9 @@ constexpr std::array<const char*, 16> kGameMasterHelp = {
     N_("/unban and a name lets that player's account in again."),
 };
 
-constexpr std::array<std::string_view, 14> kCommands = {
-    "/design", "/s",      "/roll",  "/g",   "/w",      "/r",    "/trade",
-    "/duel",   "/invite", "/leave", "/war", "/report", "/help", "/loc"};
+constexpr std::array<std::string_view, 13> kCommands = {
+    "/s",      "/roll",  "/g",   "/w",      "/r",    "/trade", "/duel",
+    "/invite", "/leave", "/war", "/report", "/help", "/loc"};
 constexpr std::array<std::string_view, 16> kGameMasterCommands = {
     "/tp",   "/summon",  "/side", "/invisible", "/invincible", "/battle",
     "/time", "/weather", "/wind", "/give",      "/gold",       "/learn",
@@ -1254,9 +1253,8 @@ std::optional<std::string> ChatWindow::BuildField(const Box& place, bool bare,
     help_.Ask();
     return std::nullopt;
   }
-  design_ = said == "/design";
   mark_asked_ = said == "/loc";
-  if (design_ || mark_asked_) {
+  if (mark_asked_) {
     return std::nullopt;
   }
   if (said.starts_with("/r ") && !whisperer_.empty()) {
