@@ -183,8 +183,8 @@ left.
 - The world goes on behind it, darkened and blurred by `PostProcess::set_veil`. The HUD, the chat and
   the announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
 - A blow leaves the menu open, as a weak creature would otherwise close a map you're reading or
-  lose a name you're typing. It lifts the dark for 0.9 s, colors the sides of the screen red and shows how much
-  health it took. Your health stays up for 4 s after it. Dying and the start of a trade close the menu,
+  lose a name you're typing. A cut of a brush crosses the screen under the page for 0.95 s, broader for a blow
+  that takes a larger share of the health (`looks::DrawCut`), with the health it took at the foot. Your health stays up for 4 s after it. Dying and the start of a trade close the menu,
   which stays shut until you're back on your feet (`GameMenu::set_shut`), as the death screen is part of the
   HUD that waits under it.
 - On the Graphics page the right third of the screen stays clear, which shows what a setting does.

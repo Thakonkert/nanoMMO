@@ -56,6 +56,13 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
 
 inline constexpr ImVec2 kHealthOnTouch{290.0f, 60.0f};
 
+/// Seconds that DrawCut() takes.
+inline constexpr float kCuts = 0.95f;
+
+/// One cut of a brush across the screen, from the top right to the bottom left,
+/// `seconds` after the blow. `share` of the health lost sets its breadth.
+void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds);
+
 struct TargetFace {
   std::string name;
   int level = 1;
