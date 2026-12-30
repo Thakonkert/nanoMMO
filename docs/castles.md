@@ -102,6 +102,19 @@ off, a dark pane stands in each doorway in their place.
   stones on a bed of mortar (`AddStones` in `client/scenery/castle/stones.cc`), in the colors of the castle's
   `look`. A stone that meets a door, a window or a gable is cut along its outline. The outer walls are smooth
   faces, whose blocks the shader paints.
+- `stained.glsl` draws the stained glass as pieces of color with lead between them. The color of a pane's corners
+  holds its width, its height and its design (`Glazed` in `client/scenery/castle/openings.cc`). Far off, where a
+  pixel covers a piece, a window has the mean color of its design.
+
+  | Window | Design |
+  |---|---|
+  | Wider than 2.2 m | A flame over a crescent on the lake, the castle above the lake or a rose tree, below the rays of a sky |
+  | Up to 2.2 m | Rounds with a flower, a flame or a star on a trellis, in a column for each light |
+  | With a stone cross | Clear glass in a colored border, with an emblem in the two upper lights |
+  | Rose window | Petals round a hub, by the spokes of the tracery |
+
+  ![Windows of the great hall with a flame on a lake and a rose tree in stained glass](screens/castle-glass.webp)
+
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).

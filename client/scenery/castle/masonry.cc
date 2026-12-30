@@ -130,6 +130,7 @@ void Masonry::Warm(int corner, float torches) {
   const auto k = static_cast<std::size_t>(corner);
   const auto stuff = static_cast<Stuff>(colors_[4 * k + 3] / 8);
   if (stuff != Stuff::kGlass && stuff != Stuff::kPane &&
+      stuff != Stuff::kStained && stuff != Stuff::kStainedPane &&
       stuff != Stuff::kFlame) {
     light_[2 * k + 1] = std::min(light_[2 * k + 1] + torches, 1.4f);
   }
