@@ -2618,6 +2618,10 @@ items {
         rings { bone: "Hips" at { y: 0.015 } width: 0.182 depth: 0.13 }
         rings { bone: "Hips" at { y: -0.06 } width: 0.2 depth: 0.142 with: "LeftUpLeg" share: 0.2 split: true }
         straps { from_turn: 0 from_ring: 0.1 to_turn: 0 to_ring: 8.9 width: 0.009 height: 0.007 color: 0x8A2024FF }
+        straps { from_turn: 17 from_ring: 2.2 to_turn: 15.3 to_ring: 4.9 width: 0.009 height: 0.006 color: 0x8F8A7CFF }
+        straps { from_turn: -17 from_ring: 2.2 to_turn: -15.3 to_ring: 4.9 width: 0.009 height: 0.006 color: 0x8F8A7CFF }
+        straps { from_turn: 15.3 from_ring: 4.55 to_turn: 15.3 to_ring: 4.95 width: 0.014 height: 0.009 color: 0x6E6A5EFF }
+        straps { from_turn: -15.3 from_ring: 4.55 to_turn: -15.3 to_ring: 4.95 width: 0.014 height: 0.009 color: 0x6E6A5EFF }
         straps { from_turn: 150 from_ring: 3.2 to_turn: 158 to_ring: 8.8 width: 0.007 height: 0.004 color: 0x524F46FF }
         straps { from_turn: -150 from_ring: 3.2 to_turn: -158 to_ring: 8.8 width: 0.007 height: 0.004 color: 0x524F46FF }
         straps { from_turn: 30 from_ring: 7.15 to_turn: 50 to_ring: 8.4 width: 0.008 height: 0.004 color: 0x6E6A5EFF }
@@ -2725,15 +2729,17 @@ items {
       color: 0x2B2923FF
       shell {
         facing { z: -1 }
-        sweep: 316
-        sides: 16
-        thickness: 0.014
+        sweep: 326
+        sides: 18
+        thickness: 0.012
         rim: 0.007
         rim_color: 0x6E6A5EFF
         lining: 0x0E0D0AFF
-        rings { at { y: 0.262 z: -0.03 } width: 0.132 depth: 0.135 tilt: -0.03 }
-        rings { at { y: 0.247 z: -0.035 } width: 0.155 depth: 0.152 tilt: -0.028 }
-        rings { at { y: 0.222 z: -0.04 } width: 0.17 depth: 0.16 tilt: -0.02 }
+        rings { at { y: 0.278 z: -0.03 } width: 0.128 depth: 0.118 }
+        rings { at { y: 0.27 z: -0.035 } width: 0.15 depth: 0.14 }
+        rings { at { y: 0.245 z: -0.04 } width: 0.174 depth: 0.158 }
+        rings { at { y: 0.205 z: -0.045 } width: 0.19 depth: 0.165 }
+        rings { at { y: 0.162 z: -0.04 } width: 0.188 depth: 0.15 }
       }
     }
     hood {
@@ -2742,22 +2748,22 @@ items {
       color: 0x2B2923FF
       shell {
         facing { z: -1 }
-        sides: 16
+        sides: 18
         thickness: 0.012
-        rim: 0.007
+        ridge: 0.012
+        rim: 0.01
         rim_color: 0x6E6A5EFF
         lining: 0x0E0D0AFF
-        rings { at { y: 0.255 z: -0.145 } width: 0.15 depth: 0.04 }
-        rings { at { y: 0.22 z: -0.162 } width: 0.176 depth: 0.052 }
-        rings { at { y: 0.15 z: -0.172 } width: 0.17 depth: 0.053 }
-        rings { at { y: 0.075 z: -0.17 } width: 0.13 depth: 0.046 }
-        rings { at { y: 0.02 z: -0.163 } width: 0.072 depth: 0.03 }
-        rings { at { y: 0 z: -0.16 } width: 0.001 }
-        straps { from_turn: 0 from_ring: 0.1 to_turn: 0 to_ring: 4.2 width: 0.008 height: 0.006 color: 0x524F46FF }
-        straps { from_turn: -72 from_ring: 0.5 to_turn: 0 to_ring: 1.5 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: 0 from_ring: 1.5 to_turn: 72 to_ring: 0.5 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: -66 from_ring: 1.4 to_turn: 0 to_ring: 2.6 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: 0 from_ring: 2.6 to_turn: 66 to_ring: 1.4 width: 0.006 height: 0.005 color: 0x524F46FF }
+        rings { at { y: 0.255 z: -0.145 } width: 0.158 depth: 0.088 tilt: 0.035 }
+        rings { at { y: 0.215 z: -0.15 } width: 0.182 depth: 0.094 tilt: 0.03 }
+        rings { at { y: 0.14 z: -0.148 } width: 0.166 depth: 0.084 tilt: 0.015 }
+        rings { at { y: 0.06 z: -0.143 } width: 0.118 depth: 0.062 }
+        rings { at { z: -0.133 } width: 0.068 depth: 0.038 }
+        rings { at { y: -0.035 z: -0.125 } width: 0.026 depth: 0.016 }
+        rings { at { y: -0.045 z: -0.123 } width: 0.001 }
+        straps { from_turn: 0 from_ring: 0.1 to_turn: 0 to_ring: 4.8 width: 0.009 height: 0.005 color: 0x6E6A5EFF }
+        straps { from_turn: 74 from_ring: 0.7 to_turn: 16 to_ring: 3.2 width: 0.007 height: 0.005 color: 0x524F46FF }
+        straps { from_turn: -74 from_ring: 0.7 to_turn: -16 to_ring: 3.2 width: 0.007 height: 0.005 color: 0x524F46FF }
       }
     }
   }
@@ -2779,25 +2785,28 @@ items {
       bone: "Head"
       color: 0x2B2923FF
       shell {
-        facing { y: 1 }
-        sides: 16
+        facing { z: -1 }
+        sweep: 260
+        sides: 18
         thickness: 0.014
+        ridge: 0.016
+        rim: 0.009
         rim_color: 0x6E6A5EFF
         lining: 0x0E0D0AFF
-        rings { at { y: 0.112 z: 0.15 } width: 0.18 depth: 0.198 tilt: -0.03 }
-        rings { at { y: 0.12 z: 0.075 } width: 0.21 depth: 0.228 tilt: -0.02 }
-        rings { at { y: 0.13 z: -0.01 } width: 0.222 depth: 0.242 }
-        rings { at { y: 0.146 z: -0.095 } width: 0.206 depth: 0.246 }
-        rings { at { y: 0.156 z: -0.175 } width: 0.162 depth: 0.216 }
-        rings { at { y: 0.158 z: -0.24 } width: 0.108 depth: 0.16 }
-        rings { at { y: 0.15 z: -0.288 } width: 0.056 depth: 0.09 }
-        rings { at { y: 0.138 z: -0.32 } width: 0.02 depth: 0.034 }
-        rings { at { y: 0.134 z: -0.328 } width: 0.001 }
-        straps { from_turn: -180 from_ring: 0.09 to_turn: 180 to_ring: 0.09 width: 0.014 height: 0.003 color: 0x6E6A5EFF }
-        straps { from_turn: 0 from_ring: 0.2 to_turn: 0 to_ring: 7.1 width: 0.01 height: 0.007 color: 0x6E6A5EFF }
-        straps { from_turn: 180 from_ring: 3 to_turn: 180 to_ring: 7.1 width: 0.01 height: 0.007 color: 0x6E6A5EFF }
-        straps { from_turn: 62 from_ring: 1.1 to_turn: 108 to_ring: 4.6 width: 0.007 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: -62 from_ring: 1.1 to_turn: -108 to_ring: 4.6 width: 0.007 height: 0.005 color: 0x524F46FF }
+        point: 0.07
+        rings { at { y: 0.365 z: 0.0806 } width: 0.007 depth: 0.1206 tilt: 0.1243 sweep: 344 }
+        rings { at { y: 0.34 z: 0.0602 } width: 0.048 depth: 0.1552 tilt: 0.1042 sweep: 312 }
+        rings { at { y: 0.295 z: 0.0435 } width: 0.12 depth: 0.1935 tilt: 0.0613 sweep: 284 }
+        rings { at { y: 0.22 z: 0.0309 } width: 0.177 depth: 0.2259 tilt: 0.0328 sweep: 264 }
+        rings { at { y: 0.13 z: 0.0225 } width: 0.202 depth: 0.2445 tilt: 0.0377 sweep: 256 }
+        rings { at { y: 0.04 z: 0.0031 } width: 0.2 depth: 0.2391 tilt: 0.063 sweep: 262 }
+        rings { bone: "Neck" at { y: 0.085 z: 0.0043 } width: 0.189 depth: 0.2123 with: "Head" share: 0.6 tilt: 0.0346 sweep: 276 }
+        rings { bone: "Neck" at { y: 0.042 z: 0.0072 } width: 0.168 depth: 0.1632 with: "Spine2" share: 0.5 tilt: 0.0023 sweep: 294 }
+        rings { bone: "Neck" at { y: 0.012 z: 0.0032 } width: 0.184 depth: 0.1432 with: "Spine2" share: 0.5 tilt: 0.0218 sweep: 316 }
+        rings { bone: "Spine2" at { y: 0.132 z: -0.0135 } width: 0.206 depth: 0.1345 tilt: 0.0225 sweep: 340 }
+        straps { from_turn: 108 from_ring: 0.6 to_turn: 108 to_ring: 8.9 width: 0.006 height: 0.004 color: 0x524F46FF }
+        straps { from_turn: -108 from_ring: 0.6 to_turn: -108 to_ring: 8.9 width: 0.006 height: 0.004 color: 0x524F46FF }
+        straps { from_turn: 0 from_ring: 1 to_turn: 0 to_ring: 8.9 width: 0.009 height: 0.006 color: 0x6E6A5EFF }
       }
     }
     parts {
@@ -2807,30 +2816,9 @@ items {
       shell {
         facing { y: 1 }
         sides: 16
-        rings { at { y: 0.112 z: 0.09 } width: 0.187 depth: 0.196 }
-        rings { at { y: 0.108 z: 0.125 } width: 0.172 depth: 0.18 }
-        rings { at { y: 0.092 z: 0.163 } width: 0.142 depth: 0.146 }
-      }
-    }
-    parts {
-      shape: SHAPE_SHELL
-      bone: "Spine2"
-      color: 0x2B2923FF
-      shell {
-        facing { z: -1 }
-        sweep: 290
-        sides: 16
-        thickness: 0.012
-        rim: 0.008
-        rim_color: 0x524F46FF
-        lining: 0x0E0D0AFF
-        point: 0.12
-        rings { bone: "Head" at { y: -0.03 z: -0.02 } width: 0.158 depth: 0.145 }
-        rings { bone: "Neck" at { y: 0.03 z: -0.005 } width: 0.165 depth: 0.14 with: "Spine2" share: 0.5 tilt: 0.01 }
-        rings { at { y: 0.17 z: -0.022 } width: 0.178 depth: 0.124 tilt: 0.02 }
-        straps { from_turn: 0 from_ring: 0.3 to_turn: 0 to_ring: 1.95 width: 0.01 height: 0.007 color: 0x6E6A5EFF }
-        straps { from_turn: -76 from_ring: 1.0 to_turn: 0 to_ring: 1.5 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: 0 from_ring: 1.5 to_turn: 76 to_ring: 1.0 width: 0.006 height: 0.005 color: 0x524F46FF }
+        rings { at { y: 0.11 z: 0.08 } width: 0.184 depth: 0.19 }
+        rings { at { y: 0.108 z: 0.125 } width: 0.17 depth: 0.178 }
+        rings { at { y: 0.092 z: 0.16 } width: 0.143 depth: 0.148 }
       }
     }
   }
@@ -2905,10 +2893,11 @@ items {
         rings { at { y: -0.402 z: 0.009 } width: 0.063 }
         rings { bone: "LeftLeg" width: 0.064 depth: 0.0717 with: "LeftUpLeg" share: 0.5 }
         rings { bone: "LeftLeg" at { y: -0.028 z: -0.003 } width: 0.063 depth: 0.0706 }
-        rings { bone: "LeftLeg" at { y: -0.1 z: -0.009 } width: 0.062 }
-        rings { bone: "LeftLeg" at { y: -0.25 z: -0.022 } width: 0.067 }
+        rings { bone: "LeftLeg" at { y: -0.1 z: -0.014 } width: 0.063 depth: 0.069 }
+        rings { bone: "LeftLeg" at { y: -0.17 z: -0.022 } width: 0.066 depth: 0.073 }
+        rings { bone: "LeftLeg" at { y: -0.25 z: -0.025 } width: 0.067 depth: 0.071 }
         rings { bone: "LeftLeg" at { y: -0.385 z: -0.034 } width: 0.068 depth: 0.071 }
-        straps { from_turn: 90 from_ring: 1.2 to_turn: 90 to_ring: 9 width: 0.007 height: 0.004 color: 0x524F46FF }
+        straps { from_turn: 90 from_ring: 1.2 to_turn: 90 to_ring: 10 width: 0.007 height: 0.004 color: 0x524F46FF }
       }
     }
   }

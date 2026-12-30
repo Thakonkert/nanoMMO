@@ -90,6 +90,9 @@ a joint the rig lacks.
   bones of a skeleton as well. `Curl` closes the fingers from 16 and 24 degrees at ease to 88 and 92 round
   the hilt of a weapon, the grip of a shield or the reins of a mount, and folds the thumb over them. They
   open as the weapon goes to the back.
+- A ring of an open shell can have a `sweep` of its own angle in place of that of the shell, which narrows the
+  opening on the way there. The raised hood is one shell of ten upright rings, from a ridge 14 mm wide over the
+  crown to the shoulders. Its opening comes to a point over the brow and closes to 20 degrees at the throat.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.

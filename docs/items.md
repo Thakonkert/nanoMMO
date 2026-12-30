@@ -71,11 +71,13 @@ those of another.
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
   cap. The jerkin includes the mail of the sleeves and the skirt.
 - A helm is worn in place of the hair (`covers_hair` in the items file), while a cap is worn over it.
-- The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
+- The hood of the jacket lies on the back as an open pouch, over a cloak, until a Black Hood is worn, which draws it
   up over the head with the hair pressed under it.
 - The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
   [Figures](figures.md#figures)), which widen with the build of the player.
 - The client joins all pieces a player wears into one mesh, which is drawn at once.
+
+![The Black Hood on the head and the hood of the jacket on the back, from five sides](screens/hoods.webp)
 
 ## Cloaks
 
