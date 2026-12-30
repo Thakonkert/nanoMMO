@@ -47,6 +47,21 @@ Vector2 MiddleOf(const Outline& outline) {
   return Vector2Scale(sum, 1.0f / static_cast<float>(outline.size()));
 }
 
+struct Corners {
+  Vector2 low;
+  Vector2 high;
+};
+
+// The corners of the rectangle round an outline, which has a point or more.
+Corners CornersOf(const Outline& outline) {
+  Corners corners{.low = outline.front(), .high = outline.front()};
+  for (const Vector2& at : outline) {
+    corners.low = Vector2Min(corners.low, at);
+    corners.high = Vector2Max(corners.high, at);
+  }
+  return corners;
+}
+
 // Too small to lay, or without an inside.
 bool Sliver(const Outline& outline) {
   constexpr float kLeast = 0.012f;
@@ -55,15 +70,12 @@ bool Sliver(const Outline& outline) {
     return true;
   }
   float area = 0.0f;
-  Vector2 low = outline.front();
-  Vector2 high = outline.front();
   for (std::size_t k = 0; k < outline.size(); ++k) {
     const Vector2 a = outline[k];
     const Vector2 b = outline[(k + 1) % outline.size()];
     area += 0.5f * (a.x * b.y - b.x * a.y);
-    low = Vector2Min(low, a);
-    high = Vector2Max(high, a);
   }
+  const auto [low, high] = CornersOf(outline);
   return area < kLeast || high.x - low.x < kNarrow || high.y - low.y < kNarrow;
 }
 
@@ -89,9 +101,8 @@ std::vector<Outline> Around(Outline stone, const std::vector<Gap>& gaps,
     const float widest = std::max(at_foot, at_head);
     std::vector<Outline> kept;
     for (const Outline& part : left) {
-      const auto [first, last] =
-          std::ranges::minmax(part, {}, [](Vector2 at) { return at.x; });
-      if (last.x <= gap.middle - widest || first.x >= gap.middle + widest) {
+      const auto [start, end] = CornersOf(part);
+      if (end.x <= gap.middle - widest || start.x >= gap.middle + widest) {
         kept.push_back(part);
         continue;
       }
