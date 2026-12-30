@@ -90,27 +90,27 @@ round them
 
 | Bots | Monsters that think in a tick | Their time in a tick | Their share of the tick | The tick (mean) |
 |---|---|---|---|---|
-| 10, spread over the island | 242 Ã¢â€ â€™ 93 | 84 Ã¢â€ â€™ 96 Ã‚Âµs | 6.0% Ã¢â€ â€™ 6.9% | 1.4 Ã¢â€ â€™ 1.4 ms |
-| 100 at war in the middle of the Meadows, three runs of each | 845 Ã¢â€ â€™ 211 | 315 Ã¢â€ â€™ 220 Ã‚Âµs | 5.1% Ã¢â€ â€™ 3.4% | 6.2 Ã¢â€ â€™ 6.5 ms |
-| 400, spread (`load.sh 100 12`), the most at 20 ticks a second | 444 Ã¢â€ â€™ 152 | 247 Ã¢â€ â€™ 149 Ã‚Âµs | 0.7% Ã¢â€ â€™ 0.5% | 34.1 Ã¢â€ â€™ 28.1 ms |
-| 1,200, spread, at 2.5 ticks a second | 3,077 Ã¢â€ â€™ 630 | 1.58 Ã¢â€ â€™ 0.81 ms | 0.5% Ã¢â€ â€™ 0.2% | 343 Ã¢â€ â€™ 365 ms |
+| 10, spread over the island | 242 → 93 | 84 → 96 µs | 6.0% → 6.9% | 1.4 → 1.4 ms |
+| 100 at war in the middle of the Meadows, three runs of each | 845 → 211 | 315 → 220 µs | 5.1% → 3.4% | 6.2 → 6.5 ms |
+| 400, spread (`load.sh 100 12`), the most at 20 ticks a second | 444 → 152 | 247 → 149 µs | 0.7% → 0.5% | 34.1 → 28.1 ms |
+| 1,200, spread, at 2.5 ticks a second | 3,077 → 630 | 1.58 → 0.81 ms | 0.5% → 0.2% | 343 → 365 ms |
 
 Measured apart from the network, with players standing in the Meadows, the monsters' time in a tick
 was as follows. Finding the watched cells (`Watched`), a `std::set` of cells until 0.118.23, took 20
-to 50 Ã‚Âµs with players spread over many cells.
+to 50 µs with players spread over many cells.
 
 | Players | Before | Thinking less | Both changes |
 |---|---|---|---|
-| 100 within 20 m of the middle | 54 Ã‚Âµs | 26 Ã‚Âµs | 18 Ã‚Âµs |
-| 400 within 20 m | 200 Ã‚Âµs | 92 Ã‚Âµs | 56 Ã‚Âµs |
-| 100 within 170 m | 56 Ã‚Âµs | 75 Ã‚Âµs | 45 Ã‚Âµs |
-| 400 within 170 m | 197 Ã‚Âµs | 231 Ã‚Âµs | 100 Ã‚Âµs |
-| 1,000 within 170 m | 683 Ã‚Âµs | 744 Ã‚Âµs | 187 Ã‚Âµs |
+| 100 within 20 m of the middle | 54 µs | 26 µs | 18 µs |
+| 400 within 20 m | 200 µs | 92 µs | 56 µs |
+| 100 within 170 m | 56 µs | 75 µs | 45 µs |
+| 400 within 170 m | 197 µs | 231 µs | 100 µs |
+| 1,000 within 170 m | 683 µs | 744 µs | 187 µs |
 
-- Thinking less on its own (measured earlier that day) took the war's monsters from 326 to 241 Ã‚Âµs
-  and moved 400 spread bots' from 214 to 241 Ã‚Âµs, because the sleepers were cheap monsters in lands
+- Thinking less on its own (measured earlier that day) took the war's monsters from 326 to 241 µs
+  and moved 400 spread bots' from 214 to 241 µs, because the sleepers were cheap monsters in lands
   with one player or none, while those near players still scanned the whole land. Searching cells
-  took the 400 to 149 Ã‚Âµs.
+  took the 400 to 149 µs.
 - With 10 bots the cost stayed level, since a resting monster is nearly free and ten players are few
   to scan.
 - The tick's mean did not fall. With 100 at war it rose 0.1 to 0.5 ms in each of three run pairs (one
@@ -128,10 +128,10 @@ world per datagram).
 
 | Bots | Ticks a second | The tick (mean) | The worlds in a tick | Finding what each client has | Sent a second |
 |---|---|---|---|---|---|
-| 100 at war in the middle of the Meadows | 20 Ã¢â€ â€™ 20 Ã¢â€ â€™ 20 | 6.4 Ã¢â€ â€™ 3.6 Ã¢â€ â€™ 4.4 ms | 4.8 Ã¢â€ â€™ 2.0 Ã¢â€ â€™ 2.3 ms | 3.0 Ã¢â€ â€™ 0.39 Ã¢â€ â€™ 0.47 ms | 2.0 Ã¢â€ â€™ 2.0 Ã¢â€ â€™ 1.9 MB |
-| 400, spread (`load.sh 100 12`) | 20 Ã¢â€ â€™ 20 Ã¢â€ â€™ 20 | 35 Ã¢â€ â€™ 11 Ã¢â€ â€™ 17 ms | 31 Ã¢â€ â€™ 7.9 Ã¢â€ â€™ 13 ms | 20 Ã¢â€ â€™ 0.96 Ã¢â€ â€™ 1.4 ms | 58 Ã¢â€ â€™ 37 Ã¢â€ â€™ 69 MB |
-| 800, spread | 6.5 Ã¢â€ â€™ 17.6 Ã¢â€ â€™ 20 | 139 Ã¢â€ â€™ 49 Ã¢â€ â€™ 34 ms | 125 Ã¢â€ â€™ 38 Ã¢â€ â€™ 26 ms | 86 Ã¢â€ â€™ 3.9 Ã¢â€ â€™ 3.3 ms | 61 Ã¢â€ â€™ 178 Ã¢â€ â€™ 134 MB |
-| 1,200, spread | 2.6 Ã¢â€ â€™ 6.0 Ã¢â€ â€™ 12.3 | 328 Ã¢â€ â€™ 136 Ã¢â€ â€™ 70 ms | 299 Ã¢â€ â€™ 110 Ã¢â€ â€™ 56 ms | 172 Ã¢â€ â€™ 11 Ã¢â€ â€™ 6.6 ms | 79 Ã¢â€ â€™ 119 Ã¢â€ â€™ 186 MB |
+| 100 at war in the middle of the Meadows | 20 → 20 → 20 | 6.4 → 3.6 → 4.4 ms | 4.8 → 2.0 → 2.3 ms | 3.0 → 0.39 → 0.47 ms | 2.0 → 2.0 → 1.9 MB |
+| 400, spread (`load.sh 100 12`) | 20 → 20 → 20 | 35 → 11 → 17 ms | 31 → 7.9 → 13 ms | 20 → 0.96 → 1.4 ms | 58 → 37 → 69 MB |
+| 800, spread | 6.5 → 17.6 → 20 | 139 → 49 → 34 ms | 125 → 38 → 26 ms | 86 → 3.9 → 3.3 ms | 61 → 178 → 134 MB |
+| 1,200, spread | 2.6 → 6.0 → 12.3 | 328 → 136 → 70 ms | 299 → 110 → 56 ms | 172 → 11 → 6.6 ms | 79 → 119 → 186 MB |
 
 - 20 ticks a second held to 400 bots with episode 101's code, 700 with the server change and 900
   with both. Episodes 20 and 46 measured it to 1,200, before episode 70's delta worlds.
@@ -158,13 +158,13 @@ episode 102's code, where a client got all changed things near it whole, the sec
 
 | Bots | Ticks a second | The tick (mean) | Its p99 | Each client's world a second | Held back | Sent a second |
 |---|---|---|---|---|---|---|
-| 10, spread over the island | 20 Ã¢â€ â€™ 20 | 1.2 Ã¢â€ â€™ 1.2 ms | 2.5 Ã¢â€ â€™ 2.6 ms | 10 Ã¢â€ â€™ 11 KB | none | 0.1 Ã¢â€ â€™ 0.1 MB |
-| 100 at war in the middle of the Meadows, two runs of each | 20 Ã¢â€ â€™ 20 | 4.8 Ã¢â€ â€™ 5.4 ms | 15 Ã¢â€ â€™ 10 ms | 19 Ã¢â€ â€™ 17 KB | under 1% | 2.0 Ã¢â€ â€™ 1.8 MB |
-| 100, spread (`load.sh 100 12`) | 20 Ã¢â€ â€™ 20 | 4.7 Ã¢â€ â€™ 5.3 ms | 10 Ã¢â€ â€™ 18 ms | 57 Ã¢â€ â€™ 46 KB | 8% | 5.7 Ã¢â€ â€™ 4.6 MB |
-| 400, spread | 20 Ã¢â€ â€™ 20 | 14.7 Ã¢â€ â€™ 16.1 ms | 26 Ã¢â€ â€™ 20 ms | 124 Ã¢â€ â€™ 59 KB | 65% | 50 Ã¢â€ â€™ 24 MB |
-| 500, spread | 20 Ã¢â€ â€™ 20 | 20.3 Ã¢â€ â€™ 20.6 ms | 36 Ã¢â€ â€™ 30 ms | 170 Ã¢â€ â€™ 63 KB | 65% | 85 Ã¢â€ â€™ 31 MB |
-| 800, spread | 20 Ã¢â€ â€™ 20 | 34.4 Ã¢â€ â€™ 33.9 ms | 68 Ã¢â€ â€™ 40 ms | 175 Ã¢â€ â€™ 63 KB | 65% | 140 Ã¢â€ â€™ 51 MB |
-| 1,200, spread | 12.4 Ã¢â€ â€™ 15.6 | 69 Ã¢â€ â€™ 57 ms | 192 Ã¢â€ â€™ 75 ms | 147 Ã¢â€ â€™ 50 KB | 70% | 177 Ã¢â€ â€™ 61 MB |
+| 10, spread over the island | 20 → 20 | 1.2 → 1.2 ms | 2.5 → 2.6 ms | 10 → 11 KB | none | 0.1 → 0.1 MB |
+| 100 at war in the middle of the Meadows, two runs of each | 20 → 20 | 4.8 → 5.4 ms | 15 → 10 ms | 19 → 17 KB | under 1% | 2.0 → 1.8 MB |
+| 100, spread (`load.sh 100 12`) | 20 → 20 | 4.7 → 5.3 ms | 10 → 18 ms | 57 → 46 KB | 8% | 5.7 → 4.6 MB |
+| 400, spread | 20 → 20 | 14.7 → 16.1 ms | 26 → 20 ms | 124 → 59 KB | 65% | 50 → 24 MB |
+| 500, spread | 20 → 20 | 20.3 → 20.6 ms | 36 → 30 ms | 170 → 63 KB | 65% | 85 → 31 MB |
+| 800, spread | 20 → 20 | 34.4 → 33.9 ms | 68 → 40 ms | 175 → 63 KB | 65% | 140 → 51 MB |
+| 1,200, spread | 12.4 → 15.6 | 69 → 57 ms | 192 → 75 ms | 147 → 50 KB | 70% | 177 → 61 MB |
 
 - Decision 17 measured 94 KB a second per client at 500 bots in episode 20, counting all traffic,
   before the server sent each client a different world. Counted that way it is 63 now, since a world
@@ -206,16 +206,16 @@ there.
 
 | Crowd | Link | Each client a second | Datagrams a world | The choosing a tick | Speed off | Place off, p99 | Delay |
 |---|---|---|---|---|---|---|---|
-| 106 | even, 1 ms | 50.1 Ã¢â€ â€™ 17.8 KB | 3.41 Ã¢â€ â€™ 1.00 | 0.80 Ã¢â€ â€™ 0.28 ms | 0.04 Ã¢â€ â€™ 0.01% | 0.6 Ã¢â€ â€™ 0.6 cm | 104 Ã¢â€ â€™ 72 ms |
-| 106 | 50 ms round trip | 54.6 Ã¢â€ â€™ 17.9 KB | 3.98 Ã¢â€ â€™ 1.00 | 0.91 Ã¢â€ â€™ 0.28 ms | 0.05 Ã¢â€ â€™ 0.01% | 0.6 Ã¢â€ â€™ 0.6 cm | 135 Ã¢â€ â€™ 95 ms |
-| 106 | and 2% loss | 54.7 Ã¢â€ â€™ 17.9 KB | 3.98 Ã¢â€ â€™ 1.00 | 0.93 Ã¢â€ â€™ 0.29 ms | 0.09 Ã¢â€ â€™ 0.04% | 0.6 Ã¢â€ â€™ 0.7 cm | 135 Ã¢â€ â€™ 96 ms |
-| 106 | and 5% loss | 54.7 Ã¢â€ â€™ 18.0 KB | 3.98 Ã¢â€ â€™ 1.00 | 0.91 Ã¢â€ â€™ 0.29 ms | 0.14 Ã¢â€ â€™ 0.10% | 0.7 Ã¢â€ â€™ 0.7 cm | 135 Ã¢â€ â€™ 137 ms |
-| 106 | and 5% loss, 50 ms of jitter | 54.8 Ã¢â€ â€™ 18.1 KB | 3.99 Ã¢â€ â€™ 1.00 | 0.97 Ã¢â€ â€™ 0.29 ms | 0.33 Ã¢â€ â€™ 0.16% | 1.4 Ã¢â€ â€™ 0.7 cm | 135 Ã¢â€ â€™ 157 ms |
-| 500 | even, 1 ms | 76.4 Ã¢â€ â€™ 57.0 KB | 5.52 Ã¢â€ â€™ 3.00 | 13.1 Ã¢â€ â€™ 6.7 ms | 31.7 Ã¢â€ â€™ 0.07% | 262 Ã¢â€ â€™ 0.8 cm | 102 Ã¢â€ â€™ 67 ms |
-| 500 | 50 ms round trip | 76.9 Ã¢â€ â€™ 57.1 KB | 5.63 Ã¢â€ â€™ 3.00 | 12.8 Ã¢â€ â€™ 6.7 ms | 33.8 Ã¢â€ â€™ 0.09% | 295 Ã¢â€ â€™ 0.8 cm | 135 Ã¢â€ â€™ 95 ms |
-| 500 | and 2% loss | 76.9 Ã¢â€ â€™ 57.1 KB | 5.63 Ã¢â€ â€™ 3.00 | 13.1 Ã¢â€ â€™ 6.7 ms | 34.1 Ã¢â€ â€™ 0.13% | 299 Ã¢â€ â€™ 1.0 cm | 135 Ã¢â€ â€™ 95 ms |
-| 500 | and 5% loss | 76.9 Ã¢â€ â€™ 57.2 KB | 5.63 Ã¢â€ â€™ 3.00 | 12.9 Ã¢â€ â€™ 6.8 ms | 34.5 Ã¢â€ â€™ 0.19% | 300 Ã¢â€ â€™ 1.2 cm | 135 Ã¢â€ â€™ 95 ms |
-| 500 | and 5% loss, 50 ms of jitter | 76.8 Ã¢â€ â€™ 57.3 KB | 5.63 Ã¢â€ â€™ 3.00 | 13.0 Ã¢â€ â€™ 6.8 ms | 36.6 Ã¢â€ â€™ 0.28% | 315 Ã¢â€ â€™ 1.6 cm | 135 Ã¢â€ â€™ 122 ms |
+| 106 | even, 1 ms | 50.1 → 17.8 KB | 3.41 → 1.00 | 0.80 → 0.28 ms | 0.04 → 0.01% | 0.6 → 0.6 cm | 104 → 72 ms |
+| 106 | 50 ms round trip | 54.6 → 17.9 KB | 3.98 → 1.00 | 0.91 → 0.28 ms | 0.05 → 0.01% | 0.6 → 0.6 cm | 135 → 95 ms |
+| 106 | and 2% loss | 54.7 → 17.9 KB | 3.98 → 1.00 | 0.93 → 0.29 ms | 0.09 → 0.04% | 0.6 → 0.7 cm | 135 → 96 ms |
+| 106 | and 5% loss | 54.7 → 18.0 KB | 3.98 → 1.00 | 0.91 → 0.29 ms | 0.14 → 0.10% | 0.7 → 0.7 cm | 135 → 137 ms |
+| 106 | and 5% loss, 50 ms of jitter | 54.8 → 18.1 KB | 3.99 → 1.00 | 0.97 → 0.29 ms | 0.33 → 0.16% | 1.4 → 0.7 cm | 135 → 157 ms |
+| 500 | even, 1 ms | 76.4 → 57.0 KB | 5.52 → 3.00 | 13.1 → 6.7 ms | 31.7 → 0.07% | 262 → 0.8 cm | 102 → 67 ms |
+| 500 | 50 ms round trip | 76.9 → 57.1 KB | 5.63 → 3.00 | 12.8 → 6.7 ms | 33.8 → 0.09% | 295 → 0.8 cm | 135 → 95 ms |
+| 500 | and 2% loss | 76.9 → 57.1 KB | 5.63 → 3.00 | 13.1 → 6.7 ms | 34.1 → 0.13% | 299 → 1.0 cm | 135 → 95 ms |
+| 500 | and 5% loss | 76.9 → 57.2 KB | 5.63 → 3.00 | 12.9 → 6.8 ms | 34.5 → 0.19% | 300 → 1.2 cm | 135 → 95 ms |
+| 500 | and 5% loss, 50 ms of jitter | 76.8 → 57.3 KB | 5.63 → 3.00 | 13.0 → 6.8 ms | 36.6 → 0.28% | 315 → 1.6 cm | 135 → 122 ms |
 
 - At 106 the budget holds back none after the change, where it held back 47 units a world on the even
   link and 82 with a round trip of 50 ms.
@@ -235,31 +235,31 @@ players on the island and timed 300 steps of the world with the messages about d
 the second half of the run one drop falls and one player picks up all in reach in each tick. The numbers
 are medians in one process on an Apple M4 Pro beside other work, without sockets.
 
-| Players | Step, without drops Ã¢â€ â€™ with 500 | News of a tick where all lie still | News of a tick with a fall and a pick-up | `PickUpAll` | First list per client | Then per client a second |
+| Players | Step, without drops → with 500 | News of a tick where all lie still | News of a tick with a fall and a pick-up | `PickUpAll` | First list per client | Then per client a second |
 |---|---|---|---|---|---|---|
-| 100 within 20 m | 29.5 Ã¢â€ â€™ 32.2 Ã‚Âµs | 0.7 Ã‚Âµs | 11 Ã‚Âµs | 8.9 Ã‚Âµs | 11.7 KB | 684 B |
-| 100 within 120 m | 25.3 Ã¢â€ â€™ 27.3 Ã‚Âµs | 0.6 Ã‚Âµs | 6 Ã‚Âµs | 1.3 Ã‚Âµs | 5.0 KB | 314 B |
-| 400 within 20 m | 120 Ã¢â€ â€™ 123 Ã‚Âµs | 2.9 Ã‚Âµs | 44 Ã‚Âµs | 8.3 Ã‚Âµs | 12.1 KB | 700 B |
-| 400 within 120 m | 98 Ã¢â€ â€™ 102 Ã‚Âµs | 2.9 Ã‚Âµs | 27 Ã‚Âµs | 1.4 Ã‚Âµs | 5.0 KB | 319 B |
+| 100 within 20 m | 29.5 → 32.2 µs | 0.7 µs | 11 µs | 8.9 µs | 11.7 KB | 684 B |
+| 100 within 120 m | 25.3 → 27.3 µs | 0.6 µs | 6 µs | 1.3 µs | 5.0 KB | 314 B |
+| 400 within 20 m | 120 → 123 µs | 2.9 µs | 44 µs | 8.3 µs | 12.1 KB | 700 B |
+| 400 within 120 m | 98 → 102 µs | 2.9 µs | 27 µs | 1.4 µs | 5.0 KB | 319 B |
 
-- The 500 drops add 2 to 3 Ã‚Âµs to a step, which looks through them for those whose time is up.
+- The 500 drops add 2 to 3 µs to a step, which looks through them for those whose time is up.
 - Clients are told what changed, and a tick without a change costs a look at the cell of each player.
 - The first list is what a player gets on joining or coming back from another land, once, over TLS.
 
-The client was measured on the same Mac at 2560Ãƒâ€”1440 in the Woodblock print, with drops of all kinds
+The client was measured on the same Mac at 2560×1440 in the Woodblock print, with drops of all kinds
 spread over the 23 m before the camera and the same frame drawn with and without them in turns. The
 numbers are medians, and other jobs on the computer make the same frame vary by 1 ms between runs.
 
 | Drops in view | Place | GPU | CPU | Draws |
 |---|---|---|---|---|
-| 50 | Tall grass | 9.9 Ã¢â€ â€™ 10.6 ms | 4.0 Ã¢â€ â€™ 4.2 ms | 127 Ã¢â€ â€™ 189 |
-| 200 | Tall grass | 9.2 Ã¢â€ â€™ 12.1 ms | 3.8 Ã¢â€ â€™ 4.5 ms | 127 Ã¢â€ â€™ 381 |
-| 200 | Cobbles in the town | 10.9 Ã¢â€ â€™ 12.0 ms | 4.5 Ã¢â€ â€™ 5.3 ms | 71 Ã¢â€ â€™ 325 |
+| 50 | Tall grass | 9.9 → 10.6 ms | 4.0 → 4.2 ms | 127 → 189 |
+| 200 | Tall grass | 9.2 → 12.1 ms | 3.8 → 4.5 ms | 127 → 381 |
+| 200 | Cobbles in the town | 10.9 → 12.0 ms | 4.5 → 5.3 ms | 71 → 325 |
 
-- A drop costs the GPU about 14 Ã‚Âµs, a third of which is its pixels. The rest is its triangles, 700 for
+- A drop costs the GPU about 14 µs, a third of which is its pixels. The rest is its triangles, 700 for
   a sword and 1,140 for three bones. The grass that it presses and its glint cost less than the runs
   vary by.
-- `LyingDrops::Update` takes 4 Ã‚Âµs a frame for the 200.
+- `LyingDrops::Update` takes 4 µs a frame for the 200.
 - Shadows of drops reached 16 m at first, where 200 drops took 12.8 ms of the GPU.
 
 ## What a land costs the client
@@ -301,7 +301,7 @@ fastest of five runs.
 | Its textures on the GPU | 7.4 | 4.9 | 4.9 | 2.4 | 5.0 |
 
 - The quality leaves all of this as it is, since `set_terrain` builds the same scene for each and the
-  drawing then leaves parts of it out. The targets that a frame is drawn to take 48 MB at 1920Ãƒâ€”1080 on low
+  drawing then leaves parts of it out. The targets that a frame is drawn to take 48 MB at 1920×1080 on low
   and medium, and 54 on high.
 - The renderer takes another 46 MB of RAM, 33 MB of vertices and 18 MB of textures for the players and the
   effects, whichever the land. It took 98 MB of RAM and 65 MB of vertices while it made all creatures, mounts
@@ -326,11 +326,11 @@ two fighting a nearby rival first. Tick means cover the last 25 seconds of each 
 
 | Bots in Campus Martius | Ticks a second | The tick (mean) | Its p50 | The field a tick | Each client's world a second | Held back | Kills a minute | Standards taken a minute |
 |---|---|---|---|---|---|---|---|---|
-| 100 | 20 Ã¢â€ â€™ 20 | 3.76 Ã¢â€ â€™ 4.01 ms | 3.8 Ã¢â€ â€™ 4.0 ms | none Ã¢â€ â€™ 17 Ã‚Âµs | 27 Ã¢â€ â€™ 29 KB | 1.4% Ã¢â€ â€™ 1.4% | 120 Ã¢â€ â€™ 87 | none Ã¢â€ â€™ 0 |
-| 200 | 20 Ã¢â€ â€™ 20 | 6.29 Ã¢â€ â€™ 7.05 ms | 7.0 Ã¢â€ â€™ 7.4 ms | none Ã¢â€ â€™ 37 Ã‚Âµs | 50 Ã¢â€ â€™ 61 KB | 6.2% Ã¢â€ â€™ 21.6% | 240 Ã¢â€ â€™ 98 | none Ã¢â€ â€™ 2.7 |
-| 300 | 20 Ã¢â€ â€™ 20 | 10.56 Ã¢â€ â€™ 11.04 ms | 13.4 Ã¢â€ â€™ 14.1 ms | none Ã¢â€ â€™ 49 Ã‚Âµs | 63 Ã¢â€ â€™ 66 KB | 20.7% Ã¢â€ â€™ 32.6% | 313 Ã¢â€ â€™ 134 | none Ã¢â€ â€™ 2.7 |
+| 100 | 20 → 20 | 3.76 → 4.01 ms | 3.8 → 4.0 ms | none → 17 µs | 27 → 29 KB | 1.4% → 1.4% | 120 → 87 | none → 0 |
+| 200 | 20 → 20 | 6.29 → 7.05 ms | 7.0 → 7.4 ms | none → 37 µs | 50 → 61 KB | 6.2% → 21.6% | 240 → 98 | none → 2.7 |
+| 300 | 20 → 20 | 10.56 → 11.04 ms | 13.4 → 14.1 ms | none → 49 µs | 63 → 66 KB | 20.7% → 32.6% | 313 → 134 | none → 2.7 |
 
-- The field (four bosses thinking, blows on them, standard holders) takes 49 Ã‚Âµs a tick at 300 bots,
+- The field (four bosses thinking, blows on them, standard holders) takes 49 µs a tick at 300 bots,
   under half a percent, growing with players near the bosses, as a boss scans its cell and the
   eight round it.
 - The tick is 0.5 ms higher at 300 and 0.8 ms at 200, with four crowds at the standards in place of
@@ -346,11 +346,11 @@ score, and bots that storm the nearest rival tower once their faction holds two 
 
 | Bots in Campus Martius | Ticks a second | The tick (mean) | Its p50 | The field a tick | Each client's world a second | Held back | Kills a minute | Towers taken a minute |
 |---|---|---|---|---|---|---|---|---|
-| 100 | 20 Ã¢â€ â€™ 20 | 3.63 Ã¢â€ â€™ 4.09 ms | 3.6 Ã¢â€ â€™ 4.2 ms | 18 Ã¢â€ â€™ 17 Ã‚Âµs | 31 Ã¢â€ â€™ 34 KB | 1.5% Ã¢â€ â€™ 1.5% | 85 Ã¢â€ â€™ 70 | none Ã¢â€ â€™ 0 |
-| 200 | 20 Ã¢â€ â€™ 20 | 6.50 Ã¢â€ â€™ 7.32 ms | 7.2 Ã¢â€ â€™ 7.5 ms | 33 Ã¢â€ â€™ 31 Ã‚Âµs | 61 Ã¢â€ â€™ 64 KB | 18.4% Ã¢â€ â€™ 18.8% | 123 Ã¢â€ â€™ 123 | none Ã¢â€ â€™ 0 |
-| 300 | 20 Ã¢â€ â€™ 20 | 11.31 Ã¢â€ â€™ 11.39 ms | 14.6 Ã¢â€ â€™ 14.7 ms | 50 Ã¢â€ â€™ 37 Ã‚Âµs | 66 Ã¢â€ â€™ 69 KB | 31.3% Ã¢â€ â€™ 26.5% | 216 Ã¢â€ â€™ 232 | none Ã¢â€ â€™ 2.6 |
+| 100 | 20 → 20 | 3.63 → 4.09 ms | 3.6 → 4.2 ms | 18 → 17 µs | 31 → 34 KB | 1.5% → 1.5% | 85 → 70 | none → 0 |
+| 200 | 20 → 20 | 6.50 → 7.32 ms | 7.2 → 7.5 ms | 33 → 31 µs | 61 → 64 KB | 18.4% → 18.8% | 123 → 123 | none → 0 |
+| 300 | 20 → 20 | 11.31 → 11.39 ms | 14.6 → 14.7 ms | 50 → 37 µs | 66 → 69 KB | 31.3% → 26.5% | 216 → 232 | none → 2.6 |
 
-- The nine towers and their mending add little. At 300 bots the field takes 37 Ã‚Âµs against 50,
+- The nine towers and their mending add little. At 300 bots the field takes 37 µs against 50,
   because some bots were at the towers instead of near the bosses.
 - The tick is 0.1 ms higher at 300 and 0.8 ms at 200, at 20 ticks a second throughout. Client worlds
   grow a little with nine more units in view. The budget held back about as much at 200 and less at

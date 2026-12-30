@@ -101,9 +101,9 @@ logins a second at most.
 With `war`, odd bots are in Red and even ones in Blue, whose first bots found the guilds, declare war
 and invite the rest. A leader without the founding fee hunts and gathers gold near the camp until it
 can pay the price in `data/guilds.txtpb`. The keeper of a town uses its game-master gold command for
-the shortfall when it founds its guild. A bot at war waits at its camp, in lines of five 8 m west (Red) or east (Blue) of the
-spawn, until its side is all in or 90 s after joining, then targets the nearest enemy in sight before
-monsters and quests (`tools/bot/war.h`).
+the shortfall when it founds its guild. A bot at war waits at its camp, in lines of five 8 m west (Red)
+or east (Blue) of the spawn, until its side is all in or 90 s after joining, then targets the nearest
+enemy in sight before monsters and quests (`tools/bot/war.h`).
 
 With `campus`, sworn bots ask their herald to go while Campus Martius has over a minute left, and
 follow the `Move` there and back as for a handover (`tools/bot/campus.h`). There they pick targets
@@ -414,7 +414,7 @@ These aren't traced.
 The traceparent rides on what carries the request.
 
 - **The token.** Issuing a world-entry token is a producer span whose traceparent follows the player
-  id in the record, `token:<token>` holding `7 00-â€¦-01`. The world redeems it at hello and puts the
+  id in the record, `token:<token>` holding `7 00-…-01`. The world redeems it at hello and puts the
   hello under it, which makes entering a world one trace. Handover tokens work the same, which makes
   a deploy one trace across both instances. The hello span starts on arrival, before Redis returns
   its trace.

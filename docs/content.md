@@ -177,9 +177,8 @@ has its field's standards and towers and the player starts at the first base, in
 | A file fails to parse or to check | Keeps the content it had, and shows the error with its file and line in the events window and on standard error |
 | `world.txtpb` or `resources.txtpb` is among the saved files | Builds the land again behind the loading screen as well |
 
-The windows hold the content they read by reference, while the client makes these again from the
-new content, which shows a saved file's changes without a restart. The guild window instead keeps
-the founding price it read when the client started.
+The windows hold the content by reference, while the client makes these again from the new content,
+which shows a saved file's changes without a restart.
 
 | Made again | What it holds |
 |---|---|
