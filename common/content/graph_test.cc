@@ -58,6 +58,10 @@ TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
   std::erase_if(content.npcs.spawns, [&](const npcs::Spawn& spawn) {
     return content.npcs.kinds.at(spawn.kind()).name() == "Herald of Victoria";
   });
+  // Its giver has to stand in the land of the quest.
+  std::erase_if(content.quests, [](const auto& quest) {
+    return quest.second.name() == "Torches in the Pasture";
+  });
   EXPECT_EQ(CheckContent(content), absl::OkStatus());
   EXPECT_EQ(Problems(content), (std::vector<std::string>{
                                    "Herald of Victoria, an NPC",
