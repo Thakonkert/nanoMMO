@@ -289,7 +289,7 @@ msgstr ""
 msgid "Harvests $0% faster"
 msgstr ""
 
-#: client/ui/bag_window.cc
+#: client/ui/bag_window.cc client/ui/hotbar.cc
 msgid "Heals $0, one every $1 s"
 msgstr ""
 
@@ -1111,6 +1111,10 @@ msgstr ""
 msgid "You designed it. Ready again after $0 s."
 msgstr ""
 
+#: client/ui/hotbar.cc client/ui/skill_creator.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr ""
+
 #: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr ""
@@ -1725,10 +1729,6 @@ msgid "Take your time, and tell me what you like."
 msgstr ""
 
 #: client/ui/merchant_window.cc
-msgid "Buy"
-msgstr ""
-
-#: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."
 msgstr ""
 
@@ -2238,10 +2238,6 @@ msgid "$0 damage, ready again after $1 s."
 msgstr ""
 
 #: client/ui/skill_creator.cc
-msgid "$0 damage, $1 m reach, ready again after $2 s."
-msgstr ""
-
-#: client/ui/skill_creator.cc
 msgid "It burns for $0 a second, for $1 s."
 msgstr ""
 
@@ -2630,10 +2626,6 @@ msgstr ""
 
 #: client/ui/trainer_window.cc
 msgid "Known"
-msgstr ""
-
-#: client/ui/trainer_window.cc
-msgid "Learn"
 msgstr ""
 
 #: client/ui/viewer_window.cc

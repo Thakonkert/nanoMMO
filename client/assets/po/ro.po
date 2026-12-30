@@ -300,7 +300,7 @@ msgstr "Ocupă ambele mâini"
 msgid "Harvests $0% faster"
 msgstr "Recoltează cu $0% mai repede"
 
-#: client/ui/bag_window.cc
+#: client/ui/bag_window.cc client/ui/hotbar.cc
 msgid "Heals $0, one every $1 s"
 msgstr "Vindecă $0, câte una la $1 s"
 
@@ -1130,6 +1130,10 @@ msgstr "O lovitură cu ce e în mână."
 msgid "You designed it. Ready again after $0 s."
 msgstr "Abilitate proprie. Gata din nou după $0 s."
 
+#: client/ui/hotbar.cc client/ui/skill_creator.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr "$0 daune, rază de $1 m, gata din nou după $2 s."
+
 #: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
@@ -1745,10 +1749,6 @@ msgid "Take your time, and tell me what you like."
 msgstr "Fără grabă, marfa e la vedere."
 
 #: client/ui/merchant_window.cc
-msgid "Buy"
-msgstr "Cumpărare"
-
-#: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."
 msgstr "Rucsacul e plin. Întâi trebuie făcut loc."
 
@@ -2267,10 +2267,6 @@ msgid "$0 damage, ready again after $1 s."
 msgstr "$0 daune, gata din nou după $1 s."
 
 #: client/ui/skill_creator.cc
-msgid "$0 damage, $1 m reach, ready again after $2 s."
-msgstr "$0 daune, rază de $1 m, gata din nou după $2 s."
-
-#: client/ui/skill_creator.cc
 msgid "It burns for $0 a second, for $1 s."
 msgstr "Arde cu $0 pe secundă, timp de $1 s."
 
@@ -2662,10 +2658,6 @@ msgstr "Acestea se învață de la mine, fiecare la vremea ei."
 #: client/ui/trainer_window.cc
 msgid "Known"
 msgstr "Învățată"
-
-#: client/ui/trainer_window.cc
-msgid "Learn"
-msgstr "Învățare"
 
 #: client/ui/viewer_window.cc
 msgid "Idle"
@@ -7400,6 +7392,12 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Buy"
+#~ msgstr "Cumpărare"
+
+#~ msgid "Learn"
+#~ msgstr "Învățare"
 
 #~ msgid "Shirt"
 #~ msgstr "Cămașă"

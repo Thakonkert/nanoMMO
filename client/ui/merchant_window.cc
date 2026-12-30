@@ -7,22 +7,20 @@
 #include <vector>
 
 #include <imgui.h>
+#include "absl/strings/str_join.h"
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/looks/pages.h"
+#include "client/ui/shelf.h"
 #include "client/ui/theme.h"
 #include "server/world/inventory.h"
 
 namespace nanommo {
 
 namespace {
-
-constexpr float kPicture = 52.0f;
-constexpr float kNames = 82.0f;
-constexpr float kButtons = 250.0f;
 
 // Meters. The window closes beyond this distance.
 constexpr float kLeave = 6.0f;
@@ -49,51 +47,50 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     npc_.reset();
     return std::nullopt;
   }
+  std::vector<std::pair<const npcs::Ware*, const items::Item*>> wares;
+  for (const npcs::Ware& ware : sells_) {
+    if (const auto item = items_.by_id.find(ware.item());
+        item != items_.by_id.end()) {
+      wares.emplace_back(&ware, &item->second);
+    }
+  }
+  const auto count = static_cast<int>(wares.size());
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(370.0f), 0.0f});
+  ImGui::SetNextWindowSize({ShelfWidth(count), 0.0f});
   bool open = true;
   BeginPanel(name_.c_str(), &open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   SpokenText(Tr("Take your time, and tell me what you like."));
   ImGui::Separator();
   std::optional<protocol::Buy> buy;
-  for (const npcs::Ware& ware : sells_) {
-    const auto item = items_.by_id.find(ware.item());
-    if (item == items_.by_id.end()) {
-      continue;
+  {
+    Shelf shelf(count);
+    for (const auto& [ware, item] : wares) {
+      ImGui::PushID(static_cast<int>(ware->item()));
+      items::Stack one;
+      one.set_item(ware->item());
+      shelf.Next();
+      StackSlot(items_, &one, Shelf::picture());
+      std::vector<std::string> facts = ItemLines(items_, one);
+      facts.erase(facts.begin());
+      shelf.Describe(NameOf(*item), absl::StrJoin(facts, ", "));
+      const bool enough = bag.gold() >= ware->price();
+      const bool fits = Inventory(bag).Add(items_, one) == 0;
+      shelf.Price(GoldText(ware->price()), enough);
+      if (shelf.Button("Buy", enough && fits)) {
+        buy.emplace();
+        buy->set_npc(*npc_);
+        buy->set_item(ware->item());
+      }
+      if (!(enough && fits) &&
+          ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        Tooltip(enough ? Tr("Your bag is full. Make room for it first.")
+                       : Tr("You haven't that much gold."));
+      }
+      ImGui::PopID();
     }
-    ImGui::PushID(static_cast<int>(ware.item()));
-    items::Stack one;
-    one.set_item(ware.item());
-    const float top = ImGui::GetCursorPosY();
-    const float picture = Ui(kPicture);
-    StackSlot(items_, &one, picture);
-    const float line = ImGui::GetTextLineHeightWithSpacing();
-    ImGui::SetCursorPos({Ui(kNames), top + (picture / 2.0f) - line});
-    NameText(NameOf(item->second));
-    const bool enough = bag.gold() >= ware.price();
-    const bool fits = Inventory(bag).Add(items_, one) == 0;
-    ImGui::SetCursorPos({Ui(kNames), top + (picture / 2.0f)});
-    ImGui::TextColored(
-        ImGui::ColorConvertU32ToFloat4(enough ? colors::kGold : colors::kFaint),
-        "%s", GoldText(ware.price()).c_str());
-    ImGui::SetCursorPos(
-        {Ui(kButtons), top + ((picture - ImGui::GetFrameHeight()) / 2.0f)});
-    if (GameButton("Buy", Ui(90.0f), false, enough && fits)) {
-      buy.emplace();
-      buy->set_npc(*npc_);
-      buy->set_item(ware.item());
-    }
-    if (!(enough && fits) &&
-        ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-      Tooltip(enough ? Tr("Your bag is full. Make room for it first.")
-                     : Tr("You haven't that much gold."));
-    }
-    ImGui::SetCursorPosY(top + picture + Ui(6.0f));
-    ImGui::Dummy({0.0f, 0.0f});
-    ImGui::PopID();
   }
   ImGui::Separator();
   looks::DrawCoin();

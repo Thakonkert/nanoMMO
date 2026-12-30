@@ -81,9 +81,20 @@ std::string SkillLine(const skills::Skill& skill) {
     return absl::Substitute(Tr("You designed it. Ready again after $0 s."),
                             static_cast<float>(skill.cooldown_ms()) / 1000.0f);
   }
+  const float rests = static_cast<float>(skill.cooldown_ms()) / 1000.0f;
+  const skills::Effect& effect = skill.effect();
+  if (effect.damage() > 0) {
+    return absl::Substitute(
+        Tr("$0 damage, $1 m reach, ready again after $2 s."), effect.damage(),
+        effect.reach(), rests);
+  }
+  if (effect.heal() > 0) {
+    return absl::Substitute(Tr("Heals $0, one every $1 s"), effect.heal(),
+                            rests);
+  }
   return absl::Substitute(
       Tr("From a trainer, at level $0. Ready again after $1 s."), skill.level(),
-      skill.cooldown_ms() / 1000);
+      rests);
 }
 
 Hotbar::Hotbar(const SkillTable& skills,

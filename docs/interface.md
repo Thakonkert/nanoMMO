@@ -218,6 +218,9 @@ events have windows over the world as well.
   title, such as the bag, by its upper edge. `looks::Reink` goes over the vertices of a window once it's built
   and turns the colors of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn`
   or `OnSheet` drew, such as an item's place or the picture of a quest, keeps its colors.
+- What a merchant sells and a trainer teaches is in rows that scroll under the title, in two columns from six
+  on (`Shelf`, `client/ui/shelf.h`). A row says what the item does, or the damage, the reach and the rest of the
+  skill. A price the player can't afford is red.
 - `client/shaders/slab.frag` shades the wood in the shape that `looks::Slab` cuts. Its grain is the contours of
   noise stretched along the window, faint in the middle where the words are and stronger toward the edges, and
   a warm light falls on the corner of the title. A window without a title has 35 percent of that light and a
