@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "client/sound/recordings.h"
 #include "common/content/rig.h"
 #include "common/content/skills.h"
 #include "server/world/walking.h"
@@ -190,7 +191,8 @@ std::optional<Gait> Stage::GaitOf(const Figure& figure) const {
 
 Stereo Render(const Content& content, const Stage& stage, Ground ground,
               float seconds) {
-  Soundboard board(content, Takes::On::kThread);
+  Soundboard board(content, Takes::On::kThread,
+                   SkillRecordings(content.skills));
   const auto length = static_cast<std::size_t>(SamplesIn(seconds));
   Stereo mix = {.left = Samples(length), .right = Samples(length)};
   std::size_t done = 0;

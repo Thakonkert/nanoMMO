@@ -110,19 +110,6 @@ struct Cut {
   std::size_t beat = 0;
 };
 
-/// Seconds from the start of a skill to each of its hits, by the fx for a
-/// weapon skill.
-std::vector<float> BeatTimes(const skills::Skill& skill) {
-  std::vector<float> times;
-  for (const skills::Blow& blow : skill.effect().blows()) {
-    times.push_back(Time(blow.at_ms()));
-  }
-  if (times.empty()) {
-    times.push_back(Time(skill.effect().hit_ms()));
-  }
-  return times;
-}
-
 bool Hurts(const skills::Skill& skill) {
   return skill.effect().weapon() || skill.effect().damage() > 0;
 }
@@ -891,6 +878,17 @@ float Coldness(uint32_t color) {
   const float red = static_cast<float>((color >> 24) & 0xff) / 255.0f;
   const float blue = static_cast<float>((color >> 8) & 0xff) / 255.0f;
   return blue - red;
+}
+
+std::vector<float> BeatTimes(const skills::Skill& skill) {
+  std::vector<float> times;
+  for (const skills::Blow& blow : skill.effect().blows()) {
+    times.push_back(Time(blow.at_ms()));
+  }
+  if (times.empty()) {
+    times.push_back(Time(skill.effect().hit_ms()));
+  }
+  return times;
 }
 
 bool Bladed(const skills::Skill& skill) {

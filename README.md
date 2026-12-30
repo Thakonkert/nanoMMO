@@ -152,7 +152,7 @@ houses and campfires. I think this is worth doing because a change to how the ga
 diff that's reviewed and tested like the rest of the code, and a look made of numbers is one an agent
 could write while a world runs, which is one of the long-term questions above. The game started on Mixamo's characters and
 Quaternius's sword and skeleton, which are all gone now, while the fonts, the icons, the music and
-the weather's sound effects are still files ([Drawn from code](docs/graphics.md#drawn-from-code)
+the sounds of the skills and the weather are files ([Drawn from code](docs/graphics.md#drawn-from-code)
 has the full list).
 
 ## Get started
@@ -467,6 +467,8 @@ open it.
 ## Licence
 
 The code is under the [MIT licence](LICENSE), and the fonts are under the SIL Open Font License,
-which sits beside them in `client/assets/fonts` and `docs/theme/fonts`. The [music](client/assets/music/README.md) is the
-game's own. The weather's sound effects are Pixabay's, whose licence keeps them out of git, and
+which sits beside them in `client/assets/fonts` and `docs/theme/fonts`. The
+[music](client/assets/music/README.md) and the [sounds of the
+skills](client/assets/sounds/README.md#the-skills) are the game's own. The weather's sound effects
+are Pixabay's, whose licence keeps them out of git, and
 [client/assets/sounds](client/assets/sounds/README.md) says where to download them.

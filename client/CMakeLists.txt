@@ -17,7 +17,7 @@ target_link_libraries(nanommo_glsl PUBLIC raylib absl::no_destructor)
 
 add_library(nanommo_client_core
   settings.proto
-  platform/window.cc platform/full_screen.cc platform/frame_clock.cc platform/mouse_buttons.cc sound/audio.cc sound/jukebox.cc sound/score.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/water.cc sound/bones.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/collapse.cc sound/pyrotechnics.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
+  platform/window.cc platform/full_screen.cc platform/frame_clock.cc platform/mouse_buttons.cc sound/audio.cc sound/jukebox.cc sound/score.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/water.cc sound/bones.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/recordings.cc sound/collapse.cc sound/pyrotechnics.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc sound/bowing.cc sound/loops.cc sound/lute.cc sound/tune.cc sound/violin.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/graphics_rows.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc render/targets.cc render/skill_preview.cc figures/item_previews.cc render/postprocess.cc
@@ -145,7 +145,7 @@ endif()
 option(NANOMMO_PACK_CONTENT "Ship the content sealed in content.pack"
   ${pack_content})
 set(content_pack ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content.pack)
-set(shipped fonts images po)
+set(shipped fonts images po sounds/skills)
 # A browser checks the gateway with its own authorities.
 if(NOT EMSCRIPTEN)
   list(APPEND shipped authorities)
@@ -275,8 +275,9 @@ endif()
 install(TARGETS nanommo_client RUNTIME_DEPENDENCY_SET nanommo_client_libraries
   RUNTIME DESTINATION ${programs} COMPONENT client)
 foreach(folder ${shipped} music)
+  cmake_path(GET folder PARENT_PATH parent)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
-    DESTINATION ${files} COMPONENT client)
+    DESTINATION ${files}/${parent} COMPONENT client)
 endforeach()
 if(NANOMMO_PACK_CONTENT)
   install(FILES ${content_pack} DESTINATION ${files} COMPONENT client)
@@ -329,7 +330,7 @@ add_executable(nanommo_client_tests
   physics/physics_test.cc figures/limbs_test.cc figures/lazy_characters_test.cc figures/moves_test.cc figures/idles_test.cc figures/rigged_test.cc figures/rig_test.cc figures/wings_test.cc figures/plumes_test.cc figures/skull_test.cc figures/hair_test.cc figures/fx_test.cc figures/cover_test.cc figures/flits_test.cc figures/blows_test.cc figures/blasts_test.cc figures/telegraphs_test.cc figures/growth_test.cc
   render/triangles_test.cc render/style_test.cc render/graphics_test.cc
   figures/figures_test.cc figures/shells_test.cc figures/outfits_test.cc render/camera_test.cc render/parting_test.cc render/house_cut_test.cc render/rock_cut_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
-  sound/bones_test.cc sound/jukebox_test.cc sound/score_test.cc sound/sound_test.cc sound/strikes_test.cc sound/impacts_test.cc sound/pyrotechnics_test.cc sound/collapse_test.cc sound/takes_test.cc sound/mixer_test.cc sound/soundboard_test.cc ui/settings_test.cc ui/bag_window_test.cc
+  sound/bones_test.cc sound/jukebox_test.cc sound/score_test.cc sound/sound_test.cc sound/strikes_test.cc sound/impacts_test.cc sound/pyrotechnics_test.cc sound/collapse_test.cc sound/takes_test.cc sound/mixer_test.cc sound/recordings_test.cc sound/soundboard_test.cc ui/settings_test.cc ui/bag_window_test.cc
   scenery/castle/castle_test.cc scenery/castle/court_trees_test.cc scenery/castle/ivy_test.cc scenery/castle/atrium_test.cc figures/emblems_test.cc
   ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/head_test.cc figures/face_test.cc figures/fingers_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc ui/character_screen_test.cc
   ui/login_screen_test.cc ui/credits_test.cc ui/graphics_rows_test.cc render/login_scene_test.cc

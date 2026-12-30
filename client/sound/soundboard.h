@@ -20,6 +20,7 @@
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
 #include "client/sound/mixer.h"
+#include "client/sound/recordings.h"
 #include "client/sound/soundscape.h"
 #include "client/sound/strikes.h"
 #include "client/sound/synth.h"
@@ -74,8 +75,10 @@ class Soundboard {
     Space space = Space::kOpen;
   };
 
-  /// `departure` is a recording that replaces the synthesized portal sound.
+  /// `recordings` replace the synthesized sounds of skills, by skill id, and
+  /// `departure` that of a portal.
   Soundboard(const Content& content, Takes::On on,
+             std::map<uint32_t, Recording> recordings = {},
              std::optional<Samples> departure = std::nullopt);
 
   /// Processes a frame. Call after Renderer::Animate().
@@ -116,7 +119,7 @@ class Soundboard {
     float at = 0.0f;
     bool mines = false;
   };
-  /// Selects a CastSound or a HitSound.
+  /// Selects a CastSound, a HitSound or a Recording.
   struct Voicing {
     uint32_t skill = 0;
     Manner manner;
@@ -151,8 +154,10 @@ class Soundboard {
   void FallApart(const Scene& scene, const std::vector<const Figure*>& dead);
   void Swish(Arm arm, const Heard& heard, float volume, Role role, float in);
   void Strike(const Scene& scene, const Contact& contact);
-  void Hit(const Figure& attacker, const Contact& contact,
-           monsters::Material material, const Heard& heard);
+  /// The sound of the skill on its targets.
+  void Hit(const Figure& attacker, const Contact& contact, const Heard& heard);
+  /// The layer of your hits by the material of the target.
+  void Answer(monsters::Material material, const Heard& heard);
   void PlayStep(const Scene& scene, const Figure& figure, float loud = 1.0f);
   void Slide(const Scene& scene, const Figure& figure);
   void Rush(const Scene& scene, const Figure& figure);
@@ -161,6 +166,8 @@ class Soundboard {
   float LevelOf(uint32_t skill) const;
   const skills::Skill* SkillOf(uint32_t id) const;
   monsters::Material MaterialOf(const Figure& monster) const;
+  /// nullptr for a synthesized skill.
+  const Recording* RecordingOf(uint32_t skill) const;
   /// Gain of the skills of a figure.
   float ShareOf(const Figure& figure) const;
 
@@ -173,6 +180,7 @@ class Soundboard {
   /// By item id.
   std::map<uint32_t, Held> held_;
   std::map<uint32_t, skills::Skill> skills_;
+  std::map<uint32_t, Recording> recordings_;
   std::shared_ptr<const MadeSkills> made_;
   /// By Resource.pose.
   std::map<uint32_t, Harvesting> harvests_;

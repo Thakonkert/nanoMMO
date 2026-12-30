@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SOUND_STRIKES_H_
 
 #include <cstdint>
+#include <vector>
 
 #include "client/sound/impacts.h"
 #include "client/sound/synth.h"
@@ -36,6 +37,10 @@ Stereo CastSound(const skills::Skill& skill, const Manner& manner,
                  uint32_t seed);
 Stereo HitSound(const skills::Skill& skill, const Manner& manner, int beat,
                 uint32_t seed);
+
+/// Seconds from the start of a skill to each of its hits, by the fx for a
+/// weapon skill.
+std::vector<float> BeatTimes(const skills::Skill& skill);
 
 /// Seconds from the start of the cast sound to the first cut, 0 without cuts.
 float FirstCut(const skills::Skill& skill);
