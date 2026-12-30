@@ -1124,12 +1124,13 @@ void ChatWindow::DrawLines(const std::deque<protocol::Chat>& lines,
     DrawHelp();
   };
   const std::optional<std::size_t> help = help_.In(lines);
+  const int64_t now = absl::ToUnixSeconds(absl::Now());
   for (std::size_t i = 0; i < lines.size(); ++i) {
     const protocol::Chat& line = lines[i];
     if (help == i) {
       say_help();
     }
-    if (!InTab(line, tab_, events_)) {
+    if (!InTab(line, tab_, events_) || Lapsed(line, now)) {
       continue;
     }
     if (line.earlier() != earlier) {

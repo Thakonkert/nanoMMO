@@ -147,7 +147,8 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   const bool under = game_menu.open();
   const bool events_apart = settings.ui.events && !layout.touch;
   if (events_apart && !under) {
-    BuildEvents(connection.chat(), content, layout.events, &settings.ui.events);
+    BuildEvents(connection.chat(), content, layout.events, !chat.open(),
+                &settings.ui.events);
   }
   chat.set_events(!events_apart);
   chat.set_times(settings.ui.chat_times);
@@ -275,8 +276,9 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     *ask.mutable_party() = *answer;
     connection.Send(ask);
   }
-  const Menu::Choice choice = BuildMenu(connection, sent, figures, shown,
-                                        settings, reset_hotbar, hotbar, input);
+  const Menu::Choice choice =
+      BuildMenu(connection, sent, figures, content, shown, settings,
+                reset_hotbar, hotbar, input);
   BuildPersonMenu(connection, sent);
   if (layout.touch && !under) {
     bool opens = false;
@@ -355,6 +357,7 @@ void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
 
 Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
                                 const std::vector<Figure>& figures,
+                                const Content& content,
                                 const protocol::Inventory& shown,
                                 Settings& settings, bool* reset_hotbar,
                                 Hotbar& hotbar, const Input& input) {
@@ -447,6 +450,8 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       break;
     }
   }
+  ImGui::SetCursorScreenPos({page->min.x, page->max.y + Ui(12.0f)});
+  DrawLastRefusal(connection.chat(), content);
   game_menu.End();
   if (ask) {
     connection.Send(*ask);

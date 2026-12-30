@@ -67,7 +67,7 @@ constexpr std::array kOnDark = std::to_array<Inks>({
     {kEmoteLine, IM_COL32(216, 209, 199, 255)},
     {kTimeLine, kDust},
     {kLandLine, kChalk},
-    {kRefusedLine, kVermilion},
+    {kRefusedLine, IM_COL32(255, 130, 104, 255)},
     {kRed, kVermilion},
     {kUncut, kDust},
     {kWaiting, IM_COL32(216, 209, 199, 255)},
