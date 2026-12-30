@@ -318,6 +318,14 @@ events have windows over the world as well.
 - GLFW draws a cursor on macOS at one pixel per point, and `tools/patches/raylib-cursor-points.patch`
   makes that two.
 
+### Clicks
+
+A trackpad that taps to click presses and releases the button within a millisecond. raylib compares the buttons at
+the ends of two frames, which misses it, and ImGui reads raylib. `MouseButtons` (`client/platform/mouse_buttons.h`)
+stands between GLFW and raylib and passes on one change of a button per frame, which gives the release of a tap to
+the frame after its press. The world, the menu and the windows see a tap as a short click in this way, on a
+computer and in a browser.
+
 ### How it's drawn
 
 | Piece | File in `client/ui/looks` |
