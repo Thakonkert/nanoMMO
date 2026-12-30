@@ -1,0 +1,196 @@
+#include "client/ui/map.h"
+
+#include <array>
+#include <memory>
+#include <optional>
+#include <set>
+#include <utility>
+#include <vector>
+
+#include <imgui.h>
+#include "absl/status/statusor.h"
+#include "gtest/gtest.h"
+
+#include "client/figures/animator.h"
+#include "client/platform/window.h"
+#include "client/ui/game_menu.h"
+#include "client/ui/theme.h"
+#include "common/content/content.h"
+#include "common/content/continent.h"
+#include "common/content/world.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/place.h"
+#include "common/terrain/terrain.h"
+
+namespace {
+
+using nanommo::LandMap;
+using nanommo::MapSpot;
+using nanommo::MapTile;
+using nanommo::MapView;
+using nanommo::Place;
+using nanommo::SpotAt;
+
+constexpr std::array<MapTile, 2> kTiles{
+    {{.land = 0, .middle = {.x = 0.0f, .z = 0.0f}, .half = 256.0f},
+     {.land = 3, .middle = {.x = 0.0f, .z = 512.0f}, .half = 256.0f}}};
+
+TEST(MapSpot, IsCountedFromTheMiddleOfItsLand) {
+  const std::optional<MapSpot> here = SpotAt({.x = 12.0f, .z = -40.0f}, kTiles);
+  ASSERT_TRUE(here);
+  EXPECT_EQ(here->land, 0);
+  EXPECT_FLOAT_EQ(here->at.x, 12.0f);
+  EXPECT_FLOAT_EQ(here->at.z, -40.0f);
+  const std::optional<MapSpot> next = SpotAt({.x = 12.0f, .z = 472.0f}, kTiles);
+  ASSERT_TRUE(next);
+  EXPECT_EQ(next->land, 3);
+  EXPECT_FLOAT_EQ(next->at.x, 12.0f);
+  EXPECT_FLOAT_EQ(next->at.z, -40.0f);
+}
+
+TEST(MapSpot, IsUnsetPastTheEdgesOfTheLands) {
+  EXPECT_FALSE(SpotAt({.x = 257.0f, .z = 0.0f}, kTiles));
+  EXPECT_FALSE(SpotAt({.x = 0.0f, .z = -257.0f}, kTiles));
+  EXPECT_FALSE(SpotAt({.x = 0.0f, .z = 769.0f}, kTiles));
+  EXPECT_FALSE(SpotAt({}, {}));
+}
+
+TEST(MapView, FindsThePlaceUnderAPointOfATurnedMap) {
+  const MapView view{.centre = {.x = 30.0f, .z = -12.0f},
+                     .origin = {640.0f, 400.0f},
+                     .scale = 2.5f,
+                     .turn = 0.7f};
+  const Place under = view.Under(view(81.0f, 44.0f));
+  EXPECT_NEAR(under.x, 81.0f, 0.001f);
+  EXPECT_NEAR(under.z, 44.0f, 0.001f);
+}
+
+constexpr ImVec2 kScreen{1280.0f, 800.0f};
+constexpr nanommo::MenuPage kPage{.min = {300.0f, 60.0f},
+                                  .max = {1240.0f, 760.0f}};
+
+class MapPage : public testing::Test {
+ protected:
+  void SetUp() override {
+    absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+        nanommo::Window::Create("test", 64, 64,
+                                nanommo::Window::Visibility::kHidden);
+    ASSERT_TRUE(window.ok());
+    window_ = *std::move(window);
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = kScreen;
+    io.IniFilename = nullptr;
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    nanommo::LoadFonts(nanommo::FontFolder());
+
+    nanommo::JoinLands(true);
+    terrains_ = nanommo::JoinedTerrainsOf(content_.world, 1);
+    ASSERT_GT(terrains_.size(), 1u);
+    map_ = std::make_unique<LandMap>();
+    for (const nanommo::Terrain& terrain : terrains_) {
+      const int land = terrain.shape().join.land;
+      map_->Add(terrain, land,
+                nanommo::LandAt(nanommo::JoinedLandOf(content_.world, land),
+                                terrain.middle()));
+    }
+    const nanommo::Terrain& first = terrains_.front();
+    map_->Show(first, first.shape().join.land);
+    nanommo::Figure you;
+    you.you = true;
+    you.position = {first.middle().x, 0.0f, first.middle().z};
+    figures_.push_back(you);
+  }
+
+  void TearDown() override {
+    map_.reset();
+    if (ImGui::GetCurrentContext() != nullptr) {
+      ImGui::DestroyContext();
+    }
+    nanommo::JoinLands(false);
+  }
+
+  void Frame(ImVec2 mouse, bool down = false, float wheel = 0.0f) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.DeltaTime = 1.0f / 60.0f;
+    io.AddMousePosEvent(mouse.x, mouse.y);
+    io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos({0.0f, 0.0f});
+    ImGui::SetNextWindowSize(kScreen);
+    ImGui::Begin("page", nullptr, ImGuiWindowFlags_NoDecoration);
+    map_->BuildPage(kPage, figures_, wheel);
+    ImGui::End();
+    ImGui::Render();
+  }
+
+  std::optional<Place> Click(ImVec2 at) {
+    Frame(at);
+    Frame(at);
+    Frame(at, true);
+    Frame(at);
+    return map_->TakeWalk();
+  }
+
+  const nanommo::Content content_ = *nanommo::ReadContent(NANOMMO_CONTENT);
+  std::unique_ptr<nanommo::Window> window_;
+  std::vector<nanommo::Terrain> terrains_;
+  std::unique_ptr<LandMap> map_;
+  std::vector<nanommo::Figure> figures_;
+};
+
+TEST_F(MapPage, PointsAtThePlaceThatAClickWalksToInEachLandAndZoom) {
+  constexpr ImVec2 kMiddle{770.0f, 400.0f};
+  std::set<int> lands;
+  Frame(kMiddle);
+  Frame(kMiddle, false, -20.0f);
+  for (int zoom = 0; zoom < 6; ++zoom) {
+    for (float y = 20.0f; y < kScreen.y; y += 95.0f) {
+      for (const float x : {420.0f, 700.0f, 770.0f, 1100.0f}) {
+        const std::optional<Place> walk = Click({x, y});
+        ASSERT_TRUE(walk) << x << ", " << y;
+        const std::optional<MapSpot> spot = map_->pointed();
+        if (!spot) {
+          continue;
+        }
+        lands.insert(spot->land);
+        const Place middle = nanommo::Lands()[spot->land].middle;
+        EXPECT_NEAR(middle.x + spot->at.x, walk->x, 0.01f);
+        EXPECT_NEAR(middle.z + spot->at.z, walk->z, 0.01f);
+      }
+    }
+    Frame(kMiddle, false, 2.0f);
+  }
+  EXPECT_EQ(lands.size(), terrains_.size());
+}
+
+TEST_F(MapPage, PointsNowhereOverTheTabsAndPastTheEdgeOfTheLands) {
+  constexpr ImVec2 kMiddle{770.0f, 400.0f};
+  Frame(kMiddle);
+  Frame(kMiddle);
+  EXPECT_TRUE(map_->pointed());
+  Frame({40.0f, 400.0f});
+  EXPECT_FALSE(map_->pointed());
+  Frame(kMiddle, false, -20.0f);
+  Frame({1270.0f, 400.0f});
+  EXPECT_FALSE(map_->pointed());
+}
+
+TEST_F(MapPage, FollowsADragWithThePlaceUnderThePointer) {
+  constexpr ImVec2 kFrom{770.0f, 400.0f};
+  constexpr ImVec2 kTo{770.0f, 340.0f};
+  Frame(kFrom);
+  Frame(kFrom, false, 4.0f);
+  Frame(kFrom);
+  const std::optional<MapSpot> before = map_->pointed();
+  ASSERT_TRUE(before);
+  Frame(kFrom, true);
+  Frame(kTo, true);
+  const std::optional<MapSpot> after = map_->pointed();
+  ASSERT_TRUE(after);
+  EXPECT_EQ(after->land, before->land);
+  EXPECT_NEAR(after->at.x, before->at.x, 0.01f);
+  EXPECT_NEAR(after->at.z, before->at.z, 0.01f);
+}
+
+}  // namespace

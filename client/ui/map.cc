@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,6 +17,7 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/chart.h"
@@ -29,6 +31,9 @@ namespace {
 
 // Over which a sheet fades out, in meters.
 constexpr float kThins = 44.0f;
+
+// Size of the coordinates on the full map, in points.
+constexpr float kCoordinates = 19.0f;
 
 looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
   return {.on = view,
@@ -47,7 +52,23 @@ void DrawSquare(ImDrawList* draw, const Texture2D& texture, Place middle,
                      corner(-1.0f, 1.0f));
 }
 
+/// In whole meters from the middle of a land.
+std::string Coordinates(LocalPlace at) {
+  return absl::StrCat("x ", std::lround(at.x), "   z ", std::lround(at.z));
+}
+
 }  // namespace
+
+std::optional<MapSpot> SpotAt(Place place, std::span<const MapTile> tiles) {
+  for (const MapTile& tile : tiles) {
+    const LocalPlace at{.x = place.x - tile.middle.x,
+                        .z = place.z - tile.middle.z};
+    if (std::abs(at.x) <= tile.half && std::abs(at.z) <= tile.half) {
+      return MapSpot{.land = tile.land, .at = at};
+    }
+  }
+  return std::nullopt;
+}
 
 LandMap::~LandMap() { Clear(); }
 
@@ -315,10 +336,20 @@ void LandMap::Zoom(float by, ImVec2 at, const PageFrame& frame) {
   KeepOnLand(frame);
 }
 
+std::optional<MapSpot> LandMap::SpotOnSheets(Place place) const {
+  std::vector<MapTile> tiles;
+  tiles.reserve(sheets_.size());
+  for (const Sheet& sheet : sheets_) {
+    tiles.push_back({.land = sheet.site.land,
+                     .middle = sheet.site.middle,
+                     .half = sheet.half});
+  }
+  return SpotAt(place, tiles);
+}
+
 void LandMap::Steer(const PageFrame& frame, const std::vector<Figure>& figures,
                     float wheel) {
   const ImVec2 min = frame.min;
-  const ImVec2 origin = frame.origin;
   ImGui::SetCursorScreenPos(min);
   ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
   ImGui::InvisibleButton("##land", {frame.max.x - min.x, frame.max.y - min.y});
@@ -347,14 +378,15 @@ void LandMap::Steer(const PageFrame& frame, const std::vector<Figure>& figures,
     middle_.z -= by.y / scale;
     KeepOnLand(frame);
   }
+  const Place under = ViewOn(frame).Under(mouse);
   if (ImGui::IsItemDeactivated() && hovered && !dragged_) {
-    walk_ = Place{.x = middle_.x + (mouse.x - origin.x) / scale,
-                  .z = middle_.z + (mouse.y - origin.y) / scale};
+    walk_ = under;
   }
+  pointed_ = hovered && !TouchScreen() ? SpotOnSheets(under) : std::nullopt;
 }
 
-ImVec2 LandMap::WritePage(const MenuPage& page,
-                          const std::vector<Figure>& figures) {
+LandMap::Written LandMap::WritePage(const MenuPage& page,
+                                    const std::vector<Figure>& figures) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
   const std::string land(LandName(Lands()[land_].name));
@@ -363,24 +395,41 @@ ImVec2 LandMap::WritePage(const MenuPage& page,
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, title, {page.min.x, y}, looks::kChalk,
                   land);
+  ImVec2 next{page.min.x, y + Ui(2.0f)};
   if (const auto you = std::ranges::find_if(figures, &Figure::you);
       you != figures.end()) {
-    const float x = you->position.x - land_middle_.x;
-    const float z = you->position.z - land_middle_.z;
     const std::string place =
-        absl::StrCat("x ", static_cast<int>(std::lround(x)), "   z ",
-                     static_cast<int>(std::lround(z)));
-    y += looks::Say(draw, fonts.text, Ui(19.0f), {page.min.x, y + Ui(2.0f)},
-                    looks::kAsh, place) +
-         Ui(2.0f);
+        Coordinates({.x = you->position.x - land_middle_.x,
+                     .z = you->position.z - land_middle_.z});
+    const float size = Ui(kCoordinates);
+    y = next.y + looks::Say(draw, fonts.text, size, next, looks::kAsh, place);
+    next.x += looks::Extent(fonts.text, size, place).x + Ui(28.0f);
   }
-  return {right, y};
+  return {.max = {right, y}, .next = next};
+}
+
+ImVec2 LandMap::WritePointed(const Written& written) const {
+  if (!pointed_) {
+    return written.max;
+  }
+  std::string place = Coordinates(pointed_->at);
+  if (pointed_->land != land_) {
+    place = absl::StrCat(LandName(Lands()[pointed_->land].name), "   ", place);
+  }
+  ImFont* font = GetFonts().text;
+  const float size = Ui(kCoordinates);
+  const float tall = looks::Say(ImGui::GetWindowDrawList(), font, size,
+                                written.next, looks::kChalk, place);
+  return {std::max(written.max.x,
+                   written.next.x + looks::Extent(font, size, place).x),
+          std::max(written.max.y, written.next.y + tall)};
 }
 
 void LandMap::BuildPage(const MenuPage& page,
                         const std::vector<Figure>& figures, float wheel) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
+  pointed_.reset();
   if (sheets_.empty() || !Lands()[land_].minimap) {
     looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f), page.min,
                looks::kChalk, LandTitle(Lands()[land_]));
@@ -392,10 +441,11 @@ void LandMap::BuildPage(const MenuPage& page,
   // The text comes first, as the map goes by its size, and lies over the map.
   draw->ChannelsSplit(2);
   draw->ChannelsSetCurrent(1);
-  const ImVec2 written = WritePage(page, figures);
-  draw->ChannelsSetCurrent(0);
+  const Written written = WritePage(page, figures);
   const PageFrame frame = FrameOf(page);
   Steer(frame, figures, wheel);
+  const ImVec2 text_max = WritePointed(written);
+  draw->ChannelsSetCurrent(0);
   const ImVec2 min = frame.min;
   const ImVec2 max = frame.max;
   // Up to three edges of the screen, and faded toward the tabs alone.
@@ -404,10 +454,9 @@ void LandMap::BuildPage(const MenuPage& page,
       .max = max,
       .fade = {Ui(page.small ? 16.0f : 40.0f), 0.0f, 0.0f, 0.0f},
       .text_min = page.min,
-      .text_max = written,
+      .text_max = text_max,
       .around = Ui(page.small ? 16.0f : 24.0f)};
-  const MapView view{
-      .centre = middle_, .origin = frame.origin, .scale = ScaleOn(frame)};
+  const MapView view = ViewOn(frame);
   {
     const looks::Chalked chalked(draw, true, fade);
     DrawSheets(draw, view, min, max);
