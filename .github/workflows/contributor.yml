@@ -29,6 +29,8 @@ jobs:
         3. Open the menu under the server's name, choose Linked Roles, and pick "nanoMMO contributor". The "Contributor" role there covers nanoMMO, mvGPT and smollerGraph together.
 
         Your merged pull requests are counted when you pick the role, and GitHub can take a few minutes to list a new one.
+
+        We are on Reddit too, at https://www.reddit.com/r/nanoMMO/, where you are welcome to post about what you made.
     steps:
       - run: |
           found=$(gh api "repos/$REPO/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50" --jq \

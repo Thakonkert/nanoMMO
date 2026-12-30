@@ -15,7 +15,8 @@ quests, items and recipes are text files in `data/` that you can change while th
 - A comment on the issue that you're taking it keeps two people from writing the same change.
 - For an idea that isn't in the list, open an issue first, where we can talk it through before you
   write the code. A fix for a bug or a typo can go straight to a pull request.
-- For a question, or company while you build, join us on [Discord](https://discord.gg/VN4FYCXth5).
+- For a question, or company while you build, join us on [Discord](https://discord.gg/VN4FYCXth5)
+  or [Reddit](https://www.reddit.com/r/nanoMMO/).
 
 More labels say what a task takes.
 
