@@ -136,6 +136,11 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
 void AddFitting(Works& works, const Quarry& quarry,
                 const CastleFitting& fitting, std::vector<Lamp>& lamps,
                 uint32_t seed);
+/// A hooded keeper of the castle on a plinth, with a sword or with a candle by
+/// the seed.
+void AddStatue(Works& works, const Quarry& quarry, const CastleFitting& fitting,
+               Vector3 foot, float yaw, std::vector<Lamp>& lamps,
+               uint32_t seed);
 /// At its wick, in meters.
 void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
               float wide);

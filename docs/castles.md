@@ -118,13 +118,18 @@ off, a dark pane stands in each doorway in their place.
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
+- A statue (`client/scenery/castle/statue.cc`) is a keeper of the castle in a long gown, with a sword or a lit
+  candle in its hands by the seed of the fitting. Its hood is hollow, with a lining of the same stone.
+
+  ![A player before a statue in the great court, whose hood is empty and whose hands rest on a sword](screens/castle-statue.webp)
+
 - The courts and the bridge are paved in the cobbles of [a town's streets](buildings.md#streets), since
   `LayCobbles` lays them on what a `CobbleBed` describes (`client/scenery/paving.h`). A bed gives it the height
   of the ground, the places to leave out, such as lawns and walls, and the color and moss of a stone.
   `AddCobbles` (`client/scenery/castle/cobbles.h`) turns the stones into parts of the castle that are drawn
   within 95 m, with flagstones in their place further off. They cast no shadows.
 
-  ![The great court of Candlemere, paved in cobbles, with creepers up the columns of the cloister](screens/castle-court.webp)
+  ![The great court of Candlemere, paved in cobbles, with hooded statues round a fountain and creepers up the columns of the cloister](screens/castle-court.webp)
 
 - Round shafts, such as the pillars of the cellar and the columns of [the lobby](factions.md#campus-martius), are
   courses of beveled stones on a core of mortar (`AddShaft` in `client/scenery/castle/masonry.h`).

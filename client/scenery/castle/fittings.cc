@@ -136,7 +136,8 @@ class FittingBuilder {
         Fountain();
         break;
       case castle::Fitting::STATUE:
-        Statue();
+        AddStatue(works_, quarry_, fitting_, frame_.foot, frame_.yaw, lamps_,
+                  seed_);
         break;
       case castle::Fitting::THRONE:
         Throne();
@@ -415,45 +416,6 @@ class FittingBuilder {
         AddBeam(main_, fall(step), fall(step + 1), 0.035f, 0.035f, jet);
       }
     }
-  }
-
-  void Statue() {
-    // A scholar in a hood and a long gown, with a staff and a book.
-    Skin stone = quarry_.trim;
-    stone.tint = Tinted(stone.tint, 0.88f);
-    Box(0, 0.3f, 0, w_, 0.3f, d_, quarry_.trim);
-    Box(0, 0.66f, 0, w_ * 0.84f, 0.06f, d_ * 0.84f, quarry_.trim);
-    const float s = (h_ - 0.7f) / 2.5f;
-    const auto ring = [&](float x, float y, float z, float across, float up) {
-      return Ring{frame_.At(x * s, 0.7f + y * s, z * s), across * s, up * s};
-    };
-    AddLoft(main_,
-            std::vector<Ring>{
-                ring(0, 0.0f, 0, 0.42f, 0.36f), ring(0, 0.5f, 0, 0.32f, 0.27f),
-                ring(0, 1.1f, 0, 0.27f, 0.22f), ring(0, 1.6f, 0, 0.36f, 0.22f),
-                ring(0, 1.82f, 0.02f, 0.2f, 0.17f),
-                ring(0, 1.96f, 0.04f, 0.2f, 0.21f),
-                ring(0, 2.2f, 0.06f, 0.19f, 0.2f),
-                ring(0, 2.42f, 0.0f, 0.04f, 0.05f)},
-            9, stone);
-    AddLoft(main_,
-            std::vector<Ring>{ring(0, 2.02f, 0.2f, 0.11f, 0.11f),
-                              ring(0, 2.0f, 0.28f, 0.08f, 0.1f)},
-            6, quarry_.dark);
-    for (const float side : {-1.0f, 1.0f}) {
-      AddLoft(main_,
-              std::vector<Ring>{ring(side * 0.32f, 1.62f, 0.0f, 0.12f, 0.12f),
-                                ring(side * 0.42f, 1.26f, 0.1f, 0.13f, 0.12f),
-                                ring(side * 0.34f, 1.12f, 0.34f, 0.12f, 0.1f),
-                                ring(side * 0.3f, 1.14f, 0.42f, 0.05f, 0.05f)},
-              6, stone);
-    }
-    AddBeam(main_, frame_.At(0.34f * s, 0.7f, 0.42f * s),
-            frame_.At(0.34f * s, 0.7f + 2.6f * s, 0.42f * s), 0.03f, 0.03f,
-            stone);
-    Lathe(0.34f * s, 0.7f + 2.55f * s, 0.42f * s,
-          {{0.03f, 0.0f}, {0.1f, 0.12f}, {0.0f, 0.3f}}, 5, quarry_.gold, false);
-    Box(-0.3f * s, 0.7f + 1.2f * s, 0.46f * s, 0.12f, 0.16f, 0.04f, stone);
   }
 
   void Throne() {
