@@ -171,7 +171,10 @@ rooms dark, while the ground floor is always lit, since players walk into it.
 `RoomShell` (`client/scenery/room_walls.cc`) builds the walls of a room from the same `WallOpening`s that the
 outer walls are cut with. A `WallSheet` is the outer or the inner face of a wall with its openings left out,
 and the reveals between the two close the wall round a window. The lead and the bars of a window stand in the
-opening, with a pane behind them.
+opening, with a pane behind them. The upright bars of an arched window end at the arch, and one goes across where
+the arch begins.
+
+![A stone house in Kindlewick with an arched window beside its door](screens/arched-window.webp)
 
 | Distance from the camera | Window |
 |---|---|
