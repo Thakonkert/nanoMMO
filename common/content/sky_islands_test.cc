@@ -98,8 +98,9 @@ TEST(SkyIslandContent, KeepsAnIslandClearOfTheSeaAtItsLowest) {
 
 TEST(SkyIslandContent, RefusesAnIslandOverACastle) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
-  const auto land = std::ranges::find_if(
-      world.lands(), [](const auto& each) { return each.has_castle(); });
+  const auto land = std::ranges::find_if(world.lands(), [](const auto& each) {
+    return each.has_castle() && !each.castle().buried();
+  });
   ASSERT_NE(land, world.lands().end());
   const auto refusal = [&land](float x) {
     nanommo::world::Land own = *land;

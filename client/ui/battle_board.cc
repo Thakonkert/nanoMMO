@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cfloat>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -246,30 +248,84 @@ void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
   }
 }
 
-void DrawDungeonBoard(const protocol::Dungeon& dungeon, const std::string& land,
+std::string ProgressOf(const dungeon::Stage& stage,
+                       const protocol::Dungeon& dungeon) {
+  const bool devices = stage.devices_size() > 0;
+  const int all =
+      devices ? stage.devices_size() : static_cast<int>(stage.count());
+  if (all < 2) {
+    return {};
+  }
+  const int done = devices ? std::popcount(dungeon.lit())
+                           : static_cast<int>(dungeon.killed());
+  return absl::StrCat(std::min(done, all), " / ", all);
+}
+
+void DrawDungeonBoard(const protocol::Dungeon& dungeon, const world::Land& land,
                       const Box& place) {
   constexpr float kTitle = 27.0f;
   constexpr float kTime = 40.0f;
+  constexpr float kGoal = 18.0f;
   constexpr float kPad = 12.0f;
+  constexpr float kWidest = 250.0f;
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const std::string title = LandName(land);
+  const std::string title = LandName(land.name());
   const std::string time = HoursLeft(dungeon.left());
+  const auto cleared = static_cast<int>(dungeon.cleared());
+  std::string goal;
+  std::string progress;
+  if (cleared < land.stages_size()) {
+    goal = GoalOf(land.stages(cleared));
+    progress = ProgressOf(land.stages(cleared), dungeon);
+  } else if (land.stages_size() > 0) {
+    // Translators: On the board of a dungeon whose bosses are all defeated.
+    goal = Tr("Cleared");
+  }
   const ImVec2 named = looks::Extent(fonts.title, Ui(kTitle), title);
   const ImVec2 numbers = looks::Extent(fonts.bold, Ui(kTime), time);
+  const ImVec2 asked = goal.empty()
+                           ? ImVec2()
+                           : fonts.bold->CalcTextSizeA(
+                                 Ui(kGoal), FLT_MAX, Ui(kWidest), goal.c_str());
+  const ImVec2 counted = progress.empty()
+                             ? ImVec2()
+                             : looks::Extent(fonts.title, Ui(kGoal), progress);
   // Of the widest time, which keeps the smoke still while the numbers change.
-  const float across =
-      std::max(named.x, looks::Extent(fonts.bold, Ui(kTime), "00:00:00").x);
+  const float across = std::max(
+      {named.x, looks::Extent(fonts.bold, Ui(kTime), "00:00:00").x, asked.x});
+  const float below = goal.empty() ? 0.0f : asked.y + counted.y + Ui(6.0f);
   const ImVec2 min{place.min.x, place.min.y};
   const ImVec2 max{min.x + across + 2.0f * Ui(kPad),
-                   min.y + named.y + numbers.y + Ui(kPad)};
+                   min.y + named.y + numbers.y + below + Ui(kPad)};
   looks::Dusk(min, max, 0.7f);
   const float middle = (min.x + max.x) / 2.0f;
-  const float top = min.y + Ui(kPad / 2.0f);
-  looks::Write(draw, fonts.title, Ui(kTitle), {middle - named.x / 2.0f, top},
+  float line = min.y + Ui(kPad / 2.0f);
+  looks::Write(draw, fonts.title, Ui(kTitle), {middle - named.x / 2.0f, line},
                looks::kOchre, title);
-  looks::Write(draw, fonts.bold, Ui(kTime),
-               {middle - numbers.x / 2.0f, top + named.y}, looks::kBone, time);
+  line += named.y;
+  looks::Write(draw, fonts.bold, Ui(kTime), {middle - numbers.x / 2.0f, line},
+               looks::kBone, time);
+  line += numbers.y + Ui(4.0f);
+  const char* at = goal.c_str();
+  const char* end = at + goal.size();
+  while (at < end) {
+    const char* stop =
+        fonts.bold->CalcWordWrapPosition(Ui(kGoal), at, end, Ui(kWidest));
+    const std::string words(at, stop == at ? end : stop);
+    const ImVec2 size = looks::Extent(fonts.bold, Ui(kGoal), words);
+    looks::Write(draw, fonts.bold, Ui(kGoal), {middle - size.x / 2.0f, line},
+                 looks::kBone, words);
+    line += size.y;
+    at += words.size();
+    while (at < end && *at == ' ') {
+      ++at;
+    }
+  }
+  if (!progress.empty()) {
+    looks::Write(draw, fonts.title, Ui(kGoal),
+                 {middle - counted.x / 2.0f, line}, looks::kOchre, progress);
+  }
 }
 
 }  // namespace nanommo

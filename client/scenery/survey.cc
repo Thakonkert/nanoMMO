@@ -174,7 +174,9 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
     }
   }
 
-  if (own.has_castle()) {
+  if (own.castle().buried()) {
+    TakeRooms(own.castle());
+  } else if (own.has_castle()) {
     const Courts courts(own.castle());
     const Crag& crag = terrain.shape().crag;
     // About the middle of the shore that rises out of the lake round it.
@@ -246,6 +248,35 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
                  taken_[k] = 1;
                }
              });
+    }
+  }
+}
+
+void Survey::TakeRooms(const castle::Castle& castle) {
+  // Meters from the walls, and from a doorway.
+  constexpr float kWalls = 1.1f;
+  constexpr float kDoors = 2.6f;
+  const auto side = static_cast<std::size_t>(side_);
+  for (std::size_t k = 0; k < taken_.size(); ++k) {
+    const float x = corner_.x + static_cast<float>(k % side) + 0.5f;
+    const float z = corner_.z + static_cast<float>(k / side) + 0.5f;
+    const float own_x = x - castle.x();
+    const float own_z = z - castle.z();
+    const bool grows =
+        std::ranges::any_of(castle.wings(),
+                            [&](const castle::Wing& wing) {
+                              const float in = wing.wall() + kWalls;
+                              return wing.wild() &&
+                                     own_x > wing.in().x0() + in &&
+                                     own_x < wing.in().x1() - in &&
+                                     own_z > wing.in().z0() + in &&
+                                     own_z < wing.in().z1() - in;
+                            }) &&
+        std::ranges::none_of(castle.doors(), [&](const castle::Door& door) {
+          return std::hypot(door.x() - own_x, door.z() - own_z) < kDoors;
+        });
+    if (!grows) {
+      taken_[k] = 1;
     }
   }
 }

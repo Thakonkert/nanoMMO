@@ -295,7 +295,7 @@ events have windows over the world as well.
   | Where | Title | Under it |
   |---|---|---|
   | Campus Martius | Its name and the time to the end of the battle, or of the lobby | Score, kills and towers per faction |
-  | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers |
+  | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers, and the goal of its [stage](dungeons.md#stages) with how much of it is done |
   | Elsewhere, during a guild war | Guild war and the time to its end | The kills of the two guilds |
 
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which

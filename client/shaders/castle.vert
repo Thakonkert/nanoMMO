@@ -5,6 +5,8 @@ in vec2 vertexTexCoord;
 in vec2 vertexTexCoord2;
 in vec4 vertexColor;
 uniform mat4 mvp;
+// Of a moving piece, or the identity.
+uniform mat4 matModel;
 uniform float clock;
 // 1 while drawn into the shadow map, for its glass and flames to leave out.
 uniform float casting;
@@ -41,12 +43,12 @@ void main() {
     at.z += vertexTexCoord.y * vertexTexCoord.y * 0.05 *
             sin(clock * 5.3 + seed * 1.3);
   }
-  normal = vertexNormal;
+  normal = mat3(matModel) * vertexNormal;
   color = vertexColor;
   local = at;
   extent = vec3(0.0);
   still = vec2(0.0);
-  world = at;
+  world = (matModel * vec4(at, 1.0)).xyz;
   uv = vertexTexCoord;
   baked = vertexTexCoord2;
   gl_Position = mvp * vec4(at, 1.0);

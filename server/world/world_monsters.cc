@@ -65,6 +65,11 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
     if (monster.called_by != 0) {
       return;
     }
+    if (monster.once) {
+      monster.respawn =
+          std::max(monster.respawn - time, std::chrono::nanoseconds::zero());
+      return;
+    }
     const std::chrono::nanoseconds before = monster.respawn;
     Revive(monster, time, scene_.rng());
     if (monster.motion != Motion::kDead) {
@@ -117,6 +122,75 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
   }
   Hunt(monster, scene_.players(), around, ground(), time, scene_.rng(),
        paths_.get());
+}
+
+void World::SetStages(const world::Land& land,
+                      std::shared_ptr<const StageGrounds> grounds) {
+  delve_.Start(land, std::move(grounds));
+  for (auto& [id, monster] : monsters_) {
+    monster.respawn_time = std::max<std::chrono::nanoseconds>(
+        monster.respawn_time, kRoomStaysClear);
+  }
+  Toughen();
+}
+
+void World::Toughen() {
+  const dungeon::Stage* const stage = delve_.stage();
+  if (stage == nullptr || stage->kill() == 0) {
+    return;
+  }
+  const auto kind = scene_.content().monsters.kinds.find(stage->kill());
+  if (kind == scene_.content().monsters.kinds.end()) {
+    return;
+  }
+  const float more =
+      static_cast<float>(std::max<std::size_t>(scene_.players().size(), 1) - 1);
+  for (auto& [id, monster] : monsters_) {
+    if (monster.kind == stage->kill() && monster.motion != Motion::kDead) {
+      monster.max_health =
+          Times(kind->second.max_health(), 1.0f + stage->per_player() * more);
+      monster.sound_health = monster.max_health;
+      monster.health = monster.max_health;
+    }
+  }
+}
+
+void World::Explore() {
+  if (const dungeon::Stage* stage = delve_.stage();
+      stage != nullptr && stage->meet() != 0) {
+    for (const auto& [id, npc] : townsfolk_.all()) {
+      if (npc.kind == stage->meet() && npc.with != 0) {
+        delve_.Meet(npc.kind);
+      }
+    }
+  }
+  for (const Delve::Woken& woken : delve_.TakeWoken()) {
+    const auto kind = scene_.content().monsters.kinds.find(woken.kind);
+    if (kind == scene_.content().monsters.kinds.end()) {
+      continue;
+    }
+    // Golden angles, which spread them out and leave more places to try beside
+    // a wall.
+    uint32_t called = 0;
+    for (int k = 0; k < kPlacesToWake && called < woken.count; ++k) {
+      const float angle = 2.39996f * static_cast<float>(k);
+      const Place at{.x = woken.around.x + kAddsAround * std::sin(angle),
+                     .z = woken.around.z + kAddsAround * std::cos(angle)};
+      if (!ground().At(at.x, at.z).Walkable(PositionOf(at))) {
+        continue;
+      }
+      Monster monster = MonsterOf(kind->second, at.x, at.z);
+      monster.once = true;
+      monster.respawn_time = kWokenLies;
+      Spawn(std::move(monster));
+      ++called;
+    }
+  }
+  if (const CopyGround* next = delve_.Advance(); next != nullptr) {
+    scene_.Change(next->tiles);
+    paths_ = next->paths;
+    Toughen();
+  }
 }
 
 void World::CallAdds(uint32_t id, std::size_t phase) {

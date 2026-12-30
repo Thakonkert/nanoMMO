@@ -9,25 +9,27 @@
 
 #include "client/render/steps.h"
 #include "client/scenery/castle/court_trees.h"
+#include "client/scenery/castle/devices.h"
+#include "client/scenery/castle/graves.h"
 #include "client/scenery/castle/parts.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
 
+FittingFrame FittingFrame::At(Vector3 foot, float yaw) {
+  const Vector3 ahead{std::sin(yaw), 0.0f, std::cos(yaw)};
+  return {.foot = foot,
+          .right = {-ahead.z, 0.0f, ahead.x},
+          .ahead = ahead,
+          .yaw = yaw};
+}
+
+FittingFrame FittingFrame::Of(const CastleFitting& fitting) {
+  const Place way = WayOf(fitting.facing);
+  return At({fitting.x, fitting.y, fitting.z}, std::atan2(way.x, way.z));
+}
+
 namespace {
-
-// Where a fitting stands, with its front ahead.
-struct FittingFrame {
-  Vector3 foot;
-  Vector3 right;
-  Vector3 ahead;
-  float yaw;
-
-  Vector3 At(float x, float y, float z) const {
-    return {foot.x + x * right.x + z * ahead.x, foot.y + y,
-            foot.z + x * right.z + z * ahead.z};
-  }
-};
 
 void Candle(Works& works, const Quarry& quarry, Vector3 at, float tall) {
   Skin wax = quarry.plaster;
@@ -104,7 +106,7 @@ class FittingBuilder {
         fitting_(fitting),
         lamps_(lamps),
         seed_(seed),
-        frame_(FrameOf(fitting)),
+        frame_(FittingFrame::Of(fitting)),
         w_(fitting.width / 2.0f),
         d_(fitting.depth / 2.0f),
         h_(fitting.height),
@@ -173,20 +175,23 @@ class FittingBuilder {
       case castle::Fitting::TREE:
         Tree();
         break;
+      case castle::Fitting::TOMB:
+        AddTomb(works_, quarry_, fitting_, seed_);
+        break;
+      case castle::Fitting::BONES:
+        AddBones(works_, quarry_, frame_, 0.5f * w_ + 0.25f, seed_);
+        break;
+      case castle::Fitting::BRAZIER:
+        AddBrazier(works_, quarry_, frame_.foot);
+        AddBrazierFire(works_, quarry_, frame_.foot);
+        lamps_.push_back(BrazierLamp(frame_.foot));
+        break;
       default:
         break;
     }
   }
 
  private:
-  static FittingFrame FrameOf(const CastleFitting& fitting) {
-    const Place way = WayOf(fitting.facing);
-    return {.foot = {fitting.x, fitting.y, fitting.z},
-            .right = {-way.z, 0.0f, way.x},
-            .ahead = {way.x, 0.0f, way.z},
-            .yaw = std::atan2(way.x, way.z)};
-  }
-
   void Box(float x, float y, float z, float hx, float hy, float hz,
            const Skin& skin) {
     AddBox(main_, frame_.At(x, y, z), {hx, hy, hz}, frame_.yaw, skin);

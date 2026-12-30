@@ -140,6 +140,7 @@ class LandMap {
     /// With the names as the world file has them.
     looks::ChartSite site;
     float half = 0.0f;
+    /// Unset for a land under the ground, which shows its rooms alone.
     RenderTexture2D print{};
   };
 

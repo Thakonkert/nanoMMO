@@ -109,16 +109,22 @@ looks::ChartMarks LandMap::MarksOf(uint32_t target,
 }
 
 void LandMap::Add(const Terrain& terrain, int land, const world::Land& entry) {
-  sheets_.push_back({.site = {.land = land,
-                              .middle = terrain.middle(),
-                              .town = entry.town().name(),
-                              .town_radius = terrain.town(),
-                              .crossing = entry.crossing().name(),
-                              .crossing_at = terrain.shape().crossing},
-                     .half = terrain.half_size(),
-                     .print = looks::CutLand(
-                         terrain, entry, LookOf(land).sea.emission > 0.0f)});
+  const bool buried = entry.castle().buried();
+  sheets_.push_back(
+      {.site = {.land = land,
+                .middle = terrain.middle(),
+                .town = entry.town().name(),
+                .town_radius = terrain.town(),
+                .crossing = entry.crossing().name(),
+                .crossing_at = terrain.shape().crossing},
+       .half = terrain.half_size(),
+       .print = buried ? RenderTexture2D{}
+                       : looks::CutLand(terrain, entry,
+                                        LookOf(land).sea.emission > 0.0f)});
   if (terrain.castle() != nullptr) {
+    if (buried) {
+      level_ = looks::CourtLevel(terrain);
+    }
     ShowCastle(terrain, level_);
   }
 }
@@ -156,7 +162,8 @@ void LandMap::ShowCastle(const Terrain& terrain, std::optional<float> level) {
 void LandMap::Follow(const Terrain& terrain,
                      const std::vector<Figure>& figures) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (castles_.empty() || you == figures.end()) {
+  if (castles_.empty() || you == figures.end() ||
+      sheets_.front().print.id == 0) {
     return;
   }
   const std::optional<float> level =
@@ -217,7 +224,9 @@ void LandMap::DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                          ImVec2 max) const {
   draw->PushClipRect(min, max, true);
   for (const Sheet& sheet : sheets_) {
-    DrawSheet(draw, sheet, view);
+    if (sheet.print.id != 0) {
+      DrawSheet(draw, sheet, view);
+    }
   }
   if (!castles_.empty()) {
     const looks::CastlePrint& castle = castles_.front();

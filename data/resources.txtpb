@@ -41,7 +41,6 @@ resources {
   id: 3
   name: "Crypt Cluster"
   grows { biome: "crypt" plant: "crystal" }
-  grows { biome: "crypt" plant: "high crystal" }
   profession: MINING
   level: 3
   experience: 60

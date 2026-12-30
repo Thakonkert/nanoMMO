@@ -384,6 +384,14 @@ Storeys::Storeys(std::vector<StoreyPlan> plans) {
   storeys_.assign(storeys.begin(), storeys.end());
 }
 
+Storeys Storeys::Opened(int stages) const {
+  Storeys opened = *this;
+  for (Site& site : opened.sites_) {
+    site.stages_ = stages;
+  }
+  return opened;
+}
+
 bool Storeys::Near(float from_x, float from_z, float to_x, float to_z,
                    float room) const {
   return std::ranges::any_of(sites_, [&](const Site& site) {
@@ -487,6 +495,9 @@ const Doorway* Storeys::Site::Through(int cell, float x, float z, float height,
                                       float room) const {
   for (const uint16_t k : doorways_in_[cell]) {
     const Doorway& door = plan_.doorways[k];
+    if (door.after > stages_) {
+      continue;
+    }
     const float dx = std::abs(x - door.x);
     const float dz = std::abs(z - door.z);
     const float along = door.along_x ? dx : dz;
@@ -664,7 +675,8 @@ bool Storeys::Inside(float x, float y, float z, float room, bool cut) const {
              const Doorway& door = plan.doorways[k];
              const float dx = std::abs(x - door.x);
              const float dz = std::abs(z - door.z);
-             return (door.along_x ? dx : dz) <= door.reach &&
+             return door.after <= site.stages_ &&
+                    (door.along_x ? dx : dz) <= door.reach &&
                     (door.along_x ? dz : dx) <= door.half - room &&
                     door.sill <= y && door.top >= y + room;
            });

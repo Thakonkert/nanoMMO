@@ -34,6 +34,8 @@ class Scene {
   Scene(uint32_t seed, Tiles tiles, std::shared_ptr<const Content> content);
 
   const WorldGround& ground() const { return ground_; }
+  /// The same lands with other doors open.
+  void Change(Tiles tiles);
   const Content& content() const { return *content_; }
   const Built& built() const { return built_; }
   void Build(Built built) { built_ = std::move(built); }

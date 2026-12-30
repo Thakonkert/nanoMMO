@@ -50,6 +50,9 @@ std::string PlaceWithLand(const quests::Quest& quest,
 
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
+/// What a stage of a dungeon asks for.
+const char* GoalOf(const dungeon::Stage& stage);
+
 /// With the lines and the names of the speakers in the player's language.
 cinematics::Cinematic Translated(cinematics::Cinematic cinematic,
                                  const NpcTable& npcs);

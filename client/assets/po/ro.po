@@ -36,6 +36,23 @@ msgstr "Atingere"
 msgid "Standing glass"
 msgstr "Sticlă stătătoare"
 
+#. The F key at a bell, which "Bell" follows.
+#: client/app/hud.cc
+msgid "Toll"
+msgstr "Tragere"
+
+#: client/app/hud.cc
+msgid "Light"
+msgstr "Aprindere"
+
+#: client/app/hud.cc
+msgid "Bell"
+msgstr "Clopot"
+
+#: client/app/hud.cc
+msgid "Brazier"
+msgstr "Vas cu jar"
+
 # To check: "Făurit:" before the item, as "S-a făcut" would agree with its count.
 #. $0 is a tool, as "a Pickaxe".
 #: client/app/hud.cc
@@ -346,6 +363,11 @@ msgstr "$0, în așteptare"
 #: client/ui/battle_board.cc
 msgid "Guild war"
 msgstr "Război între bresle"
+
+#. On the board of a dungeon whose bosses are all defeated.
+#: client/ui/battle_board.cc
+msgid "Cleared"
+msgstr "Terminat"
 
 #: client/ui/character_screen.cc
 msgid "Level $0, of $1"
@@ -2837,7 +2859,7 @@ msgstr "N-a mers. Se poate încerca din nou."
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr "$0 nu e în joc și va primi șoapta la intrare, dacă intră într-o zi."
 
-#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc
+#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/net/player_actions.cc
 msgid "You're doing that too fast."
 msgstr "Asta se face prea repede."
 
@@ -3205,7 +3227,7 @@ msgstr "Nicio poartă de aici nu duce acolo."
 msgid "You're too far away from the gate."
 msgstr "Poarta e prea departe."
 
-#: server/world/copies.cc server/world/townsfolk.cc server/world/world_helpers.h
+#: server/world/copies.cc server/world/delve.cc server/world/townsfolk.cc server/world/world_helpers.h
 msgid "You can't, while you're dead."
 msgstr "Nu se poate cât timp personajul e mort."
 
@@ -3216,6 +3238,26 @@ msgstr "Poarta se deschide după primul drum până în ținutul din spatele ei,
 #: server/world/copies.cc
 msgid "The time in here is over, and you're outside the gate again."
 msgstr "Timpul dinăuntru s-a terminat, iar drumul duce din nou în fața porții."
+
+#: server/world/delve.cc
+msgid "There's no use for that now."
+msgstr "Acum nu folosește la nimic."
+
+#: server/world/delve.cc
+msgid "You're too far away for that."
+msgstr "Distanța e prea mare pentru asta."
+
+#: server/world/delve.cc
+msgid "That's done already."
+msgstr "Asta e deja făcut."
+
+#: server/world/delve.cc
+msgid "That was the wrong one. Something wakes up."
+msgstr "Nu era cel bun. Ceva se trezește."
+
+#: server/world/delve.cc
+msgid "All the doors in here are open now."
+msgstr "Toate porțile de aici sunt acum deschise."
 
 #: server/world/dueling.cc server/world/trading.cc
 msgid "Nobody of that name is here."
@@ -3870,6 +3912,26 @@ msgstr[1] "$0 a căzut, învins de $1 și încă $2 jucători. Se ridică din no
 msgstr[2] "$0 a căzut, învins de $1 și încă $2 de jucători. Se ridică din nou peste $3."
 
 #: server/world/world_combat.cc
+msgid "The $0 has fallen."
+msgstr "$0 a căzut."
+
+# To check: "Facțiunea $0", as the close line has "cu facțiunea $0 în
+# frunte", and "a cucerit" for taken.
+#. $1 is who took the most of its health.
+#: server/world/world_combat.cc
+msgid "The $0 has fallen to $1."
+msgstr "$0 a căzut, învins de $1."
+
+# To check: "învins" agrees with the boss, whose names are masculine.
+#. $1 is who took the most of its health, and $2 how many others helped.
+#: server/world/world_combat.cc
+msgid "The $0 has fallen to $1 and $2 other."
+msgid_plural "The $0 has fallen to $1 and $2 others."
+msgstr[0] "$0 a căzut, învins de $1 și încă $2 jucător."
+msgstr[1] "$0 a căzut, învins de $1 și încă $2 jucători."
+msgstr[2] "$0 a căzut, învins de $1 și încă $2 de jucători."
+
+#: server/world/world_combat.cc
 msgid "You were slain by a fighter of $0."
 msgstr "Lovitura fatală a dat-o un luptător al facțiunii $0."
 
@@ -4022,6 +4084,36 @@ msgctxt "land"
 msgid "Crypt"
 msgstr "Cripta"
 
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Speak with the sexton"
+msgstr "O vorbă cu groparul"
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Light the braziers in the maze"
+msgstr "Foc în vasele din labirint"
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Defeat the Bell Ringer"
+msgstr "Înfrângerea Clopotarului"
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Toll the bells, from the smallest to the largest"
+msgstr "Clopotele trase pe rând, de la cel mai mic la cel mai mare"
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Defeat the Buried King"
+msgstr "Înfrângerea Regelui Îngropat"
+
 # The field of Mars, as Romanian has it for Rome's Campus Martius.
 #. A land's name, which "The $0" makes a title.
 #: data/world.txtpb
@@ -4107,6 +4199,12 @@ msgstr "lângă armurărie"
 msgctxt "npc 15"
 msgid "in the grass past the crossroads"
 msgstr "în iarba de după răscruce"
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "behind the gate"
+msgstr "în spatele porții"
 
 #. A line of a cinematic.
 #: data/cinematics.txtpb
@@ -6052,6 +6150,48 @@ msgctxt "monster 28"
 msgid "Wild Griffin"
 msgstr "Grifon sălbatic"
 
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 29"
+msgid "Bell Ringer"
+msgstr "Clopotarul"
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 29 skill 1"
+msgid "Passing Bell"
+msgstr "Dangăt de moarte"
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 29 skill 2"
+msgid "Hammer Sweep"
+msgstr "Seceriș de ciocan"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 30"
+msgid "Buried King"
+msgstr "Regele Îngropat"
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 1"
+msgid "Royal Decree"
+msgstr "Poruncă regală"
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 2"
+msgid "Kingsguard Cleave"
+msgstr "Spintecarea gărzii"
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 3"
+msgid "Grave Lance"
+msgstr "Lancea mormântului"
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 1"
@@ -6226,6 +6366,18 @@ msgstr "Purtător de pâine"
 msgctxt "npc 16"
 msgid "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
 msgstr "Mecanismul ticăie, privește în sus și întinde o pâine. Pe coș e o etichetă pe care scrie patruzeci, Wenfold, înainte de răsărit."
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "Sexton"
+msgstr "Groparul"
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "I shut the doors below, and I can tell you how they open. Light the four braziers in the maze and the gate to the bells goes up. Get past the Ringer, and then toll the bells from the smallest to the largest. I tried another order once, and the whole floor got up."
+msgstr "Eu am închis porțile de jos și știu cum se deschid. Când ard toate cele patru vase cu jar din labirint, se ridică poarta spre clopote. După Clopotar urmează clopotele, trase de la cel mai mic la cel mai mare. Am încercat o dată altă ordine și s-a sculat toată podeaua."
 
 #. A quest's name.
 #: data/quests.txtpb

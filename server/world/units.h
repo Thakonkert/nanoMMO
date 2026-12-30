@@ -230,6 +230,8 @@ struct Monster {
   std::size_t phase = 0;
   /// Id of the boss that summoned this add, or 0. Adds don't respawn.
   uint32_t called_by = 0;
+  /// Doesn't respawn, and is gone at the end of its respawn time.
+  bool once = false;
   bool corrupted = false;
   /// max_health without the corruption.
   int sound_health = 0;

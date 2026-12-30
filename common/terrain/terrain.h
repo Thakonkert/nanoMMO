@@ -577,6 +577,10 @@ class Terrain {
   /// nullptr if the land has the ground alone.
   const Storeys* storeys() const { return storeys_.get(); }
 
+  /// A copy with the doorways open that need up to that many stages of a
+  /// dungeon, see Doorway::after. They're shut at first.
+  Terrain Opened(int stages) const;
+
   /// The castle's part of storeys(), or nullptr.
   const Storeys::Site* castle() const {
     return shape_.crag.top > 0.0f && storeys_ != nullptr

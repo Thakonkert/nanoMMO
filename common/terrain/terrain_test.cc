@@ -184,14 +184,11 @@ TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
   EXPECT_NEAR(share(grown[1], grown[0]), 5.0f / 9.0f, 0.06f);
   EXPECT_NEAR(share(grown[4], grown[1]), 1.0f / 6.0f, 0.04f);
   EXPECT_NEAR(share(grown[6], grown[7]), 4.0f / 7.0f, 0.08f);
-  for (const std::string_view name : {"Crypt", "Ashlands"}) {
-    const nanommo::Terrain island = Island(1, nanommo::LandNamed(name));
-    EXPECT_FALSE(island.trees().empty()) << name;
-    EXPECT_TRUE(std::ranges::all_of(
-        island.trees(),
-        [](const nanommo::Tree& tree) { return tree.wild == 0; }))
-        << name;
-  }
+  const nanommo::Terrain ashlands = Island(1, nanommo::LandNamed("Ashlands"));
+  EXPECT_FALSE(ashlands.trees().empty());
+  EXPECT_TRUE(std::ranges::all_of(
+      ashlands.trees(),
+      [](const nanommo::Tree& tree) { return tree.wild == 0; }));
   nanommo::IslandShape plain = Shape(nanommo::LandNamed("Meadows"));
   plain.wild.clear();
   plain.old_wood.wild.clear();
