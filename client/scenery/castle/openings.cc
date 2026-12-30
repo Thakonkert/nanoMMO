@@ -311,6 +311,8 @@ void DressArch(Works& works, const Quarry& quarry, const WallFrame& frame,
 void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
                 castle::Door::Kind kind) {
   const float deep = door.reach - Storeys::kBody - 0.05f;
+  const int main_from = works.main.corners();
+  const int fine_from = works.fine.corners();
   const Vector3 along =
       door.along_x ? Vector3{0.0f, 0.0f, 1.0f} : Vector3{1.0f, 0.0f, 0.0f};
   const Vector3 out =
@@ -324,7 +326,11 @@ void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
                          .top = door.top});
   Skin sides = quarry.stone;
   sides.tint = Tinted(sides.tint, 0.92f);
-  AddReveal(works.main, frame, gap, gap, deep, -deep, sides);
+  // Over the moldings of the walls that it goes through.
+  Gap lined = gap;
+  lined.half -= 0.03f;
+  lined.top -= 0.03f;
+  AddReveal(works.main, frame, lined, lined, deep, -deep, sides);
   // Worn in the middle, over the floors on both sides.
   const auto step = [&](float u, float o) {
     return frame.At(u, door.sill + 0.03f, o);
@@ -375,6 +381,15 @@ void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
       AddBeam(works.main, frame.At(-half, up, 0.2f * deep),
               frame.At(half, up, 0.2f * deep), 0.045f, 0.045f, quarry.iron);
     }
+  }
+  // Under a roof, as the rooms are.
+  constexpr float kSky = 0.62f;
+  constexpr float kTorches = 0.3f;
+  for (int k = main_from; k < works.main.corners(); ++k) {
+    works.main.Light(k, kSky, kTorches);
+  }
+  for (int k = fine_from; k < works.fine.corners(); ++k) {
+    works.fine.Light(k, kSky, kTorches);
   }
 }
 

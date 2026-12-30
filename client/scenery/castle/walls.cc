@@ -136,6 +136,10 @@ Quarry::Quarry(const castle::Look& look) {
             .warm = GetColor(look.warm()),
             .cool = GetColor(look.cool()),
             .mortar = GetColor(look.mortar())};
+  blocks = stones;
+  blocks.stone = stone.tint;
+  blocks.wide = 1.2f;
+  blocks.tall = 0.56f;
 }
 
 void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,

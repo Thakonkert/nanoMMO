@@ -36,7 +36,7 @@ add_library(nanommo_client_core
   scenery/gate.cc scenery/standards.cc scenery/towers.cc scenery/tower_magic.cc figures/spiders.cc scenery/campfires.cc scenery/fireworks.cc scenery/palisade.cc scenery/wall_line.cc scenery/bark.cc scenery/creepers.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
   scenery/castle/castle.cc scenery/castle/cobbles.cc scenery/castle/court_trees.cc scenery/castle/courts.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/model.cc
-  scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/atrium.cc scenery/castle/towers.cc scenery/castle/walls.cc
+  scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/stones.cc scenery/castle/atrium.cc scenery/castle/towers.cc scenery/castle/walls.cc
   scenery/carpentry.cc scenery/room_walls.cc scenery/doors.cc scenery/fountain.cc scenery/spills.cc scenery/automatons.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc scenery/canyon_fires.cc

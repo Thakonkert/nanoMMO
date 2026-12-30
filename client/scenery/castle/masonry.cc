@@ -230,6 +230,27 @@ float Gap::High(float u) const {
   return spring + std::sqrt(std::max(radius * radius - from * from, 0.0f));
 }
 
+float Gap::Reach(float v) const {
+  if (v < sill || v > top) {
+    return 0.0f;
+  }
+  if (round) {
+    const float up = v - (sill + top) / 2.0f;
+    return std::sqrt(std::max(half * half - up * up, 0.0f));
+  }
+  const float rise = top - spring;
+  if (v <= spring || rise <= 0.0f) {
+    return half;
+  }
+  if (rise < half) {
+    const float share = (v - spring) / rise;
+    return half * std::sqrt(std::max(1.0f - share * share, 0.0f));
+  }
+  const float radius = (rise * rise + half * half) / (2.0f * half);
+  const float up = v - spring;
+  return std::sqrt(std::max(radius * radius - up * up, 0.0f)) - radius + half;
+}
+
 std::vector<float> Gap::Stops() const {
   if (!round && top <= spring) {
     return {middle - half, middle + half};

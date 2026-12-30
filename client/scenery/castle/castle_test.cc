@@ -92,7 +92,7 @@ TEST_F(CastleScenery, StaysWithinItsTriangles) {
         part.near > 0.0f ? all : part.works.main.triangles();
   }
   EXPECT_LT(seen, 260000);
-  EXPECT_LT(near, 900000);
+  EXPECT_LT(near, 1300000);
   RecordProperty("seen", seen);
   RecordProperty("near", near);
 }
@@ -178,6 +178,36 @@ TEST(Masonry, LeavesAGapInAFace) {
   EXPECT_TRUE(hit(5.0f, 0.5f));
   EXPECT_TRUE(hit(5.0f, 3.5f));
   EXPECT_TRUE(hit(3.5f, 1.5f));
+}
+
+TEST(Masonry, LaysStonesUpToAGapAndLeavesItOpen) {
+  const nanommo::WallFrame frame =
+      nanommo::WallFrame::Flat({0, 0, 0}, {1, 0, 0}, {0, 0, 1});
+  const nanommo::Gap arch{
+      .middle = 3.0f, .half = 0.8f, .sill = 1.0f, .spring = 2.6f, .top = 3.6f};
+  Masonry mesh;
+  nanommo::AddStones(
+      mesh, frame,
+      {.u0 = 0.0f, .u1 = 6.0f, .v0 = 0.0f, .v1 = 4.5f, .gaps = {arch}},
+      nanommo::Dressed{}, kPlain, 9);
+  int proud = 0;
+  int walled = 0;
+  for (int i = 0; i < 60; ++i) {
+    for (int j = 0; j < 45; ++j) {
+      const float u = 0.05f + 0.1f * static_cast<float>(i);
+      const float v = 0.05f + 0.1f * static_cast<float>(j);
+      const Ray ray{{u, v, 1.0f}, {0.0f, 0.0f, -1.0f}};
+      const bool hit = Hits(mesh, ray, 1.5f);
+      if (std::abs(u - arch.middle) < arch.Reach(v) - 0.02f) {
+        EXPECT_FALSE(hit) << "at " << u << ", " << v;
+      } else if (std::abs(u - arch.middle) > arch.Reach(v) + 0.02f) {
+        EXPECT_TRUE(hit) << "at " << u << ", " << v;
+        ++walled;
+        proud += Hits(mesh, ray, 0.98f) ? 1 : 0;
+      }
+    }
+  }
+  EXPECT_GT(proud, 8 * walled / 10);
 }
 
 TEST(Masonry, TurnsItsTrianglesToTheirNormals) {

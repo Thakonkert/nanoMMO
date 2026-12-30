@@ -78,8 +78,8 @@ which the server stops players at (`RoomOf` in `server/world/field.cc`), and the
 its oculus, which the client builds over them with the masonry of the castle
 (`client/scenery/castle/atrium.cc`). `AlongWalls` in `common/content/campus.h` spaces the columns evenly along the
 walls, with one in each corner. The floor is of [a town's cobbles](castles.md#drawing), with bands in the color of
-the faction on both sides of the columns, and its emblem is laid into the middle. The columns are courses of beveled
-stones, and flags of the faction hang between them.
+the faction on both sides of the columns, and its emblem is laid into the middle. The walls and the
+columns are courses of beveled stones, and flags of the faction hang between them.
 
 ![The lobby of Victoria in Campus Martius, a square hall with red flags between its columns, a laurel in the floor and players in red cloaks and bronze armor](screens/campus-lobby.webp)
 

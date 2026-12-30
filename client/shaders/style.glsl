@@ -31,6 +31,16 @@ float StyleLuma(vec3 color) {
   return dot(color, vec3(0.299, 0.587, 0.114));
 }
 
+// From 0 in the open to 1 in a room.
+float styleIndoors = 0.0;
+
+// The light in the shade, which is violet from the sky outdoors. A room is in
+// the shade as a whole, and would be violet all over.
+vec3 StyleShade() {
+  vec3 room = StyleLuma(styleShade) * vec3(1.06, 1.0, 0.9);
+  return mix(styleShade, mix(room, styleShade, 0.08), styleIndoors);
+}
+
 float StyleDice(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
   p += dot(p, p.yxz + 33.33);
