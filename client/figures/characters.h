@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -25,8 +26,10 @@
 #include "client/render/instances.h"
 #include "client/render/triangles.h"
 #include "client/sound/soundscape.h"
+#include "common/content/figures.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
+#include "common/content/made.h"
 #include "common/content/monsters.pb.h"
 #include "common/content/rig.pb.h"
 #include "common/content/skills.pb.h"
@@ -118,6 +121,9 @@ class Characters {
   Placing BoneAt(const Figure& figure, int bone) const;
 
   void Learn(uint32_t skill, const skills::Look& look);
+  void LearnMade(std::shared_ptr<const MadeSkills> made) {
+    made_ = std::move(made);
+  }
 
   void LearnEmote(const skills::Emote& emote);
 
@@ -207,21 +213,27 @@ class Characters {
     float ends_ms = 0.0f;
   };
 
+  static constexpr std::size_t kMotions = protocol::Motion_ARRAYSIZE;
+
   struct Character {
     Model model;
     bool dressed = false;
     HeadShape head;
     std::optional<rig::Build> build;
     bool tinted = false;
-    /// By style, grown when first drawn.
-    mutable std::map<int, Hair> hairs;
+    bool bone = false;
+    /// By style and way of Lit(), grown when first drawn.
+    mutable std::map<std::pair<int, uint32_t>, Hair> hairs;
     /// Those with locks as they are under an item with `tucks_hair`.
-    mutable std::map<int, Hair> tucked;
+    mutable std::map<std::pair<int, uint32_t>, Hair> tucked;
+    /// Built when first drawn.
+    mutable std::map<FacePick, Mesh> faces;
     std::map<uint32_t, Garment> garments;
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
-    std::array<int, 5> clip_for{};
-    std::array<std::array<float, 2>, 5> footfalls{};
+    /// By motion, as the two below.
+    std::array<int, kMotions> clip_for{};
+    std::array<std::array<float, 2>, kMotions> footfalls{};
     float scale = 1.0f;
     bool leans = false;
     /// In m/s, with 0 for the rig's own speed.
@@ -236,7 +248,7 @@ class Characters {
     Joints joints{};
     Rigging rigging;
     /// Of the gaits by motion, Gait.armed for the right hand and the left.
-    std::array<std::optional<std::array<RiggedMove, 2>>, 5> armed;
+    std::array<std::optional<std::array<RiggedMove, 2>>, kMotions> armed;
     Idles idles;
     std::optional<Leaps> leaps;
     std::optional<Flight> flight;
@@ -246,6 +258,8 @@ class Characters {
     std::map<int, Piece> pieces;
     /// Corruption cells by variant, built when first drawn.
     mutable std::map<uint32_t, Mesh> cells;
+    /// Moves of skills with tracks of the hands, built when first played.
+    mutable std::map<uint32_t, RiggedMove> grips;
   };
 
   struct Pose {
@@ -258,9 +272,12 @@ class Characters {
   static void Dress(Character& character, const figures::Figures& figures,
                     const std::vector<figures::Part>& body);
 
-  /// Null for a style without hair.
-  const Hair* HairOf(const Character& character, int style,
+  /// Null for a style without hair. The light on it differs by `id`.
+  const Hair* HairOf(const Character& character, int style, uint32_t id,
                      bool tucked = false) const;
+
+  /// Null for a face without eyes and a mouth.
+  const Mesh* FaceOn(const Character& character, const FacePick& pick) const;
 
   static void Unload(Character& character);
 
@@ -272,6 +289,11 @@ class Characters {
   void PoseAs(const Character& character, const Figure& figure) const;
 
   void PoseBody(const Character& character, const Figure& figure) const;
+
+  /// Turns the right hand back along its forearm where it holds nothing, as the
+  /// stance has it round the grip of a sword.
+  void RestHand(const Character& character, const Figure& figure,
+                float share) const;
 
   /// Adds what a gait does with the weapons in the hands.
   void PoseArmed(const Character& character, const Figure& figure,
@@ -346,6 +368,8 @@ class Characters {
     float shown = 1.0f;
   };
 
+  /// `glows` lights the gem and shows wear, as in the world and not in a
+  /// picture.
   static void DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
                          float dissolve, bool glows, Instances& into);
 
@@ -397,7 +421,11 @@ class Characters {
   std::map<uint32_t, Weapon> weapons_;
   uint32_t armed_ = 0;
   std::optional<Swing> swing_;
+  /// nullptr for a skill without one.
+  const skills::Move* MoveOf(uint32_t skill) const;
+
   std::map<uint32_t, skills::Move> moves_;
+  std::shared_ptr<const MadeSkills> made_;
   std::map<uint32_t, skills::Emote> emotes_;
   skills::Move ride_;
   skills::Move tread_;

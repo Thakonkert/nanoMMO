@@ -14,6 +14,7 @@ namespace nanommo {
 const char* NameOf(const items::Item& item);
 const char* NameOf(const skills::Skill& skill);
 const char* NameOf(const skills::Part& part);
+const char* NameOf(const skills::Beat& beat);
 const char* NameOf(const monsters::Kind& kind);
 const char* NameOf(const npcs::Kind& kind);
 const char* NameOf(const quests::Quest& quest);
@@ -41,7 +42,17 @@ const char* PageOf(const quests::Quest& quest, const quests::Meet& meet,
 std::string PersonOf(const Content& content, const quests::Quest& quest,
                      const quests::Meet& meet);
 
+const char* PlaceOf(const quests::Quest& quest, const quests::Visit& visit);
+
+/// "The mill bridge, Meadows".
+std::string PlaceWithLand(const quests::Quest& quest,
+                          const quests::Visit& visit);
+
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
+
+/// With the lines and the names of the speakers in the player's language.
+cinematics::Cinematic Translated(cinematics::Cinematic cinematic,
+                                 const NpcTable& npcs);
 
 std::string NameOf(const monsters::Kind& kind, uint32_t count);
 

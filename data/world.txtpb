@@ -7,6 +7,41 @@ species {
   broadleaf { height: 5 }
 }
 species {
+  name: "oak"
+  broadleaf {
+    height: 5.5
+    crown: DOME
+    trunk: 0x6E5748FF
+    leaves: [0x6C863CFF, 0x829A48FF, 0x5A7436FF]
+  }
+}
+species {
+  name: "birch"
+  broadleaf {
+    height: 5.5
+    crown: SPRAYS
+    trunk: 0xE4DDD0FF bark: BANDED
+    leaves: [0xA6B050FF, 0x929F46FF, 0xBCBE64FF]
+  }
+}
+species {
+  name: "poplar"
+  broadleaf {
+    height: 6.5
+    crown: COLUMN
+    trunk: 0x8A7966FF
+    leaves: [0x55793FFF, 0x648848FF, 0x4A6C3AFF]
+  }
+}
+species {
+  name: "maple"
+  broadleaf {
+    height: 5
+    crown: DOME
+    leaves: [0xCF6A30FF, 0xDE8C3CFF, 0xBF502CFF]
+  }
+}
+species {
   name: "fir"
   fir {
     height: 6.5 radius: 2.2
@@ -176,7 +211,7 @@ continent {
     }
     south {
       width: 2.6
-      earth: 0xA98A5CFF
+      earth: 0xA67C54FF
       lanterns: 24
       through { x: 0 z: -256 }
       through { x: 2 z: -240 }
@@ -192,7 +227,7 @@ continent {
     north_z: 170 south_z: 332
     north {
       width: 2.6
-      earth: 0xA98A5CFF
+      earth: 0xA67C54FF
       lanterns: 24
       through { x: 0 z: 150 }
       through { x: -4 z: 165 }
@@ -268,9 +303,15 @@ continent {
 }
 # --8<-- [end:continent]
 
+war_songs: "painted-blades"
+
 # River, lake, old wood, and a town at the center.
 lands {
   name: "Meadows"
+  songs: "rain-on-the-boulevard"
+  songs: "ash-and-gold"
+  songs: "a-quiet-room"
+  songs: "clockwork-waltz"
   # The highest island ends at 118.
   ceiling: 140
   seed: 0
@@ -389,11 +430,16 @@ lands {
   }
   old_wood {
     across: 120 out: 95 tall: 0.35 giants: 0.04
-    wild { species: "fir" weight: 3 }
-    wild { species: "broadleaf" weight: 2 }
+    wild { species: "fir" weight: 4 }
+    wild { species: "oak" weight: 3 }
+    wild { species: "birch" weight: 1 }
   }
-  wild { species: "broadleaf" weight: 6 }
-  wild { species: "fir" weight: 1 }
+  wild { species: "broadleaf" weight: 4 }
+  wild { species: "oak" weight: 5 }
+  wild { species: "birch" weight: 4 }
+  wild { species: "poplar" weight: 2 }
+  wild { species: "maple" weight: 1 }
+  wild { species: "fir" weight: 2 }
   # Meters. The town wall bulges out to 41.7 m at its gates.
   clearing: 42
   town {
@@ -1850,7 +1896,7 @@ lands {
   # Roads from the four gates past the landmarks.
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 24
     through { x: 0 z: -39 }
     through { x: 0 z: -45 }
@@ -1868,7 +1914,7 @@ lands {
   }
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 24
     through { x: 39 z: 0 }
     through { x: 43.5 z: 1.4 }
@@ -1886,7 +1932,7 @@ lands {
   # To the crossing.
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 7
     through { x: 47.6 z: 6.8 }
     through { x: 51 z: 12 }
@@ -1896,7 +1942,7 @@ lands {
   }
   roads {
     width: 2.6
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 24
     bridge {
       width: 2.8
@@ -1921,7 +1967,7 @@ lands {
   }
   roads {
     width: 2.4
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 26
     through { x: 1.4 z: 47 }
     through { x: 8 z: 51 }
@@ -1945,7 +1991,7 @@ lands {
   }
   roads {
     width: 2.4
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     lanterns: 26
     bridge {
       width: 2.6
@@ -1976,7 +2022,7 @@ lands {
   }
   roads {
     width: 2.4
-    earth: 0xA98A5CFF
+    earth: 0xA67C54FF
     bridge {
       width: 2.2
       rise: 1.5
@@ -2015,6 +2061,9 @@ lands {
 # --8<-- [start:ashlands]
 lands {
   name: "Ashlands"
+  songs: "last-tram-home"
+  songs: "gilded-rain"
+  songs: "old-europe"
   ceiling: 90
   seed: 1000
   biome: "ashlands"
@@ -2147,8 +2196,11 @@ lands {
 
 lands {
   name: "Crypt"
+  songs: "night-train"
+  songs: "ballroom-of-dust"
   seed: 2000
   dungeon: true
+  open_s: 1200
   biome: "crypt"
   gates { to: "Meadows" x: 0 z: -10 }
   wading: 0
@@ -2222,6 +2274,7 @@ lands {
 
 lands {
   name: "Campus Martius"
+  songs: "painted-blades"
   seed: 3000
   # Without gates, since players enter through the herald of their faction.
   battle: true
@@ -2235,8 +2288,8 @@ lands {
     top: 14
     cliff: 2.4
     ragged: 1.6
-    sides: 0x2A2438FF
-    tops: 0x4A4168FF
+    sides: 0x1A191FFF
+    tops: 0x26242DFF
     fires { apart: 13 height: 3.3 flame: 1.2 color: 0xFFA03CFF }
     # From the bases to the Eagle.
     ways {
@@ -2378,6 +2431,9 @@ lands {
 # --8<-- [start:candlemere]
 lands {
   name: "Candlemere"
+  songs: "the-grand-hall"
+  songs: "snow-steppe"
+  songs: "old-europe"
   proper: true
   seed: 4000
   biome: "highlands"
@@ -2404,8 +2460,10 @@ lands {
     lowest: 1.2
     highest: 20
   }
-  wild { species: "fir" weight: 4 }
+  wild { species: "fir" weight: 8 }
   wild { species: "broadleaf" weight: 1 }
+  wild { species: "birch" weight: 2 }
+  wild { species: "oak" weight: 1 }
   # From the respawn point around the gate to the bridge.
   roads {
     width: 3
@@ -2884,7 +2942,7 @@ biomes {
     inks {
       paper: [0.99, 0.93, 0.78]
       key: [0.16, 0.14, 0.34]
-      ground: [0.5, 0.74, 0.28]
+      ground: [0.4, 0.55, 0.25]
       earth: [0.9, 0.62, 0.34]
       foliage: [0.1, 0.5, 0.36]
       shadow: [0.38, 0.28, 0.64]
@@ -2968,7 +3026,7 @@ biomes {
     tall_size { smallest: 0.7 spread: 0.45 }
     width: 0.034
     lean: 0.3
-    tips: [0x86B653FF, 0xAFBE5CFF, 0x62A05AFF]
+    tips: [0x7C9C4CFF, 0x9EA654FF, 0x5C8648FF]
     lowest: 0.6
     highest: 12
     shine: 0.6
@@ -2998,7 +3056,7 @@ biomes {
   weather { weather: WEATHER_STORM weight: 2 }
   weather { weather: WEATHER_MIST weight: 2 }
   ambience { wind: 0.12 }
-  floor { soil: 0x5E9C3CFF soil_share: 0.5 woods: 0x6E6A34FF woods_share: 0.6 mud: 0x7C6444FF mud_share: 0.75 patches: 0x9DB04AFF patches_share: 0.5 patch: 38 }
+  floor { soil: 0x64803CFF soil_share: 0.5 woods: 0x6E6A34FF woods_share: 0.6 mud: 0x7C6444FF mud_share: 0.75 patches: 0x94904CFF patches_share: 0.5 patch: 38 }
   # Flower drifts in the open.
   plants {
     name: "poppy"
@@ -3223,16 +3281,16 @@ biomes {
   night_grade { lift: [0.014, 0.009, 0.016] gain: [1, 0.98, 0.98] vibrance: 0.12 contrast: 0.06 }
   motes { colors: [0xFFB040FF, 0xFF7A2EFF, 0xFFD080FF] count: 110 size: 0.05 rise: 0.6 wander: 0.4 glow: 2.4 night_colors: [0xFF9A30FF, 0xFF6A1EFF] night_glow: 2.8 }
   discs { swell: 2.4 sun_low: [1.8, 0.62, 0.2] sky_glow: 0.8 patches: 0.3 }
-  # Burnt grass, with embers at some of the tips.
+  # Dry straw and burnt tufts, with embers at some of the tips.
   turf {
-    cover: 0.05
-    tall: 0.1
-    patch: 20
-    size { smallest: 0.12 spread: 0.16 }
-    tall_size { smallest: 0.35 spread: 0.35 }
+    cover: 0.24
+    tall: 0.34
+    patch: 16
+    size { smallest: 0.14 spread: 0.2 }
+    tall_size { smallest: 0.4 spread: 0.45 }
     width: 0.03
     lean: 0.6
-    tips: [0x2A2220FF, 0x3E322CFF]
+    tips: [0xC2A468FF, 0x8A6A40FF, 0x4A382CFF]
     lowest: 2
     highest: 12
     heads { share: 0.03 colors: [0xFF7A2EFF, 0xFFB040FF] size: 0.02 glow: 2.5 }
@@ -3266,7 +3324,8 @@ biomes {
   weather { weather: WEATHER_ASH weight: 6 }
   weather { weather: WEATHER_FIRE weight: 7 }
   ambience { wind: 0.2 lava: 0.55 }
-  floor { soil: 0xA2764FFF soil_share: 0.5 woods: 0x6E4A3AFF woods_share: 0.4 patches: 0xCFA878FF patches_share: 0.5 patch: 34 }
+  # Pale sand over rust.
+  floor { soil: 0x9A6644FF soil_share: 0.6 woods: 0x5A3E34FF woods_share: 0.55 patches: 0xD8C09CFF patches_share: 0.75 patch: 24 }
   # Lava seams in the crust.
   plants {
     name: "ember seam"
@@ -3410,12 +3469,12 @@ biomes {
       size: 2.5
       seam: 0x8CFFC0FF
       glow: 1.4
-      seam_width: 0.4
+      seam_width: 0.22
       drift: 0.05
       bubbles: 0.15
     }
   }
-  underfoot { sand: GROUND_STONE grass: GROUND_STONE rock: GROUND_STONE snow: GROUND_STONE }
+  underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_STONE snow: GROUND_STONE }
   magic { strands: 0x4FCF5EFF shade: 0x12403EFF sparks: 0xEBFF9CFF }
   catches { item: 22 weight: 1 level: 1 experience: 35 }
   # A diminished chord.
@@ -3541,7 +3600,7 @@ biomes {
   }
   sand: 0xC8AC7CFF
   grass: 0x87904CFF
-  rock: 0x8E765EFF
+  rock: 0x38322DFF
   snow: 0xECE4D2FF
   trees: 0xCEC4A0FF
   glow { rim: 0.4 bloom: 0.28 soft_bloom: 0.2 bloom_reach: 1.3 haze: 0.25 haze_height: 3 }
@@ -3570,19 +3629,7 @@ biomes {
   weather { weather: WEATHER_STORM weight: 2 }
   weather { weather: WEATHER_MIST weight: 2 }
   # The glass of the walls, from one side of the land to the other.
-  floor { soil: 0x2A2634FF soil_share: 1 patches: 0x3A3546FF patches_share: 0.45 patch: 26 }
-  plants {
-    name: "poppy"
-    flower { petals: 4 across: 0.13 colors: [0xD8342CFF, 0xC02A2AFF] heart: 0x2A1C22FF stem: 0x4C5A4CFF stalks: 3 }
-    size { smallest: 0.34 spread: 0.22 }
-    spacing: 0.9 share: 0.4 drift: 15 drifts: 0.12 lowest: 0.8 highest: 9 nearest: 1.2
-  }
-  plants {
-    name: "thistle"
-    flower { head: TUFT across: 0.11 colors: [0x58A8F0FF, 0x7C8CFFFF] stem: 0x4A4A68FF stalks: 4 }
-    size { smallest: 0.45 spread: 0.35 }
-    spacing: 1.1 share: 0.4 drift: 13 drifts: 0.1 lowest: 0.8 highest: 10 glow: 0.7
-  }
+  floor { soil: 0x2A2521FF soil_share: 1 patches: 0x3B342EFF patches_share: 0.45 patch: 26 }
   plants {
     name: "obsidian"
     crystals { colors: [0x5A4EC0FF, 0x4452A8FF, 0x4478D8FF] count: 6 }
@@ -3590,7 +3637,6 @@ biomes {
     spacing: 4.6 share: 0.35 drift: 22 drifts: 0.3 lowest: 0.8 highest: 11 glow: 0.5 seen: 75
   }
   flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.9 body: 0.55 groups: 5 count: 4 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 hours: DAY lowest: 0.9 highest: 11 }
-  flyers { name: "butterflies" colors: [0x9CC8FFFF, 0xC8B4FFFF] span: 0.18 groups: 24 count: 3 circle: 2 high: 0.85 pace: 1.7 beat: 5 hours: DAY among: ["poppy", "thistle"] }
 }
 
 # --8<-- [start:highlands-biome]

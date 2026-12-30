@@ -72,6 +72,8 @@ void DrawMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at) {
       return written(GetFonts().title, 27.0f, looks::kOchre, "?");
     case CompassMark::Kind::kMeet:
       return carved("chat", 21.0f, looks::kOchre);
+    case CompassMark::Kind::kPlace:
+      return carved("map", 21.0f, looks::kOchre);
     case CompassMark::Kind::kGate:
       return carved("gate", 23.0f);
     case CompassMark::Kind::kPin:
@@ -105,7 +107,8 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
                                       int land, uint32_t target,
                                       std::optional<Vector3> destination,
                                       const std::vector<Banner>& standards,
-                                      std::optional<Vector3> pin) {
+                                      std::optional<Vector3> pin,
+                                      const std::vector<Place>& to_visit) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end()) {
     return {};
@@ -136,6 +139,9 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
     } else if (figure.npc && figure.mark == kToMeet) {
       add(CompassMark::Kind::kMeet, figure.position, colors::kGold);
     }
+  }
+  for (const Place& place : to_visit) {
+    add(CompassMark::Kind::kPlace, {place.x, 0.0f, place.z}, colors::kGold);
   }
   if (destination) {
     add(CompassMark::Kind::kDestination, *destination, colors::kGoldLight);

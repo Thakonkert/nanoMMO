@@ -24,6 +24,8 @@ protocol::Motion ToProtocol(Motion motion) {
       return protocol::MOTION_DEAD;
     case Motion::kSkill:
       return protocol::MOTION_SKILL;
+    case Motion::kBack:
+      return protocol::MOTION_BACK;
     case Motion::kIdle:
       break;
   }
@@ -226,6 +228,7 @@ protocol::Mark MarkOf(const Player& player) {
 protocol::World BagOf(const Player& player) {
   protocol::World bag;
   *bag.mutable_inventory() = player.inventory.items();
+  bag.mutable_inventory()->clear_bank_moves();
   return bag;
 }
 

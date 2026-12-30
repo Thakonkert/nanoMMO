@@ -18,6 +18,8 @@ custom CSS or an npm build.
 
 - The rankings list the hundred players with the most experience, from accounts that have played. The
   saver refreshes them at five-second intervals.
+- `/guilds` lists up to a hundred guilds by combined member experience, including each
+  guild's world, leader and member count.
 - `/reports` lists the hundred newest of the players' reports (see [Reports](game-masters.md#reports)),
   with a button that marks one handled. It's for an account logged in with `admin` set (V20), which
   the `admin` gate in `AppServiceProvider` checks, and the nav shows it a Reports link. An admin is

@@ -39,7 +39,8 @@ struct Twig {
 };
 
 /// Six arms alike, each with a mirror image down its middle, as snow grows.
-std::vector<Twig> GrowSnowflake(uint32_t seed, float reach);
+/// One arm goes the way of `ahead`, in radians from z toward x.
+std::vector<Twig> GrowSnowflake(uint32_t seed, float reach, float ahead = 0.0f);
 
 /// The figure that lightning burns into the ground, as Lichtenberg's.
 std::vector<Twig> GrowRoots(uint32_t seed, float reach);

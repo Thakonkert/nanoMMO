@@ -43,8 +43,8 @@ TEST(CrossingScene, LightsATaperAtEachPlaceInTheFile) {
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(World(), 0));
   const nanommo::CrossingScene scene = nanommo::RaiseCrossing(terrain, meadows);
   for (const nanommo::Taper& taper : nanommo::TapersOf(meadows)) {
-    const auto flame = std::ranges::find_if(
-        scene.flames, [&taper](const nanommo::TaperFlame& lit) {
+    const auto flame =
+        std::ranges::find_if(scene.flames, [&taper](const nanommo::Flame& lit) {
           return std::hypot(lit.at.x - taper.x, lit.at.z - taper.z) < 1.0f;
         });
     ASSERT_NE(flame, scene.flames.end());

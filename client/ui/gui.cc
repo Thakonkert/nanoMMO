@@ -26,6 +26,7 @@ Gui::Gui() {
   ImGui::GetPlatformIO().DrawCallback_ResetRenderState =
       [](const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {};
   renderer_.emplace();
+  keys_.emplace();
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
 }
@@ -45,6 +46,9 @@ void Gui::Begin(const Fingers& fingers, float player_scale) {
   }
   if (TouchScreen()) {
     Touch(fingers);
+  }
+  if (keys_) {
+    keys_->Read();
   }
   rlImGuiBegin();
   ShareDensity();

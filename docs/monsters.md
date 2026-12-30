@@ -128,7 +128,7 @@ chase (`ChaseOf`). That is the leash counted from the edge of its wandering and 
 home, or the leash alone for a boss. A kick that knocks it out of sight therefore doesn't make it
 forget them, and a horse that has roamed 12 m from home still turns on whoever hits it there. Hurt from
 further away, it stops walking and rests. On a tie it keeps its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
-Wildcat runs at 5.2 m/s, faster than a player. It swings once within its `reach`, for its
+Wildcat runs at 5.8 m/s, faster than a player. It swings once within its `reach`, for its
 `damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
 reach between them (`World::Spread`), moved aside by 0.25 m a tick at most, and one already swinging
 slides round its target within reach, which rings a player with attackers as far as room allows.
@@ -147,6 +147,28 @@ The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/
 | A player who logs in, takes a gate or is teleported | Stands at the nearest free place, on rings 0.5 m apart up to 6 m (`World::Beside`) |
 
 Players on foot aren't held up by monsters, so they can walk through that room to get away.
+
+### Girth
+
+The reach of a player ends at the edge of a monster's body, which is `girth` meters from its middle in the
+kind's `fight`. A kind as slim as a person leaves it out, and the edge is then its middle. The content check
+refuses a girth past the reach of the monster, which couldn't hit back from there.
+
+| Kind | Girth | Its own reach |
+|---|---|---|
+| Warden of Mars, Guardian | 2.6 m | 4.4 m |
+| Brood Mother | 2.4 m | 4.4 m |
+| Woolly Mammoth | 1.8 m | 3.2 m |
+| Tower | 1.5 m | 18 m |
+| Cinder Scorpion | 1.1 m | 2.6 m |
+| Bone Colossus, Wild Griffin | 1 m | 3 m, 2.4 m |
+| Wild Horse, Mossback Tortoise | 0.8 m | 1.8 m |
+| Ash Drake | 0.7 m | 1.9 m |
+| Grove Stag | 0.6 m | 1.6 m |
+
+`World::TargetGirth` gives it to the run up to a target, the start of a skill and the strides that close in,
+`World::Land` to each monster under a blow, and `StruckBy` in `client/figures/blows.cc` to the hits that the
+client predicts.
 
 ![Three Woolly Mammoths stroll round a player who has logged in where one of them stood](screens/beside-mammoths.webp)
 
@@ -392,6 +414,8 @@ Ember Salamanders trot through the Ashlands too, low on legs out to the sides, s
 and tails in a wave as they go, with lava glowing through the cracks of their backs. In the Crypt,
 Bone Hounds prowl as old bones with a cold light in their skulls, and gallop after a player faster
 than the player runs.
+
+![A Cinder Scorpion beside a player, with its sting higher than the head of the player](screens/cinder-scorpion.webp)
 
 The Meadows have Grove Stags whose antlers glow at their tips, Tusked Boars that charge with their
 tails up, Mossback Tortoises with a little tree in blossom growing out of their shells, Blade

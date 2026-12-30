@@ -77,6 +77,9 @@ void App::Restart() {
   slow_time_ = SlowTime();
   gathering_ = 0;
   harvests_shown_.reset();
+  cinema_.Stop();
+  watched_.clear();
+  sheltered_ = false;
 }
 
 void App::LetGo() {
@@ -86,8 +89,8 @@ void App::LetGo() {
 }
 
 void App::SendKeys(Link& connection) {
-  const Vector3 direction =
-      threshold_.taken() ? Vector3{} : camera_.Relative(input_.Movement());
+  const Vector3 movement = threshold_.taken() ? Vector3{} : input_.Movement();
+  const Vector3 direction = camera_.Relative(movement);
   const bool run = input_.Running();
   click_attacks_ = click_attacks_ && ClickHeld();
   const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
@@ -95,7 +98,7 @@ void App::SendKeys(Link& connection) {
       swims_ || prediction_.pace().wings.ahead > 0.0f ? input_.Rising() : 0.0f;
   // A key held on the way out of the water doesn't jump on the bank.
   const bool jump = input_.Jumping();
-  if (jump && !jump_held_ && !swims_) {
+  if (jump && !jump_held_ && !swims_ && !cinema_.playing()) {
     ++keys_.jumps;
   }
   jump_held_ = jump;
@@ -104,12 +107,14 @@ void App::SendKeys(Link& connection) {
   keys_.x = steered ? 0.0f : direction.x;
   keys_.z = steered ? 0.0f : direction.z;
   keys_.run = run;
+  keys_.back = WalksBack(movement, run, keys_.back);
   keys_.rise = rise;
   keys_.jump = jump;
   keys_.may_jump = !steered && !sits_;
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
+  sent_.set_back(keys_.back);
   sent_.set_attack(attack);
   sent_.set_rise(rise);
   sent_.set_jumps(keys_.jumps);
@@ -121,6 +126,9 @@ void App::SendKeys(Link& connection) {
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
   sent_.set_talks_to(windows_.TalksTo());
+  if (cinema_.playing()) {
+    StandStill();
+  }
   // At most kMostBehind inputs in one frame, see server/world/inputs.h.
   input_clock_ = std::min(input_clock_ + window_.step(), kInputTick * 3);
   while (input_clock_ >= kInputTick) {
@@ -144,13 +152,24 @@ void App::SendKeys(Link& connection) {
   }
 }
 
+void App::StandStill() {
+  keys_.x = keys_.z = keys_.rise = 0.0f;
+  keys_.jump = keys_.may_jump = false;
+  sent_.set_x(0.0f);
+  sent_.set_z(0.0f);
+  sent_.set_rise(0.0f);
+  sent_.set_jump(false);
+  sent_.set_attack(false);
+}
+
 void App::PressDash(Vector3 direction) {
   const std::optional<int> tapped =
       double_tap_.Update(input_.MovementKeys(), window_.step());
   const bool held = input_.Dashing();
   const bool pressed = held && !dash_held_;
   dash_held_ = held;
-  if ((!pressed && !tapped) || swims_ || threshold_.taken()) {
+  if ((!pressed && !tapped) || swims_ || threshold_.taken() ||
+      cinema_.playing()) {
     return;
   }
   if (tapped) {
@@ -191,8 +210,10 @@ void App::Arrive(Link& connection) {
       ground_->Of(static_cast<int>(world.land())).seed() == world.seed();
   // Building the terrain blocks, so the loading screen has to be opaque.
   if (walked) {
+    cinema_.Stop();
     Cross(static_cast<int>(world.land()));
   } else if (new_land && loading_.covered()) {
+    cinema_.Stop();
     // Unknown lands from a newer server fall back to the first one.
     const Terrain& terrain = Settle(
         world.seed(),
@@ -306,8 +327,9 @@ void App::Cross(int land) {
 }
 
 void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
-  const bool lobbied = Lands()[land_].battle && world.battle().lobby() > 0;
-  animator_.set_lobby(lobbied);
+  const bool battle = Lands()[land_].battle;
+  const bool lobbied = battle && world.battle().lobby() > 0;
+  animator_.set_battle(battle);
   if (lobbied == lobby_.has_value() && lobbied == renderer_.has_hall()) {
     return;
   }
@@ -570,6 +592,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   bubbles_.Update(window_.step());
   MarkQuestGivers(figures, content_, connection.quests());
   DropTargets(connection, figures);
+  if (ShowCinematic(world, terrain)) {
+    return;
+  }
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
   ShowBlights(world);
@@ -599,7 +624,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
 
 void App::Click(Link& connection, const Terrain& terrain) {
   const std::optional<Vector2> pointer = input_.PointerPosition();
-  if (!pointer || now_.dead) {
+  if (!pointer || now_.dead || cinema_.playing()) {
     return;
   }
   const protocol::World& world = connection.world();
@@ -711,6 +736,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
 bool App::Attacking() const {
   // In deep water and on wings, the attack disc goes down.
   return !threshold_.taken() && !swims_ && !prediction_.flies() &&
+         !cinema_.playing() &&
          (attack_due_ || click_attacks_ || hotbar_.HoldsAttack(input_) ||
           input_.AttackDiscHeld());
 }
@@ -729,7 +755,8 @@ bool App::InReach(const Figure& target) const {
                                               : 0.0f;
   return you->storey == target.storey &&
          std::hypot(target.position.x - you->position.x,
-                    target.position.z - you->position.z) <= reach;
+                    target.position.z - you->position.z) <=
+             reach + target.girth;
 }
 
 void App::Touch(int terminal) {
@@ -797,6 +824,9 @@ void App::Harvest(Link& connection, uint32_t node) {
 }
 
 void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
+  if (cinema_.playing()) {
+    return;
+  }
   protocol::Input walk = sent_;
   *walk.mutable_walk_to() = ToProtocol(to);
   connection.Send(walk);
@@ -832,10 +862,13 @@ void App::GoThrough(Link& connection, const Terrain& terrain,
 }
 
 void App::Show(Link& connection, const Terrain& terrain) {
-  renderer_.set_target(target_, target_player_);
-  renderer_.set_destination(destination_);
   flags_ = {connection.quests().flags().begin(),
             connection.quests().flags().end()};
+  if (cinema_.showing()) {
+    return;
+  }
+  renderer_.set_target(target_, target_player_);
+  renderer_.set_destination(destination_);
   renderer_.OpenGates(land_, flags_);
   std::optional<Vector3> flag;
   if (const protocol::Duel& duel = connection.duel(); duel.has_flag()) {

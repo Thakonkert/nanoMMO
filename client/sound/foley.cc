@@ -179,17 +179,24 @@ Samples Step(Ground ground, uint32_t seed) {
           toe, 0.6f);
       break;
     case Ground::kStone:
-      Mix(step, Click(noise, 4000.0f), 0.0f, 0.3f);
+      // Wide bands alone, since a narrow one rings like a woodblock.
       Mix(step,
-          Hiss(noise, 0.2f, noise.Between(600.0f, 800.0f), 8.0f, Pass::kBand,
-               0.001f, 0.04f),
+          Hiss(noise, 0.15f, noise.Between(380.0f, 520.0f), 0.7f, Pass::kLow,
+               0.0015f, 0.026f),
           0.0f, 1.0f);
       Mix(step,
-          Hiss(noise, 0.2f, noise.Between(650.0f, 850.0f), 8.0f, Pass::kBand,
-               0.001f, 0.03f),
-          toe, 0.6f);
-      Echo(step, 0.06f, 0.35f);
-      Echo(step, 0.13f, 0.15f);
+          Hiss(noise, 0.08f, noise.Between(1500.0f, 2100.0f), 0.8f, Pass::kBand,
+               0.001f, 0.012f),
+          0.0f, 0.4f);
+      Mix(step,
+          Crackle(noise, 0.12f, 350.0f, noise.Between(2400.0f, 3400.0f), 1.2f,
+                  0.004f, 0.035f),
+          0.008f, 0.25f);
+      Mix(step,
+          Hiss(noise, 0.12f, noise.Between(480.0f, 680.0f), 0.7f, Pass::kLow,
+               0.003f, 0.02f),
+          toe, 0.55f);
+      Echo(step, 0.07f, 0.12f);
       break;
     case Ground::kWood: {
       // The board gives way under the heel, and the hollow under it answers.

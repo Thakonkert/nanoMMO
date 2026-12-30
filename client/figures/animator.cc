@@ -35,7 +35,7 @@ constexpr float kPetGallops = 3.4f;
 constexpr float kPetTrots = 2.8f;
 // m/s^2.
 constexpr float kPetSpeedsUp = 13.0f;
-constexpr float kPetBrakes = 32.0f;
+constexpr float kPetBrakes = 40.0f;
 // More of them behind a mount, clear of its hind legs.
 constexpr float kPetBehindMount = 0.9f;
 
@@ -91,10 +91,6 @@ constexpr float kDivePitch = 155.0f * DEG2RAD;
 constexpr float kRides = 0.12f;
 constexpr float kCrawlRides = 0.17f;
 constexpr float kSunken = 0.4f;
-
-bool Going(protocol::Motion motion) {
-  return motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN;
-}
 
 template <typename Shown>
 bool Afflicted(const Shown& shown, protocol::Affliction affliction) {
@@ -357,6 +353,34 @@ bool Cold(const protocol::Sky& sky) {
          sky.weather() == protocol::WEATHER_STORM;
 }
 
+// What a figure does with its hands while it stands.
+struct Holding {
+  uint32_t emote = 0;
+  uint32_t stance = 0;
+
+  bool operator==(const Holding&) const = default;
+};
+
+Holding HoldingOf(const Figure& figure) {
+  return {.emote = figure.emote, .stance = figure.stance};
+}
+
+// Blends out of what a figure held a frame ago. The server ends an emote
+// without a new motion.
+void LetGo(Figure& figure, const Holding& held) {
+  if (HoldingOf(figure) != held && figure.to == protocol::MOTION_IDLE &&
+      figure.to_time > 0.0f) {
+    figure.from = figure.to;
+    figure.from_time = figure.to_time;
+    figure.to_time = 0.0f;
+    figure.blend = 0.0f;
+  }
+  if (figure.to_time <= 0.0f) {
+    figure.from_emote = held.emote;
+    figure.from_stance = held.stance;
+  }
+}
+
 Figure Stand(const std::map<uint32_t, Figure>& figures,
              const protocol::Npc& npc, const Content& content, int land,
              bool cold, float seconds) {
@@ -404,12 +428,20 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
     figure.yaw = npc.yaw();
   }
   Stride(figure, npc, seconds);
+  const Holding held = HoldingOf(figure);
+  figure.emote = npc.emote();
+  LetGo(figure, held);
   const float cools = seconds / Animator::kCools;
   figure.cold = std::clamp(figure.cold + (cold ? cools : -cools), 0.0f, 1.0f);
   return figure;
 }
 
 }  // namespace
+
+bool Going(protocol::Motion motion) {
+  return motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN ||
+         motion == protocol::MOTION_BACK;
+}
 
 uint64_t Who(const Figure& figure) {
   const uint64_t kind = figure.monster ? 1 : (figure.npc ? 2 : 0);
@@ -433,6 +465,15 @@ Features FeaturesOf(const figures::Figures& figures,
   features.build = looks.build();
   if (looks.has_shirt()) {
     features.shirt = looks.shirt();
+  }
+  if (looks.has_eyes()) {
+    features.eyes = looks.eyes();
+  }
+  if (looks.has_eye_lines()) {
+    features.eye_lines = looks.eye_lines();
+  }
+  if (looks.has_mouth()) {
+    features.mouth = looks.mouth();
   }
   return features;
 }
@@ -465,11 +506,15 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   const float dz = owner.position.z - pet.position.z;
   float behind = std::hypot(dx, dz) - near;
   float way = std::atan2(dx, dz);
-  if (called && behind < -kPetTooNear) {
+  // Walks ahead of an owner who comes towards it backwards.
+  const bool clears =
+      owner.to == protocol::MOTION_BACK && behind < kPetSetOff - kPetNear;
+  if ((called && behind < -kPetTooNear) || clears) {
     way += std::numbers::pi_v<float>;
     behind = -behind;
   }
-  const float leads = owner.to == protocol::MOTION_RUN    ? kRunSpeed
+  const float leads = clears                              ? kBackSpeed
+                      : owner.to == protocol::MOTION_RUN  ? kRunSpeed
                       : owner.to == protocol::MOTION_WALK ? kWalkSpeed
                                                           : 0.0f;
   const float sets_off = called ? kPetTooNear : kPetSetOff - kPetNear;
@@ -511,7 +556,8 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
     pet.blend = 0.0f;
   }
   pet.blend = std::min(pet.blend + seconds / Animator::kBlendTime, 1.0f);
-  if (called || (motion != protocol::MOTION_IDLE && behind > 0.0f)) {
+  if (called ||
+      (motion != protocol::MOTION_IDLE && (clears || behind > 0.0f))) {
     pet.yaw = Turn(pet.yaw, way, Animator::kTurnRate * seconds);
   }
   if (motion == protocol::MOTION_IDLE) {
@@ -748,7 +794,7 @@ std::vector<uint32_t> Animator::Dressed(const protocol::Player& player) const {
   std::vector<uint32_t> wearing(player.wearing().begin(),
                                 player.wearing().end());
   const auto faction = content_.factions.find(player.faction());
-  return lobby_ && faction != content_.factions.end()
+  return battle_ && faction != content_.factions.end()
              ? InUniform(faction->second, content_.items, std::move(wearing))
              : wearing;
 }
@@ -799,8 +845,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.wearing = Dressed(player);
     figure.target = player.target();
     figure.target_player = player.target_player();
-    const uint32_t emoted = figure.emote;
-    const uint32_t held = figure.stance;
+    const Holding held = HoldingOf(figure);
     figure.emote = player.emote();
     const auto struck = content_.emotes.find(figure.emote);
     figure.pets = struck != content_.emotes.end() && struck->second.needs_pet();
@@ -812,19 +857,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
                                Metres(player.fishing().z_cm())};
       figure.stance = content_.skills.fishing.wait();
     }
-    if (figure.emote != emoted || figure.stance != held) {
-      // The server ends an emote without a new motion.
-      if (figure.to == protocol::MOTION_IDLE && figure.to_time > 0.0f) {
-        figure.from = figure.to;
-        figure.from_time = figure.to_time;
-        figure.to_time = 0.0f;
-        figure.blend = 0.0f;
-      }
-    }
-    if (figure.to_time <= 0.0f) {
-      figure.from_emote = emoted;
-      figure.from_stance = held;
-    }
+    LetGo(figure, held);
     if (ground != nullptr) {
       const Terrain& terrain = ground->At(figure.position.x, figure.position.z);
       Immerse(figure, terrain, player.drawn_height(), seconds);
@@ -872,6 +905,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       const monsters::Look& look = kind->second.look();
       figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
       figure.height = look.height();
+      figure.girth = kind->second.fight().girth();
       figure.swing =
           static_cast<float>(kind->second.fight().swing_ms()) / 1000.0f;
       figure.hit = static_cast<float>(kind->second.fight().hit_ms()) / 1000.0f;
@@ -911,6 +945,12 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
   monsters_ = std::move(monsters);
   npcs_ = std::move(npcs);
   return figures;
+}
+
+void Animator::Forget() {
+  players_.clear();
+  monsters_.clear();
+  npcs_.clear();
 }
 
 }  // namespace nanommo

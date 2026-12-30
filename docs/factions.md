@@ -82,9 +82,9 @@ are courses of beveled stones, and flags of the faction hang between them.
 
 ![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns, a laurel in the floor and players in red cloaks and bronze armor](screens/campus-lobby.webp)
 
-In a lobby, players are seen in the uniform of their faction, which goes over the clothes they wear and leaves their
-weapons, shields, pets and mounts as they are. Their stats come from what they really wear, and their own clothes are
-back as the fight starts.
+In a lobby and on the battlefield, players are seen in the uniform of their faction, which goes over the clothes they
+wear and leaves their weapons, shields, pets and mounts as they are. Their stats come from what they really wear, and
+their own clothes are back as they leave Campus Martius.
 
 | Faction | Uniform |
 |---|---|
@@ -102,16 +102,14 @@ Martius starts with the fight. A herald's window shows the next opening while it
 goes back to their world by the herald they came from, healed. A logout or a lost connection there
 saves the player by their herald. The offline world has no Campus Martius.
 
-Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside
-duellists and wars), and they can be picked like a monster. Players are anonymous in Campus Martius.
-A flag in the color of their faction with its `emblem` (`data/factions.txtpb`) hangs over their heads
-in place of a name. The flag has one cut, from `TraceFlag` in `client/figures/emblems.cc`, over the
-heads, on the board, between the columns of the lobby, on the walls of the bases and behind the heralds
-in the town. The target's frame has the name of the faction, and so do the lines in the chat
-about kills. A blow kills as in a
-war, for no experience or loot, while your own faction can't be hurt. Duels and guild wars go on as
-elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning, and at
-the close the faction ahead on score, or a shared lead.
+Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside duellists and wars), and
+they can be picked like a monster. Players are anonymous in Campus Martius. They have no name over their heads, and
+their uniforms tell the factions apart. The flags of a faction have one cut, from `TraceFlag` in
+`client/figures/emblems.cc`, on the board, in the frame of a target, between the columns of the lobby, on the walls of
+the bases and behind the heralds in the town. The target's frame has the name of the faction, and so do the lines in
+the chat about kills. A blow kills as in a war, for no experience or loot, while your own faction can't be hurt. Duels
+and guild wars go on as elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning,
+and at the close the faction ahead on score, or a shared lead.
 
 ### Score
 
@@ -212,8 +210,8 @@ The factions are in `data/factions.txtpb`, shown whole here.
 | `name` | The English name, translated as `faction <id>` ([Translations](translations.md)) |
 | `color` | As 0xRRGGBBAA, the mark by the names of its players |
 | `herald` | The NPC kind who swears players in |
-| `emblem` | The figure on its flags, over its fighters and on the cloak of its uniform |
-| `uniform` | Ids of the items that its players are seen in while they wait in a lobby, at most one per slot, for the head, the body, the legs, the feet and the back |
+| `emblem` | The figure on its flags and on the cloak of its uniform |
+| `uniform` | Ids of the items that its players are seen in while they are in Campus Martius, at most one per slot, for the head, the body, the legs, the feet and the back |
 
 ```protobuf
 --8<-- "data/factions.txtpb"

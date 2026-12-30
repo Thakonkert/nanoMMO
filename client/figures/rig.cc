@@ -42,6 +42,7 @@ float Smooth(float t) {
 struct Leg : LegBones {
   float walk_lands = 0.0f;
   float run_lands = 0.0f;
+  float back_lands = 0.0f;
 };
 
 // As the gait has it, or half a cycle after the leg before it.
@@ -63,7 +64,8 @@ class Poser {
         wings_(rig.wings(), model) {
     const std::vector<LegBones> legs = FindLegs(rig, model);
     for (std::size_t i = 0; i < legs.size(); ++i) {
-      legs_.push_back({legs[i], Lands(rig.walk(), i), Lands(rig.run(), i)});
+      legs_.push_back({legs[i], Lands(rig.walk(), i), Lands(rig.run(), i),
+                       Lands(rig.back(), i)});
     }
     skills::Move stance;
     *stance.add_keys() = rig.stance();
@@ -403,6 +405,11 @@ ModelAnimation* Bake(const rig::Rig& rig, const Model& model, int* count) {
              Clip("walk", Loop(poser, rig.walk(), &Leg::walk_lands)),
              Clip("run", Loop(poser, rig.run(), &Leg::run_lands)),
              Clip("death", Fall(poser, model, rig.death()))};
+    if (rig.has_back()) {
+      std::vector<Pose> back = Loop(poser, rig.back(), &Leg::back_lands);
+      std::ranges::reverse(back);
+      clips.push_back(Clip("back", back));
+    }
   }
   *count = static_cast<int>(clips.size());
   auto* baked = static_cast<ModelAnimation*>(MemAlloc(

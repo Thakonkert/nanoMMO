@@ -85,6 +85,10 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-build
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
+      # For the trimming of ccache at the end.
+      - &started
+        run: echo "STARTED=$(date +%s)" >> "$GITHUB_ENV"
+
       # The images don't fit on the runner's disk otherwise.
       - name: Make room on the disk
         run: |
@@ -151,6 +155,12 @@ jobs:
       - name: Build the runner's image
         run: docker build tools/runner
 
+      # The caches would grow up to ccache's limit of 5 GB otherwise, and push each other out.
+      - &trim
+        name: Keep the objects that this job used
+        if: github.event_name != 'pull_request'
+        run: docker build --target ccache-trim --build-arg STARTED .
+
       - run: touch .passed
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-build-${{ needs.gate.outputs.tree }}" }
@@ -159,11 +169,12 @@ jobs:
     needs: gate
     if: needs.gate.outputs.tidy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-tidy
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
+      - *started
       - uses: actions/checkout@v7
 
       - id: ccache
@@ -185,6 +196,7 @@ jobs:
       - name: Check the code with clang-tidy
         run: docker build --target tidy .
 
+      - *trim
       - run: touch .passed
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-tidy-${{ needs.gate.outputs.tree }}" }
@@ -199,6 +211,7 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-debug
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
+      - *started
       - name: Make room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -230,6 +243,7 @@ jobs:
       - name: Build the debug image
         run: docker build --target debug .
 
+      - *trim
       - run: touch .passed
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-debug-${{ needs.gate.outputs.tree }}" }
@@ -238,7 +252,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.sanitize == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     strategy:
       matrix:
         preset: [asan, tsan]
@@ -249,6 +263,7 @@ jobs:
       PRESET: ${{ matrix.preset }}
       COMPOSE_FILE: compose.yaml:compose.sanitize.yaml
     steps:
+      - *started
       # The images and ccache don't fit on the runner's disk otherwise.
       - name: Make room on the disk
         run: |
@@ -296,6 +311,7 @@ jobs:
             exit 1
           fi
 
+      - *trim
       - run: touch .passed
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-sanitize-${{ matrix.preset }}-${{ needs.gate.outputs.tree }}" }
@@ -309,6 +325,7 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-fuzz
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
+      - *started
       - uses: actions/checkout@v7
 
       - id: ccache
@@ -335,6 +352,7 @@ jobs:
           docker run --rm nanommo-fuzz build-fuzz/bin/stories_fuzzer -max_total_time=60
           docker run --rm nanommo-fuzz build-fuzz/bin/world_fuzzer -max_total_time=60
 
+      - *trim
       - run: touch .passed
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-fuzz-${{ needs.gate.outputs.tree }}" }
@@ -442,6 +460,7 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-coverage
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
+      - *started
       - name: Make room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -471,6 +490,7 @@ jobs:
       - name: Measure what the tests cover
         run: docker compose run --rm coverage
 
+      - *trim
       - uses: actions/upload-artifact@v7
         with:
           name: coverage

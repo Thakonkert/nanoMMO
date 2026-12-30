@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cfloat>
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -39,13 +38,6 @@ bool HasNameplate(const Figure& figure) {
   return !figure.name.empty() &&
          !(figure.monster && figure.to == protocol::MOTION_DEAD) &&
          figure.dissolve < 1.0f;
-}
-
-float EmblemShown(const Figure& figure) {
-  constexpr float kFade = 0.5f;
-  return figure.to == protocol::MOTION_DEAD
-             ? std::clamp(1.0f - figure.to_time / kFade, 0.0f, 1.0f)
-             : 1.0f;
 }
 
 bool ShowsName(const Figure& figure, const Noticed& noticed) {

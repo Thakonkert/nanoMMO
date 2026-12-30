@@ -81,9 +81,11 @@ metres across and split as the ground's are, which follows the camera a whole ce
 | Land | Sea liquid |
 |---|---|
 | Meadows | Water, with foam at the shore and the sun's glint |
-| Ashlands | Lava, thick and slow, cooling to a crust at the shore, with glowing crests, dark plates of crust drifting between seams that glow past white, bubbles that burst in sparks, and heat that shimmers over it |
-| Crypt | Green ooze, with a scum of plates drifting slower and a bubble now and then |
+| Ashlands | Lava, thick and slow, cooling to a crust at the shore, with dark slabs of rock drifting on a melt that opens into rivers and pools, bubbles that burst in sparks, and heat that shimmers over it |
+| Crypt | Green ooze under a dark skin that drifts slower, with a bubble now and then |
 | Campus Martius | Water, under bronze light |
+
+![The lava sea of the Ashlands with slabs of dark crust, rivers of melt and the ribs of a giant](screens/lava-crust.webp)
 
 The colours are the land's look, from its biome in the [world file](world.md#biomes) (`LookOf`,
 `client/scenery/atmosphere.h`). A look has the ground, sea and tree colours,
@@ -233,8 +235,8 @@ goes from the one land to the other directly.
 #### Lava beside water
 
 The dyke ends with the land, and the two seas meet along the seam from there to the horizon. `SeaMix::Cooling` gives
-the shader of the lava the place of the seam and the color of the deep water on its other side. The molten lines
-between the plates go dark over 24 m, and over another 35 cm per meter out from the land, along a ragged line. The
+the shader of the lava the place of the seam and the color of the deep water on its other side. The melt
+between the slabs goes dark over 24 m, and over another 35 cm per meter out from the land, along a ragged line. The
 crust that is left has the color and the reflection of the water where it reaches the seam.
 
 ![The lava sea of the Ashlands from the air, turning into dark crust on the right where it meets the sea of the Meadows](screens/lava-border.webp)
@@ -384,8 +386,10 @@ from the distance to the closest way or court, `out`.
   on the floor. Trees and rocks stay off the canyons and their plateau.
 - The client covers the walls and the first 7.5 m of the plateau with six-sided columns 2.2 m thick
   (`CanyonColumns` in `client/scenery/canyons.cc`), in the colors `sides` and `tops`, with some short
-  ones at the foot of the walls. The alpha 247 marks their faces as glass for `world.frag`, which mirrors
-  the sky and the sun in them.
+  ones at the foot of the walls. The alpha 247 marks their faces as volcanic glass for `world.frag`.
+  `Obsidian` there breaks each face into large planes, about 1.2 m by 2.7 m on the sides of the columns and
+  1.3 m on their tops. The planes lean by different angles and have thin bevels that catch the light. They
+  mirror a little of the sky, and the glow of fires and lamps falls on them as on other stone.
 - The columns go on in the floor as six-sided plates of the same glass (`CanyonPlates`), 2 m across and
   tilted with the ground. They close up within 1.5 m of the walls and thin out to 30% of the cells by 8 m,
   which blends the walls into the open ground. The bases have a bare floor.
@@ -403,7 +407,7 @@ from the distance to the closest way or court, `out`.
   `client/render/camera.h`). The columns and the walls of the bases are drawn from the front alone, which
   leaves the player in sight from there. Farther out than that the camera comes in front of the wall.
 
-![A canyon of Campus Martius, with columns of dark glass on both sides and plates of the same glass in the floor between them](screens/canyon-floor.webp)
+![A canyon of Campus Martius at night, with columns of black glass lit by three bowls of fire and plates of the same glass in the floor](screens/canyon-floor.webp)
 
 ## Falls
 

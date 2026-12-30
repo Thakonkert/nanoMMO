@@ -14,6 +14,8 @@
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
 
 #include "common/content/buildings.h"
+#include "common/content/film.h"
+#include "common/content/made.h"
 #include "common/content/rig.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
@@ -477,6 +479,23 @@ absl::Status CheckPets(const Content& content) {
   return absl::OkStatus();
 }
 
+absl::Status CheckPlaces(const Content& content, const quests::Quest& quest) {
+  for (const quests::Visit& visit : quest.visit()) {
+    if (!std::ranges::contains(content.world.lands(), visit.land(),
+                               &world::Land::name)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", quest.name(), " asks to visit ", visit.where(),
+          " in a land called ", visit.land(), ", which isn't in the world"));
+    }
+    if (!TakesPlaceIn(quest, visit.land())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " asks to visit ", visit.where(),
+                       " in the ", visit.land(), ", outside its land"));
+    }
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckQuests(const Content& content) {
   for (const auto& [id, quest] : content.quests) {
     if (!content.npcs.kinds.contains(quest.giver())) {
@@ -484,7 +503,7 @@ absl::Status CheckQuests(const Content& content) {
           absl::StrCat("the ", quest.name(), " has a giver ", quest.giver(),
                        " that isn't in the NPCs file"));
     }
-    if (quest.meet().empty() &&
+    if (quest.has_kill() &&
         !content.monsters.kinds.contains(quest.kill().monster())) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", quest.name(), " asks for a monster ", quest.kill().monster(),
@@ -492,6 +511,9 @@ absl::Status CheckQuests(const Content& content) {
     }
     if (const absl::Status people = CheckPeople(content, quest); !people.ok()) {
       return people;
+    }
+    if (const absl::Status places = CheckPlaces(content, quest); !places.ok()) {
+      return places;
     }
     for (const quests::Prize& prize : quest.prizes()) {
       if (!content.items.by_id.contains(prize.item())) {
@@ -695,6 +717,105 @@ absl::Status CheckTowers(const Content& content) {
   return absl::OkStatus();
 }
 
+// The quest that starts it, or 0.
+uint32_t QuestOf(const cinematics::Cinematic& cinematic) {
+  switch (cinematic.starts_case()) {
+    case cinematics::Cinematic::kTaken:
+      return cinematic.taken();
+    case cinematics::Cinematic::kReached:
+      return cinematic.reached();
+    case cinematics::Cinematic::kDone:
+      return cinematic.done();
+    default:
+      return 0;
+  }
+}
+
+absl::Status CheckStart(const Content& content,
+                        const cinematics::Cinematic& cinematic) {
+  if (!std::ranges::contains(content.world.lands(), cinematic.land(),
+                             &world::Land::name)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("there's no land called ", cinematic.land()));
+  }
+  const uint32_t id = QuestOf(cinematic);
+  if (id == 0) {
+    return absl::OkStatus();
+  }
+  const auto quest = content.quests.find(id);
+  if (quest == content.quests.end()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("it starts with a quest ", id, " that doesn't exist"));
+  }
+  if (!quest->second.land().empty() &&
+      quest->second.land() != cinematic.land()) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "it starts with ", quest->second.name(), " in ", quest->second.land(),
+        ", while its land is ", cinematic.land()));
+  }
+  return absl::OkStatus();
+}
+
+template <typename Table>
+absl::Status CheckKnown(const Table& table, uint32_t id, const char* what) {
+  return id == 0 || table.contains(id)
+             ? absl::OkStatus()
+             : absl::InvalidArgumentError(
+                   absl::StrCat("there's no ", what, " ", id));
+}
+
+absl::Status CheckPlayer(const Content& content, const cinema::Player& player) {
+  absl::Status known = CheckKnown(content.items.by_id, player.weapon(), "item");
+  known.Update(CheckKnown(content.factions, player.faction(), "faction"));
+  for (const uint32_t item : player.wearing()) {
+    known.Update(CheckKnown(content.items.by_id, item, "item"));
+  }
+  for (const cinema::Cast& cast : player.casts()) {
+    known.Update(CheckKnown(content.skills.by_id, cast.skill(), "skill"));
+  }
+  for (const cinema::Gesture& gesture : player.gestures()) {
+    known.Update(CheckKnown(content.emotes, gesture.emote(), "emote"));
+  }
+  return known;
+}
+
+absl::Status CheckShot(const Content& content, const cinema::Shot& shot) {
+  absl::Status known;
+  for (const cinema::Player& player : shot.players()) {
+    known.Update(CheckPlayer(content, player));
+  }
+  for (const cinema::Monster& monster : shot.monsters()) {
+    known.Update(CheckKnown(content.monsters.kinds, monster.kind(), "monster"));
+  }
+  for (const cinema::Pack& pack : shot.packs()) {
+    known.Update(CheckKnown(content.monsters.kinds, pack.kind(), "monster"));
+  }
+  for (const cinema::Npc& npc : shot.npcs()) {
+    known.Update(CheckKnown(content.npcs.kinds, npc.kind(), "NPC"));
+    for (const cinema::Gesture& gesture : npc.gestures()) {
+      known.Update(CheckKnown(content.emotes, gesture.emote(), "emote"));
+    }
+  }
+  for (const cinema::Line& line : shot.lines()) {
+    known.Update(CheckKnown(content.npcs.kinds, line.npc(), "NPC"));
+  }
+  return known;
+}
+
+absl::Status CheckCinematics(const Content& content) {
+  for (const auto& [id, cinematic] : content.cinematics) {
+    absl::Status checked = CheckStart(content, cinematic);
+    for (const cinema::Shot& shot : cinematic.shots()) {
+      checked.Update(CheckShot(content, shot));
+    }
+    if (!checked.ok()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "in the cinematic \"", cinematic.name(), "\", ", checked.message()));
+    }
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::StatusOr<Content> ReadContent(const std::string& folder) {
@@ -703,6 +824,10 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
       Read(folder, "automatons.txtpb", ParseAutomatons, content.automatons);
   if (read.ok()) {
     read = Read(folder, "campus.txtpb", ParseCampus, content.campus);
+  }
+  if (read.ok()) {
+    read =
+        Read(folder, "cinematics.txtpb", ParseCinematics, content.cinematics);
   }
   if (read.ok()) {
     read =
@@ -764,11 +889,11 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
 
 absl::Status CheckContent(const Content& content) {
   for (absl::Status (*const check)(const Content&) :
-       {CheckLandNames, CheckBodies, CheckMachines, CheckIdleNpcs, CheckRoutes,
-        CheckStandingRoom, CheckParts, CheckCasts, CheckMonsterKinds,
-        CheckNpcKinds, CheckPets, CheckQuests, CheckRecipes, CheckCatches,
-        CheckHarvests, CheckFactions, CheckBases, CheckStandards,
-        CheckTowers}) {
+       {CheckLandNames,    CheckBodies,       CheckMachines, CheckIdleNpcs,
+        CheckRoutes,       CheckStandingRoom, CheckParts,    CheckCasts,
+        CheckMonsterKinds, CheckNpcKinds,     CheckPets,     CheckQuests,
+        CheckRecipes,      CheckCatches,      CheckHarvests, CheckFactions,
+        CheckBases,        CheckStandards,    CheckTowers,   CheckCinematics}) {
     if (absl::Status checked = check(content); !checked.ok()) {
       return checked;
     }
@@ -791,6 +916,9 @@ uint64_t ClientHash(const Content& content) {
     }
     if (rig.has_run()) {
       rig.mutable_run()->clear_armed();
+    }
+    if (rig.has_back()) {
+      rig.mutable_back()->clear_armed();
     }
     Add(hash, rig);
   };
@@ -845,6 +973,15 @@ uint64_t ClientHash(const Content& content) {
   for (const auto& [id, quest] : content.quests) {
     Add(hash, quest);
   }
+  // Clear the shots, which only the client reads.
+  for (const auto& [id, cinematic] : content.cinematics) {
+    cinematics::Cinematic seen = cinematic;
+    seen.clear_song();
+    seen.clear_song_from();
+    seen.clear_volume();
+    seen.clear_shots();
+    Add(hash, seen);
+  }
   for (const auto& [id, recipe] : content.recipes) {
     Add(hash, recipe);
   }
@@ -874,6 +1011,14 @@ uint64_t ClientHash(const Content& content) {
       seen.mutable_look()->clear_art();
     }
     Add(hash, seen);
+  }
+  if (content.skills.made != nullptr) {
+    for (const auto& [id, beat] : content.skills.made->beats()) {
+      skills::Beat seen = beat;
+      seen.clear_cut();
+      seen.clear_back();
+      Add(hash, seen);
+    }
   }
   Add(hash, content.skills.fishing);
   for (const auto& [id, emote] : content.emotes) {
@@ -916,7 +1061,10 @@ uint64_t ClientHash(const Content& content) {
     seen.mutable_defaults()->clear_roads();
     seen.mutable_defaults()->clear_landmarks();
   }
+  seen.clear_war_songs();
   for (world::Land& land : *seen.mutable_lands()) {
+    land.clear_songs();
+    land.clear_open_s();
     land.clear_pastures();
     if (land.has_town()) {
       land.mutable_town()->clear_name();

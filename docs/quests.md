@@ -1,8 +1,8 @@
 # Quests
 
-Quest givers are NPCs who ask for kills of one monster kind, or for a visit to a few people. Quests
-are entries in `data/quests.txtpb`, with a name, the NPC kind of the giver, what they say, the goal,
-and the experience, gold and prizes (see [The quests file](#the-quests-file)). A new quest of either sort
+Quest givers are NPCs who ask for kills of one monster kind, for a talk with a few people, or for a walk to a few
+places. Quests are entries in `data/quests.txtpb`, with a name, the NPC kind of the giver, what they say, the
+goal, and the experience, gold and prizes (see [The quests file](#the-quests-file)). A new quest of these sorts
 needs no code.
 
 | Quest | Giver | Asks for | Gives |
@@ -12,11 +12,37 @@ needs no code.
 | Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
+## The main story
+
+Ten quests tell the story of the corruption ([Story](story.md)), from a furrow in the Meadows to a pane of black
+glass in the Ashlands. Each `sets` a flag that the next one `needs`, and the giver of the next quest gets the `!`
+as the one before is turned in. They take a new character to about level 7.
+
+| Quest | Giver | Asks for | Gives |
+|---|---|---|---|
+| The Field beyond the Lake | The farmer, Meadows | A look at the furrow | 150 experience, 20 gold |
+| Two Squares | The farmer, Meadows | The guard and the healer | 200 experience, 20 gold |
+| What Walks in Circles | The guard, Meadows | 4 Grove Stags | 300 experience, 2 Health Potions |
+| Cold Burns | The healer, Meadows | The pasture and the road into the southern wood | 300 experience, 3 Health Potions |
+| The Road to Wenfold | The storyteller, Meadows | The mill bridge and the crossroads, where the [cinematic](cinematics.md) Wenfold plays | 350 experience, 40 gold |
+| Names for the Houses | The storyteller, Meadows | The merchant, the trainer and the farmer | 300 experience, 50 gold |
+| Two Copies | The librarian, Candlemere | 3 Sleepless Scholars | 500 experience, 80 gold |
+| Beetles on the Trail | The ash warden, Ashlands | 5 Magma Beetles | 500 experience, 80 gold |
+| Marks in the Ash | The ash warden, Ashlands | Both marks on the trail | 500 experience, 2 Greater Health Potions |
+| The Standing Glass | The ash warden, Ashlands | The glass, where the cinematic The Standing Glass plays | 1,200 experience, 250 gold, the Night Cloak |
+
+The `lines` of the storyteller and the librarian say which land to go to next, while the player has the flag of
+one quest and lacks that of the next.
+
+![The hills of the Ashlands drawn in thin lines around a character in front of a leaning pane of black glass](screens/story-glass.webp)
+
+## Taking and turning in
+
 An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head, and
 a click opens its quests. An NPC left to meet has a speech bubble instead, over its head, on the
 minimap, on the map with its name, and on the compass. Quests in progress are tracked under the
-minimap, with kill counts or with the people left to meet and where they stand, and T opens the
-Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
+minimap, with kill counts, with the people left to meet and where they stand, or with the places left to
+visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
@@ -46,6 +72,8 @@ Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
   progress, those done and the player's flags, on joining and when they change, which moves them to
   their next revision.
 - They are saved with the rest of the player (see [Saving players](saving.md)).
+- A quest can start a scene in place of the game as it is taken, as its goal is reached or as it is turned
+  in ([Cinematics](cinematics.md)).
 
 ## People to meet
 
@@ -65,6 +93,25 @@ number that counts the kills of other quests. Entries are therefore appended and
 players have the quest. `Waiting` (`common/content/quests.h`) gives the people left in the current
 stage, for the server, the client and the bots.
 
+## Places to visit
+
+| Field of `visit` | Holds |
+|---|---|
+| `land` | The name of the land that the place is in |
+| `x`, `z` | Meters from the center of the land |
+| `radius` | Meters from there at which it counts as visited, 6 if unset |
+| `where` | What the tracker and the quest page call it, as in "The mill bridge" |
+
+`Quests::Arrive` compares the living players with the places of their quests once per tick, on the position
+that the world has for them. A visit needs no request from the client. Places count in the order that a
+player reaches them, on foot, on a mount or in the air, and the progress is a mask with a bit per
+place, as for people.
+
+A folded map marks the places left in the player's land on the minimap, on the map and on the compass
+(`PlacesToVisit`, `client/ui/quest_window.h`). The tracker names a place in another land with that land.
+
+![The page of a quest with one of its two places ticked, beside the map with a folded map at the other one](screens/visit-quest.webp)
+
 ## Starting quests
 
 A character gets a quest with `starts` as it enters the world (`Quests::GiveStarting`), whether it is
@@ -75,7 +122,7 @@ know as they came, along with the progress, which spares the database a migratio
 
 ## The quests file
 
-The quests are in `data/quests.txtpb`, which is short enough to show whole.
+The quests are in `data/quests.txtpb`.
 
 ??? note "common/content/quests.proto"
 
@@ -92,22 +139,25 @@ The quests are in `data/quests.txtpb`, which is short enough to show whole.
 | `starts` | Whether characters have it from the start, once each ([Starting quests](#starting-quests)) |
 | `kill` | The `monster` kind it asks for, and how many (`count`) |
 | `meet` | The people it asks for in place of `kill`, up to 32 ([People to meet](#people-to-meet)) |
+| `visit` | The places it asks for in place of `kill`, up to 32 ([Places to visit](#places-to-visit)) |
 | `thanks` | What the giver says once the goal is reached, where `text` shows without it |
 | `experience`, `gold`, `prizes` | What a player gets for it, with each prize an `item` and a `count` |
 | `sets` | Flags, short names, which turning it in sets on the player |
 | `needs`, `unless` | The flags a player has to have for the giver to give it, and those they mustn't have |
 
-```protobuf
---8<-- "data/quests.txtpb"
-```
+??? note "data/quests.txtpb"
+
+    ```protobuf
+    --8<-- "data/quests.txtpb"
+    ```
 
 ### Checks
 
-A quest has a giver, asks for either kills or people, and gives a positive count of each prize
-(`common/content/quests.cc`). It asks for each person once, with at least one page of text. Across
-files, its giver and people are in the NPCs file and stand in its land, the spawns of its people
-have a `where`, its monster is in the monsters file and its prizes are in the items file. The
-content graph also reports a quest with a person out of reach of a new player
+A quest has a giver, asks for one of kills, people and places, and gives a positive count of each prize
+(`common/content/quests.cc`). It asks for each person once, with at least one page of text, and its places have a land and
+a `where`. Across files, its giver and people are in the NPCs file and stand in its land, the spawns of its
+people have a `where`, its places are in lands of the world file, its monster is in the monsters file and its prizes are in the items file. The
+content graph also reports a quest with a person or a land out of reach of a new player
 ([Content](content.md)).
 
 The file goes into the content hash in full, which makes a change to it a client rebuild

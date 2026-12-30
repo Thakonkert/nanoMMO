@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -45,6 +46,7 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   pack::Pack pack;
   *pack.mutable_automatons() = content.automatons;
   *pack.mutable_campus() = content.campus;
+  AddAll(content.cinematics, *pack.mutable_cinematics()->mutable_cinematics());
   *pack.mutable_corruption() = content.corruption;
   AddAll(content.factions, *pack.mutable_factions()->mutable_factions());
   *pack.mutable_figures() = content.figures;
@@ -77,6 +79,9 @@ absl::StatusOr<std::string> PackContent(const Content& content,
   skills.set_attack(content.skills.attack);
   *skills.mutable_fishing() = content.skills.fishing;
   AddAll(content.skills.parts, *skills.mutable_parts());
+  if (content.skills.made != nullptr) {
+    AddAll(content.skills.made->beats(), *skills.mutable_beats());
+  }
   AddAll(content.skills.designs, *pack.mutable_designs());
   *pack.mutable_world() = content.world;
   AddAll(content.emotes, *pack.mutable_emotes()->mutable_emotes());
@@ -113,6 +118,7 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
   }
   Content content{.automatons = pack.automatons(),
                   .campus = pack.campus(),
+                  .cinematics = Indexed(pack.cinematics().cinematics()),
                   .corruption = pack.corruption(),
                   .emotes = Indexed(pack.emotes().emotes()),
                   .factions = Indexed(pack.factions().factions()),
@@ -142,7 +148,10 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
                              .attack = pack.skills().attack(),
                              .parts = Indexed(pack.skills().parts()),
                              .designs = Indexed(pack.designs()),
-                             .fishing = pack.skills().fishing()},
+                             .fishing = pack.skills().fishing(),
+                             .made = std::make_shared<const MadeSkills>(
+                                 Indexed(pack.skills().beats()),
+                                 Indexed(pack.skills().parts()))},
                   .world = pack.world()};
   UseWorld(content.world);
   return content;

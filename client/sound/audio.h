@@ -76,6 +76,9 @@ class Track {
 
   bool playing() const;
 
+  /// Seconds from the start.
+  void Seek(float seconds);
+
   /// [0, 1].
   void SetVolume(float volume);
 

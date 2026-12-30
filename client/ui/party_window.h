@@ -40,6 +40,8 @@ class PartyWindow {
 
  private:
   std::optional<protocol::PartyAction> BuildQuestion(const std::string& from);
+  /// Returns the lower edge.
+  static float BuildMembers(const MenuPage& page, const protocol::Party& party);
   void DrawHoods(const std::vector<const protocol::PartyMember*>& others,
                  Vector2 corner) const;
   looks::MemberFace FaceOf(const protocol::PartyMember& member,

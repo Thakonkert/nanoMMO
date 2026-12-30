@@ -2,12 +2,14 @@
 #define NANOMMO_CLIENT_FIGURES_STROKES_H_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
 
 #include <raylib.h>
 
+#include "client/figures/cover.h"
 #include "client/figures/vertex_stream.h"
 #include "client/scenery/atmosphere.h"
 
@@ -29,7 +31,7 @@ class Strokes {
     kRift,
     kFrost,
     kWind,
-    /// A dark hole with a ring of light, by u and v as kSoft.
+    /// A black hole in a disk of light, by u and v as kSoft.
     kVoid,
     /// Lit by the land's light and not by its own.
     kDust,
@@ -88,6 +90,18 @@ class Strokes {
   void Strip(std::span<const Rib> ribs);
   /// With across and up from its middle to its sides.
   void Sheet(Vector3 at, Vector3 across, Vector3 up, Color color);
+
+  /// How much has been added, for BringForward().
+  struct Mark {
+    std::size_t corners = 0;
+    std::size_t inks = 0;
+  };
+  Mark mark() const { return {corners_.size(), inks_.size()}; }
+  /// Moves what was added since the mark toward the eye, out of the cover. It
+  /// keeps its place and its size in the picture. What is lower than `floor`
+  /// stays on the ground.
+  void BringForward(const Mark& since, const Viewpoint& sight,
+                    const HiddenDepths& cover, float floor);
 
   bool bends() const { return !bends_.empty(); }
   int triangles() const {

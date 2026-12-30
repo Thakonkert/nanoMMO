@@ -51,8 +51,9 @@ const Terrain& World::terrain() const {
 }
 
 void World::Join(uint32_t id, Player player) {
-  player.target = 0;
-  player.target_player = 0;
+  player.picked = 0;
+  player.picked_player = 0;
+  TakePick(player);
   player.way.clear();
   player.crafting = 0;
   player.fishing.reset();
@@ -161,6 +162,16 @@ void World::Respawn(uint32_t id) {
   player.health = MaxHealthOf(player);
 }
 
+absl::Status World::Watch(uint32_t id, uint32_t cinematic) {
+  const auto found = scene_.players().find(id);
+  const bool struck = found != scene_.players().end() &&
+                      found->second.no_mount > std::chrono::nanoseconds::zero();
+  const bool hunted = std::ranges::any_of(
+      monsters_, [id](const auto& unit) { return unit.second.prey == id; });
+  return audience_.Start(id, cinematic,
+                         struck || hunted || dueling_.Opponent(id) != 0);
+}
+
 void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
   scene_.Advance(time);
@@ -172,6 +183,10 @@ void World::Step(std::chrono::nanoseconds time) {
   for (auto& [id, player] : scene_.players()) {
     Act(id, player, time);
     Settle(id, player);
+    if (player.motion != Motion::kDead) {
+      quests_.Arrive(id, player);
+    }
+    Audience::Step(player, time);
     player.waits = false;
   }
   Judge();
@@ -285,7 +300,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     const skills::Effect& effect = player.effect;
     const auto before = player.cast;
     player.cast += time;
-    Stride(player, effect);
+    Stride(player, effect, before);
     // A skill without a blow list hits once, at hit_ms.
     skills::Blow once;
     once.set_at_ms(effect.hit_ms());
@@ -299,7 +314,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       const bool armed =
           !effect.weapon() || player.stats.weapon == player.cast_weapon;
       if (before < hit && player.cast >= hit && armed) {
-        Land(id, player, effect, blow, index, blows);
+        Land(id, player, EffectAt(effect, index), blow, index, blows);
       }
       landed = landed && player.cast >= hit;
     }
@@ -310,6 +325,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
     player.motion = Motion::kIdle;
+    TakePick(player);
     const skills::Skill& done =
         *FindSkill(scene_.content().skills, player.skill);
     player.chain = done.next();

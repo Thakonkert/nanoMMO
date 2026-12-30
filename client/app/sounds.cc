@@ -14,6 +14,7 @@
 #include <raylib.h>
 #include <raymath.h>
 #include "absl/status/statusor.h"
+#include "absl/strings/str_cat.h"
 
 #include "client/render/login_scene.h"
 #include "client/scenery/campfires.h"
@@ -46,9 +47,6 @@ Sounds::Sounds(const Content& content) {
   }
   audio_ = *std::move(audio);
   songs_ = Songs();
-  if (!songs_.empty()) {
-    playlist_.emplace(songs_.size(), static_cast<uint32_t>(std::time(nullptr)));
-  }
   Open(content);
   ambience_ =
       std::make_unique<Ambience>(static_cast<uint32_t>(std::time(nullptr)));
@@ -66,6 +64,10 @@ Sounds::Sounds(const Content& content) {
 }
 
 void Sounds::Open(const Content& content) {
+  if (!songs_.empty()) {
+    programs_.emplace(songs_, content.world,
+                      static_cast<uint32_t>(std::time(nullptr)));
+  }
   output_.reset();
   soundboard_ = std::make_unique<Soundboard>(
       content, kMade, LoadMono(SoundsFolder() + "/teleport.ogg"));
@@ -175,33 +177,91 @@ void Sounds::PlaySong(size_t index) {
   }
   music_ = *std::move(song);
   music_->Play();
+  song_ = index;
+}
+
+void Sounds::PlayMusic(Programs& programs, float seconds, bool in_world,
+                       int land, bool war, float gain) {
+  if (coming_ && Fetch(songs_[*coming_]) != SongFile::kComing) {
+    PlaySong(*coming_);
+    coming_.reset();
+  }
+  switch (jukebox_.Update(seconds, {.in_world = in_world,
+                                    .coming = coming_.has_value(),
+                                    .playing = music_ && music_->playing(),
+                                    .fits = programs.Has(land, war, song_)})) {
+    case Jukebox::Cue::kChange:
+      leaving_ = std::move(music_);
+      coming_ = programs.Next(land, war);
+      break;
+    case Jukebox::Cue::kStart:
+      coming_ = programs.Next(land, war);
+      break;
+    case Jukebox::Cue::kStop:
+      music_.reset();
+      break;
+    case Jukebox::Cue::kNothing:
+      break;
+  }
+  if (jukebox_.leaving() == 0.0f) {
+    leaving_.reset();
+  }
+  if (music_) {
+    music_->SetVolume(gain * jukebox_.volume());
+    music_->Update();
+  }
+  if (leaving_) {
+    leaving_->SetVolume(gain * jukebox_.leaving());
+    leaving_->Update();
+  }
+}
+
+void Sounds::Accompany(const cinematics::Cinematic* cinematic) {
+  if (cinematic == nullptr || cinematic->song().empty()) {
+    score_song_.clear();
+    return;
+  }
+  score_song_ = absl::StrCat(MusicFolder(), "/", cinematic->song(), ".ogg");
+  score_from_ = cinematic->song_from();
+  score_volume_ = cinematic->volume() > 0.0f ? cinematic->volume() : 1.0f;
+}
+
+void Sounds::PlayScore(float seconds, float gain) {
+  if (!score_song_.empty() && !score_.sounds() &&
+      score_song_ != score_loaded_ && Fetch(score_song_) != SongFile::kComing) {
+    // Also for a song that doesn't load, which is tried once.
+    score_loaded_ = score_song_;
+    score_music_.reset();
+    if (absl::StatusOr<std::unique_ptr<Track>> song =
+            Track::Load(*audio_, score_song_);
+        song.ok()) {
+      score_music_ = *std::move(song);
+      score_music_->Play();
+      score_music_->Seek(score_from_);
+    } else {
+      std::cerr << "nanommo client: " << song.status() << "\n";
+    }
+  }
+  score_.Update(seconds, score_song_ == score_loaded_,
+                score_music_ && score_music_->playing());
+  if (score_music_) {
+    score_music_->SetVolume(gain * score_volume_ * score_.song());
+    score_music_->Update();
+  }
+  if (score_song_.empty() && !score_.sounds()) {
+    score_music_.reset();
+    score_loaded_.clear();
+  }
 }
 
 void Sounds::Play(float seconds, bool in_world, bool covering, int land,
-                  const SoundSettings& sound) {
-  if (playlist_) {
-    Playlist& playlist = *playlist_;
-    if (const std::optional<size_t> song = coming_;
-        song && Fetch(songs_[*song]) != SongFile::kComing) {
-      coming_.reset();
-      PlaySong(*song);
-    }
-    if (!coming_) {
-      switch (jukebox_.Update(seconds, in_world, music_ && music_->playing())) {
-        case Jukebox::Cue::kStart:
-          coming_ = playlist.Next();
-          break;
-        case Jukebox::Cue::kStop:
-          music_.reset();
-          break;
-        case Jukebox::Cue::kNothing:
-          break;
-      }
-    }
-    if (music_) {
-      music_->SetVolume(Gain(sound.music) * jukebox_.volume());
-      music_->Update();
-    }
+                  bool war, const SoundSettings& sound) {
+  if (audio_) {
+    PlayScore(seconds, Gain(sound.music));
+  }
+  if (programs_) {
+    PlayMusic(*programs_, seconds, in_world, land, war,
+              Gain(sound.music) * score_.music());
   }
   if (ambience_stream_) {
     if (!in_world && !at_login_) {

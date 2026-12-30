@@ -122,7 +122,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Buckler"></a><br><sub>The recipe for a Bone Buckler</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/quests.webp"><img src="docs/screens/quests.webp" alt="Tracking Ash and Bone in the quest log"></a><br><sub>Tracking Ash and Bone in the quest log</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/quests.webp"><img src="docs/screens/quests.webp" alt="Meeting the people of Kindlewick in the quest log"></a><br><sub>Meeting the people of Kindlewick in the quest log</sub></td>
     <td width="50%" align="center"><a href="docs/screens/help.webp"><img src="docs/screens/help.webp" alt="The help on moving, beside the settings"></a><br><sub>The help on moving, beside the settings</sub></td>
   </tr>
   <tr>

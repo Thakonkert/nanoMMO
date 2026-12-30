@@ -46,6 +46,8 @@ struct Copy {
   /// Id of the player who made a dungeon copy, 0 for an open land.
   uint32_t owner = 0;
   std::chrono::nanoseconds empty{0};
+  /// Of a dungeon, until it closes. nullopt for a copy that stays open.
+  std::optional<std::chrono::nanoseconds> left;
   /// Faction id for a lobby of Campus Martius, 0 for the battlefield.
   uint32_t lobby = 0;
 };
@@ -59,6 +61,9 @@ struct Copy {
 ///        |                               |
 ///        +--Carry(): from.Leave(id) --Player--> to.Join(id)
 /// ```
+///
+/// A dungeon with an open_s closes that long after it was made. Close() carries
+/// its players out, and the next step drops the copy.
 ///
 /// Server::Move() moves players to another server.
 class Copies {
@@ -148,6 +153,8 @@ class Copies {
   uint32_t Lobby(uint32_t faction);
   void Carry(uint32_t id, uint32_t to, Position at,
              std::optional<float> yaw = std::nullopt);
+  /// Puts the players of a dungeon out at its gate.
+  void Close(const Copy& copy);
 
   std::shared_ptr<const Content> content_;
   /// By land.
@@ -158,6 +165,7 @@ class Copies {
   std::vector<War> wars_;
   bool battle_;
   Thinking thinking_;
+  std::vector<Notice> notices_;
 };
 
 }  // namespace nanommo

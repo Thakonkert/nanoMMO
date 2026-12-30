@@ -23,17 +23,23 @@ absl::StatusOr<std::map<uint32_t, quests::Quest>> ParseQuests(
 /// Bytes of a page of Meet.text, which fits in the talk window of a phone.
 inline constexpr std::size_t kMostPage = 300;
 
-/// Kills or people that the goal asks for.
+/// Meters from a place to visit at which the player has reached it.
+float RadiusOf(const quests::Visit& visit);
+
+/// Kills, people or places that the goal asks for.
 uint32_t GoalOf(const quests::Quest& quest);
 
 /// Progress towards GoalOf(). `saved` is the value in Player.quests, a number
-/// of kills or a mask with a bit per entry of `meet`.
+/// of kills or a mask with a bit per entry of `meet` or `visit`.
 uint32_t ReachedOf(const quests::Quest& quest, uint32_t saved);
 
 bool Finished(const quests::Quest& quest, uint32_t saved);
 
 /// Indexes into `meet` of the people left in the lowest unfinished stage.
 std::vector<int> Waiting(const quests::Quest& quest, uint32_t saved);
+
+/// Indexes into `visit` of the places left.
+std::vector<int> Unvisited(const quests::Quest& quest, uint32_t saved);
 
 /// Whether the giver and the people to meet are in this land.
 bool TakesPlaceIn(const quests::Quest& quest, std::string_view land);

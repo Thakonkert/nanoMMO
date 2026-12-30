@@ -118,6 +118,9 @@ class Rigging {
   void Pose(std::span<const PlayedMove> moves, const Bend& sway, Model& model,
             const Mark* mark = nullptr) const;
 
+  /// The hands' part of Pose(), for a pose whose bones have already turned.
+  void Grip(std::span<const PlayedMove> moves, Model& model) const;
+
   /// Sets RiggedMove.strikes, with the model in the pose that the move starts
   /// from.
   void Measure(RiggedMove& move, Vector3 tip, Model& model) const;

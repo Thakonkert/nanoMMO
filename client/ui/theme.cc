@@ -19,6 +19,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/page_letters.h"
 #include "client/ui/ui_state.h"
 
 namespace nanommo {
@@ -86,11 +87,17 @@ void LoadFonts(const std::string& folder) {
   Fonts& fonts = State().fonts;
   constexpr const char* kLetters = "AlegreyaSans-Medium.ttf";
   constexpr const char* kBoldLetters = "AlegreyaSans-Bold.ttf";
+  constexpr int kRegular = 400;
+  constexpr int kBold = 600;
   fonts.title = LoadFont(folder, "GrenzeGotisch-SemiBold.ttf", kBoldLetters);
+  AddPageLetters(kTextSize, kBold);
   fonts.bold = LoadFont(folder, "Commissioner-SemiBold.ttf", kBoldLetters);
+  AddPageLetters(kTextSize, kBold);
   fonts.number = LoadFont(folder, "Commissioner-FlairBold.ttf", kBoldLetters);
+  AddPageLetters(kTextSize, kBold);
   // Must be last, since rlImGui merges Font Awesome into the last font added.
   fonts.text = LoadFont(folder, "Commissioner-Regular.ttf", kLetters);
+  AddPageLetters(kTextSize, kRegular);
   ImGui::GetIO().FontDefault = fonts.text;
 }
 

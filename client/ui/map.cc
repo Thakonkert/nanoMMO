@@ -79,6 +79,7 @@ looks::ChartMarks LandMap::MarksOf(uint32_t target,
           .target = target,
           .destination = destination,
           .pin = pin_,
+          .quests = quests_,
           .standards = &standards,
           .party = party_,
           .level = level_,
@@ -272,14 +273,13 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
 
 LandMap::PageFrame LandMap::FrameOf(const MenuPage& page) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  // Under the tabs.
-  const ImVec2 min{0.0f, page.min.y - Ui(page.small ? 2.0f : 38.0f)};
+  // Beside the tabs.
+  const ImVec2 min{page.min.x - Ui(page.small ? 18.0f : 48.0f), 0.0f};
   const float close = Ui(page.small ? 24.0f : 60.0f);
-  return {
-      .min = min,
-      .max = screen,
-      .origin = {(page.min.x + page.max.x) / 2.0f, (min.y + screen.y) / 2.0f},
-      .reach = {screen.x / 2.0f - close, (screen.y - min.y) / 2.0f - close}};
+  return {.min = min,
+          .max = screen,
+          .origin = {(min.x + screen.x) / 2.0f, screen.y / 2.0f},
+          .reach = {(screen.x - min.x) / 2.0f, screen.y / 2.0f - close}};
 }
 
 void LandMap::KeepOnLand(const PageFrame& frame) {
@@ -317,8 +317,6 @@ void LandMap::Zoom(float by, ImVec2 at, const PageFrame& frame) {
 
 void LandMap::Steer(const PageFrame& frame, const std::vector<Figure>& figures,
                     float wheel) {
-  // Of the screen's width, for a land joined to others.
-  constexpr float kFilled = 0.9f;
   const ImVec2 min = frame.min;
   const ImVec2 origin = frame.origin;
   ImGui::SetCursorScreenPos(min);
@@ -328,9 +326,9 @@ void LandMap::Steer(const PageFrame& frame, const std::vector<Figure>& figures,
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 mouse = ImGui::GetMousePos();
   const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (sheets_.size() > 1 && !moved_ && you != figures.end()) {
-    wide_ = std::clamp(kFilled * (frame.max.x - min.x) / frame.across(), 1.0f,
-                       kWidest);
+  if (!moved_ && you != figures.end()) {
+    // The player's land across the screen.
+    wide_ = std::clamp((frame.max.x - min.x) / frame.across(), 1.0f, kWidest);
     middle_ = {.x = you->position.x, .z = you->position.z};
     KeepOnLand(frame);
   }
@@ -360,8 +358,8 @@ ImVec2 LandMap::WritePage(const MenuPage& page,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
   const std::string land(LandName(Lands()[land_].name));
-  const float title = Ui(page.small ? 36.0f : 60.0f);
-  float right = page.min.x + looks::Extent(fonts.title, title, land).x;
+  const float title = Ui(page.small ? 28.0f : 40.0f);
+  const float right = page.min.x + looks::Extent(fonts.title, title, land).x;
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, title, {page.min.x, y}, looks::kChalk,
                   land);
@@ -375,16 +373,6 @@ ImVec2 LandMap::WritePage(const MenuPage& page,
     y += looks::Say(draw, fonts.text, Ui(19.0f), {page.min.x, y + Ui(2.0f)},
                     looks::kAsh, place) +
          Ui(2.0f);
-  }
-  if (!page.small) {
-    y += Ui(34.0f);
-    const float wrap = Ui(300.0f);
-    right = std::max(right, page.min.x + wrap);
-    y += looks::Say(
-        draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
-        Tr("Click a place to walk there. Drag the map to move it, and "
-           "turn the wheel to come closer."),
-        wrap);
   }
   return {right, y};
 }
@@ -410,14 +398,14 @@ void LandMap::BuildPage(const MenuPage& page,
   Steer(frame, figures, wheel);
   const ImVec2 min = frame.min;
   const ImVec2 max = frame.max;
-  const float side = Ui(page.small ? 50.0f : 170.0f);
-  const looks::ChartFade fade{.min = min,
-                              .max = max,
-                              .fade = {side, Ui(page.small ? 24.0f : 70.0f),
-                                       side, Ui(page.small ? 50.0f : 150.0f)},
-                              .text_min = page.min,
-                              .text_max = written,
-                              .around = Ui(page.small ? 30.0f : 70.0f)};
+  // Up to three edges of the screen, and faded toward the tabs alone.
+  const looks::ChartFade fade{
+      .min = min,
+      .max = max,
+      .fade = {Ui(page.small ? 16.0f : 40.0f), 0.0f, 0.0f, 0.0f},
+      .text_min = page.min,
+      .text_max = written,
+      .around = Ui(page.small ? 16.0f : 24.0f)};
   const MapView view{
       .centre = middle_, .origin = frame.origin, .scale = ScaleOn(frame)};
   {

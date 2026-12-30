@@ -1,20 +1,17 @@
-#ifndef NANOMMO_TOOLS_CINEMA_FILM_H_
-#define NANOMMO_TOOLS_CINEMA_FILM_H_
+#ifndef NANOMMO_CLIENT_CINEMATICS_STAGE_H_
+#define NANOMMO_CLIENT_CINEMATICS_STAGE_H_
 
 #include <string>
 #include <vector>
 
 #include <raylib.h>
-#include "absl/status/statusor.h"
 
 #include "common/content/content.h"
+#include "common/content/film.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
-#include "tools/cinema/film.pb.h"
 
 namespace nanommo::cinema {
-
-absl::StatusOr<Film> ReadFilm(const std::string& path);
 
 /// Index in Lands().
 int LandOf(const Shot& shot);
@@ -113,4 +110,4 @@ class Stage {
 
 }  // namespace nanommo::cinema
 
-#endif  // NANOMMO_TOOLS_CINEMA_FILM_H_
+#endif  // NANOMMO_CLIENT_CINEMATICS_STAGE_H_

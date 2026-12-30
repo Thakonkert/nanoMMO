@@ -16,9 +16,9 @@
 #include "client/sound/mixer.h"
 #include "client/sound/soundboard.h"
 #include "common/content/content.h"
+#include "common/content/film.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
-#include "tools/cinema/film.pb.h"
 
 namespace nanommo::cinema {
 

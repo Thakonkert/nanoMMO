@@ -18,6 +18,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | Item actions | Applied by the bag rules on the server (`server/world/inventory.h`), or refused | [Items](items.md#on-the-server) |
 | Trades | Checked against the bags, with the offered slots locked and a revision per change | [Trading](trading.md) |
 | Guild founding | The server reserves the fee from the character's bag and accepts one founding request per character until MySQL answers | [Guilds](guilds.md) |
+| Gold for a guild's bank | A deposit up to the gold in the bag. A withdrawal by the leader, up to the gold in the bank, with the rank and the gold read under a lock on the guild | [The bank](guilds.md#the-bank) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
 | Commands of a game master, such as `teleport`, `give` and `ban` | Dropped silently unless the character is one of the world's game masters (`GameMasters::Act`) | [Game masters](game-masters.md) |
 | Hello to Campus Martius with a token from the login server | Turned away with its lease released unless the character is sworn to a faction. A sworn one lands at its faction's base, as a march would put it, and is saved by its herald | [Campus Martius](networking.md#campus-martiuss-messages) |
@@ -37,9 +38,10 @@ the player is told in the chat. Logins have two buckets on the login server.
 |---|---|---|
 | Chat lines, whispers and rolls | 5 | one per 2 s |
 | Item actions and trade actions, from one bucket | 10 | 10 a second |
-| Guild actions | 3 | one a second |
+| Guild actions, the bank included | 3 | one a second |
 | Duel and party actions, from one bucket | 3 | one a second |
 | Crafting, fishing and harvesting, from one bucket | 3 | one a second |
+| The start and the end of [cinematics](cinematics.md#while-it-plays) | 3 | one a second |
 | Reports | 3 | one a minute |
 | Stories | 1 | one per 10 s |
 | Logins and new accounts, per address | 20 | one per 2 s |
@@ -55,9 +57,10 @@ trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a 
 
 | Cheat | Sends | Result |
 |---|---|---|
-| speed | Three running inputs a tick | 4.66 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) |
-| teleport | A direction of 1000, then a NaN | 4.66 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force |
+| speed | Three running inputs a tick | 5.2 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) |
+| teleport | A direction of 1000, then a NaN | 5.2 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force |
 | none, a test | A dive of 1000, then a NaN | The dive speed, down to the bed, as the vertical input is clamped to [-1, 1] and a NaN is ignored (`Swimming.AModifiedClientDivesNoFasterAndNoDeeper`) |
+| none, a test | A walk backwards with the run key | 1.32 m/s, as the run is ignored, with the facing set by the server (`World.WalksBackwardsFacingAgainstTheWay`) |
 | reach | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first |
 | rapid | Its first skill ten times a tick | No more hits than at its cooldown, which the server keeps |
 | cancel | Its weapon into the bag as each blow lands, back two ticks later | No faster swings, as a skill keeps the timings of the weapon it started with and a landed swing plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`) |
@@ -125,4 +128,5 @@ master can `/kick`, `/mute` and `/ban`, and the login server turns a banned acco
 | [28](decisions/0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | How a trade is checked and saved |
 | [31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md) | A character plays on one instance at a time |
 | [34](decisions/0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md) | Why the server believes a client up to 200 ms back |
+| [74](decisions/0074-gold-for-a-guilds-bank-travels-in-the-bag-until-mysql-has-it.md) | How gold moves between a bag and a guild's bank |
 | [42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md) | A victim scores once per five minutes |

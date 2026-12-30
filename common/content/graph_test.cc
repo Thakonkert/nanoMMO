@@ -46,8 +46,10 @@ TEST(ContentGraph, FindsAQuestNobodyCanTake) {
             (std::vector<std::string>{
                 "Guard, an NPC",
                 "Webs by the Road, a quest",
+                "What Walks in Circles, a quest",
                 "New in Kindlewick asks for the Guard, which no new player can "
                 "reach",
+                "Two Squares asks for the Guard, which no new player can reach",
             }));
 }
 
@@ -90,6 +92,21 @@ TEST(ContentGraph, FindsAQuestNobodyCanFinish) {
                 "Rest for the Crypt asks for the Crypt Skeleton, which no new "
                 "player can reach",
             }));
+}
+
+TEST(ContentGraph, FindsAPlaceToVisitNobodyCanReach) {
+  Content content = GamesContent();
+  quests::Quest& webs = content.quests.at(1);
+  webs.clear_kill();
+  webs.add_visit()->set_land("Meadows");
+  webs.add_visit()->set_land("Meadows");
+  EXPECT_EQ(Problems(content), std::vector<std::string>{});
+  content.campus.clear_bases();
+  webs.add_visit()->set_land("Campus Martius");
+  EXPECT_TRUE(std::ranges::contains(
+      Problems(content),
+      "Webs by the Road asks for the Campus Martius, which no new player can "
+      "reach"));
 }
 
 TEST(ContentGraph, FindsAClothNoFactionDressesIn) {

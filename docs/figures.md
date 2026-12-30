@@ -26,7 +26,8 @@ in the repo.
 - The stance is a key that turns the arms down, with the sword hand turned to point the blade
   ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
-  lifted out of it.
+  lifted out of it. An empty right hand is turned back in line with its forearm while the figure
+  stands, walks or runs (`RestHand` in `client/figures/characters.cc`).
 - A standing figure plays stances, fidgets and, after a fight, a ready stance over the idle, picked by
   its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
   (`Rigging::Pose` in `client/figures/rigged.cc`), in the order of the diagram in
@@ -34,6 +35,8 @@ in the repo.
 - The walk and the run are parameters, which set the speed, the step time and the share of it a
   foot is down, foot lift, stance width, hip drop, bob and sway, lean, hip and chest turn, arm swing,
   and heel and toe roll.
+- The walk backwards (`back`) has parameters as well. It is posed as a walk ahead and its frames are baked in
+  reverse, which lands the toes first and rolls onto the heel, as people do when they step backwards.
 - A planted foot moves back at the server's speed, staying fixed on the ground, then lifts and swings
   forward, and the middle of its time down is where its forward and backward reach are equal. Legs
   reach the feet as two fixed-length bones bending at the knee, in the plane of the hip, the ankle
@@ -73,6 +76,10 @@ a joint the rig lacks.
   covers a sweep of degrees around the way it faces, or closes into a tube, and can be split into
   overlapping lames with a rim, a ridge, pleats and straps with buckles and studs, all from fields of
   the part.
+- The legs and the arms of the body and of most clothes are shells that narrow from the hip to the ankle and
+  from the shoulder to the wrist. A knee is a separate patch in a darker shade, on rings that share the motion
+  of the thigh, and a limb from the shoulder joint to the upper arm closes the gap between the arm and the
+  chest.
 - A hand is a shell with flat sides for the palm and four fingers, bent as round a grip, and two limbs for
   the thumb.
   Gloves have the same shape 5 mm larger.
@@ -93,9 +100,22 @@ a joint the rig lacks.
   cheekbones, two rows of teeth and a jaw. The bone is a distance field that surface nets mesh once
   (`client/figures/contour.cc`, which the bodies use too), and the `size` of the part scales it. All skeletons have
   one.
-- Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
-  hairstyles (Short to Bald), one of each chosen when
-  [making a character](gameplay.md#making-a-character).
+- Body parts are white, tinted by the skin. The file lists skins, eyes, mouths, hair colours and hairstyles (Short
+  to Bald), one of each chosen when [making a character](gameplay.md#making-a-character).
+- Eyes are flat polygons on the face (`DrawFace` in `client/figures/figures.cc`), an olive, a rectangle or a
+  polygon of nine corners. A mouth is one polygon, or none, cut in two at the middle of the face. The brow and
+  the line under an eye taper and bend round the head in three pieces, and they start at the upper and the
+  lower edge of the shape, which lets one pair of lines fit all shapes. Eyes and
+  mouths lie 2.2 % and lines 2.8 % of the head's radius off the skin, which is more than its flat faces are inside of the
+  round head. The pieces join the mesh of the clothes and the hair (`Outfits`), which keeps a figure at one draw
+  call.
+
+  ![Four faces with a full mouth, a straight one, a smile and none, under olive, rectangular and round eyes](screens/faces.webp)
+- The `ridge` of the head brings the middle of the face forward to an edge from the forehead to the chin, by a
+  tenth of the head's radius at the nose and less on the forehead, where the hair lies. The ball of the head is cut
+  there and at the ears, and the `half_color` of the face is multiplied into the left half, which shows the middle
+  of the face from the front, where the print style has no shading for it. Corners on the edge take the normal of
+  their side, for light that differs between the halves.
 - `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
   distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
   bone, and exponents that flatten the top, the face and the chin. `HeadShape` in `client/figures/head.cc` is a
@@ -110,6 +130,12 @@ a joint the rig lacks.
   `triangles`. Triangles are shaded per lock, darker in the seams between locks and near the head,
   and all corners are bound to the head bone. Each style grows once for all builds, in about 0.25 s
   for the five styles over eight threads, on one in the browser.
+- `Lit` in `client/figures/hair.cc` puts light on the hair. Half of the locks have a stretch in the full
+  color of the hair, at a height and of a length picked by the lock, and the rest of the hair is at 86% of it.
+  It does this in four ways, and the id of a character picks one, for two people with the same hairstyle and
+  color to differ.
+
+  ![Six hairstyles and colors, with lighter patches on other locks for each](screens/hair.webp)
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
@@ -214,14 +240,15 @@ shafts are bars of rings, as the sword's grip is.
 
 #### Movement
 
-The server decides facing and whether a player stands, walks or runs, at the clip speeds, which
-keeps the feet from sliding. A monster moves at its kind's `walk_speed` and `run_speed`, when it has
+The server decides facing and whether a player stands, walks, runs or walks backwards, at the clip speeds,
+which keeps the feet from sliding. A monster moves at its kind's `walk_speed` and `run_speed`, when it has
 them, and its clips keep up. The client smooths positions between server ticks.
 
 | | |
 |---|---|
 | Walk | 2.2 m/s |
-| Run | 4.66 m/s |
+| Run | 5.2 m/s |
+| Walk backwards | 1.32 m/s |
 | Blend between clips | 0.25 s |
 
 ![A player runs over the dunes of the Ashlands with a foot on the ground](screens/run.webp)
@@ -321,10 +348,33 @@ A figure keeps how wet it is, up to which height, and how charred (`wet`, `soake
 | Wet | 1 in the water | 0 after 20 s on land | Skin, hair and clothes a third darker under the waterline, with drops falling in the first 5 s |
 | Charred | 1 after 0.7 s in lava | 0 after 12 s out of it | Patches of coal that shrink, with edges that glow at first |
 
-A player in lava is drawn with flames in three layers of dark ink, orange and a pale middle (`Blaze`,
-`client/scenery/blaze.h`), large ones behind the body, which stays dark before them, and small ones in
-front. They stand on the body or on the lava over it. It also throws embers in place of drops. The mesh
-turns to the camera and changes at the rate of the held poses.
+Figures that burn, in lava or by a skill, are drawn with two tall flames behind the body, which stays dark
+before them, and three small ones in front (`AddBlaze`, `client/scenery/blaze.h`). They grow with the
+height of the figure. In lava they stand on its surface, grow as the figure chars, and throw embers in place
+of drops. They are the same fire as in bowls and campfires ([Fire](buildings.md#fire)).
+
+#### Wear
+
+Cloth, armor, weapons and bone show wear, which keeps a part from being one flat tone. `FlatWear` in
+`flat.glsl` works it out per pixel from the place on the mesh before the bones, in meters, which keeps the
+marks still on a figure that moves and as large on a small creature as on a big one. They multiply the
+colors of the light and the shade, and fade out between 14 and 30 m from the camera, past which the shader
+skips the work.
+
+![Four players in cloth, armor and cloaks, and below them a skeleton, a stag and a bone hound, with folds, scratches, stains and strokes of hide](screens/wear.webp)
+
+| Surface | Told by | Marks |
+|---|---|---|
+| Cloth and leather | Color | Folds in a darker and a lighter tone that run down the body, and mud up to about 30 cm over the feet |
+| Steel | Little hue, on what is worn or held | Grime on what faces down, and fine scratches across the length |
+| Bone | The `material` of the body in `monsters.txtpb` | Stains in two tones, more of them on what faces down, with thin cracks |
+| Hide | The other colors of a creature | Short strokes in a darker and a lighter tone, darker underneath |
+
+- `Look::wear` in `client/render/instances.h` is the size of a unit of the mesh in meters, or 0 for a mesh
+  without marks, such as a gem, a ghost and the item pictures.
+- An outfit is one mesh, in which `Outfits` marks the corners of garments with a 3 in their tangents, where
+  skin and hair have a 2. The corners of a cloak move each frame, and `ClothMesh` gives them their place on
+  the cut of the cloth in the tangents. Emblems stay clean.
 
 #### Weapons on the back
 
@@ -427,7 +477,10 @@ skill (`Key` in `common/content/skills.proto`).
   as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift`, `ahead` and
   `aside` move the whole body in meters, for a jump or a lunge.
 - Before the first key the move is the clip under it (the idle), and after the last it holds that
-  key, usually the clip again, unless a turn is a whole one, as in the three turns of Cyclone.
+  key, usually the clip again, unless a turn is a whole one, as in the three turns of Stormcaller.
+- The `tracks` of a hand lay it on a place that moves with another joint, by inverse kinematics after the
+  keys have turned the bones (`Rigging::Grip`). Earthsplitter, Frost Nova and Phoenix Arc hold the sword in
+  both hands this way.
 - The content checks refuse keys that go back in time or run past the end of the skill.
 
 | Ease | From the key before |
@@ -446,9 +499,9 @@ recomputed.
 #### Fx
 
 A skill's fx (`Fx` in `skills.proto`) have a `kind`, a place `at` (`PLAYER` feet, `BLADE` tip,
-`TARGET` feet, skipped without a target, `FLOAT`, where a player fishing has their line in the
-water, skipped while they're not, or `HARVEST`, the foot of the plant or crystal that a player harvests, whose
-color the art takes unless it has a `color`), `from_ms` and `for_ms` into the skill, a `color`, a `size`
+`TARGET` feet, skipped without a target, `EACH`, one at each monster that the skill is about to hit, `FLOAT`,
+where a player fishing has their line in the water, skipped while they're not, or `HARVEST`, the foot of the
+plant or crystal that a player harvests, whose color the art takes unless it has a `color`), `from_ms` and `for_ms` into the skill, a `color`, a `size`
 in metres, a `count` and an `up` offset. They come in two lists. A look's `fx` are what a skill sounds
 like and how it moves the camera, and its `art` is what a skill looks like.
 
@@ -461,31 +514,56 @@ like and how it moves the camera, and its `art` is what a skill looks like.
 #### Skill art
 
 Each skill has one idea that a person could draw with a pencil, made of a few kinds of art laid over
-one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is one flake of snow
-that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
+one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is a flake of snow
+under each monster in reach, and Skyrend tears the sky open on the stars behind it.
+
+Art at `EACH` is drawn once per monster that the next blow would hit, and at the feet of the player while there is
+none. In a skill that hits all around the player, art at `TARGET` is drawn at each of them too (`Fx::MarkTargets`,
+`client/figures/fx.cc`).
+
+| What | Value |
+|---|---|
+| When the monsters are picked | As the art starts, by the positions that the client draws (`StruckBy`) |
+| How many | The 6 nearest, or 3 for the skills of other players |
+| Size | `size` for a body up to 0.8 m long, and up to 2.2 times that for a long one |
+| Beside a neighbor | From full size at 5.5 m to half of it, for what lies on the ground |
+| While the monster moves | `LETTER`, `HOLE`, `PULL`, `ARCS` and `LIGHT` go with it, and the others stay |
+| Pieces | Fewer at each, with 0.89 of `count` for two monsters and 0.63 for six |
+
+![Frost Nova lays a flake of ice with clear crystals under each of four skeletons around the player](screens/frost-nova.webp)
+
+![Strike cuts from right to left, and a wave of air flies on past the skeleton that it hit](screens/strike-wave.webp)
 
 ![Heart of Stone raises a rock out of the ground, which splits open on violet crystals](screens/heart-of-stone.webp)
 
-![Severing Moon brings a moon down and cuts it in two](screens/severing-moon.webp)
+![Severing Moon cuts a moon with seas and craters in two](screens/severing-moon.webp)
+
+![Earthsplitter in the Meadows, in the Ashlands and on snow, with fixed browns in the upper row and dust and stones in the colors of the ground in the lower one](screens/ground-dust.webp)
 
 | Kind in `art` | What it draws | File |
 |---|---|---|
 | `BRUSH` | The way of the blade as one stroke of a brush, `angle` degrees round the player, which dries into its bristles | `arts.cc` |
 | `CUT` | A stroke across the place, slanted by `angle` | `arts.cc` |
 | `BURST` | `count` splinters of light out of a blow, full for a frame or two and then drawn out from the middle | `arts.cc` |
-| `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones | `arts.cc` |
+| `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade, with two circles of air that spread from it. The spikes the way of the blow are the longest | `arts.cc` |
+| `SWELL` | A wave that stands up behind the path of the blade, `size` meters tall, and breaks outward over `stay_ms`, with `count` pieces thrown off its crest | `arts.cc` |
+| `CRESCENT` | An arc of air that leaves the blade, tilted by `angle`, and flies `size` meters ahead with two fainter ones behind it. It bends the picture behind it and dissolves over `stay_ms`, from its ends inward | `arts.cc` |
+| `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones. A `STONE` without a color and `shades` has four tones of the land's rock, mixed with the ground at the place (`StoneOn`) | `arts.cc` |
 | `PULL`, `WHIRL` | `count` of a `piece` drawn in from `size` away, or carried round the player by a wind and let go | `arts.cc` |
 | `WIND`, `LANCE`, `DART` | Ribbons of wind, a needle of light through rings of air, and what flies from the blade to the target | `arts.cc` |
-| `SHOCK` | A wave that bends the picture behind it, lays the grass flat and rings the water | `arts.cc` |
-| `PUFFS`, `FLAMES` | Dust that rolls out over the ground, and small fires spread over the skill's arc | `arts.cc` |
+| `SHOCK` | A wave that bends the picture behind it, leans the grass outward and rings the water | `arts.cc` |
+| `PUFFS`, `FLAMES` | Dust that rolls out over the ground, in the color of the ground at the place (`DustOn`) unless it has a color or `shades`, and small fires spread over the skill's arc | `arts.cc` |
 | `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
-| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in ice | `showpieces.cc` |
-| `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating | `showpieces.cc` |
+| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in crystals of clear ice. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each crystal into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
+| `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating. With `drawn_ms`, the outline of its wings is drawn in front of the player first, and it flies off after that | `showpieces.cc` |
 | `LIGHTNING`, `ROOTS` | A forked bolt, and the branched figure that lightning burns into the ground | `showpieces.cc` |
+| `THUNDER` | A jagged bolt out of the sky, about `size` meters wide with `count` branches, that strikes three times, with threads of the first of the `shades` wound around it | `thunder.cc` |
+| `ARCS` | `count` arcs that jump to the blade and crawl along it, more of them over `for_ms`, or that run all over a target | `thunder.cc` |
+| `SIGIL` | A magic circle on the ground, `size` meters in radius, with two rings, twelve Greek letters and a star that gets an edge per blow. The inner part rises around the player over `stay_ms` | `sigil.cc` |
 | `RIFT` | A torn seam in the air with a night sky behind it, `size` meters tall | `showpieces.cc` |
-| `MOON` | A faceted moon that waxes for `for_ms` and is cut in two along `angle` | `showpieces.cc` |
-| `LETTER`, `HOLE`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
-| `BLOOM`, `ROSE` | Flowers and petals placed a golden angle (137.5°) apart | `showpieces.cc` |
+| `MOON` | A moon with seas and craters that rises over `for_ms` and is cut in two along `angle`. The halves fall to the ground and break up there | `moon.cc` |
+| `LETTER`, `HOLE`, `PACKET` | A Greek capital written a part per blow, as a tear with a night sky behind it, the black hole in a disk of light that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
+| `BLOOM` | Flowers placed a golden angle (137.5°) apart | `showpieces.cc` |
 | `POLYGON` | The star {`count`/3}, an edge per blow | `showpieces.cc` |
 | `CONSTELLATION` | A star at each [spot](skills.md#spots) that the player has struck from, joined by thin lines as on a star chart, which all fall into the target over 0.4 of `stay_ms` | `showpieces.cc` |
 | `RIPPLES` | The arc of a skipped stone from spot to spot, and rings on the ground with `count` drops under each target | `arts.cc` |
@@ -493,7 +571,7 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 | `GHOSTS` | A translucent copy of the player at each spot they have left, which fades over `stay_ms` | `fx.cc` |
 | `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over itself and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |
 | `INRUSH` | `count` lines of light that spiral in from `size` away, and a glint that grows where they meet | `blasts.cc` |
-| `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, and a `SCRAP` burns with a tail | `blasts.cc` |
+| `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, as a `STONE` has without a color, and a `SCRAP` burns with a tail | `blasts.cc` |
 | `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
 | `SHELL`, `GEODE` | Plates of stone that rise out of the ground and close into a ball, and the ball broken open, with the bands of an agate in its edges and `count` crystals standing in it | `geode.cc` |
 | `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day | `fx.cc` |
@@ -506,9 +584,17 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
   all frame rates and in captures.
 - What is drawn goes into two batches. `Pieces` (`client/figures/pieces.h`) are solid, low-poly shapes
   with flat faces, such as petals, crystals, slabs and stones, which are lit, cast shadows, show in the
-  water and burn away from their edges like paper. `Strokes` (`client/figures/strokes.h`) are light and
+  water and burn away from their edges like paper. Those with a `clear` above 0, such as the crystals of ice, are
+  blended over what's behind them, sorted from the camera, with the far walls drawn before the near ones. `Strokes` (`client/figures/strokes.h`) are light and
   ink, drawn last without hiding what's behind them. One shader draws all the styles of a batch, which
   takes a draw call per pass however many skills go off.
+- What lies on the ground has relief from `client/figures/relief.h`, which draws a cross-section out along
+  a line as flat faces of `Pieces`. The lines of a `SNOWFLAKE` are ridges of ice on faceted plates with a
+  thick rim, the burns of `ROOTS` are grooves with a glowing bed between raised lips, and the spokes of a
+  `FRACTURE` have lips of earth. Frost of 4.1 m takes about 1,500 triangles before its crystals
+  rise, and burns of 2.6 m take about 3,400.
+- Dust and stones without a color or `shades` take that of the ground where they rise, from the land's
+  colors for that height. Bare ground gives its own color, and grass gives that of dry earth.
 - Ink covers what's behind it with a dark rim and a narrow bright core, since additive light on green
   grass turns green.
 - `client/figures/growth.h` has the patterns that grow, as plain functions of a seed. `GrowSnowflake`
@@ -529,8 +615,9 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 
 #### Hits
 
-- A blow that lands holds the player and its target still for the skill's `stop_ms`, half as long
-  again per metre of push, up to 2.5 times.
+- A blow that lands holds the player and its target still for the skill's `stop_ms`, longer by
+  1.25 times that per meter of push and by half of it per meter of lift, up to 2.5 times in all
+  (`BeatsOf` in `client/figures/blows.cc`).
 - The client decides a blow lands if, in its own view, the target is alive and within the reach plus
   0.5 m, since it sees others a moment late. Clips then run at 1/20 speed for the hold and catch up
   over 1.5 times its length, which keeps the skill ending on the server's time (`Fx::Hold`). The strokes

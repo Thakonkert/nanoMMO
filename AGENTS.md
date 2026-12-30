@@ -133,8 +133,9 @@ Rendering
 - `rlSetBlendMode` draws the pending batch, which unbinds the current shader. Call it before `rlEnableShader`.
 - A vertex attribute at location -1 is a silent error on a desktop and can crash a browser. Open the
   [web build](docs/web.md) after a change to meshes or shaders.
-- The web build can't wait inside a virtual call or a `std::function` (`ASYNCIFY_IGNORE_INDIRECT`). Work that blocks
-  goes through `MainLoopQueue::Start`.
+- The web build can't wait inside a virtual call, a callback or a `std::function` (`ASYNCIFY_IGNORE_INDIRECT`). Work
+  that blocks goes through `MainLoopQueue::Start`. raylib's `GetClipboardText` waits, and
+  [the page reads the clipboard](docs/web.md#keys-and-the-clipboard) from the `paste` event.
 
 ## Docs
 

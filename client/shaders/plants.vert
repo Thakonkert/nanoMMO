@@ -65,6 +65,7 @@ out float fogged;
 out vec4 mass;
 out float lightly;
 out vec3 lamped;
+out vec3 rise;
 // How high over the sea it is and how far from the camera, in meters.
 out vec2 placed;
 out vec2 grain;
@@ -114,6 +115,7 @@ vec3 Nearby(vec3 at, vec3 facing) {
 }
 
 void main() {
+  rise = vec3(1.0);
   float s = sin(own.x);
   float c = cos(own.x);
   vec3 stood = vertexPosition.xyz;

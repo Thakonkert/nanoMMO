@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_GROUND_H_
 #define NANOMMO_CLIENT_SCENERY_GROUND_H_
 
+#include <cstdint>
 #include <vector>
 
 #include <raylib.h>
@@ -48,6 +49,15 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
              Vector2 way, float along, float across, Color earth, float share);
 
 Color EarthOf(const Look& look);
+
+/// Dust off the ground at a place, in one of two tones by `i`. Green grass
+/// gives the dust of the earth under it.
+Color DustOn(const Terrain& terrain, const Look& look, Vector3 at,
+             uint32_t i = 0);
+
+/// Stones out of the ground at a place, in one of four tones of the land's rock
+/// by `i`, with some of the ground's color on them.
+Color StoneOn(const Terrain& terrain, const Look& look, Vector3 at, uint32_t i);
 
 /// The ground as it's drawn, at its corners and between them, for what stands
 /// in it to blend into.

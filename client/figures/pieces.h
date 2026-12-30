@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_FIGURES_PIECES_H_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -21,6 +22,8 @@ struct Finish {
   float gloss = 0.0f;
   /// From 1 to 0 as it crumbles away.
   float left = 1.0f;
+  /// From 0 to 1, how much of what's behind it shows through.
+  float clear = 0.0f;
 };
 
 /// Low-poly bits of the skills, gathered through a frame and drawn in one call.
@@ -34,6 +37,8 @@ class Pieces {
     kPetal,
     kLeaf,
     kFeather,
+    /// A star with six points, and a snowflake with branches on its arms.
+    kStar,
     kFlake,
     kFoil,
     kSplinter,
@@ -52,7 +57,11 @@ class Pieces {
   /// By the names that world.frag gives the light and the fog.
   Shader shader() const { return shader_; }
 
-  void Clear() { corners_.clear(); }
+  void Clear() {
+    corners_.clear();
+    clear_.clear();
+    panes_.clear();
+  }
 
   /// The first color is at y = 0 or at the root, and the second at the tip.
   void Add(Shape shape, const Matrix& place, Color root, Color tip,
@@ -60,13 +69,19 @@ class Pieces {
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color, const How& how = {});
   void Add(const std::array<Vector3, 3>& corners,
            const std::array<Color, 3>& colors, const How& how = {});
+  /// With a finish at each corner, for a face that crumbles from one side.
+  void Add(const std::array<Vector3, 3>& corners,
+           const std::array<Color, 3>& colors, const std::array<How, 3>& hows);
 
-  int triangles() const { return static_cast<int>(corners_.size()) / 3; }
+  int triangles() const {
+    return static_cast<int>(corners_.size() + clear_.size()) / 3;
+  }
 
-  /// Once a frame, before the first Draw.
-  void Send();
-  /// As often as there are passes.
-  void Draw() const;
+  /// Once a frame, before the first Draw. Sorts the clear ones from the eye.
+  void Send(Vector3 eye);
+  /// As often as there are passes. `blended` shows what's behind the clear
+  /// ones, and is for the frame alone.
+  void Draw(bool blended) const;
 
  private:
   struct Vertex {
@@ -83,14 +98,27 @@ class Pieces {
     float along = 0.0f;
   };
 
+  /// Corners of a clear piece in `clear_`.
+  struct Pane {
+    Vector3 at;
+    std::size_t first = 0;
+    std::size_t count = 0;
+  };
+
+  void DrawStream(const VertexStream& stream) const;
+
   static std::vector<Corner> Corners(std::span<const Face> faces, bool upright);
+  static std::vector<VertexStream::Attribute> Attributes();
   static std::array<uint8_t, 4> Bytes(const How& how);
 
   Shader shader_;
   int mvp_ = -1;
   std::vector<std::vector<Corner>> shapes_;
   std::vector<Vertex> corners_;
+  std::vector<Vertex> clear_;
+  std::vector<Pane> panes_;
   VertexStream stream_;
+  VertexStream clear_stream_;
 };
 
 /// `along` is where the piece's z goes and `up` about where its y goes.

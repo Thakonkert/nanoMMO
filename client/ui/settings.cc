@@ -101,6 +101,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (graphics.has_resolution() && !std::isnan(graphics.resolution())) {
     loaded.graphics.resolution = Nearest(kResolutions, graphics.resolution());
   }
+  if (graphics.density() >= 1.0f) {
+    loaded.graphics.density = graphics.density();
+  }
   if (graphics.has_frame_rate()) {
     loaded.graphics.frame_rate = Nearest(kFrameRates, graphics.frame_rate());
   }
@@ -170,6 +173,7 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
     file.mutable_graphics()->set_quality(
         static_cast<settings::Quality>(player.graphics.quality));
     file.mutable_graphics()->set_resolution(player.graphics.resolution);
+    file.mutable_graphics()->set_density(player.graphics.density);
     file.mutable_graphics()->set_frame_rate(player.graphics.frame_rate);
     file.mutable_graphics()->set_picked(player.graphics.by ==
                                         GraphicsSettings::By::kPlayer);

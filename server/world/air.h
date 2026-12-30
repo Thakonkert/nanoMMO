@@ -16,6 +16,8 @@ struct Keys {
   float x = 0.0f;
   float z = 0.0f;
   bool run = false;
+  /// Walks with the back first, see Backs().
+  bool back = false;
   /// Vertical input of a swimmer and a flyer, from -1 to 1.
   float rise = 0.0f;
   /// Presses of the jump key so far, which survives a skipped input.
@@ -107,6 +109,11 @@ float Fly(const WorldGround& ground, Position& at, Air& air,
 /// Wings::lasts.
 bool Tire(const WorldGround& ground, Position at, Air& air, const Wings& wings,
           float seconds);
+
+/// Whether the keys move a body backwards, at Pace::back and without a run. Not
+/// afloat, on a mount or in a dash.
+bool Backs(const WorldGround& ground, Position at, const Air& air,
+           const Keys& keys, const Pace& pace);
 
 /// One tick of a player's input, on foot, afloat or in the air. Shared with the
 /// client's prediction.

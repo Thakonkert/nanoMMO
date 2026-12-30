@@ -1,11 +1,14 @@
 #include "client/net/local_connection.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <thread>
 
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/made.h"
 #include "common/terrain/lands.h"
 
 namespace {
@@ -58,4 +61,19 @@ TEST_F(LocalConnectionTest, LeavesTheCryptApart) {
   EXPECT_FALSE(link.world().joined());
   EXPECT_EQ(link.world().land(), crypt);
 }
+
+TEST_F(LocalConnectionTest, DesignsASkillOutOfMovesOffline) {
+  LocalConnection link(GamesContent(), "Ada");
+  Run(link, 2);
+  protocol::Input input;
+  input.mutable_design()->add_beats(5);
+  input.mutable_design()->add_beats(6);
+  input.mutable_design()->set_name("Meteor");
+  link.Send(input);
+  Run(link, 22);
+  const uint32_t id = nanommo::MadeId({.beats = {5, 6}});
+  EXPECT_TRUE(std::ranges::contains(link.world().skills(), id));
+  EXPECT_EQ(link.world().designs().at(id), "Meteor");
+}
+
 }  // namespace

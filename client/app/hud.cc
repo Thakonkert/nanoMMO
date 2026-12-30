@@ -152,9 +152,12 @@ void App::Learn(const protocol::World& world) {
   }
   windows_.skills.Learned(fresh);
   for (const uint32_t id : fresh) {
-    if (const auto skill = content_.skills.by_id.find(id);
-        skill != content_.skills.by_id.end()) {
-      announcements_.Announce(NameOf(skill->second), Tr("New skill"),
+    if (IsDesigned(id) || IsMade(id)) {
+      hotbar_.Add(id);
+    }
+    if (const skills::Skill* skill = hotbar_.Find(id);
+        skill != nullptr && EmoteOf(id) == 0) {
+      announcements_.Announce(NameOf(*skill), Tr("New skill"),
                               Announcements::Tone::kReached);
     }
   }
@@ -169,6 +172,7 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
           : std::nullopt);
   FollowParty(connection.party());
   LandMap& land_map = windows_.land_map;
+  land_map.set_quests(PlacesToVisit(content_, connection.quests(), land_));
   land_map.Mark({.target = target_,
                  .destination = destination_,
                  .heading = Heading(renderer_.camera()),
@@ -230,7 +234,6 @@ void App::DrawTouchControls(float dash_cooling) const {
 
 void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
-  const bool battle = Lands()[land_].battle;
   looks::DrawPlates(
       renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
       connection.guild().war().enemy(), now_.rival_of,
@@ -241,10 +244,9 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
        .land = &terrain,
        .party = &connection.party(),
        .taken = looks::TakenBy(layout, connection.party().members_size() > 0),
-       .emblems = battle ? &content_.factions : nullptr});
+       .battle = Lands()[land_].battle});
   crystal_.Follow(renderer_.figures(), target_, target_player_, window_.step());
-  crystal_.Draw(ImGui::GetBackgroundDrawList(), renderer_.camera(),
-                battle && target_player_ != 0 ? Ui(looks::kPennant) : 0.0f);
+  crystal_.Draw(ImGui::GetBackgroundDrawList(), renderer_.camera());
   if (settings_.ui.bubbles) {
     const bool target = target_ != 0 || target_player_ != 0;
     DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera(),
@@ -359,8 +361,10 @@ void App::NameNode(Link& connection, const Harvestable& node, bool key) const {
   DrawNodeName(shown, renderer_.camera());
 }
 
-void App::DrawPinnedCompass() {
+void App::DrawPinnedCompass(const protocol::Quests& quests) {
   const Layout& layout = now_.layout;
+  const std::vector<Place> to_visit = PlacesToVisit(content_, quests, land_);
+  windows_.land_map.set_quests(to_visit);
   const std::optional<Vector3> pin = Pin();
   windows_.land_map.set_pin(
       pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
@@ -368,7 +372,7 @@ void App::DrawPinnedCompass() {
   if (layout.compass_shown) {
     DrawCompass(Heading(renderer_.camera()),
                 CompassMarks(renderer_.figures(), land_, target_, destination_,
-                             now_.standards, pin),
+                             now_.standards, pin, to_visit),
                 layout.compass);
   }
 }
@@ -376,7 +380,7 @@ void App::DrawPinnedCompass() {
 void App::DrawFrames(Link& connection) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
-  if (layout.touch &&
+  if (layout.touch && !now_.dead &&
       DrawPlayerOnTouch(renderer_.figures(), world, layout.player_frame)) {
     windows_.game_menu.Open(MenuTab::kCharacter);
   }
@@ -400,6 +404,8 @@ void App::DrawFrames(Link& connection) {
   }
   if (now_.board) {
     DrawBattleBoard(world.battle(), content_, layout.board);
+  } else if (world.dungeon().left() > 0 && !layout.touch) {
+    DrawDungeonBoard(world.dungeon(), Lands()[land_].name, layout.board);
   } else if (connection.guild().war().left() > 0 && !layout.touch) {
     DrawWarBoard(connection.guild(),
                  windows_.guild.WarLeft(connection.guild().war()),
@@ -483,7 +489,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
       cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
   // Riders don't dash, which leaves them the line under the health.
   const bool winged = prediction_.pace().wings.lasts > 0.0f;
-  if (layout.touch) {
+  if (layout.touch && !now_.dead) {
     DrawTouchControls(dash_cooling);
   }
   DrawOverWorld(connection, terrain);
@@ -493,13 +499,15 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     respawn.set_respawn(true);
     connection.Send(respawn);
   }
-  DrawPinnedCompass();
+  DrawPinnedCompass(connection.quests());
   Announce(connection.quests(),
            {layout.announcements.x, layout.announcements.y});
   DrawFrames(connection);
   Learn(world);
-  BuildHotbar(connection);
-  if (!layout.touch &&
+  if (!now_.dead) {
+    BuildHotbar(connection);
+  }
+  if (!layout.touch && !now_.dead &&
       DrawPlayerOverHotbar(
           renderer_.figures(), world, hotbar_.box(),
           1.0f - (winged ? prediction_.tired() : dash_cooling))) {

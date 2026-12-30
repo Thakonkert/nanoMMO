@@ -20,11 +20,32 @@ struct Popup {
   bool monster = false;
   Color color = WHITE;
   float scale = 1.0f;
+  /// From 0 for a hit like your usual ones or lighter to 1 for one that's more
+  /// than twice as hard.
+  float heavy = 0.0f;
   /// Counts the hits, which take turns at where they rise.
   uint32_t turn = 0;
   /// In seconds.
   float age = 0.0f;
 };
+
+/// How a number is drawn at its age. It lands large, settles, and rises once it
+/// has been read.
+///
+/// ```
+///  scale 1.25 \                                rise       ___--- 1.2 m
+///             \      ___                                /
+///        1     \____/   \____ ... 0.85        0 ______/
+///        s     0.09  0.18     1.5              0      0.3    1.5
+/// ```
+struct PopupPose {
+  float scale = 1.0f;
+  /// Meters.
+  float rise = 0.0f;
+  float shown = 1.0f;
+};
+
+PopupPose PoseOf(const Popup& popup);
 
 /// Apart from the drawing, which lets it be tested without a window.
 class CombatText {
@@ -40,6 +61,8 @@ class CombatText {
 
  private:
   std::vector<Popup> popups_;
+  /// The average of your last hits, or 0 before the first.
+  float usual_ = 0.0f;
   uint32_t yours_ = 0;
   uint32_t theirs_ = 0;
 };

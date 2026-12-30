@@ -1,6 +1,7 @@
 #include "client/figures/head.h"
 
 #include <cmath>
+#include <utility>
 
 #include <raymath.h>
 #include "gtest/gtest.h"
@@ -72,6 +73,31 @@ TEST(HeadShape, KeepsTheOrderOfPointsAlongARayAndLeavesTheShouldersAlone) {
       }
     }
   }
+}
+
+TEST(HeadShape, BringsTheMiddleOfTheFaceForward) {
+  nanommo::figures::Head head =
+      nanommo::ReadContent(NANOMMO_CONTENT)->figures.head();
+  ASSERT_GT(head.ridge(), 0.0f);
+  const nanommo::HeadBall ball{.middle = {0.0f, 2.0f, 0.0f}, .radius = 0.5f};
+  const HeadShape split(head, ball);
+  head.clear_ridge();
+  const HeadShape smooth(head, ball);
+  const auto forward = [&](Vector3 way) {
+    const Vector3 at = Vector3Add(
+        ball.middle, Vector3Scale(Vector3Normalize(way), ball.radius));
+    return split.At(at).z - smooth.At(at).z;
+  };
+  const float nose = forward({0.0f, -0.1f, 1.0f});
+  EXPECT_GT(nose, 0.03f);
+  EXPECT_LT(forward({0.3f, -0.1f, 1.0f}), nose);
+  EXPECT_FLOAT_EQ(forward({0.3f, -0.1f, 1.0f}), forward({-0.3f, -0.1f, 1.0f}));
+  EXPECT_LT(forward({0.0f, 0.8f, 0.8f}), 0.6f * nose);
+  EXPECT_FLOAT_EQ(forward({0.0f, 0.0f, -1.0f}), 0.0f);
+  EXPECT_FLOAT_EQ(forward({1.0f, 0.0f, 0.1f}), 0.0f);
+  EXPECT_TRUE(split.Creases({0.0f, 2.0f, 0.5f}));
+  EXPECT_FALSE(split.Creases({0.1f, 2.0f, 0.5f}));
+  EXPECT_FALSE(smooth.Creases({0.0f, 2.0f, 0.5f}));
 }
 
 TEST(HeadShape, TurnsNormalsWithTheSurface) {

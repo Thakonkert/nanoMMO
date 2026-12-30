@@ -131,6 +131,15 @@ std::string_view SkillIcon(uint32_t icon) {
   return found != kDrawn.end() ? found->second : std::string_view();
 }
 
+void DrawSkillFigure(ImDrawList* draw, uint32_t icon, ImVec2 middle, float side,
+                     ImU32 color) {
+  if (const std::string_view drawn = SkillIcon(icon); !drawn.empty()) {
+    CutOver(draw, drawn, middle, side, color, color == kChalk ? kAsh : color);
+    return;
+  }
+  GlyphOver(draw, icon, middle, side * 0.9f, color);
+}
+
 void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
                     const SkillFace& face, ImU32 edge) {
   const int drawn = draw->VtxBuffer.Size;
@@ -230,6 +239,24 @@ void DrawDash(ImDrawList* draw, ImVec2 left, float wide, float share) {
                       Faded(kChalk, 0.85f * *seen));
 }
 
+// With a mark for each tenth of the level.
+void DrawExperience(ImDrawList* draw, const Box& bar, float share) {
+  constexpr int kParts = 10;
+  const float wide = bar.max.x - bar.min.x;
+  const float full = bar.min.x + wide * share;
+  draw->AddRectFilled({bar.min.x, bar.min.y}, {bar.max.x, bar.max.y},
+                      Faded(kSoot, 0.6f));
+  draw->AddRectFilled({bar.min.x, bar.min.y}, {full, bar.max.y},
+                      Faded(kOchre, 0.85f));
+  const float thick = std::max(1.0f, std::round(Ui(2.0f)));
+  for (int part = 1; part < kParts; ++part) {
+    const float x = std::round(bar.min.x + wide * static_cast<float>(part) /
+                                               static_cast<float>(kParts));
+    draw->AddRectFilled({x, bar.min.y}, {x + thick, bar.max.y},
+                        x < full ? Faded(kSoot, 0.8f) : Faded(kChalk, 0.45f));
+  }
+}
+
 }  // namespace
 
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
@@ -266,15 +293,7 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
     aside(absl::Substitute(Tr("Level $0"), face.level), true);
   }
   if (experience.max.x > experience.min.x) {
-    draw->AddRectFilled({experience.min.x, experience.min.y},
-                        {experience.max.x, experience.max.y},
-                        Faded(kSoot, 0.6f));
-    draw->AddRectFilled(
-        {experience.min.x, experience.min.y},
-        {experience.min.x +
-             (experience.max.x - experience.min.x) * face.experience,
-         experience.max.y},
-        Faded(kOchre, 0.85f));
+    DrawExperience(draw, experience, face.experience);
   }
 }
 
@@ -339,7 +358,7 @@ void DrawRow(ImDrawList* draw, ImVec2 min, ImVec2 max, const TargetFace& face,
     DrawPennant(
         draw,
         {from.x + Ui(0.5f * kPennantWide + 2.0f) * flag, from.y - Ui(4.0f)},
-        *face.faction, flag, 1.0f);
+        *face.faction, flag);
   }
   WriteOver(draw, fonts.text, little,
             {to.x - aside.x, from.y - aside.y - Ui(5.0f)}, kChalk, level);

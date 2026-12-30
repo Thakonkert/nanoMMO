@@ -28,22 +28,21 @@ const Figure* MiddleOf(const Figure& attacker,
   return found != figures.end() ? &*found : nullptr;
 }
 
-bool InReach(const skills::Skill& skill, const items::Weapon* weapon,
+bool InReach(const skills::Effect& effect, const items::Weapon* weapon,
              const Figure& attacker, const Figure& other,
              const std::vector<Figure>& figures) {
   // Tolerance for the interpolation delay of other figures, in meters.
   constexpr float kSlack = 0.5f;
-  const skills::Effect& effect = skill.effect();
   if (effect.blast() > 0.0f) {
     const Figure* middle = MiddleOf(attacker, figures);
     return middle != nullptr &&
            std::hypot(other.position.x - middle->position.x,
                       other.position.z - middle->position.z) <=
-               effect.blast() + kSlack;
+               effect.blast() + other.girth + kSlack;
   }
   const float reach = (effect.weapon() && weapon != nullptr ? weapon->reach()
                                                             : effect.reach()) +
-                      kSlack;
+                      other.girth + kSlack;
   const float dx = other.position.x - attacker.position.x;
   const float dz = other.position.z - attacker.position.z;
   if (std::hypot(dx, dz) > reach) {
@@ -63,12 +62,12 @@ bool Strikable(const Figure& figure) {
 
 }  // namespace
 
-// The hold grows by half per meter of push or lift.
+// The hold grows by 1.25 per meter of push and by half per meter of lift.
 std::vector<Beat> BeatsOf(const skills::Skill& skill,
                           const items::Weapon* weapon) {
   static constexpr float kHeaviest = 2.5f;
   auto weight = [](float push, float lift) {
-    return std::min(1.0f + 0.5f * (push + std::abs(lift)), kHeaviest);
+    return std::min(1.0f + 1.25f * push + 0.5f * std::abs(lift), kHeaviest);
   };
   const skills::Effect& effect = skill.effect();
   std::vector<Beat> beats;
@@ -101,11 +100,12 @@ std::vector<uint32_t> StruckBy(const skills::Skill& skill,
     }
     return struck;
   }
+  const skills::Effect effect = EffectAt(skill.effect(), beat);
   for (const Figure& other : figures) {
     if (other.monster && Strikable(other) &&
-        (skill.effect().all() || skill.effect().blast() > 0.0f ||
+        (effect.all() || effect.blast() > 0.0f ||
          other.id == attacker.target) &&
-        InReach(skill, weapon, attacker, other, figures)) {
+        InReach(effect, weapon, attacker, other, figures)) {
       struck.push_back(other.id);
     }
   }
@@ -122,7 +122,7 @@ std::optional<uint32_t> HopOf(const skills::Skill& skill,
                                   other.position.z - attacker.position.z);
     const bool ally = other.faction != 0 && other.faction == attacker.faction;
     if (attacker.target != 0 && other.monster && !ally && Strikable(other) &&
-        away <= skill.effect().reach()) {
+        away <= skill.effect().reach() + other.girth) {
       near.push_back(other.id);
     }
   }
@@ -131,12 +131,14 @@ std::optional<uint32_t> HopOf(const skills::Skill& skill,
 }
 
 bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,
-                  const Figure& attacker, const std::vector<Figure>& figures) {
+                  const Figure& attacker, const std::vector<Figure>& figures,
+                  int beat) {
   return attacker.target_player != 0 && Damages(skill) &&
          std::ranges::any_of(figures, [&](const Figure& other) {
            return !other.monster && !other.npc &&
                   other.id == attacker.target_player && Strikable(other) &&
-                  InReach(skill, weapon, attacker, other, figures);
+                  InReach(EffectAt(skill.effect(), beat), weapon, attacker,
+                          other, figures);
          });
 }
 

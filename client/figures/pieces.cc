@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -92,8 +93,8 @@ std::vector<Face> Blade(std::span<const Vector2> widths, float fold) {
   return faces;
 }
 
-// A six-pointed star of snow, flat.
-std::vector<Face> Flake() {
+// Six points, flat.
+std::vector<Face> Star() {
   constexpr int kPoints = 6;
   std::vector<Face> faces;
   for (int i = 0; i < 2 * kPoints; ++i) {
@@ -103,6 +104,40 @@ std::vector<Face> Flake() {
       return Vector3{out * std::sin(turn), 0.0f, out * std::cos(turn)};
     };
     faces.push_back({{0.0f, 0.06f, 0.0f}, corner(i), corner(i + 1), WHITE});
+  }
+  return faces;
+}
+
+// Six arms with two pairs of branches each, flat.
+std::vector<Face> Flake() {
+  constexpr int kArms = 6;
+  constexpr float kSixth = PI / 3.0f;
+  std::vector<Face> faces;
+  const auto line = [&](Vector2 from, Vector2 to, float wide) {
+    const Vector2 way = Vector2Normalize(Vector2Subtract(to, from));
+    const Vector3 side{wide * way.y, 0.0f, -wide * way.x};
+    const Vector3 root{from.x, 0.0f, from.y};
+    const Vector3 tip{to.x, 0.0f, to.y};
+    const Vector3 middle = Vector3Lerp(root, tip, 0.75f);
+    const Vector3 left = Vector3Subtract(middle, side);
+    const Vector3 right = Vector3Add(middle, side);
+    faces.push_back(
+        {Vector3Subtract(root, side), Vector3Add(root, side), right, WHITE});
+    faces.push_back({Vector3Subtract(root, side), right, left, WHITE});
+    faces.push_back({left, right, tip, WHITE});
+  };
+  for (int i = 0; i < kArms; ++i) {
+    const float turn = kSixth * static_cast<float>(i);
+    const auto toward = [&](float more, float far) {
+      return Vector2{far * std::sin(turn + more), far * std::cos(turn + more)};
+    };
+    line({0.0f, 0.0f}, toward(0.0f, 0.5f), 0.034f);
+    for (const Vector2 branch : {Vector2{0.2f, 0.13f}, {0.33f, 0.1f}}) {
+      const Vector2 root = toward(0.0f, branch.x);
+      for (const float side : {kSixth, -kSixth}) {
+        line(root, Vector2Add(root, toward(side, branch.y)), 0.025f);
+      }
+    }
   }
   return faces;
 }
@@ -147,17 +182,22 @@ std::vector<Pieces::Corner> Pieces::Corners(std::span<const Face> faces,
   return corners;
 }
 
+std::vector<VertexStream::Attribute> Pieces::Attributes() {
+  return {{RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 3, RL_FLOAT,
+           offsetof(Vertex, at)},
+          {RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL, 3, RL_FLOAT,
+           offsetof(Vertex, normal)},
+          {RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR, 4, RL_UNSIGNED_BYTE,
+           offsetof(Vertex, color)},
+          {RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT, 4, RL_UNSIGNED_BYTE,
+           offsetof(Vertex, how)}};
+}
+
 Pieces::Pieces()
     : shader_(LoadGlslFiles("pieces.vert", "pieces.frag")),
       mvp_(GetShaderLocation(shader_, "mvp")),
-      stream_(sizeof(Vertex), {{RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 3,
-                                RL_FLOAT, offsetof(Vertex, at)},
-                               {RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL, 3,
-                                RL_FLOAT, offsetof(Vertex, normal)},
-                               {RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR, 4,
-                                RL_UNSIGNED_BYTE, offsetof(Vertex, color)},
-                               {RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT, 4,
-                                RL_UNSIGNED_BYTE, offsetof(Vertex, how)}}) {
+      stream_(sizeof(Vertex), Attributes()),
+      clear_stream_(sizeof(Vertex), Attributes()) {
   constexpr std::array<Vector2, 4> kPetal = {
       Vector2{0.3f, 0.2f}, {0.65f, 0.34f}, {0.9f, 0.22f}, {1.0f, 0.04f}};
   constexpr std::array<Vector2, 5> kLeaf = {Vector2{0.18f, 0.03f},
@@ -179,6 +219,7 @@ Pieces::Pieces()
              Corners(Blade(kPetal, 0.45f), false),
              Corners(Blade(kLeaf, 0.5f), false),
              Corners(Blade(kFeather, 0.35f), false),
+             Corners(Star(), false),
              Corners(Flake(), false),
              Corners(Blade(kFoil, 0.15f), false),
              Corners(Blade(kSplinter, 0.6f), false),
@@ -189,7 +230,7 @@ Pieces::Pieces()
 Pieces::~Pieces() { UnloadShader(shader_); }
 
 std::array<uint8_t, 4> Pieces::Bytes(const How& how) {
-  return {Byte(how.glow), Byte(how.gloss), Byte(how.left), 0};
+  return {Byte(how.glow), Byte(how.gloss), Byte(how.left), Byte(how.clear)};
 }
 
 void Pieces::Add(Shape shape, const Matrix& place, Color root, Color tip,
@@ -197,9 +238,16 @@ void Pieces::Add(Shape shape, const Matrix& place, Color root, Color tip,
   const std::array<uint8_t, 4> bytes = Bytes(how);
   // For the normals of a piece that's drawn out more one way than another.
   const Matrix turned = MatrixTranspose(MatrixInvert(place));
-  for (const Corner& corner : shapes_[static_cast<std::size_t>(shape)]) {
+  const std::vector<Corner>& corners = shapes_[static_cast<std::size_t>(shape)];
+  std::vector<Vertex>& into = how.clear > 0.0f ? clear_ : corners_;
+  if (how.clear > 0.0f) {
+    panes_.push_back({.at = {place.m12, place.m13, place.m14},
+                      .first = clear_.size(),
+                      .count = corners.size()});
+  }
+  for (const Corner& corner : corners) {
     const Vector3& n = corner.normal;
-    corners_.push_back(
+    into.push_back(
         {.at = Vector3Transform(corner.at, place),
          .normal = {turned.m0 * n.x + turned.m4 * n.y + turned.m8 * n.z,
                     turned.m1 * n.x + turned.m5 * n.y + turned.m9 * n.z,
@@ -215,30 +263,70 @@ void Pieces::Add(Vector3 a, Vector3 b, Vector3 c, Color color, const How& how) {
 
 void Pieces::Add(const std::array<Vector3, 3>& corners,
                  const std::array<Color, 3>& colors, const How& how) {
+  Add(corners, colors, std::array<How, 3>{how, how, how});
+}
+
+void Pieces::Add(const std::array<Vector3, 3>& corners,
+                 const std::array<Color, 3>& colors,
+                 const std::array<How, 3>& hows) {
   const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
-  const std::array<uint8_t, 4> bytes = Bytes(how);
   for (int i = 0; i < 3; ++i) {
-    corners_.push_back(
-        {.at = corners[i], .normal = normal, .color = colors[i], .how = bytes});
+    corners_.push_back({.at = corners[i],
+                        .normal = normal,
+                        .color = colors[i],
+                        .how = Bytes(hows[i])});
   }
 }
 
-void Pieces::Send() {
+void Pieces::Send(Vector3 eye) {
   stream_.Send(corners_.data(), static_cast<int>(corners_.size()));
+  std::ranges::sort(panes_, std::ranges::greater{}, [eye](const Pane& pane) {
+    return Vector3DistanceSqr(pane.at, eye);
+  });
+  std::vector<Vertex> sorted;
+  sorted.reserve(clear_.size());
+  for (const Pane& pane : panes_) {
+    const auto first = clear_.begin() + static_cast<std::ptrdiff_t>(pane.first);
+    sorted.insert(sorted.end(), first,
+                  first + static_cast<std::ptrdiff_t>(pane.count));
+  }
+  clear_stream_.Send(sorted.data(), static_cast<int>(sorted.size()));
 }
 
-void Pieces::Draw() const {
-  if (corners_.empty()) {
+void Pieces::DrawStream(const VertexStream& stream) const {
+  rlEnableShader(shader_.id);
+  rlSetUniformMatrix(
+      mvp_, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+  stream.Draw();
+  rlDisableShader();
+}
+
+void Pieces::Draw(bool blended) const {
+  if (corners_.empty() && clear_.empty()) {
     return;
   }
   rlDrawRenderBatchActive();
   // A petal shows both its sides.
   rlDisableBackfaceCulling();
-  rlEnableShader(shader_.id);
-  rlSetUniformMatrix(
-      mvp_, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-  stream_.Draw();
-  rlDisableShader();
+  DrawStream(stream_);
+  if (!clear_.empty() && blended) {
+    // The far walls of the ice first. The near ones leave their depth, which
+    // the outlines are drawn from. The frame's alpha marks the grass, which
+    // goes without outlines, and adds up here to stay clear of that.
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE,
+                              RL_ONE, RL_FUNC_ADD, RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+    rlEnableBackfaceCulling();
+    rlSetCullFace(RL_CULL_FACE_FRONT);
+    rlDisableDepthMask();
+    DrawStream(clear_stream_);
+    rlSetCullFace(RL_CULL_FACE_BACK);
+    rlEnableDepthMask();
+    DrawStream(clear_stream_);
+    rlSetBlendMode(RL_BLEND_ALPHA);
+  } else if (!clear_.empty()) {
+    DrawStream(clear_stream_);
+  }
   rlEnableBackfaceCulling();
 }
 

@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package nanommo.cinematics;
+
+import "common/content/film.proto";
+
+message Cinematic {
+  // From 1. Stored in saves as the flag watched_<id>, not to be reused.
+  uint32 id = 1;
+  string name = 2;
+  // Name in World.lands, that of all shots. It starts for players in this land.
+  string land = 3;
+  // What starts it, once for each character.
+  oneof starts {
+    // A character of level 1 that hasn't finished a quest.
+    bool new_character = 4;
+    // Quests.quests ids, for a quest that is taken from its giver, whose goal
+    // is reached, or that is turned in.
+    uint32 taken = 5;
+    uint32 reached = 6;
+    uint32 done = 7;
+  }
+  // File name in client/assets/music, without the .ogg.
+  string song = 8;
+  // Seconds into the song.
+  float song_from = 9;
+  // Factor on the volume of the music, from 0 to 1. 1 if unset.
+  float volume = 10;
+  repeated nanommo.cinema.Shot shots = 11;
+}
+
+message Cinematics {
+  repeated Cinematic cinematics = 1;
+}

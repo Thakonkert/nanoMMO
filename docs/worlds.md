@@ -112,6 +112,9 @@ per party, or per player without a party, made at its gate with separate monster
 - `Copies::For` picks the copy for a player at the gate of a dungeon. It takes the one a member of the party
   is in, else the one the player made before, else one that a member made, and makes a new copy otherwise.
   Leaving the party inside doesn't move a player out.
+- A dungeon with an `open_s` closes that many seconds after its copy was made, which is 1,200 for the Crypt, also
+  if players leave and come back. `Copies::Close` puts the players inside, alive or dead, in front of the gate
+  outside, with a line from nobody, and the next step drops the copy. Going in again makes a new one.
 - An empty dungeon copy stops, its monsters stay where they are and don't respawn, and it waits five
   minutes for its players, who find it as they left it, before it goes.
 - Players in a dungeon are saved three metres out of its gate in the land it leads to, as the copy may
@@ -207,7 +210,8 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
   seam too.
 - `NANOMMO_JOINED=1 ./build/bin/nanommo_client --offline` has the joined lands without a server.
 - The bots walk to the middle of a neighboring land on one trip in five (`NextLand` in `tools/bot/wander.h`)
-  and take a gate on one in five of the others.
+  and take a gate on one in five of the others. The gates between joined lands are left out (`RandomGate`), since
+  a road leads there.
 
 `lands_test.cc` checks both tables, and `joined_copies_test.cc` has a joined world with its monsters, gates and saves.
 

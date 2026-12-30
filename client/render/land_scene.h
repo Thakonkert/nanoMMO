@@ -26,7 +26,6 @@
 #include "client/render/render_frame.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/automatons.h"
-#include "client/scenery/blaze.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/campfires.h"
@@ -37,6 +36,7 @@
 #include "client/scenery/falls.h"
 #include "client/scenery/far_land.h"
 #include "client/scenery/fish.h"
+#include "client/scenery/flames.h"
 #include "client/scenery/flocks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground_map.h"
@@ -224,7 +224,8 @@ class LandScene {
   void DrawMirrored(const RenderFrame& frame, const Mirror& mirror);
   /// Doors, falls and fires, after the figures.
   void DrawMirroredDetails(const RenderFrame& frame, const Mirror& mirror,
-                           const protocol::Sky& sky, float wetness);
+                           const protocol::Sky& sky, float wetness,
+                           Fires& fires);
 
   /// Before the land, which it occludes. Grass casts no shadows.
   void DrawVegetation(const RenderFrame& frame);
@@ -249,14 +250,16 @@ class LandScene {
   void DrawBlightFog(const RenderFrame& frame) const;
   void DrawSea(const RenderFrame& frame, std::span<const Ripple> ripples) const;
   void DrawLighthouses(const RenderFrame& frame) const;
-  void DrawFallingWater(const RenderFrame& frame) const;
+  void DrawFallingWater(const RenderFrame& frame, DepthLayer& layer) const;
   /// The panes of windowed_, over the rooms behind them.
   void DrawGlass(const RenderFrame& frame);
   /// Blends the trunks that cover the player over what's behind them, without
   /// a trace in the depth buffer.
   void DrawFaded(const RenderFrame& frame, DepthLayer& layer);
+  /// Fires of the land and of the figures that burn in its territory.
   void DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
-                 float wetness) const;
+                 float wetness, const std::vector<Figure>& figures,
+                 Fires& fires) const;
 
  private:
   /// First triangle and count.
@@ -328,7 +331,6 @@ class LandScene {
 
   std::unique_ptr<Sea> sea_;
   std::unique_ptr<Splashes> thrown_;
-  std::unique_ptr<Blaze> blaze_;
   std::unique_ptr<Falls> falls_;
   /// Null in a land without fountains.
   std::unique_ptr<Spills> spills_;
@@ -350,7 +352,7 @@ class LandScene {
   std::vector<Vector3> campfires_;
   std::vector<Cube> stones_;
   std::vector<Chimney> chimneys_;
-  std::vector<TaperFlame> flames_;
+  std::vector<Flame> flames_;
 
   /// Campfires without flicker.
   std::vector<PointLight> fires_;

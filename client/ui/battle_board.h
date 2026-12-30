@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -36,6 +37,13 @@ void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
 /// Score of a guild war with left seconds to go.
 void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
                   const Box& place);
+
+/// Hours, minutes and seconds, as 00:18:42.
+std::string HoursLeft(uint32_t seconds);
+
+/// `land` is the name of the dungeon in the content.
+void DrawDungeonBoard(const protocol::Dungeon& dungeon, const std::string& land,
+                      const Box& place);
 
 }  // namespace nanommo
 

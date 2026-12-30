@@ -25,6 +25,9 @@
 
 namespace nanommo {
 
+/// Whether a figure walks, runs or walks backwards.
+bool Going(protocol::Motion motion);
+
 /// A part that has come off a monster, where it fell.
 struct Loose {
   /// The bone it came off at, in its kind's model.
@@ -143,6 +146,8 @@ struct Figure {
   bool chilled = false;
   /// In meters.
   float height = 0.0f;
+  /// Radius of a monster's body, added to the reach of a player.
+  float girth = 0.0f;
   /// In seconds, with the hit as the moment in the swing that the blow lands.
   float swing = 0.0f;
   float hit = 0.0f;
@@ -383,19 +388,23 @@ class Animator {
   static constexpr float kCrumble = 1.0f;
   static constexpr float kRise = 0.8f;
 
-  /// Whether players wait for a battle, in the uniforms of their factions.
-  void set_lobby(bool lobby) { lobby_ = lobby; }
+  /// Whether players are in a battle or wait for one, which has them in the
+  /// uniforms of their factions.
+  void set_battle(bool battle) { battle_ = battle; }
 
   /// Without a ground, all figures are dry.
   std::vector<Figure> Update(const protocol::World& world, float seconds,
                              const WorldGround* ground = nullptr);
+
+  /// Figures with the same ids start anew, as in another scene.
+  void Forget();
 
  private:
   /// What a player is seen in.
   std::vector<uint32_t> Dressed(const protocol::Player& player) const;
 
   Content content_;
-  bool lobby_ = false;
+  bool battle_ = false;
   std::map<uint32_t, Figure> players_;
   std::map<uint32_t, Figure> monsters_;
   std::map<uint32_t, Figure> npcs_;

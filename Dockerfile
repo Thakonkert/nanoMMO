@@ -9,6 +9,16 @@ RUN apt-get update \
 ENV CCACHE_DIR=/root/.cache/ccache \
     CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
 
+# Drops the objects that no build has used since STARTED, in seconds since 1970. CI runs it before it
+# saves the caches.
+FROM toolchain AS ccache-trim
+ARG STARTED
+RUN --mount=type=cache,target=/root/.cache/ccache \
+    --mount=type=cache,id=ccache-debug,target=/root/.cache/ccache-debug \
+    for dir in /root/.cache/ccache /root/.cache/ccache-debug; do \
+      ccache --dir "$dir" --evict-older-than "$(($(date +%s) - STARTED))s" --show-stats || exit 1; \
+    done
+
 FROM toolchain AS build
 WORKDIR /src
 COPY . .

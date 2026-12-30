@@ -382,6 +382,93 @@ TEST(Prediction, MovesYouAsTheServerSaysWhileItSteersYou) {
             nanommo::protocol::MOTION_IDLE);
 }
 
+TEST(Prediction, WalksBackwardsAsTheServerDoes) {
+  constexpr int kLate = 3;
+  const int land = nanommo::LandNamed("Meadows");
+  nanommo::World world(
+      1,
+      nanommo::Terrain(1 + nanommo::Lands()[land].seed,
+                       nanommo::ShapeOf(Griffin()->world, land)),
+      Griffin());
+  const nanommo::WorldGround& ground = world.ground();
+  const nanommo::Position from{.x = -42.0f, .z = 20.0f};
+  world.Join(1, {.name = "alice", .x = from.x, .z = from.z});
+  world.Vanish(1);
+  nanommo::Inputs inputs;
+  nanommo::Prediction prediction;
+  prediction.Correct(ground, from, 0, kTick);
+  std::mt19937 random(5);
+  std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+  std::deque<nanommo::protocol::World> down;
+  nanommo::Keys keys;
+  int backs = 0;
+  int swims = 0;
+  int differs = 0;
+  for (uint32_t tick = 1; tick <= 3000; ++tick) {
+    if (tick % 15 == 0) {
+      const nanommo::Player& player = world.players().at(1);
+      const float turn =
+          std::hypot(player.x - from.x, player.z - from.z) > 15.0f
+              ? std::atan2(from.x - player.x, from.z - player.z)
+              : 6.2831853f * unit(random);
+      const bool stands = unit(random) < 0.1f;
+      keys.x = stands ? 0.0f : std::sin(turn);
+      keys.z = stands ? 0.0f : std::cos(turn);
+      keys.run = unit(random) < 0.3f;
+      keys.back = unit(random) < 0.7f;
+    }
+    if (unit(random) < 0.05f) {
+      ++keys.jumps;
+    }
+    if (unit(random) < 0.02f) {
+      ++keys.dashes;
+      keys.dash_yaw = 6.0f * unit(random);
+    }
+    nanommo::protocol::Input input;
+    input.set_sequence(tick);
+    input.set_x(keys.x);
+    input.set_z(keys.z);
+    input.set_run(keys.run);
+    input.set_back(keys.back);
+    input.set_jumps(keys.jumps);
+    input.set_dashes(keys.dashes);
+    input.set_dash_yaw(keys.dash_yaw);
+    prediction.Lead(ground, keys, 0.0f);
+    const bool backwards = prediction.backs();
+    prediction.Walk(ground, tick, keys, kTick);
+    inputs.Take(world, 1, input);
+    inputs.Apply([&world](uint32_t) { return &world; });
+    world.Step(std::chrono::milliseconds(50));
+
+    const nanommo::Player& player = world.players().at(1);
+    ASSERT_NEAR(prediction.x().metres(), player.x.metres(), 0.02f) << tick;
+    ASSERT_NEAR(prediction.z().metres(), player.z.metres(), 0.02f) << tick;
+    down.push_back(nanommo::YouIn(1, player, 1, player.land, inputs.acked(1)));
+    const nanommo::protocol::Player shown =
+        nanommo::Predicted(down.back(), prediction, keys.x, keys.z, keys.run)
+            .players(0);
+    if (player.motion != nanommo::Motion::kIdle) {
+      const bool back = player.motion == nanommo::Motion::kBack;
+      backs += back ? 1 : 0;
+      differs += back != backwards ? 1 : 0;
+      if (back && backwards && (keys.x != 0.0f || keys.z != 0.0f)) {
+        EXPECT_EQ(shown.motion(), nanommo::protocol::MOTION_BACK) << tick;
+        EXPECT_FLOAT_EQ(shown.yaw(), std::atan2(-keys.x, -keys.z)) << tick;
+      }
+    }
+    swims += ground.At(nanommo::At(player)).Swims(nanommo::At(player)) ? 1 : 0;
+    if (down.size() > kLate) {
+      const auto [at, air] =
+          nanommo::OwnIn(down.front(), down.front().players(0));
+      prediction.Correct(ground, at, down.front().acked(), kTick, air);
+      down.pop_front();
+    }
+  }
+  EXPECT_GT(backs, 500);
+  EXPECT_GT(swims, 100);
+  EXPECT_LE(differs, 5);
+}
+
 TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const int land = nanommo::LandNamed("Candlemere");

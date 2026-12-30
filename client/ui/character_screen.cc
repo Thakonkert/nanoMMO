@@ -20,6 +20,7 @@
 #include "client/ui/bag_window.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
+#include "client/ui/looks/hand.h"
 #include "client/ui/theme.h"
 #include "client/ui/worth.h"
 #include "common/protocol/places.h"
@@ -148,22 +149,9 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
       WorthOf(items_, skills_, static_cast<int>(you.level), bag);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
-  const float column = Ui(page.small ? 104.0f : 146.0f);
-  const float row = Ui(page.small ? 70.0f : 94.0f);
-  const float top =
-      page.max.y - (worth.swings.empty() ? 1.0f : 2.0f) * row - Ui(6.0f);
-  int shown = 0;
-  const auto large = [&](const std::string& value, const std::string& name) {
-    const int line = shown / 3;
-    const ImVec2 at{page.min.x + static_cast<float>(shown % 3) * column,
-                    top + static_cast<float>(line) * row};
-    ++shown;
-    const float tall =
-        looks::Say(draw, fonts.number, Ui(page.small ? 28.0f : 38.0f), at,
-                   looks::kChalk, value);
-    looks::Say(draw, fonts.text, Ui(page.small ? 14.0f : 16.0f),
-               {at.x, at.y + tall - Ui(2.0f)}, looks::kAsh, name,
-               column - Ui(14.0f));
+  std::vector<std::pair<std::string, std::string>> shown;
+  const auto large = [&](std::string value, std::string name) {
+    shown.emplace_back(std::move(value), std::move(name));
   };
   const auto tenth = [](float value) { return absl::StrFormat("%.1f", value); };
   if (!worth.swings.empty()) {
@@ -177,6 +165,33 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
   large(absl::StrCat("+", worth.health), Tr("health from gear"));
   large(tenth(worth.runs), worth.rides ? Tr("meters a second, riding")
                                        : Tr("meters a second, running"));
+
+  constexpr std::size_t kColumns = 3;
+  const float size = Ui(page.small ? 28.0f : 38.0f);
+  const float gap = Ui(page.small ? 14.0f : 24.0f);
+  const float row = Ui(page.small ? 70.0f : 94.0f);
+  const std::size_t rows = (shown.size() + kColumns - 1) / kColumns;
+  const float top = page.max.y - static_cast<float>(rows) * row - Ui(6.0f);
+  float left = page.min.x;
+  for (std::size_t column = 0; column < kColumns; ++column) {
+    // As wide as its longest number, such as "1639–2045".
+    float wide = Ui(page.small ? 104.0f : 146.0f);
+    for (std::size_t i = column; i < shown.size(); i += kColumns) {
+      wide = std::max(
+          wide, looks::Extent(fonts.number, size, shown[i].first).x + gap);
+    }
+    for (std::size_t i = column; i < shown.size(); i += kColumns) {
+      const auto& [value, name] = shown[i];
+      const std::size_t line = i / kColumns;
+      const float y = top + static_cast<float>(line) * row;
+      const float tall =
+          looks::Say(draw, fonts.number, size, {left, y}, looks::kChalk, value);
+      looks::Say(draw, fonts.text, Ui(page.small ? 14.0f : 16.0f),
+                 {left, y + tall - Ui(2.0f)}, looks::kAsh, name,
+                 wide - Ui(14.0f));
+    }
+    left += wide;
+  }
 }
 
 std::optional<protocol::ItemAction> CharacterScreen::BuildGear(

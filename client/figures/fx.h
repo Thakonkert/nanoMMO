@@ -7,8 +7,10 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -28,6 +30,7 @@
 #include "client/scenery/territory.h"
 #include "client/scenery/tread.h"
 #include "common/content/items.h"
+#include "common/content/made.h"
 #include "common/content/skills.h"
 #include "common/terrain/terrain.h"
 
@@ -146,6 +149,24 @@ class Fx {
   }
 
  private:
+  /// One whom a skill is about to hit.
+  struct Mark {
+    uint32_t id = 0;
+    Vector3 at;
+    float height = 1.8f;
+    /// Factor on the arts for a large body.
+    float scale = 1.0f;
+    /// Factor on those that would run into the ones of a neighbor.
+    float room = 1.0f;
+  };
+
+  struct ArtPlace {
+    Vector3 at;
+    /// In meters, in place of Fx.size.
+    float size = 1.0f;
+    bool marked = false;
+  };
+
   struct Cast {
     Figure figure;
     /// In seconds, with time held back by the blows that land.
@@ -154,11 +175,21 @@ class Fx {
     /// The clock as of the last Update.
     float heard = -1.0f;
     std::optional<Vector3> target;
+    /// Meters that a made skill has it up in the air.
+    float risen = 0.0f;
     /// The last that the figure had, for what flies on after a harvest.
     std::optional<Reaped> harvested;
     uint32_t seed = 0;
+    /// Seconds until the skill and its effects are over.
+    float end = 0.0f;
     std::vector<bool> landed;
     std::set<uint32_t> struck;
+    /// Bodies of the target, of those struck and of those marked, as last seen.
+    std::vector<Stature> bodies;
+    /// By a monster's id, or by 0 for a rival.
+    std::map<uint32_t, Mark> known;
+    /// For each art, those that it's drawn at, from when it starts.
+    std::vector<std::optional<std::vector<Mark>>> marks;
     std::deque<std::pair<float, Vector3>> path;
     std::vector<BladeAt> blade;
     /// One for each of the skill's spots.
@@ -179,6 +210,10 @@ class Fx {
     uint32_t seed = 0;
   };
 
+  /// Seconds until the last effect of the skill is over.
+  static float EndOf(const skills::Skill& skill);
+  /// nullptr if unknown.
+  const skills::Skill* SkillOf(uint32_t id) const;
   /// nullptr for bare hands.
   const items::Weapon* WeaponOf(const Figure& figure) const;
   /// In seconds.
@@ -188,6 +223,14 @@ class Fx {
   /// one, which follows its target.
   void Perches(Cast& cast, const skills::Skill& skill,
                const std::vector<Figure>& figures) const;
+  /// Finds those that the arts are drawn at, as Fx.EACH has it.
+  void MarkTargets(Cast& cast, const skills::Skill& skill,
+                   const std::vector<Figure>& figures) const;
+  /// Follows those that the cast knows, and adds the new ones by their ids.
+  void Learn(Cast& cast, const std::set<uint32_t>& ids,
+             const std::vector<Figure>& figures) const;
+  /// Finds the bodies that could hide the cast from the camera.
+  void Behold(Cast& cast, const std::vector<Figure>& figures) const;
   /// The target of a time in the cast. nullptr without spots.
   static const Stature* StatureOf(const Cast& cast, float seconds);
   /// Feet of the target of an fx, that of its hop for a skill with hops.
@@ -201,15 +244,21 @@ class Fx {
   /// Where an art is, or nothing while its target or its blade is missing.
   std::optional<Vector3> PlaceOf(const Cast& cast, const skills::Fx& fx,
                                  const Terrain& terrain) const;
+  /// Those that an art is drawn at. Empty for one without marks.
+  static std::span<const Mark> MarksOf(const Cast& cast, int index);
+  /// On the ground, one for each mark. Empty while its target is missing.
+  std::vector<ArtPlace> FeetOf(const Cast& cast, int index) const;
+  /// As PlaceOf(), for each mark.
+  std::vector<ArtPlace> PlacesOf(const Cast& cast, int index,
+                                 const Terrain& terrain) const;
   /// Of an art that names none.
   static Color OwnColor(const Cast& cast, const skills::Fx& fx);
   void AddRibbon(const Cast& cast, Canvas& canvas) const;
 
   Around around_;
   std::map<uint32_t, skills::Skill> skills_;
+  std::shared_ptr<const MadeSkills> made_;
   std::map<uint32_t, items::Weapon> weapons_;
-  /// In seconds, by the skill's id.
-  std::map<uint32_t, float> ends_;
   std::map<uint32_t, Color> elements_;
   std::map<uint32_t, Cast> casts_;
   uint32_t seeds_ = 0;

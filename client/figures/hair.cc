@@ -721,6 +721,7 @@ Grown Grow(const figures::Locks& style,
   const int count = static_cast<int>(fewer.size() / 3);
   grown.triangles.resize(count);
   grown.shades.resize(count);
+  grown.locks.resize(count, -1);
   Spread(count, [&](int i) {
     std::array<int, 3> t = {static_cast<int>(fewer[3 * i]),
                             static_cast<int>(fewer[3 * i + 1]),
@@ -742,6 +743,7 @@ Grown Grow(const figures::Locks& style,
     pieces.Join(0.0f, middle, 0.06f, &near);
     float shade = 1.0f;
     if (near.lock >= 0 && near.first < 0.06f) {
+      grown.locks[i] = near.lock;
       shade = Lerp(0.84f, 1.0f,
                    Hashed({static_cast<float>(near.lock), 0.0f, 0.0f}, 13));
       shade *= Lerp(0.75f, 1.0f, Smooth(0.0f, 0.04f, near.second - near.first));
@@ -749,6 +751,32 @@ Grown Grow(const figures::Locks& style,
     grown.shades[i] = shade * Lerp(0.8f, 1.0f, deep);
   });
   return grown;
+}
+
+std::vector<float> Lit(const Grown& grown, uint32_t way) {
+  // Shares of the hair's color out of the light, and of the locks in it.
+  constexpr float kUnlit = 0.86f;
+  constexpr float kOften = 0.5f;
+  // What's left of the shades a lock has along it, for it to be one color.
+  constexpr float kKept = 0.45f;
+  std::vector<float> shades = grown.shades;
+  for (size_t i = 0; i < shades.size(); ++i) {
+    float light = 0.0f;
+    if (grown.locks[i] >= 0) {
+      const Vector3 lock = {static_cast<float>(grown.locks[i]),
+                            static_cast<float>(way), 0.0f};
+      const auto& [a, b, c] = grown.triangles[i];
+      const Vector3 middle = Vector3Normalize(Vector3Add(
+          Vector3Add(grown.points[a], grown.points[b]), grown.points[c]));
+      const float height = Lerp(0.2f, 0.8f, Hashed(lock, 32));
+      const float reach = Lerp(0.2f, 0.5f, Hashed(lock, 33));
+      if (Hashed(lock, 31) < kOften) {
+        light = Smooth(reach, 0.6f * reach, std::fabs(middle.y - height));
+      }
+    }
+    shades[i] = Lerp(1.0f, shades[i], kKept) * Lerp(kUnlit, 1.0f, light);
+  }
+  return shades;
 }
 
 }  // namespace nanommo

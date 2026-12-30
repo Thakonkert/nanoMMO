@@ -106,6 +106,12 @@ bool Viewer::Find(std::string_view name) {
     Wear(item->second.equip().slot(), item->first);
     return true;
   }
+  const auto& cinematics = content_.cinematics;
+  if (const auto cinematic = std::ranges::find_if(cinematics, named);
+      cinematic != cinematics.end()) {
+    Watch(cinematic->first);
+    return true;
+  }
   if (IsLand(name)) {
     Go(LandNamed(name));
     return true;
@@ -132,7 +138,22 @@ void Viewer::FindPlace() {
   }
 }
 
+void Viewer::Watch(uint32_t cinematic, int shot) {
+  const auto found = content_.cinematics.find(cinematic);
+  if (found == content_.cinematics.end()) {
+    return;
+  }
+  if (const int land = LandNamed(found->second.land()); land != land_) {
+    Go(land);
+  }
+  playing_.paused = false;
+  screening_ = {
+      .cinematic = cinematic, .shot = shot, .start = screening_.start + 1};
+  reached_ = shot;
+}
+
 void Viewer::Go(int land) {
+  screening_.cinematic = 0;
   playing_.paused = false;
   land_ = land;
   FindPlace();
@@ -153,6 +174,7 @@ void Viewer::Cast() {
 }
 
 void Viewer::Enter() {
+  screening_.cinematic = 0;
   if (std::exchange(acts_, true)) {
     return;
   }
@@ -199,11 +221,12 @@ void Viewer::Become(uint32_t kind) {
 
 void Viewer::Pick(uint32_t kind) {
   if (!content_.monsters.kinds.contains(kind) ||
-      (!acts_ && kind == subject_.kind)) {
+      (!acts_ && kind == subject_.kind && screening_.cinematic == 0)) {
     return;
   }
   // Or the figure before it would stay, since it fades in the scene's time.
   playing_.paused = false;
+  screening_.cinematic = 0;
   acts_ = false;
   problem_.clear();
   ++id_;
@@ -280,6 +303,7 @@ void Viewer::Reload(const absl::StatusOr<Content>& content,
     Cast();
   }
   Play(motion_, which_);
+  Watch(screening_.cinematic, reached_);
 }
 
 void Viewer::Poll() {
@@ -305,7 +329,8 @@ void Viewer::Act(float seconds) {
     rehearsal_->Step(seconds, playing_.repeats);
   }
   strayed_ = strayed_ || steered() || motion_ == protocol::MOTION_WALK ||
-             motion_ == protocol::MOTION_RUN;
+             motion_ == protocol::MOTION_RUN ||
+             motion_ == protocol::MOTION_BACK;
   if (!rehearsal_->done()) {
     return;
   }

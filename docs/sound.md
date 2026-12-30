@@ -7,7 +7,7 @@ The client makes its sound effects from code as it starts, and streams its music
 In the world the client plays the songs in `client/assets/music`, which are the game's own
 ([client/assets/music/README.md](../client/assets/music/README.md)). The build copies the folder next to
 the client, and a download has it, while the APK leaves it out for its size. A page downloads the songs
-from `music/` beside it, a song at a time as `Playlist` picks it, since together they are larger than
+from `music/` beside it, a song at a time as `Programs` picks it, since together they are larger than
 the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it is closed.
 
 - `client/sound/audio.h` holds raylib's audio device (miniaudio, opened after the window) and the streamed
@@ -16,12 +16,12 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
 - A stream plays from two buffer halves of about 0.25 s, `UpdateMusicStream` decoding one while the
   device plays the other. The client calls it per frame, and the music skips when a frame takes a
   quarter of a second.
-- `client/sound/jukebox.h` fades in over 3 s on entering the world (`kFadeIn`), rests 45 s after a song
-  ends (`kRest`), and fades out over 1.5 s on leaving (`kFadeOut`). `Playlist`, beside it,
-  [shuffles](https://algs4.cs.princeton.edu/11model/Knuth.java.html) the songs, playing each once a
-  round, and a round doesn't open on the song that closed the one before. Both work from the frame time
-  and state, apart from raylib, and their tests need no sound card. A song turns off raylib's default
-  looping.
+- `client/sound/jukebox.h` holds `Jukebox`, which has the volumes and says when a song starts, changes
+  and stops, and `Programs`, which picks the song. `Playlist`
+  [shuffles](https://algs4.cs.princeton.edu/11model/Knuth.java.html) the songs of a place, playing each
+  once a round, and a round doesn't open on the song that closed the one before. They work from the
+  frame time and state, apart from raylib, and their tests need no sound card. A song turns off raylib's
+  default looping.
 - The Sound page has Volume (raylib's master volume), Music, Effects (steps, skills, gates and
   ambience) and Mute. Sliders span 40 dB, a tenth of the amplitude at the middle, with silence at the bottom,
   since loudness is heard logarithmically.
@@ -31,6 +31,26 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
   defaults, hand-edited volumes are clamped between silence and full, and a value that isn't a
   number keeps its default. The client writes the file when a slider is released, to
   `settings.txtpb.new`, then renames it over the old one, which survives a crash mid-write.
+
+### The songs of a land
+
+| Place | Songs |
+|---|---|
+| A land | `songs` of the land in `data/world.txtpb` |
+| An open land, while the guild of the player is at war | `war_songs` of the world |
+| A dungeon or a battle, also during a war | `songs` of its land |
+| A place whose songs have no file in the folder | all songs |
+
+| Change | Time |
+|---|---|
+| Entering the world | the song fades in over 3 s (`kFadeIn`) |
+| Another place | after 4 s in it (`kSettle`), the old song fades out over 5 s (`kCrossfade`) as the new one fades in over 3 s |
+| Between two songs | 6 s of silence (`kRest`) |
+| Leaving the world | the song fades out over 1.5 s (`kFadeOut`) |
+
+A song that is on the list of both places keeps playing, and the 4 s keep a walk along the border of two
+joined lands from changing the music back and forth. The names of the songs aren't part of the
+[client hash](content.md#client-hash), which lets a server and its clients differ in them.
 
 ## Sound effects
 
@@ -59,9 +79,12 @@ repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits 
 | Snow | crunch |
 | Ashlands ash | dry crack |
 | Rock | knock and grit |
-| Crypt stone | knock with an echo |
+| Crypt stone, a castle's floor | low knock and a scuff, with a faint echo |
 | Wood | low knock of the board with the hollow under it, and now and then a creak |
 | Sea | splash and bubbles |
+
+- The steps of a monster of `BONE` have a [rattle](#bones) of loose joints in the same take, about 5 dB under
+  the step, and use a single voice as other steps do.
 
 - `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
   coins for gold. It plays once for all that is taken together.
@@ -118,6 +141,8 @@ repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits 
   weapon and hard material (`hit-sword-bone.wav`), for misses, for each skill and for a walk and a run on
   each ground. `combo-sword-armor.wav` has the basic attack on the Living Armor, and `fight-20s.wav` a
   scripted fight of six players in the Meadows, which run through the game's `Soundboard` and `Mixer`.
+  `bones-grass-walk.wav` has a skeleton that walks past, and `bones-fall-skeleton.wav`, `bones-fall-hound.wav`
+  and `bones-fall-colossus.wav` a combo that kills.
 
 ### How a fight sounds
 
@@ -149,7 +174,7 @@ in bands that decay at different rates (`client/sound/matter.h`).
 
 | Material | Made of |
 |---|---|
-| `BONE` | short, stiff bars at 520 to 1,250 Hz that decay within a few milliseconds, and splinters |
+| `BONE` | short, stiff bars at 520 to 1,250 Hz that decay within a few milliseconds, splinters and a [clatter](#bones) of 4, 6 or 8 clacks by weight |
 | `PLATE` | a damped plate from 260 Hz up, the ring of the blade and a rattle of the other pieces |
 | `STONE` | a click, grit and the ring of the blade |
 
@@ -174,7 +199,7 @@ toward its last blow.
   tear of noise that sweeps down from 5,200 Hz to 1,100 Hz, fainter for a hammer or a staff.
 - In a run of cuts the pitch climbs up to five semitones. The last cut is louder, lasts longer and sends
   more to the reverb. The three swings of a basic attack are a run too, from Strike to Overhead Cut.
-- The blow at a skill's `SHAKE` is its main one, and the size of the shake sets how heavy it is. Up to 0.4
+- The blow at the first `SHAKE` of a skill is its main one, and the size of the shake sets how heavy it is. Up to 0.4
   seconds of air drawn in lead to it, then all that sounded before it stops 30 ms ahead, and the blow comes
   out of the silence. Its `Boom` is up to 1.9 times as long, and comes back at half of its level after 70 ms
   and at 0.28 of it after 150 ms.
@@ -200,11 +225,42 @@ toward its last blow.
 | Staff | soft | 0.95 times as long, nearly without a tear |
 
 - Your own hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
-  thud for flesh. A spell adds a rattle on bone and plate as well, and grit on a tower's stone.
+  thud for flesh. A spell adds a [clatter](#bones) on bone, a rattle on plate and grit on a tower's stone.
 - A skill has two takes, a skill designed from parts one, and a duller copy for when others use it. Those
   play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`), which keeps
   a crowd of fighters about as loud as one of them.
 - A skeleton's swing starts late enough for its rush of air to end as its blow lands.
+
+### Bones
+
+`client/sound/bones.h` has the sounds of bone on bone. All of them are made of one clack, which is noise in
+four bands that is 20 dB down within about 10 ms, too soon for a pitch, and that repeats after 1.8 to 4.5 ms.
+
+| Band, for a hollow at about 400 to 2,400 Hz | Level | Time constant |
+|---|---|---|
+| half of the hollow | -11 dB | 3.5 ms |
+| the hollow | 0 dB | 3.2 ms |
+| 3.4 times the hollow, up to 5.2 kHz | -4 to 0 dB | 1.7 ms |
+| 6.5 times the hollow, up to 9.5 kHz | -9 dB | 0.9 ms |
+
+| Sound | Made of | Plays |
+|---|---|---|
+| `Rattle` | 3 to 5 clacks, 12 to 38 ms apart | in the steps of a monster of `BONE` |
+| `Clatter` | clacks about 20 to 28 ms apart at first and 18% farther apart from one to the next, with the first as the hardest | in hits on `BONE` |
+| `Crumble` | a `Clatter`, loose pieces, joints and the bones of the body as they land | as a monster of `BONE` with a body that `falls_apart` dies |
+
+```
+ 0 s            gives way, a Clatter of 5
+ 0.2 s - down   5 loose pieces land and bounce, and 10 joints a second knock closer and closer together
+ down           13 bones land within 0.17 s, over a low thud
+ down + 0.9 s   the last bounce, each of which keeps 28 to 46% of the speed
+```
+
+- `down` is the time of the first key of the [death move](characters.md) that reaches 90% of its lowest `lift`,
+  1.4 s for a skeleton and 0.7 s for the Bone Hound. A bigger monster has lower clacks.
+- `Soundboard::FallApart` plays one of three takes per kind for a monster that was alive in the frame before. It
+  plays up to three in a frame, which leaves two of the five voices for the hits of others.
+- A take of `Crumble` renders in about 4 ms on an M-series Mac, and is queued as the monster comes within 40 m.
 
 ### Fireworks
 
@@ -246,6 +302,8 @@ least important role, which keeps a player's own hits in a crowd.
 
 - Hits of others on one hard target within 35 ms play as one.
 - Your hits turn the steps and the sounds of others down by 6 dB for about 70 ms.
+- The steps of others get quieter as more of them are near (`Crowd`), by 3 dB with 4 of them within the last
+  0.6 s and by 6 dB with 16, weighted by how loud they are at the camera.
 - Impacts and the swings that go with them lose their highs with the distance, from 18 kHz near to 3.3 kHz
   at 40 m, and send to the echoes, which are five early reflections in the open and a short reverb on
   stone floors. The other sounds are `dry`, which plays them as rendered.

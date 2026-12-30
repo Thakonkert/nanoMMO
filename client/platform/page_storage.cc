@@ -52,9 +52,10 @@ EM_JS(int, WatchForCrashes, (), {
     mark();
     // A browser may draw a broken picture on white in place of it.
     Module["canvas"].style.visibility = "hidden";
-    if (Module["setStatus"]) {
-      Module["setStatus"]("The browser ran out of graphics memory. Reload " +
-                          "the page to play on, with lower graphics.");
+    const tell = Module["nanommoStop"] || Module["setStatus"];
+    if (tell) {
+      tell("The browser ran out of graphics memory. Reload the page to play " +
+           "on, with lower graphics.");
     }
   });
   return crashed ? 1 : 0;

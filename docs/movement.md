@@ -1,7 +1,28 @@
 # Movement
 
-Players walk and run over a land, and they swim, jump and dash as well. The numbers of each come from the
-land's entry in `data/world.txtpb`, and flying is described with the [mounts](pets-and-mounts.md#flying).
+Players walk and run over a land, and they swim, jump and dash as well. The numbers of the last three come from
+the land's entry in `data/world.txtpb`, and flying is described with the [mounts](pets-and-mounts.md#flying).
+
+## Walking and running
+
+The movement keys lead relative to the camera, and the server applies them at one of three speeds
+(`server/world/walking.h`).
+
+| Movement | Keys | Speed | Facing |
+|---|---|---|---|
+| Walk | The movement keys | 2.2 m/s (`kWalkSpeed`) | The way walked |
+| Run | The same with Shift, or the stick pulled far | 5.2 m/s (`kRunSpeed`) | The way walked |
+| Walk backwards | S, also with A or D, or the stick pulled a little toward the camera | 1.32 m/s (`kBackSpeed`) | Against the way walked |
+
+- S with Shift turns the character round and runs toward the camera, which keeps running away as fast as running
+  ahead.
+- `WalksBack` in `client/platform/input.h` decides whether the keys or the stick lead backwards. The stick does
+  up to 45 degrees off the straight line to the camera, and once it does up to 55, which keeps a thumb near the
+  limit from turning the player round and back.
+- The client sends the choice as `Input.back`. The server derives the speed and the facing from it (`Backs` in
+  `server/world/air.h` and `World::Go`), and the client's prediction runs the same functions.
+- A walk backwards ignores Shift, wades as much slower as a walk does, and jumps at its own speed.
+- Swimmers and players on a mount turn round, and a dash faces the way it goes.
 
 ## Swimming
 

@@ -72,6 +72,11 @@ sections:
         guide: shaders.md
         intro: How the client draws a frame, from the scene and the camera to the shadows, the outlines and the post-processing over it.
         headers: [client/render/*]
+      - page: cinematics
+        title: Cinematics
+        guide: cinematics.md
+        intro: The scenes that quests start in place of the game, with their times, their shots and the figures that act in them, which the films are made of as well.
+        headers: [client/cinematics/*]
       - page: scenery
         title: Scenery
         guide: scenery.md

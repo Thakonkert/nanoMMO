@@ -2,8 +2,11 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -31,6 +34,17 @@ namespace {
 
 // Ticks between full snapshots. 1 s.
 constexpr int kFullEvery = 20;
+
+// nullopt for a copy that stays open.
+std::optional<protocol::Dungeon> DungeonOf(const Copy& copy) {
+  if (!copy.left) {
+    return std::nullopt;
+  }
+  protocol::Dungeon dungeon;
+  dungeon.set_left(static_cast<uint32_t>(
+      std::chrono::ceil<std::chrono::seconds>(*copy.left).count()));
+  return dungeon;
+}
 
 }  // namespace
 
@@ -97,6 +111,7 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
     return {};
   }
   ZoneScoped;
+  const std::optional<protocol::Dungeon> dungeon = DungeonOf(copy);
   // Serialized and hashed once per tick, shared by all clients.
   Units units;
   std::map<uint32_t, std::pair<protocol::Npc, std::string>> npcs;
@@ -247,6 +262,9 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
       *you.mutable_sky() = sky_of(player.land);
       if (battle.left() > 0) {
         *you.mutable_battle() = battle;
+      }
+      if (dungeon) {
+        *you.mutable_dungeon() = *dungeon;
       }
       std::string own = you.SerializeAsString();
       // The own part is repeated in each datagram and counted each time.

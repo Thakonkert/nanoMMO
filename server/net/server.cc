@@ -420,6 +420,7 @@ void Server::Tick() {
   guilds_.ReadWars();
   campus_.Step();
   ClaimDeliveries();
+  guilds_.SettleGold(held_.Ids());
   copies_.Step(interval_);
   metrics_.ObserveMonsters(copies_.thinking().monsters,
                            copies_.thinking().took);

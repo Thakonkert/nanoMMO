@@ -22,6 +22,7 @@
 #include "client/render/glow.h"
 #include "client/render/rock_cut.h"
 #include "client/render/shadows.h"
+#include "client/scenery/blaze.h"
 #include "client/scenery/brooks.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/canyon_fires.h"
@@ -276,7 +277,6 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   sea_ = std::make_unique<Sea>(terrain, water_);
   thrown_ =
       std::make_unique<Splashes>(look_.sea, own.liquid().has_burn(), surface);
-  blaze_ = std::make_unique<Blaze>(surface);
   falls_ = std::make_unique<Falls>(terrain, look_, brooks);
   if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
     spills_ = std::make_unique<Spills>(water, look_.sea);
@@ -499,7 +499,6 @@ void LandScene::AnimateWater(float seconds, float clock, const Camera3D& camera,
     return Terrain::kSeaLevel + WaterAt(x, z, clock).y;
   };
   thrown_->Update(seconds, surface);
-  blaze_->Update(figures, camera, surface, seconds, territory_);
   fish_->Update(seconds, terrain_, camera.position, figures);
   lilies_->Update(seconds, clock, terrain_, camera.position, figures, ripples);
 }
@@ -916,7 +915,8 @@ void LandScene::DrawMirrored(const RenderFrame& frame, const Mirror& mirror) {
 
 void LandScene::DrawMirroredDetails(const RenderFrame& frame,
                                     const Mirror& mirror,
-                                    const protocol::Sky& sky, float wetness) {
+                                    const protocol::Sky& sky, float wetness,
+                                    Fires& fires) {
   int& draws = frame.work->reflected_draws;
   if (frame.parts.land && doors_->triangles() > 0) {
     doors_->Draw();
@@ -936,8 +936,14 @@ void LandScene::DrawMirroredDetails(const RenderFrame& frame,
       std::ranges::any_of(campfires_, [&](const Vector3& fire) {
         return mirror.shows_near(fire, kFireTall);
       })) {
-    DrawCampfires(campfires_, terrain_, mirror.camera, mirror.atmosphere, sky,
-                  wetness, frame.clock);
+    DrawCampfireSmoke(campfires_, mirror.camera, mirror.atmosphere, sky,
+                      wetness, frame.clock);
+    fires.Start(mirror.camera, frame.clock, false);
+    for (const Flame& flame :
+         CampfireFlames(campfires_, wetness, frame.clock)) {
+      fires.Add(flame);
+    }
+    fires.Draw(mirror.atmosphere);
   }
 }
 
@@ -1305,7 +1311,6 @@ void LandScene::DrawLiveMeshes(const RenderFrame& frame) {
   };
   draw(frame.parts.water, fish_);
   draw(frame.parts.water, thrown_);
-  draw(frame.parts.effects, blaze_);
   draw(frame.parts.props, flocks_);
   draw(frame.parts.water, lilies_);
   draw(frame.parts.props, movers_);
@@ -1349,19 +1354,20 @@ void LandScene::DrawLighthouses(const RenderFrame& frame) const {
   }
 }
 
-void LandScene::DrawFallingWater(const RenderFrame& frame) const {
+void LandScene::DrawFallingWater(const RenderFrame& frame,
+                                 DepthLayer& layer) const {
   if (!frame.parts.water) {
     return;
   }
   const AlphaMask mask(true);
   frame.shading.shadows->Shade(falls_->shader(), frame.strength);
-  falls_->Draw(frame.seen, frame.clock);
+  const Parting* gives = gives_ ? &*gives_ : nullptr;
+  int draws = falls_->Draw(frame.seen, frame.clock, gives, &layer);
   if (sky_land_) {
-    frame.Count(
-        falls_->DrawSky(AboveLand(frame.seen), frame.clock, sky_land_->Lifts()),
-        0);
+    draws += falls_->DrawSky(AboveLand(frame.seen), frame.clock,
+                             sky_land_->Lifts(), gives, &layer);
   }
-  frame.Count(1, falls_->triangles());
+  frame.Count(draws, falls_->triangles());
   if (spills_) {
     frame.shading.glow->Shade(spills_->shader());
     spills_->Draw(frame.steady, frame.seen, frame.clock);
@@ -1451,10 +1457,30 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
 }
 
 void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
-                          float wetness) const {
-  DrawCampfires(campfires_, terrain_, frame.camera, frame.atmosphere, sky,
-                wetness, frame.clock);
-  DrawFlames(flames_, frame.camera, frame.atmosphere, frame.clock);
+                          float wetness, const std::vector<Figure>& figures,
+                          Fires& fires) const {
+  DrawCampfireSmoke(campfires_, frame.camera, frame.atmosphere, sky, wetness,
+                    frame.clock);
+  fires.Start(frame.camera, frame.clock);
+  for (const Flame& flame : CampfireFlames(campfires_, wetness, frame.clock)) {
+    fires.Add(flame);
+  }
+  for (const Flame& flame : flames_) {
+    if (Vector3Distance(flame.at, frame.camera.position) <
+        frame.atmosphere.fog_far) {
+      fires.Add(flame);
+    }
+  }
+  const auto surface = [&](float x, float z) {
+    return Terrain::kSeaLevel + WaterAt(x, z, frame.clock).y;
+  };
+  for (const Figure& figure : figures) {
+    if (territory_.Has(figure.position.x, figure.position.z)) {
+      AddBlaze(figure, surface, fires);
+    }
+  }
+  fires.Draw(frame.atmosphere);
+  frame.Count(1, fires.triangles());
   std::vector<Chimney> smoking = chimneys_;
   std::erase_if(smoking,
                 [this](const Chimney& chimney) { return CutAway(chimney.at); });

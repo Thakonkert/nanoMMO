@@ -38,6 +38,7 @@ look at a land.
 | `name` | What saves, spawns, the metrics and the logs call it, and its title in the client, translated as `land` |
 | `seed` | Added to the world's seed, which gives each land a different island |
 | `dungeon` | A party that goes in shares a copy of the land, made at its gate, and a player without a party gets a separate one (see [Worlds and lands](worlds.md#lands)) |
+| `open_s` | Of a dungeon, the seconds from the first player who goes in until it closes and puts everyone out at its gate, and 0 for one that stays open. The servers alone read it, and it stays out of the client hash |
 | `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
 | `biome` | Its biome, by name |
 | `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back. A gate on a crossing also takes an `inlay` and a mark ([Crossings](#crossings)) |
@@ -539,9 +540,19 @@ from the names, so that the terrain, the server and the client read the filled o
 | | `needles`, `trunk` | dark green, brown | its colours |
 | | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED`, `BANDED` or `CHARRED` ([Bark](scenery.md#bark)) |
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
+| | `crown` | `CLOUDS` | the shape of its crown, below |
 | | `trunk`, `bark` | brown, `GROOVED` | the color and the pattern of its bark, such as `trunk: 0xE4DFD2FF bark: BANDED` for a birch |
 | | `leaves` | greens, a few in autumn colors | the colors of the parts of its crown in turn, from 1 to 16 |
 | | `leafless` | false | leaves out the leaves, as on the charred trees of the Ashlands |
+
+| `crown` | Shape | Species |
+|---|---|---|
+| `CLOUDS` | Flat clumps at the ends of long boughs, with the sky between them | `broadleaf` |
+| `DOME` | One wide, rounded mass on a short, stout trunk | `oak`, `maple` |
+| `COLUMN` | A tall, narrow crown along the trunk, more than twice as tall as it reaches out | `poplar` |
+| `SPRAYS` | Many small, hanging clumps on thin boughs | `birch` |
+
+![A river of the Meadows with oaks, birches and a poplar on its banks and red maples behind them](screens/tree-crowns.webp)
 
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
 building wears one by its name, with the parts it gives in their place, as
@@ -557,9 +568,14 @@ at most, and lights and baubles hang on a fir alone. Colors that it gives, such 
 | `baubles` | `size`, `colors` | 0.12, red, gold and silver | baubles hung under the tips of alternate boughs of a fir, in their colors in turn, from 1 to 16 |
 | `presents` | `count`, `paper`, `ribbon` | 5, red, green, blue and cream, gold | presents round the foot, under a fir's lowest boughs or out past a building's walls, from 1 to 12, wrapped in the papers in turn, from 1 to 16, each tied with a ribbon and a bow |
 
-The Meadows grow a fir among each six broad-leaved trees, and in their old wood three firs among
-each two, while the Crypt grows firs alone, which its biome darkens. The other lands grow the
-defaults' broad-leaved trees.
+The Meadows mix six species, by these weights, while the Crypt grows firs alone, which its biome darkens.
+The other lands grow the defaults' broad-leaved trees.
+
+| | `broadleaf` | `oak` | `birch` | `poplar` | `maple` | `fir` |
+|---|---|---|---|---|---|---|
+| The Meadows | 4 | 5 | 4 | 2 | 1 | 2 |
+| Their old wood | | 3 | 1 | | | 4 |
+| Candlemere | 1 | 1 | 2 | | | 8 |
 
 A land's `pastures` override the patches that its biome's `turf` grows in
 ([Grass](scenery.md#grass)). A later pasture lies over an earlier one, although it can't grow grass
@@ -624,7 +640,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `day` | client | The sky by day, with `horizon` (the colour the fog fades into), `zenith`, `sun`, `sunlight`, `ambient`, the sun's `disc` and how many degrees across it is overhead (`disc_across`), `clouds`, `cloudiness`, `stars` and the fog from `fog_near` to `fog_far`, colours as red, green and blue from 0 to 1. The client hash leaves the skies out. `inks` holds the eight inks that a print of the land is made with at that hour (`paper`, `key`, `ground`, `earth`, `foliage`, `shadow`, `accent` and `sky`), which the woodblock print style pulls the land's own to, and a land without them is printed in its own |
 | `dawn`, `dusk`, `night` | client, server | The skies the day turns through ([Day and night](sky.md#day-and-night)). A biome without them keeps its day sky at all hours, as the Crypt's does, and its mist comes at any hour |
 | `sand`, `grass`, `rock`, `snow`, `trees` | client | The colours of the ground from the beach to the peaks, and what multiplies the colours of the trees |
-| `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze. Its `crust` has plates of a `color` and `size` in metres, molten seams of a `seam` colour, `glow` and `seam_width`, a `drift` in metres a second, the share of spots where `bubbles` rise and burst, and the heat `haze`, which the client hash leaves out |
+| `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze. Its `crust` has slabs of a `color`, 2.3 times as wide as its `size` in metres, with a melt between them that goes from `shallow` at their rims through `deep` to the `seam` colour, times `glow` where it is hottest, in cuts and rivers by the `seam_width`, a `drift` in metres a second, the share of spots where `bubbles` rise and burst, and the heat `haze`, which the client hash leaves out |
 | `underfoot` | client | What a step sounds like on each surface, such as `GROUND_ASH` on the Ashlands' grass |
 | `magic` | client | The knot of magic over the gates that lead here ([The magic of a gate](buildings.md#the-magic-of-a-gate)), with the colors of its `strands`, of their far side and the core (`shade`) and of its `sparks`, as 0xRRGGBBAA. A biome that a gate leads to needs all three. The client hash leaves it out |
 | `chord` | client | Three notes in hertz, whose root greets a player coming in |

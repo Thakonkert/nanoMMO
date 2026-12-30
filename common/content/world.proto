@@ -474,6 +474,16 @@ message Fir {
 }
 
 message Broadleaf {
+  enum Crown {
+    // Flat clouds of leaves at the ends of the limbs.
+    CLOUDS = 0;
+    // One wide dome, such as on an oak.
+    DOME = 1;
+    // Narrow and tall, such as on a poplar.
+    COLUMN = 2;
+    // Small loose clumps, such as on a birch.
+    SPRAYS = 3;
+  }
   // For a planted tree, or a wild one at scale 1.
   optional float height = 1;
   // Color of the bark. Brown if unset.
@@ -484,6 +494,7 @@ message Broadleaf {
   // [1, 16] colors of the leaves, repeating over the parts of a crown. Greens
   // with a few in autumn colors if unset.
   repeated uint32 leaves = 5;
+  optional Crown crown = 6;
 }
 
 message Species {
@@ -1153,6 +1164,11 @@ message Land {
   Canyons canyons = 61;
   // Unset for none.
   Dunes dunes = 62;
+  // Files in client/assets/music without the extension. Empty for all of them.
+  repeated string songs = 63;
+  // Of a dungeon. Seconds from the first player who goes in until it closes and
+  // puts everyone out at its gate. 0 for a dungeon that stays open.
+  uint32 open_s = 64;
 }
 
 // Same values as protocol.Weather.
@@ -1262,12 +1278,15 @@ message Sea {
 }
 
 message Crust {
-  // Alpha is the opacity of the plates. A size of 0 disables them.
+  // Alpha is the opacity of the slabs. A size of 0 disables them.
   uint32 color = 1;
+  // A slab is 2.3 times as wide on average.
   float size = 2;
+  // The hottest of the melt, which cools to the sea's `deep` and `shallow`.
   uint32 seam = 3;
   // Blooms above 1.
   float glow = 4;
+  // From a third of it to each side of a closed cut to eight times in a river.
   float seam_width = 5;
   // Meters per second.
   float drift = 6;
@@ -1741,4 +1760,7 @@ message World {
   repeated Species species = 4;
   repeated Decoration decorations = 5;
   Continent continent = 6;
+  // Played in an open land while the guild of the player is at war, in place of
+  // the songs of the land.
+  repeated string war_songs = 7;
 }

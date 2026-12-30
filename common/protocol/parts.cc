@@ -449,6 +449,7 @@ void Parts::Add(const protocol::World& part) {
   crafting_ = part.crafting();
   harvesting_ = part.harvesting();
   battle_ = part.battle();
+  dungeon_ = part.dungeon();
   game_master_ =
       part.has_game_master() ? std::optional(part.game_master()) : std::nullopt;
   cooldowns_ = {part.cooldowns().begin(), part.cooldowns().end()};
@@ -552,6 +553,7 @@ protocol::World Parts::world() const {
   *world.mutable_crafting() = crafting_;
   *world.mutable_harvesting() = harvesting_;
   *world.mutable_battle() = battle_;
+  *world.mutable_dungeon() = dungeon_;
   if (game_master_) {
     *world.mutable_game_master() = *game_master_;
   }

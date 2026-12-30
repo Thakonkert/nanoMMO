@@ -38,6 +38,11 @@ class HeadShape {
   }
 
   Vector3 At(Vector3 p) const;
+
+  /// Whether `p` is on the edge down the middle of the face, where the normals
+  /// of the two halves differ.
+  bool Creases(Vector3 p) const;
+
   /// Of a surface that had `normal` at p.
   Vector3 NormalAt(Vector3 p, Vector3 normal) const;
 

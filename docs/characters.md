@@ -25,6 +25,11 @@ builds, animates and draws them is in [Characters](figures.md#characters).
 | figures | `body` | Round-ended limbs between joints of the rig, balls at a joint, shells through rings on joints, folded sheets and rows of feathers, which can be mirrored left to right |
 | figures | `skins`, `hair_colors` | Colours as 0xRRGGBBAA |
 | figures | `hairs` | Ways to wear the hair, each with a `name`, the `locks` grown on load and `parts` |
+| figures | `eyes` | Shapes of the eyes, each the outline of the left one, convex and clockwise from the front, in radii of the head |
+| figures | `eye_lines` | Lines round the eyes, a `brow` measured from the top of the shape and a line `under` its bottom, both empty for none |
+| figures | `mouths` | Shapes of the mouth, convex and clockwise from the front, from the middle of the mouth in radii of the head, and empty for none |
+| figures | `face` | The places of the left eye and the mouth, and the colors of the eyes, the lines, the mouth and the left half of the face, which are multiplied by the skin |
+| figures | `head` | The outline of the head, and the `ridge` down the middle of the face, in radii of its ball ([Figures](figures.md#figures)) |
 | figures | `skins_by_id` | How many skins a character from before the choice picks from by its id |
 | rig | `joints` | Each with a parent and a position in metres, arms out to the sides, and with `hinge` for a joint that moves turn about its axes in the standing pose, such as the crease of a folded wing |
 | rig | `legs` | The joints a leg bends at, from the `hip`, `knee` and `ankle` to the `ball` of the foot and the `tip` of the toes, `mirrored` for a twin on the right, `backward` for an elbow that bends back, as a front leg of a cat does, and `bend`, the way a knee points, such as up and out on a scorpion's legs |
@@ -42,13 +47,16 @@ builds, animates and draws them is in [Characters](figures.md#characters).
 
 ## The choices
 
-The skins, hair colours and `hairs` of the figures file, and the `builds` of the rig, are the choices
+The skins, eyes, mouths, hair colours and `hairs` of the figures file, and the `builds` of the rig, are the choices
 in [Making a character](gameplay.md#making-a-character). A `Hair` or `Build` `name` labels it there
 ("Short" to "Bald", "Slight" to "Heavy"), and a choice without one shows its number. A character's
 looks are indices into these lists, which means new entries go at the end, since inserting or
 removing one changes the looks of all characters who chose a later entry. Characters from before
 looks could be chosen, and the NPCs' builds, are picked by id from the first `skins_by_id` skins
-and `builds_by_id` builds, which keeps them as they were when entries are added.
+and `builds_by_id` builds, which keeps them as they were when entries are added. The faces of characters from
+before their choice, and those of the NPCs, go round all sets of `eyes`, `eye_lines` and `mouths` by id
+(`FaceOf` in `common/content/figures.h`), which gives 24 ids in a row 24 faces. An entry added to one of the
+lists changes theirs.
 
 The `presets` of the figures file are whole looks offered at the top of the character creation as small
 busts. Each names an entry in the lists above, a new character starts from one of them, and all of its
@@ -202,6 +210,8 @@ radii of the body.
 |---|---|---|
 | figures | A part has a bone, a shape, an end and a radius at each end for a limb, a size each way for a ball, for a shell two or more rings with a width, on joints of the rig, with straps that end within them, and for a sheet facets of three or more corners | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way`, `a shell on the <bone> needs two rings`, `a shell on the <bone> has a ring without a width`, `a shell on the <bone> shares a ring with no joint, or by more than all of it`, `a shell on the <bone> has a strap past its rings`, `a shell on the <bone> has a strap without a width`, `a sheet on the <bone> has no facets`, `a sheet on the <bone> has a facet with fewer than three corners`, `a sheet on the <bone> has lines without a width, or wider than their spacing` |
 | figures | A hair's locks are well formed | `a way to wear the hair: <what is wrong>` |
+| figures | The outline of an eye and of a mouth is convex and clockwise, or empty for a mouth | `eyes need an outline that is convex and clockwise from the front`, `a mouth needs an outline that is convex and clockwise from the front` |
+| figures | A preset picks from the lists of eyes, lines and mouths | `a preset has eyes, eye lines or a mouth past the end of their list` |
 | figures | The `head` has all of its sizes above 0 and exponents of at least 1 | `the head needs each of its sizes, and exponents from 1` |
 | rig | Each joint has a unique name and hangs from a joint listed before it | `a joint has no name`, `there are two joints called <name>`, `the <joint> hangs from a joint that isn't before it` |
 | rig | The walk and the run have a speed and a cycle, with the feet down for part of it | `the <gait> needs a speed and a cycle`, `the <gait>'s feet are down for none of its cycle, or all of it` |

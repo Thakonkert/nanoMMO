@@ -38,6 +38,7 @@ KEYWORDS = {
     "BeginSheet": {None: (None, 1, None)},
     "Stepper": {None: (None, 1, None)},
     "Swatches": {None: (None, 1, None)},
+    "FaceSwatches": {None: (None, 1, None)},
 }
 # The string is an ImGui label, of which the part before "##" is shown.
 LABELS = {"TrLabel", "GameButton", "WarmButton", "BeginPanel", "BeginSheet"}
@@ -371,6 +372,16 @@ def from_content():
             add("data/npcs.txtpb", f"npc {field(spawn, 'kind')}",
                 field(spawn, "where"),
                 "Where someone stands, after their name.")
+    for key, cinematic in read_text_format("data/cinematics.txtpb"):
+        context = f"cinematic {field(cinematic, 'id')}"
+        lines = [line for name, shot in cinematic if name == "shots"
+                 for name, line in shot if name == "lines"]
+        for line in lines:
+            if field(line, "who"):
+                add("data/cinematics.txtpb", context, field(line, "who"),
+                    "Who speaks in a cinematic.")
+            add("data/cinematics.txtpb", context, field(line, "text"),
+                "A line of a cinematic.")
     for path, list_field, kind, note in CONTENT:
         for key, each in read_text_format(path):
             if key != list_field:
@@ -407,6 +418,10 @@ def from_content():
                             add(path, context, page,
                                 "What someone says once the quest's player "
                                 "comes to meet them.")
+                for key, visit in each:
+                    if key == "visit" and field(visit, "where"):
+                        add(path, context, field(visit, "where"),
+                            "A place that a quest asks to visit.")
                 if field(each, "thanks"):
                     add(path, context, field(each, "thanks"),
                         "What a quest's giver says once it's done.")

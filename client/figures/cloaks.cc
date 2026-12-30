@@ -107,6 +107,8 @@ constexpr float kThick = 0.008f;
 constexpr float kFoldWide = 0.13f;
 constexpr float kFoldDeep = 0.05f;
 constexpr float kTrim = 0.035f;
+// Height in meters over the feet at which the hem takes its mud.
+constexpr float kHem = 0.18f;
 constexpr float kMantled = static_cast<float>(Cloth::kMantle - 1) / (kDown - 1);
 
 // An emblem's half size, and how far its middle is below the neck. A piece of
@@ -463,7 +465,8 @@ void Send(const Mesh& mesh) {
   UpdateMeshBuffer(mesh, 3, mesh.colors, count * sizeof(Color), 0);
 }
 
-std::shared_ptr<Mesh> ClothMesh(std::span<const Stitch> emblem) {
+std::shared_ptr<Mesh> ClothMesh(std::span<const Stitch> emblem,
+                                const items::Cloak& cloak) {
   std::vector<uint16_t> corners;
   const auto quad = [&corners](int a, int b, int c, int d) {
     for (const int corner : {a, b, c, a, c, d}) {
@@ -510,11 +513,21 @@ std::shared_ptr<Mesh> ClothMesh(std::span<const Stitch> emblem) {
     mesh->tangents[4 * at + 2] = nth == 2 ? 1.0f : 0.0f;
     mesh->tangents[4 * at + 3] = 2.0f;
   };
+  // The cloth has its place on the cut in meters there, by which it shows wear,
+  // and the corner in the last number, from 4.
+  const std::array<float, kColumns> across = ColumnsOf(cloak);
+  const std::array<float, kRows> down = RowsOf(cloak);
+  const auto lay = [&](int at, int row, int column, int nth) {
+    mesh->tangents[4 * at] = across[column] * cloak.width();
+    mesh->tangents[4 * at + 1] = kHem + (1.0f - down[row]) * cloak.length();
+    mesh->tangents[4 * at + 2] = 0.0f;
+    mesh->tangents[4 * at + 3] = 4.0f + static_cast<float>(nth);
+  };
   for (int i = 0; i < kFace; ++i) {
     const int row = i / kColumns;
     const int column = i % kColumns;
-    mark(i, (row + column) % 3);
-    mark(kFace + i, ((row - column) % 3 + 3) % 3);
+    lay(i, row, column, (row + column) % 3);
+    lay(kFace + i, row, column, ((row - column) % 3 + 3) % 3);
   }
   for (int i = 2 * kFace; i < count; ++i) {
     mark(i, i % 4 == 3 ? 1 : i % 4);
@@ -778,7 +791,7 @@ Cloaks::Cloaks(const ItemTable& items) {
       const Torso torso{
           {0.16f, 1.42f, 0}, {-0.16f, 1.42f, 0}, {0, 1.48f, 0}, {}};
       cloth.Update(torso, {}, 0.0f, 0.0f);
-      pictures_[id] = ClothMesh(emblems_[id]);
+      pictures_[id] = ClothMesh(emblems_[id], item.look().cloak());
       Fill(*pictures_[id], Spread(cloth.points()), torso, item.look().cloak(),
            ColorsOf(item.look().cloak(),
                     item.look().dyed() ? WHITE : GetColor(item.look().tint())),
@@ -804,9 +817,10 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     auto was = worn_.find(Who(figure));
     if (was == worn_.end() || was->second.item != *item) {
       was = worn_
-                .insert_or_assign(Who(figure),
-                                  Worn{*item, Cloth(looks_[*item].cloak()),
-                                       ClothMesh(emblems_[*item])})
+                .insert_or_assign(
+                    Who(figure),
+                    Worn{*item, Cloth(looks_[*item].cloak()),
+                         ClothMesh(emblems_[*item], looks_[*item].cloak())})
                 .first;
     }
     const Vector3 away = figure.position - camera.position;
@@ -916,6 +930,7 @@ void Cloaks::Draw(const Figure& figure, Color color, Instances& into) const {
                 .wet = figure.wet,
                 .waterline = figure.position.y + figure.soaked,
                 .charred = figure.charred,
+                .wear = 1.0f,
                 .water = figure.water});
     }
   }

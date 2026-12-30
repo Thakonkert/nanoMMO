@@ -106,6 +106,11 @@ float FidgetStart(uint32_t id, int slot, float length, float longest) {
              Chance(id, static_cast<uint32_t>(slot), kFidgetStart);
 }
 
+float LetsGo(const Stow& stow) {
+  return std::clamp((stow.share - Stow::kHung) / (1.0f - Stow::kHung), 0.0f,
+                    1.0f);
+}
+
 Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
   const bool holds = weapon || off_hand;
   if (figure.npc || figure.monster || figure.stows[0].rest < 0.0f) {
@@ -116,13 +121,8 @@ Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
             .heed = figure.heed,
             .cold = figure.cold};
   }
-  const auto let_go = [](const Stow& stow) {
-    return std::clamp((stow.share - Stow::kHung) / (1.0f - Stow::kHung), 0.0f,
-                      1.0f);
-  };
   std::array<Stow, 2> stows = figure.stows;
-  if (leaving && figure.to != protocol::MOTION_WALK &&
-      figure.to != protocol::MOTION_RUN) {
+  if (leaving && !Going(figure.to)) {
     // An attack draws the weapons while the idle blends out.
     for (Stow& stow : stows) {
       stow.share =
@@ -134,10 +134,10 @@ Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
   const Stow& stow = stows[0];
   Hands hands{.laden = holds, .calm = stow.share, .free = stow.share};
   if (weapon) {
-    hands.free = std::min(hands.free, let_go(stow));
+    hands.free = std::min(hands.free, LetsGo(stow));
   }
   if (off_hand) {
-    hands.free = std::min(hands.free, let_go(stows[1]));
+    hands.free = std::min(hands.free, LetsGo(stows[1]));
   }
   if (stow.share <= 0.0f) {
     // The next motion has reset the rest already.

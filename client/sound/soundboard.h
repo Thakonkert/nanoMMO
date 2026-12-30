@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <span>
@@ -15,6 +16,7 @@
 #include "client/figures/blows.h"
 #include "client/figures/topple.h"
 #include "client/scenery/fireworks.h"
+#include "client/sound/bones.h"
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
 #include "client/sound/mixer.h"
@@ -23,6 +25,7 @@
 #include "client/sound/synth.h"
 #include "client/sound/takes.h"
 #include "common/content/content.h"
+#include "common/content/made.h"
 
 namespace nanommo {
 
@@ -30,12 +33,12 @@ namespace nanommo {
 Weight WeightOf(const skills::Skill& skill, const Contact& contact, float run,
                 bool kills);
 
-/// Gain control for the skills of other players, by 1/sqrt(n) of the recent
+/// Gain control for the sounds of other players, by 1/sqrt(n) of the recent
 /// ones.
 class Crowd {
  public:
-  /// Gain for the next skill.
-  float Join();
+  /// Gain for the next sound, which counts as `share` of one.
+  float Join(float share = 1.0f);
 
   void Update(float seconds);
 
@@ -55,6 +58,7 @@ class Crowd {
 ///   contacts ------------> impact or hit sound -+
 ///   reports -------------> liftoff, boom -------+
 ///   toppled -------------> collapse ------------+
+///   deaths --------------> crumble -------------+
 class Soundboard {
  public:
   /// Input of a frame.
@@ -89,7 +93,8 @@ class Soundboard {
   /// A shell that lifts off or bursts, late by the distance.
   void Firework(const Fireworks::Report& report, Vector3 ears, Vector3 right);
 
-  static Takes::Key StepKey(Ground ground);
+  /// `bones` for the steps of a monster of BONE.
+  static Takes::Key StepKey(Ground ground, bool bones = false);
 
   Mixer& mixer() { return mixer_; }
   Takes& takes() { return takes_; }
@@ -103,6 +108,7 @@ class Soundboard {
   struct Wounds {
     int health = 0;
     int lost = 0;
+    bool dead = false;
   };
   /// The sound of a Resource.pose.
   struct Harvesting {
@@ -122,7 +128,8 @@ class Soundboard {
   void Expect(const Figure& figure);
   void WantImpacts(Arm arm, monsters::Material material);
   void WantSwings(Arm arm);
-  void WantSteps(Ground ground);
+  void WantSteps(Ground ground, bool bones = false);
+  Takes::Key WantCrumble(uint32_t kind);
   Takes::Key WantCast(const Voicing& voicing);
   Takes::Key WantHit(const Voicing& voicing, int beat);
   Voicing VoicingOf(const skills::Skill& skill, const Figure& figure) const;
@@ -140,6 +147,8 @@ class Soundboard {
   /// The ball of a tower, where and when it lands.
   void Burst(const Scene& scene, const Figure& tower);
   void Fall(const Scene& scene, const Topple& tower);
+  /// Skeletons that died in this frame.
+  void FallApart(const Scene& scene, const std::vector<const Figure*>& dead);
   void Swish(Arm arm, const Heard& heard, float volume, Role role, float in);
   void Strike(const Scene& scene, const Contact& contact);
   void Hit(const Figure& attacker, const Contact& contact,
@@ -157,11 +166,14 @@ class Soundboard {
 
   /// By kind.
   std::map<uint32_t, monsters::Material> materials_;
+  /// The kinds of BONE that fall apart.
+  std::map<uint32_t, Remains> remains_;
   /// Weapon class of the kinds that attack with a skill that has fx.
   std::map<uint32_t, Arm> swingers_;
   /// By item id.
   std::map<uint32_t, Held> held_;
   std::map<uint32_t, skills::Skill> skills_;
+  std::shared_ptr<const MadeSkills> made_;
   /// By Resource.pose.
   std::map<uint32_t, Harvesting> harvests_;
   /// Position of each basic attack in the combo, [0, 1].
@@ -172,6 +184,8 @@ class Soundboard {
   Footsteps footsteps_;
   Casts casts_;
   Crowd crowd_;
+  /// Of the steps.
+  Crowd walkers_;
   Noise dice_{20u};
   /// Gain of the current skill of other players, by player id.
   std::map<uint32_t, float> shares_;

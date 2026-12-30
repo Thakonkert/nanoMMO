@@ -4,10 +4,13 @@
 #include <cstdint>
 #include <ctime>
 #include <deque>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <imgui.h>
+#include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
@@ -43,6 +46,14 @@ std::string TimeLeft(uint32_t seconds) {
   return absl::StrCat(seconds / 60, past < 10 ? ":0" : ":", past);
 }
 
+std::optional<uint32_t> TypedGold(std::string_view text) {
+  uint32_t gold = 0;
+  if (text.size() > 9 || !absl::SimpleAtoi(text, &gold) || gold == 0) {
+    return std::nullopt;
+  }
+  return gold;
+}
+
 uint32_t WarClock::Left(const protocol::GuildWar& war, double now) {
   if (war.left() != told_) {
     told_ = war.left();
@@ -76,7 +87,7 @@ uint32_t GuildWindow::WarLeft(const protocol::GuildWar& war) {
 }
 
 std::optional<protocol::GuildAction> GuildWindow::BuildDisband(
-    const std::string& guild) {
+    const protocol::Guild& yours) {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.42f},
                           ImGuiCond_Always, {0.5f, 0.5f});
@@ -86,8 +97,16 @@ std::optional<protocol::GuildAction> GuildWindow::BuildDisband(
              ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                  ImGuiWindowFlags_NoSavedSettings);
   ImGui::TextUnformatted(
-      absl::Substitute(Tr("Disband $0, for everyone in it, for good?"), guild)
+      absl::Substitute(Tr("Disband $0, for everyone in it, for good?"),
+                       yours.name())
           .c_str());
+  if (const uint32_t gold = yours.bank().gold(); gold > 0) {
+    ImGui::TextUnformatted(
+        absl::Substitute(TrN("The $0 gold in its bank goes to you.",
+                             "The $0 gold in its bank goes to you.", gold),
+                         gold)
+            .c_str());
+  }
   ImGui::Spacing();
   if (GameButton("Disband", Ui(150.0f), true)) {
     action.emplace().set_disband(true);

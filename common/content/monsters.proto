@@ -24,6 +24,9 @@ message Fight {
   bool swims = 10;
   // As in Skill, for the basic attack.
   float low = 11;
+  // Radius of the body, to whose edge a player's reach is measured. 0 for one
+  // as slim as a person.
+  float girth = 12;
 }
 
 // Surface that a hit sounds on.

@@ -11,6 +11,7 @@
 #include <optional>
 #include <vector>
 
+#include "client/sound/bones.h"
 #include "client/sound/boom.h"
 #include "client/sound/layers.h"
 #include "client/sound/quake.h"
@@ -170,7 +171,7 @@ class Composer {
         hits_(BeatTimes(skill).size()),
         noise_(seed) {
     for (const Fx& fx : skill.look().fx()) {
-      if (fx.kind() == Fx::SHAKE && hurts_) {
+      if (fx.kind() == Fx::SHAKE && hurts_ && !main_) {
         main_ = Time(fx.from_ms());
         heft_ = std::clamp(fx.size() / kHardest, 0.0f, 1.0f);
       }
@@ -274,7 +275,7 @@ class Composer {
   Layer* layer_ = &cast_;
   Noise noise_;
   std::vector<Cut> cuts_;
-  /// The blow that shakes the camera, and how hard, from 0 to 1.
+  /// The blow that shakes the camera first, and how hard, from 0 to 1.
   std::optional<float> main_;
   /// When the first of that blow's sharp fx starts.
   float opens_ = 0.0f;
@@ -931,8 +932,10 @@ Samples Struck(monsters::Material material, uint32_t seed) {
           0.01f, 0.5f);
       break;
     case monsters::BONE:
+      struck = Clatter(noise, 6);
+      break;
     case monsters::PLATE:
-      // Hollow bones, knocking against each other after the first.
+      // Loose pieces, knocking against each other after the first.
       for (int i = 0; i < 6; ++i) {
         const float at = i == 0 ? 0.0f
                                 : 0.02f * static_cast<float>(i) +

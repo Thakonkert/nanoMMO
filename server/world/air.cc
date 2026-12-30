@@ -340,6 +340,12 @@ bool Tire(const WorldGround& ground, Position at, Air& air, const Wings& wings,
   return false;
 }
 
+bool Backs(const WorldGround& ground, Position at, const Air& air,
+           const Keys& keys, const Pace& pace) {
+  return keys.back && pace.back > 0.0f && air.dash.left <= 0.0f &&
+         !ground.At(at).Swims(at);
+}
+
 void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
           float seconds, const Built* built, const Pace& pace) {
   const Terrain& tile = ground.At(at);
@@ -353,6 +359,13 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
   }
   StartDash(ground, at, air.dash, keys.dashes, keys.dash_yaw, keys.may_jump,
             pace);
+  // A walk at another speed.
+  const bool backs = Backs(ground, at, air, keys, pace);
+  const bool run = keys.run && !backs;
+  Pace paced = pace;
+  if (backs) {
+    paced.walk = pace.back;
+  }
   const float length = std::max(std::hypot(keys.x, keys.z), 1.0f);
   const float x = keys.x / length;
   const float z = keys.z / length;
@@ -369,7 +382,7 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
   while (left > kInstant) {
     if (air.early > 0.0f && !Soaked(ground, at, pace)) {
       if (air.late > kInstant || !InTheAir(ground, at, air)) {
-        const float speed = SpeedAt(ground, at, keys.run, pace);
+        const float speed = SpeedAt(ground, at, run, paced);
         air = {
             .climb = std::sqrt(2.0f * rules.rising * rules.height * pace.leap),
             .drift_x = x * speed,
@@ -382,15 +395,14 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
     }
     const bool dives = air.climb < 0.0f && ground.At(at).Swims(at);
     if (!dives && !Aloft(at, air)) {
-      const float speed = SpeedAt(ground, at, keys.run, pace);
+      const float speed = SpeedAt(ground, at, run, paced);
       if (StepsOff(ground, at, x * speed * left, z * speed * left)) {
         // Fly() walks to the edge and past it.
         at.height = Coordinate::FromMillimetres(1);
       }
     }
     if (dives || !Aloft(at, air)) {
-      WalkAlong(ground, at, keys.x, keys.z, keys.run, left, built, pace,
-                keys.rise);
+      WalkAlong(ground, at, keys.x, keys.z, run, left, built, paced, keys.rise);
       if (dives) {
         const float before = at.height.metres();
         at.height += Sink(air.climb, left);
@@ -428,7 +440,7 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
       }
       continue;
     }
-    const float speed = keys.run ? pace.run : pace.walk;
+    const float speed = run ? paced.run : paced.walk;
     left = Fly(ground, at, air,
                {.wish_x = x * speed,
                 .wish_z = z * speed,

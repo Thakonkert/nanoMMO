@@ -17,6 +17,19 @@ message Meet {
   uint32 stage = 3;
 }
 
+// A place that counts as visited once the player comes near.
+message Visit {
+  // Name in World.lands.
+  string land = 1;
+  // Meters from the land's center.
+  float x = 2;
+  float z = 3;
+  // Meters. 6 if 0.
+  float radius = 4;
+  // Shown by the quest tracker, such as "The field beyond the lake".
+  string where = 5;
+}
+
 message Prize {
   // Items.items id.
   uint32 item = 1;
@@ -30,7 +43,7 @@ message Quest {
   // Npcs.kinds id.
   uint32 giver = 3;
   string text = 4;
-  // The goal, either `kill` or `meet`.
+  // The goal, one of `kill`, `meet` and `visit`.
   Kill kill = 5;
   uint32 experience = 6;
   repeated Prize prizes = 7;
@@ -42,6 +55,8 @@ message Quest {
   // Up to 32. The index is a bit in saved progress, so entries can only be
   // appended.
   repeated Meet meet = 11;
+  // Up to 32, in the order that saved progress has them in, as `meet`.
+  repeated Visit visit = 16;
   // What the giver says once the goal is reached. `text` if empty.
   string thanks = 12;
   // Given once to each character as it enters the world.

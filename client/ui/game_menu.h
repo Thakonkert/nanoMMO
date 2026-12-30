@@ -17,11 +17,12 @@ enum class MenuTab : uint8_t {
   kQuests,
   kMap,
   kCrafting,
-  kSocial,
+  kParty,
+  kGuild,
   kSettings,
 };
 
-inline constexpr int kMenuTabs = 7;
+inline constexpr int kMenuTabs = 8;
 
 /// Content area of a tab, in screen coordinates.
 struct MenuPage {
@@ -33,24 +34,21 @@ struct MenuPage {
   float tall() const { return max.y - min.y; }
 };
 
-/// Where the tabs are in their row, in pixels from its left end. The gaps
-/// between them and to the cross at the right end are equal.
-struct TabRow {
-  /// Width of the cross, in heights of a name.
-  static constexpr float kCross = 0.5f;
-
-  std::array<float, kMenuTabs> left{};
-  std::array<float, kMenuTabs> wide{};
-  float gap = 0.0f;
-  /// Of the names and icons, below 1 where the row is too narrow for them.
-  float scale = 1.0f;
-  bool icons = true;
+/// The column of tabs, in pixels.
+struct TabColumn {
+  /// Of a name, below the asked one where the column is too short for it.
+  float size = 0.0f;
+  /// From one tab to the next.
+  float step = 0.0f;
+  float wide = 0.0f;
+  /// False for icons alone.
+  bool names = true;
 };
 
-/// names are the widths of the names at size, and least the smallest gap.
-/// Leaves the icons out where they'd make the names smaller.
-TabRow SpreadTabs(const std::array<float, kMenuTabs>& names, float size,
-                  float room, float least);
+/// names are the widths of the names at size. room is for the column and the
+/// page together. The names go where they'd leave the page less than least.
+TabColumn StackTabs(const std::array<float, kMenuTabs>& names, float size,
+                    float step, ImVec2 room, float least);
 
 struct MenuHealth {
   int health = 0;
@@ -64,12 +62,12 @@ struct MenuHealth {
 ///
 /// ```
 ///  +------------------------------------------------------------+
-///  | Character   Skills   Quests   Map   Crafting   ...       X |  DrawTabs
-///  |                                                            |
-///  |  +------------------------------------------------------+  |
-///  |  | MenuPage from Begin(), drawn by the window that owns |  |
-///  |  | the open tab, see Windows::BuildMenu()               |  |
-///  |  +------------------------------------------------------+  |
+///  |                                                          X |
+///  | Character  +--------------------------------------------+  |
+///  | Skills     | MenuPage from Begin(), drawn by the window |  |  DrawTabs
+///  | Quests     | that owns the open tab, see                |  |
+///  | Map        | Windows::BuildMenu()                       |  |
+///  | ...        +--------------------------------------------+  |
 ///  |                                                            |
 ///  |  health line after a hit, or the hotbar on Skills          |  DrawHealth
 ///  +------------------------------------------------------------+
@@ -90,8 +88,8 @@ class GameMenu {
   void Turn(int by);
 
   void Keys();
-  /// Tab keys toggle their tab, H and O the help and the settings. Q, E, Left
-  /// and Right switch tabs, WASD closes the menu.
+  /// Tab keys toggle their tab, H and O the help and the settings. Q, E and
+  /// the arrows switch tabs, WASD closes the menu.
   void Press(int key);
   /// Closes the map opened by holding Tab.
   void Release(int key);
@@ -113,7 +111,9 @@ class GameMenu {
   void End();
 
  private:
-  void DrawTabs(const MenuPage& page);
+  /// Sets column_ and page_ for the size of the screen.
+  void Arrange();
+  void DrawTabs();
   void DrawHealth(const MenuPage& page);
 
   void ToggleSettings(bool helps);
@@ -135,6 +135,7 @@ class GameMenu {
   int lost_ = 0;
   MenuHealth health_;
   MenuPage page_;
+  TabColumn column_;
 };
 
 }  // namespace nanommo

@@ -145,9 +145,10 @@ their licenses, and the build copies them next to the client.
 
 ### The menu
 
-`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with seven tabs.
+`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with a column of eight tabs at its
+left.
 
-![The row of tabs over the map of the Meadows](screens/menu.webp)
+![The column of tabs beside the map of the Meadows](screens/menu.webp)
 
 ![The skills of a player, over the hotbar](screens/skills.webp)
 
@@ -155,14 +156,16 @@ their licenses, and the build copies them next to the client.
 |---|---|---|
 | Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's own sums) |
 | Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab |
-| Quests | T | The quests you're on, with a picture for the one picked |
+| Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
 | Crafting | K | The recipes, with what each takes and what you have of it |
-| Party and guild | Y or G | Both lists beside each other, as both are about who you play with |
+| Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone |
+| Guild | G | The roster of your [guild](guilds.md) or its bank, and what your rank can do |
 | Settings | O, or H for the help | The settings, the help, Log out and Quit |
 
-- The tabs spread over the row up to the cross with equal gaps (`SpreadTabs`), each with an icon. A row that
-  is too narrow for that leaves the icons out before it makes the names smaller.
+- The column is as wide as its longest name (`StackTabs`), each with an icon. A screen that is too low for eight
+  tabs makes them smaller. One that would leave the page less than 960 points, or 760 on a touch screen, has the
+  icons alone, with the names in tooltips.
 - Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
   it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
   ends. W, A, S and D close it at once, since they walk.
@@ -221,13 +224,14 @@ events have windows over the world as well.
   down to their item.
 - A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there
   takes the key.
-- Your health is over the hotbar, with its number large at the left, and your experience is a thin line
-  along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
-  its bar, with marks where its phases change. The party's rows have the names, with a bar under those
-  who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
+- Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
+  of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
+  skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar under
+  those who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
   second once it is full (`DrawDash` in `client/ui/looks/fight.cc`). On a mount with wings, whose rider can't
   dash, the line is the flight time that is left.
+- Your health, your experience and the hotbar are hidden while you're dead, and the touch controls with them.
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
   and come up again at once.
 - The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone.
@@ -243,12 +247,25 @@ events have windows over the world as well.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks,
   on the same smoke and with a larger N.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
-  gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
+  the places that quests ask to visit, gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
   at its ends.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements. On a computer, the smoke of the
   minimap, the quests and the events ends at the same distance from the right edge, and the slots of
-  the hotbar are level with the foot of the events.
+  the hotbar are level with the foot of the events. The events are as tall as the chat unless the
+  screen is narrow, where both move up over the hotbar.
+
+  ![The foot of the screen, with the chat, the hotbar and the events at one height](screens/hud-foot.webp)
+
+- The board at the top left (`client/ui/battle_board.cc`) has a title in ochre and a countdown. A phone
+  shows the board of Campus Martius alone.
+
+  | Where | Title | Under it |
+  |---|---|---|
+  | Campus Martius | Its name and the time to the end of the battle, or of the lobby | Score, kills and towers per faction |
+  | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers |
+  | Elsewhere, during a guild war | Guild war and the time to its end | The kills of the two guilds |
+
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished quest and a new
@@ -264,13 +281,15 @@ events have windows over the world as well.
   - ImGui draws the words as usual between two callbacks of its draw list, which turn the shader on
     and off. The smoke has the soot of the windows and the HUD, and the chalk their light lettering.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
-  Gotisch, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
+  Gotisch, "carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
   (`kStagger`) over 0.5 s each (`kRise`) above a dark band. Once the letters are in, a gleam whitens
   them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
 - The death screen (`client/ui/death_screen.cc`) says under the title what killed the player, and darkens the
   world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The Respawn button and
   a tip show at the end of them.
+
+![The health over the hotbar and the experience along the foot of the screen, with a mark for each tenth of the level](screens/experience-bar.webp)
 
 ### The mouse pointer
 
@@ -345,15 +364,15 @@ storeys, apart from those with a quest, and a click on the Map walks to the stor
 
 In a world with [joined lands](worlds.md#joined-lands) the maps have a sheet for each of them (`LandMap::Add`),
 cut once as the world loads, and they lie next to each other as the lands do. The gates, the names and the
-party are those of all sheets. The Map opens around you there with a land across the screen, a drag goes from
-one land into the next, and the wheel zooms out until all three fit, with the names of the lands in place of
-the towns.
+party are those of all sheets. A drag goes from one land into the next, and the wheel zooms out until all
+three fit, with the names of the lands in place of the towns.
 
-The Map takes the whole screen under the tabs. It fades out toward the edges and around the text at its top
-left (`ChartFade` in `client/ui/looks/chart.h`, drawn by `chalked.frag`), and a sheet fades over its last
-44 m at the sides where no other land goes on (`LandMap::DrawSheet`). Zooming out makes the lines of a sheet
-thinner than a pixel, and the shader raises their strength by as much as the texture shrinks. The marks that
-wait on the rim stay inside the fade and beside the text (`OnRim`).
+The Map takes the whole screen under the tabs and opens around you, with your land from one side of the screen
+to the other. It fades out under the tabs and around the name and the coordinates at its top left (`ChartFade`
+in `client/ui/looks/chart.h`, drawn by `chalked.frag`), and a sheet fades over its last 44 m at the sides where
+no other land goes on (`LandMap::DrawSheet`). Zooming out makes the lines of a sheet thinner than a pixel, and
+the shader raises their strength by as much as the texture shrinks. The marks that wait on the rim stay inside
+the fade and beside the name (`OnRim`).
 
 ![The Map page at the border of the Meadows and the Ashlands](screens/map-joined.webp)
 
@@ -364,7 +383,7 @@ the place of nobody else at that distance.
 | | Minimap | Map |
 |---|---|---|
 | Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land or the joined ones, which a drag moves and the wheel zooms |
-| Gates, NPCs, quest marks, walk target, party, you | yes | yes |
+| Gates, NPCs, quest marks, places to visit, walk target, party, you | yes | yes |
 | Monsters | the picked monster | the picked monster |
 | Names of the party | | yes |
 | Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |

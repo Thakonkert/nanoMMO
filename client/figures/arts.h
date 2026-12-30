@@ -52,6 +52,8 @@ struct Moment {
   /// The place, on the ground and `up` meters above it, and the caster's feet.
   Vector3 at;
   Vector3 feet;
+  /// At one that the skill hits, as Fx.EACH has it.
+  bool marked = false;
   float yaw = 0.0f;
   /// In seconds, into the cast and into the art.
   float now = 0.0f;
@@ -88,6 +90,10 @@ struct Moment {
 /// Draws one onto the canvas. SHOCK, SHAKE and LIGHT have more to them, which
 /// Fx sees to.
 void DrawArt(const Moment& moment, Canvas& canvas);
+
+/// The color of a piece by its number, from the ground at the art's place for
+/// one that TakesLand().
+Color ShadeOn(const Moment& moment, const Canvas& canvas, uint32_t i);
 
 /// In [0, 1), and the same for the same four.
 float Random(uint32_t seed, uint32_t fx, uint32_t i, uint32_t what);

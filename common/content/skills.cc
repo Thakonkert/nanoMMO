@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -76,7 +77,7 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
     *skill.mutable_look()->add_fx() = std::move(fx);
   }
   for (skills::Fx& art : *skill.mutable_look()->mutable_art()) {
-    if (art.shades().empty()) {
+    if (art.shades().empty() && !TakesLand(art)) {
       art.set_color(element.color());
     }
     if (art.at() == skills::Fx::PLAYER) {
@@ -85,14 +86,9 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
   }
   for (skills::Fx art : element.look().art()) {
     art.set_from_ms(art.from_ms() + effect.hit_ms());
-    // Effects on the target become effects over the area of an area skill.
+    // Without a target, an area skill has them at the player.
     if (effect.all() && art.at() == skills::Fx::TARGET) {
-      const bool ahead = effect.arc() > 0.0f;
-      const float wide = (ahead ? 0.5f : 1.0f) * effect.reach();
-      art.set_at(skills::Fx::PLAYER);
-      art.set_ahead(ahead ? 0.55f * effect.reach() : 0.0f);
-      art.set_size(art.size() * wide);
-      art.set_count(3 * art.count());
+      art.set_at(skills::Fx::EACH);
     }
     *skill.mutable_look()->add_art() = std::move(art);
   }
@@ -169,6 +165,15 @@ bool Unroll(google::protobuf::RepeatedPtrField<Entry>& entries) {
 }
 
 }  // namespace
+
+bool TakesLand(const skills::Fx& art) {
+  const bool thrown =
+      art.kind() == skills::Fx::SCATTER || art.kind() == skills::Fx::HURL;
+  const bool loose = art.kind() == skills::Fx::PUFFS ||
+                     (thrown && art.piece() == skills::Fx::STONE);
+  return loose && art.color() == 0 && art.shades().empty() &&
+         art.at() != skills::Fx::HARVEST;
+}
 
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   skills::Skills file;
@@ -339,6 +344,16 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
           "the ", skill.name(), "'s element isn't one of the elements"));
     }
   }
+  absl::StatusOr<std::map<uint32_t, skills::Beat>> beats = ById(file.beats());
+  if (!beats.ok()) {
+    return beats.status();
+  }
+  for (const auto& [id, beat] : *beats) {
+    if (const absl::Status sound = CheckBeat(beat); !sound.ok()) {
+      return sound;
+    }
+  }
+  auto made = std::make_shared<const MadeSkills>(*std::move(beats), *parts);
   std::map<uint32_t, skills::Skill> designs;
   for (const skills::Part* shape : kinds[skills::Part::SHAPE]) {
     for (const skills::Part* element : kinds[skills::Part::ELEMENT]) {
@@ -354,7 +369,8 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                     .attack = file.attack(),
                     .parts = *std::move(parts),
                     .designs = std::move(designs),
-                    .fishing = file.fishing()};
+                    .fishing = file.fishing(),
+                    .made = std::move(made)};
 }
 
 absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
@@ -404,6 +420,9 @@ const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {
   if (const auto found = skills.by_id.find(id); found != skills.by_id.end()) {
     return &found->second;
   }
+  if (IsMade(id)) {
+    return skills.made != nullptr ? skills.made->Find(id) : nullptr;
+  }
   const auto designed = skills.designs.find(id);
   return designed != skills.designs.end() ? &designed->second : nullptr;
 }
@@ -442,6 +461,17 @@ std::optional<uint32_t> HopAt(const std::vector<uint32_t>& near, uint32_t first,
   const std::size_t start =
       found != near.end() ? static_cast<std::size_t>(found - near.begin()) : 0;
   return near[(start + static_cast<std::size_t>(blow)) % near.size()];
+}
+
+skills::Effect EffectAt(const skills::Effect& effect, int index) {
+  skills::Effect own = effect;
+  if (index < effect.blows_size() && effect.blows(index).damage() > 0) {
+    const skills::Blow& blow = effect.blows(index);
+    own.set_reach(blow.reach());
+    own.set_all(blow.all());
+    own.set_arc(blow.arc());
+  }
+  return own;
 }
 
 float AheadAt(const skills::Effect& effect, float ms) {

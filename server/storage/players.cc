@@ -307,6 +307,15 @@ struct PlayerRows {
   // Ids of the players whose bag changed, and what is in those bags.
   std::vector<std::string> bags;
   std::vector<std::string> items;
+  // Bank moves of the bags that changed.
+  struct Deposit {
+    uint32_t guild = 0;
+    uint64_t id = 0;
+    std::string player;
+    uint32_t gold = 0;
+  };
+  std::vector<Deposit> deposits;
+  std::vector<std::string> payouts;
 };
 
 // The fields of a player's hash, in the order that AddRow() reads them.
@@ -343,6 +352,16 @@ void AddRow(const std::vector<std::string>& hash, bool bag_changed,
     }
     for (const auto& [slot, stack] : bag.worn()) {
       add(Worn(static_cast<items::Slot>(slot)), stack);
+    }
+    for (const protocol::BankMove& move : bag.bank_moves()) {
+      if (move.guild() == 0) {
+        rows.payouts.push_back(absl::StrCat(move.id()));
+      } else {
+        rows.deposits.push_back({.guild = move.guild(),
+                                 .id = move.id(),
+                                 .player = player,
+                                 .gold = move.gold()});
+      }
     }
   }
   // Hashes from before quests existed keep the value in MySQL.
@@ -447,9 +466,68 @@ absl::Status WriteItems(Database& database,
   return absl::OkStatus();
 }
 
+// Adds the deposits to the banks, once per id. Gold for a guild that has ended
+// or whose bank is full goes back as a payout.
+absl::Status WriteDeposits(Database& database,
+                           std::vector<PlayerRows::Deposit> deposits) {
+  // In the order of the guilds, as the transactions of guilds lock them.
+  std::ranges::sort(deposits, {}, [](const PlayerRows::Deposit& deposit) {
+    return std::pair(deposit.guild, deposit.id);
+  });
+  for (const PlayerRows::Deposit& deposit : deposits) {
+    const std::string guild = absl::StrCat(deposit.guild);
+    const std::string gold = absl::StrCat(deposit.gold);
+    const absl::StatusOr<Result> noted = database.Run(
+        "INSERT IGNORE INTO guild_gold (id, guild, player, gold, settled_at) "
+        "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP(3))",
+        {absl::StrCat(deposit.id), guild, deposit.player, gold});
+    if (!noted.ok()) {
+      return noted.status();
+    }
+    if (noted->affected_rows == 0) {
+      continue;
+    }
+    const absl::StatusOr<Result> added = database.Run(
+        "UPDATE guilds SET gold = gold + CAST(? AS UNSIGNED) "
+        "WHERE id = ? AND gold + CAST(? AS UNSIGNED) <= ?",
+        {gold, guild, gold, absl::StrCat(Inventory::kMostGold)});
+    if (!added.ok()) {
+      return added.status();
+    }
+    if (added->affected_rows > 0) {
+      continue;
+    }
+    const absl::StatusOr<Result> returned = database.Run(
+        "INSERT INTO guild_gold (id, guild, player, gold) "
+        "VALUES (?, ?, ?, -CAST(? AS SIGNED))",
+        {absl::StrCat(NewSerial()), guild, deposit.player, gold});
+    if (!returned.ok()) {
+      return returned.status();
+    }
+  }
+  return absl::OkStatus();
+}
+
+// Together with the gold in the bags. A payout without `settled_at` is handed
+// over again.
+absl::Status SettlePayouts(Database& database,
+                           const std::vector<std::string>& payouts) {
+  return database
+      .Run(absl::StrCat("UPDATE guild_gold SET settled_at = "
+                        "CURRENT_TIMESTAMP(3) WHERE settled_at IS NULL "
+                        "AND id IN (",
+                        Repeated("?", payouts.size()), ")"),
+           payouts)
+      .status();
+}
+
 absl::Status WritePlayers(Database& database, const PlayerRows& rows) {
-  absl::Status written;
-  if (rows.count > 0) {
+  // Guilds before players, as a guild's transactions lock them.
+  absl::Status written = WriteDeposits(database, rows.deposits);
+  if (written.ok() && !rows.payouts.empty()) {
+    written = SettlePayouts(database, rows.payouts);
+  }
+  if (written.ok() && rows.count > 0) {
     written = UpdatePlayers(database, rows);
   }
   if (written.ok() && !rows.skills.empty()) {
@@ -601,7 +679,9 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   const absl::StatusOr<Result> result = database_.Run(
       "SELECT name, x_mm, z_mm, experience, health, land, items_revision, "
       "quests, "
-      "gold, build, skin, hair_color, hair, shirt, faction FROM players "
+      "gold, build, skin, hair_color, hair, shirt, faction, eyes, eye_lines, "
+      "mouth "
+      "FROM players "
       "WHERE id = ? AND world = ?",
       {std::to_string(id), world});
   if (!result.ok()) {
@@ -637,6 +717,19 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
         return absl::InternalError("looks that aren't numbers");
       }
       looks.set_shirt(shirt);
+    }
+    uint32_t eyes = 0;
+    uint32_t lines = 0;
+    uint32_t mouth = 0;
+    if (!row[15].empty() && !row[16].empty() && !row[17].empty()) {
+      if (!absl::SimpleAtoi(row[15], &eyes) ||
+          !absl::SimpleAtoi(row[16], &lines) ||
+          !absl::SimpleAtoi(row[17], &mouth)) {
+        return absl::InternalError("looks that aren't numbers");
+      }
+      looks.set_eyes(eyes);
+      looks.set_eye_lines(lines);
+      looks.set_mouth(mouth);
     }
     player.looks = looks;
   }

@@ -157,6 +157,14 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_weather()) {
     Pin(sky_, input.weather());
   }
+  if (input.has_watch()) {
+    if (input.watch() == 0) {
+      world_->StopWatching(kYou);
+    } else {
+      // One that doesn't start here plays without the shelter.
+      static_cast<void>(world_->Watch(kYou, input.watch()));
+    }
+  }
   if (input.has_walk_to()) {
     world_->WalkTo(kYou, FromProtocol(input.walk_to()));
   }

@@ -29,6 +29,7 @@
 #include "client/render/scene.h"
 #include "client/render/targets.h"
 #include "client/scenery/air_shares.h"
+#include "client/scenery/blaze.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/far_land.h"
@@ -277,23 +278,6 @@ bool Crumbles(const Figure& figure) {
          });
 }
 
-// Those in the territory of a land.
-std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures,
-                            const Territory& territory = {}) {
-  constexpr float kPlayerTall = 1.8f;
-  std::vector<Ablaze> ablaze;
-  for (const Figure& figure : figures) {
-    if (figure.burning && figure.dissolve < 1.0f &&
-        territory.Has(figure.position.x, figure.position.z)) {
-      ablaze.push_back(
-          {.at = figure.position,
-           .tall = figure.height > 0.0f ? figure.height : kPlayerTall,
-           .by_lava = figure.charred > 0.0f});
-    }
-  }
-  return ablaze;
-}
-
 float HopAfter(const Leap& leap) {
   const float t = std::clamp((leap.up - kHopsAfter) / kHopLasts, 0.0f, 1.0f);
   return leap.count > 0 ? 4.0f * kHopHigh * t * (1.0f - t) : 0.0f;
@@ -358,6 +342,7 @@ Renderer::Renderer(const Content& content)
       fx_(std::make_unique<Fx>(content.skills, content.items,
                                content.rig.leaps().dust())),
       fireworks_(std::make_unique<Fireworks>(content.fireworks)),
+      fires_(std::make_unique<Fires>()),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
@@ -424,6 +409,7 @@ void Renderer::Reshade(const Content& content) {
   UseShaders();
   sky_dome_->Reshade();
   weather_->Reshade();
+  fires_ = std::make_unique<Fires>();
   glow_map_->Reshade();
   Reload(content);
   const bool gated = !knots_->all().empty();
@@ -457,6 +443,7 @@ void Renderer::Dress() {
   for (const auto& [id, skill] : content_.skills.designs) {
     characters_->Learn(id, skill.look());
   }
+  characters_->LearnMade(content_.skills.made);
   for (const auto& [id, emote] : content_.emotes) {
     characters_->LearnEmote(emote);
   }
@@ -1741,7 +1728,8 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
   ForLands(
       frame,
       [&](LandScene& land, const RenderFrame& over) {
-        land.DrawMirroredDetails(over, mirror, shown_, weather_->wetness());
+        land.DrawMirroredDetails(over, mirror, shown_, weather_->wetness(),
+                                 *fires_);
       },
       Order::kFarFirst);
   if (parts_.effects) {
@@ -1932,18 +1920,20 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   for (const Knot& knot : tower_magic_.knots()) {
     lights.push_back(Knots::LightOf(knot, atmosphere.lamplight));
   }
-  for (const Ablaze& body : Ablazes(figures_)) {
-    const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
-                                     std::sin(clock_ * 3.7f + body.at.z);
-    const Terrain& terrain = *TerrainAt(body.at.x, body.at.z);
-    lights.push_back(
-        {.at = {body.at.x,
-                std::max(terrain.HeightUnder(body.at.x, body.at.y, body.at.z),
-                         body.at.y) +
-                    0.6f * body.tall,
-                body.at.z},
-         .color = {flicker, 0.48f * flicker, 0.16f * flicker},
-         .reach = 6.0f});
+  for (const Figure& figure : figures_) {
+    constexpr float kPlayerTall = 1.8f;
+    if (!figure.burning || figure.dissolve >= 1.0f) {
+      continue;
+    }
+    const Vector3& at = figure.position;
+    const float tall = figure.height > 0.0f ? figure.height : kPlayerTall;
+    const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + at.x) *
+                                     std::sin(clock_ * 3.7f + at.z);
+    const float ground =
+        std::max(TerrainAt(at.x, at.z)->HeightUnder(at.x, at.y, at.z), at.y);
+    lights.push_back({.at = {at.x, ground + figure.lift + 0.6f * tall, at.z},
+                      .color = {flicker, 0.48f * flicker, 0.16f * flicker},
+                      .reach = 6.0f});
   }
   weather_->Lights(camera_, atmosphere, lights);
   fireworks_->Lights(grounds_, lights);
@@ -2312,9 +2302,7 @@ void Renderer::DrawEffects(const RenderFrame& frame) const {
   ForLands(
       frame,
       [this](const LandScene& land, const RenderFrame& over) {
-        land.DrawFires(over, shown_, weather_->wetness());
-        DrawAblaze(Ablazes(figures_, land.territory()), land.terrain(),
-                   over.camera, clock_);
+        land.DrawFires(over, shown_, weather_->wetness(), figures_, *fires_);
       },
       Order::kFarFirst);
   const LandScene* here = Here();
@@ -2378,7 +2366,9 @@ void Renderer::DrawTransparent(const RenderFrame& frame) const {
   DrawSea(frame);
   each(&LandScene::DrawLighthouses);
   // After the sea, which covers their lower ends.
-  each(&LandScene::DrawFallingWater);
+  each([this](LandScene& land, const RenderFrame& over) {
+    land.DrawFallingWater(over, faded_depth_);
+  });
   each(&LandScene::DrawGlass);
   each([this](LandScene& land, const RenderFrame& over) {
     land.DrawFaded(over, faded_depth_);
@@ -2478,7 +2468,11 @@ void Renderer::DrawPreview(const std::vector<Figure>& figures, Fx& fx,
     DrawFigure(figure);
   }
   fx.DrawSolid();
-  DrawAblaze(Ablazes(figures), ground, camera, clock_);
+  fires_->Start(camera, clock_, false);
+  for (const Figure& figure : figures) {
+    AddBlaze(figure, [](float, float) { return Terrain::kSeaLevel; }, *fires_);
+  }
+  fires_->Draw(look.atmosphere);
   fx.DrawGhosts(*characters_, character_shader_);
   fx.DrawLight(look.atmosphere);
   EndMode3D();

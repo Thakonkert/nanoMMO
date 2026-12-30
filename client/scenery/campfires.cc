@@ -8,7 +8,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/scenery/daylight.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -23,12 +22,7 @@ constexpr Color kLog = {104, 68, 40, 255};
 constexpr float kDamp = 0.08f;
 constexpr float kSoaked = 0.3f;
 
-constexpr int kTongues = 8;
 constexpr int kPuffs = 10;
-constexpr Color kCore = {255, 230, 150, 255};
-constexpr Color kBase = {255, 170, 60, 255};
-constexpr Color kTip = {220, 50, 15, 255};
-constexpr Color kGlow = {255, 130, 50, 255};
 constexpr Color kSmoke = {80, 76, 72, 255};
 constexpr Color kSteam = {215, 218, 224, 255};
 
@@ -46,31 +40,6 @@ void Blob(Vector3 at, float wide, float tall, Vector3 right, Color color) {
     rlVertex3f(at.x, at.y, at.z);
     rim(i);
     rim(i + 1);
-  }
-}
-
-void Pool(const Terrain& terrain, Vector3 at, float radius, Color color) {
-  constexpr int kSides = 16;
-  constexpr int kBands = 3;
-  const auto corner = [&](int band, int side) {
-    const float r = radius * static_cast<float>(band) / kBands;
-    const float turn = 2.0f * PI * static_cast<float>(side) / kSides;
-    const float x = at.x + r * std::cos(turn);
-    const float z = at.z + r * std::sin(turn);
-    const float fade = 1.0f - r / radius;
-    rlColor4ub(color.r, color.g, color.b,
-               static_cast<unsigned char>(color.a * fade * fade));
-    rlVertex3f(x, terrain.Height(x, z) + 0.06f, z);
-  };
-  for (int band = 0; band < kBands; ++band) {
-    for (int side = 0; side < kSides; ++side) {
-      corner(band, side);
-      corner(band + 1, side);
-      corner(band + 1, side + 1);
-      corner(band, side);
-      corner(band + 1, side + 1);
-      corner(band, side + 1);
-    }
   }
 }
 
@@ -165,9 +134,29 @@ float Crackle(const std::vector<Vector3>& spots, Vector3 at, float wetness) {
          std::clamp(1.0f - (nearest - 2.0f) / 10.0f, 0.0f, 1.0f);
 }
 
-void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
-                   const Camera3D& camera, const Atmosphere& atmosphere,
-                   const protocol::Sky& sky, float wetness, float clock) {
+std::vector<Flame> CampfireFlames(const std::vector<Vector3>& spots,
+                                  float wetness, float clock) {
+  std::vector<Flame> flames;
+  const float burning = Burning(wetness);
+  if (burning <= 0.0f) {
+    return flames;
+  }
+  for (const Vector3& at : spots) {
+    // The rain makes it sputter.
+    const float sputter =
+        burning * (1.0f - (1.0f - burning) *
+                              (0.5f + 0.5f * std::sin(17.0f * clock + at.x) *
+                                          std::sin(5.3f * clock)));
+    flames.push_back({.at = {at.x, at.y + 0.1f, at.z},
+                      .tall = 0.95f * sputter,
+                      .wide = 0.34f * (0.5f + 0.5f * sputter)});
+  }
+  return flames;
+}
+
+void DrawCampfireSmoke(const std::vector<Vector3>& spots,
+                       const Camera3D& camera, const Atmosphere& atmosphere,
+                       const protocol::Sky& sky, float wetness, float clock) {
   if (spots.empty()) {
     return;
   }
@@ -175,7 +164,6 @@ void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
   const Vector3 right = Vector3Normalize({-ahead.z, 0.0f, ahead.x});
   const Vector2 wind = {sky.wind_x(), sky.wind_z()};
   const float burning = Burning(wetness);
-  const float dark = Darkness(sky.day());
   const Color steam = ColorLerp(kSmoke, kSteam, std::min(1.0f, 2.0f * wetness));
   const Color smoke = InAir(steam, atmosphere);
   rlDisableBackfaceCulling();
@@ -200,39 +188,8 @@ void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
     }
   }
   rlEnd();
-  BeginBlendMode(BLEND_ADDITIVE);
-  rlBegin(RL_TRIANGLES);
-  for (std::size_t k = 0; k < spots.size(); ++k) {
-    const Vector3& fire = spots[k];
-    const float phase = 1.7f * static_cast<float>(k);
-    const float sputter =
-        burning * (1.0f - (1.0f - burning) *
-                              (0.5f + 0.5f * std::sin(clock * 17.0f + phase) *
-                                          std::sin(clock * 5.3f)));
-    if (sputter <= 0.0f) {
-      continue;
-    }
-    const float seen = Seen(fire, camera, atmosphere);
-    const float flicker = 0.85f + 0.15f * std::sin(clock * 11.0f + phase) *
-                                      std::sin(clock * 4.1f);
-    Pool(terrain, fire, 2.8f,
-         Fade(kGlow, (0.12f + 0.3f * dark) * sputter * flicker * seen));
-    Blob({fire.x, fire.y + 0.25f, fire.z}, 0.35f * sputter, 0.25f * sputter,
-         right, Fade(kCore, 0.8f * flicker * seen));
-    for (int i = 0; i < kTongues; ++i) {
-      const float age = std::fmod(clock * 1.7f + phase + 0.618f * i, 1.0f);
-      const float rise = 0.9f * age * sputter;
-      const float side = 0.2f * std::sin(2.4f * i + phase) * (1.0f - age);
-      const Vector3 at = {fire.x + right.x * side + 0.02f * wind.x * rise,
-                          fire.y + 0.2f + rise,
-                          fire.z + right.z * side + 0.02f * wind.y * rise};
-      const float size = 0.26f * (1.0f - age) * sputter * flicker;
-      Blob(at, size, 1.8f * size, right,
-           Fade(ColorLerp(kBase, kTip, age), (1.0f - 0.6f * age) * seen));
-    }
-  }
-  rlEnd();
-  EndBlendMode();
+  // While the depth mask is off, which keeps the smoke out of the outlines.
+  rlDrawRenderBatchActive();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();
 }
@@ -276,53 +233,6 @@ void DrawChimneys(const std::vector<Chimney>& chimneys, const Camera3D& camera,
   }
   rlEnd();
   rlDrawRenderBatchActive();
-  rlEnableDepthMask();
-  rlEnableBackfaceCulling();
-}
-
-void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
-                const Camera3D& camera, float clock) {
-  if (ablaze.empty()) {
-    return;
-  }
-  constexpr int kLicks = 18;
-  const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
-  const Vector3 right = Vector3Normalize({-ahead.z, 0.0f, ahead.x});
-  // A little toward the camera, which keeps the body from hiding them.
-  const Vector3 near =
-      Vector3Scale(Vector3Normalize({-ahead.x, 0.0f, -ahead.z}), 0.3f);
-  rlDisableBackfaceCulling();
-  rlDisableDepthMask();
-  BeginBlendMode(BLEND_ADDITIVE);
-  rlBegin(RL_TRIANGLES);
-  for (std::size_t k = 0; k < ablaze.size(); ++k) {
-    Ablaze body = ablaze[k];
-    if (body.by_lava) {
-      continue;
-    }
-    body.at.y = terrain.HeightUnder(body.at.x, body.at.y, body.at.z);
-    const float phase = 2.3f * static_cast<float>(k);
-    const float flicker = 0.85f + 0.15f * std::sin(clock * 13.0f + phase) *
-                                      std::sin(clock * 4.7f);
-    Pool(terrain, body.at, 1.2f, Fade(kGlow, 0.3f * flicker));
-    for (int i = 0; i < kLicks; ++i) {
-      const float age = std::fmod(
-          clock * 1.9f + phase + 0.618f * static_cast<float>(i), 1.0f);
-      const float start = body.tall * 0.55f *
-                          std::fmod(0.37f * static_cast<float>(i) + 0.1f, 1.0f);
-      const float rise = start + body.tall * 0.65f * age;
-      const float side = 0.34f *
-                         std::sin(2.4f * static_cast<float>(i) + phase) *
-                         (1.0f - 0.4f * age);
-      const Vector3 at = {body.at.x + near.x + right.x * side, body.at.y + rise,
-                          body.at.z + near.z + right.z * side};
-      const float size = 0.36f * (1.0f - 0.7f * age) * flicker;
-      Blob(at, 0.55f * size, 2.4f * size, right,
-           Fade(ColorLerp(kBase, kTip, age), 1.0f - 0.5f * age));
-    }
-  }
-  rlEnd();
-  EndBlendMode();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();
 }

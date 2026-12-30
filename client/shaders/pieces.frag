@@ -3,7 +3,7 @@
 
 in vec3 normal;
 in vec3 color;
-in vec3 how;
+in vec4 how;
 in vec3 world;
 in float depth;
 uniform vec3 sun;
@@ -68,6 +68,20 @@ void main() {
   }
   // What shines goes out like paper that burns.
   lit = mix(lit, color * 2.4, how.x) + color * 3.0 * hem * min(how.x * 9.0, 1.0);
+  float shows = 1.0;
+  if (how.w > 0.0) {
+    float edge = pow(1.0 - abs(dot(facing, view)), 1.6);
+    float gleam = pow(max(dot(reflect(-toward, facing), view), 0.0), 24.0);
+    // Veins of white in the ice, and a cloudy foot.
+    float vein = 1.0 - smoothstep(
+        0.0, 0.03, abs(Noise3(world * vec3(6.0, 2.5, 6.0)) - 0.5));
+    vec3 pale = mix(color, vec3(1.0), 0.6) * (0.7 * ambient + 0.75 * sunlight);
+    lit = mix(lit, pale, how.w * clamp(0.8 * edge + 0.55 * vein, 0.0, 1.0)) +
+          how.w * sunlight * gleam;
+    float body = gl_FrontFacing ? 0.34 : 0.22;
+    shows = mix(1.0, clamp(body + 0.6 * edge + 0.35 * vein + gleam, 0.0, 1.0),
+                how.w);
+  }
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  pixel = vec4(mix(lit, fogColor, fog), 1.0);
+  pixel = vec4(mix(lit, fogColor, fog), shows);
 }

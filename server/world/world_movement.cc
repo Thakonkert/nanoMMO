@@ -20,6 +20,9 @@ namespace nanommo {
 
 namespace {
 
+// Positions are rounded to centimeters after a step.
+constexpr float kRoundsOff = 0.01f;
+
 template <typename Unit>
 std::optional<Position> Within(const IdMap<Unit>& units, uint32_t id,
                                const Player& player, float reach) {
@@ -35,7 +38,7 @@ std::optional<Position> Within(const IdMap<Unit>& units, uint32_t id,
 
 void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
                      float rise, uint32_t jumps, bool jump, uint32_t dashes,
-                     float dash_yaw) {
+                     float dash_yaw, bool back) {
   const auto found = scene_.players().find(id);
   if (found == scene_.players().end() || !std::isfinite(x) ||
       !std::isfinite(z) || !std::isfinite(rise) || !std::isfinite(dash_yaw)) {
@@ -56,6 +59,7 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
   player.input_x = x;
   player.input_z = z;
   player.input_run = run;
+  player.input_back = back;
   player.input_attack = attack;
   player.input_rise = std::clamp(rise, -1.0f, 1.0f);
   player.input_jumps = jumps;
@@ -120,10 +124,11 @@ bool World::WantsDash(const Player& player) const {
 }
 
 void World::Move(Player& player, std::chrono::nanoseconds time) {
-  Go(player, player.input_x, player.input_z, player.input_run, time);
+  Go(player, player.input_x, player.input_z, player.input_run,
+     player.input_back, time);
 }
 
-void World::Go(Player& player, float to_x, float to_z, bool run,
+void World::Go(Player& player, float to_x, float to_z, bool run, bool back,
                std::chrono::nanoseconds time) {
   Position at = At(player);
   if (player.waits && (player.air.dash.left > 0.0f ||
@@ -133,15 +138,17 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   const bool swims = ground().At(at).Swims(at);
   const uint32_t dashed = player.air.dash.count;
   const bool dashing = player.air.dash.left > 0.0f;
-  nanommo::Move(ground(), at, player.air,
-                {.x = to_x,
-                 .z = to_z,
-                 .run = run,
-                 .rise = player.input_rise,
-                 .jumps = player.input_jumps,
-                 .jump = player.input_jump,
-                 .dashes = player.input_dashes,
-                 .dash_yaw = player.input_dash_yaw},
+  const Keys keys{.x = to_x,
+                  .z = to_z,
+                  .run = run,
+                  .back = back,
+                  .rise = player.input_rise,
+                  .jumps = player.input_jumps,
+                  .jump = player.input_jump,
+                  .dashes = player.input_dashes,
+                  .dash_yaw = player.input_dash_yaw};
+  const bool backs = Backs(ground(), at, player.air, keys, player.stats.pace);
+  nanommo::Move(ground(), at, player.air, keys,
                 std::chrono::duration<float>(time).count(), &scene_.built(),
                 player.stats.pace);
   // From the actual displacement, since a blocked move leaves the player idle.
@@ -153,6 +160,9 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   const float dz = keyed ? to_z : at.z - player.z;
   if (dx == 0.0f && dz == 0.0f) {
     player.motion = Motion::kIdle;
+  } else if (backs && !dashes) {
+    player.motion = Motion::kBack;
+    player.yaw = std::atan2(-dx, -dz);
   } else {
     player.motion = run ? Motion::kRun : Motion::kWalk;
     player.yaw = std::atan2(dx, dz);
@@ -198,8 +208,9 @@ void World::Follow(Player& player, std::deque<Position>& way,
     const Coordinate x = player.x;
     const Coordinate z = player.z;
     Go(player, (next.x - x) / distance * share, (next.z - z) / distance * share,
-       true, time);
-    if (player.x == x && player.z == z) {
+       true, false, time);
+    // A corner this close is reached, while a longer way is blocked.
+    if (player.x == x && player.z == z && distance > kRoundsOff) {
       way.clear();
       return;
     }
@@ -233,11 +244,11 @@ void World::Approach(Player& player, float reach,
   const float distance = std::hypot(to->x - player.x, to->z - player.z);
   const float step =
       player.stats.pace.run * std::chrono::duration<float>(time).count();
-  const float share =
-      std::clamp((distance - reach * kCloseIn) / step, 0.0f, 1.0f);
+  const float share = std::clamp(
+      (distance - TargetGirth(player) - reach * kCloseIn) / step, 0.0f, 1.0f);
   const Position from = At(player);
   Go(player, (to->x - player.x) / distance * share,
-     (to->z - player.z) / distance * share, true, time);
+     (to->z - player.z) / distance * share, true, false, time);
   // Stops at the shore, since a swimmer can't use the skill.
   const Position at = At(player);
   const Terrain& tile = ground().At(at);
@@ -247,7 +258,31 @@ void World::Approach(Player& player, float reach,
   }
 }
 
+float World::TargetGirth(const Player& player) const {
+  if (player.target_player != 0) {
+    return 0.0f;
+  }
+  if (const auto found = monsters_.find(player.target);
+      found != monsters_.end()) {
+    return found->second.girth;
+  }
+  if (battlefield_.field() == nullptr) {
+    return 0.0f;
+  }
+  const entt::registry& units = battlefield_.field()->units();
+  const entt::entity unit = battlefield_.field()->Find(player.target);
+  if (unit == entt::null) {
+    return 0.0f;
+  }
+  if (const Monster* boss = units.try_get<Monster>(unit)) {
+    return boss->girth;
+  }
+  const Tower* tower = units.try_get<Tower>(unit);
+  return tower != nullptr ? tower->girth : 0.0f;
+}
+
 std::optional<Position> World::Target(const Player& player, float reach) const {
+  reach += TargetGirth(player);
   if (player.target_player == 0 &&
       (battlefield_.field() == nullptr || monsters_.contains(player.target))) {
     const std::optional<Position> at =
@@ -302,16 +337,33 @@ void World::Aim(Player& player, float reach) {
   }
 }
 
-void World::Stride(Player& player, const skills::Effect& effect) {
+void World::Stride(Player& player, const skills::Effect& effect,
+                   std::chrono::nanoseconds before) {
   if (effect.strides_size() == 0) {
     return;
   }
-  const float ahead = AheadAt(
-      effect, std::chrono::duration<float, std::milli>(player.cast).count());
+  const auto ahead = [&effect](std::chrono::nanoseconds cast) {
+    return AheadAt(effect,
+                   std::chrono::duration<float, std::milli>(cast).count());
+  };
   Position at = At(player);
-  const Position to =
-      ground().Inside(player.cast_x + std::sin(player.yaw) * ahead,
-                      player.cast_z + std::cos(player.yaw) * ahead);
+  Position from{.x = player.cast_x, .z = player.cast_z};
+  float metres = ahead(player.cast);
+  if (effect.closes()) {
+    // By the step since the last tick, since what's cut off here stays off.
+    from = at;
+    metres -= ahead(before);
+    if (const std::optional<Position> target = Target(player, kAnyDistance)) {
+      // From the target's edge, in meters.
+      constexpr float kShort = 1.2f;
+      const float gap = (target->x - at.x) * std::sin(player.yaw) +
+                        (target->z - at.z) * std::cos(player.yaw);
+      metres =
+          std::min(metres, std::max(gap - kShort - TargetGirth(player), 0.0f));
+    }
+  }
+  const Position to = ground().Inside(from.x + std::sin(player.yaw) * metres,
+                                      from.z + std::cos(player.yaw) * metres);
   Walk(ground(), at, to.x, to.z, &scene_.built());
   MoveTo(player, at);
 }

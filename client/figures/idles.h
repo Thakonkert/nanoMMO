@@ -60,6 +60,10 @@ struct Hands {
   float cold = 0.0f;
 };
 
+/// How far a hand has let go of a weapon that is on its way to the back, from 0
+/// to 1.
+float LetsGo(const Stow& stow);
+
 /// `leaving` is for the idle that a figure blends out of.
 Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving);
 

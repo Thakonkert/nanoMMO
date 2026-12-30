@@ -94,10 +94,14 @@ TEST(Characters, BuildsAPersonForEachOfTheRigsBuilds) {
   const nanommo::Characters people(content.rig, shader, content.figures);
 
   EXPECT_EQ(people.size(), static_cast<std::size_t>(content.rig.builds_size()));
-  const std::optional<nanommo::Gait> gait = people.GaitOf(
-      {.id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f});
-  ASSERT_TRUE(gait.has_value());
-  EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
+  for (const nanommo::protocol::Motion motion :
+       {nanommo::protocol::MOTION_WALK, nanommo::protocol::MOTION_BACK}) {
+    const std::optional<nanommo::Gait> gait =
+        people.GaitOf({.id = 1, .to = motion, .to_time = 0.5f});
+    ASSERT_TRUE(gait.has_value());
+    EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f,
+                0.05f);
+  }
 }
 
 TEST(Characters, BuildsTheSkeletonOnTheRigWithItsWalk) {
@@ -150,6 +154,43 @@ TEST(Characters, BringsTheSwordAcrossTheFrontAsItsArmComesUp) {
     EXPECT_LT(tip.y, grip.y + 0.3f) << motion;
     EXPECT_LT(blade(0.5f).first.x, grip.x) << motion;
   }
+}
+
+TEST(Characters, TurnsTheRightHandForASwordAndRestsAnEmptyOne) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  nanommo::Characters people(content.rig, shader, content.figures);
+  const auto sword =
+      std::ranges::find_if(content.items.by_id, [](const auto& entry) {
+        return entry.second.equip().slot() == nanommo::items::SLOT_MAIN_HAND &&
+               entry.second.look().has_sword();
+      });
+  ASSERT_NE(sword, content.items.by_id.end());
+  people.Hold(sword->first, sword->second.look());
+  const auto bend = [&](const nanommo::Figure& figure) {
+    const Quaternion hand =
+        people.BoneAt(figure, people.BoneOf("RightHand")).turn;
+    const Quaternion arm =
+        people.BoneAt(figure, people.BoneOf("RightForeArm")).turn;
+    const Quaternion between = QuaternionMultiply(QuaternionInvert(arm), hand);
+    return 2.0f * std::acos(std::min(std::abs(between.w), 1.0f)) * RAD2DEG;
+  };
+  nanommo::Figure figure{.id = 1};
+  for (const nanommo::protocol::Motion motion :
+       {nanommo::protocol::MOTION_IDLE, nanommo::protocol::MOTION_WALK,
+        nanommo::protocol::MOTION_RUN}) {
+    figure.from = figure.to = motion;
+    figure.weapon = 0;
+    EXPECT_LT(bend(figure), 1.0f) << motion;
+    figure.weapon = sword->first;
+    EXPECT_GT(bend(figure), 30.0f) << motion;
+  }
+  figure.stows[0].share = 1.0f;
+  EXPECT_LT(bend(figure), 1.0f);
 }
 
 TEST(Characters, BendsTheBacksOfSkeletonsAndNotOfArmor) {
@@ -401,6 +442,42 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   const nanommo::Pixel blue = target.ReadPixel(chest.x, chest.y);
   EXPECT_GT(blue.b, blue.g);
   EXPECT_GT(blue.g, blue.r);
+}
+
+TEST(Characters, DrawsAFaceForEachPickOfEyes) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  constexpr int kSize = 96;
+  nanommo::Offscreen target(kSize, kSize);
+  const auto face = [&](const nanommo::Renderer& renderer,
+                        const nanommo::Features& features) {
+    target.RenderPreview(renderer, {.id = 1, .features = features},
+                         {.position = {0.0f, 1.7f, 1.2f},
+                          .target = {0.0f, 1.7f, 0.0f},
+                          .up = {0.0f, 1.0f, 0.0f},
+                          .fovy = 20.0f,
+                          .projection = CAMERA_PERSPECTIVE});
+    int dark = 0;
+    for (int y = 0; y < kSize; ++y) {
+      for (int x = 0; x < kSize; ++x) {
+        const nanommo::Pixel pixel = target.ReadPixel(x, y);
+        dark += pixel.a > 0 && pixel.r + pixel.g + pixel.b < 150 ? 1 : 0;
+      }
+    }
+    return dark;
+  };
+  nanommo::Content content = GamesContent();
+  const nanommo::Renderer renderer(content);
+  content.figures.clear_eyes();
+  const nanommo::Renderer blank(content);
+  EXPECT_EQ(face(blank, {.skin = 0xFAD6B4FF}), 0);
+  for (uint32_t shape = 0; shape < 3; ++shape) {
+    EXPECT_GT(
+        face(renderer, {.skin = 0xFAD6B4FF, .eyes = shape, .eye_lines = 0}), 40)
+        << shape;
+  }
 }
 
 TEST(Characters, DrawsAHelmInPlaceOfTheHairAndACapUnderIt) {

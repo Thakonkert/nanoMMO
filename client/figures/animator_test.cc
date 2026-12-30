@@ -117,6 +117,22 @@ TEST(Animator, HeelsAPetAfterWhoWearsIt) {
   EXPECT_EQ(pet.speed, 0.0f);
 }
 
+TEST(Animator, GetsAPetOutOfTheWayOfAnOwnerWhoBacksUp) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  nanommo::Figure owner{.id = 1};
+  nanommo::Figure pet;
+  nanommo::Heel(pet, owner, kFrame);
+  owner.to = nanommo::protocol::MOTION_BACK;
+  for (int frame = 0; frame < 600; ++frame) {
+    owner.position.z -= nanommo::kBackSpeed * kFrame;
+    nanommo::Heel(pet, owner, kFrame);
+    const float away = std::hypot(owner.position.x - pet.position.x,
+                                  owner.position.z - pet.position.z);
+    EXPECT_GT(away, 0.7f) << frame;
+    EXPECT_LT(away, 2.5f) << frame;
+  }
+}
+
 TEST(Animator, HeelsAPetAfterAGallopingHorse) {
   constexpr float kFrame = 1.0f / 60.0f;
   nanommo::Figure owner{
@@ -274,7 +290,7 @@ TEST(Animator, MarksPlayersAndHeraldsWithTheirFactions) {
   EXPECT_EQ(figures[3].faction, 0u);
 }
 
-TEST(Animator, PutsPlayersInTheUniformsOfTheirFactionsInALobby) {
+TEST(Animator, PutsPlayersInTheUniformsOfTheirFactionsInABattle) {
   nanommo::Content content;
   content.factions = *nanommo::ParseFactions(R"pb(
     factions {
@@ -331,12 +347,12 @@ TEST(Animator, PutsPlayersInTheUniformsOfTheirFactionsInALobby) {
   using Items = std::vector<uint32_t>;
   nanommo::Animator animator(content);
   EXPECT_EQ(animator.Update(world, 0.1f)[0].wearing, (Items{1, 2, 3}));
-  animator.set_lobby(true);
-  const auto waiting = animator.Update(world, 0.1f);
-  EXPECT_EQ(waiting[0].wearing, (Items{1, 2, 4, 5}));
-  EXPECT_EQ(waiting[0].weapon, 1u);
-  EXPECT_EQ(waiting[1].wearing, (Items{1, 2, 3}));
-  animator.set_lobby(false);
+  animator.set_battle(true);
+  const auto fighting = animator.Update(world, 0.1f);
+  EXPECT_EQ(fighting[0].wearing, (Items{1, 2, 4, 5}));
+  EXPECT_EQ(fighting[0].weapon, 1u);
+  EXPECT_EQ(fighting[1].wearing, (Items{1, 2, 3}));
+  animator.set_battle(false);
   EXPECT_EQ(animator.Update(world, 0.1f)[0].wearing, (Items{1, 2, 3}));
 }
 

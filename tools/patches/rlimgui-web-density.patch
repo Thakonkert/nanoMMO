@@ -1,0 +1,11 @@
+--- a/rlImGui.cpp
++++ b/rlImGui.cpp
+@@ -98,7 +98,7 @@
+ 
+ Vector2 GetDisplayScale()
+ {
+-#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
++#if defined(__ANDROID__)
+     return Vector2{ 1,1 };
+ #else
+     return GetWindowScaleDPI();

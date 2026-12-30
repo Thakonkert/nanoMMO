@@ -1,4 +1,4 @@
-#include "tools/cinema/film.h"
+#include "client/cinematics/stage.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,6 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_format.h"
 
-#include "common/content/text.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/sky_islands.h"
 
@@ -25,7 +24,8 @@ constexpr uint32_t kWorldSeed = 1;
 constexpr float kFov = 45.0f;
 // m/s, same as World.
 constexpr float kWalkSpeed = 2.2f;
-constexpr float kRunSpeed = 4.66f;
+constexpr float kRunSpeed = 5.2f;
+constexpr float kBackSpeed = 1.32f;
 // Same as the server's.
 constexpr float kGravity = 14.0f;
 
@@ -127,17 +127,21 @@ Spot Walked(const Point& start, float yaw,
     const float along = Vector2Length(way);
     const float distance = std::hypot(along, leg.to().up() - spot.up);
     const float speed = leg.speed() > 0.0f ? leg.speed()
+                        : leg.back()       ? kBackSpeed
                         : leg.run()        ? kRunSpeed
                                            : kWalkSpeed;
     const float arrive = off + distance / speed;
     if (along > 1e-3f) {
-      spot.yaw = std::atan2(way.x, way.y);
+      spot.yaw =
+          leg.back() ? std::atan2(-way.x, -way.y) : std::atan2(way.x, way.y);
     }
     if (game < arrive) {
       const float share = (game - off) / (arrive - off);
       spot.at = Vector2Lerp(spot.at, to, share);
       spot.up = std::lerp(spot.up, leg.to().up(), share);
-      spot.motion = leg.run() ? protocol::MOTION_RUN : protocol::MOTION_WALK;
+      spot.motion = leg.back()  ? protocol::MOTION_BACK
+                    : leg.run() ? protocol::MOTION_RUN
+                                : protocol::MOTION_WALK;
       return spot;
     }
     spot.at = to;
@@ -145,6 +149,20 @@ Spot Walked(const Point& start, float yaw,
     free = arrive;
   }
   return spot;
+}
+
+// Of the last gesture, or 0 once it is over.
+uint32_t EmoteAt(const google::protobuf::RepeatedPtrField<Gesture>& gestures,
+                 float game) {
+  uint32_t emote = 0;
+  for (const Gesture& gesture : gestures) {
+    if (gesture.at() <= game) {
+      const bool over =
+          gesture.lasts() > 0.0f && game > gesture.at() + gesture.lasts();
+      emote = over ? 0 : gesture.emote();
+    }
+  }
+  return emote;
 }
 
 Spot Dashed(const Player& player, const DashRules& rules, float game) {
@@ -167,41 +185,6 @@ Spot Dashed(const Player& player, const DashRules& rules, float game) {
 }
 
 }  // namespace
-
-absl::StatusOr<Film> ReadFilm(const std::string& path) {
-  absl::StatusOr<std::string> text = ReadFile(path);
-  if (!text.ok()) {
-    return text.status();
-  }
-  Film film;
-  if (absl::Status parsed = ParseText(*text, film); !parsed.ok()) {
-    return absl::InvalidArgumentError(
-        absl::StrCat(path, ": ", parsed.message()));
-  }
-  for (const Shot& shot : film.shots()) {
-    if (!IsLand(shot.land())) {
-      return absl::InvalidArgumentError(
-          absl::StrCat(shot.id(), ": no land called ", shot.land()));
-    }
-    if (shot.camera().empty() && !shot.has_orbit() && !shot.has_shoulder() &&
-        !shot.has_follow()) {
-      return absl::InvalidArgumentError(absl::StrCat(
-          shot.id(), ": no camera keys, no orbit, no shoulder and no follow"));
-    }
-    if ((shot.has_shoulder() || shot.has_follow()) &&
-        std::ranges::none_of(shot.players(), [&](const Player& p) {
-          return p.id() == (shot.has_shoulder() ? shot.shoulder().player()
-                                                : shot.follow().player());
-        })) {
-      return absl::InvalidArgumentError(
-          absl::StrCat(shot.id(), ": no player ",
-                       shot.has_shoulder() ? shot.shoulder().player()
-                                           : shot.follow().player(),
-                       " for the camera to look over"));
-    }
-  }
-  return film;
-}
 
 int LandOf(const Shot& shot) { return LandNamed(shot.land()); }
 
@@ -627,15 +610,11 @@ protocol::World Stage::At(float game) {
         facing(cast.target());
       }
     }
-    for (const Gesture& gesture : who.gestures()) {
-      if (gesture.at() > game) {
-        continue;
-      }
-      ++casts;
-      const bool over =
-          gesture.lasts() > 0.0f && game > gesture.at() + gesture.lasts();
-      player->set_emote(
-          over || spot.motion != protocol::MOTION_IDLE ? 0 : gesture.emote());
+    casts += static_cast<uint32_t>(std::ranges::count_if(
+        who.gestures(),
+        [game](const Gesture& gesture) { return gesture.at() <= game; }));
+    if (spot.motion == protocol::MOTION_IDLE) {
+      player->set_emote(EmoteAt(who.gestures(), game));
     }
     player->set_casts(casts);
     player->set_drawn_height(spot.up);
@@ -674,7 +653,9 @@ protocol::World Stage::At(float game) {
     npc->set_drawn_x(spot.at.x);
     npc->set_drawn_z(spot.at.y);
     npc->set_yaw(spot.yaw);
-    if (spot.motion != protocol::MOTION_IDLE) {
+    if (spot.motion == protocol::MOTION_IDLE) {
+      npc->set_emote(EmoteAt(who.gestures(), game));
+    } else {
       constexpr uint32_t kSoon = 200;
       const Spot soon = Walked(who.at(), Radians(who.yaw()), who.legs(),
                                game + kSoon / 1000.0f);

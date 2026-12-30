@@ -7,6 +7,7 @@
 
 #include "client/render/cube.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/flames.h"
 #include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
@@ -25,9 +26,14 @@ float Burning(float wetness);
 
 float Crackle(const std::vector<Vector3>& spots, Vector3 at, float wetness);
 
-void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
-                   const Camera3D& camera, const Atmosphere& atmosphere,
-                   const protocol::Sky& sky, float wetness, float clock);
+/// Empty in the rain.
+std::vector<Flame> CampfireFlames(const std::vector<Vector3>& spots,
+                                  float wetness, float clock);
+
+/// Before the flames, which stand in front of it.
+void DrawCampfireSmoke(const std::vector<Vector3>& spots,
+                       const Camera3D& camera, const Atmosphere& atmosphere,
+                       const protocol::Sky& sky, float wetness, float clock);
 
 /// The place of its pot, and its smoke's color.
 struct Chimney {
@@ -38,17 +44,6 @@ struct Chimney {
 void DrawChimneys(const std::vector<Chimney>& chimneys, const Camera3D& camera,
                   const Atmosphere& atmosphere, const protocol::Sky& sky,
                   float clock);
-
-/// The place of its feet, and its height in meters. Blaze has the flames of one
-/// set on fire by lava.
-struct Ablaze {
-  Vector3 at;
-  float tall;
-  bool by_lava = false;
-};
-
-void DrawAblaze(const std::vector<Ablaze>& ablaze, const Terrain& terrain,
-                const Camera3D& camera, float clock);
 
 }  // namespace nanommo
 

@@ -200,10 +200,13 @@ events, delivered once each, which the client floats over their unit as combat t
   client draws its number once the unit has arrived.
 - A death (`EVENT_DEATH`) goes to the player who died and to nobody else. It carries a sentence with what
   killed them, which the client translates as it does the server's other sentences.
-- `client/figures/combat_text.h` draws a hit's damage over the monster in white, a monster's damage over the
-  player in red, health given back in green and a new level in gold. Numbers rise from the nameplate
-  position, whether the nameplate shows or not, for 1.5 s while fading, and those for other players
-  are smaller than your own. An event kind from a newer server is ignored.
+- `client/figures/combat_text.h` draws your hits beside the monster, a monster's damage over the player in
+  red, health given back in green and a new level in gold, for 1.5 s. Hits by other players are small and
+  white. An event kind from a newer server is ignored.
+- Your numbers have a gradient from top to foot. They land at 1.25 times their size, settle within 0.18 s
+  and rise from 0.3 s on (`PoseOf`). A hit is compared with the running average of your hits, and goes from
+  46 to 72 points and from gold to red between 1.15 and 2.15 times that average (`Popup::heavy`). The font
+  is rasterized at four sizes, and the vertices are scaled for the landing.
 - A dead monster loses its nameplate, and a bot hunting it thinks again as soon as its world shows it
   dead, which stops it swinging at the body.
 
@@ -233,6 +236,11 @@ describes networked games that way. Where the chapter gives a command an `execut
   without fused multiply-add like the rest, with steps that land on whole millimetres, which makes a
   step come out the same on both sides (see [Places in whole
   millimetres](#places-in-whole-millimetres)).
+- A walk backwards is a flag of the input (`Input.back`). The server and the prediction derive the speed and the
+  facing from it with `Backs` in `server/world/air.h`
+  ([Walking and running](movement.md#walking-and-running)). In packed positions such a player has the motion of
+  the last full entry, as someone in a skill does, since the two bits of `PackGait` name standing, walking and
+  running.
 - The input of a swimmer or a flyer has a vertical part (`Input.rise`, from -1 to 1), which the client
   predicts along with the direction. Without a direction, a swimmer still floats up and drifts with the current, which
   the prediction and `Prediction::Lead` apply as well ([Swimming](movement.md#swimming)).
@@ -285,7 +293,7 @@ worlds the client already has.
   delay, between 60 ms (`kLeastDelay`) and 150 ms (`kMostDelay`). An even link gives
   60 ms, a lost world 100 ms and more once it happens more than twice in four seconds.
 - The drawing clock goes at most 5% faster or slower than the server clock while it closes on a new
-  delay, which changes a run of 4.66 m/s by 0.23 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
+  delay, which changes a run of 5.2 m/s by 0.26 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
   starts with and that of an even link. It goes over at once in the first second of worlds, when the
   delay is 100 ms (`kDelay`), and when it is more than 0.25 s off, as with another server's clock.
 - When no world is newer than that time, as when the next one is lost, the last two carry units on
@@ -472,6 +480,17 @@ that to the two who accepted, and checks the rest as it does a trade.
 | `Player` | `target_player`, 16 | During a skill in a duel, the player it's aimed at, which lands its fx on them on all screens, as `target` does for a monster |
 | `Input` | `drawn`, 21 | With each numbered input, the server-clock time in microseconds at which the client was drawing everyone else. A blow on the opponent is checked against where they were then (below) |
 
+## A guild bank's messages
+
+| Message | Field | What |
+|---|---|---|
+| `GuildAction` | `deposit`, 12 | Gold to put in the bank, once, over TCP |
+| `GuildAction` | `withdraw`, 13 | Gold for the leader to take out, once, over TCP |
+| `Guild` | `bank`, 5 | A `GuildBank`, with the `gold` as MySQL has it and the `log`, newest first. An entry has the name of the player, the gold, above 0 for a deposit, and `at` in seconds since the epoch, which is 0 for a deposit on its way |
+
+The guild comes again as gold moves. `Inventory.bank_moves`, 5, is for saving and left out of the bag that a
+player gets ([Gold in a guild's bank](saving.md#gold-in-a-guilds-bank)).
+
 ## A war's messages
 
 A guild war ([Guild wars](guilds.md#guild-wars)) lets the players of two guilds hurt each other
@@ -540,10 +559,11 @@ numbered over all lands, and the square of the land in the lower 24.
 ## A character's looks
 
 Looks are chosen once, at character creation ([Making a character](gameplay.md#making-a-character)), and go as
-four small numbers in a `Looks`. They are `build`, a place in the rig's builds, and `skin`,
-`hair_color` and `hair`, places in the figures file's lists. Clients wrap each place round to the
-length of their lists, which makes all numbers draw as a real look, the same on all clients in a
-world, and leaves the servers to check that it fits its column ([Accounts](accounts.md#characters)).
+small numbers in a `Looks`. They are `build`, a place in the rig's builds, `skin`, `hair_color`, `hair`,
+`eyes`, `eye_lines` and `mouth`, places in the figures file's lists, and `shirt`, one of the client's colours.
+Clients wrap each place round to the length of their lists, which makes all numbers draw as a real look, the same on
+all clients in a world, and leaves the servers to check that it fits its column
+([Accounts](accounts.md#characters)).
 
 | Message | Field | What |
 |---|---|---|
@@ -574,6 +594,17 @@ says when the player has read all pages of one.
 
 A person out of reach, met before or in a later stage gets a line from nobody. An older server ignores
 the field.
+
+## Watching a cinematic
+
+The client starts a [cinematic](cinematics.md) by the player's quests and says when it begins and ends.
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `watch`, 63 | The cinematic by its id, once, over TCP, and 0 at its end. The world marks it as watched, shelters the player while it plays ([While it plays](cinematics.md#while-it-plays)), and your quests come again as `World`'s `quests`, 17, at their next revision |
+| `Quests` | `flags`, 4 | Has `watched_<id>` for each cinematic that the player has watched |
+
+An older server ignores the field, which leaves the player without the shelter.
 
 ## An NPC that walks
 
@@ -617,6 +648,7 @@ player goes there and back with a `Move`, as in a handover ([Worlds](worlds.md#c
 | `Input` | `lobby`, 42 | Beside a game master's `battle`, the minutes of lobbies before the fight, where 0 opens it without them. Absent, the campus file's `lobby_minutes` |
 | `World` | `move`, 15 | A host, a port and a token, as a handover sends, to Campus Martius from the herald, and back to the world as it closes or as the Campus Martius instance stops |
 | `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your own part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. For an opening with lobbies, `lobby`, 6, holds the seconds to the fight, in the world and in Campus Martius, which are 0 once it has started, and `waiting`, 7, the players in each faction's lobby. Up to 150 bytes, which datagrams leave room for. Absent while closed |
+| `World` | `dungeon`, 61 | In a dungeon that closes, a `Dungeon` in your own part, with `left`, 1, the seconds until it does. Up to 6 bytes. Absent elsewhere |
 | `Monster` | `faction`, 15 | The faction a unit of the field fights for, a standard's guardian or a tower, by its id, and none for a warden or other monsters. In all pieces, as it's two bytes on the few that have one |
 | `Arg` | `point`, 12 | A standard in Campus Martius, by its id in the campus file, in a sentence such as "$0 has taken the $1.", which the client names in its player's language |
 
@@ -640,8 +672,8 @@ is under [Anti-cheat](anti-cheat.md#what-the-server-checks).
 
 A client draws everyone else 60 to 150 ms in the past (above), and its keys reach the server a round trip
 after the world they answer left it, which means the target has moved on from where the attacker saw
-them by the time a blow lands. Running at 4.66 m/s with a round trip of 50 to 200 ms, that is 0.7 to
-1.4 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
+them by the time a blow lands. Running at 5.2 m/s with a round trip of 50 to 200 ms, that is 0.8 to
+1.6 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
 looked out of reach to land. The server makes up for it (lag compensation) for blows in a duel or a
 war.
 

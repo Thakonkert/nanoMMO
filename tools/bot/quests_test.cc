@@ -146,6 +146,25 @@ TEST(Quests, GoesToThePeopleAQuestAsksItToMeet) {
   EXPECT_EQ(errand->quest.npc(), 8u);
 }
 
+TEST(Quests, WalksToThePlacesAQuestAsksItToVisit) {
+  nanommo::Content content = Content();
+  nanommo::quests::Quest& webs = content.quests.at(kWebs);
+  webs.clear_kill();
+  webs.add_visit()->set_land("Ashlands");
+  nanommo::quests::Visit& mill = *webs.add_visit();
+  mill.set_land("Meadows");
+  mill.set_x(-55.0f);
+  mill.set_z(4.0f);
+  nanommo::protocol::Quests quests;
+  (*quests.mutable_on())[kWebs] = 0;
+  const std::optional<Errand> errand =
+      nanommo::NextErrand(content, quests, Seen(), 0.0f, 0.0f);
+  ASSERT_TRUE(errand);
+  EXPECT_EQ(errand->kind, Errand::Kind::kVisit);
+  EXPECT_FLOAT_EQ(errand->x, -55.0f);
+  EXPECT_FLOAT_EQ(errand->z, 4.0f);
+}
+
 TEST(Quests, LeavesAQuestItsDone) {
   nanommo::protocol::Quests quests;
   quests.add_done(kWebs);

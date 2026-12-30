@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <numeric>
 #include <optional>
 #include <set>
 #include <utility>
@@ -36,6 +37,7 @@ using nanommo::Topple;
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr uint32_t kSkeleton = 1;
 constexpr uint32_t kTower = 7;
+constexpr uint32_t kBoneHound = 13;
 constexpr uint32_t kHorse = 25;
 constexpr uint32_t kLivingArmor = 26;
 constexpr uint32_t kStrike = 5;
@@ -275,6 +277,107 @@ TEST(Soundboard, PlaysTheStepsOfTheGround) {
                     ->samples);
   }
   EXPECT_EQ(made, wanted);
+}
+
+TEST(Crowd, GetsQuieterWithEachWhoJoinsAndForgetsThem) {
+  nanommo::Crowd crowd;
+  EXPECT_FLOAT_EQ(crowd.Join(0.2f), 1.0f);
+  EXPECT_FLOAT_EQ(crowd.Join(0.8f), 1.0f);
+  for (int i = 0; i < 3; ++i) {
+    crowd.Join();
+  }
+  EXPECT_FLOAT_EQ(crowd.Join(0.0f), 0.5f);
+  crowd.Update(10.0f);
+  EXPECT_FLOAT_EQ(crowd.Join(), 1.0f);
+}
+
+TEST(Soundboard, RattlesOnTheStepsOfBonesInOneVoice) {
+  const auto rattles = [](const Figure& figure) {
+    Soundboard board(Data(), Takes::On::kWork);
+    for (const float loops : {0.4f, 0.6f}) {
+      Heard(board, {.figures = {figure}, .gait = Gait{.loops = loops}});
+    }
+    EXPECT_EQ(
+        board.mixer().Count(Role::kStep) + board.mixer().Count(Role::kYourStep),
+        1u);
+    const bool plain =
+        board.takes().Next(Soundboard::StepKey(nanommo::Ground::kGrass)) !=
+        nullptr;
+    const bool bones = board.takes().Next(Soundboard::StepKey(
+                           nanommo::Ground::kGrass, true)) != nullptr;
+    EXPECT_NE(plain, bones);
+    return bones;
+  };
+
+  EXPECT_TRUE(rattles(Monster(7, kSkeleton)));
+  EXPECT_FALSE(rattles(Monster(7, kHorse)));
+  EXPECT_FALSE(rattles(Monster(7, kLivingArmor)));
+  EXPECT_FALSE(rattles(You()));
+}
+
+TEST(Soundboard, CrumblesASkeletonOnceAndNotAtFirstSight) {
+  for (const uint32_t kind : {kSkeleton, kLivingArmor, kHorse}) {
+    Soundboard board(Data(), Takes::On::kWork);
+    std::vector<Figure> figures = {You(), Monster(7, kind), Monster(8, kind)};
+    figures[2].to = nanommo::protocol::MOTION_DEAD;
+    Heard(board, {.figures = figures});
+    EXPECT_EQ(board.mixer().Count(), 0u);
+
+    figures[1].to = nanommo::protocol::MOTION_DEAD;
+    float peak = nanommo::Peak(Heard(board, {.figures = figures}));
+    for (int frame = 0; frame < 20; ++frame) {
+      peak = std::max(peak, nanommo::Peak(Heard(board, {.figures = figures})));
+    }
+
+    EXPECT_EQ(board.mixer().Count(Role::kHit), kind == kSkeleton ? 1u : 0u);
+    EXPECT_EQ(peak > 0.1f, kind == kSkeleton);
+  }
+}
+
+TEST(Soundboard, LandsTheBonesAsTheBodyIsDown) {
+  constexpr std::size_t kWindow = 12;
+  for (const auto& [kind, down] :
+       {std::pair{kSkeleton, 1.4f}, std::pair{kBoneHound, 0.7f}}) {
+    Soundboard board(Data(), Takes::On::kWork);
+    std::vector<Figure> figures = {Monster(7, kind)};
+    Heard(board, {.figures = figures});
+    figures[0].to = nanommo::protocol::MOTION_DEAD;
+    std::vector<float> power;
+    for (int frame = 0; frame < 150; ++frame) {
+      float sum = 0.0f;
+      for (const float sample : Heard(board, {.figures = figures})) {
+        sum += sample * sample;
+      }
+      power.push_back(sum);
+    }
+    float most = 0.0f;
+    float at = 0.0f;
+    for (std::size_t i = 0; i + kWindow <= power.size(); ++i) {
+      const float sum =
+          std::accumulate(power.begin() + i, power.begin() + i + kWindow, 0.0f);
+      if (sum > most) {
+        most = sum;
+        at = kFrame * (static_cast<float>(i) + kWindow / 2.0f);
+      }
+    }
+    EXPECT_NEAR(at, down + 0.07f, 0.15f) << kind;
+  }
+}
+
+TEST(Soundboard, LeavesVoicesForHitsAsACampOfSkeletonsFallsApart) {
+  Soundboard board(Data(), Takes::On::kWork);
+  std::vector<Figure> figures;
+  for (uint32_t id = 1; id <= 10; ++id) {
+    figures.push_back(Monster(id, kSkeleton));
+  }
+  Heard(board, {.figures = figures});
+  for (Figure& figure : figures) {
+    figure.to = nanommo::protocol::MOTION_DEAD;
+  }
+
+  Heard(board, {.figures = figures});
+
+  EXPECT_LT(board.mixer().Count(Role::kHit), Mixer::MostOf(Role::kHit));
 }
 
 TEST(Soundboard, HitsHardestWithTheLastSwingAndWithTheOneThatKills) {

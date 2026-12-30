@@ -13,6 +13,7 @@
 #include "client/ui/game_menu.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/place.h"
 
 namespace nanommo {
 
@@ -50,25 +51,40 @@ class QuestLog {
  public:
   explicit QuestLog(const Content& content) : content_(content) {}
 
+  /// `land` indexes Lands().
   std::optional<protocol::Input> BuildPage(const MenuPage& page,
-                                           const protocol::Quests& yours);
+                                           const protocol::Quests& yours,
+                                           int land);
+
+  /// Cinematic that the player has asked to see again, or 0.
+  uint32_t TakeReplay() { return std::exchange(replay_, 0); }
 
  private:
   void BuildList(const MenuPage& page, float wide,
                  const protocol::Quests& yours);
   std::optional<protocol::Input> BuildPicked(const MenuPage& page,
-                                             const protocol::Quests& yours);
+                                             const protocol::Quests& yours,
+                                             int land);
 
   const Content& content_;
   uint32_t picked_ = 0;
+  uint32_t replay_ = 0;
   bool giving_up_ = false;
 };
 
 /// Text of what a quest asks for, such as "Kill 3 Skeletons".
 std::string GoalText(const Content& content, const quests::Quest& quest);
 
+/// "2 of 3 killed", with `saved` as in ReachedOf().
+std::string ProgressText(const quests::Quest& quest, uint32_t saved);
+
+/// The cinematic of a quest that the player has watched and can watch again in
+/// this land, or 0. `land` indexes Lands().
+uint32_t WatchedOf(const Content& content, uint32_t quest,
+                   const protocol::Quests& yours, int land);
+
 struct TrackerLine {
-  enum class Kind { kTitle, kLeft, kPerson, kDone };
+  enum class Kind { kTitle, kLeft, kPerson, kPlace, kDone };
   Kind kind = Kind::kTitle;
   std::string text;
 
@@ -77,10 +93,15 @@ struct TrackerLine {
 
 /// Lines of the tracker, quests that players start with first. A quest with
 /// people to meet lists those left in its current stage, or its land from
+/// another one, and one with places to visit those left, with their land from
 /// another one. `land` indexes Lands().
 std::vector<TrackerLine> TrackerLines(const Content& content,
                                       const protocol::Quests& yours, int land,
                                       bool single);
+
+/// Places left to visit in a land, in world coordinates.
+std::vector<Place> PlacesToVisit(const Content& content,
+                                 const protocol::Quests& yours, int land);
 
 /// Sets the marker of NPCs, '?' to turn in, else kToMeet if one of the quests
 /// waits for the NPC, else '!' if a quest is available.

@@ -94,9 +94,10 @@ White that lies in the shade is mixed with the blue of the sky. A stream over th
 whose sides the shader trims at 85% of its width, ragged where it runs fast. The body of a fall begins
 at that width and keeps its sides whole (`closed`), since a cut along them would leave its front and
 its back as two sheets. Its strokes are counted by the way around the body, depth included, which
-keeps them as wide on its sides as on its front. On lava and ooze the strokes are molten and the rest
-is crust. The falls write 0.96 into the frame's alpha, which gives them an outline and keeps lines off
-the folds inside them.
+keeps them as wide on its sides as on its front. Lava and ooze fall in the tones of
+their melt, with scabs of crust that tear as they speed up. The falls write 0.96 into the frame's
+alpha, which gives them an outline and keeps lines off the folds inside them. Water between the camera and the
+player [gives way](buildings.md#what-gives-way-to-the-camera) and has no outline there.
 
 ![The fall of an island seen from its side, as one body of water with strokes around it](screens/island-side.webp)
 
@@ -165,13 +166,20 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   to bloom, as the fx do. A colour past white is scaled down to white by its brightest channel,
   since clipping channels apart turns a bright orange yellow.
 - A biome's sea can have a `crust` ([world file](world.md#biomes)), which the sea's shader draws as
-  plates cut by cell (Worley) noise, the cell of the nearest of points scattered one to a cell. They
-  drift with the flow, finer cracks cross them, and their seams of molten rock glow past white into
-  the bloom and open wider where the waves crest. A plate that is less than about 33 pixels wide gives way
-  to one twice as large (`kFinest`), which keeps the lines from flickering out toward the horizon.
-  Bubbles rise one at most to each 4 m square and
-  burst at the end of their round, and the weather spits sparks from them, worked out from the same
-  hash and clock on the CPU (`BubbleIn`, `client/scenery/sea.h`).
+  slabs on a melt (`Lava` in `sea.frag`). The slabs are cells of Worley noise, whose straight cuts
+  are bent by two value noises, and they drift with the flow. A slower noise, 37 m across on lava,
+  opens and closes the cuts. Some stretches are closed crust with thin red cuts, and others are
+  rivers and pools with slabs as islands.
+- The melt is in four flat tones by its distance to the slabs, with streaks that run along the flow,
+  and its hottest tone goes past white into the bloom. The slabs have folds in two tones, a glowing
+  rim, and finer cuts that glow near the melt. The [print style](art-styles.md) leaves this surface
+  as it is, since its inks go by hue and would give dark rock the orange of the melt.
+- A slab that is less than about 33 pixels wide gives way to one twice as large (`kFinest`), and a
+  cut thinner than a pixel is drawn a pixel wide and fainter, which keeps the lines from flickering
+  toward the horizon.
+- In the melt, bubbles rise one at most to each 4 m square and burst at the end of their round, and
+  the weather spits sparks from them, worked out from the same hash and clock on the CPU
+  (`BubbleIn`, `client/scenery/sea.h`).
 - Whoever wades leaves rings on the water, players, NPCs and monsters alike, which the client works
   out from where it draws each figure, so the server sends nothing for them. `Wake`
   (`client/scenery/wake.h`) starts a ring where a figure steps in, another each 0.6 m it goes, and a

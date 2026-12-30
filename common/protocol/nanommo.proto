@@ -3,6 +3,7 @@ syntax = "proto3";
 package nanommo.protocol;
 
 import "common/content/items.proto";
+import "common/content/looks.proto";
 
 message Talk {
   uint32 npc = 1;
@@ -22,6 +23,9 @@ message Buy {
 message Design {
   repeated uint32 parts = 1;
   string name = 2;
+  // Beat ids of a made skill, in order. `parts` then has its element or
+  // nothing.
+  repeated uint32 beats = 3;
 }
 
 message Quest {
@@ -153,8 +157,13 @@ message Input {
   // leads. Radians, 0 until the server has acked the press.
   uint32 dashes = 70;
   float dash_yaw = 71;
+  // Walks along x and z with the back first. Ignored in the water, in a dash and
+  // on a mount, and `run` has no effect with it.
+  bool back = 72;
   // Id of the ResourceNode to harvest, see common/content/resources.h.
   uint32 harvest = 62;
+  // Id of the cinematic that starts on the screen, or 0 once it is over.
+  optional uint32 watch = 63;
 }
 
 // Exact state of a player for their own prediction, see Air in
@@ -266,6 +275,8 @@ enum Motion {
   MOTION_ATTACK = 3;
   MOTION_DEAD = 4;
   MOTION_SKILL = 5;
+  // A walk against the yaw. Players alone.
+  MOTION_BACK = 6;
 }
 
 message Player {
@@ -311,16 +322,6 @@ message Player {
   uint32 dashes = 60;
   // Id of the ResourceNode that the player harvests, 0 if none.
   uint32 harvesting = 27;
-}
-
-// Indexes into the lists of data/figures.txtpb and data/rig.txtpb.
-message Looks {
-  uint32 build = 1;
-  uint32 skin = 2;
-  uint32 hair_color = 3;
-  uint32 hair = 4;
-  // Unset derives the color from the id.
-  optional uint32 shirt = 5;
 }
 
 message Monster {
@@ -378,6 +379,8 @@ message Npc {
   uint32 heeds = 16;
   // Answers Input.talk. Unset on a server without a storyteller.
   bool tells_stories = 17;
+  // Id in emotes.txtpb. Set by the cinematics of the client, not by a server.
+  uint32 emote = 18;
 }
 
 // revision increases with each change.
@@ -388,6 +391,18 @@ message Inventory {
   map<uint32, items.Stack> worn = 2;
   uint32 revision = 3;
   uint32 gold = 4;
+  // Saved with the gold until MySQL has them. Not sent to clients.
+  repeated BankMove bank_moves = 5;
+}
+
+// Gold between a bag and a guild's bank.
+message BankMove {
+  // Random, as in the table guild_gold.
+  fixed64 id = 1;
+  // Of a deposit, which the saver adds to the guild. 0 for a payout, which is
+  // in the bag's gold.
+  uint32 guild = 2;
+  uint32 gold = 3;
 }
 
 // `on` maps quest ids to progress, a kill count or a mask of the people met, by
@@ -531,8 +546,8 @@ message Drops {
   repeated uint32 gone = 5;
 }
 
-// Changes to the harvested ResourceNodes of the whole land. Clients derive where
-// the nodes are from the land's seed.
+// Changes to the harvested ResourceNodes of the whole land. Clients derive
+// where the nodes are from the land's seed.
 message Harvests {
   // The list starts over, after joining or in another land.
   bool fresh = 1;
@@ -605,6 +620,8 @@ message World {
   float tired = 52;
   // Unset before the first press.
   Dash dash = 60;
+  // In each datagram. Unset outside of a dungeon that closes.
+  Dungeon dungeon = 61;
   // Nearby and unchanged since the acked snapshot. Unused if `changes` is set.
   repeated uint32 still_players = 24;
   repeated uint32 still_monsters = 25;
@@ -761,6 +778,9 @@ message GuildAction {
     bool disband = 10;
     // Guild name. Declares war, or accepts the other guild's declaration.
     string war = 11;
+    // Gold into the guild's bank, and out of it, which the leader can.
+    uint32 deposit = 12;
+    uint32 withdraw = 13;
   }
 }
 
@@ -777,6 +797,23 @@ message Guild {
   // Sorted by descending rank, then name.
   repeated GuildMember members = 3;
   GuildWar war = 4;
+  GuildBank bank = 5;
+}
+
+message GuildBank {
+  uint32 gold = 1;
+  // The latest, newest first.
+  repeated BankEntry log = 2;
+}
+
+message BankEntry {
+  // Empty for a deleted character.
+  string name = 1;
+  // Above 0 into the bank, below 0 out of it.
+  sint32 gold = 2;
+  // Seconds since the epoch. 0 for a deposit that is still on its way to the
+  // bank, and not in GuildBank.gold.
+  int64 at = 3;
 }
 
 // Refreshed from MySQL every few seconds.
@@ -888,6 +925,12 @@ message Battle {
   optional uint32 lobby = 6;
   // Players in the lobbies by faction id.
   map<uint32, uint32> waiting = 7;
+}
+
+// The copy of a dungeon that the player is in.
+message Dungeon {
+  // Seconds until it closes.
+  uint32 left = 1;
 }
 
 message FishAction {

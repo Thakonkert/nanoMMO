@@ -7,6 +7,8 @@
 
 #include <raylib.h>
 
+#include "client/render/depth_layer.h"
+#include "client/render/parting.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/brooks.h"
 #include "common/terrain/sky_islands.h"
@@ -54,12 +56,16 @@ class Falls {
   Falls(const Falls&) = delete;
   Falls& operator=(const Falls&) = delete;
 
-  /// Draw them after the sea, whose depth hides what falls under it.
-  void Draw(const Atmosphere& atmosphere, float seconds) const;
+  /// Draw them after the sea, whose depth hides what falls under it. With
+  /// `gives` and `layer` the falls thin out before the camera as leaves do, and
+  /// leave no depth there. The streams stay whole. Returns the number of draws.
+  int Draw(const Atmosphere& atmosphere, float seconds,
+           const Parting* gives = nullptr, DepthLayer* layer = nullptr) const;
   /// Streams and falls of the floating islands, raised by `lifts`, one for each
-  /// island. Returns the number of draws.
+  /// island.
   int DrawSky(const Atmosphere& atmosphere, float seconds,
-              std::span<const float> lifts) const;
+              std::span<const float> lifts, const Parting* gives = nullptr,
+              DepthLayer* layer = nullptr) const;
 
   const std::vector<Plunge>& plunges() const { return plunges_; }
   int triangles() const;
@@ -67,21 +73,30 @@ class Falls {
   Shader shader() const { return shader_; }
 
  private:
-  struct SkySheet {
+  struct Sheet {
     Model model{};
+    // Around the bodies of its falls, before it's raised.
+    std::vector<BoundingBox> boxes;
     int island = 0;
     // Down to the land's water, which doesn't move with the island.
     bool wet = false;
   };
-
   // The upper end is `lift` over its place, and the lower end `settled` under
   // that.
-  void Draw(const Model& sheet, float lift, float settled,
-            const Atmosphere& atmosphere, float seconds) const;
+  struct Raised {
+    const Sheet* sheet = nullptr;
+    float lift = 0.0f;
+    float settled = 0.0f;
+  };
+
+  static bool Reached(const Parting& gives, const Raised& raised);
+
+  int Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
+           float seconds, const Parting* gives, DepthLayer* layer) const;
 
   Shader shader_;
-  std::optional<Model> land_;
-  std::vector<SkySheet> sky_;
+  std::optional<Sheet> land_;
+  std::vector<Sheet> sky_;
   std::vector<Plunge> plunges_;
 };
 

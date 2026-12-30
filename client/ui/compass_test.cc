@@ -100,3 +100,14 @@ TEST(Compass, MarksWhoIsLeftToMeet) {
   ASSERT_NE(meet, marks.end());
   EXPECT_NEAR(meet->distance, 6.0f, 1e-4f);
 }
+
+TEST(Compass, MarksThePlacesToVisit) {
+  const nanommo::Figure you{.id = 1, .you = true};
+  const std::vector<nanommo::CompassMark> marks = nanommo::CompassMarks(
+      {you}, 0, 0, std::nullopt, {}, std::nullopt, {{.x = 0.0f, .z = -30.0f}});
+  const auto place = std::ranges::find(
+      marks, nanommo::CompassMark::Kind::kPlace, &nanommo::CompassMark::kind);
+  ASSERT_NE(place, marks.end());
+  EXPECT_NEAR(place->distance, 30.0f, 1e-4f);
+  EXPECT_NEAR(place->bearing, 0.0f, 1e-4f);
+}

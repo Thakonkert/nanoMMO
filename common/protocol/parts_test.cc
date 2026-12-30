@@ -257,6 +257,17 @@ TEST(Parts, TakesCampusMartiussTimeLeftFromTheNewestWorld) {
   EXPECT_EQ(assembled.world().battle().left(), 0u);
 }
 
+TEST(Parts, TakesTheTimeLeftInADungeonFromTheNewestWorld) {
+  nanommo::protocol::World inside = MakeWorld(1, 1);
+  inside.mutable_dungeon()->set_left(1200);
+  nanommo::Parts assembled;
+  assembled.Add(inside);
+  EXPECT_EQ(assembled.world().dungeon().left(), 1200u);
+
+  assembled.Add(MakeWorld(1, 2));
+  EXPECT_EQ(assembled.world().dungeon().left(), 0u);
+}
+
 TEST(Parts, TakesTheSkyFromTheNewestWorld) {
   nanommo::protocol::World first = MakeWorld(1, 1);
   first.mutable_sky()->set_day(0.5f);
@@ -453,6 +464,22 @@ TEST(Parts, PacksAYawAndWhetherItWalks) {
     EXPECT_FLOAT_EQ(player.drawn_z(), -2.0f);
     EXPECT_NEAR(player.yaw(), yaw, 0.013f);
     EXPECT_EQ(player.motion(), shown);
+  }
+}
+
+TEST(Parts, KeepsAWalkBackwardsThroughPackedMoves) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World first = MakeWorld(1, 1);
+  first.mutable_players(0)->set_motion(nanommo::protocol::MOTION_BACK);
+  assembled.Add(first);
+  int64_t sent = 1;
+  for (const nanommo::protocol::Motion motion :
+       {nanommo::protocol::MOTION_BACK, nanommo::protocol::MOTION_BACK,
+        nanommo::protocol::MOTION_WALK}) {
+    assembled.Add(Moved(++sent, {{first.players(0).id()}}, 100, -200,
+                        nanommo::PackGait(1.5f, motion)));
+    EXPECT_EQ(assembled.world().players(0).motion(), motion);
+    EXPECT_NEAR(assembled.world().players(0).yaw(), 1.5f, 0.013f);
   }
 }
 

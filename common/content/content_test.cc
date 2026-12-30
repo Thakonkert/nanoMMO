@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <string_view>
@@ -19,6 +20,7 @@
 
 #include "common/content/figures.h"
 #include "common/content/items.h"
+#include "common/content/made.h"
 #include "common/content/rig.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
@@ -113,7 +115,8 @@ TEST(Content, RefusesAPresetPastTheEndOfItsLists) {
   const std::string lists =
       "skins: 1 skins: 2 hair_colors: 1 hairs { name: \"Bald\" }\n";
   EXPECT_TRUE(nanommo::ParseFigures(lists + "presets { skin: 1 }").ok());
-  for (const char* wrong : {"skin: 2", "hair_color: 1", "hair: 1"}) {
+  for (const char* wrong : {"skin: 2", "hair_color: 1", "hair: 1", "eyes: 1",
+                            "eye_lines: 1", "mouth: 1"}) {
     const absl::Status refused =
         nanommo::ParseFigures(lists + "presets { " + wrong + " }").status();
     EXPECT_TRUE(absl::StrContains(refused.message(), "a preset")) << wrong;
@@ -215,6 +218,37 @@ TEST(Content, LeavesTheSkillsMovesAndArtOutOfTheHash) {
   content.skills.by_id.at(24).mutable_look()->clear_variants();
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.skills.by_id.at(5).mutable_look()->clear_fx();
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, LeavesTheSongsAndTheTimeOfADungeonOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+
+  content.world.add_war_songs("march");
+  content.world.mutable_lands(0)->clear_songs();
+  content.world.mutable_lands(2)->set_open_s(60);
+
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, HashesTheMovesOfMadeSkillsWithoutTheirCuts) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  std::map<uint32_t, nanommo::skills::Beat> beats =
+      content.skills.made->beats();
+  const auto made =
+      [&content](std::map<uint32_t, nanommo::skills::Beat> changed) {
+        return std::make_shared<const nanommo::MadeSkills>(
+            std::move(changed), content.skills.parts);
+      };
+
+  beats.at(1).mutable_cut()->mutable_blows(0)->set_damage(99);
+  content.skills.made = made(beats);
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+
+  beats.at(1).set_level(2);
+  content.skills.made = made(beats);
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
@@ -640,6 +674,47 @@ TEST(Content, PicksEachPlayersFeaturesFromTheFigures) {
   const nanommo::Features none = nanommo::FeaturesOf({}, 1);
   EXPECT_EQ(none.skin, 0xFFFFFFFFu);
   EXPECT_EQ(none.hair, -1);
+}
+
+TEST(Content, PicksAllKindsOfFacesByIdUnlessTheyWereChosen) {
+  const nanommo::figures::Figures figures =
+      nanommo::ReadContent(NANOMMO_CONTENT)->figures;
+  std::set<nanommo::FacePick> picks;
+  for (uint32_t id = 100; id < 124; ++id) {
+    picks.insert(nanommo::FaceOf(figures, {}, id));
+  }
+  EXPECT_EQ(picks.size(), 24u);
+
+  const nanommo::Features chosen{.eyes = 1, .eye_lines = 1, .mouth = 2};
+  EXPECT_EQ(nanommo::FaceOf(figures, chosen, 7),
+            (nanommo::FacePick{.eyes = 1, .lines = 1, .mouth = 2}));
+  const nanommo::Features past{.eyes = 255, .eye_lines = 255, .mouth = 255};
+  EXPECT_EQ(nanommo::FaceOf(figures, past, 7),
+            (nanommo::FacePick{.eyes = 0, .lines = 1, .mouth = 3}));
+  EXPECT_EQ(nanommo::FaceOf({}, chosen, 7), nanommo::FacePick{});
+}
+
+TEST(Content, RefusesEyesThatCantBeDrawn) {
+  const std::string square =
+      "outline { x: -1 y: 1 } outline { x: 1 y: 1 } outline { x: 1 y: -1 } ";
+  EXPECT_TRUE(
+      nanommo::ParseFigures("eyes { " + square + "outline { x: -1 y: -1 } }")
+          .ok());
+  EXPECT_FALSE(
+      nanommo::ParseFigures("eyes { " + square + "outline { x: 0.5 y: 0.5 } }")
+          .ok());
+  EXPECT_FALSE(nanommo::ParseFigures("eyes { outline { x: 1 } }").ok());
+  EXPECT_FALSE(nanommo::ParseFigures("eyes { outline { x: 1 y: 1 } "
+                                     "outline { x: -1 y: 1 } outline {} }")
+                   .ok());
+}
+
+TEST(Content, RefusesAMouthThatCantBeDrawnAndTakesNone) {
+  EXPECT_TRUE(nanommo::ParseFigures("mouths {}").ok());
+  EXPECT_FALSE(nanommo::ParseFigures("mouths { outline { x: 1 } }").ok());
+  EXPECT_FALSE(nanommo::ParseFigures("mouths { outline { x: 1 y: 1 } "
+                                     "outline { x: -1 y: 1 } outline {} }")
+                   .ok());
 }
 
 TEST(Content, UnfoldsMirroredPartsOntoTheRight) {
@@ -1081,6 +1156,9 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
             "the body \"hen\" is on a rig \"bird\" that isn't in the file");
   EXPECT_EQ(refused("kinds { id: 1 name: \"Hen\" fight { run_speed: -2 } }"),
             "the Hen walks at 0 m/s and runs at -2 m/s");
+  EXPECT_EQ(
+      refused("kinds { id: 1 name: \"Hen\" fight { reach: 1.5 girth: 2 } }"),
+      "the Hen has a girth of 2 m, past its own reach");
 
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::figures::Part* part = content.monsters.bodies.at("cat").add_parts();
@@ -2024,7 +2102,8 @@ TEST(Content, RefusesQuestsThatDontAddUp) {
                                       })pb")
                 .status()
                 .message(),
-            "the Bones asks for neither kills nor people to meet");
+            "the Bones has 0 goals, where it takes one of kill, meet and "
+            "visit");
   EXPECT_EQ(nanommo::ParseQuests(R"pb(quests {
                                         id: 1
                                         name: "Bones"
@@ -2063,7 +2142,8 @@ TEST(Content, RefusesPeopleToMeetThatDontAddUp) {
   EXPECT_EQ(told(absl::StrCat(kGuard, "kill { monster: 1 count: 3 }"))
                 .status()
                 .message(),
-            "the Faces asks for both kills and people");
+            "the Faces has 2 goals, where it takes one of kill, meet and "
+            "visit");
   EXPECT_EQ(told(absl::StrCat(kGuard, kGuard)).status().message(),
             "the Faces asks for NPC 1 twice");
   EXPECT_EQ(told("meet { npc: 1 }").status().message(),
@@ -2081,7 +2161,42 @@ TEST(Content, RefusesPeopleToMeetThatDontAddUp) {
     absl::StrAppend(&crowd, "meet { npc: ", npc, " text: \"Hello!\" } ");
   }
   EXPECT_EQ(told(crowd).status().message(),
-            "the Faces asks for more than 32 people");
+            "the Faces asks for more than 32 people or places");
+}
+
+TEST(Content, RefusesPlacesToVisitThatDontAddUp) {
+  const auto sent = [](std::string_view fields) {
+    return nanommo::ParseQuests(absl::StrCat(
+        "quests { id: 1 name: \"Walk\" giver: 1 visit { x: 5 z: 6 ", fields,
+        " } }"));
+  };
+  EXPECT_TRUE(sent("land: \"Meadows\" where: \"the mill\"").ok());
+  EXPECT_EQ(sent("land: \"Meadows\"").status().message(),
+            "the Walk has a place to visit at 5, 6 without a land or where");
+  EXPECT_EQ(sent("where: \"the mill\"").status().message(),
+            "the Walk has a place to visit at 5, 6 without a land or where");
+  EXPECT_EQ(sent("land: \"Meadows\" where: \"the mill\" radius: -1")
+                .status()
+                .message(),
+            "the Walk has a radius of -1 m for the mill");
+
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::quests::Quest& walk = content.quests.at(1);
+  walk.clear_kill();
+  nanommo::quests::Visit& mill = *walk.add_visit();
+  mill.set_land("Meadows");
+  mill.set_where("the mill");
+  EXPECT_EQ(nanommo::CheckContent(content), absl::OkStatus());
+  walk.set_land("Meadows");
+  EXPECT_EQ(nanommo::CheckContent(content), absl::OkStatus());
+  mill.set_land("Ashlands");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Webs by the Road asks to visit the mill in the Ashlands, "
+            "outside its land");
+  mill.set_land("Atlantis");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Webs by the Road asks to visit the mill in a land called "
+            "Atlantis, which isn't in the world");
 }
 
 TEST(Content, RefusesPeopleWhoArentWhereAQuestIs) {

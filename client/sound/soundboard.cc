@@ -13,6 +13,7 @@
 
 #include <raymath.h>
 
+#include "client/sound/bones.h"
 #include "client/sound/boom.h"
 #include "client/sound/collapse.h"
 #include "client/sound/pyrotechnics.h"
@@ -39,7 +40,8 @@ enum What {
   kRush,
   kBurst,
   kFirework,
-  kCollapse
+  kCollapse,
+  kCrumble
 };
 
 constexpr int kImpactTakes = 4;
@@ -53,6 +55,7 @@ constexpr int kRushTakes = 4;
 constexpr int kBurstTakes = 4;
 constexpr int kFireworkTakes = 5;
 constexpr int kCollapseTakes = 3;
+constexpr int kCrumbleTakes = 3;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -68,6 +71,9 @@ constexpr float kOthers = 0.6f;
 constexpr float kSkillLevel = 1.45f;
 constexpr float kStruckLevel = 0.8f;
 constexpr float kStepLevel = 0.6f;
+// Of a Rattle() in a step, about 5 dB under the step.
+constexpr float kRattleLevel = 0.32f;
+constexpr float kCrumbleLevel = 0.8f;
 // Against a step, for a landing at the full impact.
 constexpr float kLandingLevel = 1.5f;
 constexpr float kSlideLevel = 0.25f;
@@ -83,7 +89,7 @@ uint32_t Number(auto value) { return static_cast<uint32_t>(value); }
 
 // Masks the modifier of a designed skill, which has no fx.
 uint32_t SoundsLike(uint32_t skill) {
-  return (skill & kDesigned) != 0 ? skill & ~0xFFu : skill;
+  return IsDesigned(skill) ? skill & ~0xFFu : skill;
 }
 
 bool ShowsOnTarget(const skills::Skill& skill) {
@@ -101,6 +107,23 @@ float HarvestedAt(const skills::Skill& pose) {
     }
   }
   return static_cast<float>(first) / 1000.0f;
+}
+
+Remains RemainsOf(const monsters::Kind& kind, const rig::Rig& rig) {
+  Remains remains = {.height = kind.look().height()};
+  const auto& keys = rig.death().keys();
+  float lowest = 0.0f;
+  for (const skills::Key& key : keys) {
+    lowest = std::min(lowest, key.lift());
+  }
+  // It settles a little deeper after it lands.
+  const auto down = std::ranges::find_if(keys, [&](const skills::Key& key) {
+    return key.lift() < 0.0f && key.lift() <= 0.9f * lowest;
+  });
+  if (down != keys.end()) {
+    remains.down = static_cast<float>(down->at_ms()) / 1000.0f;
+  }
+  return remains;
 }
 
 bool Shakes(const skills::Skill& skill) {
@@ -135,9 +158,9 @@ Weight WeightOf(const skills::Skill& skill, const Contact& contact, float run,
 }
 
 // Uncorrelated sounds add up in power.
-float Crowd::Join() {
-  crowd_ += 1.0f;
-  return 1.0f / std::sqrt(crowd_);
+float Crowd::Join(float share) {
+  crowd_ += share;
+  return 1.0f / std::sqrt(std::max(crowd_, 1.0f));
 }
 
 void Crowd::Update(float seconds) {
@@ -183,6 +206,7 @@ void Soundboard::Learn(const Content& content) {
       skills_[id] = skill;
     }
   }
+  made_ = content.skills.made;
   for (const auto& [id, resource] : content.resources) {
     const skills::Skill* pose = SkillOf(resource.pose());
     if (pose != nullptr) {
@@ -192,6 +216,13 @@ void Soundboard::Learn(const Content& content) {
   }
   for (const auto& [id, kind] : content.monsters.kinds) {
     materials_[id] = nanommo::MaterialOf(content.monsters, kind);
+    const auto body = content.monsters.bodies.find(kind.look().body());
+    if (materials_[id] == monsters::BONE &&
+        body != content.monsters.bodies.end() && body->second.falls_apart()) {
+      const auto rig = content.monsters.rigs.find(body->second.rig());
+      remains_[id] = RemainsOf(
+          kind, rig != content.monsters.rigs.end() ? rig->second : content.rig);
+    }
     if (kind.look().tower() && kind.fight().swing_ms() > 0) {
       casts_.Swings(id, 0, kind.fight().swing_ms());
       takes_.Want({kBurst, 0, 0, 0}, kBurstTakes, [](uint32_t seed) {
@@ -235,8 +266,10 @@ float Soundboard::LevelOf(uint32_t skill) const {
 }
 
 const skills::Skill* Soundboard::SkillOf(uint32_t id) const {
-  const auto found = skills_.find(id);
-  return found != skills_.end() ? &found->second : nullptr;
+  if (const auto found = skills_.find(id); found != skills_.end()) {
+    return &found->second;
+  }
+  return IsMade(id) && made_ != nullptr ? made_->Find(id) : nullptr;
 }
 
 monsters::Material Soundboard::MaterialOf(const Figure& monster) const {
@@ -275,11 +308,24 @@ void Soundboard::WantSwings(Arm arm) {
   });
 }
 
-void Soundboard::WantSteps(Ground ground) {
-  takes_.Want(StepKey(ground), kStepTakes, [ground](uint32_t seed) {
+void Soundboard::WantSteps(Ground ground, bool bones) {
+  takes_.Want(StepKey(ground, bones), kStepTakes, [=](uint32_t seed) {
     const uint32_t take = kStepTakes * Number(ground) + seed % kStepTakes + 1;
-    return Stereo{.left = Step(ground, take)};
+    Samples step = Step(ground, take);
+    if (bones) {
+      Noise noise(take);
+      Mix(step, Rattle(noise), 0.0f, kRattleLevel);
+    }
+    return Stereo{.left = std::move(step)};
   });
+}
+
+Takes::Key Soundboard::WantCrumble(uint32_t kind) {
+  const Takes::Key key = {kCrumble, kind, 0, 0};
+  takes_.Want(key, kCrumbleTakes, [remains = remains_.at(kind)](uint32_t seed) {
+    return Stereo{.left = Crumble(remains, seed)};
+  });
+  return key;
 }
 
 Soundboard::Voicing Soundboard::VoicingOf(const skills::Skill& skill,
@@ -311,9 +357,11 @@ Takes::Key Soundboard::WantCast(const Voicing& voicing) {
   const Takes::Key key = {kCast, voicing.skill,
                           Bits(voicing.manner, voicing.muffled), 0};
   const int count =
-      voicing.muffled || (voicing.skill & kDesigned) != 0 ? 1 : kSkillTakes;
+      voicing.muffled || IsDesigned(voicing.skill) || IsMade(voicing.skill)
+          ? 1
+          : kSkillTakes;
   takes_.Want(key, count,
-              [skill = skills_.at(voicing.skill), manner = voicing.manner,
+              [skill = *SkillOf(voicing.skill), manner = voicing.manner,
                muffled = voicing.muffled](uint32_t seed) {
                 Stereo sound = CastSound(skill, manner, seed);
                 return muffled ? Muffled(sound) : sound;
@@ -325,7 +373,7 @@ Takes::Key Soundboard::WantHit(const Voicing& voicing, int beat) {
   const Takes::Key key = {kHit, voicing.skill,
                           Bits(voicing.manner, voicing.muffled), Number(beat)};
   takes_.Want(key, voicing.muffled ? 1 : kSkillTakes,
-              [skill = skills_.at(voicing.skill), manner = voicing.manner,
+              [skill = *SkillOf(voicing.skill), manner = voicing.manner,
                muffled = voicing.muffled, beat](uint32_t seed) {
                 Stereo sound = HitSound(skill, manner, beat, seed);
                 return muffled ? Muffled(sound) : sound;
@@ -347,6 +395,9 @@ void Soundboard::Expect(const Figure& figure) {
       for (const Arm arm : arms_) {
         WantImpacts(arm, material);
       }
+    }
+    if (remains_.contains(figure.kind)) {
+      WantCrumble(figure.kind);
     }
     return;
   }
@@ -415,6 +466,32 @@ void Soundboard::Fall(const Scene& scene, const Topple& tower) {
                .volume = 1.0f / (1.0f + away / kHalf),
                .pan = nanommo::Hear(tower.foot, scene.ears, scene.right).pan,
                .away = 0.5f * away});
+}
+
+void Soundboard::FallApart(const Scene& scene,
+                           const std::vector<const Figure*>& dead) {
+  // Cap per frame, for a skill that kills a whole camp.
+  constexpr int kAtOnce = 3;
+  int fallen = 0;
+  for (const Figure* skeleton : dead) {
+    const Heard heard =
+        nanommo::Hear(skeleton->position, scene.ears, scene.right);
+    if (heard.volume * kCrumbleLevel < kFaintest) {
+      continue;
+    }
+    if (++fallen > kAtOnce) {
+      return;
+    }
+    mixer_.Play(
+        {.take = takes_.Now(WantCrumble(skeleton->kind)),
+         .role = Role::kHit,
+         .in = -skeleton->to_time,
+         .volume = heard.volume * kCrumbleLevel * dice_.Between(0.85f, 1.0f) /
+                   std::sqrt(static_cast<float>(fallen)),
+         .pan = heard.pan,
+         .pitch = dice_.Between(0.94f, 1.06f),
+         .away = heard.away});
+  }
 }
 
 void Soundboard::Cast(const Scene& scene, const Figure& figure) {
@@ -554,7 +631,7 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
 
 void Soundboard::Hit(const Figure& attacker, const Contact& contact,
                      monsters::Material material, const Heard& heard) {
-  const skills::Skill& skill = skills_.at(contact.skill);
+  const skills::Skill& skill = *SkillOf(contact.skill);
   const Role role = attacker.you ? Role::kYourHit : Role::kHit;
   const float volume =
       heard.volume * (attacker.you ? 1.0f : kOthers * ShareOf(attacker));
@@ -585,8 +662,8 @@ void Soundboard::Hit(const Figure& attacker, const Contact& contact,
                .dry = true});
 }
 
-Takes::Key Soundboard::StepKey(Ground ground) {
-  return {kStep, Number(ground), 0, 0};
+Takes::Key Soundboard::StepKey(Ground ground, bool bones) {
+  return {kStep, Number(ground), bones ? 1u : 0u, 0};
 }
 
 void Soundboard::PlayStep(const Scene& scene, const Figure& figure,
@@ -596,14 +673,18 @@ void Soundboard::PlayStep(const Scene& scene, const Figure& figure,
     return;
   }
   const Ground ground = scene.ground(figure);
-  WantSteps(ground);
-  mixer_.Play(
-      {.take = takes_.Now(StepKey(ground)),
-       .role = figure.you ? Role::kYourStep : Role::kStep,
-       .volume = heard.volume * kStepLevel * loud * dice_.Between(0.7f, 1.0f),
-       .pan = heard.pan,
-       .pitch = dice_.Between(0.92f, 1.08f),
-       .dry = true});
+  const bool bones = figure.monster && MaterialOf(figure) == monsters::BONE;
+  WantSteps(ground, bones);
+  // Half the decibels of Join(), which lets a crowd still sound like one.
+  const float among =
+      figure.you ? 1.0f : std::sqrt(walkers_.Join(heard.volume * heard.volume));
+  mixer_.Play({.take = takes_.Now(StepKey(ground, bones)),
+               .role = figure.you ? Role::kYourStep : Role::kStep,
+               .volume = heard.volume * kStepLevel * loud * among *
+                         dice_.Between(0.7f, 1.0f),
+               .pan = heard.pan,
+               .pitch = dice_.Between(0.92f, 1.08f),
+               .dry = true});
 }
 
 void Soundboard::Slide(const Scene& scene, const Figure& figure) {
@@ -639,10 +720,12 @@ void Soundboard::Rush(const Scene& scene, const Figure& figure) {
 void Soundboard::Hear(const Scene& scene, float seconds) {
   mixer_.set_space(scene.space);
   crowd_.Update(seconds);
+  walkers_.Update(seconds);
   std::map<uint64_t, Gait> gaits;
   std::map<uint64_t, const Figure*> walking;
   std::set<uint64_t> around;
   std::map<uint32_t, Wounds> wounds;
+  std::vector<const Figure*> dead;
   std::set<uint64_t> aloft;
   std::map<uint32_t, uint32_t> rushes;
   for (const Figure& figure : scene.figures) {
@@ -670,11 +753,16 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
     }
     if (figure.monster) {
       const auto before = wounds_.find(figure.id);
-      Wounds now = {.health = figure.health};
+      Wounds now = {.health = figure.health,
+                    .dead = figure.to == protocol::MOTION_DEAD};
       if (before != wounds_.end()) {
         now.lost = figure.health < before->second.health
                        ? before->second.health - figure.health
                        : before->second.lost;
+        if (now.dead && !before->second.dead &&
+            remains_.contains(figure.kind)) {
+          dead.push_back(&figure);
+        }
       }
       wounds[figure.id] = now;
     } else if (figure.stows[0].changed && figure.weapon != 0) {
@@ -697,6 +785,7 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
   for (const Topple& tower : scene.toppled) {
     Fall(scene, tower);
   }
+  FallApart(scene, dead);
 }
 
 void Soundboard::Departure() {

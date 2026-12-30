@@ -9,6 +9,7 @@
 
 #include "common/content/automatons.h"
 #include "common/content/campus.h"
+#include "common/content/cinematics.h"
 #include "common/content/corruption.h"
 #include "common/content/factions.h"
 #include "common/content/figures.h"
@@ -48,6 +49,7 @@ namespace nanommo {
 struct Content {
   automatons::Automatons automatons;
   campus::Campus campus;
+  CinematicTable cinematics;
   corruption::Corruption corruption;
   std::map<uint32_t, skills::Emote> emotes;
   std::map<uint32_t, factions::Faction> factions;

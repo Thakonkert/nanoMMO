@@ -60,6 +60,8 @@ struct Tower {
   int level = 0;
   Coordinate x;
   Coordinate z;
+  /// As a monster's.
+  float girth = 0.0f;
   int health = 0;
   int max_health = 0;
   std::chrono::nanoseconds quiet{0};

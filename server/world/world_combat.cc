@@ -63,8 +63,20 @@ void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
     return;
   }
   const bool hostile = player != 0 && Hostile(id, player);
-  found->second.target = hostile ? 0 : monster;
-  found->second.target_player = hostile ? player : 0;
+  found->second.picked = hostile ? 0 : monster;
+  found->second.picked_player = hostile ? player : 0;
+  const uint32_t rival = found->second.target_player;
+  const bool over = rival != 0 && !Hostile(id, rival);
+  // The blows of a skill all go to the target that it started on, unless the
+  // duel or the war with it is over.
+  if (found->second.motion != Motion::kSkill || over) {
+    TakePick(found->second);
+  }
+}
+
+void World::TakePick(Player& player) {
+  player.target = player.picked;
+  player.target_player = player.picked_player;
 }
 
 void World::SetSaw(uint32_t id, std::chrono::nanoseconds ago) {
@@ -99,21 +111,32 @@ absl::Status World::Design(uint32_t id, const protocol::Design& design) {
     }
   }
   const auto player = scene_.players().find(id);
-  const auto designed = scene_.content().skills.designs.find(
-      DesignedId(kinds[skills::Part::SHAPE], kinds[skills::Part::ELEMENT],
-                 kinds[skills::Part::MODIFIER]));
-  if (player == scene_.players().end() ||
-      designed == scene_.content().skills.designs.end()) {
+  const bool made = !design.beats().empty();
+  const uint32_t element = kinds[skills::Part::ELEMENT];
+  const uint32_t number =
+      made ? MadeId({.beats = {design.beats().begin(), design.beats().end()},
+                     .element = element})
+           : DesignedId(kinds[skills::Part::SHAPE], element,
+                        kinds[skills::Part::MODIFIER]);
+  const skills::Skill* designed = FindSkill(scene_.content().skills, number);
+  if (made && (design.beats_size() < 2 ||
+               design.parts_size() > (element != 0 ? 1 : 0) ||
+               designed == nullptr || designed->effect().damage() == 0)) {
+    return Refusal(
+        absl::StatusCode::kInvalidArgument,
+        Msg("A skill takes two to five moves, and one of them has to hit."));
+  }
+  if (player == scene_.players().end() || designed == nullptr) {
     return Refusal(
         absl::StatusCode::kInvalidArgument,
         Msg("A skill takes a shape, an element and at most one modifier."));
   }
-  const uint32_t level = designed->second.level();
+  const uint32_t level = designed->level();
   if (LevelFor(player->second.experience).number < static_cast<int>(level)) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can design that from level $0.", level));
   }
-  if (player->second.skills.contains(designed->first)) {
+  if (player->second.skills.contains(number)) {
     return Refusal(absl::StatusCode::kAlreadyExists,
                    Msg("You've designed that skill already."));
   }
@@ -130,16 +153,18 @@ absl::Status World::Design(uint32_t id, const protocol::Design& design) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("A skill's name is 3 to 20 letters and spaces."));
   }
-  player->second.skills.insert(designed->first);
-  player->second.designs[designed->first] = name;
+  player->second.skills.insert(number);
+  player->second.designs[number] = name;
   scene_.Tell(id, Msg("You've designed $0.", Name(name)));
   return absl::OkStatus();
 }
 
 const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
+  if (!player.skills.contains(id) || player.cooldowns.contains(id)) {
+    return nullptr;
+  }
   const skills::Skill* found = FindSkill(scene_.content().skills, id);
-  if (found == nullptr || !player.skills.contains(id) ||
-      player.cooldowns.contains(id)) {
+  if (found == nullptr) {
     return nullptr;
   }
   const skills::Effect& effect = found->effect();
@@ -186,20 +211,26 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       static_cast<int>(effect.damage()) +
       static_cast<int>(std::lround(
           pace * static_cast<float>(ExtraDamage(level) + player.stats.damage)));
-  const int damage = total / blows + (index == blows - 1 ? total % blows : 0);
+  const int damage =
+      blow.damage() > 0
+          ? static_cast<int>(std::lround(static_cast<float>(total) *
+                                         static_cast<float>(blow.damage()) /
+                                         static_cast<float>(effect.damage())))
+          : total / blows + (index == blows - 1 ? total % blows : 0);
   // Skip evading monsters, or they could be killed from outside their leash.
   const auto open = [&](const Monster& monster) {
     return monster.motion != Motion::kDead && !monster.evading &&
-           scene_.Reaches(middle, At(monster), reach);
+           scene_.Reaches(middle, At(monster), reach + monster.girth);
   };
   const auto guards = [&](const Side& side, const Monster& boss) {
     return Fights(side.faction, player.faction) &&
            boss.motion != Motion::kDead && !boss.evading &&
-           Distance(middle, At(boss)) <= reach;
+           Distance(middle, At(boss)) <= reach + boss.girth;
   };
   const auto towers = [&](const Side& side, const Tower& tower) {
     return Fights(side.faction, player.faction) && tower.health > 0 &&
-           Distance(middle, {.x = tower.x, .z = tower.z}) <= reach;
+           Distance(middle, {.x = tower.x, .z = tower.z}) <=
+               reach + tower.girth;
   };
   uint32_t aimed_at = player.target;
   if (effect.hops() && player.target != 0) {
@@ -302,9 +333,13 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
 
 void World::Push(Position from, Monster& monster, float metres) {
   const float distance = Distance(from, At(monster));
-  if (metres == 0.0f || distance == 0.0f) {
+  // Less than this is what rounding leaves of kMostPushed.
+  constexpr float kLeast = 0.01f;
+  metres = std::min(metres, kMostPushed - monster.shoved);
+  if (metres < kLeast || distance == 0.0f) {
     return;
   }
+  monster.firm = kSteady;
   monster.pushed_from_x = monster.x;
   monster.pushed_from_z = monster.z;
   monster.push_x = (monster.x - from.x) / distance * metres;
@@ -315,13 +350,25 @@ void World::Push(Position from, Monster& monster, float metres) {
 // Ease-out quadratic over kPushTime.
 bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
   if (monster.pushed >= kPushTime) {
+    monster.firm =
+        std::max(monster.firm - time, std::chrono::nanoseconds::zero());
+    if (monster.firm == std::chrono::nanoseconds::zero()) {
+      monster.shoved = 0.0f;
+    }
     return false;
   }
+  const auto share = [](std::chrono::nanoseconds pushed) {
+    const float left = 1.0f - std::chrono::duration<float>(pushed) /
+                                  std::chrono::duration<float>(kPushTime);
+    return 1.0f - left * left;
+  };
+  const float before = share(monster.pushed);
   monster.pushed =
       std::min<std::chrono::nanoseconds>(monster.pushed + time, kPushTime);
-  const float done = std::chrono::duration<float>(monster.pushed) /
-                     std::chrono::duration<float>(kPushTime);
-  const float eased = 1.0f - (1.0f - done) * (1.0f - done);
+  const float eased = share(monster.pushed);
+  // Counted as it slides, since a later push cuts this one short.
+  monster.shoved +=
+      (eased - before) * std::hypot(monster.push_x, monster.push_z);
   Position at = At(monster);
   const Position to =
       ground().Inside(monster.pushed_from_x + monster.push_x * eased,
@@ -498,7 +545,7 @@ void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
 }
 
 void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
-  if (player.invincible) {
+  if (player.Unharmed()) {
     return;
   }
   scene_.Interrupt(id, player);
@@ -560,7 +607,7 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
 }
 
 void World::Hit(uint32_t id, Player& player, uint32_t kind, int blow) {
-  if (player.invincible) {
+  if (player.Unharmed()) {
     return;
   }
   scene_.Interrupt(id, player);
@@ -606,7 +653,7 @@ void World::Suffer(uint32_t id, Player& player, int damage, Harm harm,
 
 void World::Ignite(uint32_t id, Player& player, int burn,
                    std::chrono::nanoseconds lasting) {
-  if (player.invincible || player.motion == Motion::kDead || burn <= 0) {
+  if (player.Unharmed() || player.motion == Motion::kDead || burn <= 0) {
     return;
   }
   const bool lit = player.burning <= std::chrono::nanoseconds::zero();
@@ -661,7 +708,7 @@ void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   const Blights& blights =
       blights_[ground().IndexAt(at.x.metres(), at.z.metres())];
   const corruption::Ground& corrupted = blights.ground();
-  if (player.invincible || player.motion == Motion::kDead ||
+  if (player.Unharmed() || player.motion == Motion::kDead ||
       corrupted.hurts() <= 0.0f || at.storey != 0 ||
       std::ranges::none_of(blights.patches(), [&at](const Blighted& patch) {
         return Covers(patch, at.x.metres(), at.z.metres());

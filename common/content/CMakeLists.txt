@@ -1,8 +1,9 @@
 add_library(nanommo_content
   automatons.proto castle.proto figures.proto guilds.proto items.proto monsters.proto npcs.proto quests.proto rig.proto
   skills.proto recipes.proto resources.proto factions.proto campus.proto corruption.proto fireworks.proto world.proto
-  text.cc automatons.cc figures.cc glyphs.cc guilds.cc items.cc monsters.cc npcs.cc quests.cc rig.cc
-  skills.cc
+  cinematics.proto film.proto looks.proto
+  text.cc automatons.cc figures.cc glyphs.cc guilds.cc items.cc looks.cc monsters.cc npcs.cc quests.cc rig.cc
+  skills.cc cinematics.cc film.cc made.cc
   recipes.cc resources.cc scatter.cc factions.cc campus.cc corruption.cc fireworks.cc world.cc continent.cc buildings.cc castle.cc crossing.cc roads.cc sky_islands.cc trees.cc plants.cc content.cc weapons.cc
 )
 protobuf_generate(TARGET nanommo_content
@@ -12,12 +13,15 @@ set_source_files_properties(
   ${CMAKE_CURRENT_BINARY_DIR}/automatons.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/campus.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/castle.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/cinematics.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/corruption.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/factions.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/figures.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/film.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/fireworks.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/guilds.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/items.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/looks.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/monsters.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/npcs.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/quests.pb.cc
@@ -75,8 +79,8 @@ if(EMSCRIPTEN)
   )
 endif()
 
-add_executable(nanommo_content_tests world_for_tests.cc automatons_test.cc fireworks_test.cc guilds_test.cc content_test.cc campus_test.cc
-  world_test.cc skills_test.cc quests_test.cc buildings_test.cc castle_test.cc crossing_test.cc sky_islands_test.cc trees_test.cc
+add_executable(nanommo_content_tests world_for_tests.cc automatons_test.cc cinematics_test.cc fireworks_test.cc guilds_test.cc content_test.cc campus_test.cc
+  world_test.cc skills_test.cc made_test.cc quests_test.cc buildings_test.cc castle_test.cc crossing_test.cc sky_islands_test.cc trees_test.cc
   plants_test.cc resources_test.cc continent_test.cc lands_test.cc
 )
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)

@@ -63,17 +63,102 @@ float FlatPatch(vec2 at) {
          0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
 }
 
+// Damp and dry patches of bare ground and turf, which multiply their color, and
+// on earth the grit within some meters of the camera. An ink is one tone for
+// the whole land without them. Stone and planks have tones of their own.
+vec3 FlatGround(vec3 own, vec2 at, float away) {
+  float most = max(own.r, max(own.g, own.b));
+  float least = min(own.r, min(own.g, own.b));
+  float hued = smoothstep(0.18, 0.4, (most - least) / max(most, 1e-3));
+  if (hued <= 0.0) {
+    return vec3(1.0);
+  }
+  float bare = smoothstep(0.0, 0.08, own.r - own.g);
+  float broad = FlatNoise(at / 7.3 + 5.0);
+  float small = FlatNoise(at / 1.7 + 31.0);
+  float tone = 0.62 * broad + 0.38 * small;
+  vec3 damp = mix(vec3(0.84, 0.92, 0.9), vec3(0.72, 0.68, 0.7), bare);
+  vec3 dry = mix(vec3(1.14, 1.06, 0.92), vec3(1.16, 1.14, 1.08), bare);
+  vec3 tint = mix(vec3(1.0), damp, 1.0 - smoothstep(0.26, 0.46, tone));
+  tint = mix(tint, dry, smoothstep(0.54, 0.74, tone));
+  float near = bare * (1.0 - smoothstep(10.0, 30.0, away));
+  if (near > 0.0) {
+    // Two noises across each other, whose heights have ragged outlines.
+    float grain = 0.6 * FlatNoise(at * 5.1) +
+                  0.4 * FlatNoise(vec2(at.y - at.x, at.x + at.y) * 8.7 + 13.0);
+    float stones = smoothstep(0.76, 0.78, grain);
+    float holes = 1.0 - smoothstep(0.215, 0.235, grain);
+    tint *= 1.0 + near * (0.17 * stones - 0.2 * holes);
+  }
+  return mix(vec3(1.0), tint, hued);
+}
+
+// Wear on what a figure is made of, wears and holds, which multiplies its
+// color. `at` is in meters on the mesh before the bones move it, `up` is how
+// far the mesh faces up there, from -1 to 1, and `away` is in meters from the
+// camera.
+vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
+              float away) {
+  float near = 1.0 - smoothstep(14.0, 30.0, away);
+  if (near <= 0.0) {
+    return vec3(1.0);
+  }
+  float most = max(own.r, max(own.g, own.b));
+  float least = min(own.r, min(own.g, own.b));
+  float plain = 1.0 - smoothstep(0.14, 0.3, (most - least) / max(most, 1e-3));
+  float steel = plain * smoothstep(0.1, 0.2, least);
+  float small = StyleNoise(at.zxy * 23.0 + 19.0);
+  vec3 worn = vec3(1.0);
+  if (bone) {
+    // Stained where it faces down, in two tones, with pits and cracks.
+    float tone = 0.55 * StyleNoise(at * 9.0 + 3.0) + 0.45 * small + 0.13 * up;
+    worn = mix(worn, vec3(0.84, 0.77, 0.68),
+               1.0 - smoothstep(0.48, 0.51, tone));
+    worn = mix(worn, vec3(0.54, 0.46, 0.43),
+               1.0 - smoothstep(0.36, 0.38, tone));
+    float crack = abs(StyleNoise(at * vec3(17.0, 7.0, 17.0) + 7.0) - 0.5);
+    worn *= 1.0 - 0.38 * (1.0 - smoothstep(0.012, 0.024, crack)) *
+                      smoothstep(0.52, 0.58, small);
+  } else if (creature) {
+    // Hide in short strokes of two tones, darker underneath.
+    float tone = StyleNoise(at * vec3(26.0, 26.0, 9.0) + 3.0) + 0.16 * up;
+    worn *= 1.0 - 0.13 * (1.0 - smoothstep(0.33, 0.37, tone));
+    worn *= 1.0 + 0.1 * smoothstep(0.7, 0.74, tone);
+  } else {
+    // Folds run down cloth and leather, and scratches along steel.
+    float fold = StyleNoise(at * vec3(15.0, 3.2, 15.0) + 3.0) + 0.1 * up;
+    float dark = 1.0 - smoothstep(0.34, 0.37, fold);
+    float pale = smoothstep(0.68, 0.71, fold);
+    vec3 cloth = vec3(1.0) - vec3(0.2, 0.22, 0.17) * dark + 0.09 * pale;
+    // Mud on the hems.
+    float mud = 1.0 - smoothstep(0.0, 0.05, at.y - 0.3 - 0.35 * (small - 0.5));
+    cloth *= mix(vec3(1.0), vec3(0.8, 0.74, 0.68), mud);
+    float scratch = StyleNoise(at * vec3(7.0, 43.0, 7.0) + 7.0);
+    float tone = 0.6 * small + 0.4 * scratch + 0.14 * up;
+    vec3 plate = mix(vec3(1.0), vec3(0.84, 0.8, 0.8),
+                     1.0 - smoothstep(0.32, 0.4, tone));
+    plate += 0.2 * (1.0 - smoothstep(0.015, 0.03, abs(scratch - 0.5))) *
+             smoothstep(0.55, 0.62, small);
+    worn = mix(cloth, plate, steel);
+  }
+  return mix(vec3(1.0), worn, near);
+}
+
+// Of the hue of leaves and turf, how much their ink keeps.
+const float kOwnHue = 0.6;
+
 // How light a creature's color gets.
 const float kMostMatte = 0.86;
 
 // `own` is the surface's color unlit, as it is among its neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
-// leave of the sun there, `sheen` is 1 on hair and under 0 on paper, by the
-// light it lets through, and `dulled` is what a figure's edge of light loses.
+// leave of the sun there, `sheen` is a lock's color as a share of the hair's
+// mean on hair and under 0 on paper, by the light it lets through, `dulled` is
+// what a figure's edge of light loses, and `worn` is what FlatWear gave.
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                  vec3 facing, float sunny, float sheen, float dulled,
-                 float kind) {
+                 vec3 worn, float kind) {
   vec3 sun = normalize(styleFrom);
   vec3 view = normalize(styleEye - at);
   // The light a shape is drawn by, which leans to the camera on a figure and
@@ -148,15 +233,27 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       vec3 red;
       vec3 red_shade;
       PrintInk(own, kFoliage, stylePrint.x, light, shade);
+      light = PrintHue(light, own, kFoliage, kOwnHue);
+      shade = PrintHue(shade, own, kFoliage, kOwnHue);
       PrintInk(own, kAccent, stylePrint.x, red, red_shade);
       light = mix(light, red, turned_red);
       shade = mix(shade, red_shade, turned_red);
     } else if (kind == kCreeper) {
       PrintInk(own, kFoliage, stylePrint.x, light, shade);
+      light = PrintHue(light, own, kFoliage, kOwnHue);
+      shade = PrintHue(shade, own, kFoliage, kOwnHue);
     } else {
       PrintInks(own, kind == kFigure ? stylePrint.y : stylePrint.x, light,
                 shade);
     }
+  }
+  light *= worn;
+  shade *= worn;
+  if (kind == kLand && facing.y > 0.6) {
+    vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, away),
+                      smoothstep(0.6, 0.8, facing.y));
+    light *= ground;
+    shade *= ground;
   }
   if (dulled > 0.0) {
     // Under what blooms, which leaves pale bone and shell without a halo.
@@ -187,15 +284,9 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side;
     vec3 bright = light * 1.3 + 0.1 * styleLight;
     shown = mix(shown, bright, rim * open * (1.0 - dulled));
-    // A band of light round the hair, with a ragged edge.
-    if (sheen > 0.5) {
-      float turn = atan(facing.z, facing.x);
-      float ragged = 0.035 * sin(turn * 17.0) + 0.02 * sin(turn * 41.0 + 1.7);
-      float band =
-          smoothstep(0.0, 0.015, facing.y - 0.36 - ragged) *
-          (1.0 - smoothstep(0.0, 0.015, facing.y - 0.53 - 0.5 * ragged));
-      float lit_side = smoothstep(-0.1, 0.25, dot(turned, key));
-      shown = mix(shown, bright, 0.8 * band * lit_side * open);
+    // Hair is lighter and darker by the lock.
+    if (sheen > 0.0) {
+      shown *= clamp(sheen, 0.6, 1.3);
     }
   }
   if (Printed()) {
@@ -243,6 +334,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
       // Its leaves are the foliage's ink, and its flowers stay their own.
       float leafy = smoothstep(0.0, 0.12, mass.g - max(mass.r, mass.b));
       PrintInk(mass.rgb, kFoliage, stylePrint.x * leafy, light, shade);
+      light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
+      shade = PrintHue(shade, mass.rgb, kFoliage, kOwnHue * leafy);
     }
     return mix(shade, light, tone) + mass.rgb * FlatGlow(lamps);
   }
@@ -264,6 +357,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   vec3 shade = own * styleShade;
   if (Printed()) {
     PrintInk(own, kGround, stylePrint.x, light, shade);
+    light = PrintHue(light, own, kGround, kOwnHue);
+    shade = PrintHue(shade, own, kGround, kOwnHue);
 #ifdef JOINED
     // Dry grass on the way to another land isn't of the turf's ink.
     float dry = smoothstep(-0.03, 0.06, own.r - own.g);

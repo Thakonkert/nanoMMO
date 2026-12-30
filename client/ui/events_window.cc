@@ -39,7 +39,7 @@ bool IsEvent(const protocol::Chat& line) {
          line.channel() != protocol::CHANNEL_NEARBY;
 }
 
-void DrawEvent(const protocol::Chat& line, const Content& content, bool right) {
+void DrawEvent(const protocol::Chat& line, const Content& content) {
   std::string text =
       line.has_message() ? Translated(line.message(), content) : line.text();
   const bool land = line.channel() == protocol::CHANNEL_LAND;
@@ -60,21 +60,12 @@ void DrawEvent(const protocol::Chat& line, const Content& content, bool right) {
   const ImVec2 at = ImGui::GetCursorScreenPos();
   const float across = ImGui::GetContentRegionAvail().x;
   if (item != 0) {
-    const float x = right ? at.x + across - side : at.x;
-    looks::DrawItemTile(ImGui::GetWindowDrawList(), {x, at.y},
-                        {x + side, at.y + side}, item);
+    looks::DrawItemTile(ImGui::GetWindowDrawList(), at,
+                        {at.x + side, at.y + side}, item);
     ImGui::SetCursorScreenPos(
-        {right ? at.x : at.x + beside,
-         at.y + (side - ImGui::GetTextLineHeight()) / 2.0f});
+        {at.x + beside, at.y + (side - ImGui::GetTextLineHeight()) / 2.0f});
   }
-  if (right) {
-    const float room = across - beside;
-    const float wide =
-        ImGui::CalcTextSize(text.c_str(), nullptr, false, room).x;
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + room - wide);
-  }
-  ImGui::PushTextWrapPos(at.x - ImGui::GetWindowPos().x + across -
-                         (right ? beside : 0.0f));
+  ImGui::PushTextWrapPos(at.x - ImGui::GetWindowPos().x + across);
   ImGui::TextUnformatted(text.c_str());
   ImGui::PopTextWrapPos();
   if (item != 0) {
@@ -101,7 +92,7 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
                     ImGuiWindowFlags_NoScrollbar);
   for (const protocol::Chat& line : lines) {
     if (IsEvent(line)) {
-      DrawEvent(line, content, true);
+      DrawEvent(line, content);
     }
   }
   // Room for the last line's descenders, which the child clips.

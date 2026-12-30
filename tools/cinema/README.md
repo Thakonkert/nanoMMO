@@ -1,7 +1,7 @@
 # Cinema
 
 `nanommo_cinema` renders the shots of a film a frame at a time through the client's renderer, and
-encodes each as an MP4 with the game's sounds. A film is a text file in the format of `film.proto`, such
+encodes each as an MP4 with the game's sounds. A film is a text file in the format of `common/content/film.proto`, such
 as `trailer.txtpb` and `weather.txtpb`. It needs `ffmpeg` on the path and an output folder that exists.
 
 ```bash

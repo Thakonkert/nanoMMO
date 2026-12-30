@@ -69,6 +69,8 @@ class Prediction {
   float tired() const { return air_.tired; }
   /// As drawn.
   const Dash& dash() const { return dash_; }
+  /// The keys held now walk backwards, see Backs().
+  bool backs() const { return backs_; }
   bool placed() const { return placed_; }
 
   /// Inputs sent and not yet acked.
@@ -104,6 +106,7 @@ class Prediction {
   int lead_storey_ = 0;
   bool placed_ = false;
   bool aloft_ = false;
+  bool backs_ = false;
   // Keys::jumps of the last Lead().
   uint32_t led_ = 0;
   Dash dash_;

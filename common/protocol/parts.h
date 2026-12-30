@@ -174,6 +174,7 @@ class Parts {
   protocol::Crafting crafting_;
   protocol::Harvesting harvesting_;
   protocol::Battle battle_;
+  protocol::Dungeon dungeon_;
   std::optional<protocol::GameMaster> game_master_;
   std::map<uint32_t, uint32_t> cooldowns_;
   std::vector<uint32_t> skills_;

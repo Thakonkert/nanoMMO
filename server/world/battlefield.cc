@@ -38,6 +38,7 @@ void Battlefield::Reset() {
                                .level = static_cast<int>(kind->second.level()),
                                .x = tower.x(),
                                .z = tower.z(),
+                               .girth = kind->second.fight().girth(),
                                .health = health,
                                .max_health = health});
     units.emplace<Side>(unit, tower.faction());

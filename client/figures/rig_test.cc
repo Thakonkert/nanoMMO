@@ -67,10 +67,11 @@ TEST(Rig, MakesABoneForEachJointWhereItRests) {
 TEST(Rig, BakesTheIdleTheWalkTheRunAndTheDeath) {
   const Baked baked(GamesContent().rig);
 
-  ASSERT_EQ(baked.count, 4);
+  ASSERT_EQ(baked.count, 5);
   EXPECT_STREQ(baked.clips[0].name, "idle");
   EXPECT_STREQ(baked.clips[3].name, "death");
-  for (const int loop : {0, 1, 2}) {
+  EXPECT_STREQ(baked.clips[4].name, "back");
+  for (const int loop : {0, 1, 2, 4}) {
     const ModelAnimation& clip = baked.clips[loop];
     for (unsigned bone = 0; bone < clip.boneCount; ++bone) {
       EXPECT_TRUE(Vector3Equals(
@@ -86,7 +87,8 @@ TEST(Rig, KeepsAFootThatsDownWhereItWasPutDown) {
   const int tip = BoneNamed(baked.model, "LeftToe_End");
   const int ankle = BoneNamed(baked.model, "LeftFoot");
   for (const auto& [clip, speed] :
-       {std::pair{1, rig.walk().speed()}, std::pair{2, rig.run().speed()}}) {
+       {std::pair{1, rig.walk().speed()}, std::pair{2, rig.run().speed()},
+        std::pair{4, -rig.back().speed()}}) {
     const ModelAnimation& gait = baked.clips[clip];
     int down = 0;
     for (int frame = 1; frame < gait.keyframeCount; ++frame) {
@@ -96,7 +98,7 @@ TEST(Rig, KeepsAFootThatsDownWhereItWasPutDown) {
           now[tip].translation.y < 0.001f) {
         const float back =
             (before[tip].translation.z - now[tip].translation.z) * 60.0f;
-        EXPECT_NEAR(back, speed, 0.015f * speed)
+        EXPECT_NEAR(back, speed, 0.015f * std::fabs(speed))
             << gait.name << " frame " << frame;
         ++down;
       }
@@ -147,7 +149,7 @@ TEST(Rig, DiesLyingOnTheGroundNotUnderIt) {
   nanommo::Dress(model, nanommo::Unfold(content.figures.body()), 1.0f);
   int count = 0;
   ModelAnimation* clips = nanommo::Bake(content.rig, model, &count);
-  ASSERT_EQ(count, 4);
+  ASSERT_EQ(count, 5);
 
   const ModelAnimation& death = clips[3];
   const Mesh& body = model.meshes[0];

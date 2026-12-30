@@ -19,22 +19,26 @@ namespace nanommo {
 
 namespace {
 
-constexpr int kMostPeople = std::numeric_limits<uint32_t>::digits;
+constexpr int kMostSteps = std::numeric_limits<uint32_t>::digits;
+constexpr float kNear = 6.0f;
 
-absl::Status CheckGoal(const quests::Quest& quest) {
-  const bool kills = quest.kill().count() > 0;
-  if (!kills && quest.meet().empty()) {
-    return absl::InvalidArgumentError(absl::StrCat(
-        "the ", quest.name(), " asks for neither kills nor people to meet"));
+absl::Status CheckVisits(const quests::Quest& quest) {
+  for (const quests::Visit& visit : quest.visit()) {
+    if (visit.land().empty() || visit.where().empty()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " has a place to visit at ",
+                       visit.x(), ", ", visit.z(), " without a land or where"));
+    }
+    if (visit.radius() < 0.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " has a radius of ",
+                       visit.radius(), " m for ", visit.where()));
+    }
   }
-  if (kills && !quest.meet().empty()) {
-    return absl::InvalidArgumentError(
-        absl::StrCat("the ", quest.name(), " asks for both kills and people"));
-  }
-  if (quest.meet_size() > kMostPeople) {
-    return absl::InvalidArgumentError(absl::StrCat(
-        "the ", quest.name(), " asks for more than ", kMostPeople, " people"));
-  }
+  return absl::OkStatus();
+}
+
+absl::Status CheckPages(const quests::Quest& quest) {
   std::set<uint32_t> asked;
   for (const quests::Meet& meet : quest.meet()) {
     if (!asked.insert(meet.npc()).second) {
@@ -54,6 +58,30 @@ absl::Status CheckGoal(const quests::Quest& quest) {
     }
   }
   return absl::OkStatus();
+}
+
+absl::Status CheckGoal(const quests::Quest& quest) {
+  const int goals = (quest.kill().count() > 0 ? 1 : 0) +
+                    (quest.meet().empty() ? 0 : 1) +
+                    (quest.visit().empty() ? 0 : 1);
+  if (goals != 1) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", quest.name(), " has ", goals,
+                     " goals, where it takes one of kill, meet and visit"));
+  }
+  if (std::max(quest.meet_size(), quest.visit_size()) > kMostSteps) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", quest.name(), " asks for more than ", kMostSteps,
+                     " people or places"));
+  }
+  if (const absl::Status pages = CheckPages(quest); !pages.ok()) {
+    return pages;
+  }
+  return CheckVisits(quest);
+}
+
+uint32_t StepsOf(const quests::Quest& quest) {
+  return static_cast<uint32_t>(quest.meet_size() + quest.visit_size());
 }
 
 }  // namespace
@@ -88,20 +116,23 @@ absl::StatusOr<std::map<uint32_t, quests::Quest>> ParseQuests(
   return by_id;
 }
 
+float RadiusOf(const quests::Visit& visit) {
+  return visit.radius() > 0.0f ? visit.radius() : kNear;
+}
+
 uint32_t GoalOf(const quests::Quest& quest) {
-  return quest.meet().empty() ? quest.kill().count()
-                              : static_cast<uint32_t>(quest.meet_size());
+  return quest.kill().count() > 0 ? quest.kill().count() : StepsOf(quest);
 }
 
 uint32_t ReachedOf(const quests::Quest& quest, uint32_t saved) {
-  if (quest.meet().empty()) {
+  if (quest.kill().count() > 0) {
     return std::min(saved, quest.kill().count());
   }
-  uint32_t met = 0;
-  for (int i = 0; i < quest.meet_size(); ++i) {
-    met += saved >> i & 1u;
+  uint32_t reached = 0;
+  for (uint32_t i = 0; i < StepsOf(quest); ++i) {
+    reached += saved >> i & 1u;
   }
-  return met;
+  return reached;
 }
 
 bool Finished(const quests::Quest& quest, uint32_t saved) {
@@ -122,6 +153,16 @@ std::vector<int> Waiting(const quests::Quest& quest, uint32_t saved) {
     waiting.push_back(i);
   }
   return waiting;
+}
+
+std::vector<int> Unvisited(const quests::Quest& quest, uint32_t saved) {
+  std::vector<int> left;
+  for (int i = 0; i < quest.visit_size(); ++i) {
+    if ((saved >> i & 1u) == 0) {
+      left.push_back(i);
+    }
+  }
+  return left;
 }
 
 bool TakesPlaceIn(const quests::Quest& quest, std::string_view land) {

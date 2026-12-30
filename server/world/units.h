@@ -24,7 +24,7 @@
 
 namespace nanommo {
 
-enum class Motion { kIdle, kWalk, kRun, kAttack, kDead, kSkill };
+enum class Motion { kIdle, kWalk, kRun, kAttack, kDead, kSkill, kBack };
 
 struct Stats {
   int damage = 0;
@@ -43,6 +43,14 @@ struct Harvest {
   /// Swings left, with the current one, out of `takes`.
   int swings = 0;
   int takes = 0;
+};
+
+/// Of a player who watches a cinematic, see Audience.
+struct Shelter {
+  std::chrono::nanoseconds left{0};
+  std::chrono::nanoseconds since{0};
+
+  bool on() const { return left > std::chrono::nanoseconds::zero(); }
 };
 
 struct Player {
@@ -79,6 +87,9 @@ struct Player {
   uint32_t target = 0;
   /// Separate from target, since player and monster ids overlap.
   uint32_t target_player = 0;
+  /// Picked last. They become the targets above once no skill is under way.
+  uint32_t picked = 0;
+  uint32_t picked_player = 0;
   /// Interpolation delay of the client, used for lag compensation.
   std::chrono::nanoseconds behind{0};
   uint32_t skill = 0;
@@ -105,11 +116,13 @@ struct Player {
   bool unseen = false;
   /// Toggled by /invincible. On at join for game masters.
   bool invincible = false;
+  Shelter shelter;
   /// Moved by the server this tick (path, chase or skill) and not by input.
   bool steered = false;
   float input_x = 0.0f;
   float input_z = 0.0f;
   bool input_run = false;
+  bool input_back = false;
   /// Dives at -1 and rises at 1. Used while swimming.
   float input_rise = 0.0f;
   bool input_attack = false;
@@ -146,6 +159,11 @@ struct Player {
   std::chrono::nanoseconds burnt{0};
   /// Time on corrupted ground since it last hurt.
   std::chrono::nanoseconds sickened{0};
+
+  /// Whether blows, fire and corrupted ground do nothing to them.
+  bool Unharmed() const { return invincible || shelter.on(); }
+  /// Whether monsters leave them alone.
+  bool Unnoticed() const { return unseen || shelter.on(); }
 };
 
 /// Meters.
@@ -158,13 +176,17 @@ inline constexpr std::chrono::seconds kFireBurning{3};
 
 inline constexpr std::chrono::milliseconds kPushTime{200};
 
+/// Meters that pushes move a monster by in all, whoever they come from. It
+/// stands firm after them until kSteady has gone by without one.
+inline constexpr float kMostPushed = 1.5f;
+
 /// m/s^2. Above Earth's 9.81, which looks floaty for knocked-up monsters.
 inline constexpr float kGravity = 14.0f;
 
 /// m/s. Upward speed when a hit without lift lands on an airborne monster.
 inline constexpr float kPop = 2.5f;
 
-/// Air time cap, then the launch immunity that follows.
+/// Air time cap, then the immunity that follows to launches, as to pushes.
 inline constexpr std::chrono::milliseconds kMostInAir{2000};
 inline constexpr std::chrono::milliseconds kSteady{2000};
 
@@ -190,6 +212,8 @@ struct Monster {
   float reach = 0.0f;
   /// See monsters::Fight.
   float low = 0.0f;
+  /// Radius of the body, added to the reach of a player.
+  float girth = 0.0f;
   float sight = 0.0f;
   float leash = 0.0f;
   float wander = 0.0f;
@@ -235,6 +259,9 @@ struct Monster {
   float push_x = 0.0f;
   float push_z = 0.0f;
   std::chrono::nanoseconds pushed = kPushTime;
+  /// Meters it was pushed by, and the time until they are forgotten.
+  float shoved = 0.0f;
+  std::chrono::nanoseconds firm{0};
   /// Meters off the ground, thrown by a skill, and m/s.
   float height = 0.0f;
   float rise = 0.0f;

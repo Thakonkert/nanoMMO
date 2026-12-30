@@ -2,26 +2,45 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <filesystem>  // NOLINT(build/c++17)
 #include <numeric>
+#include <optional>
+#include <span>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace nanommo {
 
-Jukebox::Cue Jukebox::Update(float seconds, bool in_world, bool playing) {
-  if (!in_world) {
+Jukebox::Cue Jukebox::Update(float seconds, const Now& now) {
+  leaving_ = std::max(leaving_ - seconds / kCrossfade, 0.0f);
+  if (now.coming) {
+    return Cue::kNothing;
+  }
+  if (!now.in_world) {
     // A player who comes back hears a song from its start, straight away.
     started_ = false;
     rest_ = 0.0f;
-    if (!playing) {
+    elsewhere_ = 0.0f;
+    if (!now.playing) {
       return Cue::kNothing;
     }
     volume_ = std::max(volume_ - seconds / kFadeOut, 0.0f);
     return volume_ == 0.0f ? Cue::kStop : Cue::kNothing;
   }
-  if (playing) {
+  if (now.playing) {
     volume_ = std::min(volume_ + seconds / kFadeIn, 1.0f);
-    return Cue::kNothing;
+    elsewhere_ = now.fits ? 0.0f : elsewhere_ + seconds;
+    if (elsewhere_ < kSettle) {
+      return Cue::kNothing;
+    }
+    elsewhere_ = 0.0f;
+    leaving_ = volume_;
+    volume_ = 0.0f;
+    return Cue::kChange;
   }
+  elsewhere_ = 0.0f;
   if (started_) {
     started_ = false;
     rest_ = kRest;
@@ -48,6 +67,47 @@ size_t Playlist::Next() {
   last_ = round_.back();
   round_.pop_back();
   return last_;
+}
+
+Programs::Programs(std::span<const std::string> files,
+                   const world::World& world, uint32_t seed) {
+  const auto add = [&](int place, const auto& names) {
+    std::vector<size_t> songs;
+    for (size_t i = 0; i < files.size(); ++i) {
+      if (std::ranges::contains(
+              names, std::filesystem::path(files[i]).stem().string())) {
+        songs.push_back(i);
+      }
+    }
+    if (songs.empty()) {
+      songs.resize(files.size());
+      std::iota(songs.begin(), songs.end(), size_t{0});
+    }
+    Playlist playlist(songs.size(), seed + static_cast<uint32_t>(place));
+    programs_.emplace(place, Program{std::move(songs), std::move(playlist)});
+  };
+  add(kWar, world.war_songs());
+  for (int land = 0; land < world.lands_size(); ++land) {
+    add(land, world.lands(land).songs());
+    open_.push_back(!world.lands(land).dungeon() &&
+                    !world.lands(land).battle());
+  }
+}
+
+int Programs::PlaceOf(int land, bool war) const {
+  return war && open_[static_cast<size_t>(land)] ? kWar : land;
+}
+
+std::optional<size_t> Programs::Next(int land, bool war) {
+  Program& program = programs_.at(PlaceOf(land, war));
+  if (program.songs.empty()) {
+    return std::nullopt;
+  }
+  return program.songs[program.playlist.Next()];
+}
+
+bool Programs::Has(int land, bool war, size_t song) const {
+  return std::ranges::contains(programs_.at(PlaceOf(land, war)).songs, song);
 }
 
 }  // namespace nanommo

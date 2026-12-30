@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -38,7 +39,7 @@ uint32_t CopyOf(const nanommo::Copies& copies, uint32_t id) {
   return 0;
 }
 
-void RunFor(nanommo::Copies& copies, std::chrono::seconds time) {
+void RunFor(nanommo::Copies& copies, std::chrono::milliseconds time) {
   for (std::chrono::nanoseconds run{0}; run < time; run += kTick) {
     copies.Step(kTick);
   }
@@ -85,6 +86,54 @@ TEST(Copies, StartWithACopyOfEachOpenLand) {
     EXPECT_FALSE(nanommo::Lands()[copy.land].battle);
     EXPECT_EQ(copy.owner, 0);
   }
+}
+
+TEST(Copies, CloseADungeonOnTimeWithItsPlayersOutsideTheGate) {
+  nanommo::Content content = CryptWithASkeleton();
+  for (int land = 0; land <= kCrypt; ++land) {
+    content.world.add_lands();
+  }
+  content.world.mutable_lands(kCrypt)->set_open_s(5);
+  nanommo::Copies copies(1, content);
+  const nanommo::Place gate = GateTo(kCrypt);
+  copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
+  EXPECT_EQ(copies.Of(7)->left, std::nullopt);
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
+  const uint32_t first = CopyOf(copies, 7);
+
+  RunFor(copies, std::chrono::seconds(4));
+  EXPECT_EQ(copies.Of(7)->left, std::chrono::seconds(1));
+  EXPECT_TRUE(copies.TakeNotices().empty());
+  RunFor(copies, std::chrono::seconds(1));
+  EXPECT_EQ(copies.Of(7)->land, kMeadows);
+  EXPECT_NEAR((copies.PlayerOf(7).x - gate.x), 0.0f, 4.0f);
+  EXPECT_NEAR((copies.PlayerOf(7).z - gate.z), 0.0f, 4.0f);
+  const std::vector<nanommo::Notice> notices = copies.TakeNotices();
+  ASSERT_EQ(notices.size(), 1);
+  EXPECT_EQ(notices[0].player, 7);
+
+  RunFor(copies, kTick);
+  EXPECT_FALSE(copies.all().contains(first));
+}
+
+TEST(Copies, MakeANewDungeonAfterTheOneThatClosed) {
+  nanommo::Content content = CryptWithASkeleton();
+  for (int land = 0; land <= kCrypt; ++land) {
+    content.world.add_lands();
+  }
+  content.world.mutable_lands(kCrypt)->set_open_s(5);
+  nanommo::Copies copies(1, content);
+  const nanommo::Place gate = GateTo(kCrypt);
+  copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
+  const uint32_t first = CopyOf(copies, 7);
+  RunFor(copies, std::chrono::seconds(5));
+  ASSERT_EQ(copies.Of(7)->land, kMeadows);
+
+  ASSERT_TRUE(copies.WorldOf(7)->Teleport(7, {.x = gate.x, .z = gate.z}).ok());
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
+  EXPECT_NE(CopyOf(copies, 7), first);
+  EXPECT_EQ(copies.Of(7)->left, std::chrono::seconds(5));
 }
 
 TEST(Copies, CampusMartiusRunsItsFieldAlone) {

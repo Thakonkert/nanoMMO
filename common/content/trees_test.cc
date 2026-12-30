@@ -11,6 +11,9 @@
 #include "common/content/world.h"
 
 namespace {
+
+constexpr int kFir = 5;
+
 nanommo::world::World World() { return *nanommo::ReadWorld(NANOMMO_CONTENT); }
 
 std::string Refusal(const std::function<void(nanommo::world::World&)>& change) {
@@ -113,7 +116,7 @@ TEST(Trees, RefusesNamesThatArentInTheFile) {
             "Meadows's building at 5, 5 wears gold star as presents, where "
             "it is a star");
   EXPECT_EQ(Refusal([](auto& world) {
-              world.mutable_lands(0)->mutable_wild(1)->set_species("pine");
+              world.mutable_lands(0)->mutable_wild(kFir)->set_species("pine");
             }),
             "Meadows's wild pine is of the species \"pine\", which "
             "isn't in the file");
@@ -151,38 +154,40 @@ TEST(Trees, HangsLightsAndBaublesOnAFirAlone) {
 
 TEST(Trees, RefusesSpeciesAndDecorationsThatCantGrow) {
   EXPECT_EQ(Refusal([](auto& world) {
-              world.mutable_species(1)->mutable_fir()->set_tiers(12);
+              world.mutable_species(kFir)->mutable_fir()->set_tiers(12);
             }),
             "");
   EXPECT_EQ(Refusal([](auto& world) {
-              world.mutable_species(1)->mutable_fir()->set_tiers(13);
+              world.mutable_species(kFir)->mutable_fir()->set_tiers(13);
             }),
             "the species fir has 13 tiers, where its kind has 2 to 12");
   EXPECT_EQ(Refusal([](auto& world) {
-              world.mutable_species(1)->mutable_fir()->set_bare(7.0f);
+              world.mutable_species(kFir)->mutable_fir()->set_bare(7.0f);
             }),
             "the species fir has a bare trunk of 7 m, which needs to be from "
             "0 to below its height, 6.5 m");
   EXPECT_EQ(Refusal([](auto& world) {
-              world.mutable_species(1)->set_name("broadleaf");
+              world.mutable_species(kFir)->set_name("broadleaf");
             }),
             "a species has the name \"broadleaf\", which is empty or "
             "another's");
-  EXPECT_EQ(Refusal([](auto& world) { world.mutable_species(1)->clear_fir(); }),
-            "the species fir is of no shape, where it needs one, a fir or a "
-            "broadleaf");
+  EXPECT_EQ(
+      Refusal([](auto& world) { world.mutable_species(kFir)->clear_fir(); }),
+      "the species fir is of no shape, where it needs one, a fir or a "
+      "broadleaf");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_decorations(1)->mutable_lights()->set_bulbs(5);
             }),
             "the decoration fairy lights has 5 bulbs, where its kind has 1 "
             "to 4");
   EXPECT_EQ(Refusal([](auto& world) {
-              world.mutable_lands(0)->mutable_wild(1)->set_weight(0);
+              world.mutable_lands(0)->mutable_wild(kFir)->set_weight(0);
             }),
             "Meadows's wild fir has a weight of 0, which needs to be more");
   EXPECT_EQ(
       Refusal([](auto& world) {
-        world.mutable_lands(0)->mutable_wild(1)->mutable_fir()->set_boughs(3);
+        world.mutable_lands(0)->mutable_wild(kFir)->mutable_fir()->set_boughs(
+            3);
       }),
       "Meadows's wild fir has 3 boughs, where its kind has 4 to 16");
 }

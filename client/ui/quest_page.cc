@@ -3,6 +3,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <imgui.h>
@@ -33,12 +34,24 @@ const char* GiverOf(const Content& content, const quests::Quest& quest) {
                                            : Tr("someone");
 }
 
+looks::Scene::Land PictureOf(int land) {
+  return Lands()[land].dungeon              ? looks::Scene::Land::kVault
+         : Lands()[land].battle             ? looks::Scene::Land::kColonnade
+         : LookOf(land).sea.emission > 0.0f ? looks::Scene::Land::kVolcano
+                                            : looks::Scene::Land::kHills;
+}
+
 looks::Scene SceneOf(const Content& content, uint32_t id,
                      const quests::Quest& quest) {
   looks::Scene scene{.seed = id, .count = GoalOf(quest)};
   if (!quest.meet().empty()) {
     scene.land = looks::Scene::Land::kTown;
     scene.quarry = "chat";
+    return scene;
+  }
+  if (!quest.visit().empty()) {
+    scene.land = PictureOf(LandNamed(quest.visit(0).land()));
+    scene.quarry = "map";
     return scene;
   }
   const uint32_t monster = quest.kill().monster();
@@ -51,11 +64,7 @@ looks::Scene SceneOf(const Content& content, uint32_t id,
   int land = home(content.monsters.camps);
   land = land >= 0 ? land : home(content.monsters.spawns);
   if (land >= 0) {
-    scene.land = Lands()[land].dungeon  ? looks::Scene::Land::kVault
-                 : Lands()[land].battle ? looks::Scene::Land::kColonnade
-                 : LookOf(land).sea.emission > 0.0f
-                     ? looks::Scene::Land::kVolcano
-                     : looks::Scene::Land::kHills;
+    scene.land = PictureOf(land);
   }
   if (const auto kind = content.monsters.kinds.find(monster);
       kind != content.monsters.kinds.end()) {
@@ -78,7 +87,7 @@ std::string Hunted(const Content& content, const quests::Kill& kill) {
 
 std::string GoBack(const Content& content, const quests::Quest& quest) {
   return absl::Substitute(
-      quest.meet().empty() ? Tr("Take it back to $0") : Tr("Go back to the $0"),
+      quest.has_kill() ? Tr("Take it back to $0") : Tr("Go back to the $0"),
       GiverOf(content, quest));
 }
 
@@ -88,33 +97,38 @@ std::string NextStep(const Content& content, const quests::Quest& quest,
   if (Finished(quest, saved)) {
     return GoBack(content, quest);
   }
-  if (!quest.meet().empty()) {
-    return absl::Substitute(Tr("$0 of $1 met"), ReachedOf(quest, saved),
-                            GoalOf(quest));
-  }
-  return absl::StrCat(saved, " / ", Hunted(content, quest.kill()));
+  return quest.has_kill()
+             ? absl::StrCat(saved, " / ", Hunted(content, quest.kill()))
+             : ProgressText(quest, saved);
 }
 
-/// Lists the people of a quest, ticked once met. Returns the height.
-float DrawPeople(ImDrawList* draw, const Content& content,
-                 const quests::Quest& quest, std::optional<uint32_t> saved,
-                 ImVec2 at, float wide) {
+/// Lists the people or the places of a quest, ticked once met or visited.
+/// Returns the height.
+float DrawSteps(ImDrawList* draw, const Content& content,
+                const quests::Quest& quest, std::optional<uint32_t> saved,
+                ImVec2 at, float wide) {
   const Fonts& fonts = GetFonts();
   const float side = Ui(18.0f);
   float y = at.y;
-  for (int i = 0; i < quest.meet_size(); ++i) {
+  const bool people = !quest.meet().empty();
+  const std::vector<int> left = !saved   ? std::vector<int>{}
+                                : people ? Waiting(quest, *saved)
+                                         : Unvisited(quest, *saved);
+  for (int i = 0; std::cmp_less(i, GoalOf(quest)); ++i) {
     const bool met = !saved || (*saved >> i & 1u) != 0;
-    const bool open = saved && std::ranges::contains(Waiting(quest, *saved), i);
+    const bool open = std::ranges::contains(left, i);
     if (met) {
       looks::GlyphOver(draw, 0xf00c, {at.x + side / 2.0f, y + Ui(14.0f)}, side,
                        looks::kOchre);
     } else if (open) {
-      looks::CutOver(draw, "chat", {at.x + side / 2.0f, y + Ui(14.0f)}, side,
-                     looks::kOchre, looks::kSoot);
+      looks::CutOver(draw, people ? "chat" : "map",
+                     {at.x + side / 2.0f, y + Ui(14.0f)}, side, looks::kOchre,
+                     looks::kSoot);
     }
     y += looks::Say(draw, fonts.text, Ui(20.0f), {at.x + side + Ui(12.0f), y},
                     open && !met ? looks::kChalk : looks::kDust,
-                    PersonOf(content, quest, quest.meet(i)),
+                    people ? PersonOf(content, quest, quest.meet(i))
+                           : PlaceWithLand(quest, quest.visit(i)),
                     wide - side - Ui(12.0f)) +
          Ui(6.0f);
   }
@@ -124,7 +138,7 @@ float DrawPeople(ImDrawList* draw, const Content& content,
 }  // namespace
 
 std::optional<protocol::Input> QuestLog::BuildPage(
-    const MenuPage& page, const protocol::Quests& yours) {
+    const MenuPage& page, const protocol::Quests& yours, int land) {
   if (!yours.on().contains(picked_) &&
       std::ranges::find(yours.done(), picked_) == yours.done().end()) {
     picked_ = 0;
@@ -137,7 +151,7 @@ std::optional<protocol::Input> QuestLog::BuildPage(
   BuildList(page, wide, yours);
   MenuPage rest = page;
   rest.min.x += page.wide() * (page.small ? 0.4f : 0.36f);
-  return BuildPicked(rest, yours);
+  return BuildPicked(rest, yours, land);
 }
 
 void QuestLog::BuildList(const MenuPage& page, float wide,
@@ -212,7 +226,7 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
 }
 
 std::optional<protocol::Input> QuestLog::BuildPicked(
-    const MenuPage& page, const protocol::Quests& yours) {
+    const MenuPage& page, const protocol::Quests& yours, int land) {
   const auto found = content_.quests.find(picked_);
   if (found == content_.quests.end()) {
     return std::nullopt;
@@ -285,17 +299,23 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
     x += std::max(side, looks::Extent(fonts.text, label, name).x) + Ui(34.0f);
   }
   y = under + Ui(page.small ? 40.0f : 56.0f);
-  if (!quest.meet().empty()) {
-    y += DrawPeople(draw, content_, quest,
-                    on ? std::optional(kills->second) : std::nullopt, {left, y},
-                    read) +
+  if (!quest.has_kill()) {
+    y += DrawSteps(draw, content_, quest,
+                   on ? std::optional(kills->second) : std::nullopt, {left, y},
+                   read) +
          Ui(page.small ? 14.0f : 22.0f);
   }
 
   std::optional<protocol::Input> ask;
   if (!on) {
-    looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kDust,
-               Tr("Turned in."));
+    y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kDust,
+                    Tr("Turned in.")) +
+         Ui(18.0f);
+    ImGui::SetCursorScreenPos({left, y});
+    if (const uint32_t watched = WatchedOf(content_, picked_, yours, land);
+        watched != 0 && GameButton("Watch again", Ui(170.0f))) {
+      replay_ = watched;
+    }
   } else {
     if (Finished(quest, kills->second)) {
       y += looks::Say(draw, fonts.bold, Ui(22.0f), {left, y}, looks::kOchre,
@@ -308,9 +328,12 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
     } else {
       y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kChalk,
                       absl::Substitute(
-                          quest.meet().empty()
+                          quest.has_kill()
                               ? Tr("Give up $0? What you've killed for it goes "
                                    "too.")
+                          : quest.meet().empty()
+                              ? Tr("Give up $0? You'd have to visit the places "
+                                   "again.")
                               : Tr("Give up $0? You'd have to meet everyone "
                                    "again."),
                           NameOf(quest)),

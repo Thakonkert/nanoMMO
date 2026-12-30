@@ -45,6 +45,39 @@ TEST(Blows, LandWhenTheWeaponSays) {
   EXPECT_FLOAT_EQ(beats[0].at, 0.5f);
 }
 
+TEST(Blows, HoldLongerTheHarderTheyPushAndLift) {
+  const auto weight = [](float push, float lift) {
+    nanommo::skills::Skill skill;
+    nanommo::skills::Blow& blow = *skill.mutable_effect()->add_blows();
+    blow.set_push(push);
+    blow.set_lift(lift);
+    return nanommo::BeatsOf(skill, nullptr).at(0).weight;
+  };
+
+  EXPECT_FLOAT_EQ(weight(0.0f, 0.0f), 1.0f);
+  EXPECT_FLOAT_EQ(weight(0.4f, 0.0f), 1.5f);
+  EXPECT_FLOAT_EQ(weight(0.0f, -1.0f), 1.5f);
+  EXPECT_FLOAT_EQ(weight(1.5f, 2.0f), 2.5f);
+}
+
+TEST(Blows, EachReachesAsFarAsItsMove) {
+  nanommo::skills::Skill skill;
+  skill.mutable_effect()->set_damage(10);
+  nanommo::skills::Blow& narrow = *skill.mutable_effect()->add_blows();
+  narrow.set_reach(2.0f);
+  narrow.set_damage(5);
+  nanommo::skills::Blow& wide = *skill.mutable_effect()->add_blows();
+  wide.set_reach(5.0f);
+  wide.set_damage(5);
+  wide.set_all(true);
+  const Figure you = {.id = 1, .target = kWolf};
+  const std::vector<Figure> figures = {you, Wolf(4.0f)};
+
+  EXPECT_TRUE(nanommo::StruckBy(skill, nullptr, you, figures, 0).empty());
+  EXPECT_EQ(nanommo::StruckBy(skill, nullptr, you, figures, 1),
+            std::vector<uint32_t>{kWolf});
+}
+
 TEST(Blows, StrikeTheTargetInReach) {
   const nanommo::items::Weapon hammer = Hammer();
   const Figure you = {.id = 1, .target = kWolf};
@@ -56,6 +89,18 @@ TEST(Blows, StrikeTheTargetInReach) {
   EXPECT_TRUE(nanommo::StruckBy(Swing(1.0f), &hammer, {.id = 1},
                                 {{.id = 1}, Wolf(1.5f)})
                   .empty());
+}
+
+TEST(Blows, StrikeALargeTargetAtItsEdge) {
+  const nanommo::items::Weapon hammer = Hammer();
+  const Figure you = {.id = 1, .target = kWolf};
+  Figure large = Wolf(4.5f);
+
+  EXPECT_TRUE(
+      nanommo::StruckBy(Swing(1.0f), &hammer, you, {you, large}).empty());
+  large.girth = 2.6f;
+  EXPECT_EQ(nanommo::StruckBy(Swing(1.0f), &hammer, you, {you, large}),
+            std::vector<uint32_t>{kWolf});
 }
 
 TEST(Blows, StrikeAroundTheTargetWithABlast) {

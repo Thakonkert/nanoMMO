@@ -359,6 +359,12 @@ class ServerTest : public ::testing::Test {
       }
     }
     if (database_) {
+      for (const uint32_t id : characters_) {
+        EXPECT_TRUE(database_
+                        ->Run("DELETE FROM guild_gold WHERE player = ?",
+                              {absl::StrCat(id)})
+                        .ok());
+      }
       EXPECT_TRUE(
           database_->Run("DELETE FROM guilds WHERE world = ?", {world_}).ok());
     }
@@ -1571,6 +1577,35 @@ TEST_F(ServerTest, SendsWhoAPlayerHasMetForTheQuestTheyStartWith) {
   EXPECT_EQ(alice.notices().back(), "You've met 1 of 3 for Faces.");
 }
 
+TEST_F(ServerTest, RemembersACinematicThatAPlayerHasWatched) {
+  nanommo::Content content;
+  content.cinematics = *nanommo::ParseCinematics(R"pb(
+    cinematics {
+      id: 1
+      name: "Dawn"
+      land: "Meadows"
+      new_character: true
+      shots {
+        orbit { radius: 5 up: 2 to: 90 }
+        seconds: 5
+      }
+    }
+  )pb");
+  absl::StatusOr<std::unique_ptr<nanommo::Server>> server =
+      Create(content, Services());
+  ASSERT_TRUE(server.ok()) << server.status();
+  TestPlayer alice(io_, *client_tls_, (*server)->port(), Token(alice_),
+                   content);
+  ASSERT_TRUE(RunUntil([&] { return alice.quests().has_value(); }));
+  EXPECT_TRUE(alice.quests()->flags().empty());
+
+  nanommo::protocol::Input watch;
+  watch.set_watch(1);
+  alice.Send(watch);
+  ASSERT_TRUE(RunUntil([&] { return !alice.quests()->flags().empty(); }));
+  EXPECT_EQ(alice.quests()->flags(0), nanommo::WatchedFlag(1));
+}
+
 TEST_F(ServerTest, StopsAnNpcForThePlayerWhoTalksToIt) {
   nanommo::Content content;
   content.npcs = *nanommo::ParseNpcs(R"pb(
@@ -1763,6 +1798,57 @@ TEST_F(ServerTest, FoundsAGuildFromTheGame) {
     return bob.guild()->name() == "Stone Bears" && bob.bag().revision() >= 2;
   }));
   EXPECT_EQ(bob.bag().gold(), 0u);
+}
+
+TEST_F(ServerTest, GoldGoesThroughTheGuildsBank) {
+  for (const uint32_t id : {alice_, bob_}) {
+    ASSERT_TRUE(database_
+                    ->Run("UPDATE players SET gold = 100, items_revision = 1 "
+                          "WHERE id = ?",
+                          {absl::StrCat(id)})
+                    .ok());
+  }
+  ASSERT_TRUE(guilds_->Create(world_, alice_, "Iron Wolves").ok());
+  ASSERT_TRUE(guilds_->Invite(alice_, bob_).ok());
+  ASSERT_TRUE(guilds_->Accept(bob_).ok());
+  nanommo::Players saver(*database_, *redis_);
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
+  ASSERT_TRUE(RunUntil(
+      [&] { return alice.bag().gold() == 100 && bob.bag().gold() == 100; }));
+
+  nanommo::protocol::Input input;
+  input.mutable_guild()->set_deposit(101);
+  bob.Send(input);
+  ASSERT_TRUE(RunUntil([&] {
+    return !bob.notices().empty() &&
+           bob.notices().back() == "You haven't that much gold.";
+  }));
+  input.mutable_guild()->set_deposit(60);
+  bob.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return alice.guild()->bank().log_size() == 1; }));
+  EXPECT_EQ(alice.guild()->bank().gold(), 0u);
+  EXPECT_EQ(alice.guild()->bank().log(0).at(), 0);
+  EXPECT_EQ(alice.guild()->bank().log(0).name(), names_[bob_]);
+  ASSERT_TRUE(RunUntil([&] { return bob.bag().gold() == 40; }));
+  EXPECT_EQ(bob.bag().bank_moves_size(), 0);
+
+  ASSERT_TRUE(saver.Flush().ok());
+  ASSERT_TRUE(RunUntil([&] { return alice.guild()->bank().gold() == 60; }));
+  EXPECT_GT(alice.guild()->bank().log(0).at(), 0);
+
+  input.mutable_guild()->set_withdraw(25);
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return alice.bag().gold() == 125; }));
+  ASSERT_TRUE(RunUntil([&] { return bob.guild()->bank().gold() == 35; }));
+  EXPECT_EQ(bob.guild()->bank().log(0).gold(), -25);
+  ASSERT_TRUE(saver.Flush().ok());
+
+  input.mutable_guild()->set_disband(true);
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return alice.bag().gold() == 160; }));
+  EXPECT_EQ(bob.bag().gold(), 40u);
 }
 
 TEST_F(ServerTest, OthersSeeTheGuildWithYourName) {

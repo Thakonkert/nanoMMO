@@ -7,8 +7,8 @@
 #include <limits>
 #include <optional>
 #include <span>
+#include <tuple>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 #include <meshoptimizer.h>
@@ -50,6 +50,9 @@ Skinned Unwelded(const Skinned& welded) {
     loose.bones.push_back(welded.bones[corner]);
     loose.weights.push_back(welded.weights[corner]);
     loose.nths.push_back(welded.nths[corner]);
+    if (!welded.worn.empty()) {
+      loose.worn.push_back(welded.worn[corner]);
+    }
     if (!welded.rounded.empty()) {
       loose.rounded.push_back(welded.rounded[corner]);
     }
@@ -95,13 +98,16 @@ Skinned Numbered(const Skinned& welded) {
   return numbered;
 }
 
-// As world.vert reads them, by the 2 at the end.
-std::vector<Vector4> Tangents(const std::vector<unsigned char>& nths) {
+// As world.vert reads them, by the 2 at the end, or a 3 on what shows wear in
+// instanced.vert.
+std::vector<Vector4> Tangents(const Skinned& skinned) {
   std::vector<Vector4> tangents;
-  tangents.reserve(nths.size());
-  for (const unsigned char nth : nths) {
+  tangents.reserve(skinned.nths.size());
+  for (std::size_t i = 0; i < skinned.nths.size(); ++i) {
+    const unsigned char nth = skinned.nths[i];
+    const bool worn = i < skinned.worn.size() && skinned.worn[i] != 0;
     tangents.push_back({nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
-                        nth == 2 ? 1.0f : 0.0f, 2.0f});
+                        nth == 2 ? 1.0f : 0.0f, worn ? 3.0f : 2.0f});
   }
   return tangents;
 }
@@ -118,7 +124,7 @@ Mesh Uploaded(const Skinned& welded) {
   mesh.colors = Copied<unsigned char>(skinned.colors);
   mesh.boneIndices = Copied<unsigned char>(skinned.bones);
   mesh.boneWeights = Copied<float>(skinned.weights);
-  mesh.tangents = Copied<float>(Tangents(skinned.nths));
+  mesh.tangents = Copied<float>(Tangents(skinned));
   if (skinned.rounded.size() == skinned.points.size()) {
     mesh.texcoords2 = Copied<float>(skinned.rounded);
   }
@@ -171,10 +177,10 @@ Outfits::~Outfits() {
 }
 
 const Mesh& Outfits::Of(const std::vector<Part>& parts) {
-  std::vector<std::pair<unsigned int, unsigned int>> key;
+  std::vector<std::tuple<unsigned int, unsigned int, bool>> key;
   key.reserve(parts.size());
-  for (const auto& [mesh, color] : parts) {
-    key.emplace_back(mesh->vaoId, ColorToInt(color));
+  for (const auto& [mesh, color, worn] : parts) {
+    key.emplace_back(mesh->vaoId, ColorToInt(color), worn);
   }
   if (const auto known = outfits_.find(key); known != outfits_.end()) {
     known->second.drawn = ++drawn_;
@@ -189,10 +195,9 @@ const Mesh& Outfits::Of(const std::vector<Part>& parts) {
     }
   }
   Skinned joined;
-  const bool rounded = std::ranges::all_of(parts, [](const Part& part) {
-    return part.first->texcoords2 != nullptr;
-  });
-  for (const auto& [mesh, color] : parts) {
+  const bool rounded = std::ranges::all_of(
+      parts, [](const Part& part) { return part.mesh->texcoords2 != nullptr; });
+  for (const auto& [mesh, color, worn] : parts) {
     Skinned& part = parts_[mesh->vaoId];
     if (part.faces.empty()) {
       part = Weld(*mesh);
@@ -209,6 +214,7 @@ const Mesh& Outfits::Of(const std::vector<Part>& parts) {
     Append(joined.bones, part.bones);
     Append(joined.weights, part.weights);
     Append(joined.nths, part.nths);
+    joined.worn.resize(joined.nths.size(), worn ? 1 : 0);
     if (rounded) {
       for (const Vector2& corner : part.rounded) {
         joined.rounded.push_back({corner.x, TintRounded(corner.y, color)});

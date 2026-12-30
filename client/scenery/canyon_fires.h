@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "client/scenery/canyons.h"
-#include "client/scenery/crossing.h"
+#include "client/scenery/flames.h"
 #include "client/scenery/shapes.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -28,8 +28,8 @@ std::vector<Frame> FiresOf(const Terrain& terrain,
 /// ```
 std::vector<CanyonPiece> FireBowls(std::span<const Frame> fires);
 
-std::vector<TaperFlame> FireFlames(std::span<const Frame> fires,
-                                   const world::Canyons::Fires& look);
+std::vector<Flame> FireFlames(std::span<const Frame> fires,
+                              const world::Canyons::Fires& look);
 
 }  // namespace nanommo
 

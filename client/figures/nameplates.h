@@ -2,7 +2,6 @@
 #define NANOMMO_CLIENT_FIGURES_NAMEPLATES_H_
 
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -24,10 +23,6 @@ float Above(const Figure& figure);
 /// A name comes once a second, and a dead monster has no plate.
 bool HasNameplate(const Figure& figure);
 
-/// Opacity of the emblem over a player in a battle. Fades from the moment of
-/// death.
-float EmblemShown(const Figure& figure);
-
 /// std::nullopt for no faction, or for one this client doesn't know.
 std::optional<Color> FactionMark(const Figure& figure);
 
@@ -42,8 +37,8 @@ struct Noticed {
   const Terrain* land = nullptr;
   const protocol::Party* party = nullptr;
   std::vector<ImVec4> taken;
-  /// In a battle, players have the emblem of their faction and no name.
-  const std::map<uint32_t, factions::Faction>* emblems = nullptr;
+  /// Players are anonymous in a battle, and their uniforms tell their factions.
+  bool battle = false;
 };
 
 bool ShowsName(const Figure& figure, const Noticed& noticed);

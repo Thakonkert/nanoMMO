@@ -1,19 +1,23 @@
 #ifndef NANOMMO_CLIENT_FIGURES_FIGURES_H_
 #define NANOMMO_CLIENT_FIGURES_FIGURES_H_
 
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include <raylib.h>
 
 #include "client/figures/head.h"
+#include "common/content/figures.h"
 #include "common/content/figures.pb.h"
 
 namespace nanommo {
 
-/// Replaces the model's meshes. `metre` is a meter in model units.
+/// Replaces the model's meshes. `metre` is a meter in model units. `half` is
+/// multiplied into the left half of the face.
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
-           float blend = 0.0f, const HeadShape& head = {});
+           float blend = 0.0f, const HeadShape& head = {},
+           std::optional<Color> half = std::nullopt);
 
 /// The parts' mesh, for what goes over the model's own.
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
@@ -25,10 +29,16 @@ Mesh Loosened(const Model& model, const std::vector<figures::Part>& parts,
               float metre, int bone, float scale);
 
 /// Grown on HeadBallOf() the body (see hair.h). `most` is how far the hair
-/// stands off the ball, in radii. 0 for as it grows.
+/// stands off the ball, in radii. 0 for as it grows. `way` is Lit()'s.
 Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
               const figures::Locks& style, float metre,
-              const HeadShape& head = {}, float most = 0.0f);
+              const HeadShape& head = {}, float most = 0.0f, uint32_t way = 0);
+
+/// The mouth and both eyes with their lines, just off HeadBallOf() the body. An
+/// empty mesh for a pick without them.
+Mesh DrawFace(const Model& model, const std::vector<figures::Part>& body,
+              const figures::Figures& figures, const FacePick& pick,
+              float metre, const HeadShape& head = {});
 
 }  // namespace nanommo
 

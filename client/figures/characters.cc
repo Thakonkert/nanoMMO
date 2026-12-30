@@ -53,6 +53,12 @@ constexpr float kSinks = 4.0f;
 // Of the give of a landing, for one who runs on.
 constexpr float kRunsOn = 0.6f;
 
+// The clip of each motion, among the `count` of Bake().
+std::array<int, protocol::Motion_ARRAYSIZE> ClipsOf(int count) {
+  constexpr int kBack = 4;
+  return {0, 1, 2, 0, 3, 0, count > kBack ? kBack : 1};
+}
+
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
   const float t = seconds + phase;
@@ -113,6 +119,9 @@ constexpr float kGhostGlow = 1.5f;
 
 // How far hair stands off the head under a hood, in radii of the head.
 constexpr float kTucked = 0.09f;
+
+// How many ways the light falls on a hairstyle, by the character.
+constexpr uint32_t kHairWays = 4;
 
 // In radians, which keeps what's on the back off the horse.
 constexpr float kRidingSlant = 55.0f * DEG2RAD;
@@ -280,7 +289,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
       Unload(character);
       return;
     }
-    character.clip_for = {0, 1, 2, 0, 3};
+    character.clip_for = ClipsOf(character.clip_count);
     Ready(character, rig);
     characters_.push_back(character);
   }
@@ -303,12 +312,13 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
     Unload(character);
     return;
   }
-  character.clip_for = {0, 1, 2, 0, 3};
+  character.clip_for = ClipsOf(character.clip_count);
   Ready(character, rig);
   if (!body.idles().empty()) {
     character.idles = Idles(body.idles(), character.rigging);
   }
   character.scale = height / HeightOf(rig);
+  character.bone = body.material() == monsters::BONE;
   const BoundingBox box = GetMeshBoundingBox(character.model.meshes[0]);
   const Vector3 size =
       Vector3Scale(Vector3Subtract(box.max, box.min), 0.5f * character.scale);
@@ -341,14 +351,15 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
   character.walk_speed = rig.walk().speed();
   character.run_speed = rig.run().speed();
   for (const protocol::Motion motion :
-       {protocol::MOTION_WALK, protocol::MOTION_RUN}) {
+       {protocol::MOTION_WALK, protocol::MOTION_RUN, protocol::MOTION_BACK}) {
     character.footfalls[motion] = Footfalls(
         character.clips[character.clip_for[motion]], left_foot, right_foot);
   }
   character.rigging = Rigging(rig, character.build, character.model);
   for (const auto& [motion, gait] :
        {std::pair{protocol::MOTION_WALK, &rig.walk()},
-        std::pair{protocol::MOTION_RUN, &rig.run()}}) {
+        std::pair{protocol::MOTION_RUN, &rig.run()},
+        std::pair{protocol::MOTION_BACK, &rig.back()}}) {
     if (!gait->armed().keys().empty()) {
       character.armed[motion] = {character.rigging.Of(gait->armed()),
                                  character.rigging.Of(gait->armed(), true)};
@@ -405,12 +416,15 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
   const float metre = 1.0f / character.scale;
   character.head =
       HeadShape(figures.head(), HeadBallOf(character.model, body, metre));
-  nanommo::Dress(character.model, body, metre, 0.0f, character.head);
+  const uint32_t half = figures.face().half_color();
+  nanommo::Dress(character.model, body, metre, 0.0f, character.head,
+                 half != 0 ? std::optional(GetColor(half)) : std::nullopt);
   character.dressed = true;
 }
 
 const Characters::Hair* Characters::HairOf(const Character& character,
-                                           int style, bool tucked) const {
+                                           int style, uint32_t id,
+                                           bool tucked) const {
   if (!character.dressed || style < 0 || style >= figures_.hairs_size()) {
     return nullptr;
   }
@@ -420,18 +434,32 @@ const Characters::Hair* Characters::HairOf(const Character& character,
   }
   tucked = tucked && look.has_locks();
   auto& hairs = tucked ? character.tucked : character.hairs;
-  const auto [found, fresh] = hairs.try_emplace(style);
+  const uint32_t way = look.has_locks() ? id % kHairWays : 0;
+  const auto [found, fresh] = hairs.try_emplace({style, way});
   Hair& hair = found->second;
   if (fresh) {
     const float metre = 1.0f / character.scale;
     hair.mesh = look.has_locks()
                     ? GrowHair(character.model, hair_body_, look.locks(), metre,
-                               character.head, tucked ? kTucked : 0.0f)
+                               character.head, tucked ? kTucked : 0.0f, way)
                     : Parts(character.model, Unfold(look.parts()), metre,
                             character.head);
     hair.rear = RearOf(hair.mesh);
   }
   return &hair;
+}
+
+const Mesh* Characters::FaceOn(const Character& character,
+                               const FacePick& pick) const {
+  if (!character.dressed || (pick.eyes < 0 && pick.mouth < 0)) {
+    return nullptr;
+  }
+  const auto [found, fresh] = character.faces.try_emplace(pick);
+  if (fresh) {
+    found->second = DrawFace(character.model, hair_body_, figures_, pick,
+                             1.0f / character.scale, character.head);
+  }
+  return found->second.vertexCount > 0 ? &found->second : nullptr;
 }
 
 Characters::~Characters() {
@@ -468,6 +496,9 @@ void Characters::Unload(Character& character) {
     for (const auto& [style, hair] : *hairs) {
       UnloadMesh(hair.mesh);
     }
+  }
+  for (const auto& [pick, face] : character.faces) {
+    UnloadMesh(face);
   }
   UnloadModelAnimations(character.clips, character.clip_count);
   UnloadModel(character.model);
@@ -830,6 +861,18 @@ void Characters::Learn(uint32_t skill, const skills::Look& look) {
   if (!look.move().keys().empty()) {
     moves_[skill] = look.move();
   }
+  for (const Character& character : characters_) {
+    character.grips.erase(skill);
+  }
+}
+
+const skills::Move* Characters::MoveOf(uint32_t skill) const {
+  if (const auto found = moves_.find(skill); found != moves_.end()) {
+    return &found->second;
+  }
+  const skills::Skill* made =
+      IsMade(skill) && made_ != nullptr ? made_->Find(skill) : nullptr;
+  return made != nullptr ? &made->look().move() : nullptr;
 }
 
 void Characters::LearnEmote(const skills::Emote& emote) {
@@ -854,7 +897,7 @@ Characters::Pose Characters::PoseFor(const Character& character,
   const int index =
       motion >= 0 && motion < std::ssize(character.clip_for) ? motion : 0;
   const ModelAnimation& clip = character.clips[character.clip_for[index]];
-  if (motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN) {
+  if (Going(motion)) {
     time /= Pace(character, motion);
   }
   return {&clip, FrameAt(clip, time, index != protocol::MOTION_DEAD)};
@@ -862,8 +905,7 @@ Characters::Pose Characters::PoseFor(const Character& character,
 
 std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
   if (characters_.empty() || figure.swim != Swim::kNone || figure.leap.aloft ||
-      (figure.to != protocol::MOTION_WALK &&
-       figure.to != protocol::MOTION_RUN)) {
+      !Going(figure.to)) {
     return std::nullopt;
   }
   const Character& character = For(figure);
@@ -903,7 +945,8 @@ Rear Characters::RearUnder(const Character& character,
                            const Figure& figure) const {
   Rear rear = character.rear;
   if (figure.features && !Covered(character, figure, &Garment::covers_hair)) {
-    if (const Hair* hair = HairOf(character, figure.features->hair)) {
+    if (const Hair* hair =
+            HairOf(character, figure.features->hair, figure.id)) {
       // It falls over what's on the back.
       rear.head = std::max(rear.head, hair->rear.head);
     }
@@ -1006,6 +1049,7 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
     Model seated = character.model;
     Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, seated);
+    RestHand(character, figure, 1.0f - figure.seated);
     Apply(Partly(BendAt(ride_, 0.0f), figure.seated), character.joints,
           1.0f / character.scale, seated);
     return;
@@ -1016,6 +1060,7 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
     Model floating = character.model;
     Blend(*dry.clip, dry.frame, *rest.clip, rest.frame, afloat, floating);
+    RestHand(character, figure, 1.0f - afloat);
     Apply(Partly(SwimmingBend(figure), afloat), character.joints,
           1.0f / character.scale, floating);
     return;
@@ -1028,6 +1073,7 @@ void Characters::PoseBody(const Character& character,
     Model moving = character.model;
     Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne + dashes,
           moving);
+    RestHand(character, figure, 1.0f - dashes);
     PoseLeap(character, figure, airborne);
     if (character.dash && dashes > 0.0f) {
       if (figure.to == protocol::MOTION_IDLE && airborne <= 0.0f) {
@@ -1048,18 +1094,35 @@ void Characters::PoseBody(const Character& character,
   // Players share the model's bones, which are posed right before each draw.
   Model model = character.model;
   Blend(*from.clip, from.frame, *to.clip, to.frame, figure.blend, model);
+  const auto rests = [](protocol::Motion motion) {
+    return motion == protocol::MOTION_IDLE || motion == protocol::MOTION_WALK ||
+                   motion == protocol::MOTION_RUN
+               ? 1.0f
+               : 0.0f;
+  };
+  RestHand(character, figure,
+           Lerp(rests(figure.from), rests(figure.to), figure.blend));
   PoseArmed(character, figure, figure.from, from, 1.0f - figure.blend);
   PoseArmed(character, figure, figure.to, to, figure.blend);
   const float metre = 1.0f / character.scale;
   if (figure.from == protocol::MOTION_IDLE && figure.blend < 1.0f) {
     PoseIdle(character, figure, true, 1.0f - figure.blend);
   }
-  const auto move = moves_.find(figure.to_skill);
+  const skills::Move* move = MoveOf(figure.to_skill);
   if (swing_) {
     PoseFight(character, figure);
-  } else if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
-    Turn(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
-         metre, model.skeleton, model.currentPose);
+  } else if (figure.to == protocol::MOTION_SKILL && move != nullptr) {
+    Turn(BendAt(*move, figure.to_time * 1000.0f), character.joints, metre,
+         model.skeleton, model.currentPose);
+    if (!move->tracks().empty()) {
+      const auto [grip, fresh] = character.grips.try_emplace(figure.to_skill);
+      if (fresh) {
+        grip->second = character.rigging.Of(*move);
+      }
+      const PlayedMove played{.move = &grip->second,
+                              .ms = figure.to_time * 1000.0f};
+      character.rigging.Grip({&played, 1}, model);
+    }
   }
   if (figure.to == protocol::MOTION_IDLE) {
     PoseIdle(character, figure, false, figure.blend);
@@ -1073,6 +1136,24 @@ void Characters::PoseBody(const Character& character,
   PoseLeap(character, figure, 0.0f);
   Spread(character, figure);
   SkinBones(model);
+}
+
+void Characters::RestHand(const Character& character, const Figure& figure,
+                          float share) const {
+  const ArmBones& arm = character.arms[0];
+  if (HeldIn(0, figure) != nullptr) {
+    share *= LetsGo(figure.stows[0]);
+  }
+  if (arm.lower < 0 || arm.hand < 0 || share <= 0.0f) {
+    return;
+  }
+  const Transform* bind = character.model.skeleton.bindPose;
+  const Transform* pose = character.model.currentPose;
+  const Quaternion along = QuaternionMultiply(
+      QuaternionInvert(bind[arm.lower].rotation), bind[arm.hand].rotation);
+  Quaternion& turn = character.model.currentPose[arm.hand].rotation;
+  turn = QuaternionSlerp(
+      turn, QuaternionMultiply(pose[arm.lower].rotation, along), share);
 }
 
 void Characters::PoseArmed(const Character& character, const Figure& figure,
@@ -1139,9 +1220,7 @@ float Characters::Dashes(const Character& character, const Figure& figure) {
 }
 
 float Characters::Airborne(const Character& character, const Figure& figure) {
-  const bool leaps = figure.to == protocol::MOTION_IDLE ||
-                     figure.to == protocol::MOTION_WALK ||
-                     figure.to == protocol::MOTION_RUN;
+  const bool leaps = figure.to == protocol::MOTION_IDLE || Going(figure.to);
   if (!character.leaps || !leaps) {
     return 0.0f;
   }
@@ -1297,9 +1376,7 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
 
 float Characters::Afloat(const Figure& figure) const {
   // A fighter keeps the pose of the skill where they can still stand.
-  const bool swims = figure.to == protocol::MOTION_IDLE ||
-                     figure.to == protocol::MOTION_WALK ||
-                     figure.to == protocol::MOTION_RUN ||
+  const bool swims = figure.to == protocol::MOTION_IDLE || Going(figure.to) ||
                      figure.to == protocol::MOTION_DEAD;
   return swims && !tread_.keys().empty() && !swim_.keys().empty()
              ? figure.afloat
@@ -1518,23 +1595,32 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
                        .waterline = figure.position.y + figure.soaked,
                        .charred = figure.charred,
                        .matte = figure.monster ? kMatte : 0.0f,
+                       .wear = character.scale,
+                       .bone = character.bone,
                        .water = figure.water};
   const std::span bones(character.model.boneMatrices,
                         character.model.skeleton.boneCount);
   std::vector<Outfits::Part> parts;
-  auto draw = [&](const Model& model, Color tint) {
-    parts.emplace_back(&model.meshes[0], tint);
+  auto draw = [&](const Model& model, Color tint, bool worn = true) {
+    parts.push_back({&model.meshes[0], tint, worn});
   };
   if (figure.body && (!character.dressed || character.tinted)) {
     draw(character.model, color);
   } else if (figure.body) {
     const Features features =
         figure.features ? *figure.features : FeaturesOf(figures_, figure.id);
-    draw(character.model, GetColor(features.skin));
+    const Color skin = GetColor(features.skin);
+    draw(character.model, skin, false);
+    if (const Mesh* face = FaceOn(
+            character,
+            FaceOf(figures_, features, figure.npc ? figure.kind : figure.id))) {
+      parts.push_back({face, skin});
+    }
     if (!Covered(character, figure, &Garment::covers_hair)) {
       const bool tucked = Covered(character, figure, &Garment::tucks_hair);
-      if (const Hair* hair = HairOf(character, features.hair, tucked)) {
-        parts.emplace_back(&hair->mesh, GetColor(features.hair_color));
+      if (const Hair* hair =
+              HairOf(character, features.hair, figure.id, tucked)) {
+        parts.push_back({&hair->mesh, GetColor(features.hair_color)});
       }
     }
   }
@@ -1567,9 +1653,9 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
 
   if (!parts.empty()) {
     // One on its own takes its tint as it's drawn.
-    look.color = parts.size() == 1 ? parts[0].second : WHITE;
+    look.color = parts.size() == 1 ? parts[0].color : WHITE;
     if (parts.size() == 1) {
-      parts[0].second = WHITE;
+      parts[0].color = WHITE;
     }
     into.Add(outfits_.Of(parts), bones, placed, look);
   }
@@ -1657,7 +1743,11 @@ void Characters::DrawLoose(const Character& character, const Figure& figure,
     into.Add(piece->second.model.meshes[0],
              MatrixMultiply(QuaternionToMatrix(loose.where.turn),
                             MatrixTranslate(at.x, at.y, at.z)),
-             {.color = color, .dissolve = dissolve});
+             {.color = color,
+              .dissolve = dissolve,
+              .matte = figure.monster ? kMatte : 0.0f,
+              .wear = 1.0f,
+              .bone = character.bone});
   }
 }
 
@@ -1777,16 +1867,20 @@ std::vector<Face> Characters::BodyFaces() const {
 
 void Characters::DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
                             float dissolve, bool glows, Instances& into) {
-  const auto add = [&](const Model& model, float emission) {
+  // Meters to a unit of the mesh.
+  const Matrix& sized = weapon.sized;
+  const float metre = Vector3Length({sized.m0, sized.m1, sized.m2});
+  const auto add = [&](const Model& model, float emission, float wear) {
     into.Add(model.meshes[0], at,
              {.color = ColorTint(
                   model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color, color),
               .emission = emission,
-              .dissolve = dissolve});
+              .dissolve = dissolve,
+              .wear = wear});
   };
-  add(weapon.model, 0.0f);
+  add(weapon.model, 0.0f, glows ? metre : 0.0f);
   if (weapon.glow) {
-    add(*weapon.glow, glows ? weapon.light : 0.0f);
+    add(*weapon.glow, glows ? weapon.light : 0.0f, 0.0f);
   }
 }
 

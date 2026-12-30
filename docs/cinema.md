@@ -2,7 +2,8 @@
 
 `nanommo_cinema` renders shots of the lands through the client's renderer a frame at a time, at a
 chosen size and as slowly as a frame needs, with the game clock able to run slower than the film's.
-It encodes the shots with the game's sounds, and made the trailer and the weather shots.
+It encodes the shots with the game's sounds, and made the trailer and the weather shots. The game plays the
+same shots in its [cinematics](cinematics.md), with lines of text over them.
 
 ```sh
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out
@@ -15,6 +16,8 @@ It encodes the shots with the game's sounds, and made the trailer and the weathe
 ./build/bin/nanommo_cinema shores Ashlands                                             # by the sea
 ```
 
+The name of a [cinematic](cinematics.md) in place of the file films its shots, without the lines of text.
+
 `check` walks through the shots without drawing them and prints the first time a player or a living
 monster stands in a building, a tree, a boulder or a terminal, such as the fountain in the square.
 
@@ -22,7 +25,7 @@ It needs ffmpeg on the path, which takes raw RGBA frames through a pipe and adds
 
 ## Shots
 
-A film is a text file of shots (`tools/cinema/film.proto`), in the content files' format. A shot has
+A film is a text file of shots (`common/content/film.proto`), in the content files' format. A shot has
 a land, a length and a camera.
 
 | Field | What it does |
@@ -45,8 +48,8 @@ a land, a length and a camera.
   shot's fog, sun, light and clouds apply over them each frame. Lightning is seeded from the shot's
   name, which repeats it between renders.
 - A player whose `at` has `sea` flies level, with the heights of its legs above the sea as well.
-- A player's `faction` picks the [uniform](factions.md#campus-martius) they wear in a `lobby`, which is that of
-  `lobby_faction` without it.
+- A player's `faction` picks the [uniform](factions.md#campus-martius) they wear in Campus Martius. In a `lobby`,
+  it's that of `lobby_faction` without it.
 - `follow` films a player with the camera of the game, at a distance and a tilt and with a turn from `yaw` to
   `yaw_end`, which gives way to houses and [opens up](buildings.md#the-camera-in-town) the one that the player is in.
 - `shoulder` puts the camera behind a player, at a height and to one side, looking past them at a
@@ -63,7 +66,7 @@ film's.
 
 ## The stage
 
-The stage (`tools/cinema/film.h`) plays out the shot's players and monsters on the game clock and
+The stage (`client/cinematics/stage.h`) plays out the shot's players and monsters on the game clock and
 hands the client's animator the world as the server would send it.
 
 - Players walk or run at the server's speeds and cast skills at given times. A blow lands at the
@@ -73,7 +76,7 @@ hands the client's animator the world as the server would send it.
 - `gestures` play emotes by their id in `emotes.txtpb`, for `lasts` seconds or until the next leg or gesture.
 - `corrupted` gives a monster the cells and the glow of a [corrupted one](monsters.md#corrupted-monsters).
 - `faction` gives a tower or a guardian the colors of a faction by its id in `factions.txtpb`.
-- `npcs` stand and walk as players do, without the lines and rounds of `npcs.txtpb`.
+- `npcs` stand, walk and play `gestures` as players do, without the lines and rounds of `npcs.txtpb`.
 - Players dash at the times in their `dashes`, by the numbers of the land's `dash`, which moves what comes
   after in their `legs` along with them. A film doesn't stop them at obstacles.
 - Monsters can charge a player and swing once in reach. A pack spreads many of a kind round a point

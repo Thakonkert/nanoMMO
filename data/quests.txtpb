@@ -72,3 +72,219 @@ quests {
   gold: 50
 }
 # --8<-- [end:first]
+
+# The main story, in order. Each sets the flag that the next one needs.
+
+quests {
+  id: 5
+  name: "The Field beyond the Lake"
+  giver: 14
+  land: "Meadows"
+  text: "I'm Osric Penn, and you'll have heard what I hit with the plow. I haven't been back since, and people have started asking me whether I made it up. Would you walk out past the lake and look at the furrow for me? I'd rather hear it from someone who hasn't seen it before."
+  visit {
+    land: "Meadows"
+    x: 103
+    z: -4
+    radius: 9
+    where: "The field beyond the lake"
+  }
+  thanks: "So the furrow runs straight across, and the grass beyond it stands in rows. That's what I saw as well, and I've been plowing that field since I was ten. People have started to call it the Fault, after that line. I'm glad it isn't just me."
+  experience: 150
+  gold: 20
+  sets: "saw_the_furrow"
+}
+
+quests {
+  id: 6
+  name: "Two Squares"
+  giver: 14
+  land: "Meadows"
+  text: "The carpenter still has both squares hanging on the wall, and won't use either. I'd like to know who else has seen the corruption before I go back out there. The Guard keeps a count of it by the gate, and the Healer has been treating people for something."
+  meet {
+    npc: 1
+    text: "Osric sent you? I've got eleven reports on the board, and nine of them are from the last two weeks. They come from the wood, from the pasture and from under a floor in town."
+    text: "What bothers me is that they agree with each other. When people make things up, one of them always has a dragon in it. All eleven say black squares, gone by morning."
+  }
+  meet {
+    npc: 3
+    text: "I've dressed four of those burns by now. They're cold to the touch, they have a straight edge, and they close by themselves before the next day."
+    text: "The shepherd had a scar on that hand since childhood, and I've known that scar for years. It went away with the burn. I don't have a word for a wound that takes an older one with it."
+  }
+  thanks: "Eleven, and the Healer's four on top of that. I don't know whether that makes me feel better. The carpenter has made a new square by now, and it disagrees with both of the old ones."
+  experience: 200
+  gold: 20
+  needs: "saw_the_furrow"
+  sets: "heard_the_accounts"
+}
+
+quests {
+  id: 7
+  name: "What Walks in Circles"
+  giver: 1
+  land: "Meadows"
+  text: "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on its hide, don't fight it alone."
+  kill { monster: 14 count: 4 }
+  thanks: "The path is quiet again. One of the hunters told me the stags had worn a ring into the grass, and it was the same size as the one the horse left. I measured both, and I'd have been happier if they had been different."
+  experience: 300
+  prizes { item: 2 count: 2 }
+  needs: "heard_the_accounts"
+  sets: "broke_the_circle"
+}
+
+quests {
+  id: 8
+  name: "Cold Burns"
+  giver: 3
+  land: "Meadows"
+  text: "The shepherd remembers two places from that night, the pasture south of the river and the spot where the road goes into the southern wood. I'd like to know what the ground looks like there now. Take these potions with you, and please don't touch it if it's still black."
+  visit {
+    land: "Meadows"
+    x: -25
+    z: 85
+    radius: 10
+    where: "The pasture south of the river"
+  }
+  visit {
+    land: "Meadows"
+    x: -58
+    z: 102
+    radius: 9
+    where: "The road into the southern wood"
+  }
+  thanks: "Green grass in both places, then, and no sign of a fire. I compared the shepherd's hand with my notes this morning. I had written that the scar was on the left, and the shepherd says it was on the right. One of us is wrong, and I was very sure."
+  experience: 300
+  prizes { item: 2 count: 3 }
+  needs: "broke_the_circle"
+  sets: "followed_the_shepherd"
+}
+
+quests {
+  id: 9
+  name: "The Road to Wenfold"
+  giver: 5
+  land: "Meadows"
+  text: "I used to tell a story about the baker of Wenfold, and last night I couldn't finish it. Wenfold is a village on the north road, forty houses or so, between the mill bridge and the crossroads. Would you go there and ask how it ends? Start at the crossroads, and you'll see the first roofs from there."
+  visit {
+    land: "Meadows"
+    x: -32
+    z: -74
+    radius: 9
+    where: "The mill bridge"
+  }
+  visit {
+    land: "Meadows"
+    x: -6
+    z: -78
+    radius: 9
+    where: "The crossroads on the north road"
+  }
+  thanks: "The bridge, and then the crossroads, with grass in between? I had lunch there in the autumn. There was a well, and a dog that slept in the road, and carts had to go around it. A village doesn't just go away. Sit down for a moment, I think I need to as well."
+  experience: 350
+  gold: 40
+  needs: "followed_the_shepherd"
+  sets: "walked_to_wenfold"
+}
+
+quests {
+  id: 10
+  name: "Names for the Houses"
+  giver: 5
+  land: "Meadows"
+  text: "I want to write Wenfold down while we still can. Most people in this town have a cousin there. Ask the Merchant who bought from the stall, ask the Trainer about the students, and ask the Farmer who lived in the first house on the left. I'll put the names next to one another."
+  meet {
+    npc: 2
+    text: "Wenfold? Of course, I sold them candles for years. There was a woman with a green door who took two dozen at a time, and her name was... give me a moment."
+    text: "That's odd. I have her in my book. Two dozen candles, paid in full, and where the name should be the page is just clean. I don't leave names out, it's how I get my money."
+  }
+  meet {
+    npc: 6
+    text: "Three of my students came from Wenfold. Good kids, always late, because it was an hour on foot. I still set out eight practice swords in the morning, and then I put three of them back."
+    text: "I couldn't tell you what they looked like. I can tell you how each of them held a sword."
+  }
+  meet {
+    npc: 14
+    text: "First house on the left was my cousin's. I helped build the roof, two summers ago. I could draw you the beams."
+    text: "Don't ask me for the name, though. I've been standing here all morning, trying to get to it."
+  }
+  thanks: "Candles, three practice swords and a roof. Everybody remembers what they did for those people, and nobody can say who they were. The Librarian at Candlemere keeps a history of the Meadows. The gate at the Tapers leads there, so please go and see what the book says."
+  experience: 300
+  gold: 50
+  needs: "walked_to_wenfold"
+  sets: "asked_for_names"
+}
+
+quests {
+  id: 11
+  name: "Two Copies"
+  giver: 11
+  land: "Candlemere"
+  text: "The Storyteller sent you about Wenfold? Then you should know that I have two copies of A History of the Meadows, from the same press. One lists five villages on the north road, and the other lists four. A third copy went down to the cellar with the Sleepless Scholars, who don't give books back. Get past three of them, and I'll have it."
+  kill { monster: 27 count: 3 }
+  thanks: "Thank you. I've read all three side by side now. The third one has five villages and a blank half page, as long as the part about Wenfold in the first. The ink hasn't faded, because there was no ink. The Ash Warden wrote to me about something in the Ashlands that wasn't there last year. I think you should see it."
+  experience: 500
+  gold: 80
+  needs: "asked_for_names"
+  sets: "read_the_copies"
+}
+
+quests {
+  id: 12
+  name: "Beetles on the Trail"
+  giver: 4
+  land: "Ashlands"
+  text: "The Librarian writes that you can look at a thing and tell it as it was. Good, because something stands out there, north of the second bend, and I'd like another pair of eyes on it. The beetles have come up out of the rock since then and sit all over the trail. Clear five of them, and we can talk about the rest."
+  kill { monster: 19 count: 5 }
+  thanks: "That will do for the trail. I've walked it for twenty years, and those beetles used to run from the heat of a torch. Now they gather on that side of the hill, all of them facing the same way. I've stopped telling people that part."
+  experience: 500
+  gold: 80
+  needs: "read_the_copies"
+  sets: "cleared_the_trail"
+}
+
+quests {
+  id: 13
+  name: "Marks in the Ash"
+  giver: 4
+  land: "Ashlands"
+  text: "I left a mark at both bends of the trail when I went out there. I'd like you to walk from the first one to the second and count your steps. I counted sixty-one on the way out, and fifty-four on the way back."
+  visit {
+    land: "Ashlands"
+    x: -19
+    z: -28
+    radius: 7
+    where: "The mark at the first bend"
+  }
+  visit {
+    land: "Ashlands"
+    x: -52
+    z: -61
+    radius: 7
+    where: "The mark at the second bend"
+  }
+  thanks: "Fifty-four, both ways? Then it has settled on a number, and I don't know whether that's better. Drink something before you go on, because there's no shade between the second bend and the glass."
+  experience: 500
+  prizes { item: 15 count: 2 }
+  needs: "cleared_the_trail"
+  sets: "followed_the_marks"
+}
+
+quests {
+  id: 14
+  name: "The Standing Glass"
+  giver: 4
+  land: "Ashlands"
+  text: "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised its hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
+  visit {
+    land: "Ashlands"
+    x: -58.9
+    z: -108
+    radius: 6
+    where: "The standing glass, north of the second bend"
+  }
+  thanks: "Before you did? No, don't say it again, I heard you. I'll write it down the way you told me, and I'll send one page to the Librarian and one to Kindlewick. If one of them comes back with a line missing, we'll at least know where to look. You've done more here than anybody had a right to ask."
+  experience: 1200
+  gold: 250
+  prizes { item: 36 count: 1 }
+  needs: "followed_the_marks"
+  sets: "stood_before_the_glass"
+}

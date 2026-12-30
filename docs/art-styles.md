@@ -60,6 +60,23 @@ what it finds out about the machine (`GraphicsFor`).
 | Is a phone, a browser, or a computer with a GPU inside its CPU | Medium | 100% | 60 |
 | Is another computer | High | 100% | 60 |
 
+A page draws up to two pixels per point (`kPixelRatio` in `client/platform/window.cc`), where a phone may have
+three. The interface has all of them, while the resolution of the world goes by the GPU.
+
+| A page at two pixels per point | Resolution of the world | Its pixels, next to one per point |
+|---|---|---|
+| Apple's M series, an RTX or a Radeon RX | 100% | Four times as many |
+| Another GPU on Medium | 70% | Twice as many |
+| Another GPU on Low | 50% | About the same |
+
+Safari names all of Apple's GPUs `Apple GPU`, which puts a Mac with an M series chip in the second row there.
+
+The settings keep the pixels per point that they were chosen at (`GraphicsSettings::density`). On a screen with
+another number of them the client picks again, and a choice of the player keeps its pixels per point
+(`AtDensityOf`).
+
+![The login screen on a Retina screen, at one pixel per point on the left and at two on the right](screens/web-density.webp)
+
 `SlowFrames` then turns a pick of the client down by a step when a stretch of six seconds stays under 70% of the
 frame rate, and an announcement tells the player. A choice of the player stays as it is.
 
@@ -92,7 +109,8 @@ mesh.
   and `massed`, and a mesh without them gets its own normal and color.
 - A figure's parts take the normals of the shapes they were cut from, a limb's capsule, a ball or the
   skin's own slope (`Builder` in `client/figures/figures.cc`). Hair leans 55% of the way to the
-  normals of a ball about the head and takes the mean of its shades, which draws it as one mass.
+  normals of a ball about the head and takes the mean of its shades, which gives it one edge between
+  light and shade. The color of a lock over that mean comes back as a factor on the result.
   `Characters::Joined` tints the packed colors as it tints an outfit's parts.
 - A tree's leaves are one crown. `AddFaces` (`client/scenery/trees.cc`) gives them the normals of a
   ball about a point a third of the way up the crown, in the mean of their colors
@@ -105,10 +123,11 @@ mesh.
 
 | Part | How it's drawn |
 |---|---|
-| Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker |
-| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun, and hair has a ragged band of light. Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
+| Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker. Earth and turf have damp and dry patches from two noises, 7 m and 1.7 m across, and earth has grit within 10 to 30 m of the camera (`FlatGround`). Stone and planks, which have little hue or tones already, are left as they are |
+| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun. Hair is matte, with lighter and darker locks (`Lit` in `client/figures/hair.cc`). Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
+| Clothes, weapons and bone | The figure's colors times the marks of wear (`FlatWear`), within 14 to 30 m of the camera, which leave skin and hair clean ([Wear](figures.md#wear)) |
 | Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. The shadow map's shadows fall from trees and stay off them |
-| Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
+| Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. Within 9 to 38 m of the camera, tall blades are darker toward the root and lighter toward the tip. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
 | Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. They get no brighter than 2.2 times the `clouds` color of the land's sky, which turns them red over the Ashlands at night and dark blue over Campus Martius. A cloud is a mound of twelve stacks of discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
@@ -151,7 +170,9 @@ nearest, as that ink is at this hour. A color with little hue, such as stone, pl
 snow, is printed from the shadow's block, thinned to bare paper for white, and a color much darker
 than its ink has a little of the key ink over it. `PrintShade` makes the dark side of an ink. A color
 with a hue is multiplied by itself, which keeps grass green and a banner red in the shade, and stone
-or snow takes the shadow's ink. Figures take less of the pull (`figure_inks`)
+or snow takes the shadow's ink. Leaves, turf and climbing plants keep 60% of the
+hue that sets them apart from their ink (`PrintHue`), a third of that by moonlight, which is how the colors of
+two species or two patches of grass come through one ink. Figures take less of the pull (`figure_inks`)
 than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
 window or a bulb, stays as the game lights it.
 

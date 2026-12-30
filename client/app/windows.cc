@@ -48,10 +48,14 @@ Windows::Windows(const Content& content)
       quest(content),
       quest_log(content),
       craft(content),
+      skill_creator(content.skills),
       predicted_bag(content.items) {}
 
 bool Windows::CloseTop() {
-  if (game_menu.open()) {
+  if (game_menu.open() && game_menu.tab() == MenuTab::kSkills &&
+      skill_creator.open()) {
+    skill_creator.Close();
+  } else if (game_menu.open()) {
     game_menu.Close();
   } else if (design.open()) {
     design.Close();
@@ -123,6 +127,9 @@ uint32_t Windows::TalksTo() const {
 void Windows::Render(const Renderer& renderer, const Content& content) {
   if (game_menu.showing() && game_menu.tab() == MenuTab::kCharacter) {
     character.Render(renderer);
+  }
+  if (game_menu.showing() && game_menu.tab() == MenuTab::kSkills) {
+    skill_creator.Render(renderer, content);
   }
   if (!game_menu.open()) {
     design.Render(renderer, content);
@@ -359,15 +366,19 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       }
       break;
     case MenuTab::kQuests:
-      if (const std::optional<protocol::Input> given_up =
-              quest_log.BuildPage(*page, connection.quests())) {
+      if (const std::optional<protocol::Input> given_up = quest_log.BuildPage(
+              *page, connection.quests(), static_cast<int>(world.land()))) {
         asks().MergeFrom(*given_up);
       }
       break;
     case MenuTab::kSkills:
-      if (skills.BuildPage(*page, hotbar, world)) {
-        game_menu.Close();
-        design.Open();
+      if (skill_creator.open()) {
+        if (const std::optional<protocol::Design> made =
+                skill_creator.BuildPage(*page, health.level, hotbar, world)) {
+          *asks().mutable_design() = *made;
+        }
+      } else if (skills.BuildPage(*page, hotbar, world)) {
+        skill_creator.Open();
       }
       break;
     case MenuTab::kMap:
@@ -379,21 +390,19 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
         *asks().mutable_craft() = *crafted;
       }
       break;
-    case MenuTab::kSocial: {
-      MenuPage left = *page;
-      left.max.x = page->min.x + page->wide() * 0.36f;
-      MenuPage right = *page;
-      right.min.x = page->min.x + page->wide() * 0.46f;
+    case MenuTab::kParty:
       if (const std::optional<protocol::PartyAction> asked =
-              party.BuildPage(left, connection.party())) {
+              party.BuildPage(*page, connection.party())) {
         *asks().mutable_party() = *asked;
       }
-      if (const std::optional<protocol::GuildAction> asked = guild.BuildPage(
-              right, connection.guild(), world.you(), shown.gold())) {
+      break;
+    case MenuTab::kGuild:
+      if (const std::optional<protocol::GuildAction> asked =
+              guild.BuildPage(*page, connection.guild(), world.you(),
+                              shown.gold())) {
         *asks().mutable_guild() = *asked;
       }
       break;
-    }
     case MenuTab::kSettings: {
       bool helps = game_menu.helps();
       choice = menu.BuildTab(*page, settings, &helps, reset_hotbar);

@@ -2,6 +2,7 @@
 #define NANOMMO_SERVER_WORLD_INVENTORY_H_
 
 #include <cstdint>
+#include <set>
 #include <utility>
 
 #include "absl/status/status.h"
@@ -36,6 +37,9 @@ class Inventory {
   /// The sum of two still fits in a uint32_t.
   static constexpr uint32_t kMostGold = 1'000'000'000;
 
+  /// Bank moves that wait for the saver.
+  static constexpr int kMostBankMoves = 20;
+
   Inventory() = default;
   explicit Inventory(protocol::Inventory items) : items_(std::move(items)) {}
 
@@ -69,6 +73,19 @@ class Inventory {
   /// Keeps gold in the bag but unavailable to spend until the result arrives.
   absl::Status ReserveGold(uint32_t amount);
   void SettleGold(bool spent);
+
+  /// Takes the gold and keeps the move, which the saver adds to the guild's
+  /// bank as it writes this bag.
+  absl::Status PutInBank(uint32_t guild, uint32_t gold);
+
+  /// Adds the gold of a payout, once per id. False if it doesn't fit.
+  bool TakePayout(uint64_t id, uint32_t gold);
+
+  /// Forgets the bank moves that MySQL has. Doesn't change the revision.
+  void Settle(const std::set<uint64_t>& moves);
+
+  /// Changes the revision, which saves the bag again.
+  void Touch() { Changed(); }
 
   absl::Status Destroy(const protocol::Place& place);
 

@@ -22,6 +22,10 @@ flat in vec4 colDiffuse;
 flat in vec4 traits;
 flat in vec4 washed;
 in vec3 rest;
+// Meters to a unit of `rest` on what shows wear, under 0 on bone, or 0.
+in float wears;
+// How far the mesh faces up, before the bones.
+in float upward;
 #define emission traits.x
 #define dissolve traits.y
 #define rimmed traits.z
@@ -332,6 +336,74 @@ vec3 Shine(vec3 lit, bool lamp, bool bulb, float burns) {
              0.0);
 }
 
+#ifndef MASONRY
+// Volcanic glass, which breaks in large planes that each lean their own way.
+//
+//      _________
+//     |   /     |     a face of a column, with the edges lit on one side
+//     |__/\     |
+//     |    \____|
+//     |____/    |
+//
+// `pixel_size` is in meters. Edges too thin for the pixels fade out.
+vec3 Obsidian(vec3 own, vec3 at, vec3 facing, vec3 view, vec3 toward,
+              float sunny, float pixel_size) {
+  bool level = facing.y > 0.6;
+  vec3 side = level ? vec3(1.0, 0.0, 0.0)
+                    : normalize(vec3(-facing.z, 1e-4, facing.x));
+  vec3 up = level ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+  vec2 size = level ? vec2(1.3, 1.3) : vec2(1.15, 2.7);
+  // Faces that turn elsewhere are cut elsewhere.
+  vec2 where = (vec2(dot(at, side), dot(at, up)) +
+                17.0 * floor(3.0 * facing.xz + 0.5)) / size;
+  vec2 home = floor(where);
+  float nearest = 9.0;
+  float second = 9.0;
+  vec2 cell = home;
+  vec2 to = vec2(0.0);
+  vec2 beside = vec2(0.0);
+  for (int j = -1; j <= 1; ++j) {
+    for (int i = -1; i <= 1; ++i) {
+      vec2 next = home + vec2(i, j);
+      vec2 way = next - where + vec2(FlatDice(next), FlatDice(next + 41.0));
+      float far = dot(way, way);
+      if (far < nearest) {
+        second = nearest;
+        beside = to;
+        nearest = far;
+        to = way;
+        cell = next;
+      } else if (far < second) {
+        second = far;
+        beside = way;
+      }
+    }
+  }
+  vec2 lean = vec2(FlatDice(cell + 7.0), FlatDice(cell + 19.0)) - 0.5;
+  vec3 turned = normalize(facing + 0.55 * (side * lean.x + up * lean.y));
+  vec2 light = normalize(vec2(dot(toward, side), dot(toward, up)) + 1e-4);
+  float tone = 0.94 + 0.95 * dot(lean, light);
+  tone *= 0.93 + 0.14 * smoothstep(0.45, 0.5, FlatNoise(where * vec2(1.1, 3.1)));
+  // Meters to the edge.
+  float edge = 0.5 * (second - nearest) /
+               max(length((beside - to) / size), 1e-3);
+  float bevel = (1.0 - smoothstep(0.012, 0.018 + pixel_size, edge)) *
+                (1.0 - smoothstep(0.02, 0.07, pixel_size));
+  tone += 0.8 * bevel * smoothstep(0.3, 0.7, dot(normalize(beside - to), light));
+
+  // Black glass leaves little of the blue that the shade has.
+  vec3 shade = mix(styleShade, vec3(StyleLuma(styleShade)), 0.45);
+  float lit = smoothstep(-0.02, 0.02, dot(facing, toward));
+  vec3 shown = own * tone * mix(shade, styleLight, sunny * lit);
+  vec3 bounced = reflect(-view, turned);
+  float glint = smoothstep(0.94, 0.95, dot(bounced, toward)) * sunny;
+  float flatly = pow(1.0 - max(dot(facing, view), 0.0), 4.0);
+  vec3 mirrored = mix(fogColor, zenith, smoothstep(0.0, 0.7, bounced.y));
+  return mix(shown, mirrored, 0.03 + 0.12 * flatly) +
+         0.09 * glint * styleLight;
+}
+#endif
+
 void main() {
   // Blended away. With a discard in it, the shader would run for what's hidden
   // behind other things too.
@@ -352,6 +424,7 @@ void main() {
 #endif
 #ifndef MASONRY
   float level = facing.y;
+  vec3 plane = facing;
   facing = StyleFacing(facing, rounded);
   bool rooted = massed.a > 1.5;
   float grown = 0.0;
@@ -508,7 +581,7 @@ void main() {
       local, facing,
       min(min(shade, dimmed),
           Indoors(work, face, world, lightSpace, shadowStrength)),
-      0.0, matte, kind);
+      0.0, matte, vec3(1.0), kind);
 #else
   kind = grown > 0.5 ? kClimbed : kind;
   if (leaves && snowed.a > 0.0) {
@@ -520,9 +593,17 @@ void main() {
       kind = kSnowed;
     }
   }
-  vec3 lit = FlatSurface(mass, lamped, aglow, world, local, facing,
-                         min(shade, dimmed),
-                         rooted ? 0.0 : massed.a - through, matte, kind);
+  vec3 worn = vec3(1.0);
+#ifdef INSTANCED
+  if (wears != 0.0) {
+    worn = FlatWear(mass, rest * abs(wears), upward, wears < 0.0, matte > 0.5,
+                    distance(eye, world));
+  }
+#endif
+  float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);
+  vec3 lit =
+      FlatSurface(mass, lamped, aglow, world, local, facing,
+                  min(shade, dimmed), sheen - through, matte, worn, kind);
 #endif
   if (underwater > 0.0) {
     lit *= 1.0 + OnBed(facing.y);
@@ -568,13 +649,9 @@ void main() {
   }
 #ifndef MASONRY
   if (glass) {
-    vec3 bounced = reflect(-view, facing);
-    vec3 mirrored = mix(fogColor, zenith, smoothstep(0.0, 0.7, bounced.y));
-    float flatly = pow(1.0 - max(dot(facing, view), 0.0), 3.0);
-    lit = mix(lit, mirrored,
-              (0.07 + 0.45 * flatly) * smoothstep(-0.15, 0.25, bounced.y));
-    lit += sunlight * shade * 0.8 *
-           smoothstep(0.94, 0.97, dot(bounced, toward));
+    lit = Obsidian(own, world, plane, view, toward, min(shade, dimmed),
+                   max(length(across), length(along))) +
+          own * FlatGlow(lamped);
   }
 #endif
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);

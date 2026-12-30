@@ -7,6 +7,141 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.78 (2026-12-29)
+
+A fix of the campfires. The version before was tagged without downloads, and all of its changes are in this one as well.
+The content is that of 0.118.77, and the clients and the servers of the two work together.
+
+Graphics
+
+- The smoke of campfires no longer hides the flames behind shapes with outlines.
+
+## 0.118.77 (2026-12-29)
+
+The story begins, with ten quests and three cinematics, characters have faces, guilds have a bank, and the lands have
+their own music and a new look. The clients and the servers have to be updated together, since the content of the two
+has changed. The migrations `db/V24__faces.sql` and `db/V25__guild_bank.sql` run before the servers start.
+
+Story
+
+- Ten quests lead from the Meadows to the Ashlands ([The main story](docs/quests.md#the-main-story)), some of which ask
+  for a visit to a place. The Farmer on the way to the east gate gives the first ones.
+- Three cinematics with shots, lines and music play for new characters and in the quests, and can be skipped
+  ([Cinematics](docs/cinematics.md)).
+
+Characters
+
+- A character has eyes and a mouth, chosen where it is made. Characters from before get theirs from their id.
+- Legs and arms narrow toward the ankle and the wrist, the shoulders are joined to the chest, and an empty hand hangs
+  in line with the arm.
+- The light on the hair lies on single locks and differs from character to character.
+- Cloth, armor, weapons and bones show wear.
+- Players wear the uniform of their faction in the battle on Campus Martius as well, in place of a flag over the head.
+
+Moving
+
+- S walks backwards, and with Shift it turns round and runs
+  ([Walking and running](docs/movement.md#walking-and-running)).
+- The running speed is 5.2 m/s, from 4.66.
+
+Guilds
+
+- A guild has a bank for gold, into which all members pay and from which the leader withdraws
+  ([The bank](docs/guilds.md#the-bank)).
+
+Combat
+
+- A player's reach counts to the edge of a large monster, such as the Guardian or the Brood Mother
+  ([Girth](docs/monsters.md#girth)).
+- The numbers of your damage grow with how hard a hit is and go from gold to red.
+- The dust and stones of skills take the colors of the ground that they rise from.
+- The Cinder Scorpions are twice as big, and the ten legs of the Guardian and the Warden of Mars stand further apart.
+
+World
+
+- Grass, bare ground and paths vary in color, and broad-leaved trees have four kinds of crown.
+- Lava and ooze are slabs of crust that drift on a melt, and the sand and the grass of the Ashlands vary.
+- The obsidian of Campus Martius is black and dull.
+- All fires burn with the flames of the skills.
+- A dungeon closes 20 minutes after the first player goes in, with a countdown at the top left.
+- The bots walk to a joined land by road in place of its gate.
+
+Interface
+
+- The Map takes the full width of the screen.
+- The hotbar and the health bar are hidden while a player is dead.
+- The lines of the events panel start at the left, and the panel is as tall as the chat.
+
+Sounds
+
+- Each land has its songs, with a crossfade between them, and guild wars have songs too. Three songs are new.
+- Steps on stone are a low knock without a ring, the steps of a crowd are quieter, and the grass of the Crypt sounds
+  like grass.
+
+## 0.118.76 (2026-12-29)
+
+Players can make a skill out of moves, area skills show at each monster that they hit, and the browser version pastes,
+takes input methods and is sharp on a Retina screen. The clients and the servers have to be updated together, since
+the content of the two has changed.
+
+Skills
+
+- "Design a skill" on the Skills page joins two to five moves, and an element if you like, into one skill
+  ([Skills made of moves](docs/skills.md#skills-made-of-moves)).
+- A skill keeps the target that it started on. A target picked meanwhile is the one of the next skill.
+- Frost Nova, Earthsplitter, Skyrend, Omega Cut and Scorched Earth draw their effects at each monster that they are
+  about to hit, up to six of them.
+- Strike sends a wave of air about 6 m past its target.
+
+Graphics
+
+- The crystals of Frost Nova are clear ice, with bright edges and white veins.
+- The strokes of a hit are drawn in front of the monster that they strike.
+
+Interface
+
+- The experience bar is taller and has a mark for each tenth of the level.
+
+Sounds
+
+- Skeletons, the Bone Hound and the Bone Colossus rattle as they walk, clatter as they are hit and fall into pieces
+  that knock and bounce as they die.
+
+Browser
+
+- A paste no longer stops the game, the shortcuts with Cmd work on a Mac, and Backspace works on a touch screen.
+- An input method can write Chinese, Japanese and Korean, and the letters show in the game.
+- The page is drawn with the pixels of a Retina screen, up to two per point.
+- After an error the page says why it stopped and has a button that reloads it. The sound starts with the first key
+  as well as with a click.
+
+## 0.118.75 (2026-12-29)
+
+The first skills have new moves and effects. The clients and the servers have to be updated together, since the
+content of the two has changed.
+
+Skills
+
+- Thrust, Kick, Strike, Earthsplitter, Frost Nova, Stormcaller, Tempest Flurry, Omega Cut and Psi Cut are reworked
+  ([Skills](docs/skills.md)). Frost Nova draws its snowflake with the sword and lands twice, for 60 damage in place
+  of 30.
+- Searing Arc is Phoenix Arc now, and draws a bird of fire.
+- Severing Moon cuts a moon in two, whose halves land for a second hit. It takes the place of Cyclone, which is gone,
+  for the players who knew it.
+- Woodpecker is new, with five quick stabs and a lunge. The Trainer in Kindlewick teaches it.
+- Pushes are about 0.4 of what they were, and move a monster by 1.5 m at most until it has stood for 2 s, however many
+  players hit it ([Pushes and throws](docs/skills.md#pushes-and-throws)).
+
+Graphics
+
+- Frost, burns and cracks stand up from the ground and follow it.
+- The wave of a shock no longer draws dark rings on the ground.
+
+Tools
+
+- The content viewer ignores spaces around a search.
+- The browser version greets visitors in the console with the address of the code.
+
 ## 0.118.74 (2026-12-29)
 
 The Meadows have a larger floating island with Wild Griffins on it, the wall of Kindlewick is square, and the sky

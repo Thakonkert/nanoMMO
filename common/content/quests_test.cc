@@ -40,6 +40,20 @@ TEST(Quests, WaitsForAStageOnceTheOnesBeforeAreDone) {
   EXPECT_TRUE(Waiting(faces, 0b111).empty());
 }
 
+TEST(Quests, CountsThePlacesVisitedWhateverTheirOrder) {
+  quests::Quest walk;
+  walk.add_visit()->set_radius(12.0f);
+  walk.add_visit();
+  EXPECT_EQ(GoalOf(walk), 2u);
+  EXPECT_EQ(ReachedOf(walk, 0b10), 1u);
+  EXPECT_EQ(Unvisited(walk, 0b10), (std::vector<int>{0}));
+  EXPECT_FALSE(Finished(walk, 0b10));
+  EXPECT_TRUE(Finished(walk, 0b11));
+  EXPECT_TRUE(Waiting(walk, 0b00).empty());
+  EXPECT_FLOAT_EQ(RadiusOf(walk.visit(0)), 12.0f);
+  EXPECT_FLOAT_EQ(RadiusOf(walk.visit(1)), 6.0f);
+}
+
 TEST(Quests, CountsTheKillsUpToTheirGoal) {
   quests::Quest bones;
   bones.mutable_kill()->set_monster(1);

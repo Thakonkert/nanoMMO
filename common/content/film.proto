@@ -1,9 +1,11 @@
-// Camera keys and paces are in film time, everything else in game time.
+// Scenes of the game, for the films of nanommo_cinema and the cinematics in the
+// client. Camera keys, paces and lines are in film time, everything else in
+// game time.
 syntax = "proto3";
 
 package nanommo.cinema;
 
-import "common/protocol/nanommo.proto";
+import "common/content/looks.proto";
 
 // Meters. `up` is above the ground, or above sea level with `sea`.
 message Point {
@@ -56,6 +58,8 @@ message Leg {
   bool run = 3;
   // m/s. Unset, that of a walk or a run.
   float speed = 4;
+  // Backwards, facing against the way.
+  bool back = 5;
 }
 
 message Gesture {
@@ -95,6 +99,9 @@ message Player {
   repeated Gesture gestures = 14;
   // Id in factions.txtpb. In a lobby, that of the lobby if unset.
   uint32 faction = 15;
+  // In a cinematic, with the looks, the outfit, the weapon and the name of the
+  // player who watches it. The fields here are for a film.
+  bool you = 16;
 }
 
 message Monster {
@@ -126,6 +133,7 @@ message Npc {
   // Degrees from +z toward +x.
   float yaw = 3;
   repeated Leg legs = 4;
+  repeated Gesture gestures = 5;
 }
 
 message Pack {
@@ -207,6 +215,38 @@ message Follow {
   float back = 5;
 }
 
+// The camera in front of a face, for someone who speaks. It keeps its angle and
+// goes along with the figure.
+message Portrait {
+  // Id in the shot of a player, or the place in the list of NPCs, from 1.
+  uint32 player = 1;
+  uint32 npc = 2;
+  // Meters from the face. 2.2 if unset.
+  float back = 3;
+  // Meters that the camera comes closer during the shot.
+  float drift = 4;
+  // Degrees around the figure, from in front of it toward its left.
+  float turn = 5;
+  // Meters that the face is to the right of the middle of the picture.
+  float side = 6;
+  // Vertical, in degrees. 32 if unset.
+  float fov = 7;
+}
+
+// Text over the picture of a cinematic. Translated as "cinematic <id>".
+message Line {
+  // Film time. Unset, shortly after the line before.
+  optional float at = 1;
+  // Seconds. Unset, what it takes to read the text.
+  float lasts = 2;
+  // Who speaks, by the id in npcs.txtpb or by name. Without both, a narrator.
+  uint32 npc = 3;
+  string who = 4;
+  string text = 5;
+  // In large letters, as for the name of a place.
+  bool title = 6;
+}
+
 // Patch of corrupted ground.
 message Patch {
   Point at = 1;
@@ -245,9 +285,9 @@ message Firework {
 
 message Shot {
   string id = 1;
-  // Meadows, Ashlands or Crypt.
+  // Name in World.lands. A cinematic has it for all of its shots.
   string land = 2;
-  // Film time.
+  // Film time. Unset, until the last of the lines is over.
   float seconds = 3;
   // Game time at the start of the shot.
   float from = 4;
@@ -279,6 +319,12 @@ message Shot {
   Follow follow = 23;
   repeated Npc npcs = 24;
   repeated Firework fireworks = 25;
+  repeated Line lines = 26;
+  // Seconds from black at the start, and to black at the end.
+  float fade_in = 27;
+  float fade_out = 28;
+  // In place of the other cameras.
+  Portrait portrait = 29;
 }
 
 message Film {

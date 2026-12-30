@@ -224,8 +224,8 @@ chunks of the land.
 - `Growth` puts moss and tufts in the joints, more of them toward the edge.
 - A taper is a six-sided stone in six courses, which leans a little and thins to half its width at the top, where an
   iron bowl holds the fire.
-- `DrawFlames` draws the fires of the tapers and the ruin as two layers of a flame shape that turns to the
-  camera, in one batch. By night each one is a point light, whose reach comes from the height of its flame.
+- The tapers and the ruin burn with the [fire](#fire) that all lands share. By night each one is a point
+  light (`FlameLights`), whose reach comes from the height of its flame.
 - `CrossingScene::bulks` has the boxes of the basalt, which the follow camera stays in front of.
 - A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
   `client/scenery/gate.cc`).
@@ -331,6 +331,30 @@ The planks, rails, piles and posts cast shadows and show in the river's mirror. 
 are in the fine meshes, which are drawn within reach of the camera. The bridge lanterns light up with
 those of the roads (`BridgeLanterns`).
 
+### Fire
+
+`Fires` (`client/scenery/flames.h`) draws the fires of a frame in one call, in the flame style of `strokes.frag`
+that the skills use as well, among them the firebird. A `Flame` has a place, a height, the radius of its foot
+and a color.
+
+![A campfire on the square at night, with orange tongues that end in red tips](screens/campfire.webp)
+
+| Fire | Height | Radius of the foot |
+|---|---|---|
+| Campfires (`CampfireFlames`) | 0.95 m, less in the rain | 0.34 m |
+| Bowls in the canyons (`FireFlames`) | `fires.flame` of the land, 1.2 m in Campus Martius | 0.36 m |
+| Bowls of the tapers on a crossing | 1.05 to 1.3 m | 0.3 m |
+| Lights of a ruin | 0.4 m | 0, which ends in a point |
+| Figures that burn (`AddBlaze`) | 0.34 to 1.5 m on a player | 0.09 to 0.42 m |
+
+- A fire is a strip that turns to the camera. Its alpha falls from 1 at the foot to 0.1 at the top, and noise
+  that rises at 2.2 m/s eats away more of it where the alpha is low, which parts the top into tongues.
+- The heat at a pixel picks one of three flat tones, which are a dark red rim, the color of the fire and a pale
+  core.
+- The place of a fire sets its seed and its phase, which keeps fires next to each other out of step.
+- A fire hides the outlines of what is behind it, and starts to fade halfway into the fog of the land.
+- Campfires have smoke (`DrawCampfireSmoke`), which gets thicker and paler as the rain puts them out.
+
 ### Lamplight
 
 A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
@@ -399,6 +423,8 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
   the camera moves in front of them. What stands beside the player or behind them stays whole.
 - A trunk that hides the player fades as a whole, with its boughs and roots, to a third of its strength
   (`TrunkFades` in `parting.h`). A hole in it that followed the camera would draw more attention than the player.
+- The water of a fall, from a hill or a floating island, thins out by the rule of the leaves. A stream on the ground
+  stays whole.
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
@@ -421,6 +447,15 @@ pixels that match it, which blends the nearest surface of a trunk once, independ
 trunk leaves no depth in the frame, and the outlines that a style finds in the depth belong to what stands behind
 it. `LayerEdge` in `parting.glsl` draws the outline of the trunk from the layer, at the same strength as its wood. With a
 trunk 4 m in front of the player this and the thinned leaves take 0.4 ms of the GPU on an M4 Pro at 1920 by 1028.
+
+A fall is blended in the same way, since dots in white water look like noise. `Falls::Draw` compares the boxes around
+its falls with the thinned part. A fall that reaches it is drawn three times, once into the `DepthLayer`, once for
+the water that stays whole, and once for the thinned water, which is blended and leaves no depth. The two parts
+overlap from 99% of the full strength on, where the blended one takes the mark of the [outlines](art-styles.md#lines)
+off the frame, since the break in the depth would draw a line around the opening. What stands behind the water keeps
+its outlines. The mirror in the water draws the falls whole.
+
+![A fall of a floating island drawn whole at the left, and thinned out in front of the player at the right](screens/waterfall-parting.webp)
 
 Leaves, and all wood close to the lens, are drawn in dots a pixel wide and without blending. Which dots go first comes
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share

@@ -278,8 +278,8 @@ std::vector<Stage::Actor> MeadowsFight(const Content& content) {
   // The last hit kills the second horse.
   const float felled = at - 0.99f;
   you.acts.back() = go(at, 0.2f, -5.6f);
-  you.acts.push_back(cast(at + 1.5f, named("Cyclone"), kFirst));
-  const float whirled = at + 1.5f + 1.01f;
+  you.acts.push_back(cast(at + 1.5f, named("Severing Moon"), kFirst));
+  const float severed = at + 1.5f + 1.06f;
 
   Stage::Actor second = {.id = 2, .weapon = kGreatsword, .x = 2.6f, .z = -7.4f};
   fight(second, 0.2f, 18.0f, kFirst);
@@ -298,7 +298,7 @@ std::vector<Stage::Actor> MeadowsFight(const Content& content) {
 
   Stage::Actor horse = {
       .id = kFirst, .monster = true, .kind = kHorse, .x = 0.8f, .z = -7.0f};
-  horse.acts = {swing(0.3f), swing(3.9f), swing(13.5f), die(whirled)};
+  horse.acts = {swing(0.3f), swing(3.9f), swing(13.5f), die(severed)};
   Stage::Actor mare = {
       .id = kSecond, .monster = true, .kind = kHorse, .x = -6.0f, .z = -5.2f};
   mare.acts = {swing(1.1f), swing(13.1f), die(felled)};

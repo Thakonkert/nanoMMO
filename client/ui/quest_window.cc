@@ -25,6 +25,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
+#include "common/content/cinematics.h"
 #include "common/content/quests.h"
 #include "common/terrain/lands.h"
 
@@ -181,11 +182,7 @@ std::optional<protocol::Input> QuestWindow::Build(
         ask->mutable_take()->set_quest(id);
       }
     } else if (!Finished(quest, on->second)) {
-      ImGui::TextDisabled(
-          "%s", absl::Substitute(quest.meet().empty() ? Tr("$0 of $1 killed")
-                                                      : Tr("$0 of $1 met"),
-                                 ReachedOf(quest, on->second), GoalOf(quest))
-                    .c_str());
+      ImGui::TextDisabled("%s", ProgressText(quest, on->second).c_str());
     } else if (GameButton("Turn it in", 0.0f, true)) {
       ask.emplace();
       ask->mutable_turn_in()->set_npc(*npc_);
@@ -210,13 +207,38 @@ std::optional<protocol::Input> QuestWindow::Build(
   return ask;
 }
 
+uint32_t WatchedOf(const Content& content, uint32_t quest,
+                   const protocol::Quests& yours, int land) {
+  for (const auto& [id, cinematic] : content.cinematics) {
+    const bool of = cinematic.taken() == quest ||
+                    cinematic.reached() == quest || cinematic.done() == quest;
+    if (of && cinematic.land() == Lands()[land].name &&
+        std::ranges::contains(yours.flags(), WatchedFlag(id))) {
+      return id;
+    }
+  }
+  return 0;
+}
+
 std::string GoalText(const Content& content, const quests::Quest& quest) {
-  if (quest.meet().empty()) {
+  if (quest.has_kill()) {
     return absl::Substitute(Tr("Kill $0"), Monsters(content, quest.kill()));
+  }
+  if (!quest.visit().empty()) {
+    return absl::Substitute(
+        TrN("Visit $0 place", "Visit $0 places", quest.visit_size()),
+        quest.visit_size());
   }
   return absl::Substitute(
       TrN("Meet $0 person", "Meet $0 people", quest.meet_size()),
       quest.meet_size());
+}
+
+std::string ProgressText(const quests::Quest& quest, uint32_t saved) {
+  return absl::Substitute(quest.has_kill()       ? Tr("$0 of $1 killed")
+                          : quest.meet().empty() ? Tr("$0 of $1 visited")
+                                                 : Tr("$0 of $1 met"),
+                          ReachedOf(quest, saved), GoalOf(quest));
 }
 
 std::vector<TrackerLine> TrackerLines(const Content& content,
@@ -239,7 +261,7 @@ std::vector<TrackerLine> TrackerLines(const Content& content,
   std::vector<TrackerLine> lines;
   for (const auto& [quest, saved] : on) {
     lines.push_back({Kind::kTitle, NameOf(*quest)});
-    if (quest->meet().empty()) {
+    if (quest->has_kill()) {
       const std::string wanted = Monsters(content, quest->kill());
       if (Finished(*quest, saved)) {
         // Translators: How many they've killed, of so many of a kind of
@@ -265,9 +287,35 @@ std::vector<TrackerLine> TrackerLines(const Content& content,
         lines.push_back(
             {Kind::kPerson, PersonOf(content, *quest, quest->meet(meet))});
       }
+      for (const int index : Unvisited(*quest, saved)) {
+        const quests::Visit& visit = quest->visit(index);
+        lines.push_back({Kind::kPlace, visit.land() == Lands()[land].name
+                                           ? PlaceOf(*quest, visit)
+                                           : PlaceWithLand(*quest, visit)});
+      }
     }
   }
   return lines;
+}
+
+std::vector<Place> PlacesToVisit(const Content& content,
+                                 const protocol::Quests& yours, int land) {
+  const Place& middle = Lands()[land].middle;
+  std::vector<Place> places;
+  for (const auto& [id, saved] : yours.on()) {
+    const auto quest = content.quests.find(id);
+    if (quest == content.quests.end()) {
+      continue;
+    }
+    for (const int index : Unvisited(quest->second, saved)) {
+      const quests::Visit& visit = quest->second.visit(index);
+      if (visit.land() == Lands()[land].name) {
+        places.push_back(
+            {.x = middle.x + visit.x(), .z = middle.z + visit.z()});
+      }
+    }
+  }
+  return places;
 }
 
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
@@ -343,6 +391,10 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
       case TrackerLine::Kind::kPerson:
         line(fonts.text, Ui(16.0f), colors::kPaper,
              absl::StrCat(ICON_FA_COMMENT " ", shown.text));
+        break;
+      case TrackerLine::Kind::kPlace:
+        line(fonts.text, Ui(16.0f), colors::kPaper,
+             absl::StrCat(ICON_FA_LOCATION_DOT " ", shown.text));
         break;
       case TrackerLine::Kind::kDone:
         line(fonts.text, Ui(16.0f), colors::kPaper,

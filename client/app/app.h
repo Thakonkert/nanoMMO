@@ -15,6 +15,7 @@
 #include "client/app/session.h"
 #include "client/app/sounds.h"
 #include "client/app/windows.h"
+#include "client/cinematics/cinema.h"
 #include "client/figures/animator.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
@@ -42,6 +43,7 @@
 #include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
 #include "client/ui/announcements.h"
+#include "client/ui/cinema_screen.h"
 #include "client/ui/death_screen.h"
 #include "client/ui/gui.h"
 #include "client/ui/hotbar.h"
@@ -149,6 +151,8 @@ class App {
   // Counts a press of the dash key or a double tap. `direction` is the movement
   // in the world.
   void PressDash(Vector3 direction);
+  // Clears the movement and the attack of the next input.
+  void StandStill();
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   /// Draws the land that the player is in and lists the others in coming_.
@@ -178,6 +182,22 @@ class App {
   void ShowBlights(const protocol::World& world);
   void UpdateDrops(Link& connection, const Terrain& terrain);
   void UpdateHarvests(Link& connection);
+  // cinematics.cc
+  /// Starts the cinematic that is due once the player stands in peace, and
+  /// takes the keys of one that plays.
+  void DirectCinematic(Link& connection);
+  /// Of those in this land that the character hasn't seen, or nullptr.
+  const cinematics::Cinematic* DueCinematic(const Link& connection) const;
+  bool Quiet() const;
+  void StartCinematic(const Link& connection,
+                      const cinematics::Cinematic& cinematic);
+  /// Plays what the viewer has picked.
+  void Screen(Viewer& viewer);
+  /// Puts the scene in place of the game's. False while there is none.
+  bool ShowCinematic(const protocol::World& world, const Terrain& terrain);
+  void DrawCinematic();
+
+  // world.cc
   void Click(Link& connection, const Terrain& terrain);
   /// Starts the wave at a terminal of the land, by index.
   void Touch(int terminal);
@@ -210,7 +230,7 @@ class App {
   /// Over a plant or a crystal, with what it takes to harvest while the pointer
   /// is on it.
   void NameNode(Link& connection, const Harvestable& node, bool key) const;
-  void DrawPinnedCompass();
+  void DrawPinnedCompass(const protocol::Quests& quests);
   /// Player on touch screens, target, battle or war, and boss.
   void DrawFrames(Link& connection);
   /// Sends the skill or emote that was used.
@@ -323,6 +343,19 @@ class App {
   std::optional<uint64_t> framed_;
   float framing_ = 0.0f;
   StandingGlass glass_;
+  // Draws on renderer_ and glass_.
+  Cinema cinema_{renderer_, glass_};
+  CinemaScreen cinema_screen_;
+  // Started since the player came into the world, by id.
+  std::set<uint32_t> watched_;
+  // The server keeps the player from harm until Input.watch is 0.
+  bool sheltered_ = false;
+  // Seconds in which a cinematic was due and nothing else went on.
+  float quiet_for_ = 0.0f;
+  // Health in the last frame of a cinematic.
+  int health_then_ = 0;
+  // Viewer::Screening::start of the one that plays.
+  uint32_t screened_ = 0;
   NerdFrame frame_;
   // Monster id, or player id of the opponent. 0 if none.
   uint32_t target_ = 0;

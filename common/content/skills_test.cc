@@ -42,7 +42,7 @@ TEST(Skills, DesignedSkillAddsItsPartsUpAndMultipliesThem) {
   EXPECT_EQ(designed.cooldown_ms(), 7200u);
 }
 
-TEST(Skills, LaysAnElementsArtOverAllThatAShapeReaches) {
+TEST(Skills, LaysAnElementsArtOnEachThatAnAreaShapeHits) {
   const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(
     parts {
       id: 1
@@ -54,11 +54,6 @@ TEST(Skills, LaysAnElementsArtOverAllThatAShapeReaches) {
       id: 2
       kind: SHAPE
       effect { reach: 4 damage: 30 hit_ms: 700 all: true }
-    }
-    parts {
-      id: 3
-      kind: SHAPE
-      effect { reach: 6 damage: 30 hit_ms: 700 all: true arc: 90 }
     }
     parts {
       id: 4
@@ -89,16 +84,35 @@ TEST(Skills, LaysAnElementsArtOverAllThatAShapeReaches) {
       skills->designs.at(nanommo::DesignedId(2, 4, 0)).look();
   ASSERT_EQ(nova.art_size(), 1);
   EXPECT_EQ(nova.art(0).from_ms(), 720u);
-  EXPECT_EQ(nova.art(0).at(), nanommo::skills::Fx::PLAYER);
-  EXPECT_FLOAT_EQ(nova.art(0).size(), 4.0f);
-  EXPECT_EQ(nova.art(0).count(), 21u);
-  EXPECT_FLOAT_EQ(nova.art(0).ahead(), 0.0f);
+  EXPECT_EQ(nova.art(0).at(), nanommo::skills::Fx::EACH);
+  EXPECT_FLOAT_EQ(nova.art(0).size(), 1.0f);
+  EXPECT_EQ(nova.art(0).count(), 7u);
+}
 
-  const nanommo::skills::Look& cone =
-      skills->designs.at(nanommo::DesignedId(3, 4, 0)).look();
-  ASSERT_EQ(cone.art_size(), 1);
-  EXPECT_FLOAT_EQ(cone.art(0).size(), 3.0f);
-  EXPECT_FLOAT_EQ(cone.art(0).ahead(), 3.3f);
+TEST(Skills, LeavesDustAndStonesWithoutAColorToTheLand) {
+  const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(
+    parts {
+      id: 1
+      kind: SHAPE
+      effect { reach: 4 damage: 30 hit_ms: 500 }
+      look {
+        art { kind: PUFFS for_ms: 100 size: 1 }
+        art { kind: SCATTER for_ms: 100 size: 1 piece: STONE }
+        art { kind: HURL for_ms: 100 size: 1 piece: SHARD }
+        art { kind: PUFFS for_ms: 100 size: 1 color: 0xC9C6D2FF }
+      }
+    }
+    parts { id: 4 kind: ELEMENT color: 0x336699FF }
+  )pb");
+  ASSERT_TRUE(skills.ok()) << skills.status();
+
+  const auto& arts =
+      skills->designs.at(nanommo::DesignedId(1, 4, 0)).look().art();
+  ASSERT_EQ(arts.size(), 4);
+  EXPECT_TRUE(nanommo::TakesLand(arts[0]));
+  EXPECT_TRUE(nanommo::TakesLand(arts[1]));
+  EXPECT_EQ(arts[2].color(), 0x336699FFu);
+  EXPECT_EQ(arts[3].color(), 0x336699FFu);
 }
 
 TEST(Skills, RefusesABlastThatHitsAllAroundThePlayer) {

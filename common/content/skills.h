@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string_view>
@@ -10,6 +11,7 @@
 
 #include "absl/status/statusor.h"
 
+#include "common/content/made.h"
 #include "common/content/skills.pb.h"
 
 namespace nanommo {
@@ -21,6 +23,8 @@ namespace nanommo {
 ///   1        shape    element   modifier     ids of Parts, 0 for no modifier
 /// ```
 inline constexpr uint32_t kDesigned = 1u << 24;
+
+constexpr bool IsDesigned(uint32_t skill) { return skill >> 24 == 1; }
 
 /// Marks an emote where skill ids are expected, such as in the hotbar.
 inline constexpr uint32_t kEmoteSkill = 1u << 30;
@@ -48,9 +52,15 @@ struct SkillTable {
   std::map<uint32_t, skills::Skill> designs;
   /// Animations of fishing. They don't go in the hotbar.
   skills::Fishing fishing;
+  /// Null in tables made by hand.
+  std::shared_ptr<const MadeSkills> made;
 };
 
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text);
+
+/// Whether an art is dust or stones without a color and shades, which take the
+/// colors of the ground where they rise.
+bool TakesLand(const skills::Fx& art);
 
 absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
     std::string_view text);
@@ -67,7 +77,7 @@ inline bool Sits(const std::map<uint32_t, skills::Emote>& emotes,
   return found != emotes.end() && found->second.ending() == skills::Emote::HOLD;
 }
 
-/// Looks in by_id and designs. nullptr if unknown.
+/// Looks in by_id and designs, and composes a made skill. nullptr if unknown.
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 
 /// Writes out the repeats of the keys and of the places. False for a repeat of
@@ -89,6 +99,10 @@ std::optional<uint32_t> HopAt(const std::vector<uint32_t>& near, uint32_t first,
 
 /// Meters the skill's strides have moved the player forward after `ms`.
 float AheadAt(const skills::Effect& effect, float ms);
+
+/// The effect with the reach and the area of one of its blows, which the beats
+/// of a made skill have. `index` is in the order of the blows.
+skills::Effect EffectAt(const skills::Effect& effect, int index);
 
 }  // namespace nanommo
 

@@ -123,7 +123,10 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | The servers | `Servers` and `Connection`, over TLS, TCP and UDP | `WebSocketLink` through the gateway, worlds on the same stream, or offline with `LocalConnection` |
 | The page | A window | `client/ports/web/shell.html` in place of Emscripten's, a canvas filling the window, scrolling off, which lets Space and the arrows reach the game |
 | Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/ports/web/library_nanommo.js` ([Phones](phones.md)) |
+| Shortcuts in a text field | ImGui's, with Cmd on a Mac and Ctrl elsewhere | The same, picked from `navigator.platform`. `$nanommoKeys` in `library_nanommo.js` takes over the key handlers of Emscripten's GLFW ([Keys and the clipboard](#keys-and-the-clipboard)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
+| Pixels per point | Those of the screen, with the window at `FLAG_WINDOW_HIGHDPI` | Those of the screen up to two, in a canvas with a CSS size of the window. `raylib-web-density.patch` and `rlimgui-web-density.patch` in `tools/patches/` size the canvas and the interface, and `watchDensity` in `library_nanommo.js` resizes it when the window moves to another screen ([Quality](art-styles.md#quality)) |
+| Letters that the fonts of the game lack | Shown as `?` | Drawn by the browser from the fonts of the computer ([Letters of the browser](#letters-of-the-browser)) |
 | The frame | Our loop, waiting for the display in `EndDrawing` | Our loop, waiting for `requestAnimationFrame` in `Window::EndFrame` ([Frames](#frames)) |
 | The login request | On a second thread | A WebSocket that `MainLoopQueue` polls once a frame, which keeps the screen moving during a request |
 | Full screen | On from the start if it was on before | Off until a click turns it on, as browsers ask for one. In Chrome and Edge a press of Escape still opens the menu (`navigator.keyboard.lock`), and holding it leaves full screen, while other browsers leave it at the first press |
@@ -133,11 +136,78 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
 | The music | Read from `music/` beside the program | The same songs, downloaded from `music/` beside the page as each is picked ([Music](sound.md#music)) |
+| The start of the sound | With the window | At the first key or click, since browsers keep a page silent until then |
+| A drag that ends outside the window | Followed by the system | Followed by `setPointerCapture` on the canvas, without which the page misses the release |
 | Weather sound effects | Rain, fire, gust and teleport in `client/assets/sounds`, when present | Left out for the same reason, with the sounds synthesised as anywhere without the files |
 | The violin in the town square and the lute in the castle | Synthesized on a separate thread at startup ([The violin](sound.md#the-violin), [The lute](sound.md#the-lute)) | Silent, as the page has one thread |
 
 The protocol's login and TLS code, the servers, the bots and the tools are left out of the web
 build.
+
+## The banner
+
+A bar of 36 points above the game says that the browser build has limited functionality, with links to the
+desktop client on the latest [GitHub release](releases.md#github-releases), the repository and these docs.
+
+![The town square in a browser below a dark bar with a Download the desktop client button and links to GitHub and the docs](screens/web-banner.webp)
+
+| Case | The banner |
+|---|---|
+| Closed with its × | Stays closed in that browser, by `nanommo:banner` in `localStorage` |
+| Full screen | Hidden until the game leaves it |
+| A phone or a tablet (`pointer: coarse`), and the iPhone app | Hidden |
+| A window of 800 points or less | Shows the links without the sentence |
+
+The page moves its body below the banner with a transform, which carries the fixed elements along with the
+canvas. raylib sizes the canvas by `window.innerHeight`, which `shell.html` defines as the height of the window
+less the banner.
+
+## Keys and the clipboard
+
+`PageKeys` (`client/platform/page_keys.h`) and `$nanommoKeys` in `client/ports/web/library_nanommo.js` stand between
+the browser and ImGui.
+
+| Case | What the page does |
+|---|---|
+| Paste | The text comes with the `paste` event, which needs no permission, and `PressPaste` then presses the shortcut in ImGui. raylib's `GetClipboardText` waits for the browser inside a callback of ImGui, which stops the page ([Frames](#frames)) |
+| Copy and cut | `navigator.clipboard.writeText`, or `execCommand('copy')` on an `http://` page and in a frame without the permission |
+| A key pressed with Cmd | Released a frame later, since macOS sends no `keyup` for it |
+| A shortcut with Cmd outside a text field | Left to the browser, and the game sees no key |
+| Cmd or Ctrl with A, Y, Z or an arrow in a text field | Kept from the browser, where Cmd+Left leaves the page |
+| `/` and `'` | Kept from Firefox, which searches the page on them |
+| A press and a release between two frames | The release waits for the next frame, which lets the game see the press |
+| Another keyboard layout | The game gets the place of a letter or digit (`event.code`), as GLFW reports it on a computer, and a text field gets its letter |
+| The focus goes to another window | All keys are released |
+| Keys in the text bar of a touch screen | Left to the bar ([Phones](phones.md#typing)) |
+
+### Input methods
+
+An input method, a dead key and the character panel of the system write into an element of the page that takes
+text. `$nanommoKeys` adds an `<input>` with the id `composer`, which has the focus while a text field of the game
+does.
+
+```
+ImGui ── Platform_SetImeDataFn ──► nanommo_compose_at ──► #composer moves to the cursor
+key, composition, panel ──► #composer ──► nanommo_take_composed ──► AddInputCharactersUTF8
+```
+
+- The `<input>` shows while a composition is under way, over the cursor of the field, and the list of the input
+  method opens under it. The game gets the text at `compositionend`.
+- A letter that comes with a `keypress` goes to GLFW as before, and `preventDefault` keeps it out of the `<input>`.
+- A password field leaves the focus with the canvas, since an input method would show the password.
+- A touch screen has the text bar for this ([Phones](phones.md#typing)).
+
+### Letters of the browser
+
+`AddPageLetters` (`client/ui/page_letters.h`) merges an `ImFontLoader` into each font of the interface, after its
+files. ImGui asks for a letter the first time it's shown, and the loader draws it on a 2D canvas with `system-ui`
+and copies its coverage into the atlas. Chinese, Japanese and Korean chat lines show with the fonts of the computer,
+which keeps their megabytes out of the download. ImGui is built with letters of 16 bits, which leaves out those above
+U+FFFF, most emoji among them, and they show as `?`.
+
+The desktop client has the files of the game alone, and shows `?` for all of these.
+
+![The chat in a browser, with a line in Chinese, one in Japanese, one in Korean, and Japanese in the text field](screens/web-letters.webp)
 
 ## Frames
 
@@ -186,9 +256,17 @@ the login screen and starts with lower ones.
 
 ## When something goes wrong
 
+The page says why it stopped, over the last picture, with a button that reloads it.
+
+![The login screen under a dark veil, with a line that says why the game stopped and a Reload button](screens/web-stopped.webp)
+
 | You see | Why | Do |
 |---|---|---|
 | `This build runs protoc from NANOMMO_HOST_PROTOC` | `build-protoc` has no `protoc` yet | Build the `protoc` preset first |
+| `The game stopped because of an error` | `abort()`, a trap of WebAssembly or an uncaught error of JavaScript, which end the game while its last picture stays | Read the console of the browser, then reload |
+| `The game couldn't be loaded` | A file of the page didn't arrive, or the start failed | Check that the script, the module and the data are beside the page |
+| `The game needs WebGL 2` | The browser has it turned off, or lacks it | Turn on hardware acceleration in the settings of the browser |
+| An error right after an update of the page | The browser kept a file of the build before | Serve the folder with `Cache-Control: no-cache`, as in `deploy/web-README.md`, which makes the browser ask for changes |
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
 | `unreachable` or `invalid state` in the console after a change | A wait behind a call through a pointer, which `-sASYNCIFY_IGNORE_INDIRECT` leaves out | Poll the work with `MainLoopQueue::Start` ([Frames](#frames)) |
 | The browser ran out of graphics memory | It took the WebGL context back | Reload the page, which starts with lower graphics |
@@ -197,4 +275,5 @@ the login screen and starts with lower ones.
 | `couldn't reach the gateway` on the login screen | The gateway is down, or the address is wrong | `docker compose up -d gateway`, and check the Server field |
 | `A gateway's address starts with ws:// or wss://` | The Server field holds a desktop server address | Type the gateway's, such as `ws://192.168.1.20:8090` |
 | The gateway log says it refused a page | An unknown path, or a world host and port Consul doesn't list | Check the world list's address |
+| The game fills a quarter of the canvas, or is blurry on a dense screen | raylib or rlImGui without the `web-density` patches of `tools/patches/` | Delete `build-web/_deps/raylib-*` and `build-web/_deps/rlimgui-*`, then configure again |
 | Tall spindles stand by each person | raylib without `tools/patches/raylib-webgl-bone-matrices.patch` | Delete `build-web/_deps/raylib-*` and configure again, which fetches and patches raylib |

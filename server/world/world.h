@@ -28,6 +28,7 @@
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
+#include "server/world/audience.h"
 #include "server/world/bags.h"
 #include "server/world/battlefield.h"
 #include "server/world/blights.h"
@@ -66,6 +67,7 @@ struct Thinking {
 ///    +-- Professions   crafting, fishing and harvests
 ///    +-- Townsfolk     NPCs, lessons, wares       <-- Quests
 ///    +-- Quests        taken, counted, turned in
+///    +-- Audience      cinematics, and the shelter while one plays
 ///    +-- Battlefield   standards and towers of Campus Martius
 ///    |
 ///    +--> Scene        ground, players, clock, notices, events
@@ -150,7 +152,7 @@ class World {
   /// The attack is refused while swimming, once per press.
   void SetInput(uint32_t id, float x, float z, bool run, bool attack = false,
                 float rise = 0.0f, uint32_t jumps = 0, bool jump = false,
-                uint32_t dashes = 0, float dash_yaw = 0.0f);
+                uint32_t dashes = 0, float dash_yaw = 0.0f, bool back = false);
 
   /// Holds a player in the air or in a dash for a tick without an input, which
   /// keeps the curve that their client predicted.
@@ -159,7 +161,8 @@ class World {
   bool InTheAir(uint32_t id) const;
   bool Dashing(uint32_t id) const;
 
-  /// Sets the target of attacks and skills, 0 for none.
+  /// Sets the target of attacks and skills, 0 for none. A skill under way keeps
+  /// its own, and the next one starts on this.
   void Pick(uint32_t id, uint32_t monster, uint32_t player = 0);
 
   /// Not clamped here, Inputs caps it.
@@ -180,6 +183,11 @@ class World {
   void Vanish(uint32_t id);
 
   void Shield(uint32_t id);
+
+  /// A cinematic starts on the screen of the player, see Audience. It gives no
+  /// shelter from a fight.
+  absl::Status Watch(uint32_t id, uint32_t cinematic);
+  void StopWatching(uint32_t id) { audience_.Leave(id); }
 
   absl::Status GiveItem(uint32_t id, std::string_view item, uint32_t count);
 
@@ -247,8 +255,9 @@ class World {
   /// Whether the dash of a new press starts in the next Move().
   bool WantsDash(const Player& player) const;
   void Move(Player& player, std::chrono::nanoseconds time);
-  /// x and z are the direction, clamped to length 1.
-  void Go(Player& player, float x, float z, bool run,
+  /// x and z are the direction, clamped to length 1. `back` faces against it,
+  /// see Backs().
+  void Go(Player& player, float x, float z, bool run, bool back,
           std::chrono::nanoseconds time);
   /// Around the corrupted ground, which shuns it.
   std::vector<Position> WayTo(const Player& player, Position to,
@@ -259,17 +268,23 @@ class World {
   void Approach(Player& player, float reach, std::chrono::nanoseconds time);
   void Follow(Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
+  /// Where the target is, if its edge is within `reach` meters.
   std::optional<Position> Target(const Player& player, float reach) const;
+  /// Meters from the target's middle to its edge, 0 without one.
+  float TargetGirth(const Player& player) const;
   /// Lag-compensated position of the other player.
   Position Seen(const Player& player, uint32_t other) const;
   void Aim(Player& player, float reach);
   /// nullptr if the skill isn't known, is on cooldown or lacks a target.
   const skills::Skill* Usable(const Player& player, uint32_t id) const;
   void Start(Player& player, const skills::Skill& skill);
+  static void TakePick(Player& player);
   /// The blows of a skill split its damage.
   void Land(uint32_t id, Player& player, const skills::Effect& effect,
             const skills::Blow& blow, int index, int blows);
-  void Stride(Player& player, const skills::Effect& effect);
+  /// `before` is the time of the cast at the last tick.
+  void Stride(Player& player, const skills::Effect& effect,
+              std::chrono::nanoseconds before);
   void Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time);
   void Push(Position from, Monster& monster, float metres);
   /// Returns true while the push lasts.
@@ -343,6 +358,7 @@ class World {
   Professions professions_{scene_, trading_};
   Townsfolk townsfolk_{scene_};
   Quests quests_{scene_, townsfolk_};
+  Audience audience_{scene_};
   Battlefield battlefield_{scene_};
 
   std::vector<Position> fires_;
