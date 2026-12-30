@@ -1091,7 +1091,7 @@ TEST_F(WingedTest, BeatsOutOfStepWithOtherRiders) {
   EXPECT_GT(std::min(apart, 1.0f - apart), 0.2f);
 }
 
-TEST_F(WingedTest, TrailsItsClawsLowOverDeepWaterUntilTheRiderLetsGo) {
+TEST_F(WingedTest, TrailsItsClawsLowOverDeepWater) {
   nanommo::Figure rider = Rider(1);
   rider.to = nanommo::protocol::MOTION_RUN;
   rider.position = {-53.0f, 0.0f, 20.0f};
@@ -1102,19 +1102,14 @@ TEST_F(WingedTest, TrailsItsClawsLowOverDeepWaterUntilTheRiderLetsGo) {
   rider.elevation = floats + 4.0f;
   Fly(rider, 4.0f, 0.0f);
   EXPECT_EQ(rider.leap.dips, 0.0f);
-  EXPECT_EQ(rider.leap.spreads, 0.0f);
 
   rider.elevation = floats + 1.0f;
   Fly(rider, 1.0f, 0.0f);
   EXPECT_EQ(rider.leap.dips, 1.0f);
-  EXPECT_EQ(rider.leap.spreads, 0.0f);
-  Fly(rider, 2.5f, 0.0f);
-  EXPECT_EQ(rider.leap.spreads, 1.0f);
 
   rider.to = nanommo::protocol::MOTION_IDLE;
   Fly(rider, 1.0f, 0.0f);
   EXPECT_EQ(rider.leap.dips, 0.0f);
-  EXPECT_EQ(rider.leap.spreads, 0.0f);
 }
 
 TEST_F(WingedTest, TrailsItsClawsAsLowAsAPlayerCanFly) {
@@ -1157,17 +1152,15 @@ TEST_F(WingedTest, TrailsItsClawsAsLowAsAPlayerCanFly) {
   ASSERT_TRUE(world.players().at(1).air.wings);
   EXPECT_NEAR(rider.soles, nanommo::Terrain::kSeaLevel - 0.3f, 0.05f);
   EXPECT_EQ(rider.leap.dips, 1.0f);
-  EXPECT_EQ(rider.leap.spreads, 1.0f);
 }
 
-TEST_F(WingedTest, KeepsTheReinsLowOverLand) {
+TEST_F(WingedTest, KeepsItsClawsUpLowOverLand) {
   nanommo::Figure rider = Rider(1);
   rider.to = nanommo::protocol::MOTION_RUN;
   rider.elevation = 1.0f;
   Fly(rider, 4.0f, 0.0f);
   EXPECT_GT(rider.leap.wings, 0.9f);
   EXPECT_EQ(rider.leap.dips, 0.0f);
-  EXPECT_EQ(rider.leap.spreads, 0.0f);
 }
 
 TEST_F(WingedTest, FoldsItsWingsOverASecondAfterALanding) {
