@@ -1,4 +1,4 @@
-#include "client/scenery/castle/rotunda.h"
+#include "client/scenery/castle/atrium.h"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +17,7 @@
 #include "client/scenery/castle/parts.h"
 #include "client/scenery/castle/rooms.h"
 #include "client/scenery/paving.h"
+#include "common/content/campus.h"
 #include "common/content/castle.h"
 
 namespace nanommo {
@@ -25,7 +26,7 @@ namespace {
 
 constexpr float kEntablature = 1.8f;
 constexpr float kBeside = 1.15f;
-constexpr int kSides = 48;
+constexpr int kRound = 48;
 constexpr float kMedallion = 6.4f;
 constexpr float kShell = 0.8f;
 
@@ -37,31 +38,112 @@ struct Plan {
         ring(room.ring()),
         thick(room.column_thickness() / 2.0f),
         half_side(PI / static_cast<float>(sides)),
-        apothem(room.size() * std::cos(half_side) -
-                room.wall_thickness() / 2.0f),
-        corner(apothem / std::cos(half_side)),
+        wall(room.size() * std::cos(half_side) - room.wall_thickness() / 2.0f),
+        bay(2.0f * ring * std::tan(half_side) * static_cast<float>(sides) /
+            static_cast<float>(columns)),
         drum(ring - 0.4f * thick),
         oculus(room.oculus()) {}
 
-  /// Column k is at sin and cos of k turns, as in RoomOf().
+  /// Column k is at `ring` of these, as in RoomOf().
   Vector3 Way(float k) const {
-    const float angle = 2.0f * PI * k / static_cast<float>(columns);
+    const Place at = AlongWalls(room_sides(), k / static_cast<float>(columns));
+    return {at.x, 0.0f, at.z};
+  }
+  /// The side that column k stands along. A corner belongs to the next one.
+  int SideOf(float k) const {
+    return static_cast<int>(std::floor(k * static_cast<float>(sides) /
+                                           static_cast<float>(columns) +
+                                       0.5f)) %
+           sides;
+  }
+  /// From the middle to the middle of a side, a meter long.
+  Vector3 Out(int side) const {
+    const float angle = 2.0f * half_side * static_cast<float>(side);
     return {std::sin(angle), 0.0f, std::cos(angle)};
   }
-  /// Lathe turn at which a polygon has the corners of the walls.
-  float turned() const { return 0.25f + 0.5f / static_cast<float>(sides); }
+  /// To the right of who looks from the middle at a side.
+  Vector3 Along(int side) const {
+    const Vector3 out = Out(side);
+    return {out.z, 0.0f, -out.x};
+  }
+  /// The distance from the middle to the walls of a room through the point.
+  float Reach(Vector2 at) const {
+    float reach = 0.0f;
+    for (int side = 0; side < sides; ++side) {
+      const Vector3 out = Out(side);
+      reach = std::max(reach, at.x * out.x + at.y * out.z);
+    }
+    return reach;
+  }
+  uint32_t room_sides() const { return static_cast<uint32_t>(sides); }
 
-  RotundaHeights heights;
+  AtriumHeights heights;
   int sides;
   int columns;
+  /// From the middle to the rows of columns, and to the face of the walls.
   float ring;
   float thick;
   float half_side;
-  float apothem;
-  float corner;
+  float wall;
+  /// Between two columns.
+  float bay;
   float drum;
   float oculus;
 };
+
+// A profile led round the room along its walls, by the distance from the middle
+// to a side and the height, in pieces of up to kPiece for the light on them.
+void AddRound(Masonry& masonry, const Plan& plan, float from,
+              const std::vector<Vector2>& profile, const Skin& skin) {
+  constexpr float kPiece = 3.0f;
+  const float slope = std::tan(plan.half_side);
+  float up = 0.0f;
+  for (std::size_t p = 0; p + 1 < profile.size(); ++p) {
+    const Vector2 a = profile[p];
+    const Vector2 b = profile[p + 1];
+    const float length = Vector2Distance(a, b);
+    // Out of the profile's left when it goes up.
+    const Vector2 face = Vector2Normalize({b.y - a.y, -(b.x - a.x)});
+    const float half = std::max(a.x, b.x) * slope;
+    const int pieces =
+        std::max(1, static_cast<int>(std::ceil(2.0f * half / kPiece)));
+    for (int side = 0; side < plan.sides; ++side) {
+      const Vector3 out = plan.Out(side);
+      const Vector3 along = plan.Along(side);
+      const auto corner = [&](const Vector2& point, int piece, float v) {
+        const float share =
+            2.0f * static_cast<float>(piece) / static_cast<float>(pieces) -
+            1.0f;
+        const float aside = share * point.x * slope;
+        return Masonry::Corner{
+            {point.x * out.x + aside * along.x, from + point.y,
+             point.x * out.z + aside * along.z},
+            {face.x * out.x, face.y, face.x * out.z},
+            Vector2Add(
+                {share * half + 2.0f * half * static_cast<float>(side), v},
+                skin.shift),
+            skin.tint};
+      };
+      for (int k = 0; k < pieces; ++k) {
+        masonry.Add(corner(a, k + 1, up), corner(a, k, up),
+                    corner(b, k, up + length), corner(b, k + 1, up + length),
+                    skin.stuff);
+      }
+    }
+    up += length;
+  }
+}
+
+// The middles of windows along a side, over the bays, clear of its corners.
+std::vector<float> Bays(const Plan& plan, float half) {
+  constexpr float kClear = 2.8f;
+  std::vector<float> bays;
+  const int most = static_cast<int>(std::lround((half - kClear) / plan.bay));
+  for (int k = -most; k < most; ++k) {
+    bays.push_back((static_cast<float>(k) + 0.5f) * plan.bay);
+  }
+  return bays;
+}
 
 std::vector<Vector2> Stepped(Vector2 from, Vector2 to, float step) {
   const int count = std::max(
@@ -75,16 +157,18 @@ std::vector<Vector2> Stepped(Vector2 from, Vector2 to, float step) {
 }
 
 void AddFlag(Works& works, const Quarry& quarry, const Plan& plan,
-             const factions::Faction& faction, Vector3 way) {
+             const factions::Faction& faction, float k) {
   constexpr float kDrop = 6.9f;
   constexpr float kHalf = kFlagHalf * kDrop;
   constexpr int kFolds = 8;
   constexpr int kRows = 7;
-  const Vector3 along{way.z, 0.0f, -way.x};
+  const Vector3 middle = Vector3Scale(plan.Way(k), plan.ring);
+  const Vector3 way = plan.Out(plan.SideOf(k));
+  const Vector3 along = plan.Along(plan.SideOf(k));
   const float top = plan.heights.eaves - 0.9f;
-  const auto at = [&](float x, float y, float out) {
-    return Vector3{(plan.ring - out) * way.x + x * along.x, y,
-                   (plan.ring - out) * way.z + x * along.z};
+  const auto at = [&](float x, float y, float in) {
+    return Vector3{middle.x - in * way.x + x * along.x, y,
+                   middle.z - in * way.z + x * along.z};
   };
   for (const float side : {-1.0f, 1.0f}) {
     const float x = side * (kHalf - 0.3f);
@@ -130,8 +214,8 @@ void AddFlag(Works& works, const Quarry& quarry, const Plan& plan,
             });
 }
 
-void AddColumn(Works& works, const Quarry& quarry, Vector3 at, float thick,
-               float tall, int sides, uint32_t seed) {
+void AddColumn(Works& works, const Quarry& quarry, Vector3 at, float yaw,
+               float thick, float tall, int sides, uint32_t seed) {
   AddLathe(works.main, at,
            std::vector<Vector2>{{1.45f * thick, 0.0f},
                                 {1.45f * thick, 0.3f},
@@ -180,11 +264,10 @@ void AddColumn(Works& works, const Quarry& quarry, Vector3 at, float thick,
     }
   }
   AddBox(works.main, {at.x, at.y + tall - 0.16f, at.z},
-         {1.4f * thick, 0.16f, 1.4f * thick}, std::atan2(at.x, at.z),
-         quarry.trim);
+         {1.4f * thick, 0.16f, 1.4f * thick}, yaw, quarry.trim);
 }
 
-// Rings of cobbles in the faction's color on both sides of the columns, and
+// Bands of cobbles in the faction's color on both sides of the columns, and
 // darker ones between them and round the medallion.
 class FloorBed : public CobbleBed {
  public:
@@ -195,12 +278,12 @@ class FloorBed : public CobbleBed {
     return plan_.heights.floor;
   }
   bool Covered(Vector2 at) const override {
-    const float from_axis = Vector2Length(at);
-    return from_axis < kMedallion + 0.2f || from_axis > plan_.corner;
+    return Vector2Length(at) < kMedallion + 0.2f ||
+           plan_.Reach(at) > plan_.wall + 0.5f;
   }
   Color StoneAt(Vector2 at, Color usual) const override {
     const float from_axis = Vector2Length(at);
-    const float from_ring = std::abs(from_axis - plan_.ring);
+    const float from_ring = std::abs(plan_.Reach(at) - plan_.ring);
     if (from_ring > 1.4f && from_ring < 2.2f) {
       return band_;
     }
@@ -227,19 +310,19 @@ void AddFloor(CastleModel& model, Works& works, const Quarry& quarry,
   world::Paving paving = PavingOf(quarry, kCobble);
   paving.set_joint(static_cast<uint32_t>(ColorToInt(mortar)));
   // Past the walls, for the cobbles along them to be whole ones.
-  paving.add_squares()->set_across(2.0f * (plan.corner + 1.5f));
+  paving.add_squares()->set_across(
+      2.0f * (plan.wall / std::cos(plan.half_side) + 1.5f));
   AddCobbles(model, FloorBed(plan, quarry, band.tint), paving, {}, true);
   Skin bed = quarry.plain;
   bed.tint = mortar;
   const Vector3 middle{0.0f, plan.heights.floor, 0.0f};
-  AddLathe(works.main, middle,
-           Stepped({plan.corner, -kBedUnder}, {kMedallion, -kBedUnder}, 1.8f),
-           kSides, true, bed);
+  AddRound(works.main, plan, plan.heights.floor,
+           Stepped({plan.wall, -kBedUnder}, {0.0f, -kBedUnder}, 1.8f), bed);
   AddLathe(works.main, middle,
            std::vector<Vector2>{{kMedallion, -kBedUnder}, {kMedallion, 0.0f}},
-           kSides, true, band);
+           kRound, true, band);
   AddLathe(works.main, middle, Stepped({kMedallion, 0.0f}, {0.0f, 0.0f}, 1.8f),
-           kSides, true, band);
+           kRound, true, band);
   Skin inlay = quarry.plain;
   inlay.tint = EmblemInk(band.tint);
   TraceEmblem(faction.emblem(),
@@ -254,44 +337,53 @@ void AddFloor(CastleModel& model, Works& works, const Quarry& quarry,
               });
 }
 
+using Glaze = std::function<void(const WallFrame&, const Gap&)>;
+
+// The faces of a room's sides towards its middle, with a window over each bay.
+void AddSides(Works& works, const Quarry& quarry, const Plan& plan, float reach,
+              float low, float high, const Gap& window, const Glaze& glaze) {
+  const float half = reach * std::tan(plan.half_side);
+  for (int side = 0; side < plan.sides; ++side) {
+    const Vector3 out = plan.Out(side);
+    const Vector3 along = Vector3Negate(plan.Along(side));
+    const WallFrame frame = WallFrame::Flat(
+        Vector3Subtract(Vector3Scale(out, reach), Vector3Scale(along, half)),
+        along, Vector3Negate(out));
+    FaceShape face{.u0 = 0.0f,
+                   .u1 = 2.0f * half,
+                   .v0 = low,
+                   .v1 = high,
+                   .step_u = 2.0f,
+                   .step_v = 1.6f};
+    for (const float middle : Bays(plan, half)) {
+      face.gaps.push_back(window);
+      face.gaps.back().middle = half + middle;
+    }
+    Skin stone = quarry.stone;
+    stone.shift = {13.7f * static_cast<float>(side), 0.0f};
+    AddFace(works.main, frame, face, stone);
+    for (const Gap& gap : face.gaps) {
+      glaze(frame, gap);
+    }
+  }
+}
+
 void AddWalls(Works& works, const Quarry& quarry, const Plan& plan,
-              const std::function<void(const WallFrame&, const Gap&)>& glaze) {
+              const Glaze& glaze) {
   const float floor = plan.heights.floor;
   const float eaves = plan.heights.eaves;
-  const float length = 2.0f * plan.corner * std::sin(plan.half_side);
-  const Gap window{.middle = length / 2.0f,
-                   .half = 1.7f,
-                   .sill = floor + 4.2f,
-                   .spring = eaves - 4.0f,
-                   .top = eaves - 1.5f};
-  for (int k = 0; k < plan.sides; ++k) {
-    const float middle = 2.0f * plan.half_side * static_cast<float>(k);
-    const Vector3 out{-std::sin(middle), 0.0f, -std::cos(middle)};
-    const Vector3 along{out.z, 0.0f, -out.x};
-    const WallFrame frame =
-        WallFrame::Flat({-plan.apothem * out.x - along.x * length / 2.0f, 0.0f,
-                         -plan.apothem * out.z - along.z * length / 2.0f},
-                        along, out);
-    Skin stone = quarry.stone;
-    stone.shift = {13.7f * static_cast<float>(k), 0.0f};
-    AddFace(works.main, frame,
-            {.u0 = 0.0f,
-             .u1 = length,
-             .v0 = floor,
-             .v1 = eaves,
-             .gaps = {window},
-             .step_u = 2.0f,
-             .step_v = 1.6f},
-            stone);
-    glaze(frame, window);
-  }
+  AddSides(works, quarry, plan, plan.wall, floor, eaves,
+           {.half = 1.7f,
+            .sill = floor + 4.2f,
+            .spring = eaves - 4.0f,
+            .top = eaves - 1.5f},
+           glaze);
   // The plinth and the cornice, which goes round the top of the walls.
   const auto trim = [&](std::vector<Vector2> profile, float from) {
     for (Vector2& point : profile) {
-      point.x = plan.corner - point.x;
+      point.x = plan.wall - point.x;
     }
-    AddLathe(works.main, {0.0f, from, 0.0f}, profile, plan.sides, false,
-             quarry.trim, plan.turned());
+    AddRound(works.main, plan, from, profile, quarry.trim);
   };
   trim({{0.0f, 1.3f}, {0.14f, 1.2f}, {0.14f, 1.05f}, {0.2f, 0.0f}}, floor);
   trim({{0.7f, 0.0f},
@@ -302,59 +394,80 @@ void AddWalls(Works& works, const Quarry& quarry, const Plan& plan,
        eaves);
 }
 
+// Half columns against the walls, across from those of the rows, and one in
+// each corner.
+void AddHalfColumns(Works& works, const Quarry& quarry, const Plan& plan,
+                    float tall, std::vector<Lamp>& lamps) {
+  constexpr float kThick = 0.6f;
+  constexpr float kSunk = 0.1f;
+  const float floor = plan.heights.floor;
+  const float reach = plan.wall - kSunk;
+  const float half = plan.wall * std::tan(plan.half_side);
+  const int most = static_cast<int>((half - 2.0f) / plan.bay);
+  uint32_t seed = 950;
+  for (int side = 0; side < plan.sides; ++side) {
+    const Vector3 out = plan.Out(side);
+    const Vector3 along = plan.Along(side);
+    const float yaw = std::atan2(out.x, out.z);
+    for (int k = -most; k <= most; ++k) {
+      const float aside = static_cast<float>(k) * plan.bay;
+      const auto at = [&](float from_middle, float up) {
+        return Vector3{from_middle * out.x + aside * along.x, floor + up,
+                       from_middle * out.z + aside * along.z};
+      };
+      AddColumn(works, quarry, at(reach, 0.0f), yaw, kThick, tall, 12, ++seed);
+      if (k % 2 != 0) {
+        AddTorch(works, quarry, at(reach - 0.58f, 3.2f), Vector3Negate(out),
+                 lamps);
+      }
+    }
+    // Deep enough in the corner that players don't stand in it.
+    const float deep = plan.wall + 0.12f;
+    const Vector3 corner =
+        Vector3Add(Vector3Scale(out, deep),
+                   Vector3Scale(along, deep * std::tan(plan.half_side)));
+    AddColumn(works, quarry, {corner.x, floor, corner.z}, yaw, kThick, tall, 12,
+              ++seed);
+  }
+}
+
 void AddDome(Works& works, const Quarry& quarry, const Plan& plan,
-             const std::function<void(const WallFrame&, const Gap&)>& glaze) {
-  const RotundaHeights& heights = plan.heights;
+             const Glaze& glaze) {
+  const AtriumHeights& heights = plan.heights;
   const float beam = plan.thick * kBeside;
-  const Vector3 axis{};
   // Over the aisle.
   std::vector<Vector2> vault;
   constexpr int kArc = 7;
   for (int k = 0; k <= kArc; ++k) {
     const float share = static_cast<float>(k) / kArc;
-    vault.push_back({std::lerp(plan.ring + beam, plan.corner, share),
+    vault.push_back({std::lerp(plan.ring + beam, plan.wall, share),
                      heights.eaves + 1.7f * std::sin(PI * share)});
   }
-  AddLathe(works.main, axis, vault, kSides, true, quarry.plaster);
+  AddRound(works.main, plan, 0.0f, vault, quarry.plaster);
   // Beam and frieze on the columns.
   const float in = plan.ring - beam;
   const float out = plan.ring + beam;
   const float top = heights.eaves + kEntablature;
-  AddLathe(works.main, axis,
-           std::vector<Vector2>{{plan.drum - 0.1f, top + 0.02f},
-                                {in - 0.55f, top},
-                                {in - 0.5f, top - 0.2f},
-                                {in - 0.12f, top - 0.45f},
-                                {in, top - 0.5f},
-                                {in, top - 1.15f},
-                                {in - 0.1f, top - 1.2f},
-                                {in, top - 1.3f},
-                                {in, heights.eaves},
-                                {out, heights.eaves},
-                                {out, top}},
-           kSides, false, quarry.trim);
+  AddRound(works.main, plan, 0.0f,
+           {{plan.drum - 0.1f, top + 0.02f},
+            {in - 0.55f, top},
+            {in - 0.5f, top - 0.2f},
+            {in - 0.12f, top - 0.45f},
+            {in, top - 0.5f},
+            {in, top - 1.15f},
+            {in - 0.1f, top - 1.2f},
+            {in, top - 1.3f},
+            {in, heights.eaves},
+            {out, heights.eaves},
+            {out, top}},
+           quarry.trim);
   // Drum.
-  const WallFrame round = WallFrame::Round(axis, plan.drum, true);
-  FaceShape face{.u0 = 0.0f,
-                 .u1 = 2.0f * PI * plan.drum,
-                 .v0 = top,
-                 .v1 = heights.dome,
-                 .step_u = 2.0f * PI * plan.drum / kSides,
-                 .step_v = 1.8f};
-  for (int k = 0; k < plan.columns; ++k) {
-    const Vector3 way = plan.Way(static_cast<float>(k) + 0.5f);
-    float turn = std::atan2(way.z, way.x);
-    turn += turn < 0.0f ? 2.0f * PI : 0.0f;
-    face.gaps.push_back({.middle = turn * plan.drum,
-                         .half = 1.5f,
-                         .sill = top + 1.1f,
-                         .spring = heights.dome - 2.9f,
-                         .top = heights.dome - 0.9f});
-  }
-  AddFace(works.main, round, face, quarry.stone);
-  for (const Gap& gap : face.gaps) {
-    glaze(round, gap);
-  }
+  AddSides(works, quarry, plan, plan.drum, top, heights.dome,
+           {.half = 1.5f,
+            .sill = top + 1.1f,
+            .spring = heights.dome - 2.9f,
+            .top = heights.dome - 0.9f},
+           glaze);
 
   const auto on_dome = [&](float share, float inset) {
     const float most = std::acos(plan.oculus / plan.drum);
@@ -369,11 +482,12 @@ void AddDome(Works& works, const Quarry& quarry, const Plan& plan,
   for (int k = kSteps; k >= 0; --k) {
     shell.push_back(on_dome(static_cast<float>(k) / kSteps, 0.0f));
   }
-  AddLathe(works.main, axis, shell, kSides, true, quarry.plaster);
+  AddRound(works.main, plan, 0.0f, shell, quarry.plaster);
   // Coffers between ribs and hoops.
   for (int k = 0; k < plan.columns; ++k) {
     const Vector3 way = plan.Way(static_cast<float>(k));
     const Vector3 between = plan.Way(static_cast<float>(k) + 0.5f);
+    const int side = plan.SideOf(static_cast<float>(k) + 0.5f);
     const auto at = [&](const Vector3& along, Vector2 point) {
       return Vector3{point.x * along.x, point.y, point.x * along.z};
     };
@@ -387,9 +501,12 @@ void AddDome(Works& works, const Quarry& quarry, const Plan& plan,
       const float share = (static_cast<float>(row) + 0.5f) / kRows;
       const Vector3 rose = at(between, on_dome(share, 0.12f));
       const float size = 0.95f * (1.0f - 0.7f * share);
-      const Vector3 middle{0.0f, heights.dome, 0.0f};
-      const Vector3 inward = Vector3Normalize(Vector3Subtract(middle, rose));
-      const Vector3 aside{between.z, 0.0f, -between.x};
+      const Vector2 facing =
+          Vector2Subtract(on_dome(share, 1.0f), on_dome(share, 0.0f));
+      const Vector3 inward =
+          Vector3Normalize(Vector3Add(Vector3Scale(plan.Out(side), facing.x),
+                                      Vector3{0.0f, facing.y, 0.0f}));
+      const Vector3 aside = plan.Along(side);
       const Vector3 up = Vector3CrossProduct(aside, inward);
       constexpr int kPetals = 8;
       for (int petal = 0; petal < kPetals; ++petal) {
@@ -410,20 +527,19 @@ void AddDome(Works& works, const Quarry& quarry, const Plan& plan,
   for (int row = 0; row <= kRows; ++row) {
     const float share = static_cast<float>(row) / kRows;
     const float wide = 0.028f * (1.0f - 0.4f * share);
-    AddLathe(
-        works.main, axis,
-        std::vector<Vector2>{on_dome(std::min(share + wide, 1.0f), -0.05f),
-                             on_dome(std::min(share + wide, 1.0f), 0.42f),
-                             on_dome(std::max(share - wide, 0.0f), 0.42f),
-                             on_dome(std::max(share - wide, 0.0f), -0.05f)},
-        kSides, false, quarry.trim);
+    AddRound(works.main, plan, 0.0f,
+             {on_dome(std::min(share + wide, 1.0f), -0.05f),
+              on_dome(std::min(share + wide, 1.0f), 0.42f),
+              on_dome(std::max(share - wide, 0.0f), 0.42f),
+              on_dome(std::max(share - wide, 0.0f), -0.05f)},
+             quarry.trim);
   }
   // The oculus, through the thickness of the dome.
-  AddLathe(works.main, axis,
-           std::vector<Vector2>{{plan.oculus - 0.3f, heights.crown + kShell},
-                                {plan.oculus - 0.3f, heights.crown - 0.35f},
-                                {plan.oculus + 0.5f, heights.crown - 0.45f}},
-           kSides, false, quarry.gold);
+  AddRound(works.main, plan, 0.0f,
+           {{plan.oculus - 0.3f, heights.crown + kShell},
+            {plan.oculus - 0.3f, heights.crown - 0.35f},
+            {plan.oculus + 0.5f, heights.crown - 0.45f}},
+           quarry.gold);
 }
 
 // Lamps on a hoop of iron, on chains from the dome.
@@ -462,21 +578,19 @@ void AddHoop(Works& works, const Quarry& quarry, Vector3 at, float ceiling,
 }
 
 Works ShellOf(const Quarry& quarry, const Plan& plan, float bottom) {
-  const RotundaHeights& heights = plan.heights;
+  const AtriumHeights& heights = plan.heights;
   Works works;
-  const float out = plan.corner + 1.5f;
+  const float out = plan.wall + 1.5f;
   const float ridge = heights.eaves + kEntablature + 1.4f;
-  AddLathe(works.main, {},
-           std::vector<Vector2>{{out, bottom}, {out, heights.eaves + 1.6f}},
-           plan.sides, false, quarry.stone, plan.turned());
-  AddLathe(works.main, {},
-           std::vector<Vector2>{{out + 0.4f, heights.eaves + 1.5f},
-                                {plan.drum + kShell, ridge}},
-           plan.sides, false, quarry.slate, plan.turned());
-  AddLathe(works.main, {},
-           std::vector<Vector2>{{plan.drum + kShell, ridge - 1.0f},
-                                {plan.drum + kShell, heights.dome + kShell}},
-           kSides, true, quarry.stone);
+  AddRound(works.main, plan, 0.0f, {{out, bottom}, {out, heights.eaves + 1.6f}},
+           quarry.stone);
+  AddRound(works.main, plan, 0.0f,
+           {{out + 0.4f, heights.eaves + 1.5f}, {plan.drum + kShell, ridge}},
+           quarry.slate);
+  AddRound(works.main, plan, 0.0f,
+           {{plan.drum + kShell, ridge - 1.0f},
+            {plan.drum + kShell, heights.dome + kShell}},
+           quarry.stone);
   constexpr int kSteps = 10;
   std::vector<Vector2> dome;
   const float radius = plan.drum + kShell;
@@ -488,40 +602,40 @@ Works ShellOf(const Quarry& quarry, const Plan& plan, float bottom) {
                                        (heights.crown - heights.dome) *
                                            std::sin(angle) / std::sin(most)});
   }
-  AddLathe(works.main, {}, dome, kSides, true, quarry.slate);
+  AddRound(works.main, plan, 0.0f, dome, quarry.slate);
   return works;
 }
 
 }  // namespace
 
-RotundaHeights HeightsOf(const campus::Room& room, float floor) {
-  RotundaHeights heights{.floor = floor};
+AtriumHeights HeightsOf(const campus::Room& room, float floor) {
+  AtriumHeights heights{.floor = floor};
   heights.eaves = floor + room.column_height();
   heights.dome = heights.eaves + kEntablature + room.drum_height();
   heights.crown = heights.dome + room.dome_height();
   return heights;
 }
 
-float CeilingAt(const campus::Room& room, const RotundaHeights& heights,
-                float from_axis) {
-  if (from_axis >= room.ring() || room.ring() <= 0.0f) {
+float CeilingAt(const campus::Room& room, const AtriumHeights& heights,
+                float reach) {
+  if (reach >= room.ring() || room.ring() <= 0.0f) {
     return heights.eaves;
   }
-  const float share = from_axis / room.ring();
+  const float share = reach / room.ring();
   return heights.dome +
          (heights.crown - heights.dome) * std::sqrt(1.0f - share * share);
 }
 
-CastleModel RotundaOf(const campus::Campus& campus,
-                      const factions::Faction& faction, float floor,
-                      float bottom) {
+CastleModel AtriumOf(const campus::Campus& campus,
+                     const factions::Faction& faction, float floor,
+                     float bottom) {
   const Plan plan(campus.lobby(), floor);
   const Quarry quarry(campus.lobby_look());
   CastleModel model;
   Works works;
   std::vector<Daylight> daylight;
   AddFloor(model, works, quarry, plan, faction);
-  const auto glaze = [&](const WallFrame& frame, const Gap& gap) {
+  const Glaze glaze = [&](const WallFrame& frame, const Gap& gap) {
     constexpr float kDeep = 0.7f;
     const Gap glass = gap.Inside(0.25f);
     AddReveal(works.main, frame, gap, glass, 0.0f, -kDeep, quarry.trim);
@@ -543,42 +657,36 @@ CastleModel RotundaOf(const campus::Campus& campus,
   AddDome(works, quarry, plan, glaze);
   const float tall = campus.lobby().column_height();
   for (int k = 0; k < plan.columns; ++k) {
-    const Vector3 way = plan.Way(static_cast<float>(k));
-    AddColumn(works, quarry,
-              Vector3{plan.ring * way.x, floor, plan.ring * way.z}, plan.thick,
-              tall, 16, 900u + static_cast<uint32_t>(k));
-    const float face = plan.ring - 0.97f * plan.thick;
-    AddTorch(works, quarry, {face * way.x, floor + 3.2f, face * way.z},
-             Vector3Negate(way), model.lamps);
-    AddFlag(works, quarry, plan, faction,
-            plan.Way(static_cast<float>(k) + 0.5f));
+    const Vector3 at = Vector3Scale(plan.Way(static_cast<float>(k)), plan.ring);
+    const Vector3 way = Vector3Normalize(at);
+    AddColumn(works, quarry, {at.x, floor, at.z}, 0.0f, plan.thick, tall, 16,
+              900u + static_cast<uint32_t>(k));
+    const Vector3 out = plan.Out(plan.SideOf(static_cast<float>(k)));
+    // From a corner, towards the middle of the room.
+    const bool corner = std::abs(Vector3DotProduct(way, out) -
+                                 std::cos(plan.half_side)) < 0.01f;
+    const Vector3 in = Vector3Negate(corner ? way : out);
+    const float face = 0.97f * plan.thick;
+    AddTorch(works, quarry,
+             {at.x + face * in.x, floor + 3.2f, at.z + face * in.z}, in,
+             model.lamps);
+    AddFlag(works, quarry, plan, faction, static_cast<float>(k) + 0.5f);
   }
-  for (int k = 0; k < plan.sides; ++k) {
-    const float angle = 2.0f * plan.half_side * (static_cast<float>(k) + 0.5f);
-    const Vector3 way{std::sin(angle), 0.0f, std::cos(angle)};
-    const float at = plan.corner - 0.15f;
-    AddColumn(works, quarry, {at * way.x, floor, at * way.z}, 0.6f, tall, 12,
-              950u + static_cast<uint32_t>(k));
-    if (k % 2 == 0) {
-      AddTorch(works, quarry,
-               {(at - 0.58f) * way.x, floor + 3.2f, (at - 0.58f) * way.z},
-               Vector3Negate(way), model.lamps);
-    }
-  }
+  AddHalfColumns(works, quarry, plan, tall, model.lamps);
   constexpr int kHoops = 4;
   for (int k = 0; k < kHoops; ++k) {
-    const float angle = PI / 4.0f + 2.0f * PI * static_cast<float>(k) / kHoops;
-    const float from_axis = 0.48f * plan.ring;
-    AddHoop(works, quarry,
-            {from_axis * std::sin(angle), floor + 8.5f,
-             from_axis * std::cos(angle)},
-            CeilingAt(campus.lobby(), plan.heights, from_axis), model.lamps);
+    const Place way =
+        AlongWalls(kHoops, (static_cast<float>(k) + 0.5f) / kHoops);
+    const Vector2 at{0.42f * plan.ring * way.x, 0.42f * plan.ring * way.z};
+    AddHoop(works, quarry, {at.x, floor + 8.5f, at.y},
+            CeilingAt(campus.lobby(), plan.heights, plan.Reach(at)),
+            model.lamps);
   }
   // The oculus lights the floor from about the height of the eaves, since Bake
   // takes daylight from nearby alone.
   daylight.push_back({.at = {0.0f, plan.heights.eaves, 0.0f},
                       .in = {0.0f, -1.0f, 0.0f},
-                      .area = PI * plan.oculus * plan.oculus});
+                      .area = 4.0f * plan.oculus * plan.oculus});
   const float whole = plan.heights.crown - floor;
   model.parts.push_back({.works = std::move(works), .inside = true});
   for (CastleModel::Part& part : model.parts) {
@@ -586,8 +694,10 @@ CastleModel RotundaOf(const campus::Campus& campus,
     Bake(part.works.fine, model.lamps, daylight, CastlePlan(), whole);
   }
   model.parts.push_back({.works = ShellOf(quarry, plan, bottom)});
-  model.rooms.push_back({{-plan.corner, floor - 1.0f, -plan.corner},
-                         {plan.corner, plan.heights.crown, plan.corner}});
+  const float corner = plan.wall / std::cos(plan.half_side);
+  const float reach = plan.sides == 4 ? plan.wall : corner;
+  model.rooms.push_back(
+      {{-reach, floor - 1.0f, -reach}, {reach, plan.heights.crown, reach}});
   return model;
 }
 

@@ -37,11 +37,11 @@ towers { faction: 3 x: -105 z: 35 kind: 7 }
 towers { faction: 3 x: -90.1 z: 52 kind: 7 }
 tower_look { stone: 0x8E765EFF cut: 1 }
 lobby {
-  sides: 16
-  size: 41
+  sides: 4
+  size: 51
   wall_thickness: 1.5
   columns: 16
-  ring: 29
+  ring: 24
   column_thickness: 2
   column_height: 14
   drum_height: 6.5

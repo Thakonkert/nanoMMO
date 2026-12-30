@@ -1,7 +1,9 @@
-#include "client/scenery/castle/rotunda.h"
+#include "client/scenery/castle/atrium.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include <raylib.h>
@@ -11,6 +13,7 @@
 #include "client/render/camera.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/lobby.h"
+#include "common/content/campus.h"
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
 #include "server/world/field.h"
@@ -18,17 +21,17 @@
 
 namespace {
 
-class Rotunda : public testing::Test {
+class Atrium : public testing::Test {
  protected:
   static constexpr float kFloor = 10.0f;
 
-  Rotunda()
+  Atrium()
       : content_(*nanommo::ReadContent(NANOMMO_CONTENT)),
         room_(content_.campus.lobby()),
         heights_(nanommo::HeightsOf(room_, kFloor)),
-        model_(nanommo::RotundaOf(content_.campus,
-                                  content_.factions.begin()->second, kFloor,
-                                  kFloor - 1.0f)) {}
+        model_(nanommo::AtriumOf(content_.campus,
+                                 content_.factions.begin()->second, kFloor,
+                                 kFloor - 1.0f)) {}
 
   template <typename Visit>
   void EachCornerInside(const Visit& visit) const {
@@ -47,11 +50,11 @@ class Rotunda : public testing::Test {
 
   nanommo::Content content_;
   nanommo::campus::Room room_;
-  nanommo::RotundaHeights heights_;
+  nanommo::AtriumHeights heights_;
   nanommo::CastleModel model_;
 };
 
-TEST_F(Rotunda, HasNormalsAMeterLongAtFinitePlacesUnderItsCrown) {
+TEST_F(Atrium, HasNormalsAMeterLongAtFinitePlacesUnderItsCrown) {
   int bad = 0;
   EachCornerInside([&](Vector3 at, Vector3 normal) {
     bad += std::abs(Vector3Length(normal) - 1.0f) > 0.01f ||
@@ -61,7 +64,7 @@ TEST_F(Rotunda, HasNormalsAMeterLongAtFinitePlacesUnderItsCrown) {
   EXPECT_EQ(bad, 0);
 }
 
-TEST_F(Rotunda, KeepsWhatStandsInItWhereTheServerStopsPlayers) {
+TEST_F(Atrium, KeepsWhatStandsInItWhereTheServerStopsPlayers) {
   const nanommo::Built built = nanommo::RoomOf(room_);
   int loose = 0;
   EachCornerInside([&](Vector3 at, Vector3 /*normal*/) {
@@ -78,16 +81,21 @@ TEST_F(Rotunda, KeepsWhatStandsInItWhereTheServerStopsPlayers) {
   EXPECT_EQ(loose, 0);
 }
 
-TEST_F(Rotunda, HangsAFlagHighBetweenEachTwoColumns) {
-  const float turn = 2.0f * PI / static_cast<float>(room_.columns());
-  std::vector<float> lowest(room_.columns(), heights_.eaves);
+TEST_F(Atrium, HangsAFlagHighBetweenEachTwoColumns) {
+  std::vector<Vector2> middles;
+  for (uint32_t k = 0; k < room_.columns(); ++k) {
+    const nanommo::Place at = nanommo::AlongWalls(
+        room_.sides(),
+        (static_cast<float>(k) + 0.5f) / static_cast<float>(room_.columns()));
+    middles.push_back({room_.ring() * at.x, room_.ring() * at.z});
+  }
+  std::vector<float> lowest(middles.size(), heights_.eaves);
   EachCornerInside([&](Vector3 at, Vector3 /*normal*/) {
-    const float angle = std::atan2(at.x, at.z) + 2.0f * PI;
-    const auto k = static_cast<std::size_t>(angle / turn) % lowest.size();
-    const float off = std::fmod(angle, turn) - turn / 2.0f;
-    if (std::abs(std::hypot(at.x, at.z) - room_.ring()) < 0.6f &&
-        std::abs(off) * room_.ring() < 2.2f && at.y > kFloor + 0.4f) {
-      lowest[k] = std::min(lowest[k], at.y);
+    for (std::size_t k = 0; k < middles.size(); ++k) {
+      if (at.y > kFloor + 0.4f &&
+          Vector2Distance({at.x, at.z}, middles[k]) < 2.2f) {
+        lowest[k] = std::min(lowest[k], at.y);
+      }
     }
   });
   for (const float low : lowest) {
@@ -96,7 +104,7 @@ TEST_F(Rotunda, HangsAFlagHighBetweenEachTwoColumns) {
   }
 }
 
-TEST_F(Rotunda, LeavesTheCameraTheRoomUnderTheDomeAndNoWayOut) {
+TEST_F(Atrium, LeavesTheCameraTheRoomUnderTheDomeAndNoWayOut) {
   const nanommo::Terrain terrain(
       1, nanommo::ShapeOf(content_.world, nanommo::BattleLand()));
   const nanommo::Lobby lobby(content_.campus, terrain);

@@ -5,6 +5,7 @@
 #include <map>
 #include <numbers>
 
+#include "common/content/campus.h"
 #include "common/protocol/positions.h"
 
 namespace nanommo {
@@ -74,11 +75,12 @@ Built RoomOf(const campus::Room& room) {
                            .thickness = room.wall_thickness()});
   }
   for (uint32_t i = 0; i < room.columns(); ++i) {
-    const float angle =
-        kTurn * static_cast<float>(i) / static_cast<float>(room.columns());
-    built.columns.push_back({.at = {.x = room.ring() * std::sin(angle),
-                                    .z = room.ring() * std::cos(angle)},
-                             .radius = room.column_thickness() / 2.0f});
+    const Place at =
+        AlongWalls(room.sides(),
+                   static_cast<float>(i) / static_cast<float>(room.columns()));
+    built.columns.push_back(
+        {.at = {.x = room.ring() * at.x, .z = room.ring() * at.z},
+         .radius = room.column_thickness() / 2.0f});
   }
   return built;
 }

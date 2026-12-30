@@ -5,7 +5,7 @@
 #include <limits>
 #include <vector>
 
-#include "client/scenery/castle/rotunda.h"
+#include "client/scenery/castle/atrium.h"
 #include "server/world/field.h"
 
 namespace nanommo {
@@ -58,13 +58,13 @@ bool Lobby::Inside(float x, float z) const {
 }
 
 CastleModel Lobby::Model(const factions::Faction& faction) const {
-  return RotundaOf(campus_, faction, floor_, bottom_);
+  return AtriumOf(campus_, faction, floor_, bottom_);
 }
 
 std::vector<Bulk> Lobby::Bulks() const {
   constexpr float kThick = 3.0f;
   const campus::Room& room = campus_.lobby();
-  const RotundaHeights heights = HeightsOf(room, floor_);
+  const AtriumHeights heights = HeightsOf(room, floor_);
   std::vector<Bulk> bulks;
   for (const Wall& wall : built_.walls) {
     const float dx = wall.to.x - wall.from.x;

@@ -37,6 +37,10 @@ const campus::Point* PointOf(const campus::Campus& campus, uint32_t id);
 
 std::optional<Place> BaseOf(const campus::Campus& campus, uint32_t faction);
 
+/// On a polygon whose sides are a meter from its middle, by the share of the
+/// way round it from the middle of the side towards +z.
+Place AlongWalls(uint32_t sides, float share);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_COMMON_CONTENT_CAMPUS_H_
