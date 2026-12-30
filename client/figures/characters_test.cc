@@ -624,6 +624,48 @@ TEST(Characters, KeepsTheBodyInsideTheStartingJacketOnEachBuild) {
   }
 }
 
+TEST(Characters, KeepsTheBodyInsideAllClothesOnEachBuild) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const nanommo::Content content = GamesContent();
+  const nanommo::Renderer renderer(content);
+  constexpr int kSize = 48;
+  nanommo::Offscreen target(kSize, kSize);
+
+  for (const auto& [id, item] : content.items.by_id) {
+    const bool legs = item.equip().slot() == nanommo::items::SLOT_LEGS;
+    if (!legs && item.equip().slot() != nanommo::items::SLOT_BODY) {
+      continue;
+    }
+    const float height = legs ? 0.55f : 1.35f;
+    for (uint32_t build = 0; build < 4; ++build) {
+      for (const float from : {2.2f, -2.2f}) {
+        target.RenderPreview(
+            renderer,
+            {.id = 1,
+             .wearing = {legs ? 8 : id, legs ? id : 9, 10},
+             .features = {{.build = build, .skin = 0x00FF00FF}}},
+            {.position = {0.0f, height, from},
+             .target = {0.0f, height, 0.0f},
+             .up = {0.0f, 1.0f, 0.0f},
+             .fovy = legs ? 13.0f : 6.0f,
+             .projection = CAMERA_PERSPECTIVE});
+        int skin = 0;
+        for (int y = 0; y < kSize; ++y) {
+          for (int x = 0; x < kSize; ++x) {
+            const nanommo::Pixel pixel = target.ReadPixel(x, y);
+            skin += pixel.g > 2 * pixel.r ? 1 : 0;
+          }
+        }
+        EXPECT_EQ(skin, 0) << item.name() << ", build " << build << " from "
+                           << from;
+      }
+    }
+  }
+}
+
 TEST(Characters, DrawsAHelmInPlaceOfTheHairAndACapUnderIt) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

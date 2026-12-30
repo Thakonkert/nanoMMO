@@ -244,6 +244,8 @@ The model of an item comes from the first of these that its look has.
   past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
   and the Morning Star its ember points.
 - `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword.
+- Worn parts have to cover the body on all four builds. `KeepsTheBodyInsideAllClothesOnEachBuild` in
+  `client/figures/characters_test.cc` looks for skin on the chest and the legs, from the front and the back.
 - `dyed` draws worn parts in the color of who wears them, which the Linen Shirt of the townspeople
   takes from the `color` of their kind.
 - `covers_hair` draws an item for the head in place of the hair, as a closed helm is worn, while
