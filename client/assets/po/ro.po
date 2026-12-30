@@ -927,8 +927,8 @@ msgid "The magic over a gate leads to another land. Tap it to go through."
 msgstr "Magia de deasupra unei porți duce într-un alt ținut. O atingere pe ea trece prin poartă."
 
 #: client/ui/help.cc
-msgid "W A S D, or the arrows, walk, and Shift runs."
-msgstr "Cu W A S D sau cu săgețile se merge, iar cu Shift se aleargă."
+msgid "W A S D walk, and Shift runs."
+msgstr "Cu W A S D se merge, iar cu Shift se aleargă."
 
 #: client/ui/help.cc
 msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
@@ -951,8 +951,8 @@ msgid "A mount with wings takes off when you hold Space. Space then climbs, and 
 msgstr "O montură cu aripi își ia zborul cu Space ținut apăsat. Apoi Space o urcă, iar V o coboară până aterizează."
 
 #: client/ui/help.cc
-msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
-msgstr "Q și E, sau butonul din dreapta ținut apăsat, rotesc camera, iar rotița mouse-ului apropie și depărtează."
+msgid "Drag the open ground, or hold the right button, to turn the camera. The arrows turn it too, as Q and E do, and the mouse wheel zooms in and out."
+msgstr "Trăgând de pământul liber, sau cu butonul din dreapta ținut apăsat, se rotește camera. O rotesc și săgețile, la fel ca Q și E, iar rotița mouse-ului apropie și depărtează."
 
 #: client/ui/help.cc
 msgid "The magic over a gate leads to another land. Press F beside it, or click it, to go through."
@@ -1470,8 +1470,8 @@ msgid "Nobody has drawn a map of this land."
 msgstr "Ținutul acesta nu are încă o hartă desenată."
 
 #: client/ui/menu.cc
-msgid "W A S D, or the arrows"
-msgstr "W A S D sau săgețile"
+msgid "W A S D"
+msgstr "W A S D"
 
 #: client/ui/menu.cc
 msgid "Walk, and dash on a double tap"
@@ -1550,12 +1550,16 @@ msgid "Go through it"
 msgstr "Trecere prin poartă"
 
 #: client/ui/menu.cc
-msgid "Q and E, or hold the right button"
-msgstr "Q și E, sau butonul din dreapta ținut apăsat"
+msgid "Drag the ground, or with the right button"
+msgstr "Tragerea de pământ sau cu butonul din dreapta"
 
 #: client/ui/menu.cc
 msgid "Turn the camera"
 msgstr "Rotirea camerei"
+
+#: client/ui/menu.cc
+msgid "The arrows, or Q and E"
+msgstr "Săgețile sau Q și E"
 
 #: client/ui/menu.cc
 msgid "Mouse wheel"
@@ -6881,6 +6885,9 @@ msgstr "Masiv"
 #~ msgstr[0] "o Cunună de lauri"
 #~ msgstr[1] "$0 Cununi de lauri"
 #~ msgstr[2] "$0 de Cununi de lauri"
+
+#~ msgid "W A S D, or the arrows"
+#~ msgstr "W A S D sau săgețile"
 
 #~ msgid "Bag"
 #~ msgstr "Rucsac"

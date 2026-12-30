@@ -911,7 +911,7 @@ msgid "The magic over a gate leads to another land. Tap it to go through."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "W A S D, or the arrows, walk, and Shift runs."
+msgid "W A S D walk, and Shift runs."
 msgstr ""
 
 #: client/ui/help.cc
@@ -935,7 +935,7 @@ msgid "A mount with wings takes off when you hold Space. Space then climbs, and 
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
+msgid "Drag the open ground, or hold the right button, to turn the camera. The arrows turn it too, as Q and E do, and the mouse wheel zooms in and out."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1449,7 +1449,7 @@ msgid "Nobody has drawn a map of this land."
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "W A S D, or the arrows"
+msgid "W A S D"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1529,11 +1529,15 @@ msgid "Go through it"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Q and E, or hold the right button"
+msgid "Drag the ground, or with the right button"
 msgstr ""
 
 #: client/ui/menu.cc
 msgid "Turn the camera"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The arrows, or Q and E"
 msgstr ""
 
 #: client/ui/menu.cc

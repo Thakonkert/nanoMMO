@@ -47,7 +47,7 @@ std::vector<std::string> HelpLines(HelpPage page) {
                "through."));
         break;
       }
-      add(Tr("W A S D, or the arrows, walk, and Shift runs."));
+      add(Tr("W A S D walk, and Shift runs."));
       add(Tr(
           "Double-click the ground, or click a place on the map (M), and you "
           "walk there, round what's in the way."));
@@ -63,8 +63,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
           Tr("A mount with wings takes off when you hold Space. Space then "
              "climbs, and V sinks to land."));
       add(
-          Tr("Q and E, or the right button held down, turn the camera, and the "
-             "mouse wheel zooms in and out."));
+          Tr("Drag the open ground, or hold the right button, to turn the "
+             "camera. The arrows turn it too, as Q and E do, and the mouse "
+             "wheel zooms in and out."));
       add(
           Tr("The magic over a gate leads to another land. Press F beside it, "
              "or click it, to go through."));
