@@ -73,6 +73,40 @@ TEST(Style, TheShadeOfFlatColorIsBluerThanItsLightAndNotMuchDarker) {
   }
 }
 
+TEST(Style, StoneIsSlateUnderAHighSunAndTakesTheShadowInkAtOtherHours) {
+  const std::array<float, 3> violet = {0.38f, 0.28f, 0.64f};
+  nanommo::Atmosphere noon = {.sun = {0.3f, 0.9f, 0.2f}};
+  noon.inks[static_cast<std::size_t>(nanommo::Ink::kShadow)] = violet;
+  nanommo::Atmosphere sunset = noon;
+  sunset.sun = {0.98f, 0.1f, 0.1f};
+  nanommo::Atmosphere night = noon;
+  night.moon = 1.0f;
+
+  const std::array<float, 3> slate = nanommo::StoneInk(noon);
+
+  EXPECT_LT(slate[2], 1.25f * slate[1]);
+  EXPECT_LT(slate[0], 1.1f * slate[1]);
+  EXPECT_EQ(nanommo::StoneInk(sunset), violet);
+  EXPECT_EQ(nanommo::StoneInk(night), violet);
+}
+
+TEST(Style, TheShadeOfFlatColorIsLessVioletUnderAHighSun) {
+  const nanommo::Atmosphere low = {.sun = {1.0f, 0.1f, 0.0f},
+                                   .sunlight = {1.0f, 0.95f, 0.8f},
+                                   .ambient = {0.4f, 0.4f, 0.4f},
+                                   .zenith = {0.2f, 0.4f, 0.8f}};
+  nanommo::Atmosphere high = low;
+  high.sun = {0.0f, 1.0f, 0.0f};
+
+  const nanommo::StyleLight evening = nanommo::LightOf(low);
+  const nanommo::StyleLight noon = nanommo::LightOf(high);
+
+  EXPECT_LT(noon.shade[2] / noon.shade[1],
+            0.85f * evening.shade[2] / evening.shade[1]);
+  EXPECT_GT(noon.shade[2] / noon.shade[0], noon.light[2] / noon.light[0]);
+  EXPECT_EQ(noon.light, evening.light);
+}
+
 TEST(Style, UnderACeilingOfCloudTheShadeOfFlatColorIsCloseToItsLight) {
   const nanommo::Atmosphere storm = {.sunlight = {0.15f, 0.14f, 0.11f},
                                      .ambient = {0.64f, 0.67f, 0.74f},

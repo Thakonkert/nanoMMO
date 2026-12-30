@@ -15,6 +15,8 @@ const int kSky = 7;
 // By day, which a color is matched to, and at this hour, which it's drawn in.
 uniform vec3 styleInksByDay[8];
 uniform vec3 styleInks[8];
+// The shadow's ink as stone, plaster and snow take it, slate under a high sun.
+uniform vec3 styleStone;
 // How far the land's colors and a figure's are pulled to the inks, how long
 // the strokes at a shade's edge are, and whether the moon is up.
 uniform vec4 stylePrint;
@@ -40,7 +42,7 @@ vec3 PrintShade(vec3 ink) {
   float hue = smoothstep(0.25, 0.55, (most - least) / max(most, 1e-3));
   vec3 deep = mix(0.55 * ink * ink / max(StyleLuma(ink), 1e-3),
                   styleInks[kKey], 0.25);
-  vec3 block = 0.8 * mix(ink, styleInks[kShadow], 0.75);
+  vec3 block = 0.8 * mix(ink, styleStone, 0.75);
   return mix(block, deep, hue);
 }
 
@@ -71,7 +73,7 @@ void PrintInks(vec3 own, float to, out vec3 light, out vec3 shade) {
   float most = max(own.r, max(own.g, own.b));
   float least = min(own.r, min(own.g, own.b));
   float plain = 1.0 - smoothstep(0.1, 0.28, (most - least) / max(most, 1e-3));
-  ink = mix(ink, mix(styleInks[kShadow], styleInks[kPaper],
+  ink = mix(ink, mix(styleStone, styleInks[kPaper],
                      smoothstep(0.22, 0.8, value)),
             plain);
   light = mix(own * styleLight, ink, to);

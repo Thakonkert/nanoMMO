@@ -30,16 +30,25 @@ void Set(Shader shader, const char* name, float value) {
 
 }  // namespace
 
+float HighSun(const Atmosphere& atmosphere) {
+  const auto& [x, y, z] = atmosphere.sun;
+  const float length = std::max(std::hypot(x, y, z), 1e-3f);
+  return Eased(0.2f, 0.5f, y / length) * (1.0f - atmosphere.moon);
+}
+
 StyleLight LightOf(const Atmosphere& atmosphere) {
   StyleLight lights{};
   // Shade tint with some of the zenith color, normalized to a luminance of 1.
   std::array<float, 3> turned{};
   const float sky = std::max(Luma(atmosphere.zenith), 1e-3f);
   const float own = std::max(Luma(kStyle.shade), 1e-3f);
+  const float own_by_day = std::max(Luma(kStyle.shade_by_day), 1e-3f);
+  const float high = HighSun(atmosphere);
   for (int i = 0; i < 3; ++i) {
-    turned[i] =
-        std::lerp(kStyle.shade[i] / own,
-                  std::min(atmosphere.zenith[i] / sky, 2.5f), kStyle.shade_sky);
+    const float hue = std::lerp(kStyle.shade[i] / own,
+                                kStyle.shade_by_day[i] / own_by_day, high);
+    turned[i] = std::lerp(hue, std::min(atmosphere.zenith[i] / sky, 2.5f),
+                          kStyle.shade_sky);
   }
   std::array<float, 3> direct{};
   for (int i = 0; i < 3; ++i) {
@@ -75,6 +84,17 @@ std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink) {
            (1.0f - 0.2f * atmosphere.overcast);
   }
   return shown;
+}
+
+std::array<float, 3> StoneInk(const Atmosphere& atmosphere) {
+  constexpr std::array<float, 3> kSlate = {0.97f, 1.0f, 1.1f};
+  std::array<float, 3> ink = InkOf(atmosphere, Ink::kShadow);
+  const float gray = Luma(ink);
+  const float turn = (1.0f - kStyle.stone_ink) * HighSun(atmosphere);
+  for (std::size_t i = 0; i < ink.size(); ++i) {
+    ink[i] = std::lerp(ink[i], gray * kSlate[i], turn);
+  }
+  return ink;
 }
 
 Atmosphere StyledAir(Atmosphere atmosphere) {
@@ -122,6 +142,7 @@ void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
       up.x, up.y, up.z, 1.0f / std::tan(camera.fovy * DEG2RAD / 2.0f)};
   SetShaderValue(shader, GetShaderLocation(shader, "styleTop"), top.data(),
                  SHADER_UNIFORM_VEC4);
+  Set(shader, "styleStone", StoneInk(atmosphere));
   std::array<std::array<float, 3>, 8> inks{};
   for (std::size_t i = 0; i < inks.size(); ++i) {
     inks[i] = InkOf(atmosphere, static_cast<Ink>(i));

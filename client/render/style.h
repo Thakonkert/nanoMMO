@@ -18,6 +18,10 @@ struct Style {
   /// shade_turn, and `shade` to the zenith color by shade_sky, [0, 1].
   float shade_depth = 0.7f;
   std::array<float, 3> shade = {0.42f, 0.36f, 0.92f};
+  /// The same under a high sun, and the fraction of the hue of the shadow ink
+  /// that stone and snow keep there, [0, 1].
+  std::array<float, 3> shade_by_day = {0.44f, 0.46f, 0.58f};
+  float stone_ink = 0.15f;
   float shade_turn = 0.42f;
   float shade_sky = 0.3f;
   /// Desaturation of the light at night, [0, 1].
@@ -73,6 +77,13 @@ Atmosphere StyledAir(Atmosphere atmosphere);
 
 /// Ink for the current time of day and weather.
 std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink);
+
+/// 1 under a high sun, down to 0 for a low one and for the moon.
+float HighSun(const Atmosphere& atmosphere);
+
+/// Ink for the shade of surfaces without a hue. Slate under a high sun, and the
+/// shadow ink at other hours.
+std::array<float, 3> StoneInk(const Atmosphere& atmosphere);
 
 /// Sets the uniforms of style.glsl.
 void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
