@@ -321,9 +321,9 @@ std::optional<protocol::ItemAction> ItemSlot(
   if (hovered && !held && front != nullptr && stack != nullptr) {
     *front = place;
   } else if (hovered && !held && !ImGui::IsPopupOpen("menu")) {
-    if (stack == nullptr) {
-      Tooltip(place.has_worn() ? NameOf(place.worn()) : Tr("Empty"));
-    } else {
+    if (stack == nullptr && place.has_worn()) {
+      Tooltip(NameOf(place.worn()));
+    } else if (stack != nullptr) {
       ItemTooltip(stack->item(), ItemLines(items, *stack),
                   locked ? Tr("Offered in the trade") : nullptr);
     }
@@ -412,7 +412,7 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     ImGui::SetNextWindowPos({display.x - Ui(26.0f), display.y - Ui(kFoot)},
                             ImGuiCond_FirstUseEver, {1.0f, 1.0f});
   }
-  if (BeginSheet("Bag", &visible_,
+  if (BeginSheet("##Bag", &visible_,
                  ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoSavedSettings)) {
     const float slot = Ui(kBagSlot);

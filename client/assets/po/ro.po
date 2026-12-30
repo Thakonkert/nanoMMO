@@ -291,10 +291,6 @@ msgstr "$0 timp de $1 s, câte una la $2 s"
 msgid "$0 for $1 s"
 msgstr "$0 timp de $1 s"
 
-#: client/ui/bag_window.cc client/ui/character_screen.cc
-msgid "Empty"
-msgstr "Gol"
-
 #: client/ui/bag_window.cc
 msgid "Offered in the trade"
 msgstr "Oferit la schimb"
@@ -319,10 +315,6 @@ msgstr "Împărțire"
 #: client/ui/bag_window.cc
 msgid "Drop"
 msgstr "Lăsare pe jos"
-
-#: client/ui/bag_window.cc
-msgid "Bag"
-msgstr "Rucsac"
 
 #: client/ui/bag_window.cc
 msgid "Drop?"
@@ -390,6 +382,10 @@ msgstr "metri pe secundă, călare"
 #: client/ui/character_screen.cc
 msgid "meters a second, running"
 msgstr "metri pe secundă, în fugă"
+
+#: client/ui/character_screen.cc
+msgid "Empty"
+msgstr "Gol"
 
 #: client/ui/character_screen.cc
 msgid "In your bag, to wear"
@@ -6885,6 +6881,9 @@ msgstr "Masiv"
 #~ msgstr[0] "o Cunună de lauri"
 #~ msgstr[1] "$0 Cununi de lauri"
 #~ msgstr[2] "$0 de Cununi de lauri"
+
+#~ msgid "Bag"
+#~ msgstr "Rucsac"
 
 #~ msgid "Party and guild"
 #~ msgstr "Grup și breaslă"

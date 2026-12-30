@@ -313,6 +313,7 @@ bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags) {
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                 float alpha) {
   const bool movable = (flags & ImGuiWindowFlags_NoMove) == 0;
+  const bool sheet = State().next_ground == looks::Ground::kPaper;
   KeepSmall();
   const bool shown = ImGui::Begin(
       name, nullptr,
@@ -324,7 +325,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   if (movable && (flags & ImGuiWindowFlags_NoFocusOnAppearing) == 0) {
     KeepInside();
   }
-  if (movable && !title.empty()) {
+  if (movable && (sheet || !title.empty())) {
     DragByTitle(open != nullptr);
   }
   ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -372,6 +373,8 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     const bool airy = looks::GroundNow() == looks::Ground::kSlab;
     ImGui::SetCursorPosY(std::max(
         ImGui::GetCursorPosY(), airy ? Ui(64.0f) : TitleHeight() + Ui(10.0f)));
+  } else if (sheet) {
+    ImGui::SetCursorPosY(TitleHeight());
   }
   return shown;
 }

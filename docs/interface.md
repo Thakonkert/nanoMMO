@@ -204,7 +204,7 @@ onto the ground. Talking, teachers, merchants, quest givers, heralds, trades, du
 events have windows over the world as well.
 
 - `BeginPanel` draws a window on a dark slab, and `BeginSheet` on a sheet of paper. A window is dragged
-  by its title. `looks::Reink` goes over the vertices of a window once it's built and turns the colors
+  by its title, and one without a title, such as the bag, by its upper edge. `looks::Reink` goes over the vertices of a window once it's built and turns the colors
   of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn` or
   `OnSheet` drew, such as a paper tile on a dark window, keeps its colors.
 - A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to 95
