@@ -345,7 +345,7 @@ class Renderer {
 
   void Dress();
   void UseShaders();
-  static std::array<Shader, 3> LoadCellShaders();
+  static std::array<Shader, 2> LoadCellShaders();
   /// Shares the plane, the light map, the sky, the weather and the physics out
   /// among the lands.
   void ShareOut();
@@ -581,8 +581,8 @@ class Renderer {
   Shader character_shader_;
   Shader depth_shader_;
   Shader submerged_shader_;
-  /// For the cells of figures, for still ones and for fog.
-  std::array<Shader, 3> cell_shaders_;
+  /// For the cells of figures and for still ones.
+  std::array<Shader, 2> cell_shaders_;
   /// By kind and variant, built when first drawn.
   mutable std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<PartCells>>
       spider_cells_;

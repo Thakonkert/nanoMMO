@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_RENDER_CELLS_H_
 #define NANOMMO_CLIENT_RENDER_CELLS_H_
 
+#include <array>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -9,17 +10,11 @@
 
 namespace nanommo {
 
-/// A box of the corruption with a square outer face, drawn by cells.frag.
+/// A box of the corruption, drawn by cells.frag.
 struct Cuboid {
   enum class Kind : uint8_t {
     kBlack,
-    /// Keeps the color of the surface that it covers.
-    kCut,
-    /// Paper without ink.
-    kBare,
-    /// Outer face without a fill.
-    kFrame,
-    /// Outer face in the color of the hairlines, times the color.
+    /// Outer face alone, in the light color of the cells times the color.
     kLit,
   };
 
@@ -42,16 +37,32 @@ struct Cuboid {
   float dice = 0.0f;
   /// Growth at which the cell appears, [0, 1].
   float from = 0.0f;
-  /// Edges with a hairline.
+  /// Edges of the outer face with a pale line.
   uint8_t edges = 0;
+  /// With the inner face, which is left out otherwise.
+  bool whole = false;
+  /// Hangs over the ground and drifts by whole pitches.
+  bool loose = false;
 };
 
-/// Index of a component of Vector3.
+/// A corner of the skin of cells that lies on a body.
+struct CellCorner {
+  Vector3 at{};
+  Vector3 normal{};
+  std::array<unsigned char, 4> bones{};
+  /// Of the second, third and fourth bone. The first has the rest.
+  std::array<float, 3> weights{};
+  /// As in Cuboid, the same for the corners of a triangle.
+  float dice = 0.0f;
+};
+
+/// Component of a Vector3 by its index.
 float& Axis(Vector3& v, int axis);
 float Axis(const Vector3& v, int axis);
 
-/// Without the inner faces.
-Mesh MeshOf(std::span<const Cuboid> cells);
+/// Three corners of the skin per triangle.
+Mesh MeshOf(std::span<const Cuboid> cells,
+            std::span<const CellCorner> skin = {});
 
 }  // namespace nanommo
 

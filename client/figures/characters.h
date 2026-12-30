@@ -380,7 +380,7 @@ class Characters {
   /// In the pose of the last PoseAs(). Cells on a detached piece lie with it.
   static const Mesh& CellsOf(const Character& character, const Figure& figure);
   static void AddCells(const Character& character, const Figure& figure,
-                       const Matrix& placed, Color color, Instances& cells);
+                       const Matrix& placed, Instances& cells);
 
   const Character& For(const Figure& figure) const;
 

@@ -12,30 +12,36 @@
 
 namespace nanommo {
 
-/// Grid pitch for a body of that height or length, in meters.
+/// Side of a cell for a body of that height or length, in meters.
 float PitchFor(float reach);
 
 /// The look that cells_instanced.vert reads, with an offset in time as the
 /// emission and the dissolve as `rimmed`, which keeps blending off.
-Instances::Look CellLook(uint32_t figure, float dissolve, Color color);
+Instances::Look CellLook(uint32_t figure, float dissolve);
 
-/// Cells over a part of a body in the bind pose, from one place on one side.
-/// The seed picks the head, a shoulder or a leg. The grid is the same in all
-/// directions, and a cell belongs to one bone. Reads the mesh on the CPU, with
-/// `pitch` in its units.
+/// What covers a part of a body, for MeshOf().
+struct Infested {
+  /// Blocks that stand out of the skin.
+  std::vector<Cuboid> cells;
+  /// Three corners per triangle.
+  std::vector<CellCorner> skin;
+};
+
+/// Covers a part of a body in the bind pose, from one place on one side. The
+/// seed picks the head, a shoulder or a leg. The grid is the same in all
+/// directions. Reads the mesh on the CPU, with `pitch` in its units.
 ///
 /// ```
-///   samples of --> region round one --> cells of 4, 2 and 1 pitches, the
-///   the surface    point                largest first, or bands on a limb
-///                  (strength 1 to 0)    strength near 0: few, cut or bare
+///   samples of --> region round one --> triangles cut along the grid, those in
+///   the surface    point                its cells just over the surface,
+///                                       with blocks on some of its squares
 /// ```
-std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed);
+Infested Infest(const Mesh& mesh, float pitch, uint32_t seed);
 
 /// A mesh on the CPU, placed. Its scale can differ per axis.
 struct RigidPart {
   const Mesh* mesh = nullptr;
   Matrix transform{};
-  Color color = WHITE;
 };
 
 /// Cells on a body of rigid parts, such as a spider. They keep to the parts as
