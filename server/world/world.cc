@@ -180,8 +180,10 @@ void World::Step(std::chrono::nanoseconds time) {
   for (std::size_t tile = 0; tile < blights_.size(); ++tile) {
     blights_[tile].Step(time, ground().tiles()[tile], scene_.rng());
   }
+  Gather();
   for (auto& [id, player] : scene_.players()) {
     Act(id, player, time);
+    MakeRoom(id, player, time);
     Settle(id, player);
     if (player.motion != Motion::kDead) {
       quests_.Arrive(id, player);
@@ -397,7 +399,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
     if (skill != nullptr && !walking) {
-      Approach(player, effect.reach(), time);
+      Approach(id, player, effect.reach(), time);
       return;
     }
     player.input_skill = 0;
@@ -405,10 +407,10 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   player.chase.clear();
   player.chase_left = std::chrono::nanoseconds::zero();
   if (!player.way.empty()) {
-    Follow(player, player.way, time);
+    Follow(id, player, player.way, time);
     return;
   }
-  Move(player, time);
+  Move(id, player, time);
 }
 
 absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {

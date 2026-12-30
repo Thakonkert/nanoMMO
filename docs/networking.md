@@ -263,6 +263,8 @@ describes networked games that way. Where the chapter gives a command an `execut
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
   When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
   ticks, unless it is a jump of 2 m or more, as through a gate.
+- The prediction turns you past other players as the server does, with their places in the last snapshot
+  ([Soft collision](movement.md#soft-collision)).
 - While the server moves you (along a walk you asked for, up to a monster, with a skill, or while
   you're dead), your keys don't walk you on the client either, and its worlds move you. Each closes
   over two ticks, which keeps you moving at its speed with a world up to a tick late, where a fade

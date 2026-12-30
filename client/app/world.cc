@@ -30,6 +30,7 @@
 #include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/bodies.h"
 #include "server/world/inventory.h"
 
 namespace nanommo {
@@ -363,6 +364,19 @@ void App::Correct(const protocol::World& world) {
     return;
   }
   corrected_at_ = world.sent();
+  std::vector<Body> others;
+  Body own;
+  for (const protocol::Player& player : world.players()) {
+    const Body body{.id = player.id(),
+                    .at = PositionOf(player),
+                    .room = RoomOf(PaceWith(player, content_.items))};
+    if (player.id() == world.you()) {
+      own = body;
+    } else if (player.motion() != protocol::MOTION_DEAD) {
+      others.push_back(body);
+    }
+  }
+  prediction_.set_others(std::move(others), own);
   for (const protocol::Player& player : world.players()) {
     if (player.id() == world.you()) {
       prediction_.set_pace(PaceWith(player, content_.items));

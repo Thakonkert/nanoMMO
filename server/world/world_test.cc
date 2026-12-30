@@ -306,7 +306,7 @@ TEST(World, UsesTheSkillsTheyKnowOnceTheyreReady) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Sword(),
                                               nanommo::testing::Kick()));
-  world.Join(1, {});
+  world.Join(1, {.z = 1.0f});
   world.Join(2, {.experience = 100, .skills = {1}});
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
@@ -441,8 +441,8 @@ TEST(World, AMonsterThatWasPushedFarActsThroughPushesForTwoSeconds) {
   nanommo::World world(
       1, nanommo::Terrain(),
       nanommo::testing::With(nanommo::testing::Sword(), std::move(skills)));
-  for (uint32_t id = 1; id <= 3; ++id) {
-    world.Join(id, {.skills = {1}});
+  for (const auto& [id, z] : {std::pair{1u, 0.0f}, {2u, 1.0f}, {3u, -1.0f}}) {
+    world.Join(id, {.z = z, .skills = {1}});
   }
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
@@ -2388,6 +2388,7 @@ TEST(World, MonstersDropGold) {
   for (uint32_t slot = 0; slot < nanommo::kBagSlots; ++slot) {
     full.inventory.Add(nanommo::testing::Gear(), One(kCap));
   }
+  world.Leave(1);
   world.Join(2, full);
   Kill(world, 2);
   EXPECT_EQ(world.bags().PickUpAll(2).message(),

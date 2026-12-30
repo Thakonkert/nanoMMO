@@ -7,6 +7,7 @@
 
 #include "common/protocol/positions.h"
 #include "server/world/air.h"
+#include "server/world/bodies.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -32,7 +33,11 @@ void Prediction::Step(const WorldGround& ground, Position& at, Air& air,
                       const Keys& keys, float seconds) const {
   CoolDown(air.dash, seconds);
   Tire(ground, at, air, pace_.wings, seconds);
-  Move(ground, at, air, keys, seconds, &built_, pace_);
+  Body body = own_;
+  body.at = at;
+  Keys led = keys;
+  PassOthers(bodies_, body, air, led);
+  Move(ground, at, air, led, seconds, &built_, pace_);
 }
 
 void Prediction::Walk(const WorldGround& ground, uint32_t sequence,
