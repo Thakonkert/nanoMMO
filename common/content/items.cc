@@ -96,6 +96,13 @@ absl::Status CheckParts(const items::Item& item) {
     return absl::InvalidArgumentError(
         absl::StrCat("the ", name, " is worn, but has no slot to be worn in"));
   }
+  if (item.equip().two_handed() &&
+      (item.equip().slot() != items::SLOT_MAIN_HAND ||
+       !item.look().has_second_grip())) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", name,
+        " is two-handed, which needs the main hand and a second_grip"));
+  }
   // Equipment and items with rolls are unique and can't stack.
   if (StackSize(item) > 1 && (item.has_equip() || !item.rolls().empty())) {
     return absl::InvalidArgumentError(absl::StrCat(
@@ -256,7 +263,8 @@ std::string_view SlotName(items::Slot slot) {
 bool GoesIn(const items::Item& item, items::Slot slot) {
   return item.has_equip() &&
          (item.equip().slot() == slot ||
-          (item.has_weapon() && slot == items::SLOT_OFF_HAND));
+          (item.has_weapon() && !item.equip().two_handed() &&
+           slot == items::SLOT_OFF_HAND));
 }
 
 }  // namespace nanommo

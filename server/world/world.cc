@@ -73,6 +73,7 @@ void World::Join(uint32_t id, Player player) {
       }
     }
   }
+  player.inventory.FreeOffHand(items);
   player.inventory.Number(items);
   scene_.Dress(player);
   const bool battle = Lands()[player.land].battle;

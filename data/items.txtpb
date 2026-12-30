@@ -677,9 +677,9 @@ items {
     reach: 2.6
     swing_ms: 2600
     hit_ms: 1200
-    damage: 30
+    damage: 38
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip { slot: SLOT_MAIN_HAND two_handed: true }
   rolls { stat: STAT_DAMAGE min: 0 max: 8 }
   look {
     sword {
@@ -695,6 +695,7 @@ items {
     }
     length: 2.2
     grip: 0.1667
+    second_grip: 0.05
     raise: 15
   }
 }
@@ -770,9 +771,9 @@ items {
     reach: 2
     swing_ms: 2000
     hit_ms: 900
-    damage: 17
+    damage: 25
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip { slot: SLOT_MAIN_HAND two_handed: true }
   rolls { stat: STAT_DAMAGE min: 0 max: 3 }
   look {
     staff {
@@ -785,6 +786,7 @@ items {
     }
     length: 1.75
     grip: 0.4
+    second_grip: 0.62
   }
 }
 items {
@@ -822,9 +824,9 @@ items {
     reach: 2.8
     swing_ms: 2600
     hit_ms: 1200
-    damage: 28
+    damage: 36
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip { slot: SLOT_MAIN_HAND two_handed: true }
   rolls { stat: STAT_DAMAGE min: 0 max: 6 }
   look {
     polearm {
@@ -837,6 +839,7 @@ items {
     }
     length: 2.4
     grip: 0.34
+    second_grip: 0.5
   }
 }
 items {
@@ -2997,8 +3000,9 @@ items {
   tool { kind: "pickaxe" }
   look {
     pickaxe { steel: 0xE2D8BEFF }
-    length: 0.85
-    grip: 0.14
+    length: 1
+    grip: 0.09
+    second_grip: 0.42
   }
 }
 # --8<-- [end:pickaxe]
@@ -3009,8 +3013,9 @@ items {
   tool { kind: "pickaxe" speed: 1.6 }
   look {
     pickaxe { head: 0.62 bend: 0.11 steel: 0xDCE6F6FF band: 0x6A7284FF }
-    length: 0.9
-    grip: 0.14
+    length: 1.05
+    grip: 0.09
+    second_grip: 0.42
   }
 }
 items {

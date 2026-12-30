@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <optional>
 #include <random>
 #include <set>
 #include <string>
@@ -161,6 +162,54 @@ void Inventory::Clear(const protocol::Place& place) {
   slots.erase(Key(place));
 }
 
+std::optional<uint32_t> Inventory::EmptySlot() const {
+  for (uint32_t slot = 0; slot < kBagSlots; ++slot) {
+    if (!items_.bag().contains(slot)) {
+      return slot;
+    }
+  }
+  return std::nullopt;
+}
+
+std::optional<protocol::Place> Inventory::InTheWay(
+    const ItemTable& table, const items::Item& item,
+    const protocol::Place& place) const {
+  if (!place.has_worn()) {
+    return std::nullopt;
+  }
+  const bool main = place.worn() == items::SLOT_MAIN_HAND;
+  if (!main && place.worn() != items::SLOT_OFF_HAND) {
+    return std::nullopt;
+  }
+  const protocol::Place other =
+      nanommo::Worn(main ? items::SLOT_OFF_HAND : items::SLOT_MAIN_HAND);
+  const items::Stack* there = At(other);
+  if (there == nullptr) {
+    return std::nullopt;
+  }
+  const items::Item* worn = Find(table, there->item());
+  const bool both = main ? item.equip().two_handed()
+                         : worn != nullptr && worn->equip().two_handed();
+  return both ? std::optional(other) : std::nullopt;
+}
+
+void Inventory::FreeOffHand(const ItemTable& table) {
+  const protocol::Place main = nanommo::Worn(items::SLOT_MAIN_HAND);
+  const items::Stack* held = At(main);
+  const items::Item* item =
+      held != nullptr ? Find(table, held->item()) : nullptr;
+  const std::optional<uint32_t> room = EmptySlot();
+  if (item == nullptr || !room) {
+    return;
+  }
+  if (const std::optional<protocol::Place> other =
+          InTheWay(table, *item, main)) {
+    Put(InBag(*room), *At(*other));
+    Clear(*other);
+    Changed();
+  }
+}
+
 uint32_t Inventory::Add(const ItemTable& table, const items::Stack& stack) {
   uint32_t left = CountOf(stack);
   const items::Item* item = Find(table, stack.item());
@@ -223,7 +272,8 @@ uint32_t Inventory::AddGold(uint32_t amount) {
 bool Inventory::Wear(const ItemTable& table, const items::Stack& stack) {
   const items::Item* item = Find(table, stack.item());
   if (item == nullptr || !item->has_equip() ||
-      At(nanommo::Worn(item->equip().slot())) != nullptr) {
+      At(nanommo::Worn(item->equip().slot())) != nullptr ||
+      InTheWay(table, *item, nanommo::Worn(item->equip().slot()))) {
     return false;
   }
   items::Stack worn = stack;
@@ -253,6 +303,21 @@ absl::Status Inventory::Move(const ItemTable& table,
   const uint32_t all = moving->count();
   const uint32_t moved = count == 0 ? all : std::min(count, all);
   items::Stack* there = MutableAt(to);
+  // A swap can also put what was in the bag in the hand.
+  const items::Stack* worn = to.has_worn() ? moving : there;
+  const items::Item* item =
+      worn != nullptr ? Find(table, worn->item()) : nullptr;
+  std::optional<protocol::Place> other =
+      item != nullptr ? InTheWay(table, *item, to.has_worn() ? to : from)
+                      : std::nullopt;
+  if (other && SamePlace(*other, from)) {
+    other.reset();
+  }
+  if (other && !EmptySlot() && !(from.has_bag() && there == nullptr)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("There's no room in your bag for the $0.",
+                       Of(*Find(table, At(*other)->item()))));
+  }
   if (there == nullptr) {
     items::Stack part = *moving;
     part.set_count(moved);
@@ -284,6 +349,10 @@ absl::Status Inventory::Move(const ItemTable& table,
       return fits;
     }
     std::swap(*moving, *there);
+  }
+  if (other) {
+    Put(InBag(*EmptySlot()), *At(*other));
+    Clear(*other);
   }
   Changed();
   return absl::OkStatus();

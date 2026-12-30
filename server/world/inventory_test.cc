@@ -34,6 +34,42 @@ std::pair<uint32_t, uint32_t> Holds(const nanommo::Inventory& inventory,
                           : std::pair(0u, 0u);
 }
 
+constexpr uint32_t kGreatsword = 6;
+constexpr uint32_t kShield = 7;
+const nanommo::protocol::Place kMain =
+    nanommo::Worn(nanommo::items::SLOT_MAIN_HAND);
+const nanommo::protocol::Place kOff =
+    nanommo::Worn(nanommo::items::SLOT_OFF_HAND);
+
+nanommo::ItemTable Arms() {
+  return *nanommo::ParseItems(R"pb(
+    items {
+      id: 1
+      name: "Sword"
+      weapon { damage: 15 }
+      equip { slot: SLOT_MAIN_HAND }
+    }
+    items { id: 3 name: "Bone" }
+    items {
+      id: 6
+      name: "Greatsword"
+      weapon { damage: 30 }
+      equip { slot: SLOT_MAIN_HAND two_handed: true }
+      look { length: 2 second_grip: 0.1 }
+    }
+    items {
+      id: 7
+      name: "Shield"
+      equip { slot: SLOT_OFF_HAND }
+    }
+  )pb");
+}
+
+void Fill(nanommo::Inventory& inventory, const nanommo::ItemTable& table) {
+  while (inventory.Add(table, Of(kBone)) == 0) {
+  }
+}
+
 std::map<uint32_t, uint32_t> Counts(const nanommo::Inventory& inventory) {
   std::map<uint32_t, uint32_t> counts;
   for (const auto& [slot, stack] : inventory.items().bag()) {
@@ -153,6 +189,75 @@ TEST(Inventory, SwapsWhatsWornForWhatsInTheBag) {
   EXPECT_TRUE(inventory.Move(gear, nanommo::InBag(1), nanommo::InBag(2)).ok());
   EXPECT_EQ(Holds(inventory, nanommo::InBag(1)), std::pair(kPotion, 2u));
   EXPECT_EQ(Holds(inventory, nanommo::InBag(2)), std::pair(kBone, 10u));
+}
+
+TEST(Inventory, ATwoHandedWeaponAndTheOffHandSendEachOtherToTheBag) {
+  const nanommo::ItemTable arms = Arms();
+  nanommo::Inventory inventory;
+  ASSERT_TRUE(inventory.Wear(arms, Of(kSword)));
+  ASSERT_TRUE(inventory.Wear(arms, Of(kShield)));
+  inventory.Add(arms, Of(kGreatsword));
+
+  ASSERT_TRUE(inventory.Move(arms, nanommo::InBag(0), kMain).ok());
+  EXPECT_EQ(Holds(inventory, kMain).first, kGreatsword);
+  EXPECT_EQ(inventory.At(kOff), nullptr);
+  EXPECT_EQ(Holds(inventory, nanommo::InBag(0)).first, kSword);
+  EXPECT_EQ(Holds(inventory, nanommo::InBag(1)).first, kShield);
+
+  ASSERT_TRUE(inventory.Move(arms, nanommo::InBag(1), kOff).ok());
+  EXPECT_EQ(Holds(inventory, kOff).first, kShield);
+  EXPECT_EQ(inventory.At(kMain), nullptr);
+  EXPECT_EQ(Holds(inventory, nanommo::InBag(1)).first, kGreatsword);
+
+  ASSERT_TRUE(inventory.Move(arms, nanommo::InBag(0), kMain).ok());
+  ASSERT_TRUE(inventory.Move(arms, kMain, nanommo::InBag(1)).ok());
+  EXPECT_EQ(Holds(inventory, kMain).first, kGreatsword);
+  EXPECT_EQ(inventory.At(kOff), nullptr);
+  EXPECT_EQ(Counts(inventory),
+            (std::map<uint32_t, uint32_t>{
+                {kSword, 1}, {kGreatsword, 1}, {kShield, 1}}));
+  EXPECT_EQ(inventory.Move(arms, kMain, kOff).message(),
+            "The Greatsword goes in the main hand slot.");
+}
+
+TEST(Inventory, RefusesATwoHandedWeaponWithoutRoomForTheOffHand) {
+  const nanommo::ItemTable arms = Arms();
+  nanommo::Inventory inventory;
+  ASSERT_TRUE(inventory.Wear(arms, Of(kSword)));
+  ASSERT_TRUE(inventory.Wear(arms, Of(kShield)));
+  inventory.Add(arms, Of(kGreatsword));
+  Fill(inventory, arms);
+
+  EXPECT_EQ(inventory.Move(arms, nanommo::InBag(0), kMain).message(),
+            "There's no room in your bag for the Shield.");
+  EXPECT_EQ(Holds(inventory, kMain).first, kSword);
+  EXPECT_EQ(Holds(inventory, kOff).first, kShield);
+  EXPECT_EQ(Holds(inventory, nanommo::InBag(0)).first, kGreatsword);
+
+  nanommo::Inventory bare;
+  ASSERT_TRUE(bare.Wear(arms, Of(kShield)));
+  bare.Add(arms, Of(kGreatsword));
+  Fill(bare, arms);
+  ASSERT_TRUE(bare.Move(arms, nanommo::InBag(0), kMain).ok());
+  EXPECT_EQ(Holds(bare, kMain).first, kGreatsword);
+  EXPECT_EQ(Holds(bare, nanommo::InBag(0)).first, kShield);
+}
+
+TEST(Inventory, FreesTheOffHandOfASavedCharacter) {
+  const nanommo::ItemTable arms = Arms();
+  nanommo::protocol::Inventory saved;
+  (*saved.mutable_worn())[nanommo::items::SLOT_MAIN_HAND] = Of(kGreatsword);
+  (*saved.mutable_worn())[nanommo::items::SLOT_OFF_HAND] = Of(kShield);
+  nanommo::Inventory inventory(saved);
+  inventory.FreeOffHand(arms);
+  EXPECT_EQ(Holds(inventory, kMain).first, kGreatsword);
+  EXPECT_EQ(inventory.At(kOff), nullptr);
+  EXPECT_EQ(Holds(inventory, nanommo::InBag(0)).first, kShield);
+
+  (*saved.mutable_worn())[nanommo::items::SLOT_MAIN_HAND] = Of(kSword);
+  nanommo::Inventory armed(saved);
+  armed.FreeOffHand(arms);
+  EXPECT_EQ(Holds(armed, kOff).first, kShield);
 }
 
 TEST(Inventory, RefusesPlacesThatArentThere) {

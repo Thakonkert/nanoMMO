@@ -20,9 +20,28 @@ Worn items add their damage to the blows the player lands, with a weapon or a sk
 the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
 one swung. A second weapon can be worn in the off hand, where it adds half its damage, rounded
 down, to the blows as worn items add theirs, which takes a quick Strike with two Swords from 8 to
-12 at the first level. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
+12 at the first level. A [two-handed weapon](#two-handed-weapons) leaves the off hand empty and has more
+damage for it. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
 server sums it all when worn items change and when a potion starts or runs out. Some items roll
 modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
+
+## Two-handed weapons
+
+An item with `two_handed` in its `equip` is worn in the main hand and takes the off hand as well.
+
+| Weapon | Damage | Reach | Swing |
+|---|---|---|---|
+| Greatsword | 38 | 2.6 m | 2.6 s |
+| Halberd | 36 | 2.8 m | 2.6 s |
+| Crystal Staff | 25 | 2 m | 2 s |
+
+- Putting one on sends what is in the off hand to the bag, and putting something in the off hand sends the
+  two-handed weapon there (`Inventory::Move`). The move is refused when the bag has no slot for it.
+- The empty slot of the off hand shows the weapon faded, and its tooltip says that it takes both hands.
+- The other weapons are one-handed and go with a shield or a second weapon, the Spear among them.
+- A character saved with a shield or a second weapon beside one of the three has it moved to the bag on joining
+  (`Inventory::FreeOffHand`). It stays worn until the bag has a slot for it.
+- The left hand holds the weapon at the `second_grip` of its look ([Weapons](figures.md#weapons)).
 
 ## Armor
 
@@ -94,7 +113,7 @@ well, for as much of the bag as can be worn. The figure between them stands at r
 for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
 library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
 question, double-click uses, wears or removes, and right-click opens a menu. A weapon worn by a
-double-click or the menu goes in the off hand while the main hand holds one and the off hand is
+double-click or the menu goes in the off hand while the main hand holds a one-handed one and the off hand is
 free. The bag shows a move at once (`client/net/predicted_bag.h`) by applying it to a copy with
 those rules, until the server bag comes back at a new revision, or for a second if it doesn't, as
 after a refusal.
@@ -214,7 +233,8 @@ The model of an item comes from the first of these that its look has.
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 
 - `length` and `grip` size a held model and say where the hand holds it, as a share of the length
-  from the bottom.
+  from the bottom. `second_grip` is the place of the left hand in the same way, for a two-handed weapon or for a
+  tool such as a pickaxe, which the left hand takes when it's free.
 - The weapons fill in what they leave out from `Filled` in
   `common/content/weapons.cc`, so that `polearm {}` is a plain spear, and the sizes of all but the sword are in
   metres, which keeps a head its size on a longer shaft ([Weapons](figures.md#weapons)).
@@ -321,6 +341,8 @@ the error (`common/content/items.cc`).
 | Rule | Error |
 |---|---|
 | A weapon is held in `SLOT_MAIN_HAND` | the `<name>` is a weapon, so it's held in the main hand |
+| A two-handed item goes in `SLOT_MAIN_HAND` and has a `second_grip` | the `<name>` is two-handed, which needs the main hand and a second_grip |
+| The `second_grip` is from 0 to 1 of the way up and at least 0.1 m from the `grip` | the `<name>`'s look: the hands hold it 0.3 and 0.32 of the way up its 2 m, where they need 0.1 m between them |
 | A worn item has a slot | the `<name>` is worn, but has no slot to be worn in |
 | An item that stacks isn't worn and rolls nothing | the `<name>` stacks, so it can't be worn, or roll its own |
 | A modifier names a stat, and a roll's `min` is at most its `max` | the `<name>` adds to no stat, or rolls from `<min>` to `<max>` on `<stat>` |

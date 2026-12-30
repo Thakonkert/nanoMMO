@@ -261,6 +261,10 @@ msgid "$0, rolled"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "Takes both hands"
+msgstr ""
+
+#: client/ui/bag_window.cc
 msgid "Harvests $0% faster"
 msgstr ""
 
@@ -3352,6 +3356,10 @@ msgstr ""
 
 #: server/world/inventory.cc
 msgid "There's no such place."
+msgstr ""
+
+#: server/world/inventory.cc
+msgid "There's no room in your bag for the $0."
 msgstr ""
 
 #: server/world/inventory.cc

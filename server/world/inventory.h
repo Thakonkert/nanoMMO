@@ -2,6 +2,7 @@
 #define NANOMMO_SERVER_WORLD_INVENTORY_H_
 
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <utility>
 
@@ -60,7 +61,13 @@ class Inventory {
   /// Assigns serials to unstackable items without one.
   void Number(const ItemTable& table);
 
-  /// Moves, stacks or swaps. A count of 0 moves the whole stack.
+  /// Puts what's in the off hand beside a two-handed weapon in the bag, if
+  /// there's room, for a character saved before the weapon took both.
+  void FreeOffHand(const ItemTable& table);
+
+  /// Moves, stacks or swaps. A count of 0 moves the whole stack. A two-handed
+  /// weapon and what's in the off hand send each other to the bag, or it's
+  /// refused without room there.
   absl::Status Move(const ItemTable& table, const protocol::Place& from,
                     const protocol::Place& to, uint32_t count = 0);
 
@@ -89,6 +96,13 @@ class Inventory {
   items::Stack* MutableAt(const protocol::Place& place);
   void Put(const protocol::Place& place, items::Stack stack);
   void Clear(const protocol::Place& place);
+  std::optional<uint32_t> EmptySlot() const;
+
+  /// The other hand, if what it has can't be worn with an item at `place`.
+  std::optional<protocol::Place> InTheWay(const ItemTable& table,
+                                          const items::Item& item,
+                                          const protocol::Place& place) const;
+
   void Changed() { items_.set_revision(items_.revision() + 1); }
 
   protocol::Inventory items_;

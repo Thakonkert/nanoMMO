@@ -125,9 +125,10 @@ protocol::ItemAction MoveTo(const protocol::Place& from,
   return action;
 }
 
-protocol::Place WornPlace(const items::Item& item,
+protocol::Place WornPlace(const ItemTable& items, const items::Item& item,
                           const protocol::Inventory& bag) {
-  const bool second = item.has_weapon() &&
+  const bool second = item.has_weapon() && !item.equip().two_handed() &&
+                      TwoHanded(items, bag) == nullptr &&
                       bag.worn().contains(items::SLOT_MAIN_HAND) &&
                       !bag.worn().contains(items::SLOT_OFF_HAND);
   return Worn(second ? items::SLOT_OFF_HAND : item.equip().slot());
@@ -154,6 +155,14 @@ const char* StatName(items::Stat stat) {
   }
 }
 
+const items::Item* TwoHanded(const ItemTable& items,
+                             const protocol::Inventory& bag) {
+  const items::Stack* held = StackAt(bag, Worn(items::SLOT_MAIN_HAND));
+  const items::Item* item =
+      held != nullptr ? Find(items, held->item()) : nullptr;
+  return item != nullptr && item->equip().two_handed() ? item : nullptr;
+}
+
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack) {
   const items::Item* item = Find(items, stack.item());
@@ -166,6 +175,9 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   }
   for (const items::Modifier& roll : stack.rolls()) {
     lines.push_back(absl::Substitute(Tr("$0, rolled"), Added(roll)));
+  }
+  if (item->equip().two_handed()) {
+    lines.emplace_back(Tr("Takes both hands"));
   }
   if (const float speed = SpeedOf(*item); speed != 1.0f) {
     lines.push_back(absl::Substitute(Tr("Harvests $0% faster"),
@@ -227,7 +239,7 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
     return action;
   }
   if (item->has_equip()) {
-    return MoveTo(place, WornPlace(*item, bag));
+    return MoveTo(place, WornPlace(items, *item, bag));
   }
   return std::nullopt;
 }
@@ -304,6 +316,10 @@ std::optional<protocol::ItemAction> ItemSlot(
       looks::DrawItem(ImGui::GetForegroundDrawList(), corner,
                       {corner.x + size, corner.y + size}, stack->item());
     }
+  } else if (const items::Item* both = TwoHanded(items, bag);
+             both != nullptr && place.has_worn() &&
+             place.worn() == items::SLOT_OFF_HAND) {
+    looks::DrawItem(draw, min, max, both->id(), 0.3f);
   } else if (place.has_worn()) {
     looks::DrawWanting(draw, min, max, place.worn());
   } else {
@@ -336,7 +352,7 @@ std::optional<protocol::ItemAction> ItemSlot(
     }
     if (place.has_bag() && item != nullptr && item->has_equip() &&
         ImGui::MenuItem(TrLabel("Wear"))) {
-      action = MoveTo(place, WornPlace(*item, bag));
+      action = MoveTo(place, WornPlace(items, *item, bag));
     }
     const std::optional<uint32_t> empty = FirstEmptySlot(bag);
     if (place.has_worn() &&

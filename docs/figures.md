@@ -252,7 +252,16 @@ shafts are bars of rings, as the sword's grip is.
   its foot clears the ground. The Greatsword rises 15 degrees, since at 20 degrees down its 2.2 m went into the
   ground with the swing of the arm.
 
-![A player walks with the Greatsword drawn, its point well over the ground](screens/greatsword.webp)
+- A look with a `second_grip` is held by the left hand as well while the weapon is drawn, on guard, walking,
+  running and in the skills that swing it, which are those with a `TRAIL` or an effect `at: HARVEST`
+  (`Characters::HoldWithBoth`). A skill whose `move` has `tracks` for the left hand keeps them.
+- Where the second grip is out of reach, the left hand slides along the haft up to 11 cm from the right one, and
+  the right arm brings the weapon nearer by up to half the length of an arm. A monster keeps its weapon where
+  its swing has it.
+- The left hand lets go for a shield or a second weapon, at rest, on a mount, in the air, in the water, for a
+  spell and as the weapon goes on the back.
+
+![The Greatsword, the Halberd, the Crystal Staff and the Pickaxe in both hands, on guard, on the run and in a swing](screens/two-handed.webp)
 
 - `glow` on a sword, a polearm, an axe or a mace lights the faces in the edge's colour, which
   `ForgeGlow` splits from the rest by their colour, and the client draws them with that much

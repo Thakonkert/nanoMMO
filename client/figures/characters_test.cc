@@ -194,6 +194,75 @@ TEST(Characters, TurnsTheRightHandForASwordAndRestsAnEmptyOne) {
   EXPECT_LT(bend(figure), 1.0f);
 }
 
+TEST(Characters, HoldsATwoHandedWeaponWithBothHands) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  nanommo::Characters people(content.rig, shader, content.figures);
+  constexpr uint32_t kShield = 7;
+  people.Hold(kShield, content.items.by_id.at(kShield).look());
+  for (const auto& [id, skill] : content.skills.by_id) {
+    people.Learn(id, skill.look());
+  }
+  const auto off = [&](const nanommo::Figure& figure, const char* hand) {
+    const auto [foot, tip] = people.Blade(figure).value();
+    const Vector3 along = Vector3Normalize(Vector3Subtract(tip, foot));
+    const Vector3 to =
+        Vector3Subtract(people.BoneAt(figure, people.BoneOf(hand)).at, foot);
+    return Vector3Length(
+        Vector3Subtract(to, Vector3Scale(along, Vector3DotProduct(to, along))));
+  };
+  constexpr float kPalm = 0.12f;
+  constexpr uint32_t kStrike = 5;
+  constexpr uint32_t kMines = 43;
+  int both = 0;
+  for (const auto& [id, item] : content.items.by_id) {
+    if (!item.look().has_second_grip()) {
+      continue;
+    }
+    both += item.equip().two_handed() ? 1 : 0;
+    people.Hold(id, item.look());
+    nanommo::Figure figure{.id = 1, .weapon = id};
+    figure.stows.fill({.rest = 3.0f, .share = 0.0f});
+    for (const nanommo::protocol::Motion motion :
+         {nanommo::protocol::MOTION_IDLE, nanommo::protocol::MOTION_WALK,
+          nanommo::protocol::MOTION_RUN, nanommo::protocol::MOTION_SKILL}) {
+      figure.from = figure.to = motion;
+      figure.from_skill = figure.to_skill =
+          motion != nanommo::protocol::MOTION_SKILL ? 0
+          : item.has_tool()                         ? kMines
+                                                    : kStrike;
+      for (float at = 0.0f; at < 0.9f; at += 0.05f) {
+        figure.from_time = figure.to_time = at;
+        EXPECT_LT(off(figure, "LeftHand"), kPalm)
+            << item.name() << " in motion " << motion << " at " << at;
+        EXPECT_LT(off(figure, "RightHand"), kPalm)
+            << item.name() << " in motion " << motion << " at " << at;
+      }
+    }
+    const auto free = [&](nanommo::Figure armed) {
+      const Vector3 hand = people.BoneAt(armed, people.BoneOf("LeftHand")).at;
+      armed.weapon = 0;
+      return Vector3Distance(
+          hand, people.BoneAt(armed, people.BoneOf("LeftHand")).at);
+    };
+    constexpr float kSame = 0.03f;
+    figure.from = figure.to = nanommo::protocol::MOTION_WALK;
+    EXPECT_GT(free(figure), kSame) << item.name();
+    figure.wearing = {kShield};
+    EXPECT_LT(free(figure), kSame) << item.name();
+    figure.stows[1] = nanommo::kStowed;
+    EXPECT_LT(off(figure, "LeftHand"), kPalm) << item.name();
+    figure.wearing.clear();
+    figure.stows.fill(nanommo::kStowed);
+    EXPECT_LT(free(figure), kSame) << item.name();
+  }
+  EXPECT_GE(both, 3);
+}
+
 TEST(Characters, LowersTheBladeOfAWeaponThatStaysDrawn) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
