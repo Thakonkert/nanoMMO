@@ -202,6 +202,19 @@ void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
   Fullness(draw, min, size, share, seed, color);
 }
 
+void BloodMeter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
+                uint32_t seed, float before) {
+  constexpr float kUpper = 0.46f;
+  Meter(draw, min, max, share, seed, kBlood, before);
+  const AsDrawn drawn(draw);
+  const float tall = max.y - min.y;
+  // The splinters at the end of the fill reach past max.x.
+  draw->PushClipRect({min.x - tall, min.y},
+                     {max.x + tall, std::round(min.y + kUpper * tall)}, true);
+  Fullness(draw, min, {max.x - min.x, tall}, share, seed, kFreshBlood);
+  draw->PopClipRect();
+}
+
 ImVec2 RibbonSize(ImFont* font, float size, const std::string& text) {
   const ImVec2 extent = Extent(font, size, text);
   return {extent.x + 2.0f * Ui(8.0f), extent.y + 2.0f * Ui(2.0f)};

@@ -270,12 +270,12 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
         at.y -= Ui(10.0f);
       }
       if (hurt || plate.named) {
-        Meter(draw, {at.x - Ui(30.0f), at.y - Ui(9.0f)},
-              {at.x + Ui(30.0f), at.y},
-              figure.max_health > 0 ? static_cast<float>(figure.health) /
-                                          static_cast<float>(figure.max_health)
-                                    : 0.0f,
-              710, kRed);
+        BloodMeter(
+            draw, {at.x - Ui(30.0f), at.y - Ui(9.0f)}, {at.x + Ui(30.0f), at.y},
+            figure.max_health > 0 ? static_cast<float>(figure.health) /
+                                        static_cast<float>(figure.max_health)
+                                  : 0.0f,
+            710);
         at.y -= Ui(10.0f);
       }
     }
