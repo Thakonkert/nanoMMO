@@ -254,8 +254,8 @@ events have windows over the world as well.
   takes the key.
 - Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
   of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
-  skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar under
-  those who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
+  skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar of
+  health under those who are alive. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
   second once it is full (`DrawDash` in `client/ui/looks/fight.cc`). On a mount with wings, whose rider can't
   dash, the line is the flight time that is left.
