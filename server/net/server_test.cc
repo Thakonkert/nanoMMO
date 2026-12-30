@@ -109,6 +109,8 @@ class TestPlayer {
 
   const std::optional<nanommo::protocol::Duel>& duel() const { return duel_; }
 
+  const nanommo::protocol::Party& party() const { return party_; }
+
   const std::optional<nanommo::protocol::Move>& move() const { return move_; }
 
   const std::vector<std::string>& notices() const { return notices_; }
@@ -208,6 +210,8 @@ class TestPlayer {
               trade_ = world.trade();
             } else if (world.has_duel()) {
               duel_ = world.duel();
+            } else if (world.has_party()) {
+              party_ = world.party();
             } else if (world.has_move()) {
               move_ = world.move();
             } else if (!world.events().empty()) {
@@ -245,6 +249,7 @@ class TestPlayer {
   std::optional<nanommo::protocol::GuildInvite> invite_;
   std::optional<nanommo::protocol::Trade> trade_;
   std::optional<nanommo::protocol::Duel> duel_;
+  nanommo::protocol::Party party_;
   std::optional<nanommo::protocol::Move> move_;
   std::vector<std::string> notices_;
   std::vector<nanommo::protocol::Chat> heard_;
@@ -653,6 +658,42 @@ TEST_F(ServerTest, AGameMasterSummonsAPlayerBesideThem) {
   EXPECT_EQ(alice.notices().back(),
             absl::StrCat("You've summoned ", names_[bob_], "."));
   EXPECT_TRUE(bob.notices().empty());
+}
+
+TEST_F(ServerTest, PlayersWhoShareADungeonAreInAParty) {
+  constexpr int kCrypt = 2;
+  const nanommo::Gate& gate =
+      *std::ranges::find(nanommo::Gates(), kCrypt, &nanommo::Gate::to);
+  server_->SetGameMasters({names_[alice_]});
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_) && bob.Sees(alice_); }));
+  nanommo::protocol::Input teleport;
+  *teleport.mutable_teleport() =
+      nanommo::ToProtocol({.x = gate.place.x, .z = gate.place.z});
+  nanommo::protocol::Input enter;
+  enter.set_through(kCrypt);
+  alice.SendTogether({teleport, enter});
+  ASSERT_TRUE(RunUntil([&] { return alice.world().land() == kCrypt; }));
+  EXPECT_EQ(alice.party().members_size(), 0);
+
+  nanommo::protocol::Input summon;
+  summon.mutable_summon()->set_name(names_[bob_]);
+  alice.Send(summon);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.party().members_size() == 2 && bob.party().members_size() == 2;
+  }));
+  EXPECT_EQ(bob.party().members(0).name(), names_[alice_]);
+  EXPECT_GT(bob.party().members(0).health(), 0u);
+
+  nanommo::protocol::Input leave;
+  leave.mutable_party()->set_leave(true);
+  bob.Send(leave);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.party().members_size() == 0 && bob.party().members_size() == 0;
+  }));
+  Settle();
+  EXPECT_EQ(bob.party().members_size(), 0);
 }
 
 TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {

@@ -82,6 +82,9 @@ class Copies {
   Copy* Of(uint32_t id);
   const Copy* Of(uint32_t id) const;
 
+  /// Of the copy that the player is in, 0 without one.
+  uint32_t IdOf(uint32_t id) const;
+
   /// The world the player is in, nullptr without one.
   World* WorldOf(uint32_t id);
 
