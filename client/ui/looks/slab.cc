@@ -55,8 +55,8 @@ void FillPool(ImDrawList* draw, ImVec2 middle, ImVec2 reach, ImU32 color) {
     const float left = 1.0f - out * out;
     const ImU32 shade = Faded(color, left * left);
     for (int side = 0; side <= kSides; ++side) {
-      const float turn = 2.0f * std::numbers::pi_v<float> *
-                         static_cast<float>(side) / kSides;
+      const float turn =
+          2.0f * std::numbers::pi_v<float> * static_cast<float>(side) / kSides;
       draw->PrimWriteVtx({middle.x + out * reach.x * std::cos(turn),
                           middle.y + out * reach.y * std::sin(turn)},
                          white, shade);
@@ -65,9 +65,8 @@ void FillPool(ImDrawList* draw, ImVec2 middle, ImVec2 reach, ImU32 color) {
   for (unsigned int ring = 0; ring < kRings; ++ring) {
     for (unsigned int side = 0; side < kSides; ++side) {
       const unsigned int at = first + ring * (kSides + 1) + side;
-      for (const unsigned int corner :
-           {at, at + 1, at + kSides + 2, at, at + kSides + 2,
-            at + kSides + 1}) {
+      for (const unsigned int corner : {at, at + 1, at + kSides + 2, at,
+                                        at + kSides + 2, at + kSides + 1}) {
         draw->PrimWriteIdx(static_cast<ImDrawIdx>(corner));
       }
     }
@@ -77,11 +76,11 @@ void FillPool(ImDrawList* draw, ImVec2 middle, ImVec2 reach, ImU32 color) {
 }  // namespace
 
 void Slab(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed, float alpha,
-          bool lit) {
+          float lit) {
   Plank plank{.min = min,
               .max = max,
               .offset = {7.0f * Chance(seed + 11u), 7.0f * Chance(seed + 12u)},
-              .lit = lit ? 1.0f : 0.35f};
+              .lit = lit};
   draw->AddCallback(BeginPlank, &plank, sizeof(plank));
   Block(draw, min, max, seed, Faded(kSoot, alpha));
   draw->AddCallback(EndShaded);
@@ -93,9 +92,9 @@ void DrawMainBlock(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
   const ImU32 color = hovered ? kFreshBlood : kBlood;
   Stamped(draw, min, StampKey("main block", seed, color, size.x, size.y),
           [&](ImVec2 at) {
-            const Path cut = Knifed(
-                Rect(at, {at.x + size.x, at.y + size.y - Ui(2.5f)}), seed,
-                Ui(15.0f), Ui(1.5f));
+            const Path cut =
+                Knifed(Rect(at, {at.x + size.x, at.y + size.y - Ui(2.5f)}),
+                       seed, Ui(15.0f), Ui(1.5f));
             Fill(draw, Moved(cut, {0.0f, Ui(2.5f)}), kPit);
             Fill(draw, cut, color);
             Hatch(draw, cut, -0.7f, Ui(6.5f), Ui(15.0f), Ui(2.2f), seed + 1u,
@@ -109,13 +108,11 @@ void Hollow(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
   Stamped(draw, min, StampKey("hollow", seed, kPit, size.x, size.y, lights),
           [&](ImVec2 at) {
             const ImVec2 far{at.x + size.x, at.y + size.y};
-            const Path cut =
-                Knifed(Rect(at, far), seed, Ui(15.0f), Ui(1.3f));
+            const Path cut = Knifed(Rect(at, far), seed, Ui(15.0f), Ui(1.3f));
             // The lower edge catches the light, as of a cut into wood.
             Fill(draw, Moved(cut, {0.0f, Ui(1.6f)}), kLip);
             Fill(draw, cut, kPit);
-            FillPool(draw,
-                     {(at.x + far.x) / 2.0f, (at.y + far.y) / 2.0f},
+            FillPool(draw, {(at.x + far.x) / 2.0f, (at.y + far.y) / 2.0f},
                      {0.5f * size.x - Ui(1.5f), 0.5f * size.y - Ui(1.5f)},
                      Faded(kPool, lights));
           });

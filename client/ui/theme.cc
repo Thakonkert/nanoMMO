@@ -179,7 +179,7 @@ void ApplyTheme(float at) {
   style.MouseCursorScale = std::max(at, 1.5f);
   style.FontSizeBase = kTextSize;
   style.FontScaleMain = at;
-  looks::Dress(style, looks::Ground::kInk);
+  looks::Dress(style);
   ImGui::GetStyle() = style;
   State().scale = at;
 }
@@ -499,8 +499,7 @@ class SlabTooltip {
     const ImVec2 size = ImGui::GetWindowSize();
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->PushClipRectFullScreen();
-    looks::Slab(draw, min, {min.x + size.x, min.y + size.y}, 581, 1.0f,
-                true);
+    looks::Slab(draw, min, {min.x + size.x, min.y + size.y}, 581, 1.0f, 0.4f);
     draw->PopClipRect();
   }
   SlabTooltip(const SlabTooltip&) = delete;

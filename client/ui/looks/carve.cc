@@ -214,27 +214,6 @@ ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
   return Plus(at, RibbonSize(font, size, text));
 }
 
-void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
-  const ImVec2 size{max.x - min.x, max.y - min.y};
-  Stamped(draw, min, StampKey("paper", seed, kSheet, size.x, size.y),
-          [&](ImVec2 at) {
-            const ImVec2 far = Plus(at, size);
-            const ImVec2 middle{(at.x + far.x) / 2.0f, (at.y + far.y) / 2.0f};
-            const float lean = Ui(3.4f) / std::max(size.x, size.y);
-            const Path rect = Rect(at, far);
-            Fill(draw,
-                 Moved(Turned(Knifed(rect, seed, Ui(16.0f), Ui(2.4f)), middle,
-                              1.7f * lean),
-                       Ui(ImVec2{5.0f, 7.0f})),
-                 Faded(kInk, 0.7f));
-            Fill(draw,
-                 Turned(Knifed(rect, seed + 1u, Ui(16.0f), Ui(2.4f)), middle,
-                        -lean),
-                 kUnder);
-            Fill(draw, Knifed(rect, seed + 2u, Ui(14.0f), Ui(2.0f)), kSheet);
-          });
-}
-
 void Rule(ImDrawList* draw, float left, float right, float y, uint32_t seed,
           ImU32 color) {
   if (Dark() && color == kInk) {

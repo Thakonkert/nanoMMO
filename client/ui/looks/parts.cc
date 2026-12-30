@@ -3,13 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <string>
 #include <utility>
 #include <vector>
 
 #include <imgui.h>
 
-#include "client/render/steps.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -28,16 +26,13 @@ uint32_t SeedOf(ImVec2 min, ImVec2 max) {
          static_cast<uint32_t>(std::lround(max.y - min.y));
 }
 
-constexpr ImU32 kField = IM_COL32(206, 188, 150, 255);
-
-ImU32 Shown(ImU32 color) { return InkFor(color, GroundNow()); }
-
 void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
   if (face.alpha > 0.5f) {
     const uint32_t seed = SeedOf(face.min, face.max);
     const float alpha = std::min(1.05f * face.alpha, 1.0f);
     if (ground == Ground::kSlab) {
-      Slab(draw, face.min, face.max, seed, alpha, !face.title.empty());
+      Slab(draw, face.min, face.max, seed, alpha,
+           face.title.empty() ? 0.35f : 1.0f);
     } else {
       Block(draw, face.min, face.max, seed, Faded(kSoot, alpha));
     }
@@ -53,62 +48,6 @@ void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
                 kAsh, face.title);
     }
   }
-}
-
-ButtonFace DrawSlabButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
-                          bool hovered, bool held, bool enabled) {
-  const ButtonFace face{.min = min,
-                        .max = max,
-                        .ink = enabled ? kChalk : kDust};
-  const uint32_t seed = SeedOf(min, max);
-  if (lit && enabled) {
-    DrawMainBlock(draw, min, max, seed, held || hovered);
-    return face;
-  }
-  if (enabled && (hovered || held)) {
-    Block(draw, min, max, seed, kPeat);
-  }
-  Rule(draw, min.x, max.x, max.y - Ui(2.0f), seed,
-       enabled ? kAsh : Faded(kDust, 0.6f));
-  return face;
-}
-
-void DrawSlabBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
-                 ImU32 color, const char* text) {
-  const bool said = text != nullptr && text[0] != '\0';
-  const float thick =
-      said ? std::max(Ui(8.0f), 3.0f) : std::min(max.y - min.y, Ui(12.0f));
-  Meter(draw, {min.x, max.y - thick}, max, share, SeedOf(min, max), color);
-  if (said) {
-    ImFont* font = GetFonts().bold;
-    const float size =
-        std::floor(std::min(Ui(15.0f), max.y - min.y - thick - 1.0f));
-    const float up = Extent(font, size, text).y;
-    Write(draw, font, size, {min.x, max.y - thick - up - Ui(1.0f)}, kChalk,
-          text);
-  }
-}
-
-void DrawName(ImDrawList* draw, ImVec2 corner, const std::string& title) {
-  ImFont* font = GetFonts().title;
-  const float size = Ui(30.0f);
-  const ImVec2 extent = Extent(font, size, title);
-  const ImVec2 min{corner.x - Ui(12.0f), corner.y - Ui(12.0f)};
-  const ImVec2 max{min.x + extent.x + Ui(34.0f), min.y + Ui(44.0f)};
-  Block(draw, min, max, 804, kInk, -0.012f);
-  const float row = Ui(6.3f);
-  uint32_t k = 805;
-  for (const float y : Steps(min.y + row, max.y - row * 0.5f, row)) {
-    const float reach = Ui(8.0f + 26.0f * Chance(k));
-    Stamped(draw, {max.x, y}, StampKey("name's cut", k, kInk, reach),
-            [&](ImVec2 at) {
-              Wedge(draw, {at.x - Ui(3.0f), at.y},
-                    {at.x + reach, at.y - Ui(1.0f)}, 0.9f * row, kInk);
-            });
-    ++k;
-  }
-  Write(draw, font, size,
-        {min.x + Ui(17.0f), (min.y + max.y - extent.y) / 2.0f}, kBone, title);
 }
 
 void DrawGrip(ImDrawList* draw, const PanelFace& face, ImU32 color) {
@@ -134,16 +73,12 @@ Ground GroundNow() {
   return grounds.empty() ? Ground::kInk : grounds.back();
 }
 
-void EnterGround(Ground ground) {
-  State().grounds.push_back(ground);
-  Dress(ImGui::GetStyle(), ground);
-}
+void EnterGround(Ground ground) { State().grounds.push_back(ground); }
 
 void LeaveGround() {
   if (std::vector<Ground>& grounds = State().grounds; !grounds.empty()) {
     grounds.pop_back();
   }
-  Dress(ImGui::GetStyle(), GroundNow());
 }
 
 OnSheet::OnSheet(const ImDrawList* draw) : drawn_(draw) {
@@ -153,16 +88,8 @@ OnSheet::OnSheet(const ImDrawList* draw) : drawn_(draw) {
 OnSheet::~OnSheet() { State().grounds.pop_back(); }
 
 void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground) {
-  if (ground != Ground::kPaper) {
-    DrawSlab(draw, face, ground);
-    DrawGrip(draw, face, kDust);
-    return;
-  }
-  Paper(draw, face.min, face.max, 800);
-  if (!face.title.empty()) {
-    DrawName(draw, face.min, face.title);
-  }
-  DrawGrip(draw, face, kInk);
+  DrawSlab(draw, face, ground);
+  DrawGrip(draw, face, kDust);
 }
 
 void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
@@ -170,7 +97,7 @@ void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
   if (!shown) {
     return;
   }
-  const ImU32 color = hovered ? kRed : Dark() ? kAsh : kInk;
+  const ImU32 color = hovered ? kRed : kAsh;
   const float reach = arm * 1.5f;
   Stamped(draw, middle, StampKey("cross", 813, color, reach), [&](ImVec2 at) {
     Stroke(draw,
@@ -185,20 +112,18 @@ void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
 
 ButtonFace DrawCutButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                          bool hovered, bool held, bool enabled) {
-  if (Dark()) {
-    return DrawSlabButton(draw, min, max, lit, hovered, held, enabled);
+  const ButtonFace face{
+      .min = min, .max = max, .ink = enabled ? kChalk : kDust};
+  const uint32_t seed = SeedOf(min, max);
+  if (lit && enabled) {
+    DrawMainBlock(draw, min, max, seed, held || hovered);
+    return face;
   }
-  const float depth = Ui(3.0f);
-  const float sunk = held ? depth * 0.7f : 0.0f;
-  const ButtonFace face{.min = {min.x, min.y + sunk},
-                        .max = {max.x, max.y - depth + sunk},
-                        .ink = enabled ? (hovered && !lit ? kOchre : kBone)
-                                       : IM_COL32(126, 106, 84, 255)};
-  ImU32 block = lit ? (hovered ? Mixed(kRed, kOchre, 0.25f) : kRed) : kInk;
-  if (!enabled) {
-    block = kField;
+  if (enabled && (hovered || held)) {
+    Block(draw, min, max, seed, kPeat);
   }
-  Block(draw, face.min, face.max, SeedOf(min, max), block);
+  Rule(draw, min.x, max.x, max.y - Ui(2.0f), seed,
+       enabled ? kAsh : Faded(kDust, 0.6f));
   return face;
 }
 
@@ -208,41 +133,27 @@ void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
   if (full == kVermilion || (full == color && color != kOchre)) {
     full = kRed;
   }
-  if (Dark()) {
-    DrawSlabBar(draw, min, max, share, full, text);
-    return;
+  const bool said = text != nullptr && text[0] != '\0';
+  const float thick =
+      said ? std::max(Ui(8.0f), 3.0f) : std::min(max.y - min.y, Ui(12.0f));
+  Meter(draw, {min.x, max.y - thick}, max, share, SeedOf(min, max), full);
+  if (said) {
+    ImFont* font = GetFonts().bold;
+    const float size =
+        std::floor(std::min(Ui(15.0f), max.y - min.y - thick - 1.0f));
+    const float up = Extent(font, size, text).y;
+    Write(draw, font, size, {min.x, max.y - thick - up - Ui(1.0f)}, kChalk,
+          text);
   }
-  Meter(draw, min, max, share, SeedOf(min, max), full);
-  if (text == nullptr || text[0] == '\0') {
-    return;
-  }
-  ImFont* font = GetFonts().bold;
-  const float size = std::floor(std::min(Ui(17.0f), (max.y - min.y) * 0.95f));
-  const ImVec2 extent = Extent(font, size, text);
-  WriteCut(
-      draw, font, size,
-      {(min.x + max.x - extent.x) / 2.0f, (min.y + max.y - extent.y) / 2.0f},
-      kBone, kInk, Ui(1.8f), text);
 }
 
 void DrawCutWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
-  if (Dark()) {
-    Rule(draw, min.x, max.x, max.y - Ui(2.0f), 820, Mixed(kDust, kOchre, lit));
-    return;
-  }
-  Block(draw, min, max, SeedOf(min, max), kField);
-  Rule(draw, min.x + Ui(2.0f), max.x - Ui(2.0f), max.y - Ui(1.5f), 820,
-       Mixed(kInk, kRed, lit));
+  Rule(draw, min.x, max.x, max.y - Ui(2.0f), 820, Mixed(kDust, kOchre, lit));
 }
 
 void DrawCutTitle(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                   ImU32 color, const char* text) {
-  if (Dark()) {
-    WriteCut(draw, font, size, at, InkFor(color, Ground::kInk), kInk, 1.0f,
-             text);
-    return;
-  }
-  Write(draw, font, size, at, Shown(color), text);
+  WriteCut(draw, font, size, at, InkFor(color, Ground::kInk), kInk, 1.0f, text);
 }
 
 }  // namespace nanommo::looks

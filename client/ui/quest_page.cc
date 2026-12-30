@@ -244,7 +244,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   const float left = origin.x;
   float y = origin.y;
   const float read = std::min(Ui(760.0f), page.wide() - Ui(12.0f));
-  const float edge = Ui(page.small ? 6.0f : 12.0f);
+  const float edge = Ui(3.0f);
   const float tall = Ui(page.small ? 142.0f : 262.0f);
   looks::DrawScene(draw, {left + edge, y + edge}, {left + read, y + tall},
                    SceneOf(content_, picked_, quest));

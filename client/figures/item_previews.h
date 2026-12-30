@@ -27,8 +27,9 @@ struct ItemView {
 
 ItemView ViewOf(const items::Item& item);
 
-/// The items' models as prints on paper, each of them made when it's first
-/// shown and kept, in UiState::prints. Destroy it before the ImGui context.
+/// The items' models as prints with a light outline, each of them made when
+/// it's first shown and kept, in UiState::prints. Destroy it before the ImGui
+/// context.
 class ItemPreviews {
  public:
   explicit ItemPreviews(ItemTable items);

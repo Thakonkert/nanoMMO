@@ -8,9 +8,9 @@
 namespace nanommo::looks {
 
 /// Charred wood with a rough edge, drawn by slab.frag. The grain depends on
-/// seed. lit lights the corner of the title.
+/// seed. lit is the strength of the light on the corner of the title, [0, 1].
 void Slab(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed, float alpha,
-          bool lit);
+          float lit);
 
 /// A place cut into a slab, with a pool of light in its middle for what lies
 /// in it. lights is the share of that light.

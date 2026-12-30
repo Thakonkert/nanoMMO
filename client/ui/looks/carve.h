@@ -68,8 +68,6 @@ ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
               const std::string& text, ImU32 color = kBone);
 ImVec2 RibbonSize(ImFont* font, float size, const std::string& text);
 
-void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed);
-
 void Rule(ImDrawList* draw, float left, float right, float y, uint32_t seed,
           ImU32 color = kInk);
 

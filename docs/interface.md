@@ -140,10 +140,10 @@ their licenses, and the build copies them next to the client.
 
 | Color | For |
 |---|---|
-| Ink | The dark behind a window's words, blocks under skills, and drawing on paper |
-| Bone | Words and icons on ink |
-| Cream | Paper, for the bag, the maps, a quest's picture and tooltips |
-| Red | Health, damage and what's hostile |
+| Ink | The charred wood of the windows, the places for items, blocks under skills, and the lines of the maps |
+| Bone | Words and icons on ink, and the line around an item's picture |
+| Cream | The paper of the maps |
+| Red | Health, damage, what's hostile, and the main button of a window |
 | Mustard | The one accent, for the tab in front, experience, gold and an item picked |
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
@@ -207,17 +207,24 @@ The bag, on I, is a separate window, from which items are dragged onto another s
 onto the ground. Talking, teachers, merchants, quest givers, heralds, trades, duels, the chat and the
 events have windows over the world as well.
 
-- `BeginPanel` draws a window on a dark slab, and `BeginSheet` on a sheet of paper. A window is dragged
-  by its title, and one without a title, such as the bag, by its upper edge. `looks::Reink` goes over the vertices of a window once it's built and turns the colors
-  of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn` or
-  `OnSheet` drew, such as a paper tile on a dark window, keeps its colors.
+- `BeginPanel` draws a window on a slab of charred wood. A window is dragged by its title, and one without a
+  title, such as the bag, by its upper edge. `looks::Reink` goes over the vertices of a window once it's built
+  and turns the colors of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn`
+  or `OnSheet` drew, such as an item's place or the picture of a quest, keeps its colors.
+- `client/shaders/slab.frag` shades the wood in the shape that `looks::Slab` cuts. Its grain is the contours of
+  noise stretched along the window, faint in the middle where the words are and stronger toward the edges, and
+  a warm light falls on the corner of the title. A window without a title has 35 percent of that light and a
+  tooltip 40.
+- An item lies in a dark hollow with a pool of light in its middle (`looks::Hollow`), which sets off dark items.
+  Its edge is mustard for the item under the mouse, and green or red for a dragged item that fits there or
+  doesn't.
 - A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to 95
   percent. The mouse over a window, or something in it in use, such as a field being typed in, brings it back
   at once, and a window that opens starts whole. `FadeWhenLeftAlone` thins the alpha of each vertex
   the window and the windows inside it drew.
 - A window wider or taller than the screen shrinks to it, and one left past an edge by a smaller
   screen or a larger interface size comes back inside (`KeepInside`, in `theme.cc`).
-- A tooltip is on paper, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
+- A tooltip is on the same wood, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
   times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's `ScaleAllSizes`
   rounds that multiple down, which under a scale of one put tooltips under the pointer.
 - What is longer than its window has an arrow at the edge with more beyond it, in place of a scroll bar
@@ -335,7 +342,9 @@ computer and in a browser.
 | Piece | File in `client/ui/looks` |
 |---|---|
 | Strokes that swell, knife-cut edges and hatching, from a seed | `hand.cc` |
-| Blocks, meters, paper and carved words | `carve.cc` |
+| Blocks, meters and carved words | `carve.cc` |
+| The wood of the windows, the hollows for items and the main button | `slab.cc` |
+| The shaders of the wood and the smoke, and the noise they share | `shaded.cc` |
 | Icons, drawn as paths | `icons.cc` |
 | The grounds, and the ink that stands for each color of the theme | `grounds.cc` |
 | The frame of a window, buttons and fields | `parts.cc` |

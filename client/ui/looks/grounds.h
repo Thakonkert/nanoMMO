@@ -11,17 +11,18 @@ namespace nanommo::looks {
 /// colors.
 ///
 /// ```
-///  BeginPanel()   EnterGround()   ImGui style colors for the ground
+///  BeginPanel()   EnterGround()   pushes the ground of the window
 ///       |         DrawGround()    background and title
 ///       v
 ///  widgets        draw with the colors of theme.h and carve.h
 ///       |         OnSheet marks vertices on paper, which Reink() skips
 ///       v
 ///  EndPanel()     Reink()         vertex color -> InkFor(color, ground)
-///                 LeaveGround()   style of the enclosing ground
+///                 LeaveGround()   back to the enclosing ground
 /// ```
 enum class Ground {
-  /// Paper with dark text, for the bag and tooltips.
+  /// Paper with dark ink, for the prints of the maps. InkFor() keeps its
+  /// colors.
   kPaper,
   /// Dark ink directly over the world, for the HUD.
   kInk,
@@ -29,7 +30,8 @@ enum class Ground {
   kSlab,
 };
 
-void Dress(ImGuiStyle& style, Ground ground);
+/// Sets the colors of ImGui's widgets.
+void Dress(ImGuiStyle& style);
 
 void Reink(ImGuiWindow* window, Ground ground);
 

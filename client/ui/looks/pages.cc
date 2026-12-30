@@ -109,8 +109,7 @@ void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
     const float size = std::max(Ui(15.0f), (max.y - min.y) * 0.24f);
     const std::string text = absl::StrCat(count);
     const ImVec2 extent = Extent(font, size, text);
-    WriteOver(draw, font, size,
-              {max.x - extent.x - Ui(4.0f), max.y - extent.y},
+    WriteOver(draw, font, size, {max.x - extent.x - Ui(4.0f), max.y - extent.y},
               Faded(kChalk, alpha), text);
   }
 }

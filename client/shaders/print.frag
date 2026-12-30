@@ -18,7 +18,7 @@ out vec4 finalColor;
 const int kWays = 16;
 const vec3 kLight = vec3(-0.55, 0.62, 0.56);
 const vec3 kPaper = vec3(0.984, 0.925, 0.850);
-const vec3 kEdge = vec3(0.690, 0.592, 0.455);
+const vec3 kEdge = vec3(0.830, 0.729, 0.573);
 
 float Hash(vec2 at) {
   return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
@@ -62,7 +62,7 @@ vec3 Lifted(vec3 color) {
   float rich = (most - least) / max(most, 0.02);
   vec3 hue = color / max(most, 0.02);
   hue = mix(vec3(1.0), hue, min(1.0, rich < 0.25 ? 1.4 : 0.94));
-  return hue * mix(0.3, 0.97, smoothstep(0.03, 0.7, most)) *
+  return hue * mix(0.36, 0.97, smoothstep(0.03, 0.7, most)) *
          mix(kPaper, vec3(1.0), smoothstep(0.1, 0.5, rich));
 }
 
