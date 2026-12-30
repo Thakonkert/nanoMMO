@@ -1721,9 +1721,20 @@ items {
       shape: SHAPE_LIMB
       bone: "LeftUpLeg"
       to: "LeftLeg"
-      to_offset { y: 0.2 }
+      to_offset { y: 0.06 }
       start_radius: 0.087
-      end_radius: 0.077
+      end_radius: 0.064
+      color: 0x5E6057FF
+      mirrored: true
+    }
+    # Behind the gaps between the bands.
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftLeg"
+      from_offset { z: -0.004 }
+      to: "LeftFoot"
+      start_radius: 0.061
+      end_radius: 0.047
       color: 0x5E6057FF
       mirrored: true
     }
