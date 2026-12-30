@@ -89,7 +89,8 @@ fight. The Merchant and the website shop sell four.
 ## The bag
 
 I opens the bag, with what you wear at its left. The Character tab of the menu, on C, has both as
-well, for as much of the bag as can be worn. Dragging moves, stacks, swaps, wears or removes an item (Shift
+well, for as much of the bag as can be worn. The figure between them stands at rest and turns with a drag
+(`FitFigure` in `client/ui/character_screen.h`). Dragging moves, stacks, swaps, wears or removes an item (Shift
 for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
 library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
 question, double-click uses, wears or removes, and right-click opens a menu. A weapon worn by a
