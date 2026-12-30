@@ -86,14 +86,6 @@ void DrawGoal(const Content& content, const quests::Quest& quest,
   const uint32_t wanted = std::max(GoalOf(quest), 1u);
   const uint32_t reached =
       saved ? std::min(ReachedOf(quest, *saved), wanted) : 0;
-  const float tally =
-      saved ? looks::DrawTally(ImGui::GetWindowDrawList(),
-                               ImGui::GetCursorScreenPos(), reached, wanted)
-            : 0.0f;
-  if (tally > 0.0f) {
-    ImGui::Dummy({tally, Ui(28.0f)});
-    ImGui::SameLine();
-  }
   const std::string ask = GoalText(content, quest);
   ImGui::TextUnformatted(
       saved ? absl::StrCat(ask, "  ", reached, " / ", wanted).c_str()

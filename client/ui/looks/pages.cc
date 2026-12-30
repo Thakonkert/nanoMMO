@@ -27,8 +27,6 @@ namespace nanommo::looks {
 
 namespace {
 
-constexpr uint32_t kMostCuts = 12;
-
 ImVec2 Middle(ImVec2 min, ImVec2 max) {
   return {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
 }
@@ -174,31 +172,6 @@ void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
   CutCoin(draw, centre, coin);
   Write(draw, font, size, {left + coin + gap, middle - extent.y / 2.0f}, kInk,
         text);
-}
-
-float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted) {
-  if (wanted > kMostCuts) {
-    return 0.0f;
-  }
-  const float step = Ui(15.0f);
-  Stamped(draw, at,
-          StampKey("tally", 941, kInk, static_cast<float>(done),
-                   static_cast<float>(wanted)),
-          [&](ImVec2 to) {
-            for (uint32_t i = 0; i < wanted; ++i) {
-              const float x = to.x + Ui(6.0f) + step * static_cast<float>(i);
-              const ImVec2 up{x + Ui(3.0f), to.y};
-              const ImVec2 down{x, to.y + Ui(26.0f)};
-              Stroke(draw, Between(up, down), Swelling(Ui(8.0f)), kInk);
-              if (i >= done) {
-                Stroke(draw,
-                       Between({up.x, up.y + Ui(3.0f)},
-                               {down.x, down.y - Ui(3.0f)}),
-                       Swelling(Ui(4.4f)), kSheet);
-              }
-            }
-          });
-  return step * static_cast<float>(wanted) + Ui(8.0f);
 }
 
 float StoryHeight(float width, const std::string& text) {

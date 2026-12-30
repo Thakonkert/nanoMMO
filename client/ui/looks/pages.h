@@ -31,9 +31,6 @@ void DrawCoin();
 void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
               uint64_t gold);
 
-/// Returns the width, 0 if there are too many marks.
-float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted);
-
 float StoryHeight(float width, const std::string& text);
 
 /// Text with a drop cap. Returns the height.
