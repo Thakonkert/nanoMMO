@@ -10,7 +10,6 @@ nav:
   - Home: index.md
   - About: about.md
   - Story: story.md
-  - Book: book.md
   - Guide:
       - Getting started: getting-started.md
       - The island: island.md
