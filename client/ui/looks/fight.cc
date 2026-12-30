@@ -297,6 +297,66 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
   }
 }
 
+void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds) {
+  constexpr float kStrikes = 0.13f;
+  constexpr float kStays = 0.35f;
+  // The share of the health that gets the broadest cut.
+  constexpr float kHard = 0.45f;
+  constexpr int kPoints = 26;
+  if (seconds >= kCuts) {
+    return;
+  }
+  const float dries =
+      std::clamp((seconds - kStays) / (kCuts - kStays), 0.0f, 1.0f);
+  const float gone = dries * dries * (3.0f - 2.0f * dries);
+  const float left = std::max(1.0f - seconds / kStrikes, 0.0f);
+  const float struck = 1.0f - left * left * left;
+  const float broad =
+      Ui(240.0f) * std::sqrt(std::clamp(share / kHard, 0.0f, 1.0f));
+
+  // Its place across the cut, where it starts and ends along it and its width,
+  // in shares of the cut.
+  struct Bristle {
+    float aside;
+    float from;
+    float to;
+    float width;
+    ImU32 color;
+  };
+  constexpr std::array<Bristle, 5> kBristles = {
+      {{0.0f, 0.0f, 1.0f, 1.0f, kVermilion},
+       {-0.62f, 0.1f, 0.86f, 0.13f, kVermilion},
+       {0.66f, 0.04f, 0.7f, 0.09f, kVermilion},
+       {0.12f, 0.34f, 0.98f, 0.07f, kSoot},
+       {-0.2f, 0.5f, 0.99f, 0.04f, kSoot}}};
+  uint32_t seed = 41;
+  for (const Bristle& bristle : kBristles) {
+    const float aside = bristle.aside * broad;
+    const float width = bristle.width * broad;
+    const float to = bristle.from + (bristle.to - bristle.from) * struck;
+    Path path;
+    for (int i = 0; i <= kPoints; ++i) {
+      const float along = bristle.from + (to - bristle.from) *
+                                             static_cast<float>(i) /
+                                             static_cast<float>(kPoints);
+      const float bow =
+          0.07f * screen.y * std::sin(along * std::numbers::pi_v<float>);
+      path.push_back({screen.x * (1.02f - 1.04f * along) + 0.35f * aside,
+                      screen.y * (0.16f + 0.7f * along) + bow + aside +
+                          Ui(3.0f) * Drift(14.0f * along, seed)});
+    }
+    Stroke(
+        draw, path,
+        [width, gone](float at) {
+          const float tip = std::min(at / 0.05f, 1.0f);
+          const float tail = 1.0f - std::pow(at, 2.6f);
+          return width / 2.0f * tip * tail * (1.0f - 0.75f * gone);
+        },
+        Faded(bristle.color, 1.0f - gone));
+    ++seed;
+  }
+}
+
 namespace {
 
 void DrawPhase(ImDrawList* draw, ImVec2 top, float down) {
