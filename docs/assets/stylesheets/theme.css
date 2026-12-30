@@ -1413,7 +1413,7 @@ body {
   margin: 1.2rem 0 0;
 }
 
-/* ─── About, Story and Book ───────────────────────────────────────────────── */
+/* ─── About and Story ─────────────────────────────────────────────────────── */
 
 .md-content:has(.docs-essay) {
   flex: 1 1 auto;
