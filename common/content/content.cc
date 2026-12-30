@@ -419,6 +419,23 @@ absl::Status CheckNpcKinds(const Content& content) {
           absl::StrCat("the ", kind.name(), " has a hair ", look.hair(),
                        " that isn't in the figures file"));
     }
+    if (std::cmp_greater(look.build(),
+                         std::max(content.rig.builds_size() - 1, 0))) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " has a build ", look.build(),
+                       " that isn't in the rig file"));
+    }
+    if (std::cmp_greater(look.eyes(),
+                         std::max(content.figures.eyes_size() - 1, 0)) ||
+        std::cmp_greater(look.eye_lines(),
+                         std::max(content.figures.eye_lines_size() - 1, 0)) ||
+        std::cmp_greater(look.mouth(),
+                         std::max(content.figures.mouths_size() - 1, 0))) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(),
+                       " has eyes, eye lines or a mouth "
+                       "that aren't in the figures file"));
+    }
     std::vector<uint32_t> worn(look.wearing().begin(), look.wearing().end());
     if (look.weapon() != 0) {
       worn.push_back(look.weapon());
@@ -896,6 +913,11 @@ absl::Status CheckContent(const Content& content) {
     }
   }
   return absl::OkStatus();
+}
+
+bool IsAnimal(const npcs::Look& look, const MonsterTable& monsters) {
+  const auto body = monsters.bodies.find(look.body());
+  return body != monsters.bodies.end() && !body->second.rig().empty();
 }
 
 uint64_t ClientHash(const Content& content) {

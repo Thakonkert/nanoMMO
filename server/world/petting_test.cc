@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <numbers>
@@ -72,6 +73,19 @@ TEST_F(PettingTest, GoesToAnAnimalOfTheTownInReach) {
 
   Wear(world_, "Kitten", items::SLOT_PET);
   EXPECT_EQ(world_.Emote(1, petting_)->english, "alice pets Marmalade.");
+}
+
+TEST_F(PettingTest, IsntForClockwork) {
+  const Player& alice = world_.players().at(1);
+  const auto carrier = std::ranges::find_if(
+      content_->npcs.kinds,
+      [](const auto& kind) { return kind.second.name() == "Bread Carrier"; });
+  ASSERT_NE(carrier, content_->npcs.kinds.end());
+  world_.Spawn({.name = "Bread Carrier",
+                .kind = carrier->first,
+                .x = alice.x + 0.8f,
+                .z = alice.z});
+  EXPECT_FALSE(world_.Emote(1, petting_).ok());
 }
 
 TEST_F(PettingTest, IsRefusedOnAMount) {

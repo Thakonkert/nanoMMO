@@ -1,5 +1,6 @@
 #include "server/world/strolls.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -141,4 +142,49 @@ TEST(RoundOf, ReachesTheStopsOfTheGamesRoutes) {
     }
   }
   EXPECT_GE(routes, 15);
+}
+
+TEST(RoundOf, StopsBesideATreeOnAStop) {
+  const absl::StatusOr<nanommo::Content> content =
+      nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(content.ok()) << content.status();
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(content->world, 0));
+  nanommo::Paths paths(terrain);
+  const auto tree =
+      std::ranges::find_if(terrain.trees(), [&](const nanommo::Tree& grown) {
+        return !terrain.Walkable(grown.x, grown.z) &&
+               paths.Open({grown.x + 1.5f, grown.z}) &&
+               paths.Open({grown.x + 4.5f, grown.z});
+      });
+  ASSERT_NE(tree, terrain.trees().end());
+  nanommo::npcs::Spawn spawn;
+  spawn.set_land("Meadows");
+  spawn.set_x(tree->x + 4.5f);
+  spawn.set_z(tree->z);
+  nanommo::npcs::Stop* stop = spawn.mutable_route()->add_stops();
+  stop->set_x(-4.5f);
+  stop->set_rest_ms(1000);
+
+  const absl::StatusOr<std::vector<nanommo::Corner>> round =
+      nanommo::RoundOf(spawn, terrain, paths);
+  ASSERT_TRUE(round.ok()) << round.status();
+  const auto rest =
+      std::ranges::find(*round, milliseconds(1000), &nanommo::Corner::rest);
+  ASSERT_NE(rest, round->end());
+  EXPECT_TRUE(terrain.Walkable(rest->at));
+  const float off = std::hypot(rest->at.x - tree->x, rest->at.z - tree->z);
+  EXPECT_GT(off, 0.0f);
+  EXPECT_LE(off, 2.0f);
+}
+
+TEST(RoundOf, RefusesAStopInTheSea) {
+  const absl::StatusOr<nanommo::Content> content =
+      nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(content.ok()) << content.status();
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(content->world, 0));
+  nanommo::Paths paths(terrain);
+  nanommo::npcs::Spawn spawn;
+  spawn.set_land("Meadows");
+  spawn.mutable_route()->add_stops()->set_x(terrain.half_size() - 5.0f);
+  EXPECT_FALSE(nanommo::RoundOf(spawn, terrain, paths).ok());
 }

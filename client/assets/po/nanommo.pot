@@ -4026,6 +4026,12 @@ msgctxt "npc 6"
 msgid "by the armory"
 msgstr ""
 
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "in the grass past the crossroads"
+msgstr ""
+
 #. A line of a cinematic.
 #: data/cinematics.txtpb
 msgctxt "cinematic 1"
@@ -4138,6 +4144,42 @@ msgstr ""
 #: data/cinematics.txtpb
 msgctxt "cinematic 3"
 msgid "When they had faded, the reflection turned to leave a moment before you did."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "The clockmaker wound the carrier in the autumn, and it goes where it was told to go. Forty stops, in the grass, before sunrise."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "At the eleventh one, somebody took the bread."
+msgstr ""
+
+#. Who speaks in a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "Maud Tilling"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "Good morning! It's early with the bread today. Or I'm late, I can't tell anymore with this road."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "There was grass behind her, and grass in front of her, and she wiped her boots before she stepped back."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "This is my door. It's green. It was there when I went out for candles."
 msgstr ""
 
 #. An item's name.
@@ -5958,6 +6000,42 @@ msgctxt "npc 14"
 msgid "I'm plowing again. I go around the line, which makes for a crooked field, and I've decided that I can live with a crooked field."
 msgstr ""
 
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Villager"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Good morning! I only went out for candles. Is this still the road to Wenfold? It used to be a lot longer."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Did you ask them? The Merchant is behind the counter at this hour, the Trainer is by the armory, and Osric will be on the way to the east gate, looking at his boots."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my own front step, after all."
+msgstr ""
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 16"
+msgid "Bread Carrier"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 16"
+msgid "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
+msgstr ""
+
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 1"
@@ -6358,6 +6436,126 @@ msgstr ""
 #: data/quests.txtpb
 msgctxt "quest 14"
 msgid "Before you did? No, don't say it again, I heard you. I'll write it down the way you told me, and I'll send one page to the Librarian and one to Kindlewick. If one of them comes back with a line missing, we'll at least know where to look. You've done more here than anybody had a right to ask."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "Forty Stops"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The Warden's page came this morning with all its lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk its round past the crossroads and see who's out there?"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The first stop of the bread carrier"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The eleventh stop of the bread carrier"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "A woman at the eleventh stop, with a loaf under her arm? And she said good morning, as if it was a Tuesday? I've walked past that spot a dozen times this month. Go back and talk to her, please, before she's gone as well."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Two Dozen Candles"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "I'm Maud Tilling, from the green door. I went out for candles, and when I came home the road was short and my house wasn't there. Nobody in town knows me, and I've known them all for years. Would you ask the Merchant, the Trainer and Osric again for me, and tell them my name?"
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Two dozen candles and a green door, yes, that's in my book. What did you say she was called? Wait. Let me write that down before I lose it."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Maud Tilling. Look, it fits the gap. I'll check again first thing tomorrow, and if it's still there, she gets the next two dozen for free. Don't tell anybody that I said that."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Tilling? She used to walk the boys over when it snowed, and she'd stand at the back and tell them to keep their elbows in. She was right about the elbows, too."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "I still can't get to their faces. But that's one more thing than I had this morning. Tell her that the practice swords are still out."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Maud brought us soup when we did my cousin's roof. Soup, in that heat! We ate all of it, because you don't say no to Maud."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "And my cousin sat right next to me with the bowl on his knees, and his name was... no. It was nearly there. Ask me again tomorrow, would you?"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "It was barley soup, and they asked for more. You see, they do know me, it just takes them a while. Have one of my candles. My mother put one in the window at night, so that they could find their way back. I asked her who, and she said that she'd forgotten to ask her mother."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The Baker of Wenfold"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "She lived next door to the baker? Then she knows how it ends! I've been trying to finish that story since the first snow. I get as far as the big loaf, and then there's nothing there. Go and ask her, please, and try to remember it word for word."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The big loaf, yes. He'd bet the miller that he could bake one the size of a cow. He won, and then it didn't fit through the door. They had to take out the front wall of the bakery to get it into the street."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "It fed all forty houses for a week. He had no wall and no money for a mason, and it was the middle of winter. The next morning there was a stone on his step, and then another one. Everybody who'd had a slice brought him one."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "You can still see it, all the stones are different. Well, you could. He's got my cake tin, by the way. If you run into him, tell him I haven't forgotten."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The stones! They each brought him a stone. I had him moving away at the end, can you imagine? Sit down, it's getting dark, and I'd like to tell it from the beginning while I've still got all of it."
 msgstr ""
 
 #. A recipe's name.

@@ -155,6 +155,7 @@ TEST(Idles, PlaysEachOfTheListInTime) {
     std::set<std::string> played = stage.PlayedByAll({});
     played.merge(
         stage.PlayedByAll({.calm = 0.0f, .free = 0.0f, .ready = 9.0f}));
+    played.merge(stage.PlayedByAll({.stopped = true}));
     for (const uint32_t npc : NpcsIn(idles)) {
       played.merge(stage.PlayedByAll({.npc = npc, .stopped = true}));
     }

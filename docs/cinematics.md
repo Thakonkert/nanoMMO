@@ -11,6 +11,7 @@ lines of text. A quest or a new character starts it, and the player can skip it.
 | The Furrow | Meadows | With a new character |
 | Wenfold | Meadows | At the second of the two places in the quest The Road to Wenfold |
 | The Standing Glass | Ashlands | At the glass, in the quest of that name |
+| The Green Door | Meadows | At the second of the two stops in the quest Forty Stops |
 
 ## A first scene
 

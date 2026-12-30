@@ -40,7 +40,7 @@ uint32_t Townsfolk::AnimalBeside(const Player& player) const {
     const float away = Distance(player, At(npc));
     if (npc.storey == player.storey && away <= least &&
         kind != scene_.content().npcs.kinds.end() &&
-        !kind->second.look().body().empty()) {
+        IsAnimal(kind->second.look(), scene_.content().monsters)) {
       nearest = id;
       least = away;
     }

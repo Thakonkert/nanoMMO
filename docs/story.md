@@ -235,6 +235,14 @@ north gate with forty loaves and past the crossroads. Then it stops in the empty
 little, puts the loaf back and walks on to the next house. The clockmaker went along one morning and counted forty
 stops.
 
+<figure markdown>
+
+![A clockwork figure in a smock, with a basket of bread on its back, holds out a loaf in a field of poppies by a wooden bridge](screens/story/bread-carrier.webp)
+
+<figcaption>The bread carrier at one of its forty stops, past the crossroads.</figcaption>
+
+</figure>
+
 It comes home with a full basket, and Kindlewick has eaten a lot of yesterday's bread this winter.
 
 On the coldest morning of the year it came home with thirty-nine.
@@ -261,6 +269,14 @@ morning since that it's still there.
 Osric offered to walk her home. Past the crossroads there was the grass, with the track that the carrier has worn
 into it from stop to stop. Maud stood there for a long time. Then she walked along the track without counting, stopped
 at the eleventh, and said that this was her door.
+
+<figure markdown>
+
+![A woman with gray hair in a green tunic stands smiling on a road through a meadow, with a waterfall behind her](screens/story/maud-tilling.webp)
+
+<figcaption>Maud Tilling, where her front door used to be.</figcaption>
+
+</figure>
 
 She has a room over the bookshop for now. The Storyteller used to tell one about the baker of Wenfold, and had lost
 the ending over the winter. Maud knew how it went, since the baker lived next door to her. She told it by the fire that
