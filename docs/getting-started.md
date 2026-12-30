@@ -203,6 +203,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | Enter | The chat, with `/g` and a space first for the guild |
 | Escape | Closes what's open, or opens the menu, whose tabs have the character, the skills, the quests, the map, crafting, the party and guild, and the settings with Log out |
 | Q and E, or the arrows, in the menu | Turn its tabs |
+| Cmd or Ctrl with 1 to 8, in the menu | Its tabs by number, from the top |
 | Dragging an item out of the bag | Throws it away |
 
 On a phone, or in a page opened with `?touch=1`, the client switches to touch controls

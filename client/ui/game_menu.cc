@@ -162,11 +162,14 @@ void GameMenu::ToggleSettings(bool helps) {
 }
 
 void GameMenu::Keys() {
+  if (const std::optional<int> number = PressedCommandNumber()) {
+    Pick(*number);
+  }
   if (Writing()) {
     return;
   }
   const auto read = [&](int key) {
-    if (IsKeyPressed(key)) {
+    if (IsKeyPressed(key) && !CommandHeld()) {
       Press(key);
     }
     if (IsKeyReleased(key)) {
@@ -211,6 +214,12 @@ void GameMenu::Press(int key) {
       return Close();
     default:
       return;
+  }
+}
+
+void GameMenu::Pick(int number) {
+  if (open_ && (number <= kMenuTabs || number == 9)) {
+    Open(static_cast<MenuTab>(std::min(number, kMenuTabs) - 1));
   }
 }
 

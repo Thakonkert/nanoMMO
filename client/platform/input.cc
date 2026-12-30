@@ -85,7 +85,24 @@ bool Press::Update(Vector2 at, bool down) {
   return !dragged_;
 }
 
+bool CommandHeld() {
+  return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) ||
+         IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER);
+}
+
+std::optional<int> PressedCommandNumber() {
+  for (int number = 1; CommandHeld() && number <= 9; ++number) {
+    if (IsKeyPressed(KEY_ZERO + number)) {
+      return number;
+    }
+  }
+  return std::nullopt;
+}
+
 std::optional<int> PressedHotbarKey() {
+  if (CommandHeld()) {
+    return std::nullopt;
+  }
   const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
   for (int slot = 0; slot < kHotbarKeys; ++slot) {
     if (IsKeyPressed(KeyOf(slot))) {
@@ -236,7 +253,7 @@ std::optional<int> Input::HotbarKey() const {
 }
 
 bool Input::HotbarKeyHeld(int slot) const {
-  return !Typing() && IsKeyDown(KeyOf(slot % kHotbarKeys));
+  return !Typing() && !CommandHeld() && IsKeyDown(KeyOf(slot % kHotbarKeys));
 }
 
 bool Input::ClickedWorld() const {

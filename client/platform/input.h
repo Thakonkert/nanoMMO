@@ -26,8 +26,14 @@ bool Writing();
 inline constexpr int kHotbarKeys = 10;
 
 /// Slot index of a key pressed in this frame, plus kHotbarKeys with Shift. Also
-/// while a window has the keys.
+/// while a window has the keys. nullopt while CommandHeld().
 std::optional<int> PressedHotbarKey();
+
+/// Cmd or Ctrl, on all systems.
+bool CommandHeld();
+
+/// 1 to 9 pressed in this frame while CommandHeld().
+std::optional<int> PressedCommandNumber();
 
 /// A press of the mouse that turns out as a click or as a drag.
 class Press {
