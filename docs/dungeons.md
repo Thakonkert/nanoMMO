@@ -9,11 +9,11 @@ Crypt is the one dungeon for now, a building under the ground between a gatehous
 Its plan is a [castle](castles.md) with `buried: true`, 66 m wide and 200 m long. The way goes north from the gate.
 
 ```
-  gatehouse --> gallery --> spider den, grotto, ossuary
+  gatehouse =1= gallery --- maze =2= bell chamber =4= hounds' passage --- nave
                    |
-                   v   gate 1
-                 maze --> bell chamber --> hounds' passage --> nave
-                       gate 2           gate 4
+                   +--- rats' chapel, weavers' chapel, grotto, ossuary
+
+  =n=  a gate that opens once n stages are cleared
 ```
 
 | Stage | Goal | Cleared by | What opens |
