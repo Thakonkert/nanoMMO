@@ -28,6 +28,10 @@ struct Side {
   float camp_z = 0.0f;
 };
 
+/// A fresh leader hunts for the fee before it musters at camp.
+bool NeedsFoundingGold(const Side& side, const protocol::Guild& guild,
+                       uint32_t carried, uint32_t price);
+
 /// The leader's next guild action, nullopt when done.
 std::optional<protocol::GuildAction> Enlist(const Side& side,
                                             const protocol::Guild& guild,

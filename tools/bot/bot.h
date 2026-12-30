@@ -136,6 +136,7 @@ class Bot {
   void Wander();
   /// Answers an invitation or a proposed war, or signs up for one.
   void AnswerGuild();
+  bool EarningGuildFee() const;
   /// Goes to a guild war or a battle of the factions. False without one.
   bool Fight();
   /// Once the side is complete, or after kMuster if some can't log in.

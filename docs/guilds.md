@@ -7,7 +7,8 @@ Founding a guild costs 500 gold, set by `founding_gold` in `data/guilds.txtpb`.
 The guild page shows the price beside the founding button. The button requires enough gold in
 the character's bag. A failed founding costs nothing, including when the name is taken and the
 character signs out before the request finishes. Town bots pay the same fee. Joining an
-existing guild is free.
+existing guild is free. If the world server stops after MySQL commits the guild but before the
+founder's bag is saved, the guild survives and the founder can keep the fee.
 
 | Who | Can |
 |---|---|

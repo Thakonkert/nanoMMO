@@ -1291,6 +1291,38 @@ TEST_F(ServerTest, AFounderWhoLeavesBeforeMySqlAnswersHasTheGuildLater) {
   EXPECT_EQ(back.bag().gold(), 0u);
 }
 
+TEST_F(ServerTest, HandsAFounderOverOnceMySqlHasAnswered) {
+  nanommo::Content content;
+  content.guilds.set_founding_gold(37);
+  auto first = Start(content);
+  auto next = Start(content);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(next, nullptr);
+  SetGold(alice_, 50);
+  TestPlayer alice(io_, *client_tls_, first->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
+  const std::string here = Instance(*first);
+  auto storage = HoldStorage();
+  nanommo::protocol::Input found;
+  found.mutable_guild()->set_create("Iron Wolves");
+  alice.Send(found);
+  Settle();
+  EXPECT_EQ(first->HandOver("localhost", next->port()), 0);
+  Settle();
+  EXPECT_FALSE(alice.move().has_value());
+  EXPECT_EQ(LeasedTo(alice_), here);
+  storage->set_value();
+  ASSERT_TRUE(RunUntil([&] { return alice.move().has_value(); }));
+  EXPECT_EQ(LeasedTo(alice_), Instance(*next));
+  TestPlayer moved(io_, *client_tls_, next->port(), alice.move()->token(),
+                   content);
+  ASSERT_TRUE(RunUntil([&] {
+    return moved.guild() && moved.guild()->name() == "Iron Wolves" &&
+           moved.bag().revision() >= 2;
+  }));
+  EXPECT_EQ(moved.bag().gold(), 13u);
+}
+
 TEST_F(ServerTest, FailedFoundingKeepsTheGoldThroughLogout) {
   nanommo::Content content;
   content.guilds.set_founding_gold(37);

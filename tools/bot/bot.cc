@@ -516,6 +516,11 @@ void Bot::Wander() {
   GoOn();
 }
 
+bool Bot::EarningGuildFee() const {
+  return side_ && NeedsFoundingGold(*side_, guild_, bag_.gold(),
+                                    content_.guilds.founding_gold());
+}
+
 void Bot::AnswerGuild() {
   std::optional<protocol::GuildAction> action;
   if (asked_in_) {
@@ -526,7 +531,7 @@ void Bot::AnswerGuild() {
       action.emplace().set_war(asked_to_war_);
     }
     asked_to_war_.clear();
-  } else if (side_) {
+  } else if (side_ && !EarningGuildFee()) {
     action = Enlist(*side_, guild_, recruit_);
   }
   if (action) {
@@ -547,7 +552,7 @@ bool Bot::Charges(const Side& side) {
 }
 
 bool Bot::Fight() {
-  if (side_ && !charged_) {
+  if (side_ && !charged_ && !EarningGuildFee()) {
     const Side& side = *side_;
     charged_ = Charges(side);
     if (!charged_) {
@@ -627,7 +632,8 @@ std::optional<Errand> Bot::ChooseErrand() {
     }
   }
   return errand ? errand
-                : NextErrand(content_, quests_, seen, x_, z_, random_());
+                : NextErrand(content_, quests_, seen, x_, z_, random_(),
+                             EarningGuildFee());
 }
 
 void Bot::Plan() {
@@ -652,7 +658,8 @@ void Bot::Plan() {
     return;
   }
   const Place& center = Lands()[land_].middle;
-  if (!stroll_) {
+  const bool local = stroll_ || EarningGuildFee();
+  if (!local) {
     journey_ = NextLand(random_, static_cast<int>(land_));
   }
   if (journey_) {
@@ -664,7 +671,7 @@ void Bot::Plan() {
   asking_ = storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
   trip_ = asking_ ? Trip{.to_x = storyteller_->drawn_x(),
                          .to_z = storyteller_->drawn_z()}
-          : stroll_
+          : local
               ? NearTrip(random_, kHuntReach, center)
               : RandomTrip(random_,
                            RandomGate(random_, static_cast<int>(land_), flags),

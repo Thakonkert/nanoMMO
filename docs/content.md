@@ -201,7 +201,7 @@ the founding price it read when the client started.
 | `resources.txtpb` | What a harvest takes and gives | Which plants and crystals can be harvested |
 | `automatons.txtpb` | | The clockwork figures |
 | `figures.txtpb`, `rig.txtpb` | The figures | |
-| `guilds.txtpb` | | The price of founding a guild, on the next start of the client |
+| `guilds.txtpb` | The price of founding a guild | |
 
 Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the
 client, which looks them up by id, while changing and adding entries is safe.

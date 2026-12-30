@@ -140,14 +140,15 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                                     "of 3 to 24 letters.")),
                     page.wide()) +
          Ui(18.0f);
-    const std::string price = absl::Substitute(
-        TrN("$0 gold", "$0 gold", founding_gold_), founding_gold_);
+    const uint32_t fee = rules_.founding_gold();
+    const std::string price =
+        absl::Substitute(TrN("$0 gold", "$0 gold", fee), fee);
     const float room =
         page.wide() - looks::Extent(fonts.text, Ui(19.0f), price).x - Ui(12.0f);
     const bool beside = room >= Ui(120.0f);
     const float wide = std::min(field, beside ? room : page.wide());
     if (Asks("##name", Tr("Its name"), name_, N_("Found the guild"), {left, y},
-             wide, gold >= founding_gold_)) {
+             wide, gold >= fee)) {
       action.emplace().set_create(name_.data());
     }
     const ImVec2 at = ImGui::GetItemRectMin();

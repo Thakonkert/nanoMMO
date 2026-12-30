@@ -29,6 +29,13 @@ nanommo::protocol::Guild Red(bool at_war) {
 
 }  // namespace
 
+TEST(War, OnlyAnUnfundedFounderLeavesCampToEarnTheFee) {
+  EXPECT_TRUE(nanommo::NeedsFoundingGold(kLeader, {}, 36, 37));
+  EXPECT_FALSE(nanommo::NeedsFoundingGold(kLeader, {}, 37, 37));
+  EXPECT_FALSE(nanommo::NeedsFoundingGold(kLeader, Red(false), 0, 37));
+  EXPECT_FALSE(nanommo::NeedsFoundingGold({}, {}, 0, 37));
+}
+
 TEST(War, TheLeaderFoundsTheGuildGoesToWarAndAsksItsSideIn) {
   std::size_t next = 0;
   const std::optional<nanommo::protocol::GuildAction> founds =

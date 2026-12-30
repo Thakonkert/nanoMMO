@@ -43,14 +43,19 @@ Errand To(const quests::Visit& visit, uint32_t land, uint32_t quest) {
 std::optional<Errand> NextErrand(const Content& content,
                                  const protocol::Quests& quests,
                                  const protocol::World& seen, float x, float z,
-                                 uint32_t roll) {
+                                 uint32_t roll, bool earn_gold) {
   std::optional<Errand> hunt;
   float nearest = kJoinTheFight;
   for (const protocol::Monster& monster : seen.monsters()) {
     const float distance =
         std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
-    if (monster.phase() != 0 && monster.motion() != protocol::MOTION_DEAD &&
-        distance <= nearest) {
+    if (monster.motion() == protocol::MOTION_DEAD || distance > nearest) {
+      continue;
+    }
+    const auto kind = content.monsters.kinds.find(monster.kind());
+    if (monster.phase() != 0 ||
+        (earn_gold && kind != content.monsters.kinds.end() &&
+         kind->second.gold().max() > 0)) {
       nearest = distance;
       hunt = Errand{.kind = Errand::Kind::kHunt,
                     .x = monster.drawn_x(),

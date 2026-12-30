@@ -19,8 +19,9 @@ TEST(GuildWindow, FoundingByEnterOrClickRequiresTheDisplayedPrice) {
   nanommo::LoadFonts(nanommo::FontFolder());
   nanommo::ApplyTheme(1.0f);
   nanommo::guilds::Guilds rules;
-  rules.set_founding_gold(37);
+  rules.set_founding_gold(36);
   nanommo::GuildWindow guild(rules);
+  rules.set_founding_gold(37);
   std::optional<nanommo::protocol::GuildAction> asked;
   ImVec2 button;
   const auto frame = [&](uint32_t gold, bool focus = false) {

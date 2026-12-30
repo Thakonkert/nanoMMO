@@ -35,7 +35,7 @@ inline constexpr float kJoinTheFight = 60.0f;
 std::optional<Errand> NextErrand(const Content& content,
                                  const protocol::Quests& quests,
                                  const protocol::World& seen, float x, float z,
-                                 uint32_t roll = 0);
+                                 uint32_t roll = 0, bool earn_gold = false);
 
 /// False if it's out of sight.
 bool Dead(const protocol::World& seen, uint32_t monster);

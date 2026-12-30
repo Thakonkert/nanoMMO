@@ -40,8 +40,7 @@ class WarClock {
 
 class GuildWindow {
  public:
-  explicit GuildWindow(const guilds::Guilds& guilds)
-      : founding_gold_(guilds.founding_gold()) {}
+  explicit GuildWindow(const guilds::Guilds& guilds) : rules_(guilds) {}
 
   void Invited(protocol::GuildInvite invite);
 
@@ -67,7 +66,7 @@ class GuildWindow {
   std::optional<protocol::GuildAction> BuildBank(const MenuPage& page,
                                                  const protocol::Guild& yours);
 
-  uint32_t founding_gold_ = 0;
+  const guilds::Guilds& rules_;
   std::array<char, 25> name_{};
   std::array<char, 17> player_{};
   std::array<char, 10> gold_{};

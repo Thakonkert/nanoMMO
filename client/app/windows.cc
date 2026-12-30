@@ -397,9 +397,8 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       }
       break;
     case MenuTab::kGuild:
-      if (const std::optional<protocol::GuildAction> asked =
-              guild.BuildPage(*page, connection.guild(), world.you(),
-                              shown.gold())) {
+      if (const std::optional<protocol::GuildAction> asked = guild.BuildPage(
+              *page, connection.guild(), world.you(), shown.gold())) {
         *asks().mutable_guild() = *asked;
       }
       break;

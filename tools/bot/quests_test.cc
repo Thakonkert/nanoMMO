@@ -38,6 +38,18 @@ nanommo::protocol::World Seen() {
 
 }  // namespace
 
+TEST(Quests, HuntsALivingMonsterThatCarriesGoldToFoundAGuild) {
+  nanommo::Content content = Content();
+  content.monsters.kinds.at(kWildcat).clear_gold();
+  content.monsters.kinds.at(kSpider).mutable_gold()->set_max(3);
+  auto seen = Seen();
+  seen.mutable_monsters(2)->set_motion(nanommo::protocol::MOTION_DEAD);
+  const auto hunt = nanommo::NextErrand(content, {}, seen, 0, 0, 0, true);
+  ASSERT_TRUE(hunt);
+  EXPECT_EQ(hunt->kind, Errand::Kind::kHunt);
+  EXPECT_EQ(hunt->monster, 1u);
+}
+
 TEST(Quests, TakesAQuestFromItsGiver) {
   const std::optional<Errand> errand =
       nanommo::NextErrand(Content(), {}, Seen(), 0.0f, 0.0f);

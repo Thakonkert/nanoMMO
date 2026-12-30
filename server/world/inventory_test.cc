@@ -264,7 +264,6 @@ TEST(Inventory, HoldsAFewDepositsUntilTheyAreSettled) {
   bag.Settle({bag.items().bank_moves(0).id()});
   EXPECT_TRUE(bag.PutInBank(3, 1).ok());
 }
-}
 
 TEST(Inventory, TakesSomeOffAStackAndGoldAway) {
   const nanommo::ItemTable gear = nanommo::testing::Gear();
