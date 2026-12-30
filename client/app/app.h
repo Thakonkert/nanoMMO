@@ -205,6 +205,8 @@ class App {
   void PickUp(bool all);
   /// The clicked plant or crystal, once it's in reach.
   void ReachForNode(Link& connection);
+  void WalkToAnimal(Link& connection, const Figure& animal);
+  void ReachForAnimal(Link& connection);
   void Harvest(Link& connection, uint32_t node);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   bool InReach(const Figure& target) const;
@@ -363,6 +365,10 @@ class App {
   std::optional<Vector3> destination_;
   // A drop that the player walks to, to pick it up. 0 if none.
   uint32_t fetching_ = 0;
+  // NPC id of an animal that the player walks to, to pet it. 0 if none.
+  uint32_t petting_ = 0;
+  // Seconds since it set off to it.
+  float petting_for_ = 0.0f;
   // ResourceNode id that the player walks to, to harvest it. 0 if none.
   uint32_t gathering_ = 0;
   // SeenHarvests::revision() and starts() that the renderer shows.

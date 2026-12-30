@@ -177,6 +177,50 @@ TEST(Animator, BringsAPetToTheHandThatPetsIt) {
   }
 }
 
+TEST(Animator, FindsTheAnimalUnderTheHandOfAPlayer) {
+  nanommo::Figure owner{.id = 1, .pets = true};
+  std::vector<nanommo::Figure> figures = {
+      {.id = 1, .npc = true, .position = {0.3f, 0.0f, 0.0f}},
+      {.id = 2, .npc = true, .animal = true, .position = {1.2f, 0.0f, 0.0f}},
+      {.id = 3, .npc = true, .animal = true, .position = {0.0f, 0.0f, 0.8f}}};
+  ASSERT_NE(nanommo::PettedBy(owner, figures), nullptr);
+  EXPECT_EQ(nanommo::PettedBy(owner, figures)->id, 3u);
+  figures[2].storey = 1;
+  EXPECT_EQ(nanommo::PettedBy(owner, figures)->id, 2u);
+  owner.position.x = -0.5f;
+  EXPECT_EQ(nanommo::PettedBy(owner, figures), nullptr);
+  owner.position.x = 0.0f;
+  owner.pets = false;
+  EXPECT_EQ(nanommo::PettedBy(owner, figures), nullptr);
+}
+
+TEST(Animator, RaisesAnAnimalToTheHandAndLetsItDownAgain) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  nanommo::Petting petting;
+  nanommo::Figure cat{.animal = true, .to_time = 9.0f};
+  nanommo::RaiseToHand(cat, petting, true, kFrame);
+  EXPECT_TRUE(cat.petted);
+  EXPECT_LT(cat.blend, 0.1f);
+  EXPECT_FLOAT_EQ(cat.from_time, 9.0f);
+  for (int frame = 0; frame < 60; ++frame) {
+    cat = {.animal = true, .to_time = 10.0f};
+    nanommo::RaiseToHand(cat, petting, true, kFrame);
+  }
+  EXPECT_FLOAT_EQ(cat.blend, 1.0f);
+  EXPECT_NEAR(cat.to_time, 61.0f * kFrame, 0.001f);
+
+  cat = {.animal = true, .to_time = 10.0f};
+  nanommo::RaiseToHand(cat, petting, false, kFrame);
+  EXPECT_FALSE(cat.petted);
+  EXPECT_TRUE(cat.from_petted);
+  EXPECT_LT(cat.blend, 0.1f);
+  EXPECT_FLOAT_EQ(cat.to_time, 10.0f);
+
+  cat = {.animal = true, .to = nanommo::protocol::MOTION_WALK};
+  nanommo::RaiseToHand(cat, petting, true, kFrame);
+  EXPECT_FALSE(cat.petted);
+}
+
 TEST(Animator, KeepsAPetOutOfDeepWater) {
   EXPECT_TRUE(nanommo::PetWades(true, 0.0f));
   EXPECT_TRUE(nanommo::PetWades(true, 0.2f));

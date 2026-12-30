@@ -19,6 +19,9 @@ message Look {
   string body = 8;
   // Meters, of an animal.
   float height = 9;
+  // Of the trunk of an animal, as a multiple of its body's, [1, 2.5]. 1 if 0.
+  // Read by the client only.
+  float girth = 10;
 }
 
 // Shown to players who have all flags in `needs` and none in `unless`.

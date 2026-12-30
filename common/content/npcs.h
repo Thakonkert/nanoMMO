@@ -15,6 +15,9 @@ namespace nanommo {
 /// Meters.
 constexpr float kTalkReach = 4.0f;
 
+/// Meters, from a player to an animal that they pet.
+constexpr float kStrokeReach = 1.3f;
+
 /// m/s, of an NPC whose Route has none.
 constexpr float kPace = 1.4f;
 

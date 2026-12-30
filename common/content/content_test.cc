@@ -212,6 +212,15 @@ TEST(Content, LeavesTheSkillsMovesAndArtOutOfTheHash) {
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
+TEST(Content, LeavesTheGirthOfAnAnimalOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  content.npcs.kinds.at(13).mutable_look()->clear_girth();
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+  content.npcs.kinds.at(13).mutable_look()->set_height(0.7f);
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
 TEST(Content, LeavesTheSongsAndTheTimeOfADungeonOutOfTheHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
@@ -1678,6 +1687,14 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
           .status()
           .message(),
       "the Tom has a body without a height");
+  EXPECT_TRUE(nanommo::ParseNpcs("kinds { id: 1 name: \"Tom\" look { "
+                                 "body: \"cat\" height: 0.5 girth: 2 } }")
+                  .ok());
+  EXPECT_EQ(nanommo::ParseNpcs("kinds { id: 1 name: \"Tom\" look { "
+                               "body: \"cat\" height: 0.5 girth: 3 } }")
+                .status()
+                .message(),
+            "the Tom has a girth of 3, which is for a body, from 1 to 2.5");
 
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());

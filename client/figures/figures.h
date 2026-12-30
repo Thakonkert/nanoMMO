@@ -10,6 +10,7 @@
 #include "client/figures/head.h"
 #include "common/content/figures.h"
 #include "common/content/figures.pb.h"
+#include "common/content/monsters.pb.h"
 
 namespace nanommo {
 
@@ -18,6 +19,10 @@ namespace nanommo {
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
            float blend = 0.0f, const HeadShape& head = {},
            std::optional<Color> half = std::nullopt);
+
+/// An animal's body with its trunk `girth` times as wide, and its neck and
+/// thighs less so. The belly hangs, which keeps the back at its height.
+monsters::Body Fattened(monsters::Body body, float girth);
 
 /// The parts' mesh, for what goes over the model's own.
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
