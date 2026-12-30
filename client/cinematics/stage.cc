@@ -675,7 +675,8 @@ void Level(const Shot& shot, const Terrain& terrain, protocol::World& world) {
           Place(at, terrain).y - terrain.Height(at.x(), at.z()));
     } else if (at.sea()) {
       protocol::Player& player = *world.mutable_players(i);
-      const float ground = terrain.Height(player.drawn_x(), player.drawn_z());
+      const float ground =
+          terrain.Rest(Position{.x = player.drawn_x(), .z = player.drawn_z()});
       player.set_drawn_height(Terrain::kSeaLevel + player.drawn_height() -
                               ground);
     }

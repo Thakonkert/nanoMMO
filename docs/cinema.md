@@ -47,7 +47,8 @@ a land, a length and a camera.
   `strength`, and `strength_to` for weather that comes or goes. `wetness` starts the ground wet. The
   shot's fog, sun, light and clouds apply over them each frame. Lightning is seeded from the shot's
   name, which repeats it between renders.
-- A player whose `at` has `sea` flies level, with the heights of its legs above the sea as well.
+- A player whose `at` has `sea` flies level, with the heights of its legs above the sea as well. Less than 1.3 m over deep
+  water, a mount with wings [trails its claws](pets-and-mounts.md#flying) in it.
 - A player's `faction` picks the [uniform](factions.md#campus-martius) they wear in Campus Martius. In a `lobby`,
   it's that of `lobby_faction` without it.
 - `follow` films a player with the camera of the game, at a distance and a tilt and with a turn from `yaw` to
