@@ -1466,11 +1466,13 @@ body {
 }
 .md-typeset .docs-note p:first-child {
   margin-top: 0;
-  font-size: 1.1em;
-  color: var(--docs-ink);
 }
 .md-typeset .docs-note p:last-child {
   margin-bottom: 0;
+}
+/* The opening of the story, below the note. */
+.md-typeset .docs-note + p {
+  font-size: 1.1em;
 }
 /* A note left by somebody in the world, with a corner gone in squares. */
 .md-typeset .docs-record {

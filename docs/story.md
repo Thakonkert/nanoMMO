@@ -1,7 +1,7 @@
 ---
 template: essay.html
 title: Story
-description: Strange artifacts have begun to appear in the world of nanoMMO, and the people who live there can't explain them. This page gathers their accounts.
+description: Strange artifacts have begun to appear across Vigilia, and the people who live there can't explain them. These are their accounts as they stand today.
 hide:
   - navigation
   - toc
@@ -10,9 +10,6 @@ hide:
 # Story
 
 <aside class="docs-note" markdown>
-
-Strange artifacts have begun to appear in the world of nanoMMO, and the people who live there can't explain
-them. This page gathers their accounts as they stand today, and it will grow with the game.
 
 The story takes a little from each of the series and games that inspired it.
 [*1899*](https://en.wikipedia.org/wiki/1899_(TV_series)) puts strangers on a ship who notice, one small thing
@@ -23,9 +20,12 @@ Online*](https://en.wikipedia.org/wiki/Sword_Art_Online) shows how much a world 
 made a home in it, while the [*Syberia*](https://en.wikipedia.org/wiki/Syberia) games travel through quiet,
 half-forgotten towns where a clockmaker's automatons still go about their work. In [*Clair Obscur: Expedition
 33*](https://en.wikipedia.org/wiki/Clair_Obscur:_Expedition_33) a city carries on under a disaster that comes
-back once a year.
+back once a year. More of the story will follow as the game grows.
 
 </aside>
+
+Strange artifacts have begun to appear across Vigilia, and the people who live there can't explain them. These
+are their accounts as they stand today.
 
 <figure markdown>
 
