@@ -231,7 +231,7 @@ They still argue about it in front of their hall, and they'll ask you which of t
 
 Years ago the clockmaker built a carrier for the bakery, out of brass and porcelain, with a basket on its back. It
 took the bread up to Wenfold before sunrise, and nobody has had the heart to stop it. It still goes out through the
-north gate with forty loaves and over the mill bridge. Then it stops in the empty grass, holds out a loaf, waits a
+north gate with forty loaves and past the crossroads. Then it stops in the empty grass, holds out a loaf, waits a
 little, puts the loaf back and walks on to the next house. The clockmaker went along one morning and counted forty
 stops.
 
@@ -258,7 +258,7 @@ The Merchant had the book open on the counter and was looking at the gap in it.
 Her name is Maud Tilling. The Merchant wrote it into the book there and then, and has checked first thing each
 morning since that it's still there.
 
-Osric offered to walk her home. Past the mill bridge there was the grass, with the track that the carrier has worn
+Osric offered to walk her home. Past the crossroads there was the grass, with the track that the carrier has worn
 into it from stop to stop. Maud stood there for a long time. Then she walked along the track without counting, stopped
 at the eleventh, and said that this was her door.
 
