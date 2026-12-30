@@ -130,8 +130,13 @@ in the [decision records](docs/decisions/README.md).
 
 ## Open the pull request
 
-- Push your branch to your fork and open the pull request against `main`. One change per pull
-  request, with a screenshot if it can be seen in the game, is the easiest to read.
+- Push your branch to your fork and open the pull request against `main`, with one change per pull
+  request.
+- A change that players can see needs a screenshot from the running game in the pull request, and I
+  wait for one before I merge. This covers windows and the HUD, figures, items, buildings, lands,
+  effects and shaders, also when the change is a few numbers in `data/`. Add a picture of before if you
+  change what was there, and a short video for something that moves. You can drag the files into the
+  text of the pull request on GitHub.
 - You don't need to ask for a review, since GitHub requests mine when you open the pull request.
 - GitHub waits for my approval before it runs CI on a pull request from outside, which means that the
   checks can sit still for a while. They then build the game and run the tests, clang-tidy, the
