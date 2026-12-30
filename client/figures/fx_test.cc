@@ -1,5 +1,6 @@
 #include "client/figures/fx.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -223,6 +224,18 @@ TEST_F(FxTest, SendsAWaveOutOnceWhenItSetsOff) {
   player.to_time = 0.3f;
   fx->Update({player}, 0.05f);
   EXPECT_TRUE(fx->TakeShocks().empty());
+}
+
+TEST_F(FxTest, SendsNoMoreWavesInASwingThatOutlastsItsArt) {
+  const std::unique_ptr<Fx> fx = Of(kNova);
+  Figure player = Casting(1, 0.0f);
+  std::size_t waves = 0;
+  for (int frame = 0; frame <= 150; ++frame) {
+    player.to_time = 0.02f * static_cast<float>(frame);
+    fx->Update({player}, frame > 0 ? 0.02f : 0.0f);
+    waves += fx->TakeShocks().size();
+  }
+  EXPECT_EQ(waves, 1u);
 }
 
 constexpr std::string_view kEach = R"pb(

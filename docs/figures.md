@@ -648,8 +648,8 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
   outwards, `Crack` splits a disc into slabs that share their corners, and `StarPolygon` gives the
   corners of {n/k} in the order they're drawn.
 - A shock goes to two places. `Fx::DrawBends` writes it into the heat buffer, where `combine.frag` moves
-  the picture along the wave, and `Fx::TakeShocks` hands it over once per art to the water's ripples or
-  to the flakes of the biome. `Fx::Press` lays the grass down under a snowflake or broken ground.
+  the picture along the wave, and `Fx::TakeShocks` hands it over once per art, within 0.15 s of its start, to
+  the water's ripples or to the flakes of the biome. `Fx::Press` lays the grass down under a snowflake or broken ground.
 - In a crowd the casts further from the camera draw fewer pieces and burn less brightly, except for the
   player's own, and at most four casts light the ground.
 - Swings and skills also leave a thin ribbon of air behind the tip of the weapon while it moves faster
