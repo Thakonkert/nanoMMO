@@ -64,9 +64,15 @@ Interface
 - One page makes both spells and skills out of moves, in place of `/design`.
 - The figure on the character page fits its height and turns with a drag.
 - A blow that lands while the menu is open crosses the screen as the cut of a brush.
+- The Map shows the coordinates under the pointer beside those of the player, in meters from the middle of the land.
 - The arrows at the edges of a list scroll it, and a tap on a trackpad counts as a click.
 - The logo is in the middle of the login, with errors in a box below it.
 - About has anshii360 and umarcodes among the contributors.
+
+Sounds
+
+- Ten new songs play, four in the lobbies of Campus Martius, three in its battle and one more in guild wars, the Crypt and
+  Candlemere ([The songs of a land](docs/sound.md#the-songs-of-a-land)).
 
 Website
 
