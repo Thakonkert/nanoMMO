@@ -452,9 +452,6 @@ Features FeaturesOf(const figures::Figures& figures,
     features.hair = static_cast<int>(looks.hair() % figures.hairs_size());
   }
   features.build = looks.build();
-  if (looks.has_shirt()) {
-    features.shirt = looks.shirt();
-  }
   if (looks.has_eyes()) {
     features.eyes = looks.eyes();
   }
@@ -465,6 +462,28 @@ Features FeaturesOf(const figures::Figures& figures,
     features.mouth = looks.mouth();
   }
   return features;
+}
+
+Color ClothColor(const std::vector<uint32_t>& wearing, const ItemTable& items) {
+  const auto cloth = [&items](uint32_t id) -> std::optional<Color> {
+    const auto item = items.by_id.find(id);
+    return item != items.by_id.end() &&
+                   item->second.equip().slot() == items::SLOT_BODY &&
+                   item->second.look().has_tint()
+               ? std::optional(GetColor(item->second.look().tint()))
+               : std::nullopt;
+  };
+  for (const uint32_t id : wearing) {
+    if (const std::optional<Color> worn = cloth(id)) {
+      return *worn;
+    }
+  }
+  for (const items::Stack& stack : items.starting) {
+    if (const std::optional<Color> plain = cloth(stack.item())) {
+      return *plain;
+    }
+  }
+  return WHITE;
 }
 
 bool PetWades(bool there, float depth) {
@@ -913,6 +932,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     }
     figure.weapon = player.weapon();
     figure.wearing = Dressed(player);
+    figure.color = ClothColor(figure.wearing, content_.items);
     figure.target = player.target();
     figure.target_player = player.target_player();
     const Holding held = HoldingOf(figure);

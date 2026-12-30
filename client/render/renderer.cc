@@ -27,7 +27,6 @@
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
-#include "client/render/scene.h"
 #include "client/render/targets.h"
 #include "client/scenery/air_shares.h"
 #include "client/scenery/blaze.h"
@@ -310,14 +309,6 @@ float HeightOf(const Figure& figure) {
 }
 
 float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
-
-// Color of the arrival and leaving particles.
-Color ThemeOf(const Figure& figure) {
-  return figure.monster || figure.npc ? figure.color
-         : figure.features && figure.features->shirt
-             ? ShirtColor(*figure.features->shirt)
-             : PlayerColor(figure.id);
-}
 
 }  // namespace
 
@@ -859,7 +850,7 @@ void Renderer::Ride(Figure& rider) {
                                    .since = known ? clock_ : clock_ - kMounted})
                   .first;
     if (known && Vector3Distance(rider.position, camera_.target) < kNearBy) {
-      weather_->Gather(rider.position, kMountWide, kMountTall, ThemeOf(rider));
+      weather_->Gather(rider.position, kMountWide, kMountTall, rider.color);
     }
   }
   Saddled& own = saddled->second;
@@ -913,7 +904,7 @@ void Renderer::Dismount() {
       last.left = clock_;
       if (last.mount.dissolve <= 0.0f) {
         weather_->Scatter(last.mount.position, kMountWide, kMountTall,
-                          ThemeOf(last.mount));
+                          last.mount.color);
       }
     }
     if (last.left) {
@@ -1022,7 +1013,7 @@ void Renderer::Arrive(std::vector<Figure>& figures) {
     // Wait until the loading screen has faded.
     if (forming->second == 0.0f && clear_ > kSeen) {
       weather_->Gather(figure.position, 0.17f * HeightOf(figure),
-                       HeightOf(figure), ThemeOf(figure));
+                       HeightOf(figure), figure.color);
       forming->second = 1e-3f;
     }
     figure.dissolve = std::max(
@@ -1037,7 +1028,7 @@ void Renderer::Arrive(std::vector<Figure>& figures) {
 
 void Renderer::Scatter(const Figure& figure) {
   const float height = HeightOf(figure);
-  const Color theme = ThemeOf(figure);
+  const Color theme = figure.color;
   if (figure.to != protocol::MOTION_DEAD) {
     weather_->Scatter(figure.position, 0.17f * height, height, theme);
     return;
@@ -1091,7 +1082,7 @@ bool Renderer::Swallow(const Figure& figure) {
   swallowed_[Who(figure)] = {.knot = knot->at, .from = figure.position};
   const float height = HeightOf(figure);
   weather_->Gather(Vector3Subtract(knot->at, {0.0f, 0.5f * height, 0.0f}),
-                   0.17f * height, height, ThemeOf(figure));
+                   0.17f * height, height, figure.color);
   return true;
 }
 
@@ -1192,11 +1183,9 @@ void Renderer::MovePets(float seconds) {
         return;
       }
       if (gather) {
-        weather_->Gather(pet.figure.position, kPetWide, kPetTall,
-                         ThemeOf(owner));
+        weather_->Gather(pet.figure.position, kPetWide, kPetTall, owner.color);
       } else {
-        weather_->Scatter(pet.figure.position, kPetWide, kPetTall,
-                          ThemeOf(owner));
+        weather_->Scatter(pet.figure.position, kPetWide, kPetTall, owner.color);
       }
     };
     if (pet.left && clock_ - *pet.left > Animator::kCrumble) {
@@ -2737,7 +2726,7 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
     return;
   }
   const Characters* looks = LooksFor(figure);
-  const Color color = ColorOf(figure);
+  const Color color = figure.color;
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color, into, cells);
     if (parts_.cloaks) {

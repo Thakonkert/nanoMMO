@@ -19,7 +19,8 @@ in the repo.
   the height, and left joints can be mirrored onto the right.
 - A build (Slight, Broad, Strong or Heavy) moves some joints and their children, such as wider
   shoulders, and scales the body's radii by its `girth` (chest and neck), `belly` (belly and hips,
-  rounder front to back) and `limbs`. A player has the build chosen at character creation, and a
+  rounder front to back) and `limbs`. The belly narrows to the `girth` at the chest, which keeps the
+  body inside a coat. A player has the build chosen at character creation, and a
   character from before the choice gets one picked by its id from the first `builds_by_id`. The four
   stand 17 cm over the rig, with 14 of them in the legs, while a skeleton keeps the lengths of the rig.
   `client/figures/rig.cc` makes a raylib model per build, a bone per joint, resting unturned.
@@ -149,11 +150,13 @@ a joint the rig lacks.
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
-- An item's look can have parts, worn over the figure in their own colours, or the player's colour
-  for a dyed item such as the Linen Shirt (see [Items](items.md)). The world sends what
-  each player wears. A player or an NPC whose body or legs are bare wears the Linen Shirt in
-  their colour and the Cloth Trousers there, drawn by the client alone, which keeps a new character,
-  a bot or a viewer in the stream's town out of bare skin.
+- An item's look can have parts, worn over the figure in their own colors, or in the color of an NPC's
+  kind for a dyed item such as the Linen Shirt (see [Items](items.md)). The world sends what
+  each player wears. The client alone draws clothes where a body or legs are bare, which keeps a new
+  character, a bot or a viewer in the stream's town out of bare skin. They are the Plain Jacket for a
+  player, the Linen Shirt for an NPC and the Cloth Trousers for both.
+- The color of a player, which their petals, strokes and light take, is the `tint` of what they wear on
+  the body, or of the Plain Jacket when it is bare (`ClothColor`, `client/figures/animator.h`).
 - NPCs take skin, hair and clothes from their kind in the NPCs file, and their build from the kind's
   id (see [NPCs](npcs.md)).
 - A figure casts a shadow in the sun's shadow map (see [Post-processing](shaders.md#post-processing)), posed
@@ -703,7 +706,7 @@ smoothing of positions still has it where it fell.
   The client turns this on with `set_arrivals`, which leaves films and previews as they were.
 - As a body starts to crumble, or a living player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
   throws off a burst of the biome's `count` flakes in its shape, up the height of a body as it
-  starts to fall or of a player who leaves, in the colours of who they come from, a player's shirt
+  starts to fall or of a player who leaves, in the colors of who they come from, a player's clothes
   or a monster's tint, from a third darker to a third lighter by the flake. A monster's skill
   landing throws off a burst too, in the skill's colour, over the middle of its reach. The flakes set off at random through the first second and live 1.4 to
   2.4 s, puffing out, rising as they slow and sinking again while they drift on the gusts of the
@@ -729,7 +732,7 @@ fast frame for the others.
 
 - `Streaks` (`client/figures/streaks.h`) draws four strokes of ink along the path, from 7 to 30 cm wide, at
   the heights of the shoulders, the chest, the hips and the shins. They have the color of the cloak, or of the
-  shirt without one.
+  clothes on the body without one.
 - `Style::kInk` in `strokes.frag` is one flat tone by the light of the land, with gaps of dry bristles toward
   the ends.
 - A dash that starts on the ground leaves a cloud of dust, seven puffs of 13 to 38 cm that overlap into one

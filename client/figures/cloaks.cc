@@ -13,7 +13,6 @@
 #include <raymath.h>
 
 #include "client/figures/emblems.h"
-#include "client/render/scene.h"
 #include "client/render/spread.h"
 
 namespace nanommo {
@@ -873,7 +872,7 @@ void Cloaks::Update(const std::vector<Figure>& figures,
         {.cloak = &cloak,
          .look = &look,
          .torso = std::move(torso),
-         .color = look.dyed() ? ColorOf(*figure) : GetColor(look.tint()),
+         .color = look.dyed() ? figure->color : GetColor(look.tint()),
          .air = wind * dry - moved / passed,
          .turn = turned / passed});
   }

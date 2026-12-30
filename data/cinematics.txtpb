@@ -62,7 +62,7 @@ cinematics {
       at { x: 101 z: -6.2 }
       yaw: 30
       wearing: [8, 9, 10]
-      looks { build: 1 skin: 2 hair_color: 1 hair: 2 shirt: 3 }
+      looks { build: 1 skin: 2 hair_color: 1 hair: 2 }
       gestures { at: 1.5 emote: 2 lasts: 3 }
     }
     lines {

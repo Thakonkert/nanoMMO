@@ -6,7 +6,7 @@ Players carry items in a bag, wear them in nine slots and use them up as potions
 |---|---|
 | Bag | 36 slots |
 | Worn | Main hand, off hand, head, back, body, legs, feet, pet, mount |
-| Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
+| Starting kit (`starting` in the items file) | Sword in hand, Plain Jacket, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
 | Gold | Up to a billion (`Inventory::kMostGold`) |
 | Health Potion | Heals 40, one per 10 s |
 | Minor Health Potion | Heals 20, one per 5 s, twenty to a slot |
@@ -244,8 +244,8 @@ The model of an item comes from the first of these that its look has.
   past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
   and the Morning Star its ember points.
 - `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword.
-- `dyed` draws worn parts in the colour of the player who wears them, which the starting Linen
-  Shirt takes.
+- `dyed` draws worn parts in the color of who wears them, which the Linen Shirt of the townspeople
+  takes from the `color` of their kind.
 - `covers_hair` draws an item for the head in place of the hair, as a closed helm is worn, while
   `tucks_hair` presses the hair to the head under it.
 - `hood` holds parts of a garment that lie on the back, over a cloak. They are left out while the
@@ -280,7 +280,7 @@ An item that lies on the ground as a drop is the same model, turned by `LayDown`
 | Weapon | Stuck in the earth by its head, at 62°, and a mace resting on its head. On paving and floors it lies flat, tipped until it rests on its points of contact |
 | Bone, rod, fish, flask | Flat, tipped until it rests on its points of contact |
 | Shield | On its back |
-| Tunic, shirt, trousers | On their back, flattened to 40 % |
+| Tunic, jacket, trousers | On their back, flattened to 40 % |
 | Cloak | Rolled up, with the lining in the turns of the roll and two straps in its trim |
 | Cap, boots, shoes, pet | Upright |
 | Horse, griffin | Upright, 0.6 m long |

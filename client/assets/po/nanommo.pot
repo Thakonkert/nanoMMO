@@ -1366,10 +1366,6 @@ msgstr ""
 msgid "Hair color"
 msgstr ""
 
-#: client/ui/login_screen.cc
-msgid "Shirt"
-msgstr ""
-
 #: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Create"
 msgstr ""
@@ -4245,14 +4241,14 @@ msgstr[1] ""
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "Linen Shirt"
+msgid "Plain Jacket"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "a Linen Shirt"
-msgid_plural "$0 Linen Shirts"
+msgid "a Plain Jacket"
+msgid_plural "$0 Plain Jackets"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -5177,6 +5173,20 @@ msgstr ""
 msgctxt "item 77"
 msgid "a Victoria Cloak"
 msgid_plural "$0 Victoria Cloaks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "Linen Shirt"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "a Linen Shirt"
+msgid_plural "$0 Linen Shirts"
 msgstr[0] ""
 msgstr[1] ""
 

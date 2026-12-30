@@ -125,7 +125,6 @@ TEST_F(CinemaTest, EachPartOfAPlayerLooksLikeThem) {
       EXPECT_EQ(features.hair, chosen ? 3 : derived.hair);
       EXPECT_EQ(features.build,
                 chosen ? 0 : you_.id() % content_.rig.builds_by_id());
-      EXPECT_EQ(features.shirt, you_.id() - 1);
       EXPECT_EQ(FaceOf(content_.figures, features, figure.id),
                 FaceOf(content_.figures, {}, you_.id()));
     }

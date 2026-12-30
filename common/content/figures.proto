@@ -295,7 +295,8 @@ message Preset {
   uint32 skin = 2;
   uint32 hair_color = 3;
   uint32 hair = 4;
-  uint32 shirt = 5;
+  reserved 5;
+  reserved "shirt";
   uint32 eyes = 6;
   uint32 eye_lines = 7;
   uint32 mouth = 8;

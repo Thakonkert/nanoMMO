@@ -216,7 +216,6 @@ nanommo::figures::Figures TwoPresets() {
   nanommo::figures::Preset& other = *figures.add_presets();
   other.set_skin(1);
   other.set_hair_color(1);
-  other.set_shirt(3);
   return figures;
 }
 

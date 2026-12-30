@@ -35,6 +35,36 @@ nanommo::protocol::World WorldWith(float x, float z, float yaw,
 
 }  // namespace
 
+TEST(ClothColor, IsThatOfTheClothesOnTheBodyOrOfTheStartingOnes) {
+  const nanommo::ItemTable items = *nanommo::ParseItems(R"pb(
+    starting { item: 1 }
+    starting { item: 2 }
+    items {
+      id: 1
+      name: "Cap"
+      equip { slot: SLOT_HEAD }
+      look { tint: 0x102030FF }
+    }
+    items {
+      id: 2
+      name: "Jacket"
+      equip { slot: SLOT_BODY }
+      look { tint: 0xC0A080FF }
+    }
+    items {
+      id: 3
+      name: "Coat"
+      equip { slot: SLOT_BODY }
+      look { tint: 0x203040FF }
+    }
+  )pb");
+  EXPECT_EQ(ColorToInt(nanommo::ClothColor({1, 3}, items)), 0x203040FF);
+  EXPECT_EQ(static_cast<uint32_t>(ColorToInt(nanommo::ClothColor({1}, items))),
+            0xC0A080FF);
+  EXPECT_EQ(ColorToInt(nanommo::ClothColor({}, nanommo::ItemTable())),
+            ColorToInt(WHITE));
+}
+
 TEST(Animator, BlendsIntoTheNextClip) {
   nanommo::Animator animator;
   animator.Update(WorldWith(0, 0, 0, nanommo::protocol::MOTION_WALK), 0.5f);

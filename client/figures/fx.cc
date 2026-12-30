@@ -17,7 +17,6 @@
 #include "client/figures/cover.h"
 #include "client/figures/moves.h"
 #include "client/render/picking.h"
-#include "client/render/scene.h"
 
 namespace nanommo {
 
@@ -571,7 +570,7 @@ void Fx::AddPerchGhosts(const Cast& cast, const skills::Fx& fx,
                         const Characters& characters) const {
   const float life = std::max(Seconds(fx.stay_ms()), 0.01f);
   const Color color =
-      fx.color() != 0 ? GetColor(fx.color()) : ColorOf(cast.figure);
+      fx.color() != 0 ? GetColor(fx.color()) : cast.figure.color;
   for (std::size_t i = 0; i < cast.perches.size(); ++i) {
     // The first is at the place that it sets off from.
     const float left = cast.perches[i].at;
@@ -785,7 +784,7 @@ std::vector<Fx::ArtPlace> Fx::PlacesOf(const Cast& cast, int index,
 Color Fx::OwnColor(const Cast& cast, const skills::Fx& fx) {
   return fx.at() == skills::Fx::HARVEST && cast.harvested
              ? cast.harvested->color
-             : ColorOf(cast.figure);
+             : cast.figure.color;
 }
 
 // A thin thread of wind off the weapon's tip, or of its element.
@@ -822,7 +821,7 @@ void Fx::AddRibbon(const Cast& cast, Canvas& canvas) const {
       canvas, tips,
       {.style = element ? Strokes::Style::kFlame : Strokes::Style::kWind,
        .wide = element ? 0.17f : 0.1f,
-       .color = element.value_or(ColorLerp(ColorOf(cast.figure), WHITE, 0.35f)),
+       .color = element.value_or(ColorLerp(cast.figure.color, WHITE, 0.35f)),
        .bright = element ? 1.2f : 1.0f,
        .cover = element ? 0.9f : 0.5f,
        .seed = 0.3f,

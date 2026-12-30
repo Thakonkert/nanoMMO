@@ -117,7 +117,6 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 | Skin | the figures file's skins | `skin` | V16 |
 | Hair color | the figures file's hair colours | `hair_color` | V16 |
 | Hair | the figures file's hair styles | `hair` | V16 |
-| Shirt | the client's six player colours | `shirt` | V17 |
 | Shape of the eyes | the figures file's `eyes` | `eyes` | V24 |
 | Lines round the eyes | the figures file's `eye_lines` | `eye_lines` | V24 |
 | Mouth | the figures file's `mouths` | `mouth` | V24 |
@@ -131,10 +130,10 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 - The character listing carries each character's looks (`CharacterListing`'s `looks`) for the client
   preview.
 - A character made without looks (by the bots or the red-team client), and all characters from before
-  0.94.0, have NULL in all eight columns and no looks in the listing, and the character id picks how
-  they look. A 0.94.0 client sends no shirt, and a character with NULL in `shirt` alone gets its other
-  looks with a shirt colour picked by its id. The same goes for the eyes and the mouth of
-  characters from before V24.
+  0.94.0, have NULL in all seven columns and no looks in the listing, and the character id picks how
+  they look. The eyes and the mouth of characters from before V24 come from it too.
+- The column `shirt` from V17 held the color of a dyed starting shirt. The servers no longer read or write
+  it, since clothes are items.
 - Looks are fixed once the character is made.
 - A new character's `faction` is NULL (from V18) until it swears to a faction in the world (see
   [Factions](factions.md#factions)).

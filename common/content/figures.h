@@ -29,8 +29,6 @@ struct Features {
   int hair = -1;
   /// Index into Rig.builds. nullopt picks one by the player's id.
   std::optional<uint32_t> build;
-  /// 0xRRGGBBAA. nullopt picks one by the player's id.
-  std::optional<uint32_t> shirt;
   /// Indexes into Figures.eyes, Figures.eye_lines and Figures.mouths, past the
   /// end too. See FaceOf.
   std::optional<uint32_t> eyes;

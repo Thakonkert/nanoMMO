@@ -190,9 +190,6 @@ protocol::Looks LooksOf(const protocol::Player& player,
     return derived;
   }
   protocol::Looks looks = player.looks();
-  if (!looks.has_shirt()) {
-    looks.set_shirt(derived.shirt());
-  }
   if (!looks.has_eyes()) {
     looks.set_eyes(derived.eyes());
   }

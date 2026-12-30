@@ -31,7 +31,6 @@
 #include "client/platform/device.h"
 #include "client/platform/full_screen.h"
 #include "client/render/login_scene.h"
-#include "client/render/scene.h"
 #include "client/ui/credits.h"
 #include "client/ui/graphics_rows.h"
 #include "client/ui/logo.h"
@@ -406,15 +405,6 @@ void Stepper(const char* label, const std::vector<std::string>& names,
   ImGui::PopID();
 }
 
-google::protobuf::RepeatedField<uint32_t> Shirts() {
-  google::protobuf::RepeatedField<uint32_t> colors;
-  for (int shirt = 0; shirt < kShirtColors; ++shirt) {
-    colors.Add(static_cast<uint32_t>(
-        ColorToInt(ShirtColor(static_cast<uint32_t>(shirt)))));
-  }
-  return colors;
-}
-
 // palette in 0xRRGGBBAA. Hidden for a single color.
 void Swatches(const char* label,
               const google::protobuf::RepeatedField<uint32_t>& palette,
@@ -535,13 +525,12 @@ void FaceSwatches(
 
 /// A bust with the colors, the face and the hair of a preset.
 void DrawBust(ImDrawList* draw, ImVec2 min, float size,
-              const figures::Figures& figures, const figures::Preset& preset) {
+              const figures::Figures& figures, const figures::Preset& preset,
+              Color cloth) {
   const auto paint = [](uint32_t rgba) {
     const Color c = GetColor(rgba);
     return IM_COL32(c.r, c.g, c.b, 255);
   };
-  const Color cloth = ShirtColor(preset.shirt());
-  const ImU32 shirt = IM_COL32(cloth.r, cloth.g, cloth.b, 255);
   const ImU32 skin = paint(figures.skins(static_cast<int>(preset.skin())));
   const ImU32 hair =
       paint(figures.hair_colors(static_cast<int>(preset.hair_color())));
@@ -565,8 +554,8 @@ void DrawBust(ImDrawList* draw, ImVec2 min, float size,
         0.5f * radius);
   }
   draw->AddRectFilled({head.x - broad * size, head.y + 1.25f * radius},
-                      {head.x + broad * size, min.y + 1.3f * size}, shirt,
-                      0.16f * size);
+                      {head.x + broad * size, min.y + 1.3f * size},
+                      IM_COL32(cloth.r, cloth.g, cloth.b, 255), 0.16f * size);
   draw->AddRectFilled({head.x - 0.36f * radius, head.y + 0.6f * radius},
                       {head.x + 0.36f * radius, head.y + 1.5f * radius}, skin,
                       0.2f * radius);
@@ -597,7 +586,7 @@ void DrawBust(ImDrawList* draw, ImVec2 min, float size,
 
 /// Returns the preset that was clicked, or null.
 const figures::Preset* Presets(const figures::Figures& figures,
-                               const protocol::Looks& looks) {
+                               const protocol::Looks& looks, Color cloth) {
   const int count = figures.presets_size();
   if (count == 0) {
     return nullptr;
@@ -621,17 +610,17 @@ const figures::Preset* Presets(const figures::Figures& figures,
       clicked = &preset;
     }
     ImGui::PopStyleColor();
-    const bool picked =
-        looks.build() == preset.build() && looks.skin() == preset.skin() &&
-        looks.hair() == preset.hair() &&
-        looks.hair_color() == preset.hair_color() &&
-        looks.shirt() == preset.shirt() && looks.eyes() == preset.eyes() &&
-        looks.eye_lines() == preset.eye_lines() &&
-        looks.mouth() == preset.mouth();
+    const bool picked = looks.build() == preset.build() &&
+                        looks.skin() == preset.skin() &&
+                        looks.hair() == preset.hair() &&
+                        looks.hair_color() == preset.hair_color() &&
+                        looks.eyes() == preset.eyes() &&
+                        looks.eye_lines() == preset.eye_lines() &&
+                        looks.mouth() == preset.mouth();
     const ImVec2 min = ImGui::GetItemRectMin();
     const ImVec2 max = ImGui::GetItemRectMax();
     draw->AddRectFilled(min, max, kPeat);
-    DrawBust(draw, min, size, figures, preset);
+    DrawBust(draw, min, size, figures, preset, cloth);
     if (picked || Pointed()) {
       draw->AddRect(min, max, picked ? kOchre : kAsh, 0.0f, 0, Ui(2.0f));
     }
@@ -717,6 +706,7 @@ Figure LoginScreen::FigureOf(const protocol::CharacterListing& character,
       }
     }
   }
+  figure.color = ClothColor(figure.wearing, items);
   figure.from = protocol::MOTION_IDLE;
   figure.to = protocol::MOTION_IDLE;
   figure.blend = 1.0f;
@@ -1742,7 +1732,8 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const bool named = Field("##new-name", Tr("Their name"), new_name_,
                            !error_.empty() && about_ == About::kUsername);
   Space(18.0f);
-  if (const figures::Preset* preset = Presets(figures_, looks_)) {
+  if (const figures::Preset* preset =
+          Presets(figures_, looks_, ClothColor({}, items_))) {
     Take(*preset);
   }
   Space(12.0f);
@@ -1750,7 +1741,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   uint32_t skin = looks_.skin();
   uint32_t hair = looks_.hair();
   uint32_t hair_color = looks_.hair_color();
-  uint32_t shirt = looks_.shirt();
   // Each shape of the eyes without lines and with them.
   const uint32_t lines =
       std::max(static_cast<uint32_t>(figures_.eye_lines_size()), 1u);
@@ -1774,12 +1764,10 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   }
   Stepper("Hair", NamesOf(figures_.hairs()), &hair);
   Swatches("Hair color", figures_.hair_colors(), &hair_color);
-  Swatches("Shirt", Shirts(), &shirt);
   looks_.set_build(build);
   looks_.set_skin(skin);
   looks_.set_hair(hair);
   looks_.set_hair_color(hair_color);
-  looks_.set_shirt(shirt);
   looks_.set_eyes(eyes / lines);
   looks_.set_eye_lines(eyes % lines);
   looks_.set_mouth(mouth);
@@ -1842,7 +1830,6 @@ void LoginScreen::Take(const figures::Preset& preset) {
   looks_.set_skin(preset.skin());
   looks_.set_hair_color(preset.hair_color());
   looks_.set_hair(preset.hair());
-  looks_.set_shirt(preset.shirt());
   looks_.set_eyes(preset.eyes());
   looks_.set_eye_lines(preset.eye_lines());
   looks_.set_mouth(preset.mouth());
@@ -1856,7 +1843,6 @@ void LoginScreen::PickAnyLooks() {
   looks_.set_skin(any(figures_.skins_size()));
   looks_.set_hair_color(any(figures_.hair_colors_size()));
   looks_.set_hair(any(figures_.hairs_size()));
-  looks_.set_shirt(any(kShirtColors));
   looks_.set_eyes(any(figures_.eyes_size()));
   looks_.set_eye_lines(any(figures_.eye_lines_size()));
   looks_.set_mouth(any(figures_.mouths_size()));
