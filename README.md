@@ -16,7 +16,8 @@ To accomplish this, A.I. is used throughout the development project, including t
   <a href="docs/networking.md">Explore the architecture</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·
-  <a href="https://nanommo.github.io">Website and documentation</a>
+  <a href="https://nanommo.github.io">Documentation</a> ·
+  <a href="https://nanommo-live.nenuadrian.com/">Rankings and shop of the live game</a>
 </p>
 
 <div align="center">

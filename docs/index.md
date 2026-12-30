@@ -19,6 +19,8 @@ paths:
   - title: I want to play
     summary: Download a client or build the game, then create a character and explore.
     links:
+      - label: Play in your browser
+        url: https://nanommo-live.nenuadrian.com/play/
       - label: Get started
         page: getting-started.md
       - label: Learn how to play

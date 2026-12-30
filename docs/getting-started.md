@@ -1,7 +1,9 @@
 # Getting started
 
 A release's binaries play the game straight away on Linux, Windows, macOS or in a browser, while
-building from source, on macOS or Ubuntu 24.04, runs your own servers too.
+building from source, on macOS or Ubuntu 24.04, runs your own servers too. The live game needs no download
+and opens in a browser at [nanommo-live.nenuadrian.com/play](https://nanommo-live.nenuadrian.com/play/),
+beside its [website](https://nanommo-live.nenuadrian.com/) with the rankings, the guilds and the shop.
 
 ## With a coding agent
 

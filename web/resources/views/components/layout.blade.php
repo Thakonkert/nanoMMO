@@ -6,6 +6,10 @@
     <meta name="color-scheme" content="light dark">
     <title>{{ config('app.name') }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.1.1/css/pico.classless.min.css">
+    <style>
+        nav, nav ul { flex-wrap: wrap; }
+        main { overflow-x: auto; }
+    </style>
 </head>
 <body>
     <header>
