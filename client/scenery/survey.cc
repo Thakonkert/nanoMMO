@@ -176,7 +176,7 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
   }
 
   if (own.castle().buried()) {
-    TakeRooms(own.castle());
+    TakeRooms(own.castle(), terrain.middle());
   } else if (own.has_castle()) {
     const Courts courts(own.castle());
     const Crag& crag = terrain.shape().crag;
@@ -253,7 +253,7 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
   }
 }
 
-void Survey::TakeRooms(const castle::Castle& castle) {
+void Survey::TakeRooms(const castle::Castle& castle, Place middle) {
   // Meters from the walls of a cave, from a doorway, and from a fitting.
   constexpr float kWalls = 1.1f;
   constexpr float kDoors = 2.6f;
@@ -266,7 +266,8 @@ void Survey::TakeRooms(const castle::Castle& castle) {
     return wing.wild()
                ? from_wall > kWalls
                : from_wall > 0.4f && from_wall < 1.6f &&
-                     FlagsGone(castle.x() + x, castle.z() + z, from_wall) &&
+                     FlagsGone(castle.x() - middle.x + x,
+                               castle.z() - middle.z + z, from_wall) &&
                      std::ranges::none_of(
                          castle.fittings(), [&](const auto& fitting) {
                            return std::hypot(fitting.x() - x, fitting.z() - z) <

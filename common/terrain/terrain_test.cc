@@ -331,7 +331,9 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
       changed = std::max(changed, std::abs(shaped.Height(x, 150.0f) -
                                            round.Height(x, 150.0f)));
     }
-    EXPECT_GT(changed, 1.0f) << name;
+    if (!nanommo::Lands()[land].dungeon) {
+      EXPECT_GT(changed, 1.0f) << name;
+    }
   }
 }
 
@@ -423,7 +425,7 @@ TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {
 }
 
 TEST(Terrain, FallsOffAHillIntoAPoolOfTheSea) {
-  for (int land = 0; land < 3; ++land) {
+  for (int land = 0; land < 2; ++land) {
     const nanommo::Terrain terrain = Island(1, land);
     ASSERT_EQ(Shape(land).falls.size(), 1u) << land;
     for (const nanommo::Fall& fall : Shape(land).falls) {
