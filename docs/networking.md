@@ -189,10 +189,11 @@ A new world replaces the last, which gives the client the current state but drop
 between, such as who hit whom and for how much, or a potion drunk as a skeleton struck. Those go as
 events, delivered once each, which the client floats over their unit as combat text.
 
-- The world records hits a player lands, hits a monster lands on a player, health given back by a
-  potion or a skill, and new levels as events (`Event` in `server/world/units.h`), with the player id, the
-  monster id for a hit, and the amount. Analytics uses the same events, keeping the kinds it counts
-  (`ForAnalytics`) and dropping the blows, which come a second or so apart per player in a fight.
+- The world records hits a player lands, damage to a player, health given back by a potion or a skill,
+  and new levels as events (`Event` in `server/world/units.h`), with the player id, the monster id for a
+  hit, the id of the player who struck another (`striker`), and the amount. Analytics uses the same events,
+  keeping the kinds it counts (`ForAnalytics`) and dropping the blows, which come a second or so apart per
+  player in a fight.
 - After the world, the server sends a player the events in their copy of the land from cells near
   theirs (`Near` in `server/net/interest.h`), the cells they receive units from, in one message a tick
   over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the
@@ -200,13 +201,13 @@ events, delivered once each, which the client floats over their unit as combat t
   client draws its number once the unit has arrived.
 - A death (`EVENT_DEATH`) goes to the player who died and to nobody else. It carries a sentence with what
   killed them, which the client translates as it does the server's other sentences.
-- `client/figures/combat_text.h` draws your hits beside the monster, a monster's damage over the player in
-  red, health given back in green and a new level in gold. Hits by other players are small and white. An
-  event kind from a newer server is ignored.
+- `client/figures/combat_text.h` draws your hits beside the monster or the player you struck, other damage
+  over the player in red, health given back in green and a new level in gold. Hits by other players on a
+  monster are small and white. An event kind from a newer server is ignored.
 - The numbers are upright digits in one flat color with an ink outline and a soft shadow. The number of your hit
-  lands beside the monster at 1.5 times its size, settles within 0.13 s, rises by 62 points and is gone at
+  lands beside the target at 1.5 times its size, settles within 0.13 s, rises by 62 points and is gone at
   1.1 s (`PoseOf`). Hits take turns at three places. A hit that takes the place of an earlier one on the same
-  monster has the earlier one leave within 0.1 s, which keeps a flurry readable.
+  target has the earlier one leave within 0.1 s, which keeps a flurry readable.
 - A hit is compared with the running average of your hits (`Popup::heavy`). Between 1.15 and 2.15 times that
   average the number grows from 50 to 80 points. It is white for a usual hit and gold above 1.4 times the average.
 - Damage to you, healing and levels land at 1.25 times their size, settle within 0.18 s and rise from 0.3 s to

@@ -413,6 +413,8 @@ struct Event {
   uint32_t level = 0;
   uint32_t amount = 0;
   uint32_t faction = 0;
+  /// Player id of who struck a hurt player, or 0 for a monster.
+  uint32_t striker = 0;
   /// What a player died of, for that player.
   Sentence cause;
 };

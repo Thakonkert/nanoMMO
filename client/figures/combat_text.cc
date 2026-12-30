@@ -37,11 +37,11 @@ constexpr float kLevelScale = 1.5f;
 constexpr float kStart = 0.4f;
 constexpr float kRise = 1.2f;
 
-// As shares of a monster's height.
+// As shares of a figure's height.
 constexpr float kBesideFrom = 0.45f;
 constexpr float kYoursFrom = 0.72f;
 
-// In points from the middle of a monster, yours to the right of it.
+// In points from the middle of a figure, yours to the right of it.
 constexpr std::array<ImVec2, 3> kYourPlaces = {
     {{84.0f, 12.0f}, {182.0f, 0.0f}, {132.0f, -72.0f}}};
 constexpr std::array<float, 3> kTheirPlaces = {-48.0f, -128.0f, -88.0f};
@@ -91,7 +91,7 @@ float SizeOf(const Popup& popup) {
   if (popup.scale < 1.0f) {
     return kTheirSize;
   }
-  if (!popup.monster) {
+  if (!popup.hit) {
     return kYourOther * popup.scale;
   }
   const auto last = static_cast<float>(kYourSizes.size() - 1);
@@ -148,13 +148,9 @@ void DrawNumber(ImDrawList* draw, const Popup& popup, const PopupPose& pose,
 
 }  // namespace
 
-bool YourHit(const Popup& popup) {
-  return popup.monster && popup.scale >= 1.0f;
-}
-
 PopupPose PoseOf(const Popup& popup) {
   PopupPose pose;
-  if (YourHit(popup)) {
+  if (popup.hit) {
     const float left = std::max(1.0f - popup.age / kYoursSettle, 0.0f);
     const float gone = std::min(popup.age / CombatText::kYours, 1.0f);
     const float fades =
@@ -190,23 +186,21 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
               .scale = event.player() == you ? 1.0f : kTheirs};
   switch (event.kind()) {
     case protocol::EVENT_HIT:
-      popup.text = std::to_string(event.amount());
       popup.unit = event.monster();
       popup.monster = true;
-      popup.color = kHit;
-      popup.turn = event.player() == you ? yours_++ : theirs_++;
       if (event.player() == you) {
-        LeavePlaceTo(popup);
-        const auto amount = static_cast<float>(event.amount());
-        if (usual_ > 0.0f) {
-          popup.heavy = std::clamp(amount / usual_ - 1.15f, 0.0f, 1.0f);
-          usual_ = std::lerp(usual_, amount, kNewest);
-        } else {
-          usual_ = amount;
-        }
+        AddYourHit(std::move(popup), event.amount());
+        return;
       }
+      popup.text = std::to_string(event.amount());
+      popup.color = kHit;
+      popup.turn = theirs_++;
       break;
     case protocol::EVENT_HURT:
+      if (event.striker() == you && you != 0) {
+        AddYourHit(std::move(popup), event.amount());
+        return;
+      }
       popup.text = "-" + std::to_string(event.amount());
       popup.color = kHurt;
       break;
@@ -225,9 +219,26 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
   popups_.push_back(std::move(popup));
 }
 
+void CombatText::AddYourHit(Popup popup, uint32_t amount) {
+  popup.text = std::to_string(amount);
+  popup.hit = true;
+  popup.color = kHit;
+  popup.scale = 1.0f;
+  popup.turn = yours_++;
+  LeavePlaceTo(popup);
+  const auto damage = static_cast<float>(amount);
+  if (usual_ > 0.0f) {
+    popup.heavy = std::clamp(damage / usual_ - 1.15f, 0.0f, 1.0f);
+    usual_ = std::lerp(usual_, damage, kNewest);
+  } else {
+    usual_ = damage;
+  }
+  popups_.push_back(std::move(popup));
+}
+
 void CombatText::LeavePlaceTo(const Popup& hit) {
   for (Popup& popup : popups_) {
-    if (YourHit(popup) && popup.unit == hit.unit &&
+    if (popup.hit && popup.unit == hit.unit && popup.monster == hit.monster &&
         (hit.turn - popup.turn) % kYourPlaces.size() == 0) {
       popup.age = std::max(popup.age, kYours - kLeaves);
     }
@@ -257,7 +268,7 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
     }
     const PopupPose pose = PoseOf(popup);
     // They're beside a monster, clear of its frame at the top.
-    const bool yours = YourHit(popup);
+    const bool yours = popup.hit;
     const float tall = Above(*figure);
     const float up = yours             ? kYoursFrom * tall
                      : figure->monster ? kBesideFrom * tall + kStart
