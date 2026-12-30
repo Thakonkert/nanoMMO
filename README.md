@@ -121,7 +121,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="The bag, with a mount picked"></a><br><sub>The bag, with a mount picked</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Buckler"></a><br><sub>The recipe for a Bone Buckler</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Shield"></a><br><sub>The recipe for a Bone Shield</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/quests.webp"><img src="docs/screens/quests.webp" alt="Meeting the people of Kindlewick in the quest log"></a><br><sub>Meeting the people of Kindlewick in the quest log</sub></td>
@@ -283,14 +283,14 @@ playing on two worlds.
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-5-c90104e854.webp" width="48" alt="Leather Tunic"><br><sub>Leather Tunic</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-6-99ea968195.webp" width="48" alt="Ash Blade"><br><sub>Ash Blade</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-7-d8be748946.webp" width="48" alt="Ash Buckler"><br><sub>Ash Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-7-d8be748946.webp" width="48" alt="Ash Shield"><br><sub>Ash Shield</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-8-1982f19ffc.webp" width="48" alt="Linen Shirt"><br><sub>Linen Shirt</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-9-1949c2c645.webp" width="48" alt="Cloth Trousers"><br><sub>Cloth Trousers</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-10-9843c1e2a5.webp" width="48" alt="Plain Shoes"><br><sub>Plain Shoes</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-11-2eb23d3986.webp" width="48" alt="Leather Boots"><br><sub>Leather Boots</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-12-f1f93d268d.webp" width="48" alt="Bone Buckler"><br><sub>Bone Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-12-f1f93d268d.webp" width="48" alt="Bone Shield"><br><sub>Bone Shield</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-13-a92df4e730.webp" width="48" alt="Bone Sword"><br><sub>Bone Sword</sub></td>

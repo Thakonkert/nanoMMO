@@ -20,6 +20,8 @@ constexpr uint32_t kMostKnots = 16;
 constexpr uint32_t kMostProngs = 12;
 constexpr uint32_t kMostShards = 24;
 constexpr uint32_t kMostRoots = 12;
+constexpr uint32_t kMostRibs = 12;
+constexpr uint32_t kMostCracks = 24;
 constexpr float kMostTwist = 24.0f;
 constexpr float kMostGlow = 10.0f;
 
@@ -272,6 +274,43 @@ absl::Status CheckStaff(const items::Staff& given, float length) {
   return Fits("staff", HeadHeight(staff), length);
 }
 
+absl::Status CheckShield(const items::Shield& given, float length) {
+  const items::Shield shield = Filled(given);
+  if (absl::Status checked = Glows("shield", shield.glow()); !checked.ok()) {
+    return checked;
+  }
+  for (const auto& [part, value] :
+       {std::pair{"width", shield.width()}, std::pair{"rim", shield.rim()}}) {
+    if (absl::Status checked = Positive("shield", part, value); !checked.ok()) {
+      return checked;
+    }
+  }
+  for (const auto& [part, value] :
+       {std::pair{"bulge", shield.bulge()}, std::pair{"boss", shield.boss()},
+        std::pair{"horns", shield.horns()}}) {
+    if (absl::Status checked = NotBelowZero("shield", part, value);
+        !checked.ok()) {
+      return checked;
+    }
+  }
+  if (!(2.0f * shield.rim() < shield.width())) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a shield's rim is ", shield.rim(),
+                     ", where it's under half of its width, ", shield.width()));
+  }
+  if (!(shield.horns() < 0.5f * length)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a shield's horns are ", shield.horns(),
+                     ", where they're under half of its height, ", length));
+  }
+  if (absl::Status checked =
+          AtMost("shield", "pairs of ribs", shield.ribs(), kMostRibs);
+      !checked.ok()) {
+    return checked;
+  }
+  return AtMost("shield", "cracks", shield.cracks(), kMostCracks);
+}
+
 }  // namespace
 
 items::Sword Filled(const items::Sword& sword) {
@@ -367,6 +406,23 @@ items::Pickaxe Filled(const items::Pickaxe& pickaxe) {
   return filled;
 }
 
+items::Shield Filled(const items::Shield& shield) {
+  const bool tower = shield.shape() == items::Shield::SHAPE_TOWER;
+  items::Shield filled = shield;
+  if (!shield.has_width()) filled.set_width(tower ? 0.66f : 0.7f);
+  if (!shield.has_bulge()) filled.set_bulge(tower ? 0.14f : 0.12f);
+  if (!shield.has_rim()) filled.set_rim(0.05f);
+  if (!shield.has_boss()) filled.set_boss(0.0f);
+  if (!shield.has_ribs()) filled.set_ribs(0);
+  if (!shield.has_horns()) filled.set_horns(0.0f);
+  if (!shield.has_cracks()) filled.set_cracks(0);
+  if (!shield.has_face()) filled.set_face(0x6B4A30FF);
+  if (!shield.has_back()) filled.set_back(0x4A3426FF);
+  if (!shield.has_steel()) filled.set_steel(0x6A6E78FF);
+  if (!shield.has_edge()) filled.set_edge(0x2A2430FF);
+  return filled;
+}
+
 items::Mace Filled(const items::Mace& mace) {
   float size = 0.2f;
   uint32_t points = 0;
@@ -431,7 +487,7 @@ float HeadHeight(const items::Staff& staff) {
 absl::Status CheckWeaponLook(const items::Look& look) {
   absl::Status checked = absl::OkStatus();
   const bool shaped = look.has_polearm() || look.has_axe() || look.has_mace() ||
-                      look.has_staff();
+                      look.has_staff() || look.has_shield();
   if ((shaped || look.has_sword()) &&
       !(look.length() > 0.0f && look.grip() >= 0.0f && look.grip() <= 1.0f)) {
     return absl::InvalidArgumentError(
@@ -458,6 +514,9 @@ absl::Status CheckWeaponLook(const items::Look& look) {
   }
   if (look.has_staff()) {
     checked.Update(CheckStaff(look.staff(), look.length()));
+  }
+  if (look.has_shield()) {
+    checked.Update(CheckShield(look.shield(), look.length()));
   }
   return checked;
 }

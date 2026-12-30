@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include "client/figures/shields.h"
 #include "client/figures/swords.h"
 #include "client/render/triangles.h"
 #include "common/content/items.pb.h"
@@ -48,6 +49,27 @@ TEST(Weapons, PolearmsRunFromTheButtToTheHeadsPoint) {
     const Extent spear = Measure(nanommo::ForgePolearm(polearm, 2.2f));
     EXPECT_NEAR(spear.lowest, 0.0f, 1e-4f) << head;
     EXPECT_NEAR(spear.highest, 2.2f, 1e-4f) << head;
+  }
+}
+
+TEST(Weapons, AShieldIsAsTallAsItsLookHasItWithItsHorns) {
+  for (const auto shape : {nanommo::items::Shield::SHAPE_KITE,
+                           nanommo::items::Shield::SHAPE_TOWER}) {
+    for (const float horns : {0.0f, 0.3f}) {
+      nanommo::items::Shield shield;
+      shield.set_shape(shape);
+      shield.set_width(0.7f);
+      shield.set_ribs(6);
+      shield.set_cracks(8);
+      shield.set_boss(0.1f);
+      shield.set_horns(horns);
+      const Extent extent = Measure(nanommo::ForgeShield(shield, 1.2f));
+      EXPECT_NEAR(extent.lowest, 0.0f, 0.04f) << shape;
+      EXPECT_NEAR(extent.highest, 1.2f, 0.1f) << shape << " " << horns;
+      if (horns == 0.0f) {
+        EXPECT_NEAR(extent.right - extent.left, 0.7f, 0.05f) << shape;
+      }
+    }
   }
 }
 

@@ -130,6 +130,8 @@ constexpr uint32_t kHairWays = 4;
 constexpr float kRidingSlant = 55.0f * DEG2RAD;
 // In meters, between two blades where they cross on a back.
 constexpr float kApart = 0.005f;
+// How thick a head fits under a shield, by its rim.
+constexpr float kHollow = 0.06f;
 
 // Takes all a bone's corners to one point.
 constexpr Matrix kShrunk = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
@@ -571,14 +573,16 @@ void Characters::Hold(uint32_t id, const items::Look& look) {
       .light = GlowOf(look),
       .sized = sized,
       .grips = {gripped(-1.0f), gripped(1.0f)},
-      .sling =
-          SlingOf(Corners(weapon, glow, sized),
-                  look.has_polearm() || look.has_staff() || look.has_pole()),
+      .sling = look.has_shield()
+                   ? ShieldSlingOf(Corners(weapon, glow, sized))
+                   : SlingOf(Corners(weapon, glow, sized),
+                             look.has_polearm() || look.has_staff() ||
+                                 look.has_pole()),
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
       .tip = {middle_x, box.max.y, middle_z},
-      .lean = look.has_flask()  ? 0.0f
-              : look.has_fish() ? -66.0f
-                                : -45.0f,
+      .lean = look.has_flask() || look.has_shield() ? 0.0f
+              : look.has_fish()                     ? -66.0f
+                                                    : -45.0f,
       .shown = look.has_polearm() || look.has_staff()
                    ? std::min(1.0f, kShownOfLong / look.length())
                    : 1.0f};
@@ -743,9 +747,6 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
     garment.covers_hair = look.covers_hair();
     garment.tucks_hair = look.tucks_hair();
     garment.covers_hood = look.covers_hood();
-    if (slot == items::SLOT_OFF_HAND) {
-      garment.plate = PlateOf(garment.model.meshes[0]);
-    }
     character.garments[id] = garment;
   }
 }
@@ -975,70 +976,60 @@ Rear Characters::RearUnder(const Character& character,
   return rear;
 }
 
-const Characters::Garment* Characters::ShieldOf(const Character& character,
-                                                const Figure& figure) {
-  for (const uint32_t item : figure.wearing) {
-    const auto worn = character.garments.find(item);
-    if (worn != character.garments.end() &&
-        worn->second.slot == items::SLOT_OFF_HAND) {
-      return &worn->second;
-    }
-  }
-  return nullptr;
-}
-
 void Characters::Carry(const Character& character, const Figure& figure) const {
-  const Weapon* main = HeldIn(0, figure);
-  const Weapon* second = HeldIn(1, figure);
-  const Garment* shield =
-      second == nullptr ? ShieldOf(character, figure) : nullptr;
+  const std::array<const Weapon*, 2> held = {HeldIn(0, figure),
+                                             HeldIn(1, figure)};
   const bool away =
       figure.stows[0].share > 0.0f || figure.stows[1].share > 0.0f;
   const Rear rear = away ? RearUnder(character, figure) : Rear();
   for (std::size_t hand = 0; hand < carried_.size(); ++hand) {
     const ArmBones& arm = character.arms[hand];
-    const Weapon* weapon = hand == 0 ? main : second;
-    const bool flat = hand == 1 && shield != nullptr;
-    if (arm.hand < 0 || (weapon == nullptr && !flat)) {
+    const Weapon* weapon = held[hand];
+    if (arm.hand < 0 || weapon == nullptr) {
       continue;
     }
     const float side = hand == 0 ? -1.0f : 1.0f;
     const Matrix* bones = character.model.boneMatrices;
-    Load load{.held = flat ? bones[arm.lower]
-                           : InHand(character, arm.hand, weapon->grips[hand])};
+    const Matrix& chest = bones[character.chest];
+    const Sling& own = weapon->sling;
+    Load load{.held = own.flat
+                          ? OnForearm(character, arm)
+                          : InHand(character, arm.hand, weapon->grips[hand])};
     const Stow& stow = figure.stows[hand];
     carried_[hand] = load.held;
     if (stow.share <= 0.0f) {
       continue;
     }
-    const Matrix& chest = bones[character.chest];
-    Rear under = rear;
-    if (flat) {
-      const Transform& wrist = character.model.skeleton.bindPose[arm.hand];
-      load.grip = Vector3Subtract(wrist.translation, kFist);
-      load.take = Vector3Add(shield->plate.middle, {0.1f, 0.0f, 0.12f});
-      load.hung = MatrixMultiply(OnBack(shield->plate, under), chest);
-    } else {
-      const float below = hand == 1 && main != nullptr
-                              ? 2.0f * main->sling.slim + kApart
-                          : shield != nullptr ? shield->plate.thick
-                                              : 0.0f;
-      under.high += below;
-      under.low += below;
-      load.take.y = weapon->sling.take;
-      Sling sling = weapon->sling;
-      if (figure.riding) {
-        sling.slant = std::max(sling.slant, kRidingSlant);
+    // The left hand's goes over the right one's, as a shield over a sword.
+    float below = 0.0f;
+    if (hand == 1 && held[0] != nullptr) {
+      const Sling& under = held[0]->sling;
+      below = 2.0f * under.slim + kApart;
+      if (own.flat) {
+        below += std::max(under.thick - kHollow, 0.0f);
       }
-      load.hung = MatrixMultiply(OnBack(sling, under, side), chest);
+    }
+    Rear under = rear;
+    under.high += below;
+    under.low += below;
+    Sling sling = own;
+    if (figure.riding && !own.flat) {
+      sling.slant = std::max(sling.slant, kRidingSlant);
+    }
+    load.take.y = own.take;
+    load.hung = MatrixMultiply(OnBack(sling, under, side), chest);
+    if (own.flat) {
+      const Vector3 wrist = Vector3Transform(
+          character.model.skeleton.bindPose[arm.hand].translation,
+          bones[arm.lower]);
+      load.grip = Vector3Transform(wrist, MatrixInvert(load.held));
     }
     carried_[hand] = load.hung;
     if (stow.share >= 1.0f) {
       continue;
     }
     const float climb = stow.Climb();
-    const Way way = flat ? FlatWayOf(load, chest, side)
-                         : WayOf(load, chest, side, weapon->sling.upright);
+    const Way way = WayOf(load, chest, side, own);
     if (!stow.hung()) {
       carried_[hand] = CarriedAt(load, way, climb);
     }
@@ -1150,9 +1141,9 @@ float Characters::Bare(const Figure& figure) const {
 void Characters::CurlFingers(const Character& character,
                              const Figure& figure) const {
   for (int hand = 0; hand < static_cast<int>(character.hands.size()); ++hand) {
-    const bool holds = HeldIn(hand, figure) != nullptr ||
-                       (hand == 1 && ShieldOf(character, figure) != nullptr);
-    const float grip = holds ? 1.0f - LetsGo(figure.stows[hand]) : 0.0f;
+    const float grip = HeldIn(hand, figure) != nullptr
+                           ? 1.0f - LetsGo(figure.stows[hand])
+                           : 0.0f;
     Model model = character.model;
     // A rider holds the reins.
     Curl(character.hands[hand], hand,
@@ -1390,8 +1381,7 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
     playing = idles.Petted(seconds);
   } else if (!idles.empty()) {
     const bool weapon = HeldIn(0, figure) != nullptr;
-    const bool off_hand =
-        HeldIn(1, figure) != nullptr || ShieldOf(character, figure) != nullptr;
+    const bool off_hand = HeldIn(1, figure) != nullptr;
     playing =
         idles.At(figure.id, seconds,
                  idles.readies() ? HandsOf(figure, weapon, off_hand, leaving)
@@ -1470,6 +1460,29 @@ Matrix Characters::Placed(const Character& character,
                       figure.position.z));
 }
 
+Matrix Characters::OnForearm(const Character& character, const ArmBones& arm) {
+  const Transform* bind = character.model.skeleton.bindPose;
+  const Matrix* bones = character.model.boneMatrices;
+  const Matrix& lower = bones[arm.lower];
+  const Matrix& chest = bones[character.chest];
+  const auto along = [](const Matrix& bone, Vector3 way) {
+    return Vector3Subtract(Vector3Transform(way, bone),
+                           Vector3{bone.m12, bone.m13, bone.m14});
+  };
+  constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
+  const Vector3 elbow = Vector3Transform(bind[arm.lower].translation, lower);
+  const Vector3 wrist = Vector3Transform(bind[arm.hand].translation, lower);
+  // An arm that is held out ahead turns its front that way.
+  constexpr float kFaces = 0.75f;
+  const Vector3 ahead = along(chest, {0.0f, 0.0f, 1.0f});
+  const float out = std::max(
+      Vector3DotProduct(Vector3Normalize(Vector3Subtract(wrist, elbow)), ahead),
+      0.0f);
+  return OnArm(elbow, wrist,
+               Vector3Add(along(lower, kUp), Vector3Scale(ahead, kFaces * out)),
+               along(chest, kUp));
+}
+
 Matrix Characters::InHand(const Character& character, int hand_bone,
                           const Matrix& grip) {
   const Transform& hand = character.model.currentPose[hand_bone];
@@ -1512,19 +1525,17 @@ std::optional<Slung> Characters::SlungIn(const Character& character,
     return std::nullopt;
   }
   const Matrix world = MatrixMultiply(carried_[hand], placed);
-  if (const Weapon* held = HeldIn(hand, figure); held != nullptr) {
-    return Slung{.from = Vector3Transform({0, held->sling.foot, 0}, world),
-                 .to = Vector3Transform({0, held->sling.tip, 0}, world),
-                 .wide = held->sling.wide,
-                 .thick = std::max(held->sling.slim, held->sling.thick)};
-  }
-  const Garment* shield = hand == 1 ? ShieldOf(character, figure) : nullptr;
-  if (shield == nullptr) {
+  const Weapon* held = HeldIn(hand, figure);
+  if (held == nullptr) {
     return std::nullopt;
   }
-  const Vector3 middle = Vector3Transform(shield->plate.middle, world);
-  return Slung{
-      .from = middle, .to = middle, .wide = shield->plate.reach, .thick = 0.0f};
+  const Sling& sling = held->sling;
+  // Short of a shield's ends, which are narrower than its middle.
+  const float ends = sling.flat ? 0.6f : 1.0f;
+  return Slung{.from = Vector3Transform({0, ends * sling.foot, 0}, world),
+               .to = Vector3Transform({0, ends * sling.tip, 0}, world),
+               .wide = sling.wide,
+               .thick = sling.flat ? 0.0f : std::max(sling.slim, sling.thick)};
 }
 
 Torso Characters::TorsoOf(const Figure& figure) const {
@@ -1662,12 +1673,9 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
   bool body = false;
   bool legs = false;
   const bool hooded = Covered(character, figure, &Garment::covers_hood);
-  // Off the arm, it's drawn apart.
-  const Garment* shield =
-      figure.stows[1].share > 0.0f ? ShieldOf(character, figure) : nullptr;
   for (const uint32_t item : figure.wearing) {
     const auto worn = character.garments.find(item);
-    if (worn != character.garments.end() && &worn->second != shield) {
+    if (worn != character.garments.end()) {
       draw(worn->second.model, worn->second.dyed ? color : WHITE);
       if (worn->second.hood && !hooded) {
         draw(*worn->second.hood, worn->second.dyed ? color : WHITE);
@@ -1695,11 +1703,6 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
     into.Add(outfits_.Of(parts), bones, placed, look);
   }
 
-  if (shield != nullptr) {
-    look.color = shield->dyed ? color : WHITE;
-    bones[character.arms[1].lower] = carried_[1];
-    into.Add(shield->model.meshes[0], bones, placed, look);
-  }
   for (const auto& [hand, there] :
        {std::pair{0uz, right_hand}, std::pair{1uz, left_hand}}) {
     const Weapon* held = HeldIn(hand, figure);

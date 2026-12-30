@@ -322,8 +322,10 @@ void LayDown(const items::Item& item, Characters::ItemFaces& faces) {
   float longest = 0.0f;
   if (Forged(look)) {
     const float thicker = IsWeapon(item) ? kThicker : 1.0f;
+    // A shield lies on its back.
+    const float down = look.has_shield() ? -90.0f : 90.0f;
     Transform(faces, MatrixMultiply(MatrixScale(thicker, 1.0f, thicker),
-                                    MatrixRotateX(90.0f * DEG2RAD)));
+                                    MatrixRotateX(down * DEG2RAD)));
     Settle(faces);
   } else if (item.equip().slot() == items::SLOT_BODY ||
              item.equip().slot() == items::SLOT_LEGS) {

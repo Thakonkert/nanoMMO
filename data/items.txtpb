@@ -184,28 +184,28 @@ items {
 }
 items {
   id: 7
-  name: "Ash Buckler"
+  name: "Ash Shield"
   equip {
     slot: SLOT_OFF_HAND
     modifiers { stat: STAT_ARMOUR amount: 1 }
   }
   rolls { stat: STAT_ARMOUR min: 0 max: 2 }
   look {
-    tint: 0xF07838FF
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.08 }
-      size { x: 0.15 y: 0.022 z: 0.15 }
-      color: 0x5A524CFF
+    shield {
+      shape: SHAPE_KITE
+      width: 0.72
+      bulge: 0.13
+      rim: 0.055
+      boss: 0.09
+      cracks: 8
+      face: 0x4A3A32FF
+      back: 0x3E2E26FF
+      steel: 0x94683EFF
+      edge: 0xF0501CFF
+      glow: 1.2
     }
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.105 }
-      size { x: 0.045 y: 0.03 z: 0.045 }
-      color: 0xF07838FF
-    }
+    length: 1.12
+    grip: 0.6
   }
 }
 items {
@@ -500,31 +500,31 @@ items {
     }
   }
 }
+# --8<-- [start:bone-shield]
 items {
   id: 12
-  name: "Bone Buckler"
+  name: "Bone Shield"
   equip {
     slot: SLOT_OFF_HAND
     modifiers { stat: STAT_ARMOUR amount: 1 }
   }
   look {
-    tint: 0xE8E0C8FF
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.08 }
-      size { x: 0.14 y: 0.022 z: 0.14 }
-      color: 0xD8CCB0FF
+    shield {
+      shape: SHAPE_TOWER
+      width: 0.68
+      bulge: 0.15
+      rim: 0.06
+      ribs: 6
+      horns: 0.3
+      face: 0x6E5240FF
+      back: 0x4A382CFF
+      steel: 0xE6DDC6FF
     }
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.105 }
-      size { x: 0.04 y: 0.028 z: 0.04 }
-      color: 0xA89A7CFF
-    }
+    length: 1.24
+    grip: 0.5
   }
 }
+# --8<-- [end:bone-shield]
 # --8<-- [start:bone-sword]
 items {
   id: 13

@@ -4231,14 +4231,14 @@ msgstr[1] ""
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "Ash Buckler"
+msgid "Ash Shield"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "an Ash Buckler"
-msgid_plural "$0 Ash Bucklers"
+msgid "an Ash Shield"
+msgid_plural "$0 Ash Shields"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -4301,14 +4301,14 @@ msgstr[1] ""
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "Bone Buckler"
+msgid "Bone Shield"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "a Bone Buckler"
-msgid_plural "$0 Bone Bucklers"
+msgid "a Bone Shield"
+msgid_plural "$0 Bone Shields"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6353,7 +6353,7 @@ msgstr ""
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 1"
-msgid "Carve a Bone Buckler"
+msgid "Carve a Bone Shield"
 msgstr ""
 
 #. A recipe's name.
@@ -6389,7 +6389,7 @@ msgstr ""
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 7"
-msgid "Temper an Ash Buckler"
+msgid "Temper an Ash Shield"
 msgstr ""
 
 #. A recipe's name.
@@ -6521,7 +6521,7 @@ msgstr ""
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 29"
-msgid "Face an Ash Buckler with Obsidian"
+msgid "Face an Ash Shield with Obsidian"
 msgstr ""
 
 #. A recipe's name.

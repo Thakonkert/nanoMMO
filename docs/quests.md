@@ -9,7 +9,7 @@ needs no code.
 |---|---|---|---|
 | New in Kindlewick | The storyteller, Meadows, from the start | The storyteller, then the guard, the healer and the merchant | 100 experience, 50 gold |
 | Webs by the Road | The guard, Meadows | 3 Spiders past the gate | 150 experience, 2 Health Potions |
-| Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
+| Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Shield |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
 ## The main story

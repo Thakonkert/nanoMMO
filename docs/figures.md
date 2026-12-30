@@ -180,6 +180,26 @@ to a point.
   which leans it towards the fingers of that hand, and the copies a fast move leaves behind hold it
   as well.
 
+- A shield in the off hand stays upright in front of the forearm (`OnArm` in
+  `client/figures/slings.cc`). It faces away from the arm that hangs, and turns by up to 37 degrees
+  toward the front as the forearm is held out ahead, which has it face an enemy on guard.
+
+#### Shields
+
+`ForgeShield` in `client/figures/shields.cc` builds the `shield` of a look from a board that curves
+around the arm, 8 planks wide, with a rim around it. Each plank has a tone of the color of the face.
+
+![The Ash Shield and the Bone Shield on a back, over a sword](screens/shields.webp)
+
+| Part | Made from | Fields |
+|---|---|---|
+| Board | The outline of a kite, pointed at the foot with ears at the upper corners, or of a tower, broad down to its foot | `shape`, `width`, `bulge`, `face`, `back` |
+| Rim | A bar around the outline whose thickness varies by up to a third | `rim`, `steel` |
+| Spine and ribs | A knobbly bar down the middle, with pairs of ribs that hang from it to the rim | `ribs`, `steel` |
+| Horns | One at each upper corner, which rises out of the rim and darkens toward its tip | `horns`, `steel` |
+| Boss | A disc of seven sides with a spike | `boss`, `steel` |
+| Cracks | A jagged line from an upper corner to the foot with smaller ones that fork from it, which glow as an edge does | `cracks`, `edge`, `glow` |
+
 #### Crystal swords
 
 `GrowSword` builds a sword whose look has a `crystal` from two primitives. A shard is a flattened
@@ -414,7 +434,7 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
 | A greatsword | The same, 10 cm higher and leaning farther, which holds the tip 32 cm above the feet |
 | A weapon in the left hand | The mirror image, with the grip over the left shoulder, on top of the first |
 | A spear, a halberd, a staff or a fishing rod | The head up over the right shoulder, 42 degrees from upright |
-| A shield | Flat in the middle of the back, under the weapon |
+| A shield | Upright in the middle of the back, over the weapon, whose hilt and tip show past its rim |
 | A weapon on a rider | At least 55 degrees from upright, which keeps it off the horse |
 
 - `RearOf` measures how far each build and each piece of clothing reaches behind the spine, at the chest
