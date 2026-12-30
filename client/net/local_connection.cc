@@ -20,6 +20,7 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
+#include "client/net/inbox.h"
 #include "common/content/continent.h"
 #include "common/protocol/clock.h"
 #include "common/protocol/messages.h"
@@ -401,8 +402,10 @@ void LocalConnection::Notify(const protocol::Message& message,
 }
 
 void LocalConnection::Refuse(const std::string& why) {
-  Say("", why);
-  chat_.back().set_refused(true);
+  protocol::Chat line;
+  line.set_text(why);
+  line.set_refused(true);
+  Add(std::move(line));
 }
 
 void LocalConnection::Say(const std::string& name, const std::string& text,
@@ -416,6 +419,9 @@ void LocalConnection::Say(const std::string& name, const std::string& text,
 
 void LocalConnection::Add(protocol::Chat line) {
   line.set_at(static_cast<int64_t>(std::time(nullptr)));
+  if (RepeatsRefusal(chat_, line)) {
+    return;
+  }
   chat_.push_back(std::move(line));
   while (chat_.size() > kChatLines) {
     chat_.pop_front();
