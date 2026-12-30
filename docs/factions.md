@@ -83,14 +83,14 @@ are courses of beveled stones, and flags of the faction hang between them.
 ![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns, a laurel in the floor and players in red cloaks and bronze armor](screens/campus-lobby.webp)
 
 In a lobby and on the battlefield, players are seen in the uniform of their faction, which goes over the clothes they
-wear and leaves their weapons, shields, pets and mounts as they are. Their stats come from what they really wear, and
-their own clothes are back as they leave Campus Martius.
+wear and leaves their weapons, shields, pets and mounts as they are. Their heads are bare. Their stats come from what
+they really wear, and their own clothes are back as they leave Campus Martius.
 
 | Faction | Uniform |
 |---|---|
-| Concordia | An olive wreath, a blue gambeson, white trousers, navy boots and a blue cloak with an olive branch |
-| Fortuna | A golden diadem, a golden coat, dark trousers and boots, and a golden cloak with a wheel |
-| Victoria | A golden laurel wreath, bronze plate over red, and a red cloak with a laurel |
+| Concordia | A blue gambeson, white trousers, navy boots and a blue cloak with an olive branch |
+| Fortuna | A golden coat, dark trousers and boots, and a golden cloak with a wheel |
+| Victoria | Bronze plate over red, and a red cloak with a laurel |
 
 ![The uniforms of Concordia, Fortuna and Victoria from the front and from behind](screens/uniforms.webp)
 

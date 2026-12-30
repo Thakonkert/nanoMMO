@@ -61,7 +61,6 @@ TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
   EXPECT_EQ(CheckContent(content), absl::OkStatus());
   EXPECT_EQ(Problems(content), (std::vector<std::string>{
                                    "Herald of Victoria, an NPC",
-                                   "Laurel Wreath, an item",
                                    "Victoria Boots, an item",
                                    "Victoria Breastplate, an item",
                                    "Victoria Cloak, an item",

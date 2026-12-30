@@ -1894,7 +1894,8 @@ TEST(Content, DressesTheFactionsInUniformsWithACloakAndNoStats) {
         EXPECT_EQ(piece.look().cloak().emblem(), faction.emblem());
       }
     }
-    EXPECT_EQ(slots.size(), 5u) << faction.name();
+    EXPECT_EQ(slots.size(), 4u) << faction.name();
+    EXPECT_FALSE(slots.contains(nanommo::items::SLOT_HEAD)) << faction.name();
     EXPECT_TRUE(slots.contains(nanommo::items::SLOT_BACK)) << faction.name();
   }
 }
