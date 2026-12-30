@@ -611,7 +611,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   bubbles_.Update(window_.step());
   MarkQuestGivers(figures, content_, connection.quests());
   DropTargets(connection, figures);
-  if (ShowCinematic(world, terrain)) {
+  if (ShowCinematic(world.sky(), terrain,
+                    args_.view ? step_ : window_.step())) {
     return;
   }
   renderer_.set_arrivals(true);

@@ -84,4 +84,6 @@ message Settings {
   Graphics graphics = 2;
   Interface ui = 3;
   Servers servers = 4;
+  // The scenes before the first login have played.
+  optional bool prologue_seen = 5;
 }

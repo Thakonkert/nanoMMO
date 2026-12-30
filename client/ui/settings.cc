@@ -160,6 +160,7 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   loaded.servers.username = file.servers().username();
   loaded.servers.world = file.servers().world();
   loaded.servers.character = file.servers().character();
+  loaded.prologue_seen = file.prologue_seen();
   return loaded;
 }
 
@@ -211,6 +212,7 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
     file.mutable_servers()->set_world(player.servers.world);
     file.mutable_servers()->set_character(player.servers.character);
   }
+  file.set_prologue_seen(player.prologue_seen);
   std::string text;
   if (!google::protobuf::TextFormat::PrintToString(file, &text)) {
     return absl::InternalError("couldn't print the settings");

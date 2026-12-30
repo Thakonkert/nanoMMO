@@ -60,6 +60,38 @@ TEST(Loading, StaysUpLongEnoughToReadHoweverSoonTheLandIsBuilt) {
   EXPECT_FALSE(loading.covering());
 }
 
+TEST(Loading, CoversTheFirstFrameOfTheClient) {
+  nanommo::Loading loading;
+  loading.CoverAtOnce();
+  EXPECT_EQ(loading.cover(), 1.0f);
+  EXPECT_EQ(loading.clear(), 0.0f);
+  EXPECT_FALSE(loading.covered());
+  loading.Update(kFrame);
+  EXPECT_TRUE(loading.covered());
+}
+
+TEST(Loading, SaysOnceThatItLiftsWhileItIsStillOpaque) {
+  for (const float asked : {kFrame, 2.0f * nanommo::Loading::kShortest}) {
+    nanommo::Loading loading;
+    loading.CoverAtOnce();
+    int opaque = 0;
+    int times = 0;
+    for (float time = 0.0f; time < 4.0f * nanommo::Loading::kShortest;
+         time += kFrame) {
+      if (time >= asked && loading.covering()) {
+        loading.Lift();
+      }
+      if (loading.lifts()) {
+        ++times;
+        opaque += loading.cover() == 1.0f ? 1 : 0;
+      }
+      loading.Update(kFrame);
+    }
+    EXPECT_EQ(times, 1);
+    EXPECT_EQ(opaque, 1);
+  }
+}
+
 TEST(Loading, FadesThenLiftsTheFogNearestFirst) {
   nanommo::Loading loading;
   loading.Cover();
