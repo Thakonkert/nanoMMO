@@ -1,15 +1,20 @@
+
 #include "client/ui/viewer_window.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include <imgui.h>
 #include <imgui_internal.h>
 #include "absl/strings/match.h"
 #include "gtest/gtest.h"
 
+#include "client/i18n/names.h"
 #include "client/ui/theme.h"
 #include "common/content/content.h"
 #include "common/content/skills.h"
@@ -29,16 +34,29 @@ class Screen {
     Frame({5.0f, 5.0f}, false);
     Frame({5.0f, 5.0f}, false);
   }
+
   ~Screen() { ImGui::DestroyContext(); }
   Screen(const Screen&) = delete;
   Screen& operator=(const Screen&) = delete;
 
-  void Search(const char* text) {
-    Click("##search");
-    ImGui::GetIO().AddInputCharactersUTF8(text);
-    Frame({5.0f, 5.0f}, false);
-    Frame({5.0f, 5.0f}, false);
-  }
+void Search(const char* text) {
+  Click("##search");
+  ImGuiIO& io = ImGui::GetIO();
+
+  io.AddKeyEvent(ImGuiMod_Ctrl, true);
+  io.AddKeyEvent(ImGuiKey_A, true);
+  Frame({5.0f, 5.0f}, false);
+
+  io.AddKeyEvent(ImGuiKey_A, false);
+  io.AddKeyEvent(ImGuiMod_Ctrl, false);
+  io.AddKeyEvent(ImGuiKey_Backspace, true);
+  Frame({5.0f, 5.0f}, false);
+
+  io.AddKeyEvent(ImGuiKey_Backspace, false);
+  io.AddInputCharactersUTF8(text);
+  Frame({5.0f, 5.0f}, false);
+  Frame({5.0f, 5.0f}, false);
+}
 
   void Click(const char* label) {
     ClickOn(ImGui::FindWindowByName("##Viewer")->GetID(label), label);
@@ -46,6 +64,27 @@ class Screen {
 
   /// `ids` are those pushed before the label in the list.
   void ClickInList(std::initializer_list<int> ids, const char* label) {
+    ClickOn(ListId(ids, label), label);
+  }
+
+  float PositionInList(std::initializer_list<int> ids, const char* label) {
+    const ImGuiID wanted = ListId(ids, label);
+    for (float y = 24.0f; y < 700.0f; y += 8.0f) {
+      for (float x = 872.0f; x < 1256.0f; x += 12.0f) {
+        Frame({x, y}, false);
+        if (ImGui::GetCurrentContext()->HoveredId == wanted) {
+          return y;
+        }
+      }
+    }
+    ADD_FAILURE() << "there's no " << label;
+    return -1.0f;
+  }
+
+  const nanommo::ViewerWindow& window() const { return window_; }
+
+ private:
+  ImGuiID ListId(std::initializer_list<int> ids, const char* label) {
     ImGuiID id = 0;
     for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
       if (std::string_view(window->Name).contains("##list")) {
@@ -55,12 +94,9 @@ class Screen {
     for (const int pushed : ids) {
       id = ImHashData(&pushed, sizeof(pushed), id);
     }
-    ClickOn(ImHashStr(label, 0, id), label);
+    return ImHashStr(label, 0, id);
   }
 
-  const nanommo::ViewerWindow& window() const { return window_; }
-
- private:
   void ClickOn(ImGuiID wanted, const char* label) {
     for (float y = 24.0f; y < 700.0f; y += 8.0f) {
       for (float x = 872.0f; x < 1256.0f; x += 12.0f) {
@@ -117,6 +153,34 @@ TEST(ViewerWindow, AClickPicksACreatureASkillAndASwing) {
   EXPECT_TRUE(viewer.playing().paused);
 }
 
+TEST(ViewerWindow, SkillsAreSortedAlphabetically) {
+  nanommo::Viewer viewer(GamesContent(), "Skeleton");
+  Screen screen(viewer);
+  screen.Click("Skills");
+
+  std::vector<std::pair<std::string, int>> shown;
+  for (const auto& [id, skill] : GamesContent().skills.by_id) {
+    if (skill.effect().weapon() || skill.effect().damage() > 0 ||
+        skill.effect().heal() > 0) {
+      shown.emplace_back(nanommo::NameOf(skill), static_cast<int>(id));
+    }
+  }
+
+  ASSERT_GE(shown.size(), 2u);
+  std::ranges::sort(shown, {}, [](const auto& skill) {
+    return skill.first;
+  });
+
+  const float first =
+      screen.PositionInList({shown[0].second}, shown[0].first.c_str());
+  const float second =
+      screen.PositionInList({shown[1].second}, shown[1].first.c_str());
+
+  ASSERT_GE(first, 0.0f);
+  ASSERT_GE(second, 0.0f);
+  EXPECT_LT(first, second);
+}
+
 TEST(ViewerWindow, HasGrassOnTheLandsAndWhereItIsPicked) {
   nanommo::Viewer viewer(GamesContent(), "Spider");
   Screen screen(viewer);
@@ -134,12 +198,14 @@ TEST(ViewerWindow, TheOtherPagesHaveTheCharacterAndTheLands) {
   nanommo::Viewer viewer(GamesContent(), "Skeleton");
   Screen screen(viewer);
   screen.Click("Skills");
+  screen.Search("Thrust");
   screen.ClickInList({1}, "Thrust");
   ASSERT_NE(viewer.character(), nullptr);
   EXPECT_EQ(viewer.motion(), protocol::MOTION_SKILL);
   EXPECT_EQ(viewer.which(), 1u);
 
   screen.Click("Emotes");
+  screen.Search("");
   screen.ClickInList({}, "/bow");
   EXPECT_EQ(viewer.which(), nanommo::EmoteSkill(2));
 
