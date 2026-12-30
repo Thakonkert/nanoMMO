@@ -20,7 +20,7 @@ Reactions::Blow& Reactions::Strike(uint32_t player) {
   Blow& blow = entry->second;
   const Vector2 shoved = blow.shoved;
   blow = Blow{
-      .shoved = shoved, .from = shoved, .first = fresh || blow.age > kFlurry};
+      .first = fresh || blow.age > kFlurry, .shoved = shoved, .from = shoved};
   return blow;
 }
 
