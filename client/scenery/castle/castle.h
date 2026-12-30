@@ -65,6 +65,10 @@ class Castle {
   /// The open air has none.
   std::optional<Vector2> StoreyAt(Vector3 at) const;
 
+  /// Which way and how far along the floor the torches of a room throw the
+  /// shade of someone in it, in meters. The open air has none.
+  std::optional<Vector2> ThrownShade(Vector3 at) const;
+
   /// Adds the lights near the place to those of the land, all seen from above.
   /// Someone indoors has those on their storey, and who's outside has the
   /// lanterns once it's dark.

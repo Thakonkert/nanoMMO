@@ -346,6 +346,17 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   return work;
 }
 
+// The tone of a room's stones by the light that reaches them, with the shadows
+// of what stands there. The style's shade is one for the whole room.
+vec3 InRoom(Stonework work) {
+  float reaches = 0.55 * baked.x + baked.y;
+  // By night the torches brighten the stones close to them without it.
+  vec3 pool = vec3(1.13, 1.06, 0.96) * mix(1.0, 0.86, lamplight);
+  vec3 tone = mix(vec3(0.47, 0.475, 0.52), pool, smoothstep(0.05, 0.8, reaches));
+  float burns = step(0.01, max(work.glow.r, max(work.glow.g, work.glow.b)));
+  return mix(tone, vec3(1.0), max(work.outdoors, burns));
+}
+
 // The sun comes in by the shadow map, which ends a way off.
 float Indoors(Stonework work, vec3 face, vec3 world, mat4 lightSpace,
               float strength) {

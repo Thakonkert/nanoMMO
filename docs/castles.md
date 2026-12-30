@@ -119,8 +119,8 @@ off, a dark pane stands in each doorway in their place.
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
 - A statue (`client/scenery/castle/statue.cc`) is a keeper of the castle in a long gown, with a sword or a lit
-  candle in its hands by the seed of the fitting. Its hood is hollow, with a lining of the same stone. The statues
-  in the rooms are 2.7 m high and have 5/8 of the corners round their folds.
+  candle in its hands by the seed of the fitting. Its hood is hollow, with a lining of the same stone that gets
+  darker toward the back. Statues in the rooms are 2.7 m high and have 5/8 of the corners round their folds.
 
   ![A player before a statue in the great court, whose hood is empty and whose hands rest on a sword](screens/castle-statue.webp)
 
@@ -157,6 +157,28 @@ off, a dark pane stands in each doorway in their place.
   the land loads (`Bake` in `client/scenery/castle/rooms.cc`). A torch then costs a pixel two numbers,
   where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
   the part inside it (`BakeWithin`).
+- Tables, benches, shelves, beds, thrones, barrels, pillars and statues shade the light that is worked out this way
+  (`client/scenery/castle/shades.h`). `BlockersOf` makes boxes and upright cylinders of them, and `Shadow` has
+  those round a light in 64 directions, with the share of the light that passes them. The table has the numbers.
+
+  | Shadow | Value |
+  |---|---|
+  | Width of a flame, for the soft edge | 0.5 m |
+  | Weight of a light in the shadow | The square of its share, which gives a place mostly the shadow of its strongest light |
+  | Light left in full shadow | 25%, as if off the walls |
+  | Beside a pillar or a plinth | Up to 62% darker, fading over 0.35 m |
+
+- A tile of the floor is 2 m wide, too large for a shadow. `Refined` splits floors, boards and carpets along the
+  edges on which the light bends, down to edges of 0.45 m. It adds 8% to the triangles of the rooms, and
+  loading the castle takes 1.7 s in place of 0.7 s on the M4 Pro.
+- `InRoom` in `masonry.glsl` gives the stones of a room their tone by that light, from 47% in the dark to 113%
+  close to a torch, since the flat shade of the [art style](art-styles.md#castles-and-crowns) is one for a whole
+  room.
+
+  ![A corridor of the castle with a statue and a player, who shade the floor on the side away from a torch](screens/castle-shadows.webp)
+
+- A figure in a room has a disc of shade at its feet, drawn out by up to 1.1 m away from the torches
+  (`Castle::ThrownShade`), since the shadow map has the shadows of the sun alone.
 - Figures indoors, with their blades and cloaks, get less of the sky and the sun, and warmth from the
   torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/land_scene.cc`). The torches
   shine on them from their own sides on top of that, by way of the `GlowMap`

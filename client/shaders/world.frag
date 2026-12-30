@@ -589,6 +589,7 @@ void main() {
       min(min(shade, dimmed),
           Indoors(work, face, world, lightSpace, shadowStrength)),
       0.0, matte, vec3(1.0), kind);
+  lit *= InRoom(work);
 #else
   kind = grown > 0.5 ? kClimbed : kind;
   if (leaves && snowed.a > 0.0) {

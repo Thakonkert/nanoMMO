@@ -121,6 +121,19 @@ Vector3 Masonry::NormalAt(int corner) const {
           normals_[3 * corner + 2]};
 }
 
+Masonry::Corner Masonry::CornerAt(int corner) const {
+  const auto k = static_cast<std::size_t>(corner);
+  return {At(corner),
+          NormalAt(corner),
+          {uvs_[2 * k], uvs_[2 * k + 1]},
+          {colors_[4 * k], colors_[4 * k + 1], colors_[4 * k + 2], 255}};
+}
+
+Stuff Masonry::StuffAt(int corner) const {
+  return static_cast<Stuff>(colors_[4 * static_cast<std::size_t>(corner) + 3] /
+                            8);
+}
+
 void Masonry::Light(int corner, float sky, float torches) {
   light_[2 * corner] = sky;
   light_[2 * corner + 1] = torches;
@@ -128,7 +141,7 @@ void Masonry::Light(int corner, float sky, float torches) {
 
 void Masonry::Warm(int corner, float torches) {
   const auto k = static_cast<std::size_t>(corner);
-  const auto stuff = static_cast<Stuff>(colors_[4 * k + 3] / 8);
+  const Stuff stuff = StuffAt(corner);
   if (stuff != Stuff::kGlass && stuff != Stuff::kPane &&
       stuff != Stuff::kStained && stuff != Stuff::kStainedPane &&
       stuff != Stuff::kFlame) {

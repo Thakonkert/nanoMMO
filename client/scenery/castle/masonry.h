@@ -72,6 +72,8 @@ class Masonry {
 
   Vector3 At(int corner) const;
   Vector3 NormalAt(int corner) const;
+  Corner CornerAt(int corner) const;
+  Stuff StuffAt(int corner) const;
   void Move(Vector3 by);
   /// The share of the sky's light, where 1 is the open air, and torchlight.
   void Light(int corner, float sky, float torches);
