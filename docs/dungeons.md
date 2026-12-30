@@ -67,6 +67,9 @@ A stage has up to 32 devices, one per bit of `Dungeon.lit`.
   the fire of the lit braziers with their light, and the swing of a bell. The rest of the castle is one mesh.
 - A buried castle is drawn without the land, the sea, the sky and the weather. Its rooms get their light from
   torches, candles and braziers, which `Bake` keeps per corner of the mesh.
+- `AddWornFloor` (`client/scenery/castle/worn_floor.h`) lays the rooms with flags in slightly bent rows, by the code
+  that lays the streets of a town. Gravel and a few plants of the biome take the places where flags are gone
+  (`FlagsGone`), most of them along the walls.
 - A room with `wild` is a cave (`client/scenery/castle/cave.h`), where the plants of the biome grow away from the
   walls and the doors.
 - `DrawDungeonBoard` (`client/ui/battle_board.h`) shows the time that is left with the goal of the stage under it,

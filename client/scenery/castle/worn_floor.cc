@@ -23,7 +23,10 @@ namespace {
 
 constexpr uint32_t kSeed = 9100;
 
-constexpr Color kOchre = {158, 124, 78, 255};
+// In meters, how much deeper the highest flags lie.
+constexpr float kUnderCarpet = 0.05f;
+
+constexpr Color kOchre = {146, 120, 84, 255};
 constexpr Color kUmber = {84, 66, 52, 255};
 
 float FromWall(const Rectangle& room, Vector2 at) {
@@ -35,9 +38,11 @@ class WornBed : public CobbleBed {
  public:
   explicit WornBed(const WornFloor& floor) : floor_(floor) {}
 
-  float Height(float /*x*/, float /*z*/) const override {
-    return floor_.height;
+  float Height(float x, float z) const override {
+    return floor_.height - (floor_.carpet(x, z) ? kUnderCarpet : 0.0f);
   }
+
+  CobbleCut Cut() const override { return {.corners = 0.03f, .top = 0.8f}; }
 
   bool Covered(Vector2 at) const override {
     // Meters, for the flags along a wall to go on under it.
@@ -168,7 +173,7 @@ class FloorLayer {
           in.y + kApart * (static_cast<float>(k / columns) + Roll(k, 2))};
       if (FlagsGone(at.x, at.y, FromWall(in, at)) && Roll(k, 3) < 0.7f &&
           floor_.open(at.x, at.y)) {
-        Pebble(at, 0.03f + 0.07f * Roll(k, 4) * Roll(k, 5), k);
+        Pebble(at, 0.04f + 0.08f * Roll(k, 4) * Roll(k, 5), k);
       }
     }
   }
@@ -177,7 +182,7 @@ class FloorLayer {
     constexpr int kSides = 5;
     const float foot = floor_.height - kBedUnder - 0.01f;
     const Color tint = Tinted(ColorLerp(flag_, kOchre, 0.7f * Roll(k, 6)),
-                              0.62f + 0.4f * Roll(k, 7));
+                              0.55f + 0.35f * Roll(k, 7));
     const Vector3 top{at.x, foot + 0.01f + 1.1f * size, at.y};
     const auto rim = [&](int side) {
       const float turn = 2.0f * std::numbers::pi_v<float> *
@@ -205,12 +210,16 @@ class FloorLayer {
                        in.y + in.height * Roll(k, 22)};
       const float size = 0.55f + 0.4f * Roll(k, 23);
       const float from_wall = FromWall(in, at);
-      const bool open = std::ranges::all_of(
-          std::array<Vector2, 4>{Vector2{size, size},
-                                 {size, -size},
-                                 {-size, size},
-                                 {-size, -size}},
-          [&](Vector2 off) { return floor_.open(at.x + off.x, at.y + off.y); });
+      const bool open =
+          std::ranges::all_of(std::array<Vector2, 4>{Vector2{size, size},
+                                                     {size, -size},
+                                                     {-size, size},
+                                                     {-size, -size}},
+                              [&](Vector2 off) {
+                                const Vector2 corner = Vector2Add(at, off);
+                                return floor_.open(corner.x, corner.y) &&
+                                       !floor_.carpet(corner.x, corner.y);
+                              });
       if (open && from_wall > kLeast && from_wall < kMost) {
         Slab(at, size, k);
       }
@@ -235,9 +244,8 @@ class FloorLayer {
       outline[corner] = {out * std::cos(turn), out * std::sin(turn)};
     }
     const int split = 3 + static_cast<int>(2.9f * Roll(k, 25));
-    const Color tint =
-        Tinted(ColorLerp(flag_, kOchre, 0.25f + 0.5f * Roll(k, 26)),
-               0.84f + 0.24f * Roll(k, 27));
+    const Color tint = Tinted(ColorLerp(flag_, kOchre, 0.4f * Roll(k, 26)),
+                              0.78f + 0.2f * Roll(k, 27));
     Shard(at, yaw, std::span(outline).first(split + 1), tint, 2 * k);
     std::array<Vector2, kCorners + 1> rest;
     int count = 0;

@@ -17,6 +17,8 @@ struct WornFloor {
   float height = 0.0f;
   /// Whether nothing is built on a place.
   std::function<bool(float x, float z)> open;
+  /// Whether a carpet lies there, which the flags stay under.
+  std::function<bool(float x, float z)> carpet;
 };
 
 /// Flags in slightly bent rows with wide joints, on a bed of dirt. Gravel lies

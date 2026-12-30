@@ -786,6 +786,21 @@ class WingRooms {
     }
   }
 
+  bool OnCarpet(float x, float z) const {
+    return std::ranges::any_of(
+        plan_.fittings, [&](const CastleFitting& fitting) {
+          if (fitting.kind != castle::Fitting::CARPET) {
+            return false;
+          }
+          const FittingFrame frame = FittingFrame::Of(fitting);
+          const Vector3 to{x - frame.foot.x, 0.0f, z - frame.foot.z};
+          return std::abs(Vector3DotProduct(to, frame.right)) <
+                     fitting.width / 2.0f &&
+                 std::abs(Vector3DotProduct(to, frame.ahead)) <
+                     fitting.depth / 2.0f;
+        });
+  }
+
   void AddOwnFloor() {
     if (castle_.buried() && !wing_.wild()) {
       AddWornFloor(
@@ -793,7 +808,8 @@ class WingRooms {
           {.room = {in_.x0, in_.z0, in_.x1 - in_.x0, in_.z1 - in_.z0},
            .height = low_ + 0.015f,
            .open = [this](float x,
-                          float z) { return storeys_.GroundOpen(x, z); }},
+                          float z) { return storeys_.GroundOpen(x, z); },
+           .carpet = [this](float x, float z) { return OnCarpet(x, z); }},
           400u + static_cast<uint32_t>(index_));
       return;
     }

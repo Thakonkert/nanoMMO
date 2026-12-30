@@ -140,8 +140,6 @@ class Mason {
     std::array<Vector3, kCorners> foot;
     std::array<Vector3, kCorners> rim;
     const float gap = 0.93f - 0.25f * frayed * Roll(kSeed, i, 31);
-    // Of the worn top, whose sides slope down to the joints.
-    constexpr float kTop = 0.72f;
     const float tilt_x = 0.07f * (Roll(kSeed, i, 2) - 0.5f);
     const float tilt_z = 0.07f * (Roll(kSeed, i, 3) - 0.5f);
     // Meters. Some stones stand proud and some have settled.
@@ -150,21 +148,23 @@ class Mason {
                        : roll < 0.18f ? -0.036f
                                       : -0.018f + 0.022f * roll;
     const float sunk = high - (edge < 0.4f ? 0.015f : 0.0f) + 0.02f * frayed;
-    constexpr std::array<Vector2, kCorners> kShape = {
-        Vector2{0.0f, 0.5f}, {0.13f, 0.0f}, {0.87f, 0.0f},
-        {1.0f, 0.5f},        {0.87f, 1.0f}, {0.13f, 1.0f}};
+    const CobbleCut cut = bed_.Cut();
+    const std::array<Vector2, kCorners> shape = {
+        Vector2{0.0f, 0.5f},        {cut.corners, 0.0f},
+        {1.0f - cut.corners, 0.0f}, {1.0f, 0.5f},
+        {1.0f - cut.corners, 1.0f}, {cut.corners, 1.0f}};
     for (int k = 0; k < kCorners; ++k) {
       const float u =
-          kShape[k].x + (kShape[k].x > 0.3f && kShape[k].x < 0.9f
-                             ? 0.0f
-                             : 0.12f * (Roll(kSeed, i, 10 + k) - 0.5f));
-      const float v = kShape[k].y;
+          shape[k].x + (shape[k].x > 0.3f && shape[k].x < 0.9f
+                            ? 0.0f
+                            : 0.12f * (Roll(kSeed, i, 10 + k) - 0.5f));
+      const float v = shape[k].y;
       const Vector2 low = Vector2Lerp(corners[0], corners[1], u);
       const Vector2 far = Vector2Lerp(corners[3], corners[2], u);
       const Vector2 at = Vector2Lerp(low, far, v);
       const float lean = tilt_x * (u - 0.5f) + tilt_z * (v - 0.5f);
       foot[k] = Over(Vector2Lerp(middle, at, gap), sunk - 0.045f);
-      rim[k] = Over(Vector2Lerp(middle, at, kTop * gap), sunk + lean);
+      rim[k] = Over(Vector2Lerp(middle, at, cut.top * gap), sunk + lean);
     }
     Color own = Shade(bed_.StoneAt(middle, stone_),
                       shade * (0.8f + 0.36f * Roll(kSeed, i, 5)));

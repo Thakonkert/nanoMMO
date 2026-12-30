@@ -20,15 +20,18 @@ class CryptFloor : public testing::Test {
   static constexpr float kHeight = 3.0f;
 
   CryptFloor() {
-    nanommo::AddWornFloor(works_, nanommo::Quarry(nanommo::castle::Look()),
-                          {.room = kRoom,
-                           .height = kHeight,
-                           .open =
-                               [](float x, float z) {
-                                 return x > -6.0f && x < 6.0f && z > -20.0f &&
-                                        z < 6.0f && !(x > 2.0f && z < -10.0f);
-                               }},
-                          7);
+    nanommo::AddWornFloor(
+        works_, nanommo::Quarry(nanommo::castle::Look()),
+        {.room = kRoom,
+         .height = kHeight,
+         .open =
+             [](float x, float z) {
+               return x > -6.0f && x < 6.0f && z > -20.0f && z < 6.0f &&
+                      !(x > 2.0f && z < -10.0f);
+             },
+         .carpet = [](float x,
+                      float z) { return std::abs(x) < 1.0f && z > -4.0f; }},
+        7);
   }
 
   nanommo::Works works_;
@@ -49,6 +52,15 @@ TEST_F(CryptFloor, LeavesOutTheFlagsUnderAWall) {
   for (int k = 0; k < works_.fine.corners(); ++k) {
     const Vector3 at = works_.fine.At(k);
     ASSERT_FALSE(at.x > 3.3f && at.z < -11.3f) << at.x << " " << at.z;
+  }
+}
+
+TEST_F(CryptFloor, StaysUnderACarpet) {
+  for (int k = 0; k < works_.fine.corners(); ++k) {
+    const Vector3 at = works_.fine.At(k);
+    if (std::abs(at.x) < 0.9f && at.z > -3.9f) {
+      ASSERT_LT(at.y, kHeight);
+    }
   }
 }
 
