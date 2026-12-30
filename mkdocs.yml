@@ -146,6 +146,8 @@ extra:
       url: https://github.com/nanoMMO/nanoMMO
     - label: Discord
       url: https://discord.gg/VN4FYCXth5
+    - label: Reddit
+      url: https://www.reddit.com/r/nanoMMO/
     - label: Hugging Face
       url: https://huggingface.co/nenuadrian
     - label: Test coverage
