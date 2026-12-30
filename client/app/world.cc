@@ -486,6 +486,9 @@ void App::ShowBlows(Link& connection, const Figure* you) {
     if (event.kind() == protocol::EVENT_HIT) {
       renderer_.Struck(event.monster(), event.player());
     }
+    if (event.kind() == protocol::EVENT_HURT) {
+      renderer_.Hurt(event.player(), event.amount());
+    }
   }
   combat_text_.Update(step_);
 }

@@ -26,11 +26,17 @@ in vec3 rest;
 in float wears;
 // How far the mesh faces up, before the bones.
 in float upward;
-#define emission traits.x
+#define emission max(traits.x, 0.0)
+// Under 0, how fresh a blow on a player is, [0, 1].
+#define struck max(-traits.x, 0.0)
 #define dissolve traits.y
 #define rimmed traits.z
 #define stone traits.w
 #define matte washed.w
+// A struck player is pale above kPales, and red below.
+const float kPales = 0.7;
+const vec3 kBlow = vec3(1.25, 1.2, 1.1);
+const vec3 kHurts = vec3(0.86, 0.13, 0.09);
 #else
 const float matte = 0.0;
 uniform vec4 colDiffuse;
@@ -669,6 +675,13 @@ void main() {
 #ifdef MASONRY
   pixel = vec4(shown, 1.0);
   return;
+#endif
+#ifdef INSTANCED
+  if (struck > 0.0) {
+    // One flat color, since a light would leave dark cloth dark.
+    shown = mix(shown, struck > kPales ? kBlow : kHurts,
+                0.85 * smoothstep(0.0, kPales, struck));
+  }
 #endif
   if (ragged > 0.0) {
     float worn = 0.6 * Noise3(vec3(world.xz * 2.3, 0.0)) +

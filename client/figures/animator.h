@@ -223,6 +223,11 @@ struct Figure {
   float charred = 0.0f;
   /// From 0 to 1, after a blow.
   float flash = 0.0f;
+  /// From 1 to 0 after a blow on a player, as a flat color in world.frag.
+  float struck = 0.0f;
+  /// How far a player's upper body bends from a blow, along lean_yaw. 1 for a
+  /// usual one.
+  float flinch = 0.0f;
   float dissolve = 0.0f;
   /// From 0 to 1, for a figure back from the dead.
   float rise = 1.0f;
