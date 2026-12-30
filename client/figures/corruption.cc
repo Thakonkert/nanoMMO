@@ -297,6 +297,7 @@ class Surface {
       }
     }
     std::vector<std::pair<float, unsigned char>> most;
+    most.reserve(weights.size());
     for (const auto& [bone, weight] : weights) {
       most.emplace_back(weight, bone);
     }

@@ -149,9 +149,10 @@ std::vector<Position> PlacesBeside(const Position& stop, const Terrain& terrain,
                                    const WorldGround& ground,
                                    const Paths& paths) {
   constexpr int kTurns = 8;
-  constexpr float kStep = 0.5f;
+  constexpr int kRings = 4;
   std::vector<Position> places;
-  for (float out = kStep; out <= kBeside; out += kStep) {
+  for (int ring = 1; ring <= kRings; ++ring) {
+    const float out = kBeside * static_cast<float>(ring) / kRings;
     for (int turn = 0; turn < kTurns; ++turn) {
       const float angle =
           2.0f * std::numbers::pi_v<float> * static_cast<float>(turn) / kTurns;

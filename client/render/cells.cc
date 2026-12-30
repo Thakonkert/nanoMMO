@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <utility>
 #include <vector>
@@ -104,7 +105,8 @@ Mesh MeshOf(std::span<const Cuboid> cells, std::span<const CellCorner> skin) {
                    {corner.at.x, corner.at.y, corner.at.z, 0.0f});
     states.insert(states.end(), {corner.dice, 0.0f, 1.0f, 0.0f});
     for (const float weight : corner.weights) {
-      colors.push_back(static_cast<unsigned char>(255.0f * weight + 0.5f));
+      colors.push_back(
+          static_cast<unsigned char>(std::lround(255.0f * weight)));
     }
     colors.push_back(0);
     bones.insert(bones.end(), corner.bones.begin(), corner.bones.end());
