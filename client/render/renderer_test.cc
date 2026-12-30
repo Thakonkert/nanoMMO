@@ -157,7 +157,7 @@ TEST(Renderer, FormsAMountUnderItsRiderAndLeavesItBehind) {
   EXPECT_EQ(renderer.mounts().size(), 1u);
 }
 
-TEST(Renderer, LeavesAPetOnTheGroundWhileItsOwnerFlies) {
+TEST(Renderer, HidesThePetOfARiderUntilTheyAreOnTheGround) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
@@ -167,6 +167,10 @@ TEST(Renderer, LeavesAPetOnTheGroundWhileItsOwnerFlies) {
       content.items.by_id,
       [](const auto& item) { return item.second.look().has_pet(); });
   ASSERT_NE(pet, content.items.by_id.end());
+  const auto mount = std::ranges::find_if(
+      content.items.by_id,
+      [](const auto& item) { return item.second.has_mount(); });
+  ASSERT_NE(mount, content.items.by_id.end());
   nanommo::Renderer renderer(content);
   renderer.set_terrain(nanommo::Terrain(1, nanommo::PlainShape(content.world)),
                        0);
@@ -201,21 +205,30 @@ TEST(Renderer, LeavesAPetOnTheGroundWhileItsOwnerFlies) {
   you.elevation = 0.5f;
   step(2);
   EXPECT_EQ(renderer.PetOf(1)->dissolve, 0.0f);
-  you.leap.wings = 1.0f;
+  you.leap = {};
+  you.elevation = 0.0f;
+
+  you.wearing = {pet->first, mount->first};
   step(1);
   const float left_at = renderer.PetOf(1)->position.x;
   for (int frame = 0; frame < 10; ++frame) {
     you.position.x += 0.5f;
-    you.elevation += 0.5f;
     step(1);
   }
   ASSERT_NE(renderer.PetOf(1), nullptr);
   EXPECT_GT(renderer.PetOf(1)->dissolve, 0.3f);
   EXPECT_EQ(renderer.PetOf(1)->position.x, left_at);
   step(40);
+  EXPECT_TRUE(renderer.figures()[0].riding);
   EXPECT_EQ(renderer.PetOf(1), nullptr);
   EXPECT_NE(renderer.PetOf(2), nullptr);
 
+  you.wearing = {pet->first};
+  you.leap.aloft = true;
+  you.elevation = 3.0f;
+  step(40);
+  EXPECT_FALSE(renderer.figures()[0].riding);
+  EXPECT_EQ(renderer.PetOf(1), nullptr);
   you.leap = {};
   you.elevation = 0.0f;
   step(40);

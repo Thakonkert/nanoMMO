@@ -133,8 +133,6 @@ constexpr float kSwingOver = 0.25f;
 // Meters. Radius and height of a pet's petals.
 constexpr float kPetWide = 0.3f;
 constexpr float kPetTall = 0.6f;
-// Share of Leap::wings from which a leap is a flight, where a pet can't follow.
-constexpr float kCarried = 0.3f;
 // Minimum Loading::clear() before arrival particles show.
 constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
@@ -1174,9 +1172,10 @@ void Renderer::MovePets(float seconds) {
       // Their own pet isn't called.
       owner.pets = false;
     }
-    const bool flies =
-        owner.leap.aloft && (pet.item == 0 || owner.leap.wings > kCarried);
-    const bool stays = !flies && PetWades(pet.item != 0, DepthBy(owner, pet));
+    // From the first petals of the mount until its rider is on the ground.
+    const bool rides = MountOf(owner) != 0 || owner.riding ||
+                       (owner.leap.aloft && pet.item == 0);
+    const bool stays = !rides && PetWades(pet.item != 0, DepthBy(owner, pet));
     const uint32_t item = stays ? PetWornBy(owner) : 0;
     const auto petals = [this, &pet, &owner](bool gather) {
       if (Vector3Distance(pet.figure.position, camera_.target) >= kNearBy) {
@@ -1279,7 +1278,7 @@ void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
   const Terrain* ground = TerrainAt(at.x, at.z);
   const Terrain* own = TerrainAt(pet.position.x, pet.position.z);
   if (ground != nullptr &&
-      (owner.riding || owner.elevation > 0.0f ||
+      (owner.elevation > 0.0f ||
        at.y <= ground->HeightUnder(at.x, at.y, at.z) + kOnTheGround)) {
     pet.position.y = own->HeightUnder(pet.position.x, at.y, pet.position.z);
   }

@@ -169,20 +169,6 @@ TEST(Animator, GetsAPetOutOfTheWayOfAnOwnerWhoBacksUp) {
   }
 }
 
-TEST(Animator, HeelsAPetAfterAGallopingHorse) {
-  constexpr float kFrame = 1.0f / 60.0f;
-  nanommo::Figure owner{
-      .id = 1, .riding = true, .to = nanommo::protocol::MOTION_RUN};
-  nanommo::Figure pet;
-  for (int frame = 0; frame < 600; ++frame) {
-    owner.position.x += 6.2f * kFrame;
-    owner.yaw = 0.5f * std::numbers::pi_v<float>;
-    nanommo::Heel(pet, owner, kFrame);
-    EXPECT_LT(owner.position.x - pet.position.x, 6.0f);
-  }
-  EXPECT_NEAR(pet.speed, 6.2f, 0.2f);
-}
-
 TEST(Animator, BringsAPetToTheHandThatPetsIt) {
   constexpr float kFrame = 1.0f / 60.0f;
   for (const float away : {2.0f, 1.1f, 0.3f}) {

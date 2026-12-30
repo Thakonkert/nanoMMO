@@ -36,8 +36,6 @@ constexpr float kPetTrots = 2.8f;
 // m/s^2.
 constexpr float kPetSpeedsUp = 13.0f;
 constexpr float kPetBrakes = 40.0f;
-// More of them behind a mount, clear of its hind legs.
-constexpr float kPetBehindMount = 0.9f;
 
 // The place under the hand of an owner who pets it.
 constexpr float kPetTooNear = 0.12f;
@@ -505,15 +503,13 @@ bool PetWades(bool there, float depth) {
 }
 
 Vector3 HeelOf(const Figure& owner) {
-  const float near = kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
-  return {owner.position.x - near * std::sin(owner.yaw), owner.position.y,
-          owner.position.z - near * std::cos(owner.yaw)};
+  return {owner.position.x - kPetNear * std::sin(owner.yaw), owner.position.y,
+          owner.position.z - kPetNear * std::cos(owner.yaw)};
 }
 
 void Heel(Figure& pet, const Figure& owner, float seconds) {
   const bool called = owner.pets && owner.to == protocol::MOTION_IDLE;
-  const float near =
-      called ? kPetInReach : kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
+  const float near = called ? kPetInReach : kPetNear;
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
