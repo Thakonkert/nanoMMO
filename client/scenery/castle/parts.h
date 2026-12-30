@@ -37,6 +37,8 @@ struct Quarry {
   Skin plain;
   /// For what is built of separate stones, in the color of the trim.
   Dressed stones;
+  /// For the walls of the rooms.
+  Dressed blocks;
 };
 
 /// What's always drawn, what's drawn from nearby on top of it, and what's drawn

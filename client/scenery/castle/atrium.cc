@@ -359,9 +359,8 @@ void AddSides(Works& works, const Quarry& quarry, const Plan& plan, float reach,
       face.gaps.push_back(window);
       face.gaps.back().middle = half + middle;
     }
-    Skin stone = quarry.stone;
-    stone.shift = {13.7f * static_cast<float>(side), 0.0f};
-    AddFace(works.main, frame, face, stone);
+    AddStones(works.main, frame, face, quarry.blocks, {},
+              700u + static_cast<uint32_t>(side));
     for (const Gap& gap : face.gaps) {
       glaze(frame, gap);
     }

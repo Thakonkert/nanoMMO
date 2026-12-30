@@ -197,7 +197,12 @@ Meadows have inks by day, at dusk and by night, and the other lands wait for the
 
 ## Castles and crowns
 
-The shader of a castle hands `FlatSurface` the stones as `masonry.glsl` lays and lights them. The outline
+The shader of a castle hands `FlatSurface` the stones as `masonry.glsl` lays and lights them. The shade
+of a land is violet, since its light comes from the sky. A room is in the shade as a whole, and `StyleShade` in
+`style.glsl` gives it a warm gray of the same brightness in its place, by the share of the sky that reaches a wall
+or a floor (`styleIndoors`).
+
+The outline
 of a crown is the outline of its polygons, since `world.frag` is drawn without `discard` and a fragment
 shader can't draw past the edge of a face.
 

@@ -421,6 +421,7 @@ void main() {
 #ifdef MASONRY
   Stonework work = Lay(facing, world, eye, sun);
   facing = work.facing;
+  styleIndoors = 1.0 - smoothstep(0.92, 0.99, baked.x);
 #endif
 #ifndef MASONRY
   float level = facing.y;

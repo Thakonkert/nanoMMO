@@ -86,9 +86,6 @@ void AddFloor(Masonry& masonry, const Storeys& storeys, int storey,
     }
     return own;
   };
-  const auto inside = [&](int i, int j) {
-    return i >= 0 && j >= 0 && i < columns && j < rows;
-  };
   for (int j = 0; j < rows; ++j) {
     for (int i = 0; i < columns; ++i) {
       const std::optional<float> own = height(i, j);
@@ -108,8 +105,9 @@ void AddFloor(Masonry& masonry, const Storeys& storeys, int storey,
         continue;
       }
       const auto side = [&](int di, int dj, Vector3 a, Vector3 b) {
-        if (inside(i + di, j + dj) && !height(i + di, j + dj)) {
-          const Vector3 down{0.0f, -kThick - 0.012f, 0.0f};
+        // By a wall as well, which may have a doorway there.
+        if (!height(i + di, j + dj)) {
+          const Vector3 down{0.0f, -kThick - 0.05f, 0.0f};
           masonry.AddFlat(
               a, b, Vector3Add(b, down), Vector3Add(a, down),
               {static_cast<float>(di), 0.0f, static_cast<float>(dj)}, edge);
@@ -484,9 +482,19 @@ class WingRooms {
     skin.foot = 0.62f;
     skin.head = 0.7f;
     if (plain_) {
-      AddFace(main_, frame, shape, skin);
+      AddOver(frame, shape, skin, seed);
     } else {
-      AddPanelled(frame, shape, skin);
+      AddPanelled(frame, shape, skin, seed);
+    }
+  }
+
+  // Of stone or of plaster, by the room.
+  void AddOver(const WallFrame& frame, const FaceShape& face, const Skin& skin,
+               uint32_t seed) {
+    if (skin.stuff == Stuff::kAshlar) {
+      AddStones(main_, frame, face, quarry_.blocks, skin, seed);
+    } else {
+      AddFace(main_, frame, face, skin);
     }
   }
 
@@ -508,8 +516,9 @@ class WingRooms {
     return splayed;
   }
 
-  // Plaster over a dado of oak.
-  void AddPanelled(const WallFrame& frame, FaceShape face, const Skin& skin) {
+  // Stone or plaster over a dado of oak.
+  void AddPanelled(const WallFrame& frame, FaceShape face, const Skin& skin,
+                   uint32_t seed) {
     const float panels = hall_ ? 2.7f : 1.15f;
     const float rail = low_ + panels;
     FaceShape dado = face;
@@ -518,7 +527,7 @@ class WingRooms {
     oak.tint = Tinted(oak.tint, 0.85f);
     AddFace(main_, frame, dado, oak);
     face.v0 = rail;
-    AddFace(main_, frame, face, skin);
+    AddOver(frame, face, skin, seed);
     for (const Vector2& run : Runs(face.u0, face.u1, rail, face.gaps)) {
       AddMould(
           main_, frame, std::vector<Vector2>{{run.x, rail}, {run.y, rail}},
@@ -614,7 +623,9 @@ class WingRooms {
           gable.gaps.push_back(GapOf(opening).Inside(-0.3f));
         }
       }
-      AddFace(main_, FaceOf(wall, false), gable, over_);
+      AddOver(FaceOf(wall, false), gable, over_,
+              static_cast<uint32_t>(31 * index_) + (along_x ? 5u : 3u) +
+                  static_cast<uint32_t>(std::abs(wall.from.x + wall.from.z)));
     }
   }
 

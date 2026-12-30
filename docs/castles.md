@@ -98,6 +98,10 @@ off, a dark pane stands in each doorway in their place.
 
 - Openings are cut into the faces of the walls (`AddFace` in `client/scenery/castle/masonry.h`), with
   moldings swept along their arches, tracery and leaded glass in them.
+- The inside walls of the rooms, the stairs and [the lobby](factions.md#campus-martius) are courses of beveled
+  stones on a bed of mortar (`AddStones` in `client/scenery/castle/stones.cc`), in the colors of the castle's
+  `look`. A stone that meets a door, a window or a gable is cut along its outline. The outer walls are smooth
+  faces, whose blocks the shader paints.
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
@@ -149,9 +153,9 @@ and counts the lake round the crag as fresh water, for bulrushes and cotton gras
 `castle.frag` is `world.frag` with `MASONRY` defined, which puts `masonry.glsl` in front of its lighting.
 A corner's alpha says what it's made of, and the shader lays courses of blocks, flagstones, slates or
 boards out from the corner's texture coordinates, with a color per block, mortar in the joints, moss at the
-feet of the walls and wear along the ways people walk. Stones that are in the mesh, such as cobbles and the
-courses of a shaft, are of `Stuff::kStone`, which keeps the color of the corner. Joints widen with the size of a pixel and fade out
-into the mean of the blocks, which keeps far walls from shimmering.
+feet of the walls and wear along the ways people walk. Stones that are in the mesh, such as cobbles, the
+inside walls and the courses of a shaft, are of `Stuff::kStone`, which keeps the color of the corner. Joints widen
+with the size of a pixel and fade out into the mean of the blocks, which keeps far walls from shimmering.
 
 ### What it costs
 
@@ -174,6 +178,10 @@ time to draw there, as in the Meadows, and 8 to 14 ms of the GPU while other pro
 The table is from before the courts had cobbles and most of the ivy. In a view of the great court with a hundred
 characters the cobbles add 107,000 triangles and 22 draws and the ivy 75,000 triangles, and the frame takes about
 0.4 ms longer. In a view of the gate the ivy adds 52,000 triangles.
+
+The stones of the inside walls add about 300,000 triangles to the rooms, which are drawn from 26 m or 48 m. The
+meshes of the castle take about 0.25 s longer to build with them, and the time of a frame in the great hall changed
+by less than the noise of the measurement.
 
 ## The camera indoors
 
