@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout narrow>
     <h1>Log in</h1>
     <form method="post" action="/login">
         @csrf
@@ -14,6 +14,6 @@
             Password
             <input type="password" name="password" autocomplete="current-password" required>
         </label>
-        <button>Log in</button>
+        <button class="main">Log in</button>
     </form>
 </x-layout>
