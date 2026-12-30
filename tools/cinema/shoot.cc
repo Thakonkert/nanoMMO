@@ -156,7 +156,8 @@ absl::Status Scene::Prepare() {
       !known.ok()) {
     return known;
   }
-  animator_.set_battle(shot_.lobby() || Lands()[land_].battle);
+  animator_.set_battle(shot_.lobby() || HasBattle(shot_));
+  renderer_.set_battle(HasBattle(shot_));
   if (!shot_.lobby()) {
     return absl::OkStatus();
   }

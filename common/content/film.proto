@@ -49,6 +49,8 @@ message Cast {
   uint32 skill = 2;
   // Monster id in the shot, or 0.
   uint32 target = 3;
+  // Player id in the shot, or 0. The blows show on them and leave them alive.
+  uint32 target_player = 4;
 }
 
 // With `up`, through the air. A mount with wings opens them there.
@@ -102,6 +104,8 @@ message Player {
   // In a cinematic, with the looks, the outfit, the weapon and the name of the
   // player who watches it. The fields here are for a film.
   bool you = 16;
+  // Game time of death. 0 for one who lives.
+  float dies = 17;
 }
 
 message Monster {
@@ -325,6 +329,9 @@ message Shot {
   float fade_out = 28;
   // In place of the other cameras.
   Portrait portrait = 29;
+  // The factions of the players fight each other, in uniform, as they do in
+  // Campus Martius.
+  bool battle = 30;
 }
 
 message Film {
