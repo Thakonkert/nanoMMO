@@ -200,6 +200,9 @@ class LandMap {
   std::optional<float> level_;
   std::vector<looks::Comrade> party_;
   Place land_middle_;
+  /// Under the ground the full map is of the rooms, and else of the land.
+  bool buried_ = false;
+  Place charted_;
   float half_ = 0.0f;
   int land_ = 0;
   int zoom_ = 1;

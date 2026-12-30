@@ -132,9 +132,18 @@ void LandMap::Add(const Terrain& terrain, int land, const world::Land& entry) {
 void LandMap::Show(const Terrain& terrain, int land) {
   land_ = land;
   land_middle_ = terrain.middle();
-  half_ = terrain.half_size();
+  const auto sheet = std::ranges::find(
+      sheets_, land, [](const Sheet& each) { return each.site.land; });
+  buried_ = sheet != sheets_.end() && sheet->print.id == 0 && !castles_.empty();
+  if (buried_) {
+    charted_ = castles_.front().middle;
+    half_ = castles_.front().half;
+  } else {
+    charted_ = land_middle_;
+    half_ = terrain.half_size();
+  }
   wide_ = 1.0f;
-  middle_ = land_middle_;
+  middle_ = charted_;
   moved_ = false;
 }
 
@@ -313,10 +322,10 @@ LandMap::PageFrame LandMap::FrameOf(const MenuPage& page) {
 }
 
 void LandMap::KeepOnLand(const PageFrame& frame) {
-  Place least = land_middle_;
-  Place most = land_middle_;
+  Place least = charted_;
+  Place most = charted_;
   for (const Sheet& sheet : sheets_) {
-    const Place& middle = sheet.site.middle;
+    const Place& middle = buried_ ? charted_ : sheet.site.middle;
     least = {.x = std::min(least.x, middle.x),
              .z = std::min(least.z, middle.z)};
     most = {.x = std::max(most.x, middle.x), .z = std::max(most.z, middle.z)};
@@ -366,7 +375,7 @@ void LandMap::Steer(const PageFrame& frame, const std::vector<Figure>& figures,
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 mouse = ImGui::GetMousePos();
   const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (!moved_ && you != figures.end()) {
+  if (!moved_ && !buried_ && you != figures.end()) {
     // The player's land across the screen.
     wide_ = std::clamp((frame.max.x - min.x) / frame.across(), 1.0f, kWidest);
     middle_ = {.x = you->position.x, .z = you->position.z};

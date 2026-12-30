@@ -176,6 +176,27 @@ TEST_F(MapPage, PointsNowhereOverTheTabsAndPastTheEdgeOfTheLands) {
   EXPECT_FALSE(map_->pointed());
 }
 
+TEST_F(MapPage, OpensOnAllRoomsOfADungeonUnderTheGround) {
+  nanommo::JoinLands(false);
+  const int land = nanommo::LandNamed("Crypt");
+  const nanommo::world::Land& entry = content_.world.lands(land);
+  const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
+                                 nanommo::ShapeOf(content_.world, land));
+  map_ = std::make_unique<LandMap>();
+  map_->Add(terrain, land, entry);
+  map_->Show(terrain, land);
+  figures_.front().position = {0.0f, 0.0f, 0.0f};
+  const std::optional<Place> first = Click({500.0f, 30.0f});
+  const std::optional<Place> last = Click({1200.0f, 770.0f});
+  ASSERT_TRUE(first && last);
+  for (const nanommo::castle::Wing& wing : entry.castle().wings()) {
+    EXPECT_LT(first->x, wing.in().x0()) << wing.name();
+    EXPECT_LT(first->z, wing.in().z0()) << wing.name();
+    EXPECT_GT(last->x, wing.in().x1()) << wing.name();
+    EXPECT_GT(last->z, wing.in().z1()) << wing.name();
+  }
+}
+
 TEST_F(MapPage, FollowsADragWithThePlaceUnderThePointer) {
   constexpr ImVec2 kFrom{770.0f, 400.0f};
   constexpr ImVec2 kTo{770.0f, 340.0f};

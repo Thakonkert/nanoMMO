@@ -73,7 +73,7 @@ A stage has up to 32 devices, one per bit of `Dungeon.lit`.
   and how many of its devices or kills are done.
 - Gates, fires and bells are heard from their place in the room, by sounds from code (`client/sound/devices.h`).
   A bell of 0.6 m rings at a higher pitch than one of 1.5 m.
-- The map shows the floor plan of the rooms, without the land around them.
+- The map shows the floor plan of the rooms, without the land around them. The full map opens on all of it.
 
 ## Checks
 
