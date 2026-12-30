@@ -17,6 +17,11 @@ void Slab(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed, float alpha,
 void Hollow(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
             float lights);
 
+enum class Outline { kSquare, kRound };
+
+/// Ember light that rises from the foot of a skill that is ready.
+void FootLight(ImDrawList* draw, ImVec2 min, ImVec2 max, Outline outline);
+
 /// The red block of a main button, for text in kChalk.
 void DrawMainBlock(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
                    bool hovered);

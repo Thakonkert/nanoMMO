@@ -1,5 +1,6 @@
 #include "client/ui/looks/slab.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -84,6 +85,40 @@ void Slab(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed, float alpha,
   draw->AddCallback(BeginPlank, &plank, sizeof(plank));
   Block(draw, min, max, seed, Faded(kSoot, alpha));
   draw->AddCallback(EndShaded);
+}
+
+void FootLight(ImDrawList* draw, ImVec2 min, ImVec2 max, Outline outline) {
+  constexpr int kRows = 12;
+  constexpr float kRises = 0.62f;
+  constexpr float kStrong = 0.78f;
+  const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+  const float middle = (min.x + max.x) / 2.0f;
+  const float reach = (max.x - min.x) / 2.0f;
+  const unsigned int first = draw->_VtxCurrentIdx;
+  draw->PrimReserve(6 * kRows, 2 * (kRows + 1));
+  for (int row = 0; row <= kRows; ++row) {
+    // Closer together at the foot, where a circle turns the most.
+    const float step = static_cast<float>(row) / kRows;
+    const float up = step * step;
+    const float y = max.y - up * kRises * (max.y - min.y);
+    const float from_middle = (y - (min.y + max.y) / 2.0f) / reach;
+    const float wide =
+        outline == Outline::kRound
+            ? reach *
+                  std::sqrt(std::max(1.0f - from_middle * from_middle, 0.0f))
+            : reach;
+    const float left = 1.0f - up;
+    const ImU32 color = Faded(Mixed(kFlame, kCoal, std::min(2.0f * up, 1.0f)),
+                              kStrong * left * left);
+    draw->PrimWriteVtx({middle - wide, y}, white, color);
+    draw->PrimWriteVtx({middle + wide, y}, white, color);
+  }
+  for (unsigned int row = 0; row < kRows; ++row) {
+    const unsigned int at = first + 2 * row;
+    for (const unsigned int corner : {at, at + 1, at + 3, at, at + 3, at + 2}) {
+      draw->PrimWriteIdx(static_cast<ImDrawIdx>(corner));
+    }
+  }
 }
 
 void DrawMainBlock(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,

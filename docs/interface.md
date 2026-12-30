@@ -145,6 +145,7 @@ their licenses, and the build copies them next to the client.
 | Cream | The paper of the maps |
 | Red | Health, damage, what's hostile, and the main button of a window |
 | Mustard | The one accent, for the tab in front, experience, gold and an item picked |
+| Ember | The light under a skill that is ready |
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
@@ -255,7 +256,11 @@ events have windows over the world as well.
 - Your health, your experience and the hotbar are hidden while you're dead, and the touch controls with them.
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
   and come up again at once.
-- The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone.
+- The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone. Health is in
+  two tones of blood, the lighter one along the upper part (`looks::BloodMeter`).
+- A skill that can be used has an ember light at the foot of its slot, or of its round button on a phone
+  (`looks::FootLight`). It is gone while the skill is on cooldown or lacks a target. The labels of the keys are chalk
+  on a dark chip.
 - Names go to those the player asked for in the settings, then the party in mustard, then up to six
   others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
@@ -343,7 +348,7 @@ computer and in a browser.
 |---|---|
 | Strokes that swell, knife-cut edges and hatching, from a seed | `hand.cc` |
 | Blocks, meters and carved words | `carve.cc` |
-| The wood of the windows, the hollows for items and the main button | `slab.cc` |
+| The wood of the windows, the hollows for items, the main button and the light under a ready skill | `slab.cc` |
 | The shaders of the wood and the smoke, and the noise they share | `shaded.cc` |
 | Icons, drawn as paths | `icons.cc` |
 | The grounds, and the ink that stands for each color of the theme | `grounds.cc` |

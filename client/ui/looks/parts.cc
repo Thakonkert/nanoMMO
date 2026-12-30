@@ -131,7 +131,7 @@ void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                 ImU32 color, const char* text) {
   ImU32 full = InkFor(color, Ground::kInk);
   if (full == kVermilion || (full == color && color != kOchre)) {
-    full = kRed;
+    full = kFreshBlood;
   }
   const bool said = text != nullptr && text[0] != '\0';
   const float thick =

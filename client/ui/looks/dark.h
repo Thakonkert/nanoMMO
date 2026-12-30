@@ -20,6 +20,9 @@ inline constexpr ImU32 kVermilion = IM_COL32(214, 72, 44, 255);
 /// The main button and the first letter of a story, and the button hovered.
 inline constexpr ImU32 kBlood = IM_COL32(122, 28, 22, 255);
 inline constexpr ImU32 kFreshBlood = IM_COL32(158, 38, 27, 255);
+/// The foot of the light under a ready skill, and where it dies away.
+inline constexpr ImU32 kFlame = IM_COL32(242, 138, 48, 255);
+inline constexpr ImU32 kCoal = IM_COL32(176, 44, 16, 255);
 
 /// wide is in points at scale 1.
 void Hairline(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
