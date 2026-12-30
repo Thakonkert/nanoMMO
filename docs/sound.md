@@ -39,6 +39,7 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
 | A land | `songs` of the land in `data/world.txtpb` |
 | An open land, while the guild of the player is at war | `war_songs` of the world |
 | A dungeon or a battle, also during a war | `songs` of its land |
+| The [lobbies](factions.md#campus-martius) of a battle | `lobby_songs` of its land, or its `songs` without them |
 | A place whose songs have no file in the folder | all songs |
 
 | Change | Time |
