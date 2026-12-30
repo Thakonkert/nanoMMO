@@ -17,6 +17,8 @@
 #include "client/figures/nameplates.h"
 #include "client/i18n/translations.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/theme.h"
@@ -37,16 +39,20 @@ constexpr float kLevelScale = 1.5f;
 constexpr float kStart = 0.4f;
 constexpr float kRise = 1.2f;
 
-// As a share of a monster's height.
+// As shares of a monster's height.
 constexpr float kBesideFrom = 0.45f;
+constexpr float kCutAt = 0.62f;
 
 // In points from the middle of a monster, yours to the right of it.
-constexpr std::array<float, 3> kYourPlaces = {66.0f, 158.0f, 110.0f};
-constexpr std::array<float, 3> kYourHeights = {0.0f, -10.0f, -56.0f};
+constexpr std::array<ImVec2, 3> kYourPlaces = {
+    {{100.0f, 19.0f}, {192.0f, 16.0f}, {144.0f, -41.0f}}};
 constexpr std::array<float, 3> kTheirPlaces = {-48.0f, -128.0f, -88.0f};
 
+// Radians. Another count than the places, for twelve different cuts in a row.
+constexpr std::array<float, 4> kLeans = {-0.36f, 0.26f, -0.14f, 0.4f};
+
 // Points. Few sizes, since the font is rasterized for each of them.
-constexpr std::array<float, 4> kYourSizes = {46.0f, 53.0f, 62.0f, 72.0f};
+constexpr std::array<float, 4> kYourSizes = {43.0f, 50.0f, 58.0f, 68.0f};
 constexpr float kYourOther = 42.0f;
 constexpr float kTheirSize = 27.0f;
 
@@ -56,6 +62,13 @@ constexpr int kOutline = 10;
 constexpr float kLands = 0.09f;
 constexpr float kSettles = 0.18f;
 constexpr float kHolds = 0.3f;
+constexpr float kCutSettles = 0.13f;
+constexpr float kCutFades = 0.8f;
+// Of a hit whose place a newer one takes, at the latest.
+constexpr float kLeaves = 0.1f;
+
+// Points a second.
+constexpr float kCutRises = 26.0f;
 
 // Share of a new hit in the average of your hits.
 constexpr float kNewest = 0.2f;
@@ -66,20 +79,12 @@ struct Inks {
   ImU32 foot;
 };
 
-constexpr Inks kLightHit = {IM_COL32(250, 241, 218, 255),
-                            IM_COL32(226, 178, 92, 255)};
-constexpr Inks kHeavyHit = {IM_COL32(252, 218, 140, 255),
-                            IM_COL32(214, 84, 44, 255)};
+constexpr Inks kLevelInks = {IM_COL32(250, 241, 218, 255),
+                             IM_COL32(226, 178, 92, 255)};
 constexpr Inks kHurtInks = {IM_COL32(236, 132, 108, 255),
                             IM_COL32(176, 40, 38, 255)};
 constexpr Inks kHealInks = {IM_COL32(216, 232, 182, 255),
                             IM_COL32(104, 156, 84, 255)};
-
-ImU32 Between(ImU32 from, ImU32 to, float share) {
-  const ImVec4 a = ImGui::ColorConvertU32ToFloat4(from);
-  const ImVec4 b = ImGui::ColorConvertU32ToFloat4(to);
-  return ImGui::ColorConvertFloat4ToU32(ImLerp(a, b, share));
-}
 
 ImU32 InkOf(const Color& color) {
   if (ColorIsEqual(color, kHurt)) {
@@ -92,11 +97,7 @@ Inks InksOf(const Popup& popup) {
   if (ColorIsEqual(popup.color, kHurt)) {
     return kHurtInks;
   }
-  if (ColorIsEqual(popup.color, kHeal)) {
-    return kHealInks;
-  }
-  return {.top = Between(kLightHit.top, kHeavyHit.top, popup.heavy),
-          .foot = Between(kLightHit.foot, kHeavyHit.foot, popup.heavy)};
+  return ColorIsEqual(popup.color, kHeal) ? kHealInks : kLevelInks;
 }
 
 float SizeOf(const Popup& popup) {
@@ -120,8 +121,40 @@ void Scale(ImDrawList* draw, int from, ImVec2 around, float scale) {
   }
 }
 
-void DrawCut(ImDrawList* draw, const Popup& popup, const PopupPose& pose,
-             Vector2 at) {
+// Turns and scales what was drawn since the vertex `from`, with the middle of
+// its bounds on `middle`. The line of a font has more room over its digits than
+// under them.
+void Center(ImDrawList* draw, int from, ImVec2 middle, float radians,
+            float scale) {
+  ImRect bounds(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
+  for (int i = from; i < draw->VtxBuffer.Size; ++i) {
+    bounds.Add(draw->VtxBuffer[i].pos);
+  }
+  const ImVec2 center = bounds.GetCenter();
+  const float along = scale * std::cos(radians);
+  const float across = scale * std::sin(radians);
+  for (int i = from; i < draw->VtxBuffer.Size; ++i) {
+    ImVec2& at = draw->VtxBuffer[i].pos;
+    const ImVec2 out{at.x - center.x, at.y - center.y};
+    at = {middle.x + along * out.x - across * out.y,
+          middle.y + across * out.x + along * out.y};
+  }
+}
+
+void WriteOutline(ImDrawList* draw, ImFont* font, float tall, ImVec2 corner,
+                  float shown, const std::string& text) {
+  const float reach = 0.042f * tall;
+  for (int i = 0; i < kOutline; ++i) {
+    const float turn = 2.0f * PI * static_cast<float>(i) / kOutline;
+    looks::Write(
+        draw, font, tall,
+        {corner.x + reach * std::cos(turn), corner.y + reach * std::sin(turn)},
+        Faded(looks::kInk, shown), text);
+  }
+}
+
+void DrawNumber(ImDrawList* draw, const Popup& popup, const PopupPose& pose,
+                Vector2 at) {
   const bool yours = popup.scale >= 1.0f;
   const float tall = std::round(Ui(SizeOf(popup)));
   ImFont* font = yours ? GetFonts().bold : GetFonts().number;
@@ -129,16 +162,9 @@ void DrawCut(ImDrawList* draw, const Popup& popup, const PopupPose& pose,
   const ImVec2 corner{at.x - extent.x / 2.0f, at.y - extent.y};
   const int first = draw->VtxBuffer.Size;
   if (yours) {
-    const float reach = 0.042f * tall;
-    looks::Write(draw, font, tall, {corner.x, corner.y + 2.4f * reach},
+    looks::Write(draw, font, tall, {corner.x, corner.y + 0.1f * tall},
                  Faded(looks::kInk, 0.4f * pose.shown), popup.text);
-    for (int i = 0; i < kOutline; ++i) {
-      const float turn = 2.0f * PI * static_cast<float>(i) / kOutline;
-      looks::Write(draw, font, tall,
-                   {corner.x + reach * std::cos(turn),
-                    corner.y + reach * std::sin(turn)},
-                   Faded(looks::kInk, pose.shown), popup.text);
-    }
+    WriteOutline(draw, font, tall, corner, pose.shown, popup.text);
     const Inks inks = InksOf(popup);
     const int top = draw->VtxBuffer.Size;
     looks::Write(draw, font, tall, corner, Faded(inks.top, pose.shown),
@@ -155,20 +181,56 @@ void DrawCut(ImDrawList* draw, const Popup& popup, const PopupPose& pose,
   Scale(draw, first, {at.x, at.y - extent.y / 2.0f}, pose.scale);
 }
 
+// Channels of the draw list. A cut goes under the numbers of all hits.
+enum Layer : int { kCuts, kNumbers, kLayers };
+
+// `beside` is on the middle of the monster, at kCutAt of its height.
+void DrawHit(ImDrawList* draw, ImDrawListSplitter& layers, const Popup& popup,
+             const PopupPose& pose, Vector2 beside) {
+  const ImVec2& place = kYourPlaces[popup.turn % kYourPlaces.size()];
+  const float lean = kLeans[popup.turn % kLeans.size()];
+  const ImVec2 middle{beside.x + Ui(place.x),
+                      beside.y + Ui(place.y - kCutRises * popup.age)};
+  layers.SetCurrentChannel(draw, kCuts);
+  looks::DrawSlash(draw,
+                   {.middle = middle,
+                    .lean = lean,
+                    .heavy = popup.heavy,
+                    .seed = popup.turn + 3u},
+                   popup.age);
+  layers.SetCurrentChannel(draw, kNumbers);
+  ImFont* font = GetFonts().number;
+  const float tall = std::round(Ui(SizeOf(popup)));
+  const int first = draw->VtxBuffer.Size;
+  WriteOutline(draw, font, tall, middle, pose.shown, popup.text);
+  looks::Write(draw, font, tall, middle, Faded(looks::kChalk, pose.shown),
+               popup.text);
+  Center(draw, first, middle, lean, pose.scale);
+}
+
 }  // namespace
+
+bool OnCut(const Popup& popup) { return popup.monster && popup.scale >= 1.0f; }
 
 PopupPose PoseOf(const Popup& popup) {
   PopupPose pose;
+  if (OnCut(popup)) {
+    const float left = std::max(1.0f - popup.age / kCutSettles, 0.0f);
+    pose.scale = 1.0f + 0.5f * left * left;
+    pose.shown = std::clamp(
+        (looks::kSlashes - popup.age) / (looks::kSlashes - kCutFades), 0.0f,
+        1.0f);
+    return pose;
+  }
   const float share = popup.age / CombatText::kLife;
   pose.shown = std::clamp((1.0f - share) * 8.0f, 0.0f, 1.0f);
   if (popup.scale < 1.0f) {
     pose.rise = kRise * share;
     return pose;
   }
-  const float large = 0.25f + 0.2f * popup.heavy;
   if (popup.age < kLands) {
     const float left = 1.0f - popup.age / kLands;
-    pose.scale = 0.94f + (large + 0.06f) * left * left;
+    pose.scale = 0.94f + 0.31f * left * left;
   } else if (popup.age < kSettles) {
     pose.scale = 0.94f + 0.06f * (popup.age - kLands) / (kSettles - kLands);
   } else {
@@ -191,6 +253,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
       popup.color = kHit;
       popup.turn = event.player() == you ? yours_++ : theirs_++;
       if (event.player() == you) {
+        LeavePlaceTo(popup);
         const auto amount = static_cast<float>(event.amount());
         if (usual_ > 0.0f) {
           popup.heavy = std::clamp(amount / usual_ - 1.15f, 0.0f, 1.0f);
@@ -219,6 +282,15 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
   popups_.push_back(std::move(popup));
 }
 
+void CombatText::LeavePlaceTo(const Popup& hit) {
+  for (Popup& popup : popups_) {
+    if (OnCut(popup) && popup.unit == hit.unit &&
+        (hit.turn - popup.turn) % kYourPlaces.size() == 0) {
+      popup.age = std::max(popup.age, looks::kSlashes - kLeaves);
+    }
+  }
+}
+
 void CombatText::Update(float seconds) {
   for (Popup& popup : popups_) {
     popup.age += seconds;
@@ -231,6 +303,9 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+  ImDrawListSplitter layers;
+  layers.Split(draw, kLayers);
+  layers.SetCurrentChannel(draw, kNumbers);
   for (const Popup& popup : text.popups()) {
     const auto figure =
         std::ranges::find_if(figures, [&popup](const Figure& figure) {
@@ -241,9 +316,12 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
       continue;
     }
     const PopupPose pose = PoseOf(popup);
-    // They rise beside a monster, clear of its frame at the top.
+    // They're beside a monster, clear of its frame at the top.
     const bool beside = figure->monster;
-    const float start = Above(*figure) * (beside ? kBesideFrom : 1.0f) + kStart;
+    const bool cut = OnCut(popup);
+    const float start =
+        cut ? kCutAt * Above(*figure)
+            : Above(*figure) * (beside ? kBesideFrom : 1.0f) + kStart;
     const Vector3 over{figure->position.x,
                        figure->position.y + start + pose.rise,
                        figure->position.z};
@@ -252,14 +330,16 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
       continue;
     }
     Vector2 at = GetWorldToScreen(over, camera);
-    if (beside && popup.scale >= 1.0f) {
-      at.x += Ui(kYourPlaces[popup.turn % kYourPlaces.size()]);
-      at.y += Ui(kYourHeights[popup.turn % kYourHeights.size()]);
-    } else if (beside) {
+    if (cut) {
+      DrawHit(draw, layers, popup, pose, at);
+      continue;
+    }
+    if (beside) {
       at.x += Ui(kTheirPlaces[popup.turn % kTheirPlaces.size()]);
     }
-    DrawCut(draw, popup, pose, at);
+    DrawNumber(draw, popup, pose, at);
   }
+  layers.Merge(draw);
 }
 
 }  // namespace nanommo
