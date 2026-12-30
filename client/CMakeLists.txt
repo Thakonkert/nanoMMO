@@ -73,6 +73,18 @@ if(EMSCRIPTEN)
     PROPERTIES COMPILE_DEFINITIONS "NANOMMO_GATEWAY=\"${NANOMMO_GATEWAY}\"")
 else()
   target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/datagrams.cc net/servers.cc)
+  if(NANOMMO_PACKAGE)
+    set(server nanommo-live.nenuadrian.com)
+  elseif(ANDROID)
+    # The computer that runs the emulator.
+    set(server 10.0.2.2)
+  else()
+    set(server localhost)
+  endif()
+  set(NANOMMO_SERVER ${server} CACHE STRING
+    "The address the Server field starts with")
+  set_source_files_properties(net/servers.cc
+    PROPERTIES COMPILE_DEFINITIONS "NANOMMO_SERVER=\"${NANOMMO_SERVER}\"")
 endif()
 # raylib has no call for a cursor of our own or for the events of a button, and
 # compiles GLFW in.
@@ -115,6 +127,9 @@ add_custom_target(nanommo_client_assets ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
     ${CMAKE_CURRENT_SOURCE_DIR}/assets/po
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/po
+  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/authorities
+    ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/authorities
   COMMAND ${CMAKE_COMMAND} -E make_directory
     ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -131,6 +146,10 @@ option(NANOMMO_PACK_CONTENT "Ship the content sealed in content.pack"
   ${pack_content})
 set(content_pack ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content.pack)
 set(shipped fonts images po)
+# A browser checks the gateway with its own authorities.
+if(NOT EMSCRIPTEN)
+  list(APPEND shipped authorities)
+endif()
 if(NANOMMO_PACK_CONTENT)
   if(ANDROID)
     set(NANOMMO_HOST_PACKER "" CACHE FILEPATH

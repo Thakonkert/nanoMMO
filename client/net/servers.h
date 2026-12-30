@@ -21,7 +21,7 @@ struct ServerRow {
 };
 
 /// The host argument, the last address that worked, or the default, which is
-/// localhost, and NANOMMO_GATEWAY in a browser.
+/// NANOMMO_SERVER, and NANOMMO_GATEWAY in a browser.
 ServerRow FirstServerRow(const std::optional<std::string>& host,
                          const std::string& last);
 
@@ -40,7 +40,7 @@ absl::StatusOr<ServerAuthority> LearnServerAuthority(
 absl::Status TrustServerAuthority(const std::string& address,
                                   const ServerAuthority& authority);
 
-/// The saved one, or nullopt.
+/// The one saved or shipped for the address, or nullopt.
 std::optional<SavedAuthority> TrustedFor(const std::string& address);
 
 /// Notice under the server field. Empty if none.

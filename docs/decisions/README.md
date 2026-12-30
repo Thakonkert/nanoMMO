@@ -110,7 +110,8 @@ The records by what they're about, each group in the order they were written.
 | [0011](0011-a-login-server-of-its-own.md) | A separate login server, with Argon2id and one-time tokens | Accepted | 5, 6 |
 | [0014](0014-tls-with-an-authority-of-our-own.md) | TLS 1.3 between the clients and the servers, with a private certificate authority | Accepted, amended by [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | 14 |
 | [0025](0025-the-server-checks-what-a-client-asks-for.md) | The server checks what a client asks for, and a red-team client tries it | Accepted | 72 |
-| [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | A downloaded client asks for its server, and trusts a server's authority once its player has compared its fingerprint | Accepted | 116 |
+| [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | A downloaded client asks for its server, and trusts a server's authority once its player has compared its fingerprint | Accepted, amended by [0075](0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md) | 116 |
+| [0075](0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md) | A downloaded client starts at our server and ships its authority | Accepted | 0.118.79 |
 
 ### The client
 

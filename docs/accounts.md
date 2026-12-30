@@ -211,7 +211,7 @@ scripts/certificates.sh tls play.example.com 203.0.113.7
 |---|---|---|
 | Servers | certificate and key from `NANOMMO_TLS_CERTIFICATE` and `NANOMMO_TLS_KEY` | `tls/server.crt` and `tls/server.key` in the repository they were built from, or else in the folder they run in, as in Docker |
 | Bots | certificates signed by the authority in `NANOMMO_TLS_CA`, checking the server's name is on the certificate, as the client does | `tls/ca.crt` |
-| Client | the authority its player trusted for the server's address after comparing its fingerprint, kept in `authorities/` beside its settings, otherwise `NANOMMO_TLS_CA` ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)) | `tls/ca.crt` in a developer's build |
+| Client | the authority its player trusted for the server's address after comparing its fingerprint, kept in `authorities/` beside its settings, otherwise `NANOMMO_TLS_CA`, otherwise the one in the `authorities/` that the client ships ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md), [decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)) | `tls/ca.crt` in a developer's build |
 
 OpenSSL checks the name, and a refused handshake gives the reason, such as a name the certificate
 lacks, an authority from another copy of the repo, or an expired certificate. In Docker Compose the

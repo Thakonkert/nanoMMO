@@ -271,7 +271,8 @@ MySQL, Redis and Consul stay on Compose's network.
 The `certificates` service makes an authority for the stack and a server certificate signed for
 `NANOMMO_PUBLIC_HOST` in the `tls` volume, since a client checks that the certificate names the
 address it dialled. A changed `NANOMMO_PUBLIC_HOST` gets a new certificate from the same authority at
-the next start. The service log ends with the authority's SHA-256 fingerprint, which a client of the
+the next start. `docker compose run --rm --no-deps certificates /tls play.example.com` adds a second name, such
+as a domain beside the address, which the login server sends after a restart. The service log ends with the authority's SHA-256 fingerprint, which a client of the
 release's version shows at its first login to `NANOMMO_PUBLIC_HOST`, and the player trusts the servers
 once the two match
 ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).

@@ -23,11 +23,6 @@ struct Args {
   bool operator==(const Args&) const = default;
 };
 
-inline constexpr std::string_view kThisComputer = "localhost";
-
-/// The host's loopback address as seen from the Android emulator.
-inline constexpr std::string_view kEmulatorsComputer = "10.0.2.2";
-
 /// `nanommo_client [--pack FILE] [HOST [udp|tcp]]`,
 /// or `--offline`, or `--watch FOLDER [LAND]`, or `--view FOLDER [NAME]` in
 /// place of the host.
