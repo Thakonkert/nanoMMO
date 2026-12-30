@@ -1058,11 +1058,11 @@ TEST(Content, RefusesIdlesThatDontAddUp) {
   EXPECT_EQ(refused(nod("weight: 1 over: \"slouch\"", nods)),
             "the idle \"nod\" plays over \"slouch\", which takes a fidget and "
             "a stance");
-  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 first: true cold: true", nods)), "");
+  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 first: true", nods)), "");
   EXPECT_EQ(refused(nod("weight: 1 first: true", nods)),
             "the idle \"nod\" comes first, which takes a fidget of NPCs");
-  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 kind: STANCE cold: true", nods)),
-            "the idle \"nod\" is for the cold, which takes a fidget of NPCs");
+  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 kind: STANCE first: true", nods)),
+            "the idle \"nod\" comes first, which takes a fidget of NPCs");
 
   const std::string shakes =
       "keys { at_ms: 100 aside: 0.1 } keys { at_ms: 200 aside: -0.1 "

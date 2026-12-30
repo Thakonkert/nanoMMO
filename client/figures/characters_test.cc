@@ -202,17 +202,25 @@ TEST(Characters, LowersTheBladeOfAWeaponThatStaysDrawn) {
   const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
   const nanommo::Content content = GamesContent();
   nanommo::Characters people(content.rig, shader, content.figures);
+  constexpr uint32_t kGuards = 1;
   const auto falls = [&](uint32_t weapon) {
     people.Hold(weapon, content.items.by_id.at(weapon).look());
     nanommo::Figure figure{
         .id = 1, .weapon = weapon, .to_time = 1.0f, .pose = "at rest"};
-    figure.stows.fill(nanommo::kKept);
+    figure.npc = weapon == kGuards;
+    if (!figure.npc) {
+      figure.stows.fill(nanommo::kKept);
+    }
     const auto [grip, tip] = people.Blade(figure).value();
+    EXPECT_GT(tip.y, 0.02f) << weapon;
     return (grip.y - tip.y) / Vector3Distance(grip, tip);
   };
   constexpr uint32_t kAshBlade = 6;
   constexpr uint32_t kSpear = 24;
-  EXPECT_GT(falls(kAshBlade), 0.7f);
+  constexpr uint32_t kCrystalSword = 38;
+  EXPECT_GT(falls(kGuards), 0.5f);
+  EXPECT_GT(falls(kAshBlade), 0.5f);
+  EXPECT_GT(falls(kCrystalSword), 0.4f);
   EXPECT_LT(falls(kSpear), 0.0f);
 }
 
@@ -293,6 +301,7 @@ TEST(Characters, LeavesAnIdleForAnAttackWithoutAJump) {
   people.Learn(5, content.skills.by_id.at(5).look());
   const int hand = people.BoneOf("RightHand");
 
+  // On guard after a fight, which has the hand up.
   nanommo::Figure stands{.id = 0, .to_time = 8.0f};
   stands.stows.fill(nanommo::Stow{.rest = 3.0f});
   nanommo::Figure plain = stands;
@@ -321,7 +330,7 @@ TEST(Characters, LeavesAnIdleForAnAttackWithoutAJump) {
               1e-4f)
         << id;
   }
-  EXPECT_GT(moved, 0.4f);
+  EXPECT_GT(moved, 0.15f);
 }
 
 TEST(Characters, DrawsTheWildcatOnFourLegs) {

@@ -189,7 +189,7 @@ void LoginScene::Stand(Figure figure, int place, float turn, float seconds) {
   figure.riding = Rides(figure);
   const float yaw = out + (place == 0 ? turn : -0.09f * spot.x) +
                     (figure.riding ? kAside : 0.0f);
-  figure.pose = kPose;
+  figure.pose = kAtRest;
   figure.stows.fill(kKept);
   if (added) {
     there.at = to;

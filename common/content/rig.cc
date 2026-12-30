@@ -417,11 +417,10 @@ absl::Status CheckIdles(
           absl::StrCat("the ", name, " plays over \"", idle.over(),
                        "\", which takes a fidget and a stance"));
     }
-    if ((idle.first() || idle.cold()) &&
+    if (idle.first() &&
         (idle.kind() != rig::Idle::FIDGET || idle.npcs().empty())) {
       return absl::InvalidArgumentError(absl::StrCat(
-          "the ", name, idle.first() ? " comes first" : " is for the cold",
-          ", which takes a fidget of NPCs"));
+          "the ", name, " comes first, which takes a fidget of NPCs"));
     }
     if ((idle.kind() == rig::Idle::FIDGET ||
          idle.kind() == rig::Idle::PETTED) &&

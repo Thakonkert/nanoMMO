@@ -180,8 +180,6 @@ struct Figure {
   float glance = 0.0f;
   /// From 0 to 1, for an NPC that has stopped for a player.
   float heed = 0.0f;
-  /// From 0 to 1, for an NPC at night or in the rain.
-  float cold = 0.0f;
   /// An NPC that walked or turned before it stood.
   bool stopped = false;
   /// In meters off the ground.
@@ -399,9 +397,6 @@ class Animator {
 
   /// Seconds in which an NPC leaves its idles for a player.
   static constexpr float kHeeds = 0.4f;
-
-  /// Seconds in which an NPC gets cold.
-  static constexpr float kCools = 3.0f;
 
   /// In seconds, from the start of the fall and after the landing.
   static constexpr float kCrumbleFrom = 0.15f;
