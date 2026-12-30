@@ -136,16 +136,3 @@ shots {
   music: 0.3
   music_from: 36
 }
-
-# ---- The Crypt --------------------------------------------------------------
-
-shots {
-  id: "crypt-at-night"
-  land: "Crypt"
-  seconds: 50
-  sky { weather: "MIST" strength: 0.35 }
-  players { id: 2 name: "elaine" at { x: -42 z: -166 } level: 11 weapon: 1 wearing: [8, 9, 10] }
-  shoulder { player: 2 look { x: -200 z: -300 up: 3 } back: 3.2 back_end: 2.4 up: 2.0 side: 0.7 fov: 52 tall_fov: 66 }
-  music: 0.3
-  music_from: 2
-}

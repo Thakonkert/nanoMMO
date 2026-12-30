@@ -156,6 +156,8 @@ class App {
   // Clears the movement and the attack of the next input.
   void StandStill();
   void Arrive(Link& connection);
+  /// Those of a dungeon, by its cleared stages.
+  void OpenDoors(const protocol::Dungeon& dungeon);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   /// Draws the land that the player is in and lists the others in coming_.
   void DrawLands();
@@ -239,12 +241,14 @@ class App {
   void DrawTouchControls(float dash_cooling) const;
   /// Nameplates, speech bubbles, damage numbers and names of drops.
   void DrawOverWorld(Link& connection, const Terrain& terrain);
-  /// Gates, standing glass, drops, and plants and crystals share the F key, in
-  /// this order.
+  /// Gates, standing glass, devices of a dungeon, drops, and plants and
+  /// crystals share the F key, in this order.
   void OfferKey(Link& connection, const Terrain& terrain);
   /// The progress of a harvest, or the name of the nearest plant or crystal
   /// with the F key. Returns its ResourceNode id, 0 if none.
   uint32_t OfferHarvest(Link& connection, bool pressed);
+  /// Of the current stage, from 1, or 0.
+  uint32_t DeviceNear(const protocol::World& world) const;
   /// Over a plant or a crystal, with what it takes to harvest while the pointer
   /// is on it.
   void NameNode(Link& connection, const Harvestable& node, bool key) const;
@@ -321,6 +325,8 @@ class App {
   // The land of the world, or of the login before the player arrives. All tiles
   // of a joined world.
   std::vector<Terrain> tiles_;
+  // Stages of a dungeon that are cleared in its terrain.
+  int opened_ = 0;
   std::unique_ptr<const WorldGround> ground_;
   // Among tiles_, nullptr without them.
   const Terrain* terrain_ = nullptr;

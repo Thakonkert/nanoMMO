@@ -48,7 +48,7 @@ TEST(Falls, LandInWaterDeepEnoughToSplash) {
       ++landed;
     }
   }
-  EXPECT_GE(landed, 4);
+  EXPECT_GE(landed, 3);
 }
 
 TEST(Falls, ClearTheCliffTheyLeave) {

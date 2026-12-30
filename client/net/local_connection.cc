@@ -120,6 +120,11 @@ void LocalConnection::Spawn() {
   if (Lands()[land_].battle) {
     world_->battlefield().Reset();
   }
+  if (Lands()[land_].dungeon) {
+    const world::Land land = LandOf(content_->world, land_);
+    world_->SetStages(land, std::make_shared<const StageGrounds>(
+                                GroundsOf(land, world_->terrain())));
+  }
 }
 
 void LocalConnection::KeepChat(const std::deque<protocol::Chat>& earlier) {
@@ -226,6 +231,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   }
   if (input.harvest() != 0) {
     done.Update(DoHarvest(*world_, kYou, input.harvest()));
+  }
+  if (input.use() != 0) {
+    done.Update(DoUse(*world_, kYou, input.use()));
   }
   if (input.ride()) {
     done.Update(world_->Ride(kYou));
@@ -377,6 +385,9 @@ void LocalConnection::Show() {
   world.MergeFrom(YouIn(kYou, you, kSeed + Lands()[you.land].seed, you.land,
                         inputs_.acked(kYou)));
   world.set_joined(joined_);
+  if (std::optional<protocol::Dungeon> dungeon = world_->delve().Shown()) {
+    *world.mutable_dungeon() = *std::move(dungeon);
+  }
   if (full) {
     world.mutable_designs()->insert(you.designs.begin(), you.designs.end());
   }

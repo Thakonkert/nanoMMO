@@ -1549,6 +1549,22 @@ void Renderer::set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks) {
   here->set_hall(std::move(hall), std::move(bulks));
 }
 
+void Renderer::set_dungeon(const protocol::Dungeon& dungeon) {
+  if (LandScene* here = Here()) {
+    here->set_dungeon(dungeon);
+  }
+}
+
+std::span<const Mechanisms::Heard> Renderer::devices_heard() const {
+  const LandScene* here = Here();
+  return here != nullptr ? here->heard() : std::span<const Mechanisms::Heard>();
+}
+
+bool Renderer::Underground() const {
+  const LandScene* here = Here();
+  return here != nullptr && here->buried();
+}
+
 float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
   if (!shadows_ || scenes_.empty() || !shadow_map_->ready()) {
     return 0.0f;
@@ -1697,7 +1713,7 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
   }
   // The water is too far down for them from above.
   if (!reflections_on_ || !parts_.water || seas.empty() || frame.aloft > 0.5f ||
-      camera.position.y <= Terrain::kSeaLevel) {
+      Underground() || camera.position.y <= Terrain::kSeaLevel) {
     return false;
   }
   LandScene::Mirror mirror{.camera = Mirrored(camera, Terrain::kSeaLevel),
@@ -2016,8 +2032,13 @@ RenderFrame Renderer::StartFrame() const {
           ? Submerged(around->terrain(), around->water(), eye, clock_)
           : 0.0f;
   frame.underwater = down > 0.0f;
-  const Atmosphere air =
+  Atmosphere air =
       AirAloft(StyledAir(Lifted(atmosphere_, clear_)), frame.aloft);
+  if (Underground()) {
+    air.sunlight = {};
+    air.lamplight = 1.0f;
+    air.flash = 0.0f;
+  }
   frame.atmosphere =
       frame.underwater ? Underwater(air, around->water().At(eye.z), down) : air;
   frame.seen = parts_.fog ? frame.atmosphere : Unfogged(frame.atmosphere);
@@ -2373,7 +2394,7 @@ void Renderer::DrawOpaque(const RenderFrame& frame) const {
   };
   {
     const Unblended solid;
-    if (!scenes_.empty() && parts_.sky && !frame.underwater) {
+    if (!scenes_.empty() && parts_.sky && !frame.underwater && !Underground()) {
       sky_dome_->Draw(frame.camera, frame.atmosphere, clock_);
     }
     each(&LandScene::DrawVegetation);
@@ -2409,6 +2430,10 @@ void Renderer::DrawTransparent(const RenderFrame& frame) const {
         ForLands(frame, draw, Order::kFarFirst);
       };
   DrawGroundMarks(frame);
+  if (Underground()) {
+    DrawEffects(frame);
+    return;
+  }
   DrawSea(frame);
   each(&LandScene::DrawLighthouses);
   // After the sea, which covers their lower ends.

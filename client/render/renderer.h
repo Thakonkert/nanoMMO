@@ -229,6 +229,10 @@ class Renderer {
   /// nullptr.
   void set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks = {});
   bool has_hall() const;
+  /// Moves the doors and the devices of a dungeon, see LandScene.
+  void set_dungeon(const protocol::Dungeon& dungeon);
+  /// Of its devices, since the last Animate().
+  std::span<const Mechanisms::Heard> devices_heard() const;
   /// Sets the cubes and the knots of the lands' gates, until set_terrain().
   void set_gates();
   /// Empty without set_gates().
@@ -368,6 +372,8 @@ class Renderer {
   /// The lands by the distance of the camera to their tiles.
   std::vector<LandScene*> Nearest() const;
   bool HasCastle() const;
+  /// Whether the camera's land is a buried castle.
+  bool Underground() const;
   void HangGates(const LandScene& scene);
 
   /// Shaders with the lighting of world.frag that the lands share.

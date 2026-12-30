@@ -2204,12 +2204,8 @@ lands {
   dungeon: true
   open_s: 1200
   biome: "crypt"
-  gates { to: "Meadows" x: 0 z: -10 }
+  gates { to: "Meadows" x: 0 z: 8 facing: 0 }
   wading: 0
-  coast { warp: 30 stretch: 1.6 }
-  terraces: 4
-  wild { species: "fir" weight: 1 }
-  falls { x: -61 z: -90 facing: 135 height: 8 width: 3 pool: 8 }
   stones {
     color: 0x686270FF
     top: 0x788C7EFF
@@ -2217,61 +2213,246 @@ lands {
     foot: 0x46424AFF
     foot_share: 0.35
   }
-  # Old flagstone paths.
-  roads {
-    width: 2.2
-    earth: 0x8E889AFF
-    through { x: 0 z: -4 }
-    through { x: 0 z: 6 }
-    through { x: -2 z: 14 }
-    through { x: -4 z: 24 }
-    through { x: -6 z: 32 }
-    through { x: 1 z: 39 }
-    through { x: 4 z: 50 }
-    through { x: 4 z: 60 }
-    through { x: 6 z: 70 }
-    through { x: 6 z: 80 }
-    through { x: 14 z: 86 }
-    through { x: 22 z: 88 }
-    through { x: 26 z: 96 }
-    through { x: 28 z: 104 }
-    through { x: 36 z: 110 }
-    through { x: 40 z: 118 }
+  castle {
+    x: 0 z: 0 storey: 5.4 buried: true
+    crag { half_x: 60 half_z: 214 corner: 8 height: 8 cliff: 2 bed: -2 shore: 14 }
+    # From south to north. Each wing has its own walls, which stand back to back at a door.
+    wings { name: "the threshold" in { x0: -8.2 z0: -6 x1: 8.2 z1: 14.4 } wall: 1.2 hall: 7.2 roof: HIPPED vault { x: 14 z: 6 spring: 2.8 } }
+    wings { name: "the gallery of the dead" in { x0: -5.7 z0: -44.4 x1: 5.7 z1: -6 } wall: 1.2 hall: 6.6 roof: HIPPED vault { x: 9 z: 6 spring: 2.6 } }
+    wings { name: "the chapel of the rats" in { x0: -16.7 z0: -21.1 x1: -5.7 z1: -10.1 } wall: 1.2 hall: 5.6 roof: HIPPED vault { x: 8.6 z: 8.6 spring: 2.4 } }
+    wings { name: "the weavers' chapel" in { x0: 5.7 z0: -21.1 x1: 16.7 z1: -10.1 } wall: 1.2 hall: 5.6 roof: HIPPED vault { x: 8.6 z: 8.6 spring: 2.4 } }
+    wings { name: "the grotto" in { x0: -25.7 z0: -43.2 x1: -5.7 z1: -26.8 } wall: 1.2 hall: 6 roof: HIPPED vault { x: 8.8 z: 7 spring: 2.6 } wild: true }
+    wings { name: "the ossuary" in { x0: 5.7 z0: -40.3 x1: 16.7 z1: -29.3 } wall: 1.2 hall: 5.6 roof: HIPPED vault { x: 8.6 z: 8.6 spring: 2.4 } }
+    wings { name: "the maze" in { x0: -34.2 z0: -88.8 x1: 34.2 z1: -44.4 } wall: 1.2 hall: 5.4 roof: HIPPED vault { x: 6 z: 6 spring: 2.6 } }
+    wings { name: "the bell chamber" in { x0: -16.2 z0: -115.2 x1: 16.2 z1: -88.8 } wall: 1.2 hall: 9.6 roof: HIPPED vault { x: 10 z: 8 spring: 5 } }
+    wings { name: "the hounds' passage" in { x0: -5.2 z0: -141.6 x1: 5.2 z1: -115.2 } wall: 1.2 hall: 6 roof: HIPPED vault { x: 8 z: 6 spring: 2.6 } }
+    wings { name: "the nave of the king" in { x0: -19.2 z0: -198 x1: 19.2 z1: -141.6 } wall: 1.2 hall: 13 roof: HIPPED vault { x: 12 z: 9 spring: 7.6 } }
+    # The portcullises open with the stages of the land.
+    doors { x: 0 z: -6 width: 4.2 height: 4.4 kind: PORTCULLIS after: 1 }
+    doors { x: 0 z: -44.4 width: 4.2 height: 4.2 }
+    doors { x: 0 z: -88.8 width: 4.2 height: 4.2 kind: PORTCULLIS after: 2 }
+    doors { x: 0 z: -115.2 width: 4.2 height: 4.4 kind: PORTCULLIS after: 4 }
+    doors { x: 0 z: -141.6 width: 4.6 height: 4.8 }
+    doors { x: -5.7 z: -15.6 along_x: true width: 2.8 height: 3.4 }
+    doors { x: 5.7 z: -15.6 along_x: true width: 2.8 height: 3.4 }
+    doors { x: -5.7 z: -35 along_x: true width: 2.8 height: 3.4 }
+    doors { x: 5.7 z: -34.8 along_x: true width: 2.8 height: 3.4 }
+    # The maze, with the way in at the south and a brazier (**) at the end of four of its ways.
+    #   +--+--+--+--+--+  +--+--+--+--+--+
+    #   |  |              |     |        |
+    #   +  +  +--+  +--+  +  +  +  +--+  +
+    #   |  |  |     |**|     |     |     |
+    #   +  +  +  +--+  +--+  +--+--+  +--+
+    #   |     |     |  |         **|     |
+    #   +  +--+  +  +  +  +--+  +--+--+  +
+    #   |        |  |     |     |     |  |
+    #   +--+  +--+  +  +--+  +--+  +  +  +
+    #   |  |  |         **|        |     |
+    #   +  +  +  +--+--+--+  +--+--+  +--+
+    #   |  |  |           |  |        |**|
+    #   +  +  +  +--+--+  +  +  +--+  +  +
+    #   |              |        |        |
+    #   +--+--+--+--+--+  +--+--+--+--+--+
+    partitions { x0: -21 z0: -81.6 x1: -15 z1: -81.6 thickness: 1 }
+    partitions { x0: -9 z0: -81.6 x1: -3 z1: -81.6 thickness: 1 }
+    partitions { x0: 21 z0: -81.6 x1: 27 z1: -81.6 thickness: 1 }
+    partitions { x0: -15 z0: -75.6 x1: -9 z1: -75.6 thickness: 1 }
+    partitions { x0: -3 z0: -75.6 x1: 3 z1: -75.6 thickness: 1 }
+    partitions { x0: 9 z0: -75.6 x1: 21 z1: -75.6 thickness: 1 }
+    partitions { x0: 27 z0: -75.6 x1: 33 z1: -75.6 thickness: 1 }
+    partitions { x0: -27 z0: -69.6 x1: -21 z1: -69.6 thickness: 1 }
+    partitions { x0: 3 z0: -69.6 x1: 9 z1: -69.6 thickness: 1 }
+    partitions { x0: 15 z0: -69.6 x1: 27 z1: -69.6 thickness: 1 }
+    partitions { x0: -33 z0: -63.6 x1: -27 z1: -63.6 thickness: 1 }
+    partitions { x0: -21 z0: -63.6 x1: -15 z1: -63.6 thickness: 1 }
+    partitions { x0: -3 z0: -63.6 x1: 3 z1: -63.6 thickness: 1 }
+    partitions { x0: 9 z0: -63.6 x1: 15 z1: -63.6 thickness: 1 }
+    partitions { x0: -15 z0: -57.6 x1: 3 z1: -57.6 thickness: 1 }
+    partitions { x0: 9 z0: -57.6 x1: 21 z1: -57.6 thickness: 1 }
+    partitions { x0: 27 z0: -57.6 x1: 33 z1: -57.6 thickness: 1 }
+    partitions { x0: -15 z0: -51.6 x1: -3 z1: -51.6 thickness: 1 }
+    partitions { x0: 15 z0: -51.6 x1: 21 z1: -51.6 thickness: 1 }
+    partitions { x0: -27 z0: -87.6 x1: -27 z1: -75.6 thickness: 1 }
+    partitions { x0: -27 z0: -63.6 x1: -27 z1: -51.6 thickness: 1 }
+    partitions { x0: -21 z0: -81.6 x1: -21 z1: -69.6 thickness: 1 }
+    partitions { x0: -21 z0: -63.6 x1: -21 z1: -51.6 thickness: 1 }
+    partitions { x0: -15 z0: -69.6 x1: -15 z1: -63.6 thickness: 1 }
+    partitions { x0: -9 z0: -81.6 x1: -9 z1: -63.6 thickness: 1 }
+    partitions { x0: -3 z0: -81.6 x1: -3 z1: -69.6 thickness: 1 }
+    partitions { x0: -3 z0: -51.6 x1: -3 z1: -45.6 thickness: 1 }
+    partitions { x0: 3 z0: -87.6 x1: 3 z1: -81.6 thickness: 1 }
+    partitions { x0: 3 z0: -69.6 x1: 3 z1: -51.6 thickness: 1 }
+    partitions { x0: 9 z0: -81.6 x1: 9 z1: -75.6 thickness: 1 }
+    partitions { x0: 9 z0: -57.6 x1: 9 z1: -51.6 thickness: 1 }
+    partitions { x0: 15 z0: -87.6 x1: 15 z1: -81.6 thickness: 1 }
+    partitions { x0: 15 z0: -69.6 x1: 15 z1: -63.6 thickness: 1 }
+    partitions { x0: 15 z0: -51.6 x1: 15 z1: -45.6 thickness: 1 }
+    partitions { x0: 21 z0: -81.6 x1: 21 z1: -69.6 thickness: 1 }
+    partitions { x0: 21 z0: -63.6 x1: 21 z1: -57.6 thickness: 1 }
+    partitions { x0: 27 z0: -69.6 x1: 27 z1: -63.6 thickness: 1 }
+    partitions { x0: 27 z0: -57.6 x1: 27 z1: -51.6 thickness: 1 }
+    # The threshold
+    fittings { kind: TORCH x: -4 z: -4.8 facing: 180 up: 2.5 along: 2 every_x: 8 }
+    fittings { kind: TORCH x: -7 z: 5.6 facing: 90 up: 2.5 }
+    fittings { kind: TORCH x: 7 z: 5.6 facing: 270 up: 2.5 }
+    fittings { kind: TOMB x: -5.4 z: -1.8 facing: 90 }
+    fittings { kind: TOMB x: 5.4 z: -1.8 facing: 270 }
+    fittings { kind: STATUE x: -6 z: 11.6 facing: 90 height: 3.2 }
+    fittings { kind: STATUE x: 6 z: 11.6 facing: 270 height: 3.2 }
+    # The gallery of the dead
+    fittings { kind: NICHES x: -4.5 z: -9.6 facing: 90 width: 3.6 down: 1 }
+    fittings { kind: NICHES x: -4.5 z: -22 facing: 90 width: 4.6 down: 1 }
+    fittings { kind: NICHES x: -4.5 z: -28 facing: 90 width: 4.6 }
+    fittings { kind: NICHES x: -4.5 z: -41 facing: 90 width: 3.6 }
+    fittings { kind: TORCH x: -4.5 z: -12.6 facing: 90 up: 2.5 }
+    fittings { kind: TORCH x: -4.5 z: -18.9 facing: 90 up: 2.5 }
+    fittings { kind: TORCH x: -4.5 z: -31.6 facing: 90 up: 2.5 }
+    fittings { kind: TORCH x: -4.5 z: -38.4 facing: 90 up: 2.5 }
+    fittings { kind: NICHES x: 4.5 z: -9.6 facing: 270 width: 3.6 down: 1 }
+    fittings { kind: NICHES x: 4.5 z: -22 facing: 270 width: 4.6 down: 1 }
+    fittings { kind: NICHES x: 4.5 z: -28 facing: 270 width: 4.6 }
+    fittings { kind: NICHES x: 4.5 z: -41 facing: 270 width: 3.6 }
+    fittings { kind: TORCH x: 4.5 z: -12.6 facing: 270 up: 2.5 }
+    fittings { kind: TORCH x: 4.5 z: -18.9 facing: 270 up: 2.5 }
+    fittings { kind: TORCH x: 4.5 z: -31.6 facing: 270 up: 2.5 }
+    fittings { kind: TORCH x: 4.5 z: -38.4 facing: 270 up: 2.5 }
+    fittings { kind: TOMB x: 0 z: -25 facing: 90 }
+    fittings { kind: BONES x: -3.4 z: -41.6 }
+    fittings { kind: BONES x: 3.2 z: -9 }
+    # Its chapels
+    fittings { kind: TOMB x: -11.4 z: -12.8 facing: 180 }
+    fittings { kind: TORCH x: -11.2 z: -19.9 up: 2.3 }
+    fittings { kind: BONES x: -14.6 z: -18.8 }
+    fittings { kind: BONES x: -14.4 z: -12.2 }
+    fittings { kind: NICHES x: -15.5 z: -15.6 facing: 90 width: 5 }
+    fittings { kind: TOMB x: 11.4 z: -18.4 }
+    fittings { kind: TORCH x: 11.2 z: -11.3 facing: 180 up: 2.3 }
+    fittings { kind: BONES x: 14.4 z: -12.6 }
+    fittings { kind: NICHES x: 15.5 z: -15.6 facing: 270 width: 5 }
+    fittings { kind: NICHES x: 15.5 z: -34.8 facing: 270 width: 6 }
+    fittings { kind: NICHES x: 11.2 z: -39.1 facing: 180 width: 6 }
+    fittings { kind: NICHES x: 11.2 z: -30.5 width: 6 }
+    fittings { kind: TOMB x: 11.2 z: -34.8 facing: 90 }
+    fittings { kind: BONES x: 14.2 z: -37.6 }
+    fittings { kind: BONES x: 8.6 z: -31.8 }
+    # The maze
+    fittings { kind: TORCH x: -2.5 z: -48.6 facing: 90 up: 2.2 }
+    fittings { kind: TORCH x: -12 z: -52.1 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: 3.5 z: -60.6 facing: 90 up: 2.2 }
+    fittings { kind: TORCH x: 18 z: -52.1 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: -24 z: -45.6 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: 12 z: -75.1 facing: 180 up: 2.2 }
+    fittings { kind: TORCH x: 24 z: -69.1 facing: 180 up: 2.2 }
+    fittings { kind: TORCH x: 30 z: -45.6 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: -9.5 z: -72.6 facing: 270 up: 2.2 }
+    fittings { kind: TORCH x: -33 z: -60.6 facing: 90 up: 2.2 }
+    fittings { kind: TORCH x: 0 z: -76.1 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: -27.5 z: -78.6 facing: 270 up: 2.2 }
+    fittings { kind: TORCH x: 30 z: -76.1 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: -18 z: -87.6 facing: 180 up: 2.2 }
+    fittings { kind: TORCH x: 18 z: -87.6 facing: 180 up: 2.2 }
+    fittings { kind: NICHES x: -26.5 z: -84.6 facing: 90 width: 3.4 }
+    fittings { kind: NICHES x: -12 z: -87.6 facing: 180 width: 3.4 }
+    fittings { kind: NICHES x: -6 z: -82.1 facing: 0 width: 3.4 }
+    fittings { kind: NICHES x: 2.5 z: -84.6 facing: 270 width: 3.4 }
+    fittings { kind: NICHES x: 12 z: -87.6 facing: 180 width: 3.4 }
+    fittings { kind: BONES x: -25.8 z: -78.49 }
+    fittings { kind: NICHES x: -12 z: -76.1 facing: 0 width: 3.4 }
+    fittings { kind: NICHES x: 9.5 z: -78.6 facing: 90 width: 3.4 }
+    fittings { kind: BONES x: 17.34 z: -76.8 }
+    fittings { kind: BONES x: 24.27 z: -80.4 }
+    fittings { kind: BONES x: -22.2 z: -72.65 }
+    fittings { kind: BONES x: -19.8 z: -72.68 }
+    fittings { kind: NICHES x: -3.5 z: -72.6 facing: 270 width: 3.4 }
+    fittings { kind: TOMB x: 31.8 z: -72.6 facing: 270 width: 1.1 depth: 2.2 }
+    fittings { kind: BONES x: -30.13 z: -64.8 }
+    fittings { kind: NICHES x: -18 z: -64.1 facing: 0 width: 3.4 }
+    fittings { kind: BONES x: -7.8 z: -65.5 }
+    fittings { kind: NICHES x: 2.5 z: -66.6 facing: 270 width: 3.4 }
+    fittings { kind: NICHES x: 3.5 z: -66.6 facing: 90 width: 3.4 }
+    fittings { kind: BONES x: 17.18 z: -68.4 }
+    fittings { kind: TOMB x: 31.8 z: -66.6 facing: 270 width: 1.1 depth: 2.2 }
+    fittings { kind: NICHES x: -18 z: -63.1 facing: 180 width: 3.4 }
+    fittings { kind: BONES x: -12.54 z: -58.8 }
+    fittings { kind: NICHES x: -27.5 z: -54.6 facing: 270 width: 3.4 }
+    fittings { kind: NICHES x: -6 z: -57.1 facing: 180 width: 3.4 }
+    fittings { kind: NICHES x: -33 z: -48.6 facing: 90 width: 3.4 }
+    fittings { kind: BONES x: -17.03 z: -46.44 }
+    fittings { kind: NICHES x: -12 z: -45.6 facing: 0 width: 3.4 }
+    fittings { kind: BONES x: 17.92 z: -46.44 }
+    fittings { kind: TORCH x: -8.5 z: -66.6 facing: 90 up: 2.2 }
+    fittings { kind: TORCH x: -24 z: -69.1 facing: 180 up: 2.2 }
+    fittings { kind: TORCH x: 27.5 z: -66.6 facing: 90 up: 2.2 }
+    fittings { kind: TORCH x: 14.5 z: -84.6 facing: 270 up: 2.2 }
+    fittings { kind: TORCH x: -3.5 z: -48.6 facing: 270 up: 2.2 }
+    fittings { kind: TORCH x: -9.5 z: -78.6 facing: 270 up: 2.2 }
+    fittings { kind: TORCH x: -20.5 z: -60.6 facing: 90 up: 2.2 }
+    fittings { kind: TORCH x: -24 z: -70.1 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: 15.5 z: -48.6 facing: 90 up: 2.2 }
+    fittings { kind: TORCH x: 30 z: -75.1 facing: 180 up: 2.2 }
+    fittings { kind: TORCH x: 20.5 z: -60.6 facing: 270 up: 2.2 }
+    fittings { kind: TORCH x: 12 z: -45.6 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: 0 z: -64.1 facing: 0 up: 2.2 }
+    fittings { kind: TORCH x: -6 z: -87.6 facing: 180 up: 2.2 }
+    fittings { kind: TORCH x: 0 z: -57.1 facing: 180 up: 2.2 }
+    # The bell chamber
+    fittings { kind: PILLAR x: -5 z: -98 width: 1.5 height: 5 along: 2 every_x: 10 down: 2 every_z: -8 }
+    fittings { kind: CANDLES x: 0 z: -102 up: 4.6 width: 1.6 depth: 3.6 }
+    fittings { kind: TORCH x: -15 z: -94 facing: 90 up: 3 down: 2 every_z: -16 }
+    fittings { kind: TORCH x: 15 z: -94 facing: 270 up: 3 down: 2 every_z: -16 }
+    fittings { kind: TORCH x: -9 z: -114 facing: 180 up: 3 along: 2 every_x: 18 }
+    fittings { kind: TORCH x: -9 z: -90 facing: 0 up: 3 along: 2 every_x: 18 }
+    # The hounds' passage
+    fittings { kind: TORCH x: -4 z: -119 facing: 90 up: 2.4 down: 3 every_z: -9 }
+    fittings { kind: NICHES x: -4 z: -123.5 facing: 90 width: 4.6 down: 2 every_z: -9 }
+    fittings { kind: TORCH x: 4 z: -119 facing: 270 up: 2.4 down: 3 every_z: -9 }
+    fittings { kind: NICHES x: 4 z: -123.5 facing: 270 width: 4.6 down: 2 every_z: -9 }
+    fittings { kind: BONES x: -2.6 z: -137.6 }
+    fittings { kind: BONES x: 2.8 z: -127 }
+    # The nave of the king
+    fittings { kind: PILLAR x: -6 z: -151.8 width: 1.8 height: 7.6 along: 2 every_x: 12 down: 5 every_z: -9 }
+    fittings { kind: CARPET x: 0 z: -168 width: 3.4 depth: 40 }
+    fittings { kind: CANDLES x: 0 z: -151.8 up: 6.2 width: 2 depth: 5.4 down: 3 every_z: -18 }
+    fittings { kind: THRONE x: 0 z: -194.6 facing: 180 width: 2.6 depth: 1.6 height: 5 }
+    fittings { kind: TORCH x: -18 z: -147.3 facing: 90 up: 3.2 down: 6 every_z: -9 }
+    fittings { kind: TOMB x: -14.04 z: -151.8 facing: 90 down: 5 every_z: -9 }
+    fittings { kind: TORCH x: 18 z: -147.3 facing: 270 up: 3.2 down: 6 every_z: -9 }
+    fittings { kind: TOMB x: 14.04 z: -151.8 facing: 270 down: 5 every_z: -9 }
+    fittings { kind: BRAZIER x: -6 z: -190.6 along: 2 every_x: 12 }
+    fittings { kind: BRAZIER x: -3.4 z: -145 along: 2 every_x: 6.8 }
+    fittings { kind: BANNER x: -10.5 z: -196.7 facing: 180 up: 6.4 width: 2 height: 5.6 along: 2 every_x: 21 }
+    fittings { kind: STATUE x: -13 z: -194.6 facing: 180 height: 4.4 along: 2 every_x: 26 }
+    look {
+      stone: 0x7E7A82FF warm: 0x8C8078FF cool: 0x68707EFF
+      mortar: 0x4A474EFF trim: 0x9C968EFF
+      slate: 0x3A3F4AFF wood: 0x4C382AFF plaster: 0x8E8678FF
+      flags: 0x7E6A54FF moss: 0x4C6654FF ivy: 0x3E5C48FF
+      glass: 0x8C7AE6FF cloth: 0x43284FFF gold: 0xB8924AFF
+    }
   }
-  roads {
-    width: 2.2
-    earth: 0x8E889AFF
-    through { x: 0 z: -15.5 }
-    through { x: -10 z: -15 }
-    through { x: -18 z: -16 }
-    through { x: -24 z: -22 }
-    through { x: -30 z: -28 }
-    through { x: -38 z: -36 }
-    through { x: -43 z: -42 }
-    through { x: -41 z: -49 }
-    through { x: -35 z: -54 }
-    through { x: -36.5 z: -62 }
-    through { x: -35.5 z: -69 }
-    through { x: -44 z: -74 }
+  stages { goal: "Speak with the sexton" meet: 17 back { x: 0 z: 1 } }
+  stages {
+    goal: "Light the braziers in the maze"
+    devices { kind: BRAZIER x: 18 z: -72.6 }
+    devices { kind: BRAZIER x: 0 z: -60.6 }
+    devices { kind: BRAZIER x: 30 z: -54.6 }
+    devices { kind: BRAZIER x: -6 z: -78.6 }
+    back { x: 0 z: -9 }
   }
-  roads {
-    width: 2.2
-    earth: 0x8E889AFF
-    through { x: 4 z: -4 }
-    through { x: 14 z: -4 }
-    through { x: 24 z: -4 }
-    through { x: 34 z: -5 }
-    through { x: 42 z: -3 }
-    through { x: 50 z: 4 }
-    through { x: 54 z: 12 }
-    through { x: 64 z: 16 }
-    through { x: 74 z: 16 }
-    through { x: 84 z: 12 }
-    through { x: 92 z: 12 }
-    through { x: 100 z: 14 }
+  stages { goal: "Defeat the Bell Ringer" kill: 29 count: 1 per_player: 0.25 back { x: 0 z: -47.6 } }
+  stages {
+    goal: "Toll the bells, from the smallest to the largest"
+    devices { kind: BELL x: 12.4 z: -108 size: 0.6 }
+    devices { kind: BELL x: -12.4 z: -96 size: 0.85 }
+    devices { kind: BELL x: 12.4 z: -96 size: 1.15 }
+    devices { kind: BELL x: -12.4 z: -108 size: 1.5 }
+    in_order: true
+    wakes: 3
+    woken: 4
+    back { x: 0 z: -91.5 }
   }
-  terminals { x: -70.7 z: -0.7 facing: 120 seed: 4 lean: -7 sunk: 0.2 cover: COVER_DUST }
-  terminals { x: -25.7 z: -119 facing: 200 seed: 6 lean: 10 sunk: 0.3 cover: COVER_DUST }
+  stages { goal: "Defeat the Buried King" kill: 30 count: 1 per_player: 0.25 back { x: 0 z: -118 } }
+  terminals { x: -15 z: -40.2 facing: 180 seed: 4 lean: -7 sunk: 0.2 cover: COVER_DUST }
 }
 
 lands {
@@ -3451,19 +3632,6 @@ biomes {
   aurora { low: [0.16, 0.95, 0.55] high: [0.42, 0.2, 0.85] strength: 0.9 }
   motes { colors: [0xC8C4D8FF, 0xA8B8B0FF] count: 120 size: 0.04 rise: -0.03 wander: 0.35 glow: 0.3 shine: 0.6 night_colors: [0x6CFFC0FF, 0x8CE8FFFF, 0xB49CFFFF] night_glow: 2.2 }
   discs { moon: true patches: 0.5 }
-  turf {
-    cover: 0.1
-    patch: 14
-    size { smallest: 0.1 spread: 0.14 }
-    tall_size { smallest: 0.3 spread: 0.2 }
-    width: 0.026
-    lean: 0.45
-    tips: [0x7E8A7CFF, 0x9A9AA4FF]
-    lowest: 1.2
-    highest: 12
-    shine: 0.3
-    shade: 0.6
-  }
   sea {
     deep: 0x28C896FF
     shallow: 0x1E785AFF
@@ -3485,7 +3653,6 @@ biomes {
   }
   underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_STONE snow: GROUND_STONE }
   magic { strands: 0x4FCF5EFF shade: 0x12403EFF sparks: 0xEBFF9CFF }
-  catches { item: 22 weight: 1 level: 1 experience: 35 }
   # A diminished chord.
   chord: [196, 233.08, 277.18]
   weather { weather: WEATHER_CLEAR weight: 1 }
@@ -3496,59 +3663,39 @@ biomes {
     name: "glowcap"
     mushrooms { caps: [0x38D8C6FF, 0x54A8F4FF, 0x8E70F4FF] stem: 0xC4D8DAFF count: 6 }
     size { smallest: 0.18 spread: 0.2 }
-    spacing: 1.7 share: 0.35 drift: 15 drifts: 0.4 lowest: 0.6 highest: 30 furthest: 6 glow: 0.9
+    spacing: 1.1 share: 0.6 drift: 9 drifts: 0.55 lowest: 0.6 highest: 30 glow: 0.9
   }
   plants {
     name: "great glowcap"
     mushrooms { caps: [0x34C8C0FF, 0x7E68F0FF] spots: 0xD8FFF6FF stem: 0xB8CCD4FF count: 3 }
     size { smallest: 0.65 spread: 0.6 }
-    spacing: 5 share: 0.35 drift: 24 drifts: 0.4 lowest: 0.6 highest: 30 nearest: 0.6 furthest: 8 glow: 0.8 seen: 70
-  }
-  plants {
-    name: "candles"
-    candles { wax: 0xEADEC2FF flame: 0xFFAE4CFF count: 7 }
-    size { smallest: 0.16 spread: 0.16 }
-    spacing: 3.6 share: 0.4 drift: 20 drifts: 0.32 lowest: 0.6 highest: 30 glow: 2.6 light: 4.5 seen: 65
+    spacing: 2.8 share: 0.6 drift: 9 drifts: 0.6 lowest: 0.6 highest: 30 glow: 0.8 seen: 70
   }
   plants {
     name: "bones"
     bones { color: 0xCFC6AEFF }
     size { smallest: 0.45 spread: 0.4 }
-    spacing: 7 share: 0.4 lowest: 0.6 highest: 30
+    spacing: 3.4 share: 0.5 lowest: 0.6 highest: 30
   }
   plants {
     name: "grave lily"
     flower { petals: 6 across: 0.18 colors: [0xE8E0FFFF, 0xF4ECF8FF] heart: 0xF0D878FF stem: 0x567258FF stalks: 3 }
     size { smallest: 0.34 spread: 0.2 }
-    spacing: 0.95 share: 0.45 drift: 12 drifts: 0.16 lowest: 0.7 highest: 30 glow: 0.25
+    spacing: 0.95 share: 0.5 drift: 8 drifts: 0.4 lowest: 0.7 highest: 30 glow: 0.25
   }
   plants {
     name: "shade fern"
     fern { color: 0x4A7E68FF fronds: 8 }
     size { smallest: 0.4 spread: 0.36 }
-    spacing: 1.3 share: 0.5 drift: 13 drifts: 0.5 lowest: 0.7 highest: 30 nearest: 0.2 furthest: 5
+    spacing: 1.2 share: 0.55 drift: 8 drifts: 0.5 lowest: 0.7 highest: 30
   }
   plants {
     name: "crystal"
     crystals { colors: [0x8C6CF4FF, 0x5C8EF0FF, 0xB878E8FF] count: 6 }
     size { smallest: 0.5 spread: 0.9 }
-    spacing: 5.5 share: 0.35 drift: 22 drifts: 0.28 lowest: 0.5 highest: 40 glow: 0.45 seen: 75
+    spacing: 3 share: 0.55 drift: 9 drifts: 0.5 lowest: 0.5 highest: 40 glow: 0.45 seen: 75
   }
-  plants {
-    name: "high crystal"
-    crystals { colors: [0x8C6CF4FF, 0x5C8EF0FF, 0xB878E8FF] count: 6 }
-    size { smallest: 0.5 spread: 0.9 }
-    spacing: 5 share: 0.45 drift: 16 drifts: 0.45 lowest: 6 highest: 36 glow: 0.45 seen: 75
-  }
-  # In the ooze.
-  plants {
-    name: "crystal spire"
-    crystals { colors: [0x7C5CE8FF, 0x4C7CE0FF] count: 5 }
-    size { smallest: 2.2 spread: 2.6 }
-    spacing: 9 share: 0.4 drift: 36 drifts: 0.35 lowest: -2.4 highest: -0.3 glow: 0.5 seen: 130
-  }
-  flyers { name: "bats" colors: [0x6E6284FF, 0x584E6CFF] span: 0.75 body: 0.32 groups: 22 count: 5 circle: 7 high: 4.2 pace: 7.5 beat: 5.5 lowest: 0.6 highest: 14 }
-  flyers { name: "pale moths" colors: [0xE8E4D8FF, 0xC8D8E8FF] span: 0.17 groups: 50 count: 3 circle: 1.1 high: 0.8 pace: 1.5 beat: 6 among: ["candles", "glowcap"] }
+  flyers { name: "pale moths" colors: [0xE8E4D8FF, 0xC8D8E8FF] span: 0.17 groups: 8 count: 3 circle: 1.1 high: 0.8 pace: 1.5 beat: 6 among: ["glowcap"] }
 }
 
 biomes {

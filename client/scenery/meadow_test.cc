@@ -160,7 +160,7 @@ TEST(Meadow, KeepsOffWaterBuildingsGatesAndFires) {
         EXPECT_GT(std::hypot(fire.x - x, fire.z - z), 1.5f);
       }
     });
-    if (sown.terrain.shape().canyons.empty()) {
+    if (nanommo::BiomeOf(land).has_turf()) {
       EXPECT_GT(grown, 100);
     } else {
       EXPECT_EQ(grown, 0);

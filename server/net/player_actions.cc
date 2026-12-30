@@ -91,6 +91,9 @@ void PlayerActions::Act(uint32_t id, const protocol::Input& input) {
   if (input.harvest() != 0) {
     Harvest(id, input.harvest());
   }
+  if (input.use() != 0) {
+    Use(id, input.use());
+  }
   if (input.has_watch() && clients_.Allow(id, Limit::kWatch)) {
     Watch(id, input.watch());
   }
@@ -401,6 +404,20 @@ void PlayerActions::Harvest(uint32_t id, uint32_t node) {
     return;
   }
   const absl::Status done = DoHarvest(*copies_.WorldOf(id), id, node);
+  if (!done.ok()) {
+    clients_.Refuse(id, SentenceOf(done));
+  }
+}
+
+void PlayerActions::Use(uint32_t id, uint32_t device) {
+  if (stopped_) {
+    return;
+  }
+  if (!clients_.Allow(id, Limit::kCraft)) {
+    clients_.Refuse(id, Msg("You're doing that too fast."));
+    return;
+  }
+  const absl::Status done = DoUse(*copies_.WorldOf(id), id, device);
   if (!done.ok()) {
     clients_.Refuse(id, SentenceOf(done));
   }

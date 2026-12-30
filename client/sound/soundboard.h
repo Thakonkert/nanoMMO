@@ -15,6 +15,7 @@
 #include "client/figures/animator.h"
 #include "client/figures/blows.h"
 #include "client/figures/topple.h"
+#include "client/scenery/castle/mechanisms.h"
 #include "client/scenery/fireworks.h"
 #include "client/sound/bones.h"
 #include "client/sound/foley.h"
@@ -59,6 +60,7 @@ class Crowd {
 ///   contacts ------------> impact or hit sound -+
 ///   reports -------------> liftoff, boom -------+
 ///   toppled -------------> collapse ------------+
+///   devices -------------> gate, fire or bell --+
 ///   deaths --------------> crumble -------------+
 class Soundboard {
  public:
@@ -67,6 +69,7 @@ class Soundboard {
     const std::vector<Figure>& figures;
     const std::vector<Contact>& contacts;
     std::span<const Topple> toppled = {};
+    std::span<const Mechanisms::Heard> devices = {};
     std::function<std::optional<Gait>(const Figure&)> gait;
     std::function<Ground(const Figure&)> ground;
     Vector3 ears{0.0f, 0.0f, 0.0f};
@@ -150,6 +153,9 @@ class Soundboard {
   /// The ball of a tower, where and when it lands.
   void Burst(const Scene& scene, const Figure& tower);
   void Fall(const Scene& scene, const Topple& tower);
+  /// Of a dungeon.
+  void Move(const Scene& scene, const Mechanisms::Heard& device);
+  Takes::Key WantDevice(Mechanisms::Heard::Kind kind, float size);
   /// Skeletons that died in this frame.
   void FallApart(const Scene& scene, const std::vector<const Figure*>& dead);
   void Swish(Arm arm, const Heard& heard, float volume, Role role, float in);

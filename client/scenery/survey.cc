@@ -12,6 +12,7 @@
 
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/courts.h"
+#include "client/scenery/castle/worn_floor.h"
 #include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
 #include "common/terrain/lands.h"
@@ -174,7 +175,9 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
     }
   }
 
-  if (own.has_castle()) {
+  if (own.castle().buried()) {
+    TakeRooms(own.castle(), terrain.middle());
+  } else if (own.has_castle()) {
     const Courts courts(own.castle());
     const Crag& crag = terrain.shape().crag;
     // About the middle of the shore that rises out of the lake round it.
@@ -246,6 +249,43 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
                  taken_[k] = 1;
                }
              });
+    }
+  }
+}
+
+void Survey::TakeRooms(const castle::Castle& castle, Place middle) {
+  // Meters from the walls of a cave, from a doorway, and from a fitting.
+  constexpr float kWalls = 1.1f;
+  constexpr float kDoors = 2.6f;
+  constexpr float kFittings = 1.3f;
+  const auto side = static_cast<std::size_t>(side_);
+  const auto grows = [&](const castle::Wing& wing, float x, float z) {
+    const float from_wall = std::min({x - wing.in().x0(), wing.in().x1() - x,
+                                      z - wing.in().z0(), wing.in().z1() - z}) -
+                            wing.wall();
+    return wing.wild()
+               ? from_wall > kWalls
+               : from_wall > 0.4f && from_wall < 1.6f &&
+                     FlagsGone(castle.x() - middle.x + x,
+                               castle.z() - middle.z + z, from_wall) &&
+                     std::ranges::none_of(
+                         castle.fittings(), [&](const auto& fitting) {
+                           return std::hypot(fitting.x() - x, fitting.z() - z) <
+                                  kFittings;
+                         });
+  };
+  for (std::size_t k = 0; k < taken_.size(); ++k) {
+    const float x =
+        corner_.x + static_cast<float>(k % side) + 0.5f - castle.x();
+    const float z =
+        corner_.z + static_cast<float>(k / side) + 0.5f - castle.z();
+    if (std::ranges::none_of(
+            castle.wings(),
+            [&](const castle::Wing& wing) { return grows(wing, x, z); }) ||
+        std::ranges::any_of(castle.doors(), [&](const castle::Door& door) {
+          return std::hypot(door.x() - x, door.z() - z) < kDoors;
+        })) {
+      taken_[k] = 1;
     }
   }
 }

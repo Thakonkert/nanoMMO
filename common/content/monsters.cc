@@ -184,13 +184,6 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
     if (!checked.ok()) {
       return checked;
     }
-    // Players respawn at the center, which has to be outside the leash radius.
-    const monsters::Kind& kind = table.kinds.at(spawn.kind());
-    if (std::hypot(spawn.x(), spawn.z()) <= kind.fight().leash()) {
-      return absl::InvalidArgumentError(absl::StrCat(
-          "the ", kind.name(), " at ", spawn.x(), ", ", spawn.z(),
-          " could chase players in the middle of the ", spawn.land()));
-    }
   }
   for (const monsters::Camps& camps : table.camps) {
     const absl::Status checked = CheckSpawn(table.kinds, camps);

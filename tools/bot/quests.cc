@@ -45,7 +45,8 @@ std::optional<Errand> NextErrand(const Content& content,
                                  const protocol::World& seen, float x, float z,
                                  uint32_t roll) {
   std::optional<Errand> hunt;
-  float nearest = kJoinTheFight;
+  const Land& here = Lands()[static_cast<int>(seen.land())];
+  float nearest = here.dungeon ? kJoinInADungeon : kJoinTheFight;
   for (const protocol::Monster& monster : seen.monsters()) {
     const float distance =
         std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
@@ -61,7 +62,7 @@ std::optional<Errand> NextErrand(const Content& content,
   if (hunt) {
     return hunt;
   }
-  const std::string& land = Lands()[static_cast<int>(seen.land())].name;
+  const std::string& land = here.name;
   std::vector<std::pair<float, Errand>> hunts;
   std::vector<Errand> calls;
   for (const auto& [id, saved] : quests.on()) {

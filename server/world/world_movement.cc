@@ -442,7 +442,8 @@ void World::Stride(Player& player, const skills::Effect& effect,
 
 bool World::CanRide(const Player& player) const {
   const Terrain& tile = ground().At(At(player));
-  return !Lands()[player.land].battle &&
+  const auto& land = Lands()[player.land];
+  return !land.battle && !land.dungeon &&
          (player.air.wings ||
           !tile.InTown(player.x.metres(), player.z.metres())) &&
          !tile.Swims(At(player));

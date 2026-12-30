@@ -157,7 +157,7 @@ void World::Respawn(uint32_t id) {
   const Place back =
       Lands()[player.land].battle && scene_.built().walls.empty()
           ? BaseOf(scene_.content().campus, player.faction).value_or(middle)
-          : middle;
+          : delve_.back().value_or(middle);
   SetDown(player, PositionOf(back));
   player.motion = Motion::kIdle;
   player.health = MaxHealthOf(player);
@@ -197,6 +197,7 @@ void World::Step(std::chrono::nanoseconds time) {
   for (const auto& [boss, phase] : std::exchange(calls_, {})) {
     CallAdds(boss, phase);
   }
+  Explore();
   // After the attacks, or the last kill's blow would also hit the new boss.
   if (battlefield_.field() != nullptr) {
     battlefield_.Settle(time);
@@ -251,6 +252,10 @@ void World::Step(std::chrono::nanoseconds time) {
   ++steps_;
   // Despawn adds once their boss resets or respawns.
   monsters_.EraseIf([this](const auto& entry) {
+    if (entry.second.once) {
+      return entry.second.motion == Motion::kDead &&
+             entry.second.respawn == std::chrono::nanoseconds::zero();
+    }
     const uint32_t boss = entry.second.called_by;
     if (boss == 0) {
       return false;

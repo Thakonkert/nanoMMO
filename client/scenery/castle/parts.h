@@ -72,6 +72,22 @@ struct Lamp {
   float power = 1.0f;
 };
 
+/// Where a fitting stands, with its front ahead.
+struct FittingFrame {
+  Vector3 foot;
+  Vector3 right;
+  Vector3 ahead;
+  float yaw;
+
+  static FittingFrame Of(const CastleFitting& fitting);
+  static FittingFrame At(Vector3 foot, float yaw);
+
+  Vector3 At(float x, float y, float z) const {
+    return {foot.x + x * right.x + z * ahead.x, foot.y + y,
+            foot.z + x * right.z + z * ahead.z};
+  }
+};
+
 Gap GapOf(const CastleOpening& opening);
 /// For a round face, whose opening is by the turn.
 Gap GapOf(const CastleOpening& opening, float radius);

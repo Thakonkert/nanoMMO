@@ -22,7 +22,7 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
   dead, and a red bar of health, with the level and health in a tooltip. Past five the rows get
   smaller, and the last line counts the ones without a row. A phone shows four cloaks with a bar each.
 
-![A party fights a Plague Rat in the Crypt](screens/crypt.webp)
+![A party fights the Bell Ringer in the Crypt](screens/crypt.webp)
 
 | Field | Message | What it holds |
 |---|---|---|

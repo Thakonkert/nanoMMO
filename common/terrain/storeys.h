@@ -92,6 +92,8 @@ struct Doorway {
   float reach = 0.0f;
   float sill = 0.0f;
   float top = 0.0f;
+  /// Shut until Storeys::Opened() with this many stages. 0 for an open one.
+  int after = 0;
 };
 
 /// Roof surface, which Clear() treats as solid.
@@ -237,6 +239,8 @@ class Storeys {
                            float room) const;
 
     StoreyPlan plan_;
+    // Doorways with a higher `after` are shut.
+    int stages_ = 0;
     Bounds bounds_;
     std::vector<int> storeys_;
     int across_ = 0;
@@ -248,7 +252,11 @@ class Storeys {
     std::vector<std::vector<uint16_t>> covers_in_;
   };
 
+  /// The doorways with an `after` are shut.
   explicit Storeys(std::vector<StoreyPlan> plans);
+
+  /// The same plans with the doorways open that need up to that many stages.
+  Storeys Opened(int stages) const;
 
   /// In the order of the plans.
   const std::vector<Site>& sites() const { return sites_; }

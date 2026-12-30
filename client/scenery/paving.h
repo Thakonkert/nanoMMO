@@ -62,6 +62,14 @@ inline constexpr float kBedDepth = 0.08f;
 /// Of the ground at a place, for its mesh to leave room for the cobbles.
 float SunkFor(const Paved& paved, float x, float z);
 
+/// The shape of cobbles, in shares of their width.
+struct CobbleCut {
+  /// What the corners have lost.
+  float corners = 0.13f;
+  /// Of the flat top, whose sides slope down to the joints.
+  float top = 0.72f;
+};
+
 /// What cobbles lie on.
 class CobbleBed {
  public:
@@ -71,6 +79,7 @@ class CobbleBed {
   virtual float Height(float x, float z) const = 0;
   /// Whether something hides the cobbles of a place.
   virtual bool Covered(Vector2 at) const = 0;
+  virtual CobbleCut Cut() const { return {}; }
   /// The color of a stone, which is the paving's own by default.
   virtual Color StoneAt(Vector2 /*at*/, Color usual) const { return usual; }
   /// The share of stones with moss on them, on top of the ones at the edges.

@@ -36,6 +36,7 @@
 #include "client/ui/node_name.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
+#include "common/content/dungeon.h"
 #include "common/content/items.h"
 #include "common/content/resources.h"
 #include "common/protocol/drops.h"
@@ -271,8 +272,10 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   const std::optional<int> near = !to && !now_.dead && glass_.idle()
                                       ? TerminalNear(own_land_, now_.here)
                                       : std::nullopt;
+  const uint32_t device =
+      !to && !near && !now_.dead ? DeviceNear(connection.world()) : 0;
   const bool pressed = !input_.Typing() && IsKeyPressed(KEY_F);
-  PickUp(pressed && !to && !near);
+  PickUp(pressed && !to && !near && device == 0);
   ReachForNode(connection);
   ReachForAnimal(connection);
   uint32_t offered = 0;
@@ -293,6 +296,20 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
     if (DrawKeyPrompt("Glass", verb, name, over, layout.touch) || pressed) {
       Touch(*near);
     }
+  } else if (device != 0) {
+    const auto cleared =
+        static_cast<int>(connection.world().dungeon().cleared());
+    const auto nth = static_cast<int>(device) - 1;
+    const bool bell =
+        own_land_.stages(cleared).devices(nth).kind() == dungeon::Device::BELL;
+    // Translators: The F key at a bell, which "Bell" follows.
+    const std::string verb = bell ? Tr("Toll") : Tr("Light");
+    const std::string name = bell ? Tr("Bell") : Tr("Brazier");
+    if (DrawKeyPrompt("Device", verb, name, over, layout.touch) || pressed) {
+      protocol::Input use = sent_;
+      use.set_use(device);
+      connection.Send(use);
+    }
   } else if (now_.reached.empty() && !now_.dead) {
     offered = OfferHarvest(connection, pressed);
   }
@@ -301,6 +318,15 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   } else if (now_.pointed_node && now_.pointed_node->node != offered) {
     NameNode(connection, *now_.pointed_node, /*key=*/false);
   }
+}
+
+uint32_t App::DeviceNear(const protocol::World& world) const {
+  const auto cleared = static_cast<int>(world.dungeon().cleared());
+  if (!world.has_dungeon() || cleared >= own_land_.stages_size()) {
+    return 0;
+  }
+  return DeviceBy(own_land_.stages(cleared), world.dungeon().lit(), now_.here.x,
+                  now_.here.z);
 }
 
 uint32_t App::OfferHarvest(Link& connection, bool pressed) {
@@ -406,7 +432,7 @@ void App::DrawFrames(Link& connection) {
   if (now_.board) {
     DrawBattleBoard(world.battle(), content_, layout.board);
   } else if (world.dungeon().left() > 0 && !layout.touch) {
-    DrawDungeonBoard(world.dungeon(), Lands()[land_].name, layout.board);
+    DrawDungeonBoard(world.dungeon(), own_land_, layout.board);
   } else if (connection.guild().war().left() > 0 && !layout.touch) {
     DrawWarBoard(connection.guild(),
                  windows_.guild.WarLeft(connection.guild().war()),

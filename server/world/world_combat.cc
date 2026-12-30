@@ -444,6 +444,7 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
   }
   monster.motion = Motion::kDead;
   monster.respawn = monster.respawn_time;
+  delve_.Kill(monster.kind);
   for (auto& [add_id, add] : monsters_) {
     if (add.called_by == monster_id) {
       add.health = 0;
@@ -470,6 +471,10 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
       taken_most = threat;
     }
   }
+  if (delve_.staged()) {
+    AnnounceLast(monster, most, helped);
+    return;
+  }
   const Sentence again = InWords(monster.respawn_time);
   Announce(monster, [&](Part boss) {
     if (most == nullptr) {
@@ -488,6 +493,24 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
                 "The $0 has fallen to $1 and $2 others. It rises again in $3.",
                 static_cast<uint64_t>(helped - 1), std::move(boss),
                 Name(most->name), helped - 1, again);
+  });
+}
+
+void World::AnnounceLast(const Monster& boss, const Player* most, int helped) {
+  Announce(boss, [&](Part name) {
+    if (most == nullptr) {
+      return Msg("The $0 has fallen.", std::move(name));
+    }
+    if (helped < 2) {
+      // Translators: $1 is who took the most of its health.
+      return Msg("The $0 has fallen to $1.", std::move(name), Name(most->name));
+    }
+    // Translators: $1 is who took the most of its health, and $2 how many
+    // others helped.
+    return MsgN("The $0 has fallen to $1 and $2 other.",
+                "The $0 has fallen to $1 and $2 others.",
+                static_cast<uint64_t>(helped - 1), std::move(name),
+                Name(most->name), helped - 1);
   });
 }
 

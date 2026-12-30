@@ -253,6 +253,19 @@ void App::Arrive(Link& connection) {
   }
   now_.in_world =
       arrived && arrived_ && terrain_ && terrain_->seed() == world.seed();
+  if (now_.in_world && !own_land_.stages().empty()) {
+    OpenDoors(world.dungeon());
+  }
+}
+
+void App::OpenDoors(const protocol::Dungeon& dungeon) {
+  renderer_.set_dungeon(dungeon);
+  const auto cleared = static_cast<int>(dungeon.cleared());
+  if (tiles_.size() == 1 && cleared != opened_) {
+    // In place, since ground_ and terrain_ refer to it.
+    tiles_.front() = tiles_.front().Opened(cleared);
+    opened_ = cleared;
+  }
 }
 
 const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
@@ -274,6 +287,7 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
     ground_.reset();
     coming_.clear();
     tiles_.clear();
+    opened_ = 0;
     windows_.land_map.Clear();
     if (joined) {
       tiles_ = JoinedTerrainsOf(world, of_world);

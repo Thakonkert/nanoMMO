@@ -31,6 +31,9 @@ world::Paving PavingOf(const Quarry& quarry, float cobble);
 void AddCobbles(CastleModel& model, const CobbleBed& bed,
                 const world::Paving& paving, std::span<const Slab> slabs,
                 bool inside);
+/// The cobbles alone, for a bed that is drawn with them.
+void AddCobbles(Masonry& masonry, const CobbleBed& bed,
+                const world::Paving& paving);
 
 }  // namespace nanommo
 

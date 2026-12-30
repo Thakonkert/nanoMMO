@@ -35,14 +35,14 @@ namespace {
 // Ticks between full snapshots. 1 s.
 constexpr int kFullEvery = 20;
 
-// nullopt for a copy that stays open.
+// nullopt for an open land.
 std::optional<protocol::Dungeon> DungeonOf(const Copy& copy) {
-  if (!copy.left) {
-    return std::nullopt;
+  std::optional<protocol::Dungeon> dungeon = copy.world.delve().Shown();
+  if (copy.left) {
+    dungeon = dungeon.value_or(protocol::Dungeon());
+    dungeon->set_left(static_cast<uint32_t>(
+        std::chrono::ceil<std::chrono::seconds>(*copy.left).count()));
   }
-  protocol::Dungeon dungeon;
-  dungeon.set_left(static_cast<uint32_t>(
-      std::chrono::ceil<std::chrono::seconds>(*copy.left).count()));
   return dungeon;
 }
 
