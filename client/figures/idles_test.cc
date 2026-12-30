@@ -18,7 +18,6 @@
 #include "gtest/gtest.h"
 
 #include "client/figures/rig.h"
-#include "client/render/login_scene.h"
 #include "common/content/content.h"
 #include "common/content/rig.h"
 
@@ -134,8 +133,10 @@ TEST(Idles, SlotsFollowEachOtherWithoutAGap) {
 }
 
 TEST(Idles, PicksTheSameForTheSameIdAndTime) {
-  const Stage one(Game().rig, Game().rig.idles());
-  const Stage other(Game().rig, Game().rig.idles());
+  const auto bones = Game().monsters.bodies.find("skeleton");
+  ASSERT_NE(bones, Game().monsters.bodies.end());
+  const Stage one(Game().rig, bones->second.idles());
+  const Stage other(Game().rig, bones->second.idles());
   int different = 0;
   for (uint32_t id = 1; id <= 50; ++id) {
     for (float seconds = 0.0f; seconds < 60.0f; seconds += 1.3f) {
@@ -155,8 +156,7 @@ TEST(Idles, PlaysEachOfTheListInTime) {
     played.merge(
         stage.PlayedByAll({.calm = 0.0f, .free = 0.0f, .ready = 9.0f}));
     for (const uint32_t npc : NpcsIn(idles)) {
-      played.merge(
-          stage.PlayedByAll({.npc = npc, .stopped = true, .cold = 1.0f}));
+      played.merge(stage.PlayedByAll({.npc = npc, .stopped = true}));
     }
     for (const Idles::Playing& playing : stage.idles.Petted(0.1f)) {
       played.insert(idles[playing.idle].name());
@@ -176,20 +176,34 @@ TEST(Idles, PlaysEachOfTheListInTime) {
   }
 }
 
-TEST(Idles, KeepsFullHandsAndALadenBackOutOfTheirWay) {
+TEST(Idles, StandsInOneWayWithoutFidgets) {
   const Stage stage(Game().rig, Game().rig.idles());
-  const std::set<std::string> free = stage.PlayedByAll({});
-  const std::set<std::string> full = stage.PlayedByAll({.full = true});
-  const std::set<std::string> laden = stage.PlayedByAll({.laden = true});
-  EXPECT_TRUE(free.contains("arms crossed"));
-  EXPECT_TRUE(free.contains("hands behind the back"));
-  EXPECT_TRUE(laden.contains("arms crossed"));
-  EXPECT_FALSE(laden.contains("hands behind the back"));
-  EXPECT_GT(full.size(), 8u);
-  for (const nanommo::rig::Idle& idle : stage.list) {
-    EXPECT_FALSE(idle.free_hands() && full.contains(idle.name()))
-        << idle.name();
+  const auto move = [](const nanommo::rig::Idle& idle) {
+    return idle.npcs().empty() && nanommo::LengthOf(idle.move()) > 0 &&
+           idle.kind() != nanommo::rig::Idle::READY;
+  };
+  EXPECT_TRUE(std::ranges::none_of(stage.list, move));
+  EXPECT_TRUE(stage.PlayedByAll({}).empty());
+}
+
+TEST(Idles, KeepsFullHandsOutOfTheirWay) {
+  int free = 0;
+  for (const auto& [name, body] : Game().monsters.bodies) {
+    const auto own = Game().monsters.rigs.find(body.rig());
+    if (body.idles().empty()) {
+      continue;
+    }
+    const Stage stage(
+        own != Game().monsters.rigs.end() ? own->second : Game().rig,
+        body.idles());
+    const std::set<std::string> full = stage.PlayedByAll({.full = true});
+    for (const nanommo::rig::Idle& idle : stage.list) {
+      free += idle.free_hands() ? 1 : 0;
+      EXPECT_FALSE(idle.free_hands() && full.contains(idle.name()))
+          << name << " " << idle.name();
+    }
   }
+  EXPECT_GT(free, 0);
 }
 
 TEST(Idles, WaitsForTheWeaponsToBePutAway) {
@@ -209,14 +223,10 @@ TEST(Idles, WaitsForTheWeaponsToBePutAway) {
       nanommo::HandsOf(Standing(Stow::kRest, 1.0f), true, false, false);
   EXPECT_EQ(away.free, 1.0f);
   EXPECT_EQ(away.ready, 0.0f);
-  EXPECT_TRUE(away.laden);
-  EXPECT_FALSE(
-      nanommo::HandsOf(Standing(Stow::kRest, 1.0f), false, false, false).laden);
 
   const Stage stage(Game().rig, Game().rig.idles());
   EXPECT_EQ(stage.PlayedByAll(drawn), std::set<std::string>{"on guard"});
-  EXPECT_FALSE(stage.PlayedByAll(away).contains("on guard"));
-  EXPECT_TRUE(stage.PlayedByAll(away).contains("arms crossed"));
+  EXPECT_TRUE(stage.PlayedByAll(away).empty());
 }
 
 TEST(Idles, HoldsTheWeaponOfAFigureThatKeepsItOut) {
@@ -236,12 +246,26 @@ TEST(Idles, GivesAnNpcWhatItsKindDoes) {
   EXPECT_FALSE(guard.contains("put the goods in order"));
   EXPECT_TRUE(merchant.contains("put the goods in order"));
   EXPECT_FALSE(merchant.contains("hand on the sword"));
-  EXPECT_TRUE(merchant.contains("arms crossed"));
   for (const std::string& name : stage.PlayedByAll({})) {
     const auto idle =
         std::ranges::find(stage.list, name, &nanommo::rig::Idle::name);
     EXPECT_TRUE(idle->npcs().empty()) << name;
   }
+}
+
+TEST(Idles, WieldsTheWeaponInTheWorkOfTheSwordHandAlone) {
+  const Stage stage(Game().rig, Game().rig.idles());
+  std::map<std::string, float> most;
+  for (float seconds = 0.0f; seconds < 400.0f; seconds += 0.25f) {
+    const std::vector<Idles::Playing> playing =
+        stage.idles.At(3, seconds, {.npc = 1});
+    for (const Idles::Playing& one : playing) {
+      float& wields = most[stage.list[one.idle].name()];
+      wields = std::max(wields, stage.idles.Wielding({one}));
+    }
+  }
+  EXPECT_FLOAT_EQ(most.at("hand on the sword"), 1.0f);
+  EXPECT_FLOAT_EQ(most.at("watch the road"), 0.0f);
 }
 
 TEST(Idles, LooksRoundOnceAnNpcHasStopped) {
@@ -260,22 +284,11 @@ TEST(Idles, LeavesAnNpcToAPlayer) {
   EXPECT_TRUE(stage.PlayedByAll({.npc = 1, .heed = 1.0f}).empty());
 }
 
-TEST(Idles, StampsTheFeetInTheColdAlone) {
-  const Stage stage(Game().rig, Game().rig.idles());
-  const auto stamps = [&](float cold) {
-    return stage.PlayedByAll({.npc = 10, .cold = cold})
-        .contains("stamp the feet");
-  };
-  EXPECT_TRUE(stamps(1.0f));
-  EXPECT_FALSE(stamps(0.0f));
-}
-
 TEST(Idles, HoldsTheOneThatIsNamed) {
   const Stage stage(Game().rig, Game().rig.idles());
-  const std::vector<Idles::Playing> held =
-      stage.idles.Held(nanommo::LoginScene::kPose);
+  const std::vector<Idles::Playing> held = stage.idles.Held("at attention");
   ASSERT_EQ(held.size(), 1u);
-  EXPECT_EQ(stage.list[held[0].idle].name(), nanommo::LoginScene::kPose);
+  EXPECT_EQ(stage.list[held[0].idle].name(), "at attention");
   EXPECT_GT(held[0].ms, 0.0f);
   EXPECT_TRUE(stage.idles.Held("no such pose").empty());
 }
@@ -290,13 +303,13 @@ TEST(Idles, MovesWithoutAJump) {
     const auto moves = [&](uint32_t id, const Hands& hands) {
       std::vector<Vector3> before = stage.Pose(id, 0.0f, hands);
       for (float seconds = kFrame; seconds < 70.0f; seconds += kFrame) {
+        const std::vector<Vector3> now = stage.Pose(id, seconds, hands);
+        for (std::size_t bone = 0; bone < now.size(); ++bone) {
           const std::string_view name = stage.model.skeleton.bones[bone].name;
           if (name.contains("Finger") || name.contains("Thumb")) {
             // They reach farther than the hand, which is checked.
             continue;
           }
-        const std::vector<Vector3> now = stage.Pose(id, seconds, hands);
-        for (std::size_t bone = 0; bone < now.size(); ++bone) {
           const float speed = Vector3Distance(now[bone], before[bone]) / kFrame;
           if (speed > most) {
             float& worst = fastest[absl::StrCat(
@@ -312,8 +325,8 @@ TEST(Idles, MovesWithoutAJump) {
       moves(id, {});
     }
     for (const uint32_t npc : NpcsIn(idles)) {
-      moves(npc, {.npc = npc, .stopped = true, .cold = 1.0f});
-      moves(npc + 20, {.npc = npc, .stopped = true, .cold = 1.0f});
+      moves(npc, {.npc = npc, .stopped = true});
+      moves(npc + 20, {.npc = npc, .stopped = true});
     }
     EXPECT_EQ(fastest, Worst()) << whose << ", up to " << most;
   };
@@ -364,8 +377,8 @@ TEST(Idles, KeepsTheFeetOverTheGroundAndThePlantedOnesStill) {
       stands(id, {});
     }
     for (const uint32_t npc : NpcsIn(idles)) {
-      stands(npc, {.npc = npc, .stopped = true, .cold = 1.0f});
-      stands(npc + 20, {.npc = npc, .stopped = true, .cold = 1.0f});
+      stands(npc, {.npc = npc, .stopped = true});
+      stands(npc + 20, {.npc = npc, .stopped = true});
     }
     EXPECT_EQ(sunk, Worst()) << whose;
     EXPECT_EQ(slid, Worst()) << whose;

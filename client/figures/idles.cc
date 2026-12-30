@@ -65,6 +65,13 @@ float FidgetLength(uint32_t id, float longest) {
          kFidgetsWithin * Chance(id, 0, kFidgetLength);
 }
 
+bool TurnsTheHand(const skills::Move& move) {
+  return std::ranges::any_of(move.keys(), [](const skills::Key& key) {
+    return std::ranges::contains(key.turns(), skills::RIGHT_HAND,
+                                 &skills::Turn::joint);
+  });
+}
+
 }  // namespace
 
 float Chance(uint32_t id, uint32_t slot, uint32_t die) {
@@ -118,8 +125,7 @@ Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
             .free = holds ? 0.0f : 1.0f,
             .npc = figure.npc ? figure.kind : 0,
             .stopped = figure.stopped,
-            .heed = figure.heed,
-            .cold = figure.cold};
+            .heed = figure.heed};
   }
   std::array<Stow, 2> stows = figure.stows;
   if (leaving && !Going(figure.to)) {
@@ -132,7 +138,7 @@ Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
     }
   }
   const Stow& stow = stows[0];
-  Hands hands{.laden = holds, .calm = stow.share, .free = stow.share};
+  Hands hands{.calm = stow.share, .free = stow.share};
   if (weapon) {
     hands.free = std::min(hands.free, LetsGo(stow));
   }
@@ -157,11 +163,10 @@ Idles::Idles(const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
         Idle{.moves = {rigging.Of(from.move()), rigging.Of(from.move(), true)},
              .weight = from.weight(),
              .free_hands = from.free_hands(),
-             .free_back = from.free_back(),
              .either_side = from.either_side(),
              .over = from.over().empty() ? -1 : places_[from.over()],
              .npcs = {from.npcs().begin(), from.npcs().end()},
-             .cold = from.cold()});
+             .wields = TurnsTheHand(from.move())});
     for (RiggedMove& move : idle.moves) {
       move.plants = true;
     }
@@ -205,7 +210,6 @@ int Idles::Pick(const std::vector<int>& those, uint32_t id, int slot,
     const auto open = [&](const Idle& idle) {
       return idle.For(hands.npc) &&
              (all || !((idle.free_hands && hands.full) ||
-                       (idle.free_back && hands.laden) ||
                        (idle.over >= 0 && idle.over != over)));
     };
     uint32_t total = 0;
@@ -231,9 +235,8 @@ int Idles::Pick(const std::vector<int>& those, uint32_t id, int slot,
     return -1;
   }
   const Idle& idle = idles_[first];
-  const bool allowed =
-      !((idle.free_hands && hands.full) || (idle.free_back && hands.laden) ||
-        (idle.over >= 0 && idle.over != over));
+  const bool allowed = !((idle.free_hands && hands.full) ||
+                         (idle.over >= 0 && idle.over != over));
   return allowed ? first : pick(die + 100, false);
 }
 
@@ -341,9 +344,8 @@ std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
       return playing;
     }
   }
-  const float share = (idles_[idle].free_hands ? hands.free : hands.calm) *
-                      (idles_[idle].cold ? hands.cold : 1.0f) *
-                      (1.0f - hands.heed);
+  const float share =
+      (idles_[idle].free_hands ? hands.free : hands.calm) * (1.0f - hands.heed);
   if (share > 0.0f) {
     playing.push_back({.idle = idle,
                        .mirrored = Mirrored(idle, id, slot, kFidgetSide),
@@ -370,6 +372,18 @@ float Idles::Calm(const std::vector<Playing>& playing) const {
     }
   }
   return calm;
+}
+
+float Idles::Wielding(const std::vector<Playing>& playing) const {
+  float wielding = 0.0f;
+  for (const Playing& one : playing) {
+    if (idles_[one.idle].wields) {
+      const float ends = idles_[one.idle].moves[0].ms - one.ms;
+      const float in = std::clamp(std::min(one.ms, ends) / kStills, 0.0f, 1.0f);
+      wielding = std::max(wielding, one.share * in);
+    }
+  }
+  return wielding;
 }
 
 }  // namespace nanommo

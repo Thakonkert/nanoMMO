@@ -15,7 +15,7 @@ auto PoseOf(auto& figure) {
                   figure.to_skill, figure.to_time, figure.blend, figure.stows,
                   figure.lean, figure.lean_yaw, figure.climb, figure.afloat,
                   figure.strokes, figure.aim, figure.leap, figure.glance,
-                  figure.heed, figure.cold, figure.rush);
+                  figure.heed, figure.rush);
 }
 
 // Spreads the figures over the frames of a step.

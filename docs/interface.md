@@ -115,8 +115,8 @@ the world's own `Renderer` with the graphics settings of the game.
   character, and back after logging out, and drifts by up to 35 cm to the side. In a window that is
   taller than wide the characters are in the upper half.
 - The one in front has a warm light (`PointLight::figures_alone`), which leaves the grass and the
-  others in the dusk. Whatever they hold, they stand in one upright idle of `rig.txtpb`
-  (`LoginScene::kPose`).
+  others in the dusk. Whatever they hold, they stand at rest (`kAtRest`)
+  and breathe.
 - The characters appear by dissolving in the way of [Crumbling away](figures.md#crumbling-away). The picked one
   walks to the front and trades places with the one there. A drag turns it, and an owner of a mount
   sits in its saddle.

@@ -24,12 +24,15 @@ in the repo.
   stand 17 cm over the rig, with 14 of them in the legs, while a skeleton keeps the lengths of the rig.
   `client/figures/rig.cc` makes a raylib model per build, a bone per joint, resting unturned.
 - The stance is a key that turns the arms down, with the sword hand turned to point the blade
-  ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
+  ahead. The idle (breathing, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
-  lifted out of it. An empty right hand is turned back in line with its forearm while the figure
-  stands, walks or runs (`RestHand` in `client/figures/characters.cc`).
-- A standing figure plays stances, fidgets and, after a fight, a ready stance over the idle, picked by
-  its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
+  lifted out of it. The right hand is turned back in line with its forearm while the figure stands, and
+  on a walk or a run while it is empty (`RestHand` in `client/figures/characters.cc`). A weapon that
+  stays drawn, as an NPC and the character page have it, points up to 50 degrees lower at rest
+  (`LowerWeapon`), less with a long blade, whose tip stays over the ground. A polearm or a staff stays
+  upright.
+- A standing figure plays the stances and fidgets of its kind and, after a fight, a ready stance over the
+  idle, picked by its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
   (`Rigging::Pose` in `client/figures/rigged.cc`), in the order of the diagram in
   `client/figures/rigged.h`, with the feet and the hands placed by inverse kinematics.
 - The walk and the run are parameters, which set the speed, the step time and the share of it a

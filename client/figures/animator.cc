@@ -343,15 +343,6 @@ void Stride(Figure& figure, const protocol::Npc& npc, float seconds) {
       std::clamp(figure.heed + (npc.heeds() != 0 ? heeds : -heeds), 0.0f, 1.0f);
 }
 
-bool Cold(const protocol::Sky& sky) {
-  // Shares of a day from midnight.
-  constexpr float kMorning = 0.29f;
-  constexpr float kEvening = 0.79f;
-  return sky.day() < kMorning || sky.day() > kEvening ||
-         sky.weather() == protocol::WEATHER_RAIN ||
-         sky.weather() == protocol::WEATHER_STORM;
-}
-
 // What a figure does with its hands while it stands.
 struct Holding {
   uint32_t emote = 0;
@@ -382,7 +373,7 @@ void LetGo(Figure& figure, const Holding& held) {
 
 Figure Stand(const std::map<uint32_t, Figure>& figures,
              const protocol::Npc& npc, const Content& content, int land,
-             bool cold, float seconds) {
+             float seconds) {
   const NpcTable& table = content.npcs;
   const auto found = figures.find(npc.id());
   Figure figure = found != figures.end() ? found->second : Figure{};
@@ -431,8 +422,6 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   const Holding held = HoldingOf(figure);
   figure.emote = npc.emote();
   LetGo(figure, held);
-  const float cools = seconds / Animator::kCools;
-  figure.cold = std::clamp(figure.cold + (cold ? cools : -cools), 0.0f, 1.0f);
   return figure;
 }
 
@@ -985,8 +974,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figures.push_back(std::move(figure));
   }
   for (const protocol::Npc& npc : world.npcs()) {
-    Figure figure = Stand(npcs_, npc, content_, static_cast<int>(world.land()),
-                          world.has_sky() && Cold(world.sky()), seconds);
+    Figure figure =
+        Stand(npcs_, npc, content_, static_cast<int>(world.land()), seconds);
     npcs[npc.id()] = figure;
     figures.push_back(std::move(figure));
   }

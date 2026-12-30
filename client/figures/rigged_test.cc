@@ -215,25 +215,24 @@ TEST(Rigging, GripsWithTheHandsAloneInAPoseThatIsThereAlready) {
 }
 
 TEST(Rigging, KeepsAHandOnTheBodyOfATallerBuild) {
-  constexpr float kEnd = 2000.0f;
   const Stage plain(Game().rig, -1);
   const Stage taller(Game().rig, 0);
   ASSERT_GT(taller.Stands("Hips").y, plain.Stands("Hips").y + 0.1f);
   int held = 0;
   for (const nanommo::rig::Idle& idle : Game().rig.idles()) {
-    if (idle.kind() != nanommo::rig::Idle::STANCE) {
-      continue;
-    }
     for (const nanommo::skills::Track& track : idle.move().tracks()) {
-      const std::string& on = track.places().rbegin()->on();
-      if (on.empty()) {
+      const auto place = std::ranges::find_if_not(
+          track.places(), &std::string::empty, &nanommo::skills::Place::on);
+      if (place == track.places().end()) {
         continue;
       }
+      const std::string& on = place->on();
+      const float ms = static_cast<float>(place->at_ms());
       ++held;
       const auto from_joint = [&](const Stage& stage) {
         const nanommo::RiggedMove move = stage.rigging.Of(idle.move());
-        return Vector3Subtract(stage.At(move, kEnd, track.joint().c_str()),
-                               stage.At(move, kEnd, on.c_str()));
+        return Vector3Subtract(stage.At(move, ms, track.joint().c_str()),
+                               stage.At(move, ms, on.c_str()));
       };
       EXPECT_LT(Vector3Distance(from_joint(plain), from_joint(taller)), 0.03f)
           << idle.name() << " " << track.joint();

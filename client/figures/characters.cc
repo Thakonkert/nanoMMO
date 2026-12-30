@@ -66,18 +66,14 @@ Bend Idling(float seconds, uint32_t seed) {
     return std::sin(2.0f * PI * hertz * t + offset);
   };
   const float breath = wave(0.23f, 0.0f);
-  const float sway = 0.6f * wave(0.07f, 1.0f) + 0.4f * wave(0.11f, 2.0f);
-  const float look = 10.0f * wave(0.05f, 0.5f) + 8.0f * wave(0.083f, 3.1f) +
-                     6.0f * wave(0.131f, 4.4f);
-  const float nod = 3.0f * wave(0.09f, 2.2f) + 1.5f * breath;
+  const float look = 5.0f * wave(0.041f, 0.5f) + 3.0f * wave(0.067f, 3.1f);
   std::array<Vector3, kJointBones.size()> degrees{};
-  degrees[1] = {1.4f * breath, 0.0f, 1.2f * sway};
-  degrees[2] = {1.0f * breath, 1.5f * sway, 0.6f * sway};
-  degrees[3] = {nod, look, -0.8f * sway};
-  degrees[4] = {1.5f * wave(0.17f, 0.3f), 0.0f, -1.5f * breath};
-  degrees[5] = {2.5f * wave(0.13f, 1.7f), 0.0f, 0.0f};
-  degrees[7] = {1.5f * wave(0.15f, 2.6f), 0.0f, 1.5f * breath};
-  degrees[8] = {2.5f * wave(0.12f, 0.9f), 0.0f, 0.0f};
+  degrees[skills::SPINE] = {0.8f * breath, 0.0f, 0.0f};
+  degrees[skills::CHEST] = {1.2f * breath, 0.0f, 0.0f};
+  degrees[skills::HEAD] = {1.2f * wave(0.053f, 2.2f) - 1.4f * breath, look,
+                           0.0f};
+  degrees[skills::LEFT_ARM] = {0.0f, 0.0f, 1.2f * breath};
+  degrees[skills::RIGHT_ARM] = {0.0f, 0.0f, -1.2f * breath};
   Bend bend;
   for (std::size_t joint = 0; joint < bend.turns.size(); ++joint) {
     const Vector3 angle = Vector3Scale(degrees[joint], DEG2RAD);
@@ -113,6 +109,10 @@ constexpr Vector3 kFist = {-0.066f, -0.03f, 0.0f};
 
 // Of a blade below the way it points in a hand at rest, in radians.
 constexpr float kLowered = 50.0f * DEG2RAD;
+
+// Meters from the hand down to where the tip of a long one stops, over the
+// ground.
+constexpr float kTipFalls = 0.72f;
 
 constexpr float kFlash = 2.5f;
 constexpr float kRimmed = 1.0f;
@@ -331,11 +331,11 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
            size.z};
   characters_.push_back(character);
 }
-  character.hands = FindHands(character.model);
 
 void Characters::Ready(Character& character, const rig::Rig& rig) {
   const std::vector<rig::Leg> legs = Legs(rig);
   character.leans = legs.size() >= 4;
+  character.hands = FindHands(character.model);
   int left_foot = -1;
   int right_foot = -1;
   for (int i = 0; i < static_cast<int>(character.model.skeleton.boneCount);
@@ -931,11 +931,11 @@ const Characters::Character& Characters::For(const Figure& figure) const {
   return characters_[which % characters_.size()];
 }
 
-  CurlFingers(character, figure);
 void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
   PoseBody(character, figure);
   Carry(character, figure);
+  CurlFingers(character, figure);
 }
 
 bool Characters::Covered(const Character& character, const Figure& figure,
@@ -1154,14 +1154,14 @@ void Characters::CurlFingers(const Character& character,
                        (hand == 1 && ShieldOf(character, figure) != nullptr);
     const float grip = holds ? 1.0f - LetsGo(figure.stows[hand]) : 0.0f;
     Model model = character.model;
-}
-
-void Characters::RestHand(const Character& character, float share) {
-  const ArmBones& arm = character.arms[0];
     // A rider holds the reins.
     Curl(character.hands[hand], hand,
          std::max(grip, figure.riding ? figure.seated : 0.0f), model);
   }
+}
+
+void Characters::RestHand(const Character& character, float share) {
+  const ArmBones& arm = character.arms[0];
   if (arm.lower < 0 || arm.hand < 0 || share <= 0.0f) {
     return;
   }
@@ -1170,21 +1170,23 @@ void Characters::RestHand(const Character& character, float share) {
   const Quaternion along = QuaternionMultiply(
       QuaternionInvert(bind[arm.lower].rotation), bind[arm.hand].rotation);
   Quaternion& turn = character.model.currentPose[arm.hand].rotation;
+  turn = QuaternionSlerp(
+      turn, QuaternionMultiply(pose[arm.lower].rotation, along), share);
+}
+
 void Characters::LowerWeapon(const Character& character, const Figure& figure,
                              float share) const {
   const Weapon* weapon = HeldIn(0, figure);
   const int hand = character.arms[0].hand;
   if (hand < 0 || weapon == nullptr || weapon->sling.upright ||
-      figure.stows[0].rest >= 0.0f) {
+      (!figure.npc && figure.stows[0].rest >= 0.0f)) {
     return;
   }
+  const float lowered = std::min(
+      kLowered, std::asin(std::min(kTipFalls / weapon->sling.tip, 1.0f)));
   Quaternion& turn = character.model.currentPose[hand].rotation;
   turn = QuaternionMultiply(
-      QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, kLowered * share), turn);
-}
-
-  turn = QuaternionSlerp(
-      turn, QuaternionMultiply(pose[arm.lower].rotation, along), share);
+      QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, lowered * share), turn);
 }
 
 void Characters::PoseArmed(const Character& character, const Figure& figure,
@@ -1391,12 +1393,12 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
     const bool off_hand =
         HeldIn(1, figure) != nullptr || ShieldOf(character, figure) != nullptr;
     playing =
-  // An idle that moves the hand has the weapon as the stance does.
-  LowerWeapon(character, figure, played * idles.Calm(playing));
         idles.At(figure.id, seconds,
                  idles.readies() ? HandsOf(figure, weapon, off_hand, leaving)
                                  : Hands{.full = weapon || off_hand});
   }
+  // An idle that moves the hand has the weapon as the stance does.
+  LowerWeapon(character, figure, played * (1.0f - idles.Wielding(playing)));
   std::vector<PlayedMove> moves;
   for (const Idles::Playing& idle : playing) {
     PlayedMove& move = moves.emplace_back(idles.MoveOf(idle));
