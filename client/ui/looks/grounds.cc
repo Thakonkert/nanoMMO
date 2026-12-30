@@ -20,14 +20,6 @@ namespace nanommo::looks {
 
 namespace {
 
-constexpr ImU32 kFadedInk = IM_COL32(98, 80, 62, 255);
-constexpr ImU32 kFaintInk = IM_COL32(126, 106, 84, 255);
-constexpr ImU32 kRust = IM_COL32(142, 46, 24, 255);
-constexpr ImU32 kMoss = IM_COL32(70, 98, 40, 255);
-constexpr ImU32 kWoad = IM_COL32(40, 84, 130, 255);
-constexpr ImU32 kTanned = IM_COL32(206, 188, 150, 255);
-constexpr ImU32 kStraw = IM_COL32(214, 186, 136, 255);
-
 using Inks = std::pair<ImU32, ImU32>;
 
 // Text colors of the window files that aren't in theme.h.
@@ -36,8 +28,6 @@ constexpr ImU32 kEnough = IM_COL32(125, 214, 112, 255);
 constexpr ImU32 kShort = IM_COL32(143, 122, 112, 255);
 constexpr ImU32 kGivingUp = IM_COL32(255, 179, 102, 255);
 constexpr ImU32 kEnemy = IM_COL32(255, 79, 69, 255);
-constexpr ImU32 kRare = IM_COL32(96, 165, 255, 255);
-constexpr ImU32 kEpic = IM_COL32(196, 120, 255, 255);
 constexpr ImU32 kSpeaker = IM_COL32(255, 161, 74, 255);
 constexpr ImU32 kServer = IM_COL32(255, 212, 77, 255);
 constexpr ImU32 kGuildLine = IM_COL32(115, 230, 115, 255);
@@ -46,33 +36,6 @@ constexpr ImU32 kEmoteLine = IM_COL32(158, 158, 158, 255);
 constexpr ImU32 kTimeLine = IM_COL32(128, 128, 128, 255);
 constexpr ImU32 kLandLine = IM_COL32(255, 242, 196, 255);
 constexpr ImU32 kRefusedLine = IM_COL32(255, 115, 97, 255);
-
-constexpr std::array kOnPaper = std::to_array<Inks>({
-    {colors::kNight, kTanned},
-    {colors::kCoal, kTanned},
-    {colors::kWine, kStraw},
-    {colors::kCrimson, kOchre},
-    {colors::kRed, kRed},
-    {colors::kEmber, kRed},
-    {colors::kFlame, kRust},
-    {colors::kGold, kRust},
-    {colors::kGoldLight, kInk},
-    {colors::kGoldDark, kRust},
-    {colors::kPin, kWoad},
-    {colors::kBrass, kFadedInk},
-    {colors::kPaper, kInk},
-    {colors::kMuted, kFadedInk},
-    {colors::kFaint, kFaintInk},
-    {colors::kHealth, kRed},
-    {colors::kGood, kMoss},
-    {kTitle, kRust},
-    {kEnough, kMoss},
-    {kShort, kFaintInk},
-    {kGivingUp, kRed},
-    {kEnemy, kRed},
-    {kRare, kWoad},
-    {kEpic, IM_COL32(104, 50, 120, 255)},
-});
 
 constexpr std::array kOnDark = std::to_array<Inks>({
     {colors::kNight, kSoot},
@@ -129,34 +92,6 @@ ImVec4 Of(ImU32 color, float alpha = 1.0f) {
   return out;
 }
 
-struct Palette {
-  ImU32 text;
-  ImU32 quiet;
-  ImU32 ground;
-  ImU32 field;
-  ImU32 over;
-  ImU32 held;
-  ImU32 line;
-  ImU32 picked;
-};
-
-constexpr Palette kPaperPalette = {.text = kInk,
-                                   .quiet = kFadedInk,
-                                   .ground = kSheet,
-                                   .field = kTanned,
-                                   .over = kStraw,
-                                   .held = kOchre,
-                                   .line = kInk,
-                                   .picked = kOchre};
-constexpr Palette kDarkPalette = {.text = kChalk,
-                                  .quiet = kAsh,
-                                  .ground = kSoot,
-                                  .field = kPeat,
-                                  .over = IM_COL32(56, 51, 47, 255),
-                                  .held = kDust,
-                                  .line = kDust,
-                                  .picked = kDust};
-
 }  // namespace
 
 ImU32 InkFor(ImU32 color, Ground ground) {
@@ -170,7 +105,7 @@ ImU32 InkFor(ImU32 color, Ground ground) {
     return std::nullopt;
   };
   if (ground == Ground::kPaper) {
-    return among(kOnPaper).value_or(color);
+    return color;
   }
   const std::optional<ImU32> turned =
       among(ground == Ground::kSlab ? std::span<const Inks>(kTurned)
@@ -220,54 +155,54 @@ void Reink(ImGuiWindow* window, Ground ground) {
   }
 }
 
-void Dress(ImGuiStyle& style, Ground ground) {
-  const Palette& of = ground == Ground::kPaper ? kPaperPalette : kDarkPalette;
+void Dress(ImGuiStyle& style) {
+  constexpr ImU32 kOver = IM_COL32(56, 51, 47, 255);
   ImVec4* c = style.Colors;
-  c[ImGuiCol_Text] = Of(of.text);
-  c[ImGuiCol_TextDisabled] = Of(of.quiet);
-  c[ImGuiCol_WindowBg] = Of(of.ground);
-  c[ImGuiCol_ChildBg] = Of(of.ground, 0.0f);
-  c[ImGuiCol_PopupBg] = Of(of.ground);
-  c[ImGuiCol_Border] = Of(of.line);
-  c[ImGuiCol_BorderShadow] = Of(of.ground, 0.0f);
-  c[ImGuiCol_FrameBg] = Of(of.field);
-  c[ImGuiCol_FrameBgHovered] = Of(of.over);
-  c[ImGuiCol_FrameBgActive] = Of(of.over);
-  c[ImGuiCol_ScrollbarBg] = Of(of.ground, 0.0f);
-  c[ImGuiCol_ScrollbarGrab] = Of(of.quiet, 0.8f);
-  c[ImGuiCol_ScrollbarGrabHovered] = Of(of.text);
+  c[ImGuiCol_Text] = Of(kChalk);
+  c[ImGuiCol_TextDisabled] = Of(kAsh);
+  c[ImGuiCol_WindowBg] = Of(kSoot);
+  c[ImGuiCol_ChildBg] = Of(kSoot, 0.0f);
+  c[ImGuiCol_PopupBg] = Of(kSoot);
+  c[ImGuiCol_Border] = Of(kDust);
+  c[ImGuiCol_BorderShadow] = Of(kSoot, 0.0f);
+  c[ImGuiCol_FrameBg] = Of(kPeat);
+  c[ImGuiCol_FrameBgHovered] = Of(kOver);
+  c[ImGuiCol_FrameBgActive] = Of(kOver);
+  c[ImGuiCol_ScrollbarBg] = Of(kSoot, 0.0f);
+  c[ImGuiCol_ScrollbarGrab] = Of(kAsh, 0.8f);
+  c[ImGuiCol_ScrollbarGrabHovered] = Of(kChalk);
   c[ImGuiCol_ScrollbarGrabActive] = Of(kRed);
-  c[ImGuiCol_CheckMark] = Of(of.text);
-  c[ImGuiCol_CheckboxSelectedBg] = Of(of.picked);
-  c[ImGuiCol_SliderGrab] = Of(of.text);
+  c[ImGuiCol_CheckMark] = Of(kChalk);
+  c[ImGuiCol_CheckboxSelectedBg] = Of(kDust);
+  c[ImGuiCol_SliderGrab] = Of(kChalk);
   c[ImGuiCol_SliderGrabActive] = Of(kRed);
-  c[ImGuiCol_Button] = Of(of.field);
-  c[ImGuiCol_ButtonHovered] = Of(of.over);
-  c[ImGuiCol_ButtonActive] = Of(of.held);
-  c[ImGuiCol_Header] = Of(of.picked, 0.65f);
-  c[ImGuiCol_HeaderHovered] = Of(of.picked, 0.45f);
-  c[ImGuiCol_HeaderActive] = Of(of.picked);
-  c[ImGuiCol_Separator] = Of(of.line);
-  c[ImGuiCol_SeparatorHovered] = Of(of.text);
+  c[ImGuiCol_Button] = Of(kPeat);
+  c[ImGuiCol_ButtonHovered] = Of(kOver);
+  c[ImGuiCol_ButtonActive] = Of(kDust);
+  c[ImGuiCol_Header] = Of(kDust, 0.65f);
+  c[ImGuiCol_HeaderHovered] = Of(kDust, 0.45f);
+  c[ImGuiCol_HeaderActive] = Of(kDust);
+  c[ImGuiCol_Separator] = Of(kDust);
+  c[ImGuiCol_SeparatorHovered] = Of(kChalk);
   c[ImGuiCol_SeparatorActive] = Of(kRed);
-  c[ImGuiCol_ResizeGrip] = Of(of.line, 0.0f);
-  c[ImGuiCol_ResizeGripHovered] = Of(of.text, 0.7f);
+  c[ImGuiCol_ResizeGrip] = Of(kDust, 0.0f);
+  c[ImGuiCol_ResizeGripHovered] = Of(kChalk, 0.7f);
   c[ImGuiCol_ResizeGripActive] = Of(kRed);
   c[ImGuiCol_InputTextCursor] = Of(kRed);
-  c[ImGuiCol_Tab] = Of(of.ground, 0.0f);
-  c[ImGuiCol_TabHovered] = Of(of.over);
-  c[ImGuiCol_TabSelected] = Of(of.picked);
-  c[ImGuiCol_TabSelectedOverline] = Of(of.picked, 0.0f);
-  c[ImGuiCol_TabDimmed] = Of(of.ground, 0.0f);
-  c[ImGuiCol_TabDimmedSelected] = Of(of.picked);
-  c[ImGuiCol_TabDimmedSelectedOverline] = Of(of.picked, 0.0f);
-  c[ImGuiCol_TableHeaderBg] = Of(of.field);
-  c[ImGuiCol_TableBorderStrong] = Of(of.line);
-  c[ImGuiCol_TableBorderLight] = Of(of.line, 0.4f);
-  c[ImGuiCol_TableRowBgAlt] = Of(of.text, 0.06f);
-  c[ImGuiCol_TextLink] = Of(ground == Ground::kPaper ? kRust : kOchre);
-  c[ImGuiCol_TextSelectedBg] = Of(of.picked, 0.6f);
-  c[ImGuiCol_TreeLines] = Of(of.line, 0.6f);
+  c[ImGuiCol_Tab] = Of(kSoot, 0.0f);
+  c[ImGuiCol_TabHovered] = Of(kOver);
+  c[ImGuiCol_TabSelected] = Of(kDust);
+  c[ImGuiCol_TabSelectedOverline] = Of(kDust, 0.0f);
+  c[ImGuiCol_TabDimmed] = Of(kSoot, 0.0f);
+  c[ImGuiCol_TabDimmedSelected] = Of(kDust);
+  c[ImGuiCol_TabDimmedSelectedOverline] = Of(kDust, 0.0f);
+  c[ImGuiCol_TableHeaderBg] = Of(kPeat);
+  c[ImGuiCol_TableBorderStrong] = Of(kDust);
+  c[ImGuiCol_TableBorderLight] = Of(kDust, 0.4f);
+  c[ImGuiCol_TableRowBgAlt] = Of(kChalk, 0.06f);
+  c[ImGuiCol_TextLink] = Of(kOchre);
+  c[ImGuiCol_TextSelectedBg] = Of(kDust, 0.6f);
+  c[ImGuiCol_TreeLines] = Of(kDust, 0.6f);
   c[ImGuiCol_DragDropTarget] = Of(kRed);
   c[ImGuiCol_DragDropTargetBg] = Of(kOchre, 0.2f);
   c[ImGuiCol_NavCursor] = Of(kRed);

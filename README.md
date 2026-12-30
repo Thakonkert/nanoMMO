@@ -120,7 +120,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="The gear, health and experience of a character"></a><br><sub>The gear, health and experience of a character</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="The bag, with a mount picked"></a><br><sub>The bag, with a mount picked</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="The bag, with a potion picked"></a><br><sub>The bag, with a potion picked</sub></td>
     <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Shield"></a><br><sub>The recipe for a Bone Shield</sub></td>
   </tr>
   <tr>

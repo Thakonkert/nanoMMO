@@ -264,7 +264,7 @@ without needing a drawing, and keeps it as a texture of 512 pixels until the con
 |---|---|
 | View | `ViewOf` picks the side by the item's slot, such as boots from the side, a cloak spread open from behind and a cap from the front |
 | Fit | Draws the model small, reads the box it covers, and moves the camera until the longer side fills 85 % of the tile |
-| Print | `client/shaders/print.frag` gives it a bold outer line, a thinner one where its parts meet, a flat color lifted for paper, and hatching on the side away from the light |
+| Print | `client/shaders/print.frag` gives it a light outer line, a thinner one where its parts meet, a flat color darkened for the hollow it lies in, and hatching on the side away from the light |
 
 A fishing rod's print has a line and a hook, which the rod in a hand leaves out.
 

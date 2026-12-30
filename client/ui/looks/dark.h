@@ -17,6 +17,9 @@ inline constexpr ImU32 kDust = IM_COL32(138, 119, 98, 255);
 inline constexpr ImU32 kAsh = IM_COL32(194, 176, 146, 255);
 inline constexpr ImU32 kChalk = IM_COL32(236, 224, 199, 255);
 inline constexpr ImU32 kVermilion = IM_COL32(214, 72, 44, 255);
+/// The main button and the first letter of a story, and the button hovered.
+inline constexpr ImU32 kBlood = IM_COL32(122, 28, 22, 255);
+inline constexpr ImU32 kFreshBlood = IM_COL32(158, 38, 27, 255);
 
 /// wide is in points at scale 1.
 void Hairline(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,

@@ -57,7 +57,8 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `strokes.vert`, `strokes.frag` | Brush strokes, flames, sparks and tears of the skills | `client/figures/strokes.cc` |
 | `billows.vert`, `billows.frag`, `billows_torn.frag`, `billows_shadow.frag` | Clouds of smoke and dust | `client/figures/billows.cc` |
 | `pieces.vert`, `pieces.frag` | Pieces that fall off monsters | `client/figures/pieces.cc` |
-| `print.frag` | The pictures of items, printed on paper | `client/figures/item_previews.cc` |
+| `print.frag` | The pictures of items, with a light outline for the dark windows | `client/figures/item_previews.cc` |
+| `slab.frag` | The charred wood of the windows | `client/ui/looks/slab.cc` |
 | `chalk.frag`, `chalked.frag`, `smoke.frag` | Announcements, the map and the smoke behind the text of the HUD, in chalk | `client/ui/announcements.cc`, `client/ui/looks/` |
 | `spider.vert`, `spider.frag` | The creatures in the viewer for reinforcement learning | `machine-learning/drawing.cc` |
 

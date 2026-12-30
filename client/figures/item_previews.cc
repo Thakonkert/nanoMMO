@@ -28,7 +28,7 @@ constexpr float kAway = 2.0f;
 constexpr double kNearest = 0.001;
 
 constexpr std::array<float, 4> kInk = {0.086f, 0.067f, 0.055f, 1.0f};
-constexpr float kOuter = 0.017f;
+constexpr float kOuter = 0.021f;
 constexpr float kInner = 0.007f;
 constexpr float kGap = 0.056f;
 
