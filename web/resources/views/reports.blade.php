@@ -1,6 +1,6 @@
 <x-layout>
     <h1>Reports</h1>
-    <table>
+    <div class="scroll"><table>
         <thead>
             <tr>
                 <th>When</th>
@@ -14,12 +14,12 @@
         <tbody>
             @forelse ($reports as $report)
                 <tr>
-                    <td>{{ $report->reported_at }}</td>
+                    <td class="whole">{{ $report->reported_at }}</td>
                     <td>{{ $report->world }}</td>
                     <td>{{ $report->reporter }}</td>
-                    <td>{{ $report->name }}</td>
-                    <td>{{ $report->reason }}</td>
-                    <td>
+                    <td class="name">{{ $report->name }}</td>
+                    <td class="reason">{{ $report->reason }}</td>
+                    <td class="whole">
                         @if ($report->handled_at)
                             {{ $report->handled_at }}
                         @else
@@ -32,9 +32,9 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6">Nobody has reported a player yet.</td>
+                    <td class="empty" colspan="6">Nobody has reported a player yet.</td>
                 </tr>
             @endforelse
         </tbody>
-    </table>
+    </table></div>
 </x-layout>

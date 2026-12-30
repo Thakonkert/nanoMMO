@@ -13,8 +13,34 @@ and starts it, on http://localhost:8080.
 docker compose up -d --build web
 ```
 
-[Pico CSS](https://picocss.com), from a CDN, styles the plain HTML, which leaves the site without an npm
-build. Two rules in `layout.blade.php` fit the menu and the tables to a phone.
+![The shop of the website, with the item pictures of the game](screens/website.webp)
+
+## The look
+
+The website has the look of [the interface](interface.md), with a menu on the left and a window of charred wood
+over the town of the login screen. Its CSS is plain, which leaves the site without an npm build, and all files come
+from `web/public`, which lets it work without the internet.
+
+| File | What it has | Where it comes from |
+|---|---|---|
+| `css/site.css` | The layout, the colors and the type | Written by hand, with the colors of `client/ui/looks/dark.h` |
+| `css/drawn.css` | The cut edges, the strokes and the icons, as SVG in custom properties | `scripts/website.py`, which reads the icons from `client/ui/looks/icons.cc` |
+| `images/wood.webp` | A tile of the wood, 1024 by 768 points | `scripts/website.py`, with the numbers of `client/shaders/slab.frag` |
+| `images/town.webp`, `images/town-tall.webp` | The login scene, the tall one for phones | The renderer of the client, without the snow and the stars of the season |
+| `images/items/<id>.webp` | The items of the shop, 192 pixels wide | `ItemPreviews` of the client (`client/figures/item_previews.h`) |
+| `images/logo.svg` | [The logo](interface.md#the-logo) | `scripts/logo.py`, as `docs/assets/logo-letters.svg` |
+| `fonts/` | Grenze Gotisch and Commissioner | `client/assets/fonts`, as WOFF2 |
+
+- This draws the wood, the edges and the icons again after a change to the client.
+
+    ```bash
+    uv run --with numpy --with pillow scripts/website.py
+    ```
+
+- An item of the shop without a picture shows an empty place.
+- Below 60 rem the menu goes over the window, and wide tables scroll sideways.
+
+## Pages
 
 - The rankings list the hundred players with the most experience, from accounts that have played. The
   saver refreshes them at five-second intervals.
