@@ -44,6 +44,8 @@ minimap, on the map with its name, and on the compass. Quests in progress are tr
 minimap, with kill counts, with the people left to meet and where they stand, or with the places left to
 visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
+![The guard offers a quest, with its goal, its experience and its prize](screens/quest-offer.webp)
+
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
   that the quest can be taken or turned in, or says why not in a chat line from nobody.

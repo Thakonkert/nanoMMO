@@ -339,7 +339,7 @@ computer and in a browser.
 | Health, skills, target, party, the stick and a phone's buttons | `fight.cc` |
 | Names over heads | `plates.cc`, `sight.cc` |
 | The maps, and the texture they're printed on | `chart.cc`, `town_print.cc`, `castle_print.cc`, `woodblock.cc` |
-| Item places, stories and tallies | `pages.cc` |
+| Item places and stories | `pages.cc` |
 | The picture over a quest | `headpiece.cc` |
 
 
