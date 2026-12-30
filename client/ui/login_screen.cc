@@ -60,10 +60,11 @@ constexpr ImGuiWindowFlags kBare =
     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings;
 
 constexpr const char* kColumn = "##login";
+constexpr const char* kErrorBox = "##login-error";
 
 // Between ash and chalk, for a contrast of 4.5 in the lightest places.
 constexpr ImU32 kLink = IM_COL32(214, 199, 171, 255);
-// The vermilion of the interface, lighter for small letters.
+// The vermilion of the interface, lighter for the thin edge of a field.
 constexpr ImU32 kWrong = IM_COL32(248, 156, 128, 255);
 
 // Radians.
@@ -154,16 +155,29 @@ void DrawShade(ImDrawList* draw, const Column& column) {
   }
 }
 
-void DrawLogoOver(ImDrawList* draw, const Column& column) {
-  const float tall = LogoHeight(column.wide);
-  const float top = ScreenSafeArea().top;
-  const float middle =
-      column.upright ? top + Ui(48.0f) + tall / 2.0f
-                     : column.at.y - Ui(Tight() ? 14.0f : 54.0f) - tall / 2.0f;
-  if (middle - tall / 2.0f < top + Ui(8.0f)) {
-    return;
+struct LogoSpot {
+  ImVec2 middle;
+  float wide = 0.0f;
+  float bottom = 0.0f;
+};
+
+// In the middle of the screen, over the column. Smaller in a short window, and
+// unset without room for it.
+std::optional<LogoSpot> LogoOver(const Column& column) {
+  constexpr float kSmallest = 22.0f;
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const float highest = ScreenSafeArea().top + Ui(8.0f);
+  const float lowest = column.at.y - Ui(Tight() ? 14.0f : 40.0f);
+  const float widest = (column.upright ? 0.84f : 0.46f) * screen.x;
+  const float tall = std::min(LogoHeight(widest), lowest - highest);
+  if (tall < Ui(kSmallest)) {
+    return std::nullopt;
   }
-  DrawLogo(draw, {column.at.x + column.wide / 2.0f, middle}, column.wide);
+  const float top = std::clamp(ScreenSafeArea().top + 0.09f * screen.y, highest,
+                               lowest - tall);
+  return LogoSpot{.middle = {screen.x / 2.0f, top + tall / 2.0f},
+                  .wide = widest * tall / LogoHeight(widest),
+                  .bottom = top + tall};
 }
 
 void Space(float points) {
@@ -725,7 +739,10 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
     back->AddRectFilled({0.0f, 0.0f}, screen, Faded(kGround, 1.0f - scene_));
   }
   DrawShade(back, column);
-  DrawLogoOver(back, column);
+  const std::optional<LogoSpot> logo = LogoOver(column);
+  if (logo) {
+    DrawLogo(back, logo->middle, logo->wide);
+  }
 
   if (shown_step_ != step_ || shown_since_ == 0.0) {
     shown_step_ = step_;
@@ -735,9 +752,12 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
   const ImGuiWindow* was = ImGui::FindWindowByName(kColumn);
   const float tall = was != nullptr ? was->Size.y : 0.0f;
   const ImVec2 padding{Ui(kPadding), Ui(8.0f)};
-  const float top = std::min(column.at.y - padding.y,
-                             screen.y - safe.bottom - Ui(6.0f) - tall);
-  ImGui::SetNextWindowPos({column.at.x - padding.x, std::max(top, safe.top)});
+  const float top = std::max(std::min(column.at.y - padding.y,
+                                      screen.y - safe.bottom - Ui(6.0f) - tall),
+                             safe.top);
+  BuildError({column.at.x, top + padding.y}, column.wide,
+             logo ? logo->bottom : safe.top);
+  ImGui::SetNextWindowPos({column.at.x - padding.x, top});
   ImGui::SetNextWindowSize({column.wide + 2.0f * padding.x, 0.0f});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, padding);
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {Ui(9.0f), 0.0f});
@@ -789,6 +809,7 @@ void LoginScreen::ShowError(std::string error, About about) {
   // The refresh in the background repeats an error.
   if (!error.empty() && error_.empty()) {
     refocus_ = true;
+    error_since_ = ImGui::GetTime();
   }
   error_ = std::move(error);
   about_ = about;
@@ -1082,20 +1103,49 @@ int LoginScreen::CountIn(const std::string& world) const {
       characters_, [&](const auto& c) { return c.world() == world; }));
 }
 
-void LoginScreen::BuildError(About about, float room) {
-  if (error_.empty() || about != about_) {
-    Space(room);
+void LoginScreen::BuildError(ImVec2 form, float wide, float ceiling) {
+  const bool on_form = lost_.empty() && !outdated() && !question_ &&
+                       !(step_ == Step::kAccount && credits_open_);
+  if (error_.empty() || !on_form) {
     return;
   }
-  const float from = ImGui::GetCursorPosY();
-  ImGui::Dummy({1.0f, Ui(5.0f)});
-  Line(GetFonts().text, kSmall, kWrong, error_);
-  ImGui::Dummy({1.0f, Ui(7.0f)});
-  // One line fits into the gap that's there without an error.
-  const float left = Ui(room) - (ImGui::GetCursorPosY() - from);
-  if (left > 0.0f) {
-    ImGui::Dummy({1.0f, left});
+  constexpr float kSign = 46.0f;
+  constexpr float kRoom = 14.0f;
+  constexpr float kApart = 18.0f;
+  const float room = Ui(Tight() ? 0.6f * kRoom : kRoom);
+  const float apart = Ui(Tight() ? 0.5f * kApart : kApart);
+  const float text = Ui(kText);
+  const float wrap = wide - Ui(kSign) - 2.0f * Ui(kRoom);
+  const float tall =
+      GetFonts().text->CalcTextSizeA(text, FLT_MAX, wrap, error_.c_str()).y +
+      2.0f * room;
+  ImVec2 at{form.x, form.y - apart - tall};
+  // Next to a form that reaches up to the logo.
+  if (at.y < ceiling + Ui(6.0f)) {
+    at = {form.x + wide + Ui(kPadding), form.y};
   }
+  ImGui::SetNextWindowPos(at);
+  ImGui::SetNextWindowSize({wide, tall});
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+  ImGui::Begin(
+      kErrorBox, nullptr,
+      kBare | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  draw->PushClipRectFullScreen();
+  const ImVec2 max{at.x + wide, at.y + tall};
+  const float sign = at.x + Ui(kSign);
+  looks::Block(draw, at, max, looks::SeedAt(at), kPeat);
+  looks::Block(draw, at, {sign, max.y}, looks::SeedAt(max), looks::kVermilion);
+  looks::Glyph(draw, ICON_FA_EXCLAMATION,
+               {(at.x + sign) / 2.0f, (at.y + max.y) / 2.0f}, Ui(27.0f),
+               kChalk);
+  looks::Say(draw, GetFonts().text, text, {sign + Ui(kRoom), at.y + room},
+             kChalk, error_, wrap);
+  draw->PopClipRect();
+  FadeWindow(
+      Eased(static_cast<float>(ImGui::GetTime() - error_since_) / kFadeIn));
+  ImGui::End();
+  ImGui::PopStyleVar();
 }
 
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
@@ -1111,7 +1161,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   }
   const bool named =
       Field("##name", Tr("Username"), username_, wrong(About::kUsername));
-  BuildError(About::kUsername, 14.0f);
+  Space(14.0f);
   if ((refocus && username_[0] != '\0' && !wrong(About::kUsername)) ||
       (named && password_[0] == '\0')) {
     ImGui::SetKeyboardFocusHere();
@@ -1119,13 +1169,13 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   const bool entered =
       Field("##password", Tr("Password"), password_, wrong(About::kPassword),
             ImGuiInputTextFlags_Password);
-  BuildError(About::kPassword, 28.0f);
+  Space(28.0f);
   const bool pressed =
       MainButton("##submit",
                  Busy() ? Tr("Connecting…")
                         : (registering_ ? Tr("Create account") : Tr("Log in")),
                  ready);
-  BuildError(About::kForm, 14.0f);
+  Space(14.0f);
   std::vector<Link> links = {
       {"##account", registering_ ? Tr("Existing account") : Tr("New account")}};
   if (server_hint_) {
@@ -1164,7 +1214,6 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
       Line(GetFonts().text, kSmall, kAsh, server_note_);
     }
   }
-  BuildError(About::kServer, 0.0f);
   if (graphics_ != nullptr && graphics_open_) {
     BuildGraphics();
   }
@@ -1458,7 +1507,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
     ImGui::SetCursorScreenPos(at);
     ImGui::Dummy(size);
   }
-  BuildError(About::kForm, 18.0f);
+  Space(18.0f);
   std::vector<Link> links;
   if (world_) {
     links.push_back({"##back", Tr("Back")});
@@ -1629,7 +1678,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
                        !connecting_) ||
             twice || EnterPressed();
   }
-  BuildError(About::kForm, 14.0f);
+  Space(14.0f);
   std::vector<Link> links = {{"##new", Tr("New character")}};
   if (Entries().size() > 1) {
     links.push_back({"##worlds", Tr("Change world")});
@@ -1688,7 +1737,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   }
   const bool named = Field("##new-name", Tr("Their name"), new_name_,
                            !error_.empty() && about_ == About::kUsername);
-  BuildError(About::kUsername, 18.0f);
+  Space(18.0f);
   if (const figures::Preset* preset = Presets(figures_, looks_)) {
     Take(*preset);
   }
@@ -1735,7 +1784,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
       MainButton("##create", Busy() ? Tr("Connecting…") : Tr("Create"),
                  !connecting_) ||
       named;
-  BuildError(About::kForm, 14.0f);
+  Space(14.0f);
   const bool alone = Here().empty();
   std::vector<Link> links = {{"##random", Tr("Random")}};
   if (alone && Entries().size() > 1) {
