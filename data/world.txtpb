@@ -2783,7 +2783,7 @@ lands {
     fittings { kind: THRONE x: 14.6 z: -39.1 storey: 2 facing: 270 down: 3 every_z: 1.6 }
     fittings { kind: THRONE x: 14.6 z: -32.1 storey: 2 facing: 270 down: 3 every_z: 1.6 }
     fittings { kind: CARPET x: -8.6 z: -34 facing: 90 width: 2.6 depth: 33 }
-    fittings { kind: FIREPLACE x: -17.5 z: -41.8 facing: 180 width: 4.4 depth: 1.1 height: 5 along: 2 every_x: 18 }
+    fittings { kind: FIREPLACE x: -17.5 z: -41.8 facing: 180 width: 6.4 depth: 1.1 height: 7 along: 2 every_x: 18 }
     fittings { kind: CANDLES x: -20.5 z: -38 up: 8.6 width: 3 depth: 8 along: 3 every_x: 11 down: 2 every_z: 8 }
     fittings { kind: CANDLES x: 12.8 z: -34 up: 8.2 width: 3 depth: 8.4 }
     fittings { kind: TORCH x: -23.5 z: -42.35 facing: 180 up: 3.4 along: 2 every_x: 12 }

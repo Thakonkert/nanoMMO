@@ -347,6 +347,7 @@ and a color.
 | Campfires (`CampfireFlames`) | 0.95 m, less in the rain | 0.34 m |
 | Bowls in the canyons (`FireFlames`) | `fires.flame` of the land, 1.2 m in Campus Martius | 0.36 m |
 | Bowls of the tapers on a crossing | 1.05 to 1.3 m | 0.3 m |
+| Fireplaces of a castle (`AddFireplace`) | 2.7 m in the great hall, 1.5 to 1.6 m in other rooms | 1.1 m, and 0.5 to 0.6 m |
 | Lights of a ruin | 0.4 m | 0, which ends in a point |
 | Figures that burn (`AddBlaze`) | 0.34 to 1.5 m on a player | 0.09 to 0.42 m |
 

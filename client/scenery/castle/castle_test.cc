@@ -210,6 +210,19 @@ TEST(Masonry, LaysStonesUpToAGapAndLeavesItOpen) {
   EXPECT_GT(proud, 8 * walled / 10);
 }
 
+TEST_F(CastleScenery, BurnsOneFireInAFireplace) {
+  const nanommo::CastlePlan plan = nanommo::PlanOf(*castle_);
+  const auto hearths =
+      std::ranges::count(plan.fittings, nanommo::castle::Fitting::FIREPLACE,
+                         &nanommo::CastleFitting::kind);
+  std::size_t fires = 0;
+  for (const nanommo::CastleModel::Part& part : model_->parts) {
+    fires += part.works.fires.size();
+  }
+  EXPECT_GT(hearths, 0);
+  EXPECT_EQ(fires, static_cast<std::size_t>(hearths));
+}
+
 TEST(Masonry, TurnsItsTrianglesToTheirNormals) {
   Masonry mesh;
   for (const float up : {1.0f, -1.0f}) {
