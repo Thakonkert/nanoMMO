@@ -48,7 +48,7 @@ kinds {
     skin: 0xDEAA80FF
     hair_color: 0x5C3822FF
     hair: 1
-    wearing: [8, 9, 10, 31]
+    wearing: [78, 9, 10, 31]
   }
 }
 # --8<-- [end:merchant]
@@ -60,7 +60,7 @@ kinds {
     skin: 0xFAD6B4FF
     hair_color: 0xE2BA5CFF
     hair: 2
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 kinds {
@@ -89,7 +89,7 @@ kinds {
     skin: 0xC48A62FF
     hair_color: 0x969696FF
     hair: 1
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 # --8<-- [start:trainer]
@@ -103,7 +103,7 @@ kinds {
     hair_color: 0x1C181AFF
     hair: 0
     weapon: 1
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 # --8<-- [end:trainer]
@@ -116,7 +116,7 @@ kinds {
     skin: 0xE8B98FFF
     hair_color: 0x3B2A20FF
     hair: 1
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 kinds {
@@ -127,7 +127,7 @@ kinds {
     skin: 0xB7835CFF
     hair_color: 0xD9A441FF
     hair: 2
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 kinds {
@@ -139,7 +139,7 @@ kinds {
     hair_color: 0x1C181AFF
     hair: 3
     weapon: 1
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 
@@ -176,7 +176,7 @@ kinds {
     skin: 0xE8BE98FF
     hair_color: 0xC9C6C0FF
     hair: 1
-    wearing: [8, 9, 10]
+    wearing: [78, 9, 10]
   }
 }
 kinds {
@@ -190,14 +190,14 @@ kinds {
     skin: 0x8A5A3CFF
     hair_color: 0x231C19FF
     hair: 4
-    wearing: [8, 9, 11]
+    wearing: [78, 9, 11]
   }
 }
 # --8<-- [end:candlemere]
 kinds {
   id: 13
   name: "Marmalade"
-  look { color: 0xFFFFFFFF body: "cat" height: 0.5 }
+  look { color: 0xFFFFFFFF body: "cat" height: 0.5 girth: 1.55 }
 }
 kinds {
   id: 14
@@ -215,8 +215,46 @@ kinds {
     skin: 0xC98F68FF
     hair_color: 0x8E8A84FF
     hair: 3
-    wearing: [4, 8, 9, 11]
+    wearing: [4, 78, 9, 11]
   }
+}
+
+# Maud Tilling.
+kinds {
+  id: 15
+  name: "Villager"
+  lines {
+    text: "Good morning! I only went out for candles. Is this still the road to Wenfold? It used to be a lot longer."
+    unless: "walked_the_round"
+  }
+  lines {
+    text: "Did you ask them? The Merchant is behind the counter at this hour, the Trainer is by the armory, and Osric will be on the way to the east gate, looking at his boots."
+    needs: "walked_the_round"
+    unless: "found_a_name"
+  }
+  lines {
+    text: "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my own front step, after all."
+    needs: "heard_the_ending"
+  }
+  look {
+    color: 0x4F8A5BFF
+    skin: 0xEBC09AFF
+    hair_color: 0x8A8078FF
+    hair: 2
+    build: 0
+    eyes: 2
+    eye_lines: 0
+    mouth: 3
+    wearing: [8, 9, 11]
+  }
+}
+kinds {
+  id: 16
+  name: "Bread Carrier"
+  lines {
+    text: "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
+  }
+  look { color: 0xE4D8BEFF body: "bread carrier" height: 1.7 }
 }
 
 # --8<-- [start:meadows]
@@ -332,6 +370,60 @@ spawns {
     pace: 1.25
   }
 }
+# From the north gate to the forty houses of Wenfold, along two lanes, and back.
+spawns {
+  kind: 16
+  land: "Meadows"
+  x: 1
+  z: -32
+  yaw: 3.14
+  route {
+    stops { x: -5.8 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -6.4 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -7.1 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -7.7 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -8.4 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -9 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -9.6 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -10.3 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -10.9 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -11.6 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -12.2 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -12.8 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -14.8 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -15.4 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -16.1 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -16.7 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -17.3 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -18 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -18.6 z: -40.6 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -19.3 z: -37.8 rest_ms: 2600 yaw: 0 }
+    stops { x: -18.6 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -17.9 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -17.3 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -16.6 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -15.9 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -15.3 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -14.6 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -13.9 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -13.2 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -12.6 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -11.9 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -11.2 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -10.6 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -9.9 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -9.2 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -8.6 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -7.9 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -7.2 z: -51 rest_ms: 2600 yaw: 3.14 }
+    stops { x: -6.5 z: -48.2 rest_ms: 2600 yaw: 0 }
+    stops { x: -5.9 z: -51 rest_ms: 2600 yaw: 3.14 }
+    rest_ms: 20000
+    pace: 1.2
+  }
+}
+# At the eleventh stop of the bread carrier.
+spawns { kind: 15 land: "Meadows" x: -12.5 z: -72.9 yaw: 2.4 where: "in the grass past the crossroads" }
 # --8<-- [end:meadows]
 spawns {
   kind: 4

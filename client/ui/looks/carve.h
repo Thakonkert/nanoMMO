@@ -63,12 +63,14 @@ void Chatter(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed);
 void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
            ImU32 color, float before = 0.0f);
 
+/// A meter of health, in blood that is lighter along its upper part.
+void BloodMeter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
+                uint32_t seed, float before = 0.0f);
+
 /// Returns the bottom right corner.
 ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
               const std::string& text, ImU32 color = kBone);
 ImVec2 RibbonSize(ImFont* font, float size, const std::string& text);
-
-void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed);
 
 void Rule(ImDrawList* draw, float left, float right, float y, uint32_t seed,
           ImU32 color = kInk);

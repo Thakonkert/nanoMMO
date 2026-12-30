@@ -62,8 +62,8 @@ void DrawPrizes(const Content& content, const quests::Quest& quest) {
   }
   const float side = Ui(48.0f);
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  ImFont* font = GetFonts().text;
-  const float size = Ui(20.0f);
+  ImFont* font = GetFonts().title;
+  const float size = Ui(28.0f);
   for (const quests::Prize& prize : quest.prizes()) {
     const auto item = content.items.by_id.find(prize.item());
     if (item == content.items.by_id.end()) {
@@ -86,14 +86,6 @@ void DrawGoal(const Content& content, const quests::Quest& quest,
   const uint32_t wanted = std::max(GoalOf(quest), 1u);
   const uint32_t reached =
       saved ? std::min(ReachedOf(quest, *saved), wanted) : 0;
-  const float tally =
-      saved ? looks::DrawTally(ImGui::GetWindowDrawList(),
-                               ImGui::GetCursorScreenPos(), reached, wanted)
-            : 0.0f;
-  if (tally > 0.0f) {
-    ImGui::Dummy({tally, Ui(28.0f)});
-    ImGui::SameLine();
-  }
   const std::string ask = GoalText(content, quest);
   ImGui::TextUnformatted(
       saved ? absl::StrCat(ask, "  ", reached, " / ", wanted).c_str()
@@ -152,7 +144,7 @@ std::optional<protocol::Input> QuestWindow::Build(
   const npcs::Kind& kind = content_.npcs.kinds.at(kind_);
   for (const npcs::Line& line : kind.lines()) {
     if (Meets(flags, line.needs(), line.unless())) {
-      ImGui::TextWrapped("%s", TextOf(kind, line));
+      SpokenText(TextOf(kind, line));
       ImGui::Spacing();
     }
   }
@@ -383,7 +375,7 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
     switch (shown.kind) {
       case TrackerLine::Kind::kTitle:
         y += first ? 0.0f : Ui(6.0f);
-        line(fonts.bold, Ui(17.0f), colors::kGoldLight, shown.text);
+        line(fonts.title, Ui(25.0f), colors::kGoldLight, shown.text);
         break;
       case TrackerLine::Kind::kLeft:
         line(fonts.text, Ui(16.0f), colors::kPaper, shown.text);

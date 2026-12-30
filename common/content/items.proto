@@ -57,6 +57,8 @@ message Tool {
 message Equip {
   Slot slot = 1;
   repeated Modifier modifiers = 2;
+  // Takes the off hand as well, for an item of the main hand.
+  bool two_handed = 3;
 }
 
 // Uniform random stat, rolled when the item is created. min and max are
@@ -264,6 +266,38 @@ message Pickaxe {
   optional uint32 band = 6;
 }
 
+// Meters, colors 0xRRGGBBAA. Look.length is its height, with the horns, and
+// Look.grip where the arm is behind it.
+message Shield {
+  enum Shape {
+    // Pointed at the foot, with ears at the upper corners.
+    SHAPE_KITE = 0;
+    // Broad down to its foot.
+    SHAPE_TOWER = 1;
+  }
+  Shape shape = 1;
+  optional float width = 2;
+  // How far its middle is in front of its rim.
+  optional float bulge = 3;
+  // Width of the rim.
+  optional float rim = 4;
+  // Length of the spike in the middle. 0 for none.
+  optional float boss = 5;
+  // Pairs of ribs on a spine down the middle.
+  optional uint32 ribs = 6;
+  // Length of a horn at each upper corner. 0 for none.
+  optional float horns = 7;
+  // Number of cracks through the front, in `edge`.
+  optional uint32 cracks = 8;
+  optional uint32 face = 9;
+  optional uint32 back = 10;
+  // Of the rim, the boss, the ribs and the horns.
+  optional uint32 steel = 11;
+  optional uint32 edge = 12;
+  // Emission of the cracks. Blooms from about 1. 0 for none.
+  optional float glow = 13;
+}
+
 // `body` is a name in Monsters.bodies. Height in meters.
 message Pet {
   string body = 1;
@@ -348,6 +382,9 @@ message Look {
   // reader fills them in, with the colors of `dyes`.
   uint32 cut = 26;
   repeated Dye dyes = 27;
+  Shield shield = 28;
+  // Position of the left hand, as `grip`, for an item held with both.
+  optional float second_grip = 29;
 }
 
 message Item {

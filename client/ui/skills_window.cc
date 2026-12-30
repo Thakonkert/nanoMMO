@@ -45,7 +45,8 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
   const ImGuiPayload* payload = ImGui::GetDragDropPayload();
   const bool dragging =
       payload != nullptr && payload->IsDataType(kSkillPayload);
-  const auto grid = [&](auto&& each, float cell, float figure, float size) {
+  const auto grid = [&](auto&& each, float cell, float figure, ImFont* font,
+                        float size) {
     const int across = std::max(1, static_cast<int>(wide / cell));
     const float tall = cell * (page.small ? 0.98f : 1.06f);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -83,15 +84,14 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
       looks::DrawSkillFigure(draw, skill->look().icon(), middle, figure,
                              front ? looks::kChalk : looks::kAsh);
       const std::string name = NameOf(*skill);
-      ImVec2 extent = looks::Extent(fonts.bold, size, name);
+      ImVec2 extent = looks::Extent(font, size, name);
       float letters = size;
       if (extent.x > cell - Ui(6.0f)) {
         letters = std::floor(size * (cell - Ui(6.0f)) / extent.x);
-        extent = looks::Extent(fonts.bold, letters, name);
+        extent = looks::Extent(font, letters, name);
       }
       const float under = middle.y + figure * 0.58f;
-      looks::Say(draw, front ? fonts.bold : fonts.text, letters,
-                 {middle.x - extent.x / 2.0f, under},
+      looks::Say(draw, font, letters, {middle.x - extent.x / 2.0f, under},
                  front ? looks::kChalk : looks::kAsh, name);
       if (fresh_.contains(skill->id())) {
         looks::DrawNick(draw, {at.x + cell * 0.1f, middle.y}, figure * 0.4f);
@@ -104,9 +104,9 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     ImGui::Dummy({1.0f, 1.0f});
   };
   if (page.small) {
-    grid(learnt, wide / 5.0f, Ui(64.0f), Ui(17.0f));
+    grid(learnt, wide / 5.0f, Ui(64.0f), fonts.title, Ui(23.0f));
   } else {
-    grid(learnt, wide / 5.0f, Ui(112.0f), Ui(23.0f));
+    grid(learnt, wide / 5.0f, Ui(112.0f), fonts.title, Ui(31.0f));
   }
   std::vector<const skills::Skill*> emotes;
   for (const auto& [id, emote] : hotbar.emotes()) {
@@ -117,7 +117,7 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     looks::Say(draw, fonts.text, Ui(17.0f), {at.x + Ui(6.0f), at.y + Ui(6.0f)},
                looks::kAsh, Tr("Emotes"));
     ImGui::SetCursorScreenPos({at.x, at.y + Ui(38.0f)});
-    grid(emotes, wide / 9.0f, Ui(40.0f), Ui(17.0f));
+    grid(emotes, wide / 9.0f, Ui(40.0f), fonts.text, Ui(17.0f));
   }
   looks::ShowMore();
   ImGui::EndChild();

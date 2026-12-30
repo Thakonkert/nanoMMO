@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
@@ -86,9 +89,6 @@ void AddFloor(Masonry& masonry, const Storeys& storeys, int storey,
     }
     return own;
   };
-  const auto inside = [&](int i, int j) {
-    return i >= 0 && j >= 0 && i < columns && j < rows;
-  };
   for (int j = 0; j < rows; ++j) {
     for (int i = 0; i < columns; ++i) {
       const std::optional<float> own = height(i, j);
@@ -108,8 +108,9 @@ void AddFloor(Masonry& masonry, const Storeys& storeys, int storey,
         continue;
       }
       const auto side = [&](int di, int dj, Vector3 a, Vector3 b) {
-        if (inside(i + di, j + dj) && !height(i + di, j + dj)) {
-          const Vector3 down{0.0f, -kThick - 0.012f, 0.0f};
+        // By a wall as well, which may have a doorway there.
+        if (!height(i + di, j + dj)) {
+          const Vector3 down{0.0f, -kThick - 0.05f, 0.0f};
           masonry.AddFlat(
               a, b, Vector3Add(b, down), Vector3Add(a, down),
               {static_cast<float>(di), 0.0f, static_cast<float>(dj)}, edge);
@@ -224,59 +225,166 @@ bool Walled(const std::vector<const CastleWall*>& walls, Vector3 from,
   return false;
 }
 
-std::vector<const CastleWall*> Partitions(const CastlePlan& plan) {
+// Those that a light with this reach can get to.
+std::vector<const CastleWall*> Partitions(const CastlePlan& plan, Vector3 light,
+                                          float reach) {
   std::vector<const CastleWall*> walls;
   for (const CastleWall& wall : plan.walls) {
-    if (wall.kind == CastleWall::Kind::kPartition) {
+    const float x = std::clamp(light.x, std::min(wall.from.x, wall.to.x),
+                               std::max(wall.from.x, wall.to.x));
+    const float z = std::clamp(light.z, std::min(wall.from.z, wall.to.z),
+                               std::max(wall.from.z, wall.to.z));
+    if (wall.kind == CastleWall::Kind::kPartition &&
+        std::hypot(x - light.x, z - light.z) < reach) {
       walls.push_back(&wall);
     }
   }
   return walls;
 }
 
-void BakeCorner(Masonry& masonry, int k, const std::vector<Lamp>& lamps,
-                const std::vector<Daylight>& daylight,
-                const std::vector<const CastleWall*>& walls, float tallest) {
-  constexpr float kDusk = 0.17f;
-  constexpr float kMostSky = 0.9f;
-  constexpr float kFar = 24.0f;
-  const Vector3 normal = masonry.NormalAt(k);
-  const Vector3 at = Vector3Add(masonry.At(k), Vector3Scale(normal, 0.05f));
-  float torches = 0.0f;
-  for (const Lamp& lamp : lamps) {
-    const Vector3 way = Vector3Subtract(lamp.at, at);
-    const float far = Vector3Length(way);
-    if (far >= lamp.reach || std::abs(way.y) > tallest ||
-        Walled(walls, lamp.at, at)) {
-      continue;
+// The light in a room, from its torches and its windows.
+class RoomLight {
+ public:
+  RoomLight(const std::vector<Lamp>& lamps,
+            const std::vector<Daylight>& daylight, const CastlePlan& plan,
+            std::vector<Blocker> blockers, float tallest)
+      : lamps_(lamps),
+        daylight_(daylight),
+        blockers_(std::move(blockers)),
+        tallest_(tallest) {
+    constexpr float kFlameWide = 0.5f;
+    for (const Lamp& lamp : lamps_) {
+      walls_.push_back(Partitions(plan, lamp.at, lamp.reach));
+      shadows_.emplace_back(lamp.at, kFlameWide, lamp.reach, blockers_);
     }
-    const float fall = 1.0f - far / lamp.reach;
-    const float turned = Vector3DotProduct(normal, way) / std::max(far, 0.01f);
-    torches +=
-        lamp.power * fall * fall * (0.3f + 0.7f * std::max(turned, 0.0f));
+    for (const Daylight& window : daylight_) {
+      walls_.push_back(Partitions(plan, window.at, kFar));
+      shadows_.emplace_back(window.at, std::min(std::sqrt(window.area), 2.0f),
+                            kFar, blockers_);
+    }
   }
-  float sky = kDusk;
-  for (const Daylight& window : daylight) {
-    const Vector3 way = Vector3Subtract(at, window.at);
-    const float far = Vector3Length(way);
-    if (far > kFar || std::abs(way.y) > tallest + 4.0f) {
-      continue;
+
+  Vector2 At(Vector3 corner, Vector3 normal) const {
+    constexpr float kDusk = 0.17f;
+    constexpr float kMostSky = 0.9f;
+    const Vector3 at = Vector3Add(corner, Vector3Scale(normal, 0.05f));
+    Sum torches;
+    for (std::size_t k = 0; k < lamps_.size(); ++k) {
+      const Lamp& lamp = lamps_[k];
+      const Vector3 way = Vector3Subtract(lamp.at, at);
+      const float far = Vector3Length(way);
+      if (far >= lamp.reach || std::abs(way.y) > tallest_ ||
+          Walled(walls_[k], lamp.at, at)) {
+        continue;
+      }
+      const float fall = 1.0f - far / lamp.reach;
+      const float turned =
+          Vector3DotProduct(normal, way) / std::max(far, 0.01f);
+      torches.Add(
+          lamp.power * fall * fall * (0.3f + 0.7f * std::max(turned, 0.0f)),
+          shadows_[k].Reaches(at));
     }
-    const float leaves =
-        Vector3DotProduct(window.in, way) / std::max(far, 0.01f);
-    const float lands =
-        0.25f - 0.75f * Vector3DotProduct(normal, way) / std::max(far, 0.01f);
-    if (leaves <= -0.1f || lands <= 0.0f || Walled(walls, window.at, at)) {
-      continue;
+    Sum sky;
+    for (std::size_t k = 0; k < daylight_.size(); ++k) {
+      const Daylight& window = daylight_[k];
+      const Vector3 way = Vector3Subtract(at, window.at);
+      const float far = Vector3Length(way);
+      if (far > kFar || std::abs(way.y) > tallest_ + 4.0f) {
+        continue;
+      }
+      const float leaves =
+          Vector3DotProduct(window.in, way) / std::max(far, 0.01f);
+      const float lands =
+          0.25f - 0.75f * Vector3DotProduct(normal, way) / std::max(far, 0.01f);
+      if (leaves <= -0.1f || lands <= 0.0f ||
+          Walled(walls_[lamps_.size() + k], window.at, at)) {
+        continue;
+      }
+      // More than its true share, as eyes get used to a dim room.
+      constexpr float kUsedTo = 3.2f;
+      sky.Add(kUsedTo * window.area * (0.12f + leaves) * lands /
+                  (PI * (far * far + window.area)),
+              shadows_[lamps_.size() + k].Reaches(at));
     }
-    // More than its true share, as eyes get used to a dim room.
-    constexpr float kUsedTo = 3.2f;
-    sky += kUsedTo * window.area * (0.12f + leaves) * lands /
-           (PI * (far * far + window.area));
+    const float beside = Beside(blockers_, at, normal);
+    return {
+        beside * std::min(kDusk + sky.all * sky.Left(), kMostSky),
+        beside * torches.Left() * 1.15f * torches.all / (0.55f + torches.all)};
   }
-  masonry.Light(k, std::min(sky, kMostSky),
-                1.15f * torches / (0.55f + torches));
-}
+
+ private:
+  static constexpr float kFar = 24.0f;
+
+  // Of several lights, whose shadow is mostly that of the strongest. A true sum
+  // has none in a room with torches all round.
+  struct Sum {
+    float all = 0.0f;
+    float squares = 0.0f;
+    float arrives = 0.0f;
+
+    void Add(float light, float share) {
+      all += light;
+      squares += light * light;
+      arrives += light * light * share;
+    }
+    float Left() const {
+      // What still comes off the walls.
+      constexpr float kBounced = 0.25f;
+      return squares > 0.0f ? std::lerp(kBounced, 1.0f, arrives / squares)
+                            : 1.0f;
+    }
+  };
+
+  const std::vector<Lamp>& lamps_;
+  const std::vector<Daylight>& daylight_;
+  std::vector<Blocker> blockers_;
+  // Those of the lamps and then of the windows.
+  std::vector<std::vector<const CastleWall*>> walls_;
+  std::vector<Shadow> shadows_;
+  float tallest_;
+};
+
+// Keeps what it worked out last, since faces that join have the same corners.
+class KeptLight {
+ public:
+  explicit KeptLight(RoomLight light) : light_(std::move(light)) {}
+
+  Vector2 At(Vector3 at, Vector3 normal) {
+    const auto bits = [](float value) {
+      return std::bit_cast<uint32_t>(value);
+    };
+    uint32_t hash = 0;
+    for (const float value : {at.x, at.y, at.z, normal.x, normal.y, normal.z}) {
+      hash = (std::rotl(hash, 5) ^ bits(value)) * 0x9e3779b1u;
+    }
+    Entry& entry = entries_[hash >> (32 - kBits)];
+    if (!entry.used || !Same(entry.at, at) || !Same(entry.normal, normal)) {
+      entry = {at, normal, light_.At(at, normal), true};
+    }
+    return entry.light;
+  }
+
+  void Bake(Masonry& masonry, int corner) {
+    const Vector2 light = At(masonry.At(corner), masonry.NormalAt(corner));
+    masonry.Light(corner, light.x, light.y);
+  }
+
+ private:
+  static constexpr int kBits = 14;
+  struct Entry {
+    Vector3 at;
+    Vector3 normal;
+    Vector2 light;
+    bool used = false;
+  };
+
+  static bool Same(Vector3 a, Vector3 b) {
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+  }
+
+  RoomLight light_;
+  std::vector<Entry> entries_ = std::vector<Entry>(1 << kBits);
+};
 
 // Groined in stone, a bay to each pillar.
 void AddVault(Masonry& masonry, const Quarry& quarry,
@@ -484,9 +592,19 @@ class WingRooms {
     skin.foot = 0.62f;
     skin.head = 0.7f;
     if (plain_) {
-      AddFace(main_, frame, shape, skin);
+      AddOver(frame, shape, skin, seed);
     } else {
-      AddPanelled(frame, shape, skin);
+      AddPanelled(frame, shape, skin, seed);
+    }
+  }
+
+  // Of stone or of plaster, by the room.
+  void AddOver(const WallFrame& frame, const FaceShape& face, const Skin& skin,
+               uint32_t seed) {
+    if (skin.stuff == Stuff::kAshlar) {
+      AddStones(main_, frame, face, quarry_.blocks, skin, seed);
+    } else {
+      AddFace(main_, frame, face, skin);
     }
   }
 
@@ -508,8 +626,9 @@ class WingRooms {
     return splayed;
   }
 
-  // Plaster over a dado of oak.
-  void AddPanelled(const WallFrame& frame, FaceShape face, const Skin& skin) {
+  // Stone or plaster over a dado of oak.
+  void AddPanelled(const WallFrame& frame, FaceShape face, const Skin& skin,
+                   uint32_t seed) {
     const float panels = hall_ ? 2.7f : 1.15f;
     const float rail = low_ + panels;
     FaceShape dado = face;
@@ -518,7 +637,7 @@ class WingRooms {
     oak.tint = Tinted(oak.tint, 0.85f);
     AddFace(main_, frame, dado, oak);
     face.v0 = rail;
-    AddFace(main_, frame, face, skin);
+    AddOver(frame, face, skin, seed);
     for (const Vector2& run : Runs(face.u0, face.u1, rail, face.gaps)) {
       AddMould(
           main_, frame, std::vector<Vector2>{{run.x, rail}, {run.y, rail}},
@@ -614,7 +733,9 @@ class WingRooms {
           gable.gaps.push_back(GapOf(opening).Inside(-0.3f));
         }
       }
-      AddFace(main_, FaceOf(wall, false), gable, over_);
+      AddOver(FaceOf(wall, false), gable, over_,
+              static_cast<uint32_t>(31 * index_) + (along_x ? 5u : 3u) +
+                  static_cast<uint32_t>(std::abs(wall.from.x + wall.from.z)));
     }
   }
 
@@ -738,19 +859,41 @@ std::vector<Daylight> DaylightOf(const CastleRing& ring) {
   return daylight;
 }
 
-void Bake(Masonry& masonry, const std::vector<Lamp>& lamps,
+void Bake(Works& works, const std::vector<Lamp>& lamps,
           const std::vector<Daylight>& daylight, const CastlePlan& plan,
-          float tallest) {
-  const std::vector<const CastleWall*> walls = Partitions(plan);
-  for (int k = 0; k < masonry.corners(); ++k) {
-    BakeCorner(masonry, k, lamps, daylight, walls, tallest);
+          const std::vector<Blocker>& blockers, float tallest) {
+  constexpr float kMargin = 0.5f;
+  Vector3 low{1e9f, 1e9f, 1e9f};
+  Vector3 high = Vector3Negate(low);
+  for (int k = 0; k < works.main.corners(); ++k) {
+    low = Vector3Min(low, works.main.At(k));
+    high = Vector3Max(high, works.main.At(k));
+  }
+  std::vector<Blocker> here;
+  std::ranges::copy_if(
+      blockers, std::back_inserter(here), [&](const Blocker& blocker) {
+        const Vector3 at = blocker.middle;
+        return at.x > low.x - kMargin && at.x < high.x + kMargin &&
+               at.y > low.y - kMargin && at.y < high.y + kMargin &&
+               at.z > low.z - kMargin && at.z < high.z + kMargin;
+      });
+  KeptLight light(RoomLight(lamps, daylight, plan, std::move(here), tallest));
+  works.main = Refined(works.main, [&](Vector3 at, Vector3 normal) {
+    return light.At(at, normal);
+  });
+  for (Masonry* masonry : {&works.main, &works.fine}) {
+    for (int k = 0; k < masonry->corners(); ++k) {
+      light.Bake(*masonry, k);
+    }
   }
 }
 
 void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
                 const std::vector<Daylight>& daylight,
-                const castle::Castle& castle, const CastlePlan& plan) {
-  const std::vector<const CastleWall*> walls = Partitions(plan);
+                const castle::Castle& castle, const CastlePlan& plan,
+                const std::vector<Blocker>& blockers) {
+  // Made for the first corner in a room, which most parts have none of.
+  std::optional<KeptLight> light;
   const auto within = [&](Vector3 at) {
     return std::ranges::any_of(castle.wings(), [&](const castle::Wing& wing) {
       const float x = at.x - castle.x();
@@ -765,7 +908,11 @@ void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
   for (int k = 0; k < masonry.corners(); ++k) {
     if (within(Vector3Add(masonry.At(k),
                           Vector3Scale(masonry.NormalAt(k), 0.1f)))) {
-      BakeCorner(masonry, k, lamps, daylight, walls, castle.storey());
+      if (!light) {
+        light.emplace(
+            RoomLight(lamps, daylight, plan, blockers, castle.storey()));
+      }
+      light->Bake(masonry, k);
     }
   }
 }

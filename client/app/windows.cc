@@ -43,7 +43,6 @@ Windows::Windows(const Content& content)
       talk(content),
       trainer(content.skills),
       merchant(content.items),
-      design(content.skills),
       herald(content.factions, content.campus),
       quest(content),
       quest_log(content),
@@ -57,8 +56,6 @@ bool Windows::CloseTop() {
     skill_creator.Close();
   } else if (game_menu.open()) {
     game_menu.Close();
-  } else if (design.open()) {
-    design.Close();
   } else if (talk.open() || trainer.open() || merchant.open() || quest.open() ||
              herald.open()) {
     talk.Close();
@@ -75,11 +72,8 @@ bool Windows::CloseTop() {
 }
 
 void Windows::Keys() {
-  if (Writing()) {
-    return;
-  }
   game_menu.Keys();
-  if (IsKeyPressed(KEY_I)) {
+  if (!Writing() && !CommandHeld() && IsKeyPressed(KEY_I)) {
     bag.Toggle();
   }
 }
@@ -130,9 +124,6 @@ void Windows::Render(const Renderer& renderer, const Content& content) {
   }
   if (game_menu.showing() && game_menu.tab() == MenuTab::kSkills) {
     skill_creator.Render(renderer, content);
-  }
-  if (!game_menu.open()) {
-    design.Render(renderer, content);
   }
   item_previews.Render(renderer);
 }
@@ -302,15 +293,6 @@ void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
           merchant.Build(figures, connection.inventory())) {
     protocol::Input ask = sent;
     *ask.mutable_buy() = *bought;
-    connection.Send(ask);
-  }
-  if (chat.TakeDesign()) {
-    design.Open();
-  }
-  if (const std::optional<protocol::Design> designed =
-          design.Build(figures, world)) {
-    protocol::Input ask = sent;
-    *ask.mutable_design() = *designed;
     connection.Send(ask);
   }
   if (const std::optional<protocol::Input> heard = herald.Build(

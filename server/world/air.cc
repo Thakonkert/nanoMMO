@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <optional>
 #include <utility>
 
@@ -179,16 +180,58 @@ bool Soar(const WorldGround& ground, Position at, const Room& room, Air& air,
     return level <= room.under;
   }
   if (level < room.under + kSkims) {
-    level = room.under + kSkims;
+    level = std::min(room.under + kSkims, room.over);
     air.climb = std::max(air.climb, 0.0f);
   }
   return false;
 }
 
+std::optional<Position> OpenAt(const WorldGround& ground, Position at, float x,
+                               float z) {
+  Position to = ground.Inside(at.x + x, at.z + z);
+  to.storey = at.storey;
+  return ground.At(to).Placed(to);
+}
+
+// `at`, or open ground within 8 m of it, by squares that grow by half a meter.
+// Gaps between two walls are passed over, and ground over `level` is the second
+// choice.
+std::optional<Position> OpenBy(const WorldGround& ground, Position at,
+                               float level) {
+  constexpr int kSquares = 16;
+  constexpr float kApart = 0.5f;
+  constexpr float kRoom = 1.0f;
+  if (const auto open = OpenAt(ground, at, 0.0f, 0.0f)) {
+    return open;
+  }
+  std::optional<Position> higher;
+  for (int reach = 1; reach <= kSquares; ++reach) {
+    for (int k = -reach; k <= reach; ++k) {
+      for (int j = -reach; j <= reach;
+           j += std::abs(k) == reach ? 1 : 2 * reach) {
+        const float x = kApart * static_cast<float>(k);
+        const float z = kApart * static_cast<float>(j);
+        const auto open = OpenAt(ground, at, x, z);
+        if (open && OpenAt(ground, at, x + kRoom, z) &&
+            OpenAt(ground, at, x - kRoom, z) &&
+            OpenAt(ground, at, x, z + kRoom) &&
+            OpenAt(ground, at, x, z - kRoom)) {
+          if (ground.At(*open).Level(*open) <= level + Storeys::kStep) {
+            return open;
+          }
+          higher = higher ? higher : open;
+        }
+      }
+    }
+  }
+  return higher;
+}
+
 // Onto the nearest open ground. Returns the seconds that are left, 0.
 float Put(const WorldGround& ground, Position& at, Air& air) {
+  const float level = ground.At(at).Level(at);
   at.height = {};
-  at = ground.At(at).Placed(at).value_or(at);
+  at = OpenBy(ground, at, level).value_or(at);
   air = {.tired = air.tired, .presses = air.presses, .dash = air.dash};
   return 0.0f;
 }

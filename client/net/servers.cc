@@ -19,7 +19,7 @@
 #include "client/net/authorities.h"
 #include "client/net/connection.h"
 #include "client/net/server_address.h"
-#include "client/platform/args.h"
+#include "client/platform/files.h"
 #include "client/ui/settings.h"
 #include "common/protocol/login_client.h"
 #include "common/protocol/tls.h"
@@ -32,6 +32,12 @@ absl::StatusOr<std::string> TrustedFile(const ServerAddress& address) {
       (std::filesystem::path(SettingsPath()).parent_path() / "authorities")
           .string(),
       address.host, address.port);
+}
+
+// Comes with the client, for servers such as our own.
+absl::StatusOr<std::string> ShippedFile(const ServerAddress& address) {
+  return AuthorityFile(absl::StrCat(AppFolder(), "authorities"), address.host,
+                       address.port);
 }
 
 bool ThisMachine(const std::string& host) {
@@ -93,19 +99,18 @@ class NetworkServers final : public Servers {
 
 }  // namespace
 
+// client/CMakeLists.txt defines NANOMMO_SERVER.
 ServerRow FirstServerRow(const std::optional<std::string>& host,
                          const std::string& last) {
 #ifdef __ANDROID__
-  const std::string computer(kEmulatorsComputer);
   // Another app can pass a host. The saved address has priority.
   const bool started_with = host && last.empty();
 #else
-  const std::string computer(kThisComputer);
   const bool started_with = host.has_value();
 #endif
   return ServerRow{
-      .address = started_with ? *host : (last.empty() ? computer : last),
-      .hint = computer};
+      .address = started_with ? *host : (last.empty() ? NANOMMO_SERVER : last),
+      .hint = NANOMMO_SERVER};
 }
 
 absl::StatusOr<ServerAuthority> LearnServerAuthority(
@@ -143,8 +148,14 @@ std::optional<SavedAuthority> TrustedFor(const std::string& address) {
   if (!parsed.ok()) {
     return std::nullopt;
   }
-  absl::StatusOr<std::string> file = TrustedFile(*parsed);
-  return file.ok() ? ReadAuthority(*file) : std::nullopt;
+  const absl::StatusOr<std::string> saved = TrustedFile(*parsed);
+  const absl::StatusOr<std::string> shipped = ShippedFile(*parsed);
+  if (!saved.ok() || !shipped.ok()) {
+    return std::nullopt;
+  }
+  const std::optional<std::string> used = AuthorityFor(*saved, *shipped);
+  return used == *saved || used == *shipped ? ReadAuthority(*used)
+                                            : std::nullopt;
 }
 
 // NANOMMO_TLS_CA applies to servers without a saved authority.
@@ -168,7 +179,11 @@ absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(
   if (!saved.ok()) {
     return saved.status();
   }
-  const std::optional<std::string> authority = AuthorityFor(*saved);
+  const absl::StatusOr<std::string> shipped = ShippedFile(*parsed);
+  if (!shipped.ok()) {
+    return shipped.status();
+  }
+  const std::optional<std::string> authority = AuthorityFor(*saved, *shipped);
   if (!authority) {
     return absl::NotFoundError(
         absl::StrCat("this client hasn't met ", parsed->Text()));

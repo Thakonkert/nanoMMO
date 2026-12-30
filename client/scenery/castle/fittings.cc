@@ -136,7 +136,8 @@ class FittingBuilder {
         Fountain();
         break;
       case castle::Fitting::STATUE:
-        Statue();
+        AddStatue(works_, quarry_, fitting_, frame_.foot, frame_.yaw, lamps_,
+                  seed_);
         break;
       case castle::Fitting::THRONE:
         Throne();
@@ -145,7 +146,8 @@ class FittingBuilder {
         Bed();
         break;
       case castle::Fitting::FIREPLACE:
-        Fireplace();
+        AddFireplace(works_, quarry_, fitting_, frame_.foot, frame_.yaw, lamps_,
+                     seed_);
         break;
       case castle::Fitting::CARPET:
         Carpet();
@@ -161,9 +163,6 @@ class FittingBuilder {
         break;
       case castle::Fitting::BARREL:
         Barrel();
-        break;
-      case castle::Fitting::ARMOR:
-        Armor();
         break;
       case castle::Fitting::GLOBE:
         Globe();
@@ -417,45 +416,6 @@ class FittingBuilder {
     }
   }
 
-  void Statue() {
-    // A scholar in a hood and a long gown, with a staff and a book.
-    Skin stone = quarry_.trim;
-    stone.tint = Tinted(stone.tint, 0.88f);
-    Box(0, 0.3f, 0, w_, 0.3f, d_, quarry_.trim);
-    Box(0, 0.66f, 0, w_ * 0.84f, 0.06f, d_ * 0.84f, quarry_.trim);
-    const float s = (h_ - 0.7f) / 2.5f;
-    const auto ring = [&](float x, float y, float z, float across, float up) {
-      return Ring{frame_.At(x * s, 0.7f + y * s, z * s), across * s, up * s};
-    };
-    AddLoft(main_,
-            std::vector<Ring>{
-                ring(0, 0.0f, 0, 0.42f, 0.36f), ring(0, 0.5f, 0, 0.32f, 0.27f),
-                ring(0, 1.1f, 0, 0.27f, 0.22f), ring(0, 1.6f, 0, 0.36f, 0.22f),
-                ring(0, 1.82f, 0.02f, 0.2f, 0.17f),
-                ring(0, 1.96f, 0.04f, 0.2f, 0.21f),
-                ring(0, 2.2f, 0.06f, 0.19f, 0.2f),
-                ring(0, 2.42f, 0.0f, 0.04f, 0.05f)},
-            9, stone);
-    AddLoft(main_,
-            std::vector<Ring>{ring(0, 2.02f, 0.2f, 0.11f, 0.11f),
-                              ring(0, 2.0f, 0.28f, 0.08f, 0.1f)},
-            6, quarry_.dark);
-    for (const float side : {-1.0f, 1.0f}) {
-      AddLoft(main_,
-              std::vector<Ring>{ring(side * 0.32f, 1.62f, 0.0f, 0.12f, 0.12f),
-                                ring(side * 0.42f, 1.26f, 0.1f, 0.13f, 0.12f),
-                                ring(side * 0.34f, 1.12f, 0.34f, 0.12f, 0.1f),
-                                ring(side * 0.3f, 1.14f, 0.42f, 0.05f, 0.05f)},
-              6, stone);
-    }
-    AddBeam(main_, frame_.At(0.34f * s, 0.7f, 0.42f * s),
-            frame_.At(0.34f * s, 0.7f + 2.6f * s, 0.42f * s), 0.03f, 0.03f,
-            stone);
-    Lathe(0.34f * s, 0.7f + 2.55f * s, 0.42f * s,
-          {{0.03f, 0.0f}, {0.1f, 0.12f}, {0.0f, 0.3f}}, 5, quarry_.gold, false);
-    Box(-0.3f * s, 0.7f + 1.2f * s, 0.46f * s, 0.12f, 0.16f, 0.04f, stone);
-  }
-
   void Throne() {
     Box(0, 0.26f, 0, w_, 0.26f, d_, wood_);
     Box(0, 0.56f, 0.02f, w_ - 0.1f, 0.05f, d_ - 0.06f, quarry_.cloth);
@@ -500,50 +460,6 @@ class FittingBuilder {
     Box(0, h_, 0, w_ + 0.03f, 0.06f, d_ + 0.03f, quarry_.wood);
     Box(0, h_ - 0.14f, 0, w_ + 0.01f, 0.09f, d_ + 0.01f, quarry_.cloth);
     Box(0, 0.9f, -d_ + 0.05f, w_, 0.6f, 0.04f, wood_);
-  }
-
-  void Fireplace() {
-    // Its back is to the wall, and its hood leans over the hearth.
-    const float open = w_ - 0.55f;
-    for (const float side : {-1.0f, 1.0f}) {
-      Box(side * (w_ - 0.27f), 0.85f, 0, 0.27f, 0.85f, d_, quarry_.trim);
-    }
-    Box(0, 1.8f, 0.04f, w_ + 0.08f, 0.14f, d_ + 0.06f, quarry_.trim);
-    // The hood goes in to the wall as it goes up.
-    const auto hood = [&](float x, float z, float up) {
-      const float in = 1.0f - 0.42f * up;
-      return frame_.At(x * (w_ + 0.02f) * in, std::lerp(1.92f, h_, up),
-                       z > 0.0f ? std::lerp(d_, -0.4f * d_, up) : -d_);
-    };
-    main_.AddFlat(hood(-1, 1, 0), hood(1, 1, 0), hood(1, 1, 1), hood(-1, 1, 1),
-                  frame_.ahead, quarry_.trim);
-    for (const float side : {-1.0f, 1.0f}) {
-      main_.AddFlat(hood(side, 1, 0), hood(side, 0, 0), hood(side, 0, 1),
-                    hood(side, 1, 1), Vector3Scale(frame_.right, side),
-                    quarry_.trim);
-    }
-    main_.AddFlat(
-        frame_.At(-open, 0.0f, -d_ + 0.05f), frame_.At(open, 0.0f, -d_ + 0.05f),
-        frame_.At(open, 1.7f, -d_ + 0.05f), frame_.At(-open, 1.7f, -d_ + 0.05f),
-        frame_.ahead, quarry_.dark);
-    for (int k = 0; k < 4; ++k) {
-      const float x = open * (0.6f * Dice(seed_, k, 11) - 0.3f);
-      const int layer = k / 2;
-      AddBeam(main_,
-              frame_.At(x - 0.5f, 0.1f + 0.09f * static_cast<float>(layer),
-                        -0.1f + 0.14f * static_cast<float>(k % 2)),
-              frame_.At(x + 0.5f, 0.12f + 0.09f * static_cast<float>(layer),
-                        -0.05f),
-              0.07f, 0.07f, quarry_.wood);
-    }
-    for (int k = 0; k < 5; ++k) {
-      AddFlame(works_, quarry_,
-               frame_.At(open * (0.3f * static_cast<float>(k) - 0.6f), 0.16f,
-                         -0.08f + 0.1f * Dice(seed_, k, 12)),
-               0.5f + 0.5f * Dice(seed_, k, 13), 0.34f);
-    }
-    lamps_.push_back(
-        {.at = frame_.At(0, 1.0f, d_ + 1.3f), .reach = 12.0f, .power = 1.1f});
   }
 
   void Carpet() {
@@ -656,46 +572,6 @@ class FittingBuilder {
       Lathe(0, up * h_, 0, {{r, 0.0f}, {r + 0.012f, 0.02f}, {r, 0.06f}}, 10,
             quarry_.iron);
     }
-  }
-
-  void Armor() {
-    // On a stand, with its hands on a sword.
-    Skin steel = quarry_.iron;
-    steel.tint = {132, 136, 144, 255};
-    Box(0, 0.08f, 0, w_, 0.08f, d_, quarry_.wood);
-    const auto ring = [&](float x, float y, float z, float across, float up) {
-      return Ring{frame_.At(x, y, z), across, up};
-    };
-    AddLoft(main_,
-            std::vector<Ring>{ring(0, 0.92f, 0, 0.2f, 0.14f),
-                              ring(0, 1.1f, 0, 0.17f, 0.13f),
-                              ring(0, 1.4f, 0.02f, 0.25f, 0.18f),
-                              ring(0, 1.58f, 0, 0.17f, 0.12f),
-                              ring(0, 1.66f, 0, 0.08f, 0.08f)},
-            8, steel);
-    AddLoft(main_,
-            std::vector<Ring>{ring(0, 1.64f, 0, 0.11f, 0.12f),
-                              ring(0, 1.8f, 0.02f, 0.13f, 0.15f),
-                              ring(0, 1.96f, 0, 0.06f, 0.07f)},
-            7, steel);
-    Box(0, 1.8f, 0.15f, 0.09f, 0.012f, 0.02f, quarry_.dark);
-    for (const float side : {-1.0f, 1.0f}) {
-      AddLoft(main_,
-              std::vector<Ring>{ring(side * 0.11f, 0.94f, 0, 0.1f, 0.11f),
-                                ring(side * 0.12f, 0.56f, 0.02f, 0.07f, 0.08f),
-                                ring(side * 0.12f, 0.2f, 0, 0.06f, 0.07f),
-                                ring(side * 0.13f, 0.17f, 0.12f, 0.06f, 0.03f)},
-              6, steel);
-      AddLoft(main_,
-              std::vector<Ring>{ring(side * 0.29f, 1.52f, 0, 0.11f, 0.11f),
-                                ring(side * 0.33f, 1.3f, 0.04f, 0.07f, 0.07f),
-                                ring(side * 0.27f, 1.12f, 0.16f, 0.06f, 0.06f),
-                                ring(side * 0.05f, 1.08f, 0.27f, 0.05f, 0.05f)},
-              6, steel);
-    }
-    AddBeam(main_, frame_.At(0, 0.17f, 0.3f), frame_.At(0, 1.0f, 0.3f), 0.035f,
-            0.01f, steel);
-    Box(0, 1.02f, 0.3f, 0.13f, 0.02f, 0.025f, quarry_.gold);
   }
 
   void Globe() {

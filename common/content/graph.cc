@@ -26,7 +26,7 @@ namespace {
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|SWINGS|"
     "GIVES|REWARDS|TEACHES|SELLS|NEXT|CRAFTS|MAKES|ENLISTS|DRESSES|FIGHTS_IN|"
-    "FISHES|HARVESTS|YIELDS|POSES";
+    "FISHES|HARVESTS|YIELDS|POSES|WEARS";
 
 struct Kind {
   std::string_view label;
@@ -285,6 +285,13 @@ absl::Status AddContentGraph(const Content& content,
     for (const npcs::Ware& ware : kind.sells()) {
       add.Relationship(kind.name(), "SELLS",
                        content.items.by_id.at(ware.item()).name());
+    }
+    // Clothes in the color of an NPC are for NPCs alone.
+    for (const uint32_t worn : kind.look().wearing()) {
+      const items::Item& item = content.items.by_id.at(worn);
+      if (item.look().dyed()) {
+        add.Relationship(kind.name(), "WEARS", item.name());
+      }
     }
   }
   for (const auto& [id, faction] : content.factions) {

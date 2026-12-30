@@ -17,7 +17,6 @@
 #include "client/figures/cover.h"
 #include "client/figures/moves.h"
 #include "client/render/picking.h"
-#include "client/render/scene.h"
 
 namespace nanommo {
 
@@ -241,14 +240,15 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
           .weapon = cast.figure.weapon,
           .beat = static_cast<int>(cast.landed.size()),
           .beats = static_cast<int>(blows.size()),
+          .weight = blows[cast.landed.size()].weight,
           .struck = StruckBy(skill, weapon, cast.figure, figures,
-                             static_cast<int>(cast.landed.size()))};
-      if (StrikesRival(skill, weapon, cast.figure, figures,
-                       static_cast<int>(cast.landed.size()))) {
-        contact.struck_player = cast.figure.target_player;
-      }
+                             static_cast<int>(cast.landed.size())),
+          .rivals =
+              RivalsStruckBy(skill, weapon, cast.figure, figures,
+                             static_cast<int>(cast.landed.size()), battle_)};
       cast.struck.insert(contact.struck.begin(), contact.struck.end());
-      cast.landed.push_back(!contact.struck.empty());
+      cast.rivals.insert(contact.rivals.begin(), contact.rivals.end());
+      cast.landed.push_back(!contact.struck.empty() || !contact.rivals.empty());
       // Drops hits from before the figure came into view.
       constexpr float kLate = 0.15f;
       if (late < kLate) {
@@ -318,38 +318,32 @@ void Fx::Perches(Cast& cast, const skills::Skill& skill,
   }
 }
 
-void Fx::Learn(Cast& cast, const std::set<uint32_t>& ids,
+void Fx::Learn(Cast& cast, const std::set<uint64_t>& struck,
                const std::vector<Figure>& figures) const {
-  constexpr uint32_t kRival = 0;
-  std::vector<uint32_t> fresh;
+  std::vector<uint64_t> fresh;
   for (const Figure& other : figures) {
-    const bool rival = cast.figure.target_player != 0 && !other.monster &&
-                       other.id == cast.figure.target_player;
-    if (!rival && !other.monster) {
-      continue;
-    }
-    const uint32_t id = rival ? kRival : other.id;
-    const auto known = cast.known.find(id);
+    const uint64_t who = Who(other);
+    const auto known = cast.known.find(who);
     if (known != cast.known.end()) {
       known->second.at = other.position;
-    } else if (ids.contains(id)) {
+    } else if (struck.contains(who)) {
       const Stature body = around_.mark ? around_.mark(other) : Stature{};
       // 1 for a body up to 0.8 m long, and 2.2 for one of 4 m.
-      cast.known[id] = {
-          .id = id,
+      cast.known[who] = {
+          .who = who,
           .at = other.position,
           .height = body.height,
           .scale = std::clamp((body.half_long + 0.9f) / 1.3f, 1.0f, 2.2f)};
-      fresh.push_back(id);
+      fresh.push_back(who);
     }
   }
   // In meters between two, for arts at their full size and at the smallest.
   constexpr float kApart = 5.5f;
   constexpr float kSmallest = 0.5f;
-  for (const uint32_t id : fresh) {
-    Mark& mark = cast.known[id];
+  for (const uint64_t who : fresh) {
+    Mark& mark = cast.known[who];
     for (const auto& [other, beside] : cast.known) {
-      if (other != id) {
+      if (other != who) {
         mark.room = std::min(
             mark.room,
             std::max(Vector3Distance(mark.at, beside.at) / kApart, kSmallest));
@@ -377,7 +371,7 @@ void Fx::MarkTargets(Cast& cast, const skills::Skill& skill,
     if (marks) {
       for (Mark& mark : *marks) {
         if (Follows(fx.kind())) {
-          mark.at = cast.known[mark.id].at;
+          mark.at = cast.known[mark.who].at;
         }
       }
       continue;
@@ -390,20 +384,24 @@ void Fx::MarkTargets(Cast& cast, const skills::Skill& skill,
         (fx.at() != skills::Fx::TARGET || !all)) {
       continue;
     }
-    const std::vector<uint32_t> struck =
-        StruckBy(skill, weapon, cast.figure, figures, beat);
-    std::set<uint32_t> ids(struck.begin(), struck.end());
-    if (StrikesRival(skill, weapon, cast.figure, figures, beat)) {
-      ids.insert(0);
-    }
+    std::set<uint64_t> struck;
+    const auto add = [&struck](const auto& ids, bool monster) {
+      for (const uint32_t id : ids) {
+        struck.insert(Who({.id = id, .monster = monster}));
+      }
+    };
+    add(StruckBy(skill, weapon, cast.figure, figures, beat), true);
+    add(RivalsStruckBy(skill, weapon, cast.figure, figures, beat, battle_),
+        false);
     if (cast.landed.size() == beats) {
-      ids.insert(cast.struck.begin(), cast.struck.end());
+      add(cast.struck, true);
+      add(cast.rivals, false);
     }
-    Learn(cast, ids, figures);
-    for (const auto& [id, mark] : cast.known) {
+    Learn(cast, struck, figures);
+    for (const auto& [who, mark] : cast.known) {
       // The parts of one picture, such as a letter and the hole in it, stay
       // together when a monster steps out of reach.
-      if (fx.at() == skills::Fx::EACH || ids.contains(id)) {
+      if (fx.at() == skills::Fx::EACH || struck.contains(who)) {
         marks->push_back(mark);
       }
     }
@@ -423,8 +421,8 @@ void Fx::Behold(Cast& cast, const std::vector<Figure>& figures) const {
   std::vector<Stature> bodies;
   for (const Figure& other : figures) {
     if (Picked(other, cast.figure.target, cast.figure.target_player) ||
-        (other.monster &&
-         (cast.struck.contains(other.id) || cast.known.contains(other.id)))) {
+        (other.monster && cast.struck.contains(other.id)) ||
+        cast.known.contains(Who(other))) {
       bodies.push_back(around_.mark(other));
     }
   }
@@ -498,15 +496,16 @@ std::optional<Color> Fx::ElementOf(uint32_t id,
 void Fx::Hold(std::vector<Figure>& figures) const {
   for (Figure& figure : figures) {
     float lag = 0.0f;
-    if (figure.monster) {
+    if (const auto own = casts_.find(figure.id);
+        !figure.monster && own != casts_.end() &&
+        figure.to == protocol::MOTION_SKILL) {
+      lag = own->second.clock - own->second.time;
+    } else if (!figure.npc) {
       for (const auto& [id, cast] : casts_) {
-        if (cast.struck.contains(figure.id)) {
+        if ((figure.monster ? cast.struck : cast.rivals).contains(figure.id)) {
           lag = std::max(lag, cast.clock - cast.time);
         }
       }
-    } else if (const auto cast = casts_.find(figure.id);
-               cast != casts_.end() && figure.to == protocol::MOTION_SKILL) {
-      lag = cast->second.clock - cast->second.time;
     }
     figure.from_time = std::max(figure.from_time - lag, 0.0f);
     figure.to_time = std::max(figure.to_time - lag, 0.0f);
@@ -571,7 +570,7 @@ void Fx::AddPerchGhosts(const Cast& cast, const skills::Fx& fx,
                         const Characters& characters) const {
   const float life = std::max(Seconds(fx.stay_ms()), 0.01f);
   const Color color =
-      fx.color() != 0 ? GetColor(fx.color()) : ColorOf(cast.figure);
+      fx.color() != 0 ? GetColor(fx.color()) : cast.figure.color;
   for (std::size_t i = 0; i < cast.perches.size(); ++i) {
     // The first is at the place that it sets off from.
     const float left = cast.perches[i].at;
@@ -785,7 +784,7 @@ std::vector<Fx::ArtPlace> Fx::PlacesOf(const Cast& cast, int index,
 Color Fx::OwnColor(const Cast& cast, const skills::Fx& fx) {
   return fx.at() == skills::Fx::HARVEST && cast.harvested
              ? cast.harvested->color
-             : ColorOf(cast.figure);
+             : cast.figure.color;
 }
 
 // A thin thread of wind off the weapon's tip, or of its element.
@@ -822,7 +821,7 @@ void Fx::AddRibbon(const Cast& cast, Canvas& canvas) const {
       canvas, tips,
       {.style = element ? Strokes::Style::kFlame : Strokes::Style::kWind,
        .wide = element ? 0.17f : 0.1f,
-       .color = element.value_or(ColorLerp(ColorOf(cast.figure), WHITE, 0.35f)),
+       .color = element.value_or(ColorLerp(cast.figure.color, WHITE, 0.35f)),
        .bright = element ? 1.2f : 1.0f,
        .cover = element ? 0.9f : 0.5f,
        .seed = 0.3f,

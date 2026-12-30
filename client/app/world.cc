@@ -30,6 +30,7 @@
 #include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/bodies.h"
 #include "server/world/inventory.h"
 
 namespace nanommo {
@@ -76,6 +77,7 @@ void App::Restart() {
   fetching_ = 0;
   slow_time_ = SlowTime();
   gathering_ = 0;
+  petting_ = 0;
   harvests_shown_.reset();
   cinema_.Stop();
   watched_.clear();
@@ -125,7 +127,8 @@ void App::SendKeys(Link& connection) {
                          : keys_.dash_yaw);
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
-  sent_.set_talks_to(windows_.TalksTo());
+  // An animal waits for the hand, as an NPC does who talks.
+  sent_.set_talks_to(petting_ != 0 ? petting_ : windows_.TalksTo());
   if (cinema_.playing()) {
     StandStill();
   }
@@ -149,6 +152,7 @@ void App::SendKeys(Link& connection) {
     destination_.reset();
     fetching_ = 0;
     gathering_ = 0;
+    petting_ = 0;
   }
 }
 
@@ -187,6 +191,7 @@ void App::PressDash(Vector3 direction) {
     destination_.reset();
     fetching_ = 0;
     gathering_ = 0;
+    petting_ = 0;
   }
 }
 
@@ -237,6 +242,7 @@ void App::Arrive(Link& connection) {
     lying_drops_ = LyingDrops();
     fetching_ = 0;
     gathering_ = 0;
+    petting_ = 0;
     harvests_shown_.reset();
   } else if (!arrived || new_land || session_.moving()) {
     loading_.Cover();
@@ -330,6 +336,7 @@ void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
   const bool battle = Lands()[land_].battle;
   const bool lobbied = battle && world.battle().lobby() > 0;
   animator_.set_battle(battle);
+  renderer_.set_battle(battle);
   if (lobbied == lobby_.has_value() && lobbied == renderer_.has_hall()) {
     return;
   }
@@ -358,6 +365,19 @@ void App::Correct(const protocol::World& world) {
     return;
   }
   corrected_at_ = world.sent();
+  std::vector<Body> others;
+  Body own;
+  for (const protocol::Player& player : world.players()) {
+    const Body body{.id = player.id(),
+                    .at = PositionOf(player),
+                    .room = RoomOf(PaceWith(player, content_.items))};
+    if (player.id() == world.you()) {
+      own = body;
+    } else if (player.motion() != protocol::MOTION_DEAD) {
+      others.push_back(body);
+    }
+  }
+  prediction_.set_others(std::move(others), own);
   for (const protocol::Player& player : world.players()) {
     if (player.id() == world.you()) {
       prediction_.set_pace(PaceWith(player, content_.items));
@@ -412,7 +432,7 @@ void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
                         ? std::optional(you.elevation * (1.0f - you.leap.wings))
                         : std::nullopt);
   camera_.Update(you.position, input_.CameraTurn(window_.step()),
-                 input_.CameraTilt(),
+                 input_.CameraTilt(window_.step()),
                  input_.CameraZoom() + std::exchange(framing_, 0.0f), *ground_,
                  renderer_.bulks(), window_.step(), renderer_.inside());
   Camera3D seen = camera_.camera();
@@ -465,6 +485,9 @@ void App::ShowBlows(Link& connection, const Figure* you) {
     }
     if (event.kind() == protocol::EVENT_HIT) {
       renderer_.Struck(event.monster(), event.player());
+    }
+    if (event.kind() == protocol::EVENT_HURT) {
+      renderer_.Hurt(event.player(), event.amount());
     }
   }
   combat_text_.Update(step_);
@@ -592,7 +615,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   bubbles_.Update(window_.step());
   MarkQuestGivers(figures, content_, connection.quests());
   DropTargets(connection, figures);
-  if (ShowCinematic(world, terrain)) {
+  if (ShowCinematic(world.sky(), terrain,
+                    args_.view ? step_ : window_.step())) {
     return;
   }
   renderer_.set_arrivals(true);
@@ -624,6 +648,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
 
 void App::Click(Link& connection, const Terrain& terrain) {
   const std::optional<Vector2> pointer = input_.PointerPosition();
+  if (now_.dead && input_.ClickedWorld()) {
+    input_.PressGround();
+  }
   if (!pointer || now_.dead || cinema_.playing()) {
     return;
   }
@@ -664,16 +691,32 @@ void App::Click(Link& connection, const Terrain& terrain) {
   if (const Figure* anyone = PickAnyone(renderer_.figures(), drawn)) {
     now_.pointed = Who(*anyone);
   }
-  if (input_.ClickedWorld()) {
+  const bool open = npc == nullptr && monster == nullptr &&
+                    !now_.pointed_drop && knot == nullptr &&
+                    now_.pointing != Pointing::kTerminal && !now_.pointed_node;
+  if (open && input_.ClickedWorld()) {
+    input_.PressGround();
+  }
+  if (input_.ClickedGround()) {
     const std::optional<Vector3> water =
-        npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-                knot == nullptr && !now_.pointed_node && rod
-            ? PickWater(terrain, ray)
-            : std::nullopt;
-    const bool fishing = std::ranges::any_of(
-        world.players(), [&world](const protocol::Player& p) {
-          return p.id() == world.you() && p.has_fishing();
-        });
+        rod ? PickWater(terrain, ray) : std::nullopt;
+    if (water) {
+      protocol::Input fish = sent_;
+      if (std::ranges::any_of(world.players(),
+                              [&world](const protocol::Player& p) {
+                                return p.id() == world.you() && p.has_fishing();
+                              })) {
+        fish.mutable_fish()->set_reel(true);
+      } else {
+        *fish.mutable_fish()->mutable_cast() =
+            ToProtocol({.x = water->x, .z = water->z});
+      }
+      connection.Send(fish);
+    } else if (!TouchScreen()) {
+      // A tap keeps the target on a touch screen.
+      LetGo();
+    }
+  } else if (!open && input_.ClickedWorld()) {
     if (now_.pointed_drop) {
       const Vector3& rest = now_.pointed_drop->rest;
       fetching_ = now_.pointed_drop->id;
@@ -694,31 +737,18 @@ void App::Click(Link& connection, const Terrain& terrain) {
         WalkTo(connection, terrain,
                ground_->At(at.x, at.z).Under(at.x, at.y, at.z));
       }
-    } else if (water) {
-      protocol::Input fish = sent_;
-      if (fishing) {
-        fish.mutable_fish()->set_reel(true);
-      } else {
-        *fish.mutable_fish()->mutable_cast() =
-            ToProtocol({.x = water->x, .z = water->z});
-      }
-      connection.Send(fish);
-    } else if (npc == nullptr) {
-      // A tap on the ground keeps the target on a touch screen.
-      if (monster != nullptr || !TouchScreen()) {
-        const bool player = monster != nullptr && !monster->monster;
-        target_ = monster != nullptr && !player ? monster->id : 0;
-        target_player_ = player ? monster->id : 0;
-        // One swing for a click, and more while the button is down.
-        attack_due_ = click_attacks_ = monster != nullptr && InReach(*monster);
-      }
-    } else {
+    } else if (monster != nullptr) {
+      target_ = monster->monster ? monster->id : 0;
+      target_player_ = monster->monster ? 0 : monster->id;
+      // One swing for a click, and more while the button is down.
+      attack_due_ = click_attacks_ = InReach(*monster);
+    } else if (npc != nullptr && npc->animal) {
+      WalkToAnimal(connection, *npc);
+    } else if (npc != nullptr) {
       windows_.Open(*npc, connection.quests());
     }
   }
-  if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-      knot == nullptr && now_.pointing != Pointing::kTerminal &&
-      !now_.pointed_node && input_.WalkHere()) {
+  if (open && input_.WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       const Vector3 wet = PickWater(terrain, ray).value_or(*ground);
@@ -815,6 +845,59 @@ void App::ReachForNode(Link& connection) {
   }
 }
 
+void App::WalkToAnimal(Link& connection, const Figure& animal) {
+  const Vector3& at = animal.position;
+  const float dx = now_.here.x - at.x;
+  const float dz = now_.here.z - at.z;
+  const float away = std::max(std::hypot(dx, dz), 0.01f);
+  const Vector3 beside{at.x + dx / away * kPetInReach, at.y,
+                       at.z + dz / away * kPetInReach};
+  WalkTo(connection, ground_->At(beside.x, beside.z),
+         ground_->At(beside.x, beside.z).Under(beside.x, beside.y, beside.z));
+  petting_ = animal.id;
+  petting_for_ = 0.0f;
+}
+
+void App::ReachForAnimal(Link& connection) {
+  // Meters off the place beside it, and from it for one who has stopped.
+  constexpr float kBeside = 0.1f;
+  constexpr float kReach = 1.2f;
+  // Seconds in which the animal hears of it and turns.
+  constexpr float kTurnsRound = 0.3f;
+  if (petting_ == 0) {
+    return;
+  }
+  petting_for_ += window_.step();
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto animal = std::ranges::find_if(figures, [this](const Figure& f) {
+    return f.animal && f.id == petting_;
+  });
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  const auto pets = std::ranges::find_if(
+      content_.emotes, [](const auto& e) { return e.second.needs_pet(); });
+  if (now_.dead || animal == figures.end() || you == figures.end() ||
+      pets == content_.emotes.end()) {
+    petting_ = 0;
+    return;
+  }
+  const float away = std::hypot(animal->position.x - now_.here.x,
+                                animal->position.z - now_.here.z);
+  const bool stands =
+      you->to == protocol::MOTION_IDLE && petting_for_ > kSetOff;
+  const bool beside =
+      std::abs(away - kPetInReach) <= kBeside && petting_for_ > kTurnsRound;
+  if (!beside && !stands) {
+    return;
+  }
+  if (away <= kReach) {
+    protocol::Input pet = sent_;
+    pet.set_emote(pets->first);
+    connection.Send(pet);
+    destination_.reset();
+  }
+  petting_ = 0;
+}
+
 void App::Harvest(Link& connection, uint32_t node) {
   gathering_ = 0;
   destination_.reset();
@@ -836,6 +919,7 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
               to.storey == 0 ? std::max(height, Terrain::kSeaLevel) : height,
               to.z.metres()};
   walking_for_ = 0.0f;
+  petting_ = 0;
   threshold_.Cancel();
 }
 

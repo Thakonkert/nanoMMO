@@ -12,9 +12,7 @@
 #include <vector>
 
 #include <raylib.h>
-#include "absl/strings/ascii.h"
 #include "absl/strings/str_cat.h"
-#include "absl/strings/str_replace.h"
 
 #include "client/figures/topple.h"
 #include "client/sound/audio.h"
@@ -23,6 +21,7 @@
 #include "client/sound/impacts.h"
 #include "client/sound/mixer.h"
 #include "client/sound/pyrotechnics.h"
+#include "client/sound/recordings.h"
 #include "client/sound/swings.h"
 #include "client/sound/synth.h"
 #include "tools/sounds/stage.h"
@@ -183,11 +182,8 @@ std::vector<Reel> Reels(const Content& content) {
   }
   for (const auto& [id, skill] : content.skills.by_id) {
     if (!skill.look().fx().empty() && !skill.effect().weapon()) {
-      reels.push_back(
-          {absl::StrCat("skill-",
-                        absl::StrReplaceAll(absl::AsciiStrToLower(skill.name()),
-                                            {{" ", "-"}, {"'", ""}})),
-           [&content, id = id] { return Cast(content, id); }});
+      reels.push_back({absl::StrCat("skill-", FileNameOf(skill.name())),
+                       [&content, id = id] { return Cast(content, id); }});
     }
   }
   for (const bool gold : {false, true}) {

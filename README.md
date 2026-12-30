@@ -6,7 +6,8 @@ To accomplish this, A.I. is used throughout the development project, including t
 
 <p align="center">
   <a href="https://github.com/nanoMMO/nanoMMO/releases/latest"><img src="https://img.shields.io/github/v/release/nanoMMO/nanoMMO?style=for-the-badge&amp;label=Download&amp;color=e8553e" alt="Download the latest release"></a>
-  <a href="https://nanommo.github.io/play/"><img src="https://img.shields.io/badge/LIVE-Web%20Client-2ea44f?style=for-the-badge" alt="LIVE Web Client"></a>
+  <a href="https://nanommo-live.nenuadrian.com/play/"><img src="https://img.shields.io/badge/LIVE-Web%20Client-2ea44f?style=for-the-badge" alt="LIVE Web Client"></a>
+  <a href="https://nanommo-live.nenuadrian.com/"><img src="https://img.shields.io/badge/LIVE-Website-2ea44f?style=for-the-badge" alt="LIVE Website"></a>
   <a href="https://discord.gg/VN4FYCXth5"><img src="https://img.shields.io/badge/Discord-Join%20the%20chat-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the chat on Discord"></a>
 </p>
 
@@ -15,7 +16,8 @@ To accomplish this, A.I. is used throughout the development project, including t
   <a href="docs/networking.md">Explore the architecture</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·
-  <a href="https://nanommo.github.io">Website and documentation</a>
+  <a href="https://nanommo.github.io">Documentation</a> ·
+  <a href="https://nanommo-live.nenuadrian.com/">Rankings and shop of the live game</a>
 </p>
 
 <div align="center">
@@ -75,7 +77,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/castle.webp"><img src="docs/screens/castle.webp" alt="The castle of Candlemere, at the end of its bridge"></a><br><sub>The castle of Candlemere, at the end of its bridge</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/corrupted.webp"><img src="docs/screens/corrupted.webp" alt="Gawain faces a corrupted Woolly Mammoth, whose body comes apart into black squares"></a><br><sub>Gawain faces a corrupted Woolly Mammoth, whose body comes apart into black squares</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/corrupted.webp"><img src="docs/screens/corrupted.webp" alt="Gawain faces a corrupted Woolly Mammoth, whose flank has turned into black squares"></a><br><sub>Gawain faces a corrupted Woolly Mammoth, whose flank has turned into black squares</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/heart-of-stone.webp"><img src="docs/screens/heart-of-stone.webp" alt="Heart of Stone raises a rock out of the ground, which splits open on violet crystals"></a><br><sub>Heart of Stone raises a rock out of the ground, which splits open on violet crystals</sub></td>
@@ -114,12 +116,12 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Choosing who to play, with the last one already picked"></a><br><sub>Choosing who to play, with the last one already picked</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Rowan"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Rowan</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, face and hairstyle for Rowan"></a><br><sub>Choosing a build, skin tone, face and hairstyle for Rowan</sub></td>
     <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="The gear, health and experience of a character"></a><br><sub>The gear, health and experience of a character</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="The bag, with a mount picked"></a><br><sub>The bag, with a mount picked</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Buckler"></a><br><sub>The recipe for a Bone Buckler</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="The bag, with a potion picked"></a><br><sub>The bag, with a potion picked</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Shield"></a><br><sub>The recipe for a Bone Shield</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/quests.webp"><img src="docs/screens/quests.webp" alt="Meeting the people of Kindlewick in the quest log"></a><br><sub>Meeting the people of Kindlewick in the quest log</sub></td>
@@ -150,7 +152,7 @@ houses and campfires. I think this is worth doing because a change to how the ga
 diff that's reviewed and tested like the rest of the code, and a look made of numbers is one an agent
 could write while a world runs, which is one of the long-term questions above. The game started on Mixamo's characters and
 Quaternius's sword and skeleton, which are all gone now, while the fonts, the icons, the music and
-the weather's sound effects are still files ([Drawn from code](docs/graphics.md#drawn-from-code)
+the sounds of the skills and the weather are files ([Drawn from code](docs/graphics.md#drawn-from-code)
 has the full list).
 
 ## Get started
@@ -281,14 +283,14 @@ playing on two worlds.
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-5-c90104e854.webp" width="48" alt="Leather Tunic"><br><sub>Leather Tunic</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-6-99ea968195.webp" width="48" alt="Ash Blade"><br><sub>Ash Blade</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-7-d8be748946.webp" width="48" alt="Ash Buckler"><br><sub>Ash Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-7-d8be748946.webp" width="48" alt="Ash Shield"><br><sub>Ash Shield</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-8-1982f19ffc.webp" width="48" alt="Linen Shirt"><br><sub>Linen Shirt</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-9-1949c2c645.webp" width="48" alt="Cloth Trousers"><br><sub>Cloth Trousers</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-10-9843c1e2a5.webp" width="48" alt="Plain Shoes"><br><sub>Plain Shoes</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-11-2eb23d3986.webp" width="48" alt="Leather Boots"><br><sub>Leather Boots</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-12-f1f93d268d.webp" width="48" alt="Bone Buckler"><br><sub>Bone Buckler</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-12-f1f93d268d.webp" width="48" alt="Bone Shield"><br><sub>Bone Shield</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/nanoMMO/nanommo-site/c46b1bd84210dd9d93939b4788589f648fd4b0e6/catalogue/item-13-a92df4e730.webp" width="48" alt="Bone Sword"><br><sub>Bone Sword</sub></td>
@@ -455,14 +457,18 @@ open it.
 ### Contributors
 
 - [ak5352](https://github.com/ak5352), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Aak5352)
+- [anshii360](https://github.com/anshii360), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Aanshii360)
 - [henilShah110](https://github.com/henilShah110), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3AhenilShah110)
 - [nenuadrian](https://github.com/nenuadrian), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Anenuadrian)
 - [praya-sh](https://github.com/praya-sh), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Apraya-sh)
+- [umarcodes](https://github.com/umarcodes), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Aumarcodes)
 - [zzylos](https://github.com/zzylos), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Azzylos)
 
 ## Licence
 
 The code is under the [MIT licence](LICENSE), and the fonts are under the SIL Open Font License,
-which sits beside them in `client/assets/fonts` and `docs/theme/fonts`. The [music](client/assets/music/README.md) is the
-game's own. The weather's sound effects are Pixabay's, whose licence keeps them out of git, and
+which sits beside them in `client/assets/fonts` and `docs/theme/fonts`. The
+[music](client/assets/music/README.md) and the [sounds of the
+skills](client/assets/sounds/README.md#the-skills) are the game's own. The weather's sound effects
+are Pixabay's, whose licence keeps them out of git, and
 [client/assets/sounds](client/assets/sounds/README.md) says where to download them.

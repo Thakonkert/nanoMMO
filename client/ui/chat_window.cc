@@ -66,8 +66,7 @@ constexpr std::array<const char*, kChatTabs> kTabNames = {
 constexpr std::string_view kLinkMark = "[]";
 constexpr std::string_view kPlaceMark = "{}";
 
-constexpr std::array<const char*, 16> kHelp = {
-    N_("/design opens a window to design your own skill."),
+constexpr std::array<const char*, 15> kHelp = {
     N_("/s and a line says it to the players nearby."),
     N_("/wave and the other emotes in the skills window show the players "
        "nearby what you do."),
@@ -110,9 +109,9 @@ constexpr std::array<const char*, 16> kGameMasterHelp = {
     N_("/unban and a name lets that player's account in again."),
 };
 
-constexpr std::array<std::string_view, 14> kCommands = {
-    "/design", "/s",      "/roll",  "/g",   "/w",      "/r",    "/trade",
-    "/duel",   "/invite", "/leave", "/war", "/report", "/help", "/loc"};
+constexpr std::array<std::string_view, 13> kCommands = {
+    "/s",      "/roll",  "/g",   "/w",      "/r",    "/trade", "/duel",
+    "/invite", "/leave", "/war", "/report", "/help", "/loc"};
 constexpr std::array<std::string_view, 16> kGameMasterCommands = {
     "/tp",   "/summon",  "/side", "/invisible", "/invincible", "/battle",
     "/time", "/weather", "/wind", "/give",      "/gold",       "/learn",
@@ -866,6 +865,24 @@ bool Mentions(const protocol::Chat& line, std::string_view name) {
   return false;
 }
 
+std::optional<std::size_t> HelpSpot::In(
+    const std::deque<protocol::Chat>& lines) {
+  if (std::exchange(asked_, false)) {
+    shown_ = true;
+    after_ = lines.empty() ? protocol::Chat() : lines.back();
+  }
+  if (!shown_) {
+    return std::nullopt;
+  }
+  for (std::size_t i = lines.size(); i > 0; --i) {
+    if (Same(lines[i - 1], after_)) {
+      return i;
+    }
+  }
+  shown_ = Same(after_, protocol::Chat());
+  return shown_ ? std::optional<std::size_t>(0) : std::nullopt;
+}
+
 Vector2 ChatWindow::kept_size() const {
   return {size_.x / Ui(1.0f), size_.y / Ui(1.0f)};
 }
@@ -1143,7 +1160,16 @@ void ChatWindow::DrawLines(const std::deque<protocol::Chat>& lines,
   lines_draw->ChannelsSetCurrent(1);
   looks::Strips strips(lines_draw);
   bool earlier = false;
-  for (const protocol::Chat& line : lines) {
+  const auto say_help = [&] {
+    strips.Next(false);
+    DrawHelp();
+  };
+  const std::optional<std::size_t> help = help_.In(lines);
+  for (std::size_t i = 0; i < lines.size(); ++i) {
+    const protocol::Chat& line = lines[i];
+    if (help == i) {
+      say_help();
+    }
     if (!InTab(line, tab_, events_)) {
       continue;
     }
@@ -1165,10 +1191,10 @@ void ChatWindow::DrawLines(const std::deque<protocol::Chat>& lines,
     DrawLine(line, content);
     ImGui::PopStyleVar();
   }
-  strips.End();
-  if (help_) {
-    DrawHelp();
+  if (help == lines.size()) {
+    say_help();
   }
+  strips.End();
   if (bare && ImGui::GetCursorPosY() > Ui(20.0f)) {
     const float top = ImGui::GetWindowPos().y;
     looks::Dusk({place.min.x, top},
@@ -1223,10 +1249,12 @@ std::optional<std::string> ChatWindow::BuildField(const Box& place, bool bare,
   std::string said = typing_.data();
   typing_.fill('\0');
   history_.Add(said);
-  help_ = said == "/help";
-  design_ = said == "/design";
+  if (said == "/help") {
+    help_.Ask();
+    return std::nullopt;
+  }
   mark_asked_ = said == "/loc";
-  if (help_ || design_ || mark_asked_) {
+  if (mark_asked_) {
     return std::nullopt;
   }
   if (said.starts_with("/r ") && !whisperer_.empty()) {

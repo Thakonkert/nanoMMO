@@ -88,12 +88,12 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform float wetness;
-// Corrupted ground. The low corner of a map, its squares per meter and the
-// growth, 0 for none. Red is the height left and green the growth at which a
-// square is cut.
-uniform vec4 cutPlaces[2];
-uniform sampler2D cutMap0;
-uniform sampler2D cutMap1;
+// Corrupted ground, `cuts` of them. The low corner of a map, its squares per
+// meter and the growth, 0 for none. The maps are one over the other. Red is the
+// height left and green the growth at which a square is cut.
+uniform int cuts;
+uniform vec4 cutPlaces[8];
+uniform sampler2D cutMap;
 
 out vec3 shown;
 // These are for wires.glsl.
@@ -164,14 +164,18 @@ vec3 Nearby(vec3 at, vec3 facing) {
 }
 
 // Height left of a blade, from 0 to 1.
-float Cut(vec4 place, sampler2D map, vec2 at) {
-  ivec2 square = ivec2(floor((at - place.xy) * place.z));
-  if (place.w <= 0.0 || square.x < 0 || square.y < 0 || square.x > 63 ||
-      square.y > 63) {
-    return 1.0;
+float Uncut(vec2 at) {
+  float left = 1.0;
+  for (int k = 0; k < cuts; ++k) {
+    vec4 place = cutPlaces[k];
+    ivec2 square = ivec2(floor((at - place.xy) * place.z));
+    if (place.w > 0.0 && min(square.x, square.y) >= 0 &&
+        max(square.x, square.y) < 64) {
+      vec4 cut = texelFetch(cutMap, square + ivec2(0, 64 * k), 0);
+      left = place.w > cut.g ? min(left, cut.r) : left;
+    }
   }
-  vec4 cut = texelFetch(map, square, 0);
-  return place.w > cut.g ? cut.r : 1.0;
+  return left;
 }
 
 void main() {
@@ -223,10 +227,7 @@ void main() {
   // None in the wood of a trunk, and taller beside it, where no feet come.
   float wood = 2.0 * spot.a;
   grown *= smoothstep(0.12, 0.3, wood);
-  float left = 1.0;
-  if (cutPlaces[0].w > 0.0) {
-    left = Cut(cutPlaces[0], cutMap0, at) * Cut(cutPlaces[1], cutMap1, at);
-  }
+  float left = Uncut(at);
   if (grown < 0.03 || left < 0.03) {
     return;
   }

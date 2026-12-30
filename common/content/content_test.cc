@@ -221,12 +221,22 @@ TEST(Content, LeavesTheSkillsMovesAndArtOutOfTheHash) {
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
+TEST(Content, LeavesTheGirthOfAnAnimalOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  content.npcs.kinds.at(13).mutable_look()->clear_girth();
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+  content.npcs.kinds.at(13).mutable_look()->set_height(0.7f);
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
 TEST(Content, LeavesTheSongsAndTheTimeOfADungeonOutOfTheHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
 
   content.world.add_war_songs("march");
   content.world.mutable_lands(0)->clear_songs();
+  content.world.mutable_lands(0)->add_lobby_songs("march");
   content.world.mutable_lands(2)->set_open_s(60);
 
   EXPECT_EQ(nanommo::ClientHash(content), hash);
@@ -1058,11 +1068,11 @@ TEST(Content, RefusesIdlesThatDontAddUp) {
   EXPECT_EQ(refused(nod("weight: 1 over: \"slouch\"", nods)),
             "the idle \"nod\" plays over \"slouch\", which takes a fidget and "
             "a stance");
-  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 first: true cold: true", nods)), "");
+  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 first: true", nods)), "");
   EXPECT_EQ(refused(nod("weight: 1 first: true", nods)),
-            "the idle \"nod\" comes first, which takes a fidget of NPCs");
-  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 kind: STANCE cold: true", nods)),
-            "the idle \"nod\" is for the cold, which takes a fidget of NPCs");
+            "the idle \"nod\" comes first, which takes the NPCs that play it");
+  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 kind: STANCE first: true", nods)),
+            "the idle \"nod\" comes first, which takes a fidget");
 
   const std::string shakes =
       "keys { at_ms: 100 aside: 0.1 } keys { at_ms: 200 aside: -0.1 "
@@ -1313,7 +1323,42 @@ std::string LookProblem(std::string_view look) {
   return items.ok() ? "" : std::string(items.status().message());
 }
 
+TEST(Content, RefusesTwoHandedItemsWithoutAPlaceForEachHand) {
+  const auto problem = [](std::string_view slot, std::string_view look) {
+    return nanommo::ParseItems(
+               absl::StrCat("items { id: 1 name: \"Pike\" equip { slot: ", slot,
+                            " two_handed: true } look { ", look, " } }"))
+        .status();
+  };
+  constexpr char kHeld[] = "polearm {} length: 2 grip: 0.3 second_grip: 0.5";
+  EXPECT_TRUE(problem("SLOT_MAIN_HAND", kHeld).ok());
+  EXPECT_EQ(problem("SLOT_OFF_HAND", kHeld).message(),
+            "the Pike is two-handed, which needs the main hand and a "
+            "second_grip");
+  EXPECT_EQ(
+      problem("SLOT_MAIN_HAND", "polearm {} length: 2 grip: 0.3").message(),
+      "the Pike is two-handed, which needs the main hand and a second_grip");
+}
+
+TEST(Content, KeepsATwoHandedWeaponOutOfTheOffHand) {
+  const nanommo::ItemTable items = nanommo::ReadContent(NANOMMO_CONTENT)->items;
+  constexpr uint32_t kSword = 1;
+  constexpr uint32_t kGreatsword = 23;
+  const auto fits = [&](uint32_t id, nanommo::items::Slot slot) {
+    return nanommo::GoesIn(items.by_id.at(id), slot);
+  };
+  EXPECT_TRUE(fits(kSword, nanommo::items::SLOT_OFF_HAND));
+  EXPECT_TRUE(fits(kGreatsword, nanommo::items::SLOT_MAIN_HAND));
+  EXPECT_FALSE(fits(kGreatsword, nanommo::items::SLOT_OFF_HAND));
+}
+
 TEST(Content, RefusesWeaponsThatWouldntForge) {
+  EXPECT_EQ(LookProblem("polearm {} length: 2 grip: 0.3 second_grip: 1.2"),
+            "the Pike's look: the left hand holds it 1.2 of the way up, where "
+            "it holds it from 0 to 1");
+  EXPECT_EQ(LookProblem("polearm {} length: 2 grip: 0.3 second_grip: 0.32"),
+            "the Pike's look: the hands hold it 0.3 and 0.32 of the way up its "
+            "2 m, where they need 0.1 m between them");
   EXPECT_EQ(LookProblem("polearm {} length: 2.2 grip: 0.3"), "");
   EXPECT_EQ(LookProblem("polearm {} grip: 0.3"),
             "the Pike's look: a weapon 0 m long, held 0.3 of the way up, "
@@ -1687,6 +1732,14 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
           .status()
           .message(),
       "the Tom has a body without a height");
+  EXPECT_TRUE(nanommo::ParseNpcs("kinds { id: 1 name: \"Tom\" look { "
+                                 "body: \"cat\" height: 0.5 girth: 2 } }")
+                  .ok());
+  EXPECT_EQ(nanommo::ParseNpcs("kinds { id: 1 name: \"Tom\" look { "
+                               "body: \"cat\" height: 0.5 girth: 3 } }")
+                .status()
+                .message(),
+            "the Tom has a girth of 3, which is for a body, from 1 to 2.5");
 
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
@@ -1697,6 +1750,15 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
   content.npcs.kinds.at(1).mutable_look()->set_hair(9);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Guard has a hair 9 that isn't in the figures file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.npcs.kinds.at(1).mutable_look()->set_build(9);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard has a build 9 that isn't in the rig file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.npcs.kinds.at(1).mutable_look()->set_mouth(9);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard has eyes, eye lines or a mouth that aren't in the "
+            "figures file");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.npcs.kinds.at(1).mutable_look()->set_body("dog");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
@@ -1870,7 +1932,7 @@ TEST(Content, RefusesUniformsThatDontAddUp) {
   EXPECT_EQ(refusal(1),
             "the uniform of Concordia has the Sword, which isn't clothing");
   EXPECT_EQ(refusal(8),
-            "the uniform of Concordia has the Linen Shirt over another of its "
+            "the uniform of Concordia has the Plain Jacket over another of its "
             "items");
 }
 
@@ -1886,7 +1948,8 @@ TEST(Content, DressesTheFactionsInUniformsWithACloakAndNoStats) {
         EXPECT_EQ(piece.look().cloak().emblem(), faction.emblem());
       }
     }
-    EXPECT_EQ(slots.size(), 5u) << faction.name();
+    EXPECT_EQ(slots.size(), 4u) << faction.name();
+    EXPECT_FALSE(slots.contains(nanommo::items::SLOT_HEAD)) << faction.name();
     EXPECT_TRUE(slots.contains(nanommo::items::SLOT_BACK)) << faction.name();
   }
 }

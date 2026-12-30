@@ -32,6 +32,7 @@
 #include "server/world/bags.h"
 #include "server/world/battlefield.h"
 #include "server/world/blights.h"
+#include "server/world/bodies.h"
 #include "server/world/dueling.h"
 #include "server/world/guild_wars.h"
 #include "server/world/history.h"
@@ -254,19 +255,24 @@ class World {
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Whether the dash of a new press starts in the next Move().
   bool WantsDash(const Player& player) const;
-  void Move(Player& player, std::chrono::nanoseconds time);
+  void Move(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// x and z are the direction, clamped to length 1. `back` faces against it,
   /// see Backs().
-  void Go(Player& player, float x, float z, bool run, bool back,
+  void Go(uint32_t id, Player& player, float x, float z, bool run, bool back,
           std::chrono::nanoseconds time);
+  /// Fills bodies_.
+  void Gather();
+  /// Who isn't walking moves aside for those who stood there before.
+  void MakeRoom(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Around the corrupted ground, which shuns it.
   std::vector<Position> WayTo(const Player& player, Position to,
                               Paths::Swims swims);
   /// Moves a dead swimmer with the current and up to the surface.
   void Drift(Player& player, std::chrono::nanoseconds time);
 
-  void Approach(Player& player, float reach, std::chrono::nanoseconds time);
-  void Follow(Player& player, std::deque<Position>& way,
+  void Approach(uint32_t id, Player& player, float reach,
+                std::chrono::nanoseconds time);
+  void Follow(uint32_t id, Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
   /// Where the target is, if its edge is within `reach` meters.
   std::optional<Position> Target(const Player& player, float reach) const;
@@ -377,6 +383,8 @@ class World {
   };
   std::vector<Blow> blows_;
   History history_;
+  /// The players on their feet, as of the start of the step.
+  Bodies bodies_;
   /// Spreads the AI updates of far monsters over the ticks.
   uint64_t steps_ = 0;
   Thinking thinking_;

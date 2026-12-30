@@ -18,6 +18,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 #include "absl/status/status.h"
 #include "absl/strings/ascii.h"
@@ -163,21 +164,23 @@ std::optional<SavedAuthority> ReadAuthority(const std::string& file) {
 }
 
 std::optional<std::string> AuthorityFor(const std::string& saved,
+                                        const std::string& shipped,
                                         bool packaged) {
   std::error_code error;
   if (std::filesystem::exists(std::filesystem::path(saved), error)) {
     return saved;
   }
-  const char* variable = std::getenv("NANOMMO_TLS_CA");
+  if (const char* variable = std::getenv("NANOMMO_TLS_CA")) {
+    return variable;
+  }
+  if (Readable(shipped)) {
+    return shipped;
+  }
   if (packaged) {
-    return variable == nullptr ? std::nullopt
-                               : std::optional<std::string>(variable);
+    return std::nullopt;
   }
   std::string ours = FileSetting("NANOMMO_TLS_CA", "tls/ca.crt");
-  if (variable != nullptr || Readable(ours)) {
-    return ours;
-  }
-  return std::nullopt;
+  return Readable(ours) ? std::optional(std::move(ours)) : std::nullopt;
 }
 
 }  // namespace nanommo

@@ -21,6 +21,7 @@
 #include "client/scenery/weather.h"
 #include "client/sound/foley.h"
 #include "client/sound/lute.h"
+#include "client/sound/recordings.h"
 #include "client/sound/tune.h"
 #include "client/sound/violin.h"
 
@@ -70,7 +71,8 @@ void Sounds::Open(const Content& content) {
   }
   output_.reset();
   soundboard_ = std::make_unique<Soundboard>(
-      content, kMade, LoadMono(SoundsFolder() + "/teleport.ogg"));
+      content, kMade, SkillRecordings(content.skills),
+      LoadMono(SoundsFolder() + "/teleport.ogg"));
   output_ = Output::Open(*audio_, soundboard_->mixer());
 }
 
@@ -181,7 +183,7 @@ void Sounds::PlaySong(size_t index) {
 }
 
 void Sounds::PlayMusic(Programs& programs, float seconds, bool in_world,
-                       int land, bool war, float gain) {
+                       const Programs::Place& place, float gain) {
   if (coming_ && Fetch(songs_[*coming_]) != SongFile::kComing) {
     PlaySong(*coming_);
     coming_.reset();
@@ -189,13 +191,13 @@ void Sounds::PlayMusic(Programs& programs, float seconds, bool in_world,
   switch (jukebox_.Update(seconds, {.in_world = in_world,
                                     .coming = coming_.has_value(),
                                     .playing = music_ && music_->playing(),
-                                    .fits = programs.Has(land, war, song_)})) {
+                                    .fits = programs.Has(place, song_)})) {
     case Jukebox::Cue::kChange:
       leaving_ = std::move(music_);
-      coming_ = programs.Next(land, war);
+      coming_ = programs.Next(place);
       break;
     case Jukebox::Cue::kStart:
-      coming_ = programs.Next(land, war);
+      coming_ = programs.Next(place);
       break;
     case Jukebox::Cue::kStop:
       music_.reset();
@@ -254,13 +256,13 @@ void Sounds::PlayScore(float seconds, float gain) {
   }
 }
 
-void Sounds::Play(float seconds, bool in_world, bool covering, int land,
-                  bool war, const SoundSettings& sound) {
+void Sounds::Play(float seconds, bool in_world, bool covering,
+                  const Programs::Place& place, const SoundSettings& sound) {
   if (audio_) {
     PlayScore(seconds, Gain(sound.music));
   }
   if (programs_) {
-    PlayMusic(*programs_, seconds, in_world, land, war,
+    PlayMusic(*programs_, seconds, in_world, place,
               Gain(sound.music) * score_.music());
   }
   if (ambience_stream_) {
@@ -283,7 +285,7 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
         soundboard_->Departure();
         break;
       case Passage::Cue::kArrival:
-        soundboard_->Arrival(land);
+        soundboard_->Arrival(place.land);
         break;
       case Passage::Cue::kNothing:
         break;

@@ -5,6 +5,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo::cinema {
 namespace {
@@ -70,6 +71,25 @@ TEST(StageTest, APlayerWalksToTheNextPoint) {
   EXPECT_GT(underway, 0.0f);
   EXPECT_LT(underway, 6.0f);
   EXPECT_FLOAT_EQ(stage.At(8.0f).players(0).drawn_z(), 6.0f);
+}
+
+TEST(StageTest, AFlightOverTheSeaKeepsItsHeightOverDeepWater) {
+  const Shot shot = ShotOf(R"pb(
+    land: "Candlemere"
+    seconds: 1
+    players {
+      id: 1
+      at { x: -20 z: -226 up: 1.5 sea: true }
+    }
+  )pb");
+  Stage stage(shot, GamesContent());
+  const Terrain terrain = TerrainOf(GamesContent().world, LandOf(shot));
+  const Position at{.x = -20.0f, .z = -226.0f};
+  ASSERT_LT(terrain.Height(-20.0f, -226.0f), terrain.Rest(at));
+  protocol::World world = stage.At(0.0f);
+  Level(shot, terrain, world);
+  EXPECT_NEAR(terrain.Rest(at) + world.players(0).drawn_height(),
+              Terrain::kSeaLevel + 1.5f, 0.01f);
 }
 
 }  // namespace

@@ -123,6 +123,22 @@ bool InTab(const protocol::Chat& line, ChatTab tab, bool events);
 
 bool Mentions(const protocol::Chat& line, std::string_view name);
 
+/// Where the answer to /help stands among the lines, which come and go.
+class HelpSpot {
+ public:
+  void Ask() { asked_ = true; }
+
+  /// Index of the line that follows it, lines.size() at the end. nullopt
+  /// before Ask(), and once the line before it has been dropped.
+  std::optional<std::size_t> In(const std::deque<protocol::Chat>& lines);
+
+ private:
+  bool asked_ = false;
+  bool shown_ = false;
+  /// Empty if it was asked for before the first line.
+  protocol::Chat after_;
+};
+
 /// Chat window. Collapses into a button with an unread count.
 class ChatWindow {
  public:
@@ -131,7 +147,8 @@ class ChatWindow {
   bool open() const { return open_; }
 
   void set_game_master(bool game_master) { game_master_ = game_master; }
-  void ShowHelp() { help_ = true; }
+  /// The commands, after the last line that has come so far.
+  void ShowHelp() { help_.Ask(); }
 
   void set_events(bool events) { events_ = events; }
 
@@ -163,8 +180,6 @@ class ChatWindow {
                                    const Content& content, const Box& home,
                                    const Box& button);
 
-  bool TakeDesign() { return std::exchange(design_, false); }
-
   void Link(items::Stack stack, const ItemTable& items);
 
   /// Replaces the item name with "[]". nullopt if the name was edited out.
@@ -188,8 +203,7 @@ class ChatWindow {
  private:
   bool open_ = true;
   bool focus_ = false;
-  bool help_ = false;
-  bool design_ = false;
+  HelpSpot help_;
   bool game_master_ = false;
   bool events_ = true;
   Vector2 size_{};

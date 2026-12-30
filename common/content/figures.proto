@@ -29,6 +29,9 @@ message Ring {
   float tilt = 8;
   // Color down to the next ring. 0 for the part's color.
   uint32 color = 9;
+  // Degrees. The sweep of an open shell at this ring, for an opening that
+  // narrows. 0 for that of the shell.
+  float sweep = 10;
 }
 
 // Strip that lies on a shell and bends with it.
@@ -292,7 +295,8 @@ message Preset {
   uint32 skin = 2;
   uint32 hair_color = 3;
   uint32 hair = 4;
-  uint32 shirt = 5;
+  reserved 5;
+  reserved "shirt";
   uint32 eyes = 6;
   uint32 eye_lines = 7;
   uint32 mouth = 8;

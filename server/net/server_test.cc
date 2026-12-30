@@ -2801,10 +2801,13 @@ TEST_F(ServerTest, LeavesOutWhatHasntChangedSinceTheWorldTheClientHas) {
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_); }));
 
+  // Two who join at one place first move apart.
   nanommo::protocol::Input input;
-  input.set_seen(alice.world().sent());
-  alice.Send(input);
   EXPECT_TRUE(RunUntil([&] {
+    if (input.seen() != alice.world().sent()) {
+      input.set_seen(alice.world().sent());
+      alice.Send(input);
+    }
     const auto& still = alice.world().still_players();
     return std::ranges::find(still, bob_) != still.end() && !alice.Sees(bob_);
   }));

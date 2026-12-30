@@ -210,7 +210,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
 #endif
   float away = distance(at, styleEye);
   vec3 light = own * styleLight;
-  vec3 shade = own * styleShade;
+  vec3 shade = own * StyleShade();
   if (Printed()) {
     // Strokes cut across the edge of the shade, which stay where they are on
     // what stands still, and at their height on what walks. The land has none,

@@ -35,7 +35,7 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
 | | |
 |---|---|
 | Hours | 19:00 UTC daily, with lobbies until 19:30 and the fight until 20:00 (`openings`, `lobby_minutes` and `minutes` in `data/campus.txtpb`) |
-| Lobbies | a room for each faction, with 16 walls and 16 columns round its middle (`lobby` in `data/campus.txtpb`) |
+| Lobbies | a square room for each faction, with four walls and 16 columns in rows along them (`lobby` in `data/campus.txtpb`) |
 | Level | all fight with the health and the extra damage of level 20, and with their own gear and skills (`level` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
 | Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, canyons in a plateau of volcanic glass ([Canyons](island.md#canyons)) |
@@ -73,24 +73,25 @@ at the last minute, and the board in the top left corner counts the players who 
 place of the scores. A player who dies in a lobby comes back in the middle of
 its room.
 
-A lobby is a round hall 80 m across. The `lobby` in `data/campus.txtpb` sets the walls and columns,
-which the server stops players at (`RoomOf` in `server/world/field.cc`), and the drum, the dome and
+A lobby is a square hall 72 m across. The `lobby` in `data/campus.txtpb` sets the walls and columns,
+which the server stops players at (`RoomOf` in `server/world/field.cc`), and the drum, the vault and
 its oculus, which the client builds over them with the masonry of the castle
-(`client/scenery/castle/rotunda.cc`). The floor is of [a town's cobbles](castles.md#drawing) in rings, with
-rings in the color of the faction on both sides of the columns, and its emblem is laid into the middle. The columns
-are courses of beveled stones, and flags of the faction hang between them.
+(`client/scenery/castle/atrium.cc`). `AlongWalls` in `common/content/campus.h` spaces the columns evenly along the
+walls, with one in each corner. The floor is of [a town's cobbles](castles.md#drawing), with bands in the color of
+the faction on both sides of the columns, and its emblem is laid into the middle. The walls and the
+columns are courses of beveled stones, and flags of the faction hang between them.
 
-![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns, a laurel in the floor and players in red cloaks and bronze armor](screens/campus-lobby.webp)
+![The lobby of Victoria in Campus Martius, a square hall with red flags between its columns, a laurel in the floor and players in red cloaks and bronze armor](screens/campus-lobby.webp)
 
 In a lobby and on the battlefield, players are seen in the uniform of their faction, which goes over the clothes they
-wear and leaves their weapons, shields, pets and mounts as they are. Their stats come from what they really wear, and
-their own clothes are back as they leave Campus Martius.
+wear and leaves their weapons, shields, pets and mounts as they are. Their heads are bare. Their stats come from what
+they really wear, and their own clothes are back as they leave Campus Martius.
 
 | Faction | Uniform |
 |---|---|
-| Concordia | An olive wreath, a blue gambeson, white trousers, navy boots and a blue cloak with an olive branch |
-| Fortuna | A golden diadem, a golden coat, dark trousers and boots, and a golden cloak with a wheel |
-| Victoria | A golden laurel wreath, bronze plate over red, and a red cloak with a laurel |
+| Concordia | A blue gambeson, white trousers, navy boots and a blue cloak with an olive branch |
+| Fortuna | A golden coat, dark trousers and boots, and a golden cloak with a wheel |
+| Victoria | Bronze plate over red, and a red cloak with a laurel |
 
 ![The uniforms of Concordia, Fortuna and Victoria from the front and from behind](screens/uniforms.webp)
 
@@ -239,7 +240,7 @@ The battlefield is in `data/campus.txtpb`, shown whole here. How its servers run
 | `minutes` | How long the fight of each opening lasts |
 | `lobby_minutes` | How long the lobbies last from the opening, before the fight, or 0 for an opening that starts with the fight |
 | `level` | The level all players get their health and extra damage from in the lobbies and the fight, whatever their experience, or 0 to keep each player's. Their gear still counts, and `HealthOffTheField` scales the health back when they leave |
-| `lobby` | The room of each faction's lobby, a `Room` with `sides` walls round a middle whose corners are `size` metres out, `wall_height` and `wall_thickness` in metres, and `columns` pillars on a `ring` of that radius, `column_thickness` across and `column_height` tall |
+| `lobby` | The room of each faction's lobby, a `Room` with `sides` walls of `wall_thickness` whose corners are `size` metres from the middle, and `columns` pillars in rows along the walls, `ring` metres from the middle, `column_thickness` across and `column_height` tall, as the walls are. Over the columns are the windows of the `drum_height` and the vault of the `dome_height`, with an opening of the `oculus` |
 | `lobby_look` | The colours of the room's `wall`, `floor` and `column`, as `0xRRGGBBAA` |
 | `bases` | A `faction` id, and `x`, `z` in metres from the middle of the field, where its players enter and respawn |
 | `points` | Standards, with `id`, `name`, `x`, `z`, the `warden` boss kind that holds it at the opening and the `guardian` boss kind that holds it for a faction that takes it |
@@ -255,8 +256,8 @@ file for the servers, for the herald window, which shows the next opening, and f
 name the standards. `OpeningAt` gives the opening under way at a time as an `Opening`, with the
 second its fight starts (`fights`, 0 without lobbies) and the second it closes (`closes`), taking a
 game master's call where it lasts longer than the schedule's opening. `RoomOf` in
-`server/world/walking.h` turns the `lobby` into the walls and columns that hold players in, and the
-client's `Lobby` (`client/scenery/lobby.cc`) draws the same room as cubes on a cobbled floor, lifted
+`server/world/field.h` turns the `lobby` into the walls and columns that hold players in, and the
+client's `Lobby` (`client/scenery/lobby.cc`) draws the same room on a cobbled floor, lifted
 above the highest ground inside it.
 
 Campus Martius opens at least once a day, at valid times of day, for a fight of a minute or more,

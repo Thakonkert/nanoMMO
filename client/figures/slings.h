@@ -54,6 +54,8 @@ struct Sling {
   float guard = 0.0f;
   /// With its tip up, as what's held by its middle goes.
   bool upright = false;
+  /// A shield, with its foot down and its front, z, away from the back.
+  bool flat = false;
   /// Where a hand takes it on the back.
   float take = 0.0f;
   /// In radians from upright.
@@ -63,6 +65,7 @@ struct Sling {
 };
 
 Sling SlingOf(std::span<const Vector3> corners, bool upright);
+Sling ShieldSlingOf(std::span<const Vector3> corners);
 
 /// How far a figure's back is behind the rig's middle, at the chest and at the
 /// waist, and how far out a shoulder's joint is.
@@ -85,15 +88,10 @@ Rear RearOf(const Mesh& mesh);
 /// what the right hand takes and 1 for the left.
 Matrix OnBack(const Sling& sling, const Rear& rear, float side);
 
-/// A shield, flat against the back.
-struct Plate {
-  Vector3 middle{0.0f, 0.0f, 0.0f};
-  float thick = 0.0f;
-  float reach = 0.0f;
-};
-
-Plate PlateOf(const Mesh& mesh);
-Matrix OnBack(const Plate& plate, const Rear& rear);
+/// From a shield's own space to that of the forearm between two joints. `out`
+/// is the way its front faces and `up` the chest's, which it keeps to as the
+/// arm turns.
+Matrix OnArm(Vector3 elbow, Vector3 wrist, Vector3 out, Vector3 up);
 
 /// What lies over the cloth of a cloak, from end to end, in the world.
 struct Slung {
@@ -120,8 +118,8 @@ struct Way {
   std::array<Vector3, 2> elbow;
 };
 
-Way WayOf(const Load& load, const Matrix& chest, float side, bool upright);
-Way FlatWayOf(const Load& load, const Matrix& chest, float side);
+Way WayOf(const Load& load, const Matrix& chest, float side,
+          const Sling& sling);
 
 /// Where the hand is, `climb` of the way.
 Vector3 HandAt(const Load& load, const Way& way, float climb);

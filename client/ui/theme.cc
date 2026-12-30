@@ -17,8 +17,10 @@
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/looks/slab.h"
 #include "client/ui/page_letters.h"
 #include "client/ui/ui_state.h"
 
@@ -65,7 +67,7 @@ const Fonts& GetFonts() {
   }
   Fonts& fallback = state.fallback;
   fallback.text = fallback.bold = fallback.title = fallback.number =
-      ImGui::GetFont();
+      fallback.speech = ImGui::GetFont();
   return fallback;
 }
 
@@ -95,6 +97,8 @@ void LoadFonts(const std::string& folder) {
   AddPageLetters(kTextSize, kBold);
   fonts.number = LoadFont(folder, "Commissioner-FlairBold.ttf", kBoldLetters);
   AddPageLetters(kTextSize, kBold);
+  fonts.speech = LoadFont(folder, "Alegreya-Medium.ttf", kLetters);
+  AddPageLetters(kTextSize, kRegular);
   // Must be last, since rlImGui merges Font Awesome into the last font added.
   fonts.text = LoadFont(folder, "Commissioner-Regular.ttf", kLetters);
   AddPageLetters(kTextSize, kRegular);
@@ -177,7 +181,7 @@ void ApplyTheme(float at) {
   style.MouseCursorScale = std::max(at, 1.5f);
   style.FontSizeBase = kTextSize;
   style.FontScaleMain = at;
-  looks::Dress(style, looks::Ground::kInk);
+  looks::Dress(style);
   ImGui::GetStyle() = style;
   State().scale = at;
 }
@@ -305,11 +309,6 @@ void KeepInside() {
 
 float CloseSize() { return Ui(20.0f); }
 
-bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags) {
-  State().next_ground = looks::Ground::kPaper;
-  return BeginPanel(name, open, flags);
-}
-
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                 float alpha) {
   const bool movable = (flags & ImGuiWindowFlags_NoMove) == 0;
@@ -324,7 +323,9 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   if (movable && (flags & ImGuiWindowFlags_NoFocusOnAppearing) == 0) {
     KeepInside();
   }
-  if (movable && !title.empty()) {
+  // Without a title, a window that closes is dragged by its upper edge.
+  const bool untitled = movable && open != nullptr && title.empty();
+  if (movable && (untitled || !title.empty())) {
     DragByTitle(open != nullptr);
   }
   ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -337,8 +338,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   // Windows without focus are part of the HUD, drawn with ink on the world.
   looks::EnterGround((flags & ImGuiWindowFlags_NoFocusOnAppearing) != 0
                          ? looks::Ground::kInk
-                         : State().next_ground);
-  State().next_ground = looks::Ground::kSlab;
+                         : looks::Ground::kSlab);
   looks::DrawGround(draw,
                     {.min = min,
                      .max = max,
@@ -372,6 +372,8 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     const bool airy = looks::GroundNow() == looks::Ground::kSlab;
     ImGui::SetCursorPosY(std::max(
         ImGui::GetCursorPosY(), airy ? Ui(64.0f) : TitleHeight() + Ui(10.0f)));
+  } else if (untitled) {
+    ImGui::SetCursorPosY(TitleHeight());
   }
   return shown;
 }
@@ -476,6 +478,18 @@ bool GameButton(const char* label, float width, bool primary, bool enabled,
   return clicked;
 }
 
+void SpokenText(const std::string& words) {
+  ImGui::PushFont(GetFonts().speech, 22.0f);
+  ImGui::TextWrapped("%s", words.c_str());
+  ImGui::PopFont();
+}
+
+void NameText(const std::string& name) {
+  ImGui::PushFont(GetFonts().title, 26.0f);
+  ImGui::TextUnformatted(name.c_str());
+  ImGui::PopFont();
+}
+
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
              ImU32 /*dark*/, const char* text) {
   looks::DrawCutBar(draw, min, max, share, color, text);
@@ -487,10 +501,10 @@ void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
 
 namespace {
 
-class PaperTooltip {
+class SlabTooltip {
  public:
-  PaperTooltip() {
-    looks::EnterGround(looks::Ground::kPaper);
+  SlabTooltip() {
+    looks::EnterGround(looks::Ground::kSlab);
     ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32_BLACK_TRANS);
     ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 0.0f);
     ImGui::BeginTooltip();
@@ -499,12 +513,12 @@ class PaperTooltip {
     const ImVec2 size = ImGui::GetWindowSize();
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->PushClipRectFullScreen();
-    looks::Paper(draw, min, {min.x + size.x, min.y + size.y}, 581);
+    looks::Slab(draw, min, {min.x + size.x, min.y + size.y}, 581, 1.0f, 0.4f);
     draw->PopClipRect();
   }
-  PaperTooltip(const PaperTooltip&) = delete;
-  PaperTooltip& operator=(const PaperTooltip&) = delete;
-  ~PaperTooltip() {
+  SlabTooltip(const SlabTooltip&) = delete;
+  SlabTooltip& operator=(const SlabTooltip&) = delete;
+  ~SlabTooltip() {
     ImGui::EndTooltip();
     ImGui::PopStyleVar();
     ImGui::PopStyleColor();
@@ -515,14 +529,14 @@ class PaperTooltip {
 }  // namespace
 
 void Tooltip(const std::string& text) {
-  const PaperTooltip paper;
+  const SlabTooltip slab;
   ImGui::TextUnformatted(text.c_str());
 }
 
 void CentredTooltip(const std::string& title,
                     const std::vector<std::string>& lines, ImTextureID picture,
                     float picture_size) {
-  const PaperTooltip paper;
+  const SlabTooltip slab;
   ImFont* title_font = GetFonts().title;
   const float title_size = 27.0f;
   ImGui::PushFont(title_font, title_size);
@@ -545,7 +559,7 @@ void CentredTooltip(const std::string& title,
   }
   ImGui::PushFont(title_font, title_size);
   centre(ImGui::CalcTextSize(title.c_str()).x);
-  ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(looks::kInk), "%s",
+  ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(looks::kChalk), "%s",
                      title.c_str());
   ImGui::PopFont();
   for (const std::string& line : lines) {

@@ -31,7 +31,6 @@ namespace {
 // Seconds.
 constexpr float kOpens = 0.18f;
 constexpr float kTurns = 0.16f;
-constexpr float kReels = 0.9f;
 // Seconds the health line stays up after a hit, and its fade-out.
 constexpr float kTells = 4.0f;
 constexpr float kFades = 0.5f;
@@ -162,11 +161,14 @@ void GameMenu::ToggleSettings(bool helps) {
 }
 
 void GameMenu::Keys() {
+  if (const std::optional<int> number = PressedCommandNumber()) {
+    Pick(*number);
+  }
   if (Writing()) {
     return;
   }
   const auto read = [&](int key) {
-    if (IsKeyPressed(key)) {
+    if (IsKeyPressed(key) && !CommandHeld()) {
       Press(key);
     }
     if (IsKeyReleased(key)) {
@@ -214,6 +216,12 @@ void GameMenu::Press(int key) {
   }
 }
 
+void GameMenu::Pick(int number) {
+  if (open_ && (number <= kMenuTabs || number == 9)) {
+    Open(static_cast<MenuTab>(std::min(number, kMenuTabs) - 1));
+  }
+}
+
 void GameMenu::Release(int key) {
   if (key == KEY_TAB && std::exchange(map_held_, false) &&
       tab_ == MenuTab::kMap) {
@@ -221,9 +229,7 @@ void GameMenu::Release(int key) {
   }
 }
 
-float GameMenu::veil() const {
-  return Eased(shown_) * (1.0f - 0.7f * struck_ * struck_);
-}
+float GameMenu::veil() const { return Eased(shown_); }
 
 float GameMenu::veiled() const {
   constexpr float kView = 0.32f;
@@ -242,11 +248,9 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
   turned_ = std::min(turned_ + seconds / kTurns, 1.0f);
   viewed_ = std::clamp(viewed_ + (view_ && open_ ? seconds : -seconds) / kOpens,
                        0.0f, 1.0f);
-  struck_ = std::max(struck_ - seconds / kReels, 0.0f);
   since_ += seconds;
   if (health.health < health_.health && health.health > 0 && open_) {
     lost_ = health_.health - health.health;
-    struck_ = 1.0f;
     since_ = 0.0f;
   }
   health_ = health;
@@ -380,19 +384,35 @@ void GameMenu::DrawHealth(const MenuPage& page) {
                        .experience = health_.experience});
     looks::FadeSince(draw, first, shown);
   }
-  if (struck_ <= 0.0f) {
+  DrawBlow(foot);
+}
+
+void GameMenu::DrawBlow(float foot) {
+  constexpr float kPops = 0.16f;
+  constexpr float kStays = 1.0f;
+  constexpr float kGone = 1.5f;
+  if (since_ >= kGone) {
     return;
   }
-  const float wide = Ui(page.small ? 20.0f : 34.0f) * struck_ * struck_;
-  draw->AddRectFilled({0.0f, 0.0f}, {wide, screen.y}, looks::kVermilion);
-  draw->AddRectFilled({screen.x - wide, 0.0f}, screen, looks::kVermilion);
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const float shown = Eased(shown_);
+  // Under the page, which stays readable.
+  ImDrawList* under = ImGui::GetBackgroundDrawList();
+  const int first = under->VtxBuffer.Size;
+  looks::DrawCut(under, screen,
+                 static_cast<float>(lost_) / static_cast<float>(health_.most),
+                 since_);
+  looks::FadeSince(under, first, shown);
   const std::string lost = absl::StrCat("-", lost_);
-  const float size = Ui(page.small ? 34.0f : 54.0f);
+  const float pops = 1.0f - Eased(std::min(since_ / kPops, 1.0f));
+  const float size = Ui(page_.small ? 56.0f : 96.0f) * (1.0f + 0.5f * pops);
   const ImVec2 extent = looks::Extent(GetFonts().number, size, lost);
-  looks::WriteOver(draw, GetFonts().number, size,
-                   {(screen.x - extent.x) / 2.0f, foot - extent.y - Ui(30.0f)},
-                   Faded(looks::kVermilion, std::min(1.0f, 2.5f * struck_)),
-                   lost);
+  const float fades =
+      1.0f - std::clamp((since_ - kStays) / (kGone - kStays), 0.0f, 1.0f);
+  looks::WriteOver(ImGui::GetWindowDrawList(), GetFonts().number, size,
+                   {(screen.x - extent.x) / 2.0f,
+                    foot - Ui(page_.small ? 70.0f : 100.0f) - extent.y / 2.0f},
+                   Faded(looks::kChalk, fades), lost);
 }
 
 }  // namespace nanommo

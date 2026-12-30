@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+
 #include "client/figures/animator.h"
 #include "client/render/graphics.h"
 #include "client/render/login_scene.h"
@@ -61,7 +63,7 @@ class LoginScreen {
   }
 
   void Show(const protocol::LoginReply& reply);
-  /// What an error is about, which places it in the form.
+  /// What an error is about, whose field gets a red edge.
   enum class About { kForm, kUsername, kPassword, kServer };
   void ShowError(std::string error, About about = About::kForm);
   /// Asks for the worlds until the one played in is back after a restart, and
@@ -141,8 +143,9 @@ class LoginScreen {
   /// Clicks and drags on the characters in the scene. True for a double click
   /// on the one in front.
   bool BuildStage(const std::vector<const protocol::CharacterListing*>& here);
-  /// The error about `about`, or a gap of `room` points.
-  void BuildError(About about, float room);
+  /// The error in a box over the form, whose corner and width are given, or
+  /// next to it if that's higher than `ceiling`.
+  void BuildError(ImVec2 form, float wide, float ceiling);
   /// The buttons that answer the question whether to delete a character.
   bool BuildDeletion(const protocol::CharacterListing& character);
 
@@ -206,6 +209,7 @@ class LoginScreen {
   std::array<char, 17> new_name_{};
   protocol::Looks looks_;
   std::string error_;
+  double error_since_ = 0.0;
   About about_ = About::kForm;
   std::string lost_;
   /// The world was missing from a list since.

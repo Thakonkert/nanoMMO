@@ -12,7 +12,10 @@
 #include "common/content/skills.h"
 #include "common/protocol/messages.h"
 #include "server/net/interest.h"
+#include "server/world/air.h"
+#include "server/world/bodies.h"
 #include "server/world/field.h"
+#include "server/world/walking.h"
 #include "server/world/world.h"
 #include "server/world/world_helpers.h"
 
@@ -22,6 +25,32 @@ namespace {
 
 // Positions are rounded to centimeters after a step.
 constexpr float kRoundsOff = 0.01f;
+
+// m/s, of a player who makes room for others.
+constexpr float kAsideSpeed = 0.8f;
+constexpr float kAsideInAFight = 2.5f;
+
+// Share of the way aside that a tick goes at most, which settles a crowd.
+constexpr float kSettles = 0.5f;
+
+bool Fights(const Player& player) {
+  return player.motion == Motion::kSkill || player.input_attack ||
+         player.no_mount > std::chrono::nanoseconds::zero();
+}
+
+Body BodyOf(uint32_t id, const Player& player) {
+  return {.id = id,
+          .at = At(player),
+          .room = RoomOf(player.stats.pace),
+          .stood = std::chrono::duration<float>(player.stood).count(),
+          .fights = Fights(player)};
+}
+
+// Whether a step aside would end or spoil what the player does.
+bool Busy(const Player& player) {
+  return player.emote != 0 || player.crafting != 0 ||
+         player.harvest.node != 0 || player.fishing.has_value();
+}
 
 template <typename Unit>
 std::optional<Position> Within(const IdMap<Unit>& units, uint32_t id,
@@ -123,13 +152,13 @@ bool World::WantsDash(const Player& player) const {
          CanDash(ground(), At(player), player.air.dash, player.stats.pace);
 }
 
-void World::Move(Player& player, std::chrono::nanoseconds time) {
-  Go(player, player.input_x, player.input_z, player.input_run,
+void World::Move(uint32_t id, Player& player, std::chrono::nanoseconds time) {
+  Go(id, player, player.input_x, player.input_z, player.input_run,
      player.input_back, time);
 }
 
-void World::Go(Player& player, float to_x, float to_z, bool run, bool back,
-               std::chrono::nanoseconds time) {
+void World::Go(uint32_t id, Player& player, float to_x, float to_z, bool run,
+               bool back, std::chrono::nanoseconds time) {
   Position at = At(player);
   if (player.waits && (player.air.dash.left > 0.0f ||
                        nanommo::InTheAir(ground(), at, player.air))) {
@@ -138,15 +167,16 @@ void World::Go(Player& player, float to_x, float to_z, bool run, bool back,
   const bool swims = ground().At(at).Swims(at);
   const uint32_t dashed = player.air.dash.count;
   const bool dashing = player.air.dash.left > 0.0f;
-  const Keys keys{.x = to_x,
-                  .z = to_z,
-                  .run = run,
-                  .back = back,
-                  .rise = player.input_rise,
-                  .jumps = player.input_jumps,
-                  .jump = player.input_jump,
-                  .dashes = player.input_dashes,
-                  .dash_yaw = player.input_dash_yaw};
+  Keys keys{.x = to_x,
+            .z = to_z,
+            .run = run,
+            .back = back,
+            .rise = player.input_rise,
+            .jumps = player.input_jumps,
+            .jump = player.input_jump,
+            .dashes = player.input_dashes,
+            .dash_yaw = player.input_dash_yaw};
+  PassOthers(bodies_, BodyOf(id, player), player.air, keys);
   const bool backs = Backs(ground(), at, player.air, keys, player.stats.pace);
   nanommo::Move(ground(), at, player.air, keys,
                 std::chrono::duration<float>(time).count(), &scene_.built(),
@@ -173,6 +203,48 @@ void World::Go(Player& player, float to_x, float to_z, bool run, bool back,
   MoveTo(player, at);
 }
 
+void World::Gather() {
+  std::vector<Body> bodies;
+  for (const auto& [id, player] : scene_.players()) {
+    if (player.motion != Motion::kDead && !player.unseen) {
+      bodies.push_back(BodyOf(id, player));
+    }
+  }
+  bodies_.Fill(std::move(bodies));
+}
+
+void World::MakeRoom(uint32_t id, Player& player,
+                     std::chrono::nanoseconds time) {
+  if (player.motion == Motion::kWalk || player.motion == Motion::kRun ||
+      player.motion == Motion::kBack || player.air.dash.left > 0.0f) {
+    player.stood = std::chrono::nanoseconds::zero();
+    return;
+  }
+  // As in Gather(), to compare with the others.
+  const Body body = BodyOf(id, player);
+  player.stood += time;
+  Position at = At(player);
+  if (player.motion == Motion::kDead || player.unseen || Busy(player) ||
+      Aloft(at, player.air) || ground().At(at).Swims(at)) {
+    return;
+  }
+  Place way = bodies_.Aside(body);
+  const float distance = std::hypot(way.x, way.z);
+  if (distance == 0.0f) {
+    return;
+  }
+  const float step = (body.fights ? kAsideInAFight : kAsideSpeed) *
+                     std::chrono::duration<float>(time).count();
+  const float share = std::min(step / distance, kSettles);
+  way = {.x = share * way.x, .z = share * way.z};
+  if (StepsOff(ground(), at, way.x, way.z)) {
+    return;
+  }
+  Walk(ground(), at, at.x + way.x, at.z + way.z, &scene_.built());
+  RoundOff(ground(), at, &scene_.built());
+  MoveTo(player, at);
+}
+
 void World::Drift(Player& player, std::chrono::nanoseconds time) {
   Position at = At(player);
   Dash& dash = player.air.dash;
@@ -196,7 +268,7 @@ void World::Drift(Player& player, std::chrono::nanoseconds time) {
   MoveTo(player, at);
 }
 
-void World::Follow(Player& player, std::deque<Position>& way,
+void World::Follow(uint32_t id, Player& player, std::deque<Position>& way,
                    std::chrono::nanoseconds time) {
   player.steered = true;
   const Position next = way.front();
@@ -207,8 +279,8 @@ void World::Follow(Player& player, std::deque<Position>& way,
     const float share = std::min(distance / step, 1.0f);
     const Coordinate x = player.x;
     const Coordinate z = player.z;
-    Go(player, (next.x - x) / distance * share, (next.z - z) / distance * share,
-       true, false, time);
+    Go(id, player, (next.x - x) / distance * share,
+       (next.z - z) / distance * share, true, false, time);
     // A corner this close is reached, while a longer way is blocked.
     if (player.x == x && player.z == z && distance > kRoundsOff) {
       way.clear();
@@ -220,7 +292,7 @@ void World::Follow(Player& player, std::deque<Position>& way,
   }
 }
 
-void World::Approach(Player& player, float reach,
+void World::Approach(uint32_t id, Player& player, float reach,
                      std::chrono::nanoseconds time) {
   player.steered = true;
   const std::optional<Position> to = Target(player, kAnyDistance);
@@ -236,7 +308,7 @@ void World::Approach(Player& player, float reach,
       player.chase_left = kChaseAgain;
     }
     if (!player.chase.empty()) {
-      Follow(player, player.chase, time);
+      Follow(id, player, player.chase, time);
       return;
     }
   }
@@ -247,7 +319,7 @@ void World::Approach(Player& player, float reach,
   const float share = std::clamp(
       (distance - TargetGirth(player) - reach * kCloseIn) / step, 0.0f, 1.0f);
   const Position from = At(player);
-  Go(player, (to->x - player.x) / distance * share,
+  Go(id, player, (to->x - player.x) / distance * share,
      (to->z - player.z) / distance * share, true, false, time);
   // Stops at the shore, since a swimmer can't use the skill.
   const Position at = At(player);

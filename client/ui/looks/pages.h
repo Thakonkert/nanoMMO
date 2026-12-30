@@ -11,11 +11,10 @@
 
 namespace nanommo::looks {
 
-/// edge fills the slot on paper and frames the tile on a dark page.
+/// A hollow for an item, lit unless it's empty. edge is a color of theme.h that
+/// frames it, 0 for none.
 void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty);
-
-void DrawNothing(ImDrawList* draw, ImVec2 min, ImVec2 max);
 
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
               float alpha = 1.0f, uint32_t count = 1);
@@ -30,9 +29,6 @@ void DrawCoin();
 
 void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
               uint64_t gold);
-
-/// Returns the width, 0 if there are too many marks.
-float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted);
 
 float StoryHeight(float width, const std::string& text);
 

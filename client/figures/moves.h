@@ -73,6 +73,9 @@ void Blend(const ModelAnimation& from, float from_frame,
 /// Works out the matrices the GPU skins with from the current pose.
 void SkinBones(Model& model);
 
+/// Of one bone.
+void SkinBone(Model& model, int bone);
+
 /// Also works out the matrices the GPU skins with.
 void Apply(const Bend& bend, const Joints& joints, float metre, Model& model);
 

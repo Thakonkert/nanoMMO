@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common/protocol/messages.h"
+#include "server/world/bodies.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
 #include "server/world/world.h"
@@ -167,30 +168,21 @@ void World::Announce(const Monster& boss,
 }
 
 void World::Spread() {
-  std::vector<Monster*> hunting;
-  for (auto& [id, monster] : monsters_) {
+  std::vector<Body> hunting;
+  for (const auto& [id, monster] : monsters_) {
     if (monster.prey != 0 && !monster.boss() &&
         (monster.motion == Motion::kRun || monster.motion == Motion::kAttack)) {
-      hunting.push_back(&monster);
+      hunting.push_back({.id = id, .at = At(monster), .room = RoomOf(monster)});
     }
   }
-  for (std::size_t i = 0; i < hunting.size(); ++i) {
-    for (std::size_t j = i + 1; j < hunting.size(); ++j) {
-      Monster& a = *hunting[i];
-      Monster& b = *hunting[j];
-      const float dx = b.x - a.x;
-      const float dz = b.z - a.z;
-      const float apart = std::hypot(dx, dz);
-      const float room = (RoomOf(a) + RoomOf(b)) * 0.5f;
-      if (apart >= room || a.storey != b.storey) {
-        continue;
-      }
-      // Coincident monsters separate at an angle derived from their indices.
-      const float way =
-          apart > 0.001f ? std::atan2(dx, dz) : static_cast<float>(i * 7 + j);
-      const float push = std::min((room - apart) * 0.5f, kMostSpread);
-      Shift(a, -push * std::sin(way), -push * std::cos(way));
-      Shift(b, push * std::sin(way), push * std::cos(way));
+  Bodies bodies;
+  bodies.Fill(hunting);
+  for (const Body& body : hunting) {
+    const Place way = bodies.Aside(body);
+    const float distance = std::hypot(way.x, way.z);
+    if (distance > 0.0f) {
+      const float share = std::min(kMostSpread / distance, 1.0f);
+      Shift(monsters_.at(body.id), share * way.x, share * way.z);
     }
   }
 }

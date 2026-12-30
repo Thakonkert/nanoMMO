@@ -65,15 +65,59 @@ TEST(CombatText, WeighsAHitAgainstYourUsualOnes) {
 }
 
 TEST(CombatText, LandsLargeSettlesAndThenRises) {
-  nanommo::Popup light{.text = "20", .monster = true};
-  nanommo::Popup heavy{.text = "90", .monster = true, .heavy = 1.0f};
-  EXPECT_NEAR(nanommo::PoseOf(light).scale, 1.25f, 0.001f);
-  EXPECT_GT(nanommo::PoseOf(heavy).scale, nanommo::PoseOf(light).scale);
-  light.age = 0.18f;
-  EXPECT_NEAR(nanommo::PoseOf(light).scale, 1.0f, 0.01f);
-  EXPECT_EQ(nanommo::PoseOf(light).rise, 0.0f);
-  EXPECT_EQ(nanommo::PoseOf(light).shown, 1.0f);
-  light.age = 0.99f * nanommo::CombatText::kLife;
-  EXPECT_GT(nanommo::PoseOf(light).rise, 1.1f);
-  EXPECT_LT(nanommo::PoseOf(light).shown, 0.1f);
+  nanommo::Popup hurt{.text = "-20"};
+  EXPECT_FALSE(nanommo::YourHit(hurt));
+  EXPECT_NEAR(nanommo::PoseOf(hurt).scale, 1.25f, 0.001f);
+  hurt.age = 0.18f;
+  EXPECT_NEAR(nanommo::PoseOf(hurt).scale, 1.0f, 0.01f);
+  EXPECT_EQ(nanommo::PoseOf(hurt).rise, 0.0f);
+  EXPECT_EQ(nanommo::PoseOf(hurt).shown, 1.0f);
+  hurt.age = 0.99f * nanommo::CombatText::kLife;
+  EXPECT_GT(nanommo::PoseOf(hurt).rise, 0.9f);
+  EXPECT_LT(nanommo::PoseOf(hurt).shown, 0.1f);
+}
+
+TEST(CombatText, TellsYourHitsOnMonstersFromTheRest) {
+  nanommo::CombatText text;
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 15, 7), 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 2, 15, 7), 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HURT, 1, 15), 1);
+  ASSERT_EQ(text.popups().size(), 3u);
+  EXPECT_TRUE(nanommo::YourHit(text.popups()[0]));
+  EXPECT_FALSE(nanommo::YourHit(text.popups()[1]));
+  EXPECT_FALSE(nanommo::YourHit(text.popups()[2]));
+}
+
+TEST(CombatText, LandsYourHitAndLetsItRiseUntilItIsGone) {
+  nanommo::Popup hit{.text = "20", .monster = true};
+  EXPECT_NEAR(nanommo::PoseOf(hit).scale, 1.5f, 0.001f);
+  EXPECT_EQ(nanommo::PoseOf(hit).rise, 0.0f);
+  hit.age = 0.13f;
+  EXPECT_NEAR(nanommo::PoseOf(hit).scale, 1.0f, 0.001f);
+  float rise = nanommo::PoseOf(hit).rise;
+  for (; hit.age < 0.75f; hit.age += 0.1f) {
+    EXPECT_GE(nanommo::PoseOf(hit).rise, rise);
+    EXPECT_EQ(nanommo::PoseOf(hit).shown, 1.0f);
+    rise = nanommo::PoseOf(hit).rise;
+  }
+  hit.age = nanommo::CombatText::kYours;
+  EXPECT_NEAR(nanommo::PoseOf(hit).rise, 1.0f, 0.001f);
+  EXPECT_EQ(nanommo::PoseOf(hit).shown, 0.0f);
+  EXPECT_LT(hit.age, nanommo::CombatText::kLife);
+}
+
+TEST(CombatText, LetsAHitLeaveWhenANewOneTakesItsPlace) {
+  nanommo::CombatText text;
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 15, 7), 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 15, 7), 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 15, 7), 1);
+  EXPECT_EQ(nanommo::PoseOf(text.popups()[0]).shown, 1.0f);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 15, 7), 1);
+  ASSERT_EQ(text.popups().size(), 4u);
+  EXPECT_LT(nanommo::PoseOf(text.popups()[0]).shown, 0.4f);
+  EXPECT_EQ(nanommo::PoseOf(text.popups()[1]).shown, 1.0f);
+  EXPECT_EQ(nanommo::PoseOf(text.popups()[2]).shown, 1.0f);
+  EXPECT_EQ(nanommo::PoseOf(text.popups()[3]).shown, 1.0f);
+  text.Update(0.1f);
+  EXPECT_LT(nanommo::PoseOf(text.popups()[0]).shown, 0.01f);
 }

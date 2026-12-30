@@ -67,9 +67,6 @@ class LoginScene {
   static constexpr uint32_t kSeed = 1;
   /// Index into Lands(). The first one, where new players start.
   static constexpr int kLand = 0;
-  /// Idle of data/rig.txtpb that the characters hold, upright and free of
-  /// their hands.
-  static constexpr std::string_view kPose = "feet apart";
 
   LoginScene(Renderer& renderer, const Content& content,
              const Terrain& terrain);

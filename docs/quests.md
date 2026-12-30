@@ -9,14 +9,15 @@ needs no code.
 |---|---|---|---|
 | New in Kindlewick | The storyteller, Meadows, from the start | The storyteller, then the guard, the healer and the merchant | 100 experience, 50 gold |
 | Webs by the Road | The guard, Meadows | 3 Spiders past the gate | 150 experience, 2 Health Potions |
-| Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
+| Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Shield |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
 ## The main story
 
-Ten quests tell the story of the corruption ([Story](story.md)), from a furrow in the Meadows to a pane of black
-glass in the Ashlands. Each `sets` a flag that the next one `needs`, and the giver of the next quest gets the `!`
-as the one before is turned in. They take a new character to about level 7.
+Thirteen quests tell the story of the corruption ([Story](story.md)), from a furrow in the Meadows to a pane of black
+glass in the Ashlands and back to the grass where Wenfold was. Each `sets` a flag that the next one `needs`, and the
+giver of the next quest gets the `!` as the one before is turned in. The first ten take a new character to about
+level 7.
 
 | Quest | Giver | Asks for | Gives |
 |---|---|---|---|
@@ -30,11 +31,27 @@ as the one before is turned in. They take a new character to about level 7.
 | Beetles on the Trail | The ash warden, Ashlands | 5 Magma Beetles | 500 experience, 80 gold |
 | Marks in the Ash | The ash warden, Ashlands | Both marks on the trail | 500 experience, 2 Greater Health Potions |
 | The Standing Glass | The ash warden, Ashlands | The glass, where the cinematic The Standing Glass plays | 1,200 experience, 250 gold, the Night Cloak |
+| Forty Stops | The storyteller, Meadows | The first and the eleventh stop of the [bread carrier](npcs.md#rounds), where the cinematic The Green Door plays | 700 experience, 100 gold |
+| Two Dozen Candles | The villager, Meadows | The merchant, the trainer and the farmer | 900 experience, 120 gold |
+| The Baker of Wenfold | The storyteller, Meadows | The villager | 1,000 experience, 150 gold, 3 Greater Health Potions |
 
 The `lines` of the storyteller and the librarian say which land to go to next, while the player has the flag of
 one quest and lacks that of the next.
 
 ![The hills of the Ashlands drawn in thin lines around a character in front of a leaning pane of black glass](screens/story-glass.webp)
+
+## The heralds' quests
+
+After Two Squares, each of the three heralds has a quest about the Fault, and a character does one of them. It sets a
+flag that the other two have in their `unless`, whichever faction the character is sworn to.
+
+| Quest | Giver | Asks for | Sets |
+|---|---|---|---|
+| The Night Watch | The Herald of Concordia | The four gates of the town | `stood_with_concordia` |
+| Still There in the Morning | The Herald of Fortuna | 5 Tusked Boars | `stood_with_fortuna` |
+| Torches in the Pasture | The Herald of Victoria | 5 Wildcats | `stood_with_victoria` |
+
+All three give 700 experience and 150 gold.
 
 ## Taking and turning in
 
@@ -43,6 +60,8 @@ a click opens its quests. An NPC left to meet has a speech bubble instead, over 
 minimap, on the map with its name, and on the compass. Quests in progress are tracked under the
 minimap, with kill counts, with the people left to meet and where they stand, or with the places left to
 visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
+
+![The guard offers a quest, with its goal, its experience and its prize](screens/quest-offer.webp)
 
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
@@ -68,6 +87,8 @@ visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_wind
   which `Quests::Take` checks, while the client follows the same rule for the `!` and the quest
   window. An NPC's `lines` show over its quests by that rule too (`Meets`,
   `common/content/quests.h`).
+- Turning a quest in also closes the quests in progress that have one of its flags in their `unless`
+  (`Quests::Close`). The world removes them with their progress, and a chat line names each of them.
 - Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
   progress, those done and the player's flags, on joining and when they change, which moves them to
   their next revision.

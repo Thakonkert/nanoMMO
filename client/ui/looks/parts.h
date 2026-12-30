@@ -15,11 +15,11 @@ namespace nanommo::looks {
 /// kInk outside a panel.
 Ground GroundNow();
 
-/// Pushes a ground and sets its ImGui style colors. LeaveGround() pops it.
+/// Pushes a ground. LeaveGround() pops it.
 void EnterGround(Ground ground);
 void LeaveGround();
 
-/// Scope for drawing on paper over another ground.
+/// Scope for the inks of paper over another ground, as on the maps.
 class OnSheet {
  public:
   explicit OnSheet(const ImDrawList* draw);
@@ -42,8 +42,8 @@ struct PanelFace {
   bool resizes = false;
 };
 
-/// Window background and title. At alpha 0.5 and below, kInk has text alone,
-/// and its title shows again at 0.
+/// Window background and title, on kInk or kSlab. At alpha 0.5 and below, kInk
+/// has text alone, and its title shows again at 0.
 void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground);
 
 void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,

@@ -84,6 +84,8 @@ struct Leap {
   float open = 0.0f;
   /// Seconds of level flight.
   float level = 0.0f;
+  /// From 0 to 1, how far the mount dips its claws into the water below.
+  float dips = 0.0f;
 
   static constexpr float kFell = 1.0f;
 };
@@ -129,6 +131,8 @@ struct Figure {
   /// Without them, the id picks the looks.
   std::optional<Features> features;
   bool talks = false;
+  /// An NPC with the body of an animal, which players can pet.
+  bool animal = false;
   std::vector<uint32_t> teaches;
   std::vector<npcs::Ware> sells;
   /// Quests an NPC gives in this land.
@@ -178,8 +182,6 @@ struct Figure {
   float glance = 0.0f;
   /// From 0 to 1, for an NPC that has stopped for a player.
   float heed = 0.0f;
-  /// From 0 to 1, for an NPC at night or in the rain.
-  float cold = 0.0f;
   /// An NPC that walked or turned before it stood.
   bool stopped = false;
   /// In meters off the ground.
@@ -221,6 +223,11 @@ struct Figure {
   float charred = 0.0f;
   /// From 0 to 1, after a blow.
   float flash = 0.0f;
+  /// From 1 to 0 after a blow on a player, as a flat color in world.frag.
+  float struck = 0.0f;
+  /// How far a player's upper body bends from a blow, along lean_yaw. 1 for a
+  /// usual one.
+  float flinch = 0.0f;
   float dissolve = 0.0f;
   /// From 0 to 1, for a figure back from the dead.
   float rise = 1.0f;
@@ -237,7 +244,8 @@ struct Figure {
   std::optional<uint32_t> variant;
   float to_time = 0.0f;
   float blend = 1.0f;
-  /// Name of the idle it holds in place of those that its id picks, or empty.
+  /// Name of the idle it holds in place of those that its id picks, kAtRest or
+  /// empty.
   std::string_view pose;
   std::optional<Vector3> fishing;
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
@@ -261,6 +269,9 @@ struct Figure {
   std::optional<Flit> flit;
 };
 
+/// Figure::pose for a figure that stands at rest, without idles.
+inline constexpr std::string_view kAtRest = "at rest";
+
 /// Feet of the drawn body.
 inline Vector3 DrawnAt(const Figure& figure) {
   return figure.flit ? figure.flit->at : figure.position;
@@ -283,6 +294,10 @@ inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
 /// Players, monsters and NPCs each count their ids from one.
 uint64_t Who(const Figure& figure);
 
+/// Tint of the clothes on a player's body, which their effects and the dyed
+/// items over them take. Without any, that of the starting ones.
+Color ClothColor(const std::vector<uint32_t>& wearing, const ItemTable& items);
+
 /// Wraps looks out of range round, which still draws someone.
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
@@ -295,6 +310,26 @@ void Heel(Figure& pet, const Figure& owner, float seconds);
 /// afterwards. Radians on top of that yaw, from `turned` in the last frame.
 float TurnToPet(const Figure& owner, const Figure& pet, float turned,
                 float seconds);
+
+/// Meters from an animal to the feet of the figure who pets it.
+constexpr float kPetInReach = 0.8f;
+
+/// The hands of players on an animal that lives in a town.
+struct Petting {
+  bool on = false;
+  /// Seconds since the first hand came.
+  float time = 0.0f;
+  /// [0, 1], since `on` changed.
+  float blend = 1.0f;
+  /// Risen since `on` was set.
+  int hearts = 0;
+};
+
+/// The animal that `owner` pets in place of their own pet, or null.
+const Figure* PettedBy(const Figure& owner, const std::vector<Figure>& figures);
+
+/// Raises an animal to the hand of a player while it is `petted`.
+void RaiseToHand(Figure& animal, Petting& petting, bool petted, float seconds);
 
 /// Where a pet takes its place, behind its owner.
 Vector3 HeelOf(const Figure& owner);
@@ -377,9 +412,6 @@ class Animator {
 
   /// Seconds in which an NPC leaves its idles for a player.
   static constexpr float kHeeds = 0.4f;
-
-  /// Seconds in which an NPC gets cold.
-  static constexpr float kCools = 3.0f;
 
   /// In seconds, from the start of the fall and after the landing.
   static constexpr float kCrumbleFrom = 0.15f;

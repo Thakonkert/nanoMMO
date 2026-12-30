@@ -21,17 +21,12 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/looks/slab.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
 
 namespace {
-
-constexpr uint32_t kMostCuts = 12;
-
-ImVec2 Middle(ImVec2 min, ImVec2 max) {
-  return {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
-}
 
 void CutCoin(ImDrawList* draw, ImVec2 centre, float side) {
   const OnSheet drawn(draw);
@@ -44,7 +39,7 @@ void CutCoin(ImDrawList* draw, ImVec2 centre, float side) {
 
 float StoryLine() { return std::round(Ui(29.0f)); }
 float StorySide() { return 2.0f * StoryLine() - Ui(2.0f); }
-float StorySize() { return std::round(Ui(20.0f)); }
+float StorySize() { return std::round(Ui(24.0f)); }
 
 /// Bytes of the first letter.
 size_t FirstLetter(const std::string& text) {
@@ -67,8 +62,8 @@ float LayStory(float width, const std::string& text, Line line) {
   float y = -Ui(1.0f);
   while (words < end) {
     const float x = y + tall * 0.4f < side ? side + Ui(8.0f) : 0.0f;
-    const char* stop = GetFonts().text->CalcWordWrapPosition(StorySize(), words,
-                                                             end, width - x);
+    const char* stop = GetFonts().speech->CalcWordWrapPosition(
+        StorySize(), words, end, width - x);
     stop = std::max(stop, words + 1);
     line(ImVec2{x, y}, std::string(words, stop));
     words = stop;
@@ -85,32 +80,17 @@ float LayStory(float width, const std::string& text, Line line) {
 void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty) {
   const uint32_t seed = SeedAt(min);
-  const ImU32 color = edge == colors::kGood     ? kGreen
-                      : edge == colors::kHealth ? kRed
-                                                : kOchre;
-  if (!Dark()) {
-    if (edge != 0) {
-      Block(draw, {min.x + Ui(1.0f), min.y + Ui(1.0f)},
-            {max.x - Ui(1.0f), max.y - Ui(1.0f)}, seed,
-            Mixed(kSheet, color, 0.75f));
-    }
-    return;
-  }
-  const OnSheet sheet(draw);
   if (edge != 0) {
-    const float out = Ui(3.0f);
+    const AsDrawn drawn(draw);
+    const float out = Ui(2.0f);
     Block(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
-          seed + 1u, color);
+          seed + 1u,
+          edge == colors::kGood     ? kGreen
+          : edge == colors::kHealth ? kVermilion
+                                    : kOchre);
   }
-  Block(draw, min, max, seed, empty ? kPeat : kSheet);
-}
-
-void DrawNothing(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  const ImVec2 middle = Middle(min, max);
-  Stroke(draw,
-         Between({middle.x - Ui(5.0f), middle.y + Ui(1.0f)},
-                 {middle.x + Ui(5.0f), middle.y - Ui(1.0f)}, 4),
-         Swelling(Ui(2.4f)), Faded(kInk, 0.45f));
+  // Light where something lies.
+  Hollow(draw, min, max, seed, empty ? 0.12f : 1.0f);
 }
 
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
@@ -122,7 +102,6 @@ void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
   const float share = count > 1 ? 0.84f : 1.0f;
   const ImVec2 far{min.x + share * (max.x - min.x),
                    min.y + share * (max.y - min.y)};
-  const OnSheet sheet(draw);
   draw->AddImage(static_cast<ImTextureID>(print->id), min, far, {0.0f, 1.0f},
                  {1.0f, 0.0f}, Faded(IM_COL32_WHITE, alpha));
   if (count > 1) {
@@ -130,9 +109,8 @@ void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
     const float size = std::max(Ui(15.0f), (max.y - min.y) * 0.24f);
     const std::string text = absl::StrCat(count);
     const ImVec2 extent = Extent(font, size, text);
-    WriteCut(draw, font, size,
-             {max.x - extent.x - Ui(3.0f), max.y - extent.y + Ui(1.0f)},
-             Faded(kInk, alpha), Faded(kSheet, alpha), Ui(2.4f), text);
+    WriteOver(draw, font, size, {max.x - extent.x - Ui(4.0f), max.y - extent.y},
+              Faded(kChalk, alpha), text);
   }
 }
 
@@ -172,33 +150,8 @@ void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
   const float middle = at.y + tall / 2.0f;
   const ImVec2 centre{std::round(left + coin / 2.0f), std::round(middle)};
   CutCoin(draw, centre, coin);
-  Write(draw, font, size, {left + coin + gap, middle - extent.y / 2.0f}, kInk,
+  Write(draw, font, size, {left + coin + gap, middle - extent.y / 2.0f}, kChalk,
         text);
-}
-
-float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted) {
-  if (wanted > kMostCuts) {
-    return 0.0f;
-  }
-  const float step = Ui(15.0f);
-  Stamped(draw, at,
-          StampKey("tally", 941, kInk, static_cast<float>(done),
-                   static_cast<float>(wanted)),
-          [&](ImVec2 to) {
-            for (uint32_t i = 0; i < wanted; ++i) {
-              const float x = to.x + Ui(6.0f) + step * static_cast<float>(i);
-              const ImVec2 up{x + Ui(3.0f), to.y};
-              const ImVec2 down{x, to.y + Ui(26.0f)};
-              Stroke(draw, Between(up, down), Swelling(Ui(8.0f)), kInk);
-              if (i >= done) {
-                Stroke(draw,
-                       Between({up.x, up.y + Ui(3.0f)},
-                               {down.x, down.y - Ui(3.0f)}),
-                       Swelling(Ui(4.4f)), kSheet);
-              }
-            }
-          });
-  return step * static_cast<float>(wanted) + Ui(8.0f);
 }
 
 float StoryHeight(float width, const std::string& text) {
@@ -212,27 +165,15 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
   }
   const Fonts& fonts = GetFonts();
   const float side = StorySide();
-  const bool dark = Dark();
-  const ImU32 words_ink = dark ? kChalk : kInk;
-  {
-    const std::string first(text, 0, FirstLetter(text));
-    const OnSheet sheet(draw);
-    const ImU32 block = dark ? kBone : kInk;
-    const ImU32 other = dark ? kInk : kSheet;
-    Stamped(draw, at, StampKey("letter", 910, block, side), [&](ImVec2 to) {
-      const Path cut = Knifed(Rect(to, {to.x + side, to.y + side}), 910,
-                              Ui(14.0f), Ui(1.6f));
-      Fill(draw, cut, block);
-      Hatch(draw, cut, 0.8f, Ui(6.0f), Ui(15.0f), Ui(2.4f), 911, other);
-    });
-    const float tall = Ui(60.0f);
-    const ImVec2 letter = Extent(fonts.title, tall, first);
-    WriteCut(draw, fonts.title, tall,
-             {at.x + (side - letter.x) / 2.0f, at.y + (side - letter.y) / 2.0f},
-             dark ? kInk : kBone, block, Ui(3.4f), first);
-  }
+  const std::string first(text, 0, FirstLetter(text));
+  DrawMainBlock(draw, at, {at.x + side, at.y + side}, 910, false);
+  const float tall = Ui(60.0f);
+  const ImVec2 letter = Extent(fonts.title, tall, first);
+  Write(draw, fonts.title, tall,
+        {at.x + (side - letter.x) / 2.0f, at.y + (side - letter.y) / 2.0f},
+        kChalk, first);
   return LayStory(width, text, [&](ImVec2 by, const std::string& line) {
-    Write(draw, fonts.text, StorySize(), {at.x + by.x, at.y + by.y}, words_ink,
+    Write(draw, fonts.speech, StorySize(), {at.x + by.x, at.y + by.y}, kChalk,
           line);
   });
 }

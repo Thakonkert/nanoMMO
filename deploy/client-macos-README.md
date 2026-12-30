@@ -11,12 +11,13 @@ same from a terminal, in the folder of the app.
 xattr -dr com.apple.quarantine nanoMMO.app
 ```
 
-`nanoMMO.app` opens the login screen, whose Server row takes the address of the servers, such as
-`192.168.1.20`, or `play.example.com:7800` with a port other than 7778. Play offline, or
+`nanoMMO.app` opens the login screen, whose Server row starts at our server,
+`nanommo-live.nenuadrian.com`. It takes the address of other servers, such as `192.168.1.20`, or
+`play.example.com:7800` with a port other than 7778. Play offline, or
 `nanoMMO.app/Contents/MacOS/nanommo_client --offline` in a terminal, plays the Meadows, a world the
 client holds alone, which starts afresh when you open it again.
 
-The first login at an address shows the SHA-256 fingerprint of the authority that signed the
+The first login at another address shows the SHA-256 fingerprint of the authority that signed the
 servers' certificate. Its owner reads the same fingerprint at the end of `docker compose logs
 certificates`, or of what `scripts/certificates.sh` prints, and Trust keeps the authority once the
 two match, in `authorities/` beside the settings. A server whose certificate comes from another

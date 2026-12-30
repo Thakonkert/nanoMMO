@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout narrow>
     <h1>Create an account</h1>
     <form method="post" action="/register">
         @csrf
@@ -22,6 +22,6 @@
             Password again
             <input type="password" name="password_confirmation" autocomplete="new-password" required>
         </label>
-        <button>Create account</button>
+        <button class="main">Create account</button>
     </form>
 </x-layout>

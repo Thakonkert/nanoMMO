@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -15,6 +16,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/fingers.h"
 #include "client/figures/head.h"
 #include "client/figures/idles.h"
 #include "client/figures/moves.h"
@@ -176,7 +178,6 @@ class Characters {
     /// Left out under an item that covers it.
     std::optional<Model> hood;
     Rear hood_rear;
-    Plate plate;
   };
 
   struct Hair {
@@ -243,6 +244,7 @@ class Characters {
     float runs_at = 0.0f;
     /// The right one, and the left.
     std::array<ArmBones, 2> arms;
+    std::array<HandBones, 2> hands;
     int chest = -1;
     Rear rear;
     Joints joints{};
@@ -290,10 +292,21 @@ class Characters {
 
   void PoseBody(const Character& character, const Figure& figure) const;
 
-  /// Turns the right hand back along its forearm where it holds nothing, as the
-  /// stance has it round the grip of a sword.
-  void RestHand(const Character& character, const Figure& figure,
-                float share) const;
+  /// Turns the right hand back along its forearm, as the stance has it bent
+  /// for a blade that points ahead.
+  static void RestHand(const Character& character, float share);
+
+  /// Has a weapon that stays drawn point down ahead of the feet, unless it is
+  /// upright.
+  void LowerWeapon(const Character& character, const Figure& figure,
+                   float share) const;
+
+  /// How far the right hand is without a weapon, [0, 1].
+  float Bare(const Figure& figure) const;
+
+  /// Closes the hands round what they hold.
+  void CurlFingers(const Character& character, const Figure& figure,
+                   float both) const;
 
   /// Adds what a gait does with the weapons in the hands.
   void PoseArmed(const Character& character, const Figure& figure,
@@ -315,6 +328,14 @@ class Characters {
   /// with the arms.
   void Carry(const Character& character, const Figure& figure) const;
 
+  /// Puts the free left hand on the haft of what the right one swings. Returns
+  /// how much it holds it, from 0 to 1.
+  float HoldWithBoth(const Character& character, const Figure& figure) const;
+
+  /// Share of the left hand on it in a motion, from 0 to 1.
+  float WithBoth(const Figure& figure, protocol::Motion motion, uint32_t skill,
+                 uint32_t stance, uint32_t emote) const;
+
   std::optional<Slung> SlungIn(const Character& character, const Figure& figure,
                                std::size_t hand, const Matrix& placed) const;
 
@@ -326,9 +347,6 @@ class Characters {
                       bool Garment::*covers);
 
   static float ShoulderOf(const Character& character, const Mesh& mesh);
-
-  static const Garment* ShieldOf(const Character& character,
-                                 const Figure& figure);
 
   /// Weight of the swimming pose. 0 for a rig without the moves.
   float Afloat(const Figure& figure) const;
@@ -346,6 +364,8 @@ class Characters {
 
   Matrix Placed(const Character& character, const Figure& figure) const;
 
+  /// From a shield's own space to the model's.
+  static Matrix OnForearm(const Character& character, const ArmBones& arm);
   static Matrix InHand(const Character& character, int hand_bone,
                        const Matrix& grip);
 
@@ -361,6 +381,8 @@ class Characters {
     Matrix sized;
     std::array<Matrix, 2> grips;
     Sling sling;
+    /// Where the left hand holds it as well, in meters from the grip.
+    std::optional<float> second;
     /// In the model's own units.
     Vector3 hilt;
     Vector3 tip;
@@ -380,7 +402,7 @@ class Characters {
   /// In the pose of the last PoseAs(). Cells on a detached piece lie with it.
   static const Mesh& CellsOf(const Character& character, const Figure& figure);
   static void AddCells(const Character& character, const Figure& figure,
-                       const Matrix& placed, Color color, Instances& cells);
+                       const Matrix& placed, Instances& cells);
 
   const Character& For(const Figure& figure) const;
 
@@ -419,6 +441,8 @@ class Characters {
   /// Of the figure posed last, from its own space to the model's.
   mutable std::array<Matrix, 2> carried_{};
   std::map<uint32_t, Weapon> weapons_;
+  /// Skills that swing the weapon, without a path for the left hand.
+  std::set<uint32_t> swings_;
   uint32_t armed_ = 0;
   std::optional<Swing> swing_;
   /// nullptr for a skill without one.

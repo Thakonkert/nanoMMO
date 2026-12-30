@@ -8,7 +8,9 @@ hide:
 tagline: A nano-MMO built from scratch in C++, with a focus on the under-the-hood engineering and techniques.
 actions:
   - label: LIVE Web Client
-    url: https://nanommo.github.io/play/
+    url: https://nanommo-live.nenuadrian.com/play/
+  - label: LIVE Website
+    url: https://nanommo-live.nenuadrian.com/
   - label: Get started
     page: getting-started.md
   - label: Watch the series
@@ -17,6 +19,8 @@ paths:
   - title: I want to play
     summary: Download a client or build the game, then create a character and explore.
     links:
+      - label: Play in your browser
+        url: https://nanommo-live.nenuadrian.com/play/
       - label: Get started
         page: getting-started.md
       - label: Learn how to play

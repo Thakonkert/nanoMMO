@@ -1,5 +1,28 @@
 # Sounds
 
+## The skills
+
+`skills/` has the sounds of the 23 skills of a player, made for the game on our own machine with
+[MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0), an open model for sound effects
+under the Apache 2.0 license. They're ours, under the game's [license](../../../LICENSE), and need no credit.
+
+The model made 43 sounds from descriptions, such as a sword that cuts through the air, a burst of fire and the
+cry of a bird. Each skill puts a few of them together at the times of its effects and blows in
+`data/skills.txtpb`, with changes of speed, filters and place between the ears.
+
+| File | What it has |
+|---|---|
+| `<skill>.ogg` | All that sounds without a target, from the start of the skill |
+| `<skill>-hits.ogg` | The blows on a target, at the same times, for the skills that hit with a blade or the body |
+
+`<skill>` is the name of the skill in small letters with a hyphen for a space, as in `heart-of-stone.ogg`. The files
+are in stereo at 44.1 kHz. The two of a skill together reach -9.7 LUFS over their loudest 0.4 seconds, and those of
+fishing -14 to -15. A skill without a file has a sound made from its effects
+([Sound effects](../../../docs/sound.md#sound-effects)). After a change to the times of a skill, its files need to be
+made again, or removed.
+
+## The weather and the gates
+
 The rain, the fire, the gust and the teleport are sound effects from [Pixabay](https://pixabay.com/).
 
 | File | Sound | By | Pixabay id |

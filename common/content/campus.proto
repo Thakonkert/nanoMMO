@@ -45,8 +45,8 @@ message TowerLook {
   float cut = 2;
 }
 
-// Regular polygon with a wall per side, a ring of columns and a dome on them.
-// Meters.
+// Regular polygon with a wall per side, rows of columns along them and a vault
+// on the columns. Meters.
 message Room {
   uint32 sides = 1;
   float size = 2;
@@ -54,14 +54,15 @@ message Room {
   reserved "wall_height";
   float wall_thickness = 4;
   uint32 columns = 5;
+  // From the middle to the rows of columns.
   float ring = 6;
   float column_thickness = 7;
   // Also the height of the walls.
   float column_height = 8;
-  // Height of the ring of windows between the columns and the dome.
+  // Height of the wall with windows between the columns and the vault.
   float drum_height = 9;
   float dome_height = 10;
-  // Radius of the opening at the top of the dome.
+  // From the middle to a side of the opening at the top of the vault.
   float oculus = 11;
 }
 

@@ -133,6 +133,8 @@ class App {
   // The town behind the login takes as much as the game itself. Without it on
   // low graphics and after a crash, until there are characters to stand in it.
   bool ShowsLoginScene() const;
+  // Settles the land behind the login.
+  const Terrain& SettleLogin();
   // Picks the graphics for this machine, unless the player has.
   void PickGraphics();
   // Lowers the client's own pick while frames are slow.
@@ -191,10 +193,24 @@ class App {
   bool Quiet() const;
   void StartCinematic(const Link& connection,
                       const cinematics::Cinematic& cinematic);
+  /// Whether a scene has the screen before the login does.
+  bool ShowsPrologue() const {
+    return prologue_ == Prologue::kDue ||
+           (prologue_ == Prologue::kPlays && cinema_.playing());
+  }
+  /// Plays the scenes that need no character, in place of the login. Returns
+  /// ShowsPrologue().
+  bool PlayPrologue();
+  /// False without a scene for the land of the login.
+  bool StartPrologue();
+  /// Takes the keys of a cinematic. `hurt` ends it.
+  void SteerCinematic(bool hurt);
   /// Plays what the viewer has picked.
   void Screen(Viewer& viewer);
-  /// Puts the scene in place of the game's. False while there is none.
-  bool ShowCinematic(const protocol::World& world, const Terrain& terrain);
+  /// Puts the scene in place of the game's. False while there is none. The sky
+  /// is for the shots that don't have one.
+  bool ShowCinematic(const protocol::Sky& sky, const Terrain& terrain,
+                     float seconds);
   void DrawCinematic();
 
   // world.cc
@@ -205,6 +221,8 @@ class App {
   void PickUp(bool all);
   /// The clicked plant or crystal, once it's in reach.
   void ReachForNode(Link& connection);
+  void WalkToAnimal(Link& connection, const Figure& animal);
+  void ReachForAnimal(Link& connection);
   void Harvest(Link& connection, uint32_t node);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   bool InReach(const Figure& target) const;
@@ -296,6 +314,10 @@ class App {
   float login_shown_ = 0.0f;
   bool login_drawn_ = false;
 
+  // kDue has the loading screen up until the land is built.
+  enum class Prologue { kDue, kPlays, kOver };
+  Prologue prologue_ = Prologue::kOver;
+
   // The land of the world, or of the login before the player arrives. All tiles
   // of a joined world.
   std::vector<Terrain> tiles_;
@@ -363,6 +385,10 @@ class App {
   std::optional<Vector3> destination_;
   // A drop that the player walks to, to pick it up. 0 if none.
   uint32_t fetching_ = 0;
+  // NPC id of an animal that the player walks to, to pet it. 0 if none.
+  uint32_t petting_ = 0;
+  // Seconds since it set off to it.
+  float petting_for_ = 0.0f;
   // ResourceNode id that the player walks to, to harvest it. 0 if none.
   uint32_t gathering_ = 0;
   // SeenHarvests::revision() and starts() that the renderer shows.

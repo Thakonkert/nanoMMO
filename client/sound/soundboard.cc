@@ -17,6 +17,7 @@
 #include "client/sound/boom.h"
 #include "client/sound/collapse.h"
 #include "client/sound/pyrotechnics.h"
+#include "client/sound/recordings.h"
 #include "client/sound/strikes.h"
 #include "client/sound/swings.h"
 #include "client/sound/synth.h"
@@ -64,6 +65,8 @@ constexpr float kAirAlone = 1.2f;
 // Gain of an Impact() by Weight. Over 1.1 the limiter of the mixer sets in.
 constexpr std::array<float, 3> kHitLevels = {0.8f, 0.95f, 1.1f};
 constexpr float kOthersHit = 0.5f;
+// Of an Impact() under the recorded hit of a skill.
+constexpr float kUnderRecording = 0.5f;
 
 // Gain for the swings and skills of others.
 constexpr float kOthers = 0.6f;
@@ -170,8 +173,9 @@ void Crowd::Update(float seconds) {
 }
 
 Soundboard::Soundboard(const Content& content, Takes::On on,
+                       std::map<uint32_t, Recording> recordings,
                        std::optional<Samples> departure)
-    : takes_(on) {
+    : recordings_(std::move(recordings)), takes_(on) {
   Learn(content);
   // Matches the peak of the synthesized one.
   if (departure && Peak(*departure) > 0.0f) {
@@ -272,6 +276,11 @@ const skills::Skill* Soundboard::SkillOf(uint32_t id) const {
   return IsMade(id) && made_ != nullptr ? made_->Find(id) : nullptr;
 }
 
+const Recording* Soundboard::RecordingOf(uint32_t skill) const {
+  const auto found = recordings_.find(SoundsLike(skill));
+  return found != recordings_.end() ? &found->second : nullptr;
+}
+
 monsters::Material Soundboard::MaterialOf(const Figure& monster) const {
   const auto found = materials_.find(monster.kind);
   return found != materials_.end() ? found->second : monsters::FLESH;
@@ -354,6 +363,15 @@ uint32_t Bits(const Manner& manner, bool muffled) {
 }  // namespace
 
 Takes::Key Soundboard::WantCast(const Voicing& voicing) {
+  if (const Recording* recording = RecordingOf(voicing.skill)) {
+    const Takes::Key key = {kCast, voicing.skill, Bits({}, voicing.muffled), 0};
+    takes_.Want(key, 1,
+                [recording = *recording, muffled = voicing.muffled](uint32_t) {
+                  Stereo sound = CastOf(recording);
+                  return muffled ? Muffled(sound) : sound;
+                });
+    return key;
+  }
   const Takes::Key key = {kCast, voicing.skill,
                           Bits(voicing.manner, voicing.muffled), 0};
   const int count =
@@ -370,6 +388,17 @@ Takes::Key Soundboard::WantCast(const Voicing& voicing) {
 }
 
 Takes::Key Soundboard::WantHit(const Voicing& voicing, int beat) {
+  if (const Recording* recording = RecordingOf(voicing.skill)) {
+    const Takes::Key key = {kHit, voicing.skill, Bits({}, voicing.muffled),
+                            Number(beat)};
+    takes_.Want(
+        key, 1,
+        [recording = *recording, muffled = voicing.muffled, beat](uint32_t) {
+          Stereo sound = HitOf(recording, beat);
+          return muffled ? Muffled(sound) : sound;
+        });
+    return key;
+  }
   const Takes::Key key = {kHit, voicing.skill,
                           Bits(voicing.manner, voicing.muffled), Number(beat)};
   takes_.Want(key, voicing.muffled ? 1 : kSkillTakes,
@@ -554,6 +583,18 @@ void Soundboard::Harvest(const Figure& figure, const Harvesting& harvesting,
   if (volume < kFaintest || in < 0.0f) {
     return;
   }
+  const Role role = figure.you ? Role::kYourHit : Role::kHit;
+  if (RecordingOf(figure.to_skill) != nullptr) {
+    mixer_.Play({.take = takes_.Now(WantCast(
+                     {.skill = figure.to_skill, .muffled = !figure.you})),
+                 .role = role,
+                 .in = -figure.to_time,
+                 .volume = volume * dice_.Between(0.85f, 1.0f),
+                 .pan = heard.pan,
+                 .pitch = dice_.Between(0.94f, 1.06f),
+                 .dry = true});
+    return;
+  }
   const Takes::Key key =
       harvesting.mines
           ? Takes::Key{kImpact, Number(Arm::kAxe), Number(monsters::STONE),
@@ -565,7 +606,7 @@ void Soundboard::Harvest(const Figure& figure, const Harvesting& harvesting,
     WantSteps(Ground::kGrass);
   }
   mixer_.Play({.take = takes_.Now(key),
-               .role = figure.you ? Role::kYourHit : Role::kHit,
+               .role = role,
                .in = in,
                .volume = volume * dice_.Between(0.85f, 1.0f),
                .pan = heard.pan,
@@ -582,10 +623,13 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
   const Arm arm = HeldBy(*attacker).arm;
   const auto run = runs_.find(contact.skill);
   const float share = run != runs_.end() ? run->second : 0.0f;
+  const Recording* recording = RecordingOf(contact.skill);
+  const bool recorded = recording != nullptr && !recording->hits.empty();
   std::optional<monsters::Material> soft;
-  if (contact.struck_player != 0) {
+  if (!contact.rivals.empty()) {
     soft = monsters::FLESH;
   }
+  bool struck_hard = false;
   // Cap on impacts per contact.
   constexpr int kAtOnce = 3;
   int impacts = 0;
@@ -599,6 +643,7 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
       soft = soft.value_or(material);
       continue;
     }
+    struck_hard = true;
     if (impacts == kAtOnce) {
       continue;
     }
@@ -609,6 +654,7 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
     const float volume =
         heard.volume * kHitLevels[static_cast<std::size_t>(weight)] /
         std::sqrt(static_cast<float>(impacts)) *
+        (recorded ? kUnderRecording : 1.0f) *
         (attacker->you ? 1.0f : kOthersHit * ShareOf(*attacker));
     if (volume < kFaintest) {
       continue;
@@ -623,43 +669,49 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
                  .away = heard.away,
                  .group = Who(*struck)});
   }
-  if (soft) {
-    Hit(*attacker, contact, *soft,
-        nanommo::Hear(attacker->position, scene.ears, scene.right));
+  const Heard heard =
+      nanommo::Hear(attacker->position, scene.ears, scene.right);
+  if (recorded ? soft || struck_hard
+               : soft && recording == nullptr && Bladed(*skill)) {
+    Hit(*attacker, contact, heard);
+  }
+  if (soft && !recorded && attacker->you) {
+    Answer(*soft, heard);
   }
 }
 
 void Soundboard::Hit(const Figure& attacker, const Contact& contact,
-                     monsters::Material material, const Heard& heard) {
-  const skills::Skill& skill = *SkillOf(contact.skill);
-  const Role role = attacker.you ? Role::kYourHit : Role::kHit;
+                     const Heard& heard) {
   const float volume =
       heard.volume * (attacker.you ? 1.0f : kOthers * ShareOf(attacker));
   if (volume < kFaintest) {
     return;
   }
-  if (Bladed(skill)) {
-    mixer_.Play(
-        {.take = takes_.Now(WantHit(VoicingOf(skill, attacker), contact.beat)),
-         .role = role,
-         .volume = volume * LevelOf(contact.skill) * dice_.Between(0.9f, 1.0f),
-         .pan = heard.pan,
-         .pitch = dice_.Between(0.98f, 1.02f),
-         .dry = true});
-  }
-  if (!attacker.you) {
+  const Voicing voicing = VoicingOf(*SkillOf(contact.skill), attacker);
+  mixer_.Play(
+      {.take = takes_.Now(WantHit(voicing, contact.beat)),
+       .role = attacker.you ? Role::kYourHit : Role::kHit,
+       .volume = volume * LevelOf(contact.skill) * dice_.Between(0.9f, 1.0f),
+       .pan = heard.pan,
+       .pitch = dice_.Between(0.98f, 1.02f),
+       .dry = true});
+}
+
+void Soundboard::Answer(monsters::Material material, const Heard& heard) {
+  if (heard.volume < kFaintest) {
     return;
   }
   const Takes::Key key = {kStruck, Number(material), 0, 0};
   takes_.Want(key, kStruckTakes, [material](uint32_t seed) {
     return Stereo{.left = Struck(material, seed)};
   });
-  mixer_.Play({.take = takes_.Now(key),
-               .role = role,
-               .volume = volume * kStruckLevel * dice_.Between(0.75f, 1.0f),
-               .pan = heard.pan,
-               .pitch = dice_.Between(0.9f, 1.1f),
-               .dry = true});
+  mixer_.Play(
+      {.take = takes_.Now(key),
+       .role = Role::kYourHit,
+       .volume = heard.volume * kStruckLevel * dice_.Between(0.75f, 1.0f),
+       .pan = heard.pan,
+       .pitch = dice_.Between(0.9f, 1.1f),
+       .dry = true});
 }
 
 Takes::Key Soundboard::StepKey(Ground ground, bool bones) {

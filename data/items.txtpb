@@ -184,37 +184,36 @@ items {
 }
 items {
   id: 7
-  name: "Ash Buckler"
+  name: "Ash Shield"
   equip {
     slot: SLOT_OFF_HAND
     modifiers { stat: STAT_ARMOUR amount: 1 }
   }
   rolls { stat: STAT_ARMOUR min: 0 max: 2 }
   look {
-    tint: 0xF07838FF
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.08 }
-      size { x: 0.15 y: 0.022 z: 0.15 }
-      color: 0x5A524CFF
+    shield {
+      shape: SHAPE_KITE
+      width: 0.72
+      bulge: 0.13
+      rim: 0.055
+      boss: 0.09
+      cracks: 8
+      face: 0x4A3A32FF
+      back: 0x3E2E26FF
+      steel: 0x94683EFF
+      edge: 0xF0501CFF
+      glow: 1.2
     }
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.105 }
-      size { x: 0.045 y: 0.03 z: 0.045 }
-      color: 0xF07838FF
-    }
+    length: 1.12
+    grip: 0.6
   }
 }
 items {
   id: 8
-  name: "Linen Shirt"
+  name: "Plain Jacket"
   equip { slot: SLOT_BODY }
   look {
-    tint: 0xE8E0D0FF
-    dyed: true
+    tint: 0xC2AE8AFF
     parts {
       shape: SHAPE_LIMB
       bone: "Spine2"
@@ -225,7 +224,7 @@ items {
       start_radius: 0.122
       end_radius: 0.142
       flatten: 0.68
-      color: 0xFFFFFFFF
+      color: 0xC2AE8AFF
     }
     parts {
       shape: SHAPE_LIMB
@@ -236,39 +235,58 @@ items {
       start_radius: 0.117
       end_radius: 0.122
       flatten: 0.72
-      color: 0xFFFFFFFF
+      color: 0xC2AE8AFF
     }
     parts {
       shape: SHAPE_SHELL
       bone: "Spine2"
-      color: 0xFFFFFFFF
+      color: 0xC2AE8AFF
       shell {
         sides: 16
-        rim: 0.014
-        rim_color: 0xC2BCC6FF
-        rings { bone: "Neck" at { y: -0.01 z: 0.004 } width: 0.08 depth: 0.08 }
-        rings { at { y: 0.145 } width: 0.116 depth: 0.098 }
-        rings { at { y: 0.115 } width: 0.144 depth: 0.106 }
-        rings { at { y: 0.07 } width: 0.164 depth: 0.115 }
-        rings { at { y: -0.02 } width: 0.16 depth: 0.121 }
-        rings { bone: "Spine1" width: 0.144 depth: 0.111 }
-        rings { bone: "Spine" width: 0.139 depth: 0.108 }
+        rim: 0.016
+        rim_color: 0x5B4636FF
+        rings { bone: "Neck" at { y: 0.01 z: 0.004 } width: 0.084 depth: 0.083 color: 0x5B4636FF }
+        rings { at { y: 0.147 } width: 0.12 depth: 0.1 color: 0x5B4636FF }
+        rings { at { y: 0.115 } width: 0.148 depth: 0.109 color: 0x5B4636FF }
+        rings { at { y: 0.062 } width: 0.169 depth: 0.119 }
+        rings { at { y: -0.02 } width: 0.163 depth: 0.124 }
+        rings { bone: "Spine1" width: 0.147 depth: 0.113 }
+        rings { bone: "Spine" width: 0.14 depth: 0.109 }
         rings { bone: "Hips" at { y: 0.088 } width: 0.142 depth: 0.109 }
         rings { bone: "Hips" at { y: 0.034 } width: 0.151 depth: 0.116 }
-        rings { bone: "Hips" at { y: -0.03 } width: 0.182 depth: 0.133 }
-        rings { bone: "Hips" at { y: -0.1 } width: 0.194 depth: 0.142 with: "LeftUpLeg" share: 0.3 split: true }
-        straps { from_turn: 0 from_ring: 0.2 to_turn: 0 to_ring: 3.6 width: 0.04 height: 0.004 color: 0xC2BCC6FF }
+        rings { bone: "Hips" at { y: -0.03 } width: 0.186 depth: 0.136 }
+        rings { bone: "Hips" at { y: -0.09 } width: 0.201 depth: 0.147 with: "LeftUpLeg" share: 0.3 split: true }
+        rings { bone: "Hips" at { y: -0.15 } width: 0.212 depth: 0.155 with: "LeftUpLeg" share: 0.45 split: true }
+        straps { from_turn: 12 from_ring: 0.3 to_turn: 12 to_ring: 10.9 width: 0.03 height: 0.006 color: 0x5B4636FF }
+        straps { from_turn: 12 from_ring: 1.4 to_turn: 12 to_ring: 6.4 height: 0.007 studs: 5 stud: 0.011 metal: 0xC8A04AFF }
+        straps { from_turn: -26 from_ring: 9.35 to_turn: -58 to_ring: 9.35 width: 0.03 height: 0.006 color: 0x5B4636FF }
+        straps { from_turn: 34 from_ring: 9.35 to_turn: 62 to_ring: 9.35 width: 0.03 height: 0.006 color: 0x5B4636FF }
+        straps { from_turn: 180 from_ring: 2.9 to_turn: 180 to_ring: 10.9 width: 0.009 height: 0.004 color: 0x5B4636FF }
       }
     }
     parts {
       shape: SHAPE_SHELL
       bone: "Neck"
-      color: 0xC2BCC6FF
+      color: 0xEDE6D4FF
       shell {
-        sides: 12
-        thickness: 0.008
-        rings { at { y: 0.035 z: 0.002 } width: 0.076 depth: 0.078 }
-        rings { at { y: -0.012 z: 0.004 } width: 0.09 depth: 0.09 with: "Spine2" share: 0.5 }
+        sides: 14
+        thickness: 0.007
+        rings { at { y: 0.05 z: 0.003 } width: 0.077 depth: 0.079 }
+        rings { at { y: 0.0 z: 0.004 } width: 0.084 depth: 0.085 with: "Spine2" share: 0.5 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Neck"
+      color: 0x5B4636FF
+      shell {
+        facing { z: -1 }
+        sweep: 292
+        sides: 16
+        thickness: 0.01
+        lining: 0xEDE6D4FF
+        rings { at { y: 0.04 z: 0.0 } width: 0.1 depth: 0.1 tilt: -0.012 }
+        rings { at { y: -0.012 z: 0.004 } width: 0.102 depth: 0.098 with: "Spine2" share: 0.5 }
       }
     }
     parts {
@@ -276,40 +294,41 @@ items {
       bone: "LeftShoulder"
       to: "LeftArm"
       start_radius: 0.084
-      end_radius: 0.074
-      color: 0xFFFFFFFF
+      end_radius: 0.076
+      color: 0x5B4636FF
       mirrored: true
     }
     parts {
       shape: SHAPE_BALL
       bone: "LeftArm"
-      size { x: 0.074 y: 0.074 z: 0.074 }
-      color: 0xFFFFFFFF
+      size { x: 0.075 y: 0.075 z: 0.075 }
+      color: 0x5B4636FF
       mirrored: true
     }
     parts {
       shape: SHAPE_BALL
       bone: "LeftForeArm"
-      size { x: 0.054 y: 0.054 z: 0.054 }
-      color: 0xFFFFFFFF
+      size { x: 0.056 y: 0.056 z: 0.056 }
+      color: 0xC2AE8AFF
       mirrored: true
     }
     parts {
       shape: SHAPE_SHELL
       bone: "LeftArm"
-      color: 0xFFFFFFFF
+      color: 0xC2AE8AFF
       mirrored: true
       shell {
         sides: 10
-        rings { at { x: -0.05 } width: 0.077 depth: 0.081 with: "Spine2" share: 0.5 }
-        rings { at { x: 0.03 } width: 0.075 depth: 0.077 }
-        rings { at { x: 0.14 } width: 0.063 }
-        rings { at { x: 0.25 } width: 0.054 }
-        rings { bone: "LeftForeArm" width: 0.054 with: "LeftArm" share: 0.5 }
-        rings { bone: "LeftForeArm" at { x: 0.06 } width: 0.057 }
-        rings { bone: "LeftForeArm" at { x: 0.15 } width: 0.061 }
-        rings { bone: "LeftForeArm" at { x: 0.2 } width: 0.058 color: 0xC2BCC6FF }
-        rings { bone: "LeftForeArm" at { x: 0.258 } width: 0.054 color: 0xC2BCC6FF }
+        rings { at { x: -0.05 } width: 0.078 depth: 0.082 with: "Spine2" share: 0.5 color: 0x5B4636FF }
+        rings { at { x: 0.03 } width: 0.077 depth: 0.079 }
+        rings { at { x: 0.14 } width: 0.065 }
+        rings { at { x: 0.25 } width: 0.056 }
+        rings { bone: "LeftForeArm" width: 0.056 with: "LeftArm" share: 0.5 }
+        rings { bone: "LeftForeArm" at { x: 0.06 } width: 0.058 }
+        rings { bone: "LeftForeArm" at { x: 0.165 } width: 0.06 color: 0x5B4636FF }
+        rings { bone: "LeftForeArm" at { x: 0.17 } width: 0.067 color: 0x5B4636FF }
+        rings { bone: "LeftForeArm" at { x: 0.25 } width: 0.064 color: 0x5B4636FF }
+        straps { from_turn: 0 from_ring: 7.4 to_turn: 50 to_ring: 7.4 height: 0.005 studs: 2 stud: 0.008 metal: 0xC8A04AFF }
       }
     }
   }
@@ -500,31 +519,31 @@ items {
     }
   }
 }
+# --8<-- [start:bone-shield]
 items {
   id: 12
-  name: "Bone Buckler"
+  name: "Bone Shield"
   equip {
     slot: SLOT_OFF_HAND
     modifiers { stat: STAT_ARMOUR amount: 1 }
   }
   look {
-    tint: 0xE8E0C8FF
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.08 }
-      size { x: 0.14 y: 0.022 z: 0.14 }
-      color: 0xD8CCB0FF
+    shield {
+      shape: SHAPE_TOWER
+      width: 0.68
+      bulge: 0.15
+      rim: 0.06
+      ribs: 6
+      horns: 0.3
+      face: 0x6E5240FF
+      back: 0x4A382CFF
+      steel: 0xE6DDC6FF
     }
-    parts {
-      shape: SHAPE_BALL
-      bone: "LeftForeArm"
-      from_offset { x: 0.14 y: 0.105 }
-      size { x: 0.04 y: 0.028 z: 0.04 }
-      color: 0xA89A7CFF
-    }
+    length: 1.24
+    grip: 0.5
   }
 }
+# --8<-- [end:bone-shield]
 # --8<-- [start:bone-sword]
 items {
   id: 13
@@ -677,9 +696,9 @@ items {
     reach: 2.6
     swing_ms: 2600
     hit_ms: 1200
-    damage: 30
+    damage: 38
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip { slot: SLOT_MAIN_HAND two_handed: true }
   rolls { stat: STAT_DAMAGE min: 0 max: 8 }
   look {
     sword {
@@ -695,6 +714,7 @@ items {
     }
     length: 2.2
     grip: 0.1667
+    second_grip: 0.05
     raise: 15
   }
 }
@@ -770,9 +790,9 @@ items {
     reach: 2
     swing_ms: 2000
     hit_ms: 900
-    damage: 17
+    damage: 25
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip { slot: SLOT_MAIN_HAND two_handed: true }
   rolls { stat: STAT_DAMAGE min: 0 max: 3 }
   look {
     staff {
@@ -785,6 +805,7 @@ items {
     }
     length: 1.75
     grip: 0.4
+    second_grip: 0.62
   }
 }
 items {
@@ -822,9 +843,9 @@ items {
     reach: 2.8
     swing_ms: 2600
     hit_ms: 1200
-    damage: 28
+    damage: 36
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip { slot: SLOT_MAIN_HAND two_handed: true }
   rolls { stat: STAT_DAMAGE min: 0 max: 6 }
   look {
     polearm {
@@ -837,6 +858,7 @@ items {
     }
     length: 2.4
     grip: 0.34
+    second_grip: 0.5
   }
 }
 items {
@@ -1699,9 +1721,20 @@ items {
       shape: SHAPE_LIMB
       bone: "LeftUpLeg"
       to: "LeftLeg"
-      to_offset { y: 0.2 }
+      to_offset { y: 0.06 }
       start_radius: 0.087
-      end_radius: 0.077
+      end_radius: 0.064
+      color: 0x5E6057FF
+      mirrored: true
+    }
+    # Behind the gaps between the bands.
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftLeg"
+      from_offset { z: -0.004 }
+      to: "LeftFoot"
+      start_radius: 0.061
+      end_radius: 0.047
       color: 0x5E6057FF
       mirrored: true
     }
@@ -2615,6 +2648,10 @@ items {
         rings { bone: "Hips" at { y: 0.015 } width: 0.182 depth: 0.13 }
         rings { bone: "Hips" at { y: -0.06 } width: 0.2 depth: 0.142 with: "LeftUpLeg" share: 0.2 split: true }
         straps { from_turn: 0 from_ring: 0.1 to_turn: 0 to_ring: 8.9 width: 0.009 height: 0.007 color: 0x8A2024FF }
+        straps { from_turn: 17 from_ring: 2.2 to_turn: 15.3 to_ring: 4.9 width: 0.009 height: 0.006 color: 0x8F8A7CFF }
+        straps { from_turn: -17 from_ring: 2.2 to_turn: -15.3 to_ring: 4.9 width: 0.009 height: 0.006 color: 0x8F8A7CFF }
+        straps { from_turn: 15.3 from_ring: 4.55 to_turn: 15.3 to_ring: 4.95 width: 0.014 height: 0.009 color: 0x6E6A5EFF }
+        straps { from_turn: -15.3 from_ring: 4.55 to_turn: -15.3 to_ring: 4.95 width: 0.014 height: 0.009 color: 0x6E6A5EFF }
         straps { from_turn: 150 from_ring: 3.2 to_turn: 158 to_ring: 8.8 width: 0.007 height: 0.004 color: 0x524F46FF }
         straps { from_turn: -150 from_ring: 3.2 to_turn: -158 to_ring: 8.8 width: 0.007 height: 0.004 color: 0x524F46FF }
         straps { from_turn: 30 from_ring: 7.15 to_turn: 50 to_ring: 8.4 width: 0.008 height: 0.004 color: 0x6E6A5EFF }
@@ -2722,15 +2759,17 @@ items {
       color: 0x2B2923FF
       shell {
         facing { z: -1 }
-        sweep: 316
-        sides: 16
-        thickness: 0.014
+        sweep: 326
+        sides: 18
+        thickness: 0.012
         rim: 0.007
         rim_color: 0x6E6A5EFF
         lining: 0x0E0D0AFF
-        rings { at { y: 0.262 z: -0.03 } width: 0.132 depth: 0.135 tilt: -0.03 }
-        rings { at { y: 0.247 z: -0.035 } width: 0.155 depth: 0.152 tilt: -0.028 }
-        rings { at { y: 0.222 z: -0.04 } width: 0.17 depth: 0.16 tilt: -0.02 }
+        rings { at { y: 0.278 z: -0.03 } width: 0.128 depth: 0.118 }
+        rings { at { y: 0.27 z: -0.035 } width: 0.15 depth: 0.14 }
+        rings { at { y: 0.245 z: -0.04 } width: 0.174 depth: 0.158 }
+        rings { at { y: 0.205 z: -0.045 } width: 0.19 depth: 0.165 }
+        rings { at { y: 0.162 z: -0.04 } width: 0.188 depth: 0.15 }
       }
     }
     hood {
@@ -2739,22 +2778,22 @@ items {
       color: 0x2B2923FF
       shell {
         facing { z: -1 }
-        sides: 16
+        sides: 18
         thickness: 0.012
-        rim: 0.007
+        ridge: 0.012
+        rim: 0.01
         rim_color: 0x6E6A5EFF
         lining: 0x0E0D0AFF
-        rings { at { y: 0.255 z: -0.145 } width: 0.15 depth: 0.04 }
-        rings { at { y: 0.22 z: -0.162 } width: 0.176 depth: 0.052 }
-        rings { at { y: 0.15 z: -0.172 } width: 0.17 depth: 0.053 }
-        rings { at { y: 0.075 z: -0.17 } width: 0.13 depth: 0.046 }
-        rings { at { y: 0.02 z: -0.163 } width: 0.072 depth: 0.03 }
-        rings { at { y: 0 z: -0.16 } width: 0.001 }
-        straps { from_turn: 0 from_ring: 0.1 to_turn: 0 to_ring: 4.2 width: 0.008 height: 0.006 color: 0x524F46FF }
-        straps { from_turn: -72 from_ring: 0.5 to_turn: 0 to_ring: 1.5 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: 0 from_ring: 1.5 to_turn: 72 to_ring: 0.5 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: -66 from_ring: 1.4 to_turn: 0 to_ring: 2.6 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: 0 from_ring: 2.6 to_turn: 66 to_ring: 1.4 width: 0.006 height: 0.005 color: 0x524F46FF }
+        rings { at { y: 0.255 z: -0.145 } width: 0.158 depth: 0.088 tilt: 0.035 }
+        rings { at { y: 0.215 z: -0.15 } width: 0.182 depth: 0.094 tilt: 0.03 }
+        rings { at { y: 0.14 z: -0.148 } width: 0.166 depth: 0.084 tilt: 0.015 }
+        rings { at { y: 0.06 z: -0.143 } width: 0.118 depth: 0.062 }
+        rings { at { z: -0.133 } width: 0.068 depth: 0.038 }
+        rings { at { y: -0.035 z: -0.125 } width: 0.026 depth: 0.016 }
+        rings { at { y: -0.045 z: -0.123 } width: 0.001 }
+        straps { from_turn: 0 from_ring: 0.1 to_turn: 0 to_ring: 4.8 width: 0.009 height: 0.005 color: 0x6E6A5EFF }
+        straps { from_turn: 74 from_ring: 0.7 to_turn: 16 to_ring: 3.2 width: 0.007 height: 0.005 color: 0x524F46FF }
+        straps { from_turn: -74 from_ring: 0.7 to_turn: -16 to_ring: 3.2 width: 0.007 height: 0.005 color: 0x524F46FF }
       }
     }
   }
@@ -2776,25 +2815,28 @@ items {
       bone: "Head"
       color: 0x2B2923FF
       shell {
-        facing { y: 1 }
-        sides: 16
+        facing { z: -1 }
+        sweep: 260
+        sides: 18
         thickness: 0.014
+        ridge: 0.016
+        rim: 0.009
         rim_color: 0x6E6A5EFF
         lining: 0x0E0D0AFF
-        rings { at { y: 0.112 z: 0.15 } width: 0.18 depth: 0.198 tilt: -0.03 }
-        rings { at { y: 0.12 z: 0.075 } width: 0.21 depth: 0.228 tilt: -0.02 }
-        rings { at { y: 0.13 z: -0.01 } width: 0.222 depth: 0.242 }
-        rings { at { y: 0.146 z: -0.095 } width: 0.206 depth: 0.246 }
-        rings { at { y: 0.156 z: -0.175 } width: 0.162 depth: 0.216 }
-        rings { at { y: 0.158 z: -0.24 } width: 0.108 depth: 0.16 }
-        rings { at { y: 0.15 z: -0.288 } width: 0.056 depth: 0.09 }
-        rings { at { y: 0.138 z: -0.32 } width: 0.02 depth: 0.034 }
-        rings { at { y: 0.134 z: -0.328 } width: 0.001 }
-        straps { from_turn: -180 from_ring: 0.09 to_turn: 180 to_ring: 0.09 width: 0.014 height: 0.003 color: 0x6E6A5EFF }
-        straps { from_turn: 0 from_ring: 0.2 to_turn: 0 to_ring: 7.1 width: 0.01 height: 0.007 color: 0x6E6A5EFF }
-        straps { from_turn: 180 from_ring: 3 to_turn: 180 to_ring: 7.1 width: 0.01 height: 0.007 color: 0x6E6A5EFF }
-        straps { from_turn: 62 from_ring: 1.1 to_turn: 108 to_ring: 4.6 width: 0.007 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: -62 from_ring: 1.1 to_turn: -108 to_ring: 4.6 width: 0.007 height: 0.005 color: 0x524F46FF }
+        point: 0.07
+        rings { at { y: 0.365 z: 0.0806 } width: 0.007 depth: 0.1206 tilt: 0.1243 sweep: 344 }
+        rings { at { y: 0.34 z: 0.0602 } width: 0.048 depth: 0.1552 tilt: 0.1042 sweep: 312 }
+        rings { at { y: 0.295 z: 0.0435 } width: 0.12 depth: 0.1935 tilt: 0.0613 sweep: 284 }
+        rings { at { y: 0.22 z: 0.0309 } width: 0.177 depth: 0.2259 tilt: 0.0328 sweep: 264 }
+        rings { at { y: 0.13 z: 0.0225 } width: 0.202 depth: 0.2445 tilt: 0.0377 sweep: 256 }
+        rings { at { y: 0.04 z: 0.0031 } width: 0.2 depth: 0.2391 tilt: 0.063 sweep: 262 }
+        rings { bone: "Neck" at { y: 0.085 z: 0.0043 } width: 0.189 depth: 0.2123 with: "Head" share: 0.6 tilt: 0.0346 sweep: 276 }
+        rings { bone: "Neck" at { y: 0.042 z: 0.0072 } width: 0.168 depth: 0.1632 with: "Spine2" share: 0.5 tilt: 0.0023 sweep: 294 }
+        rings { bone: "Neck" at { y: 0.012 z: 0.0032 } width: 0.184 depth: 0.1432 with: "Spine2" share: 0.5 tilt: 0.0218 sweep: 316 }
+        rings { bone: "Spine2" at { y: 0.132 z: -0.0135 } width: 0.206 depth: 0.1345 tilt: 0.0225 sweep: 340 }
+        straps { from_turn: 108 from_ring: 0.6 to_turn: 108 to_ring: 8.9 width: 0.006 height: 0.004 color: 0x524F46FF }
+        straps { from_turn: -108 from_ring: 0.6 to_turn: -108 to_ring: 8.9 width: 0.006 height: 0.004 color: 0x524F46FF }
+        straps { from_turn: 0 from_ring: 1 to_turn: 0 to_ring: 8.9 width: 0.009 height: 0.006 color: 0x6E6A5EFF }
       }
     }
     parts {
@@ -2804,30 +2846,9 @@ items {
       shell {
         facing { y: 1 }
         sides: 16
-        rings { at { y: 0.112 z: 0.09 } width: 0.187 depth: 0.196 }
-        rings { at { y: 0.108 z: 0.125 } width: 0.172 depth: 0.18 }
-        rings { at { y: 0.092 z: 0.163 } width: 0.142 depth: 0.146 }
-      }
-    }
-    parts {
-      shape: SHAPE_SHELL
-      bone: "Spine2"
-      color: 0x2B2923FF
-      shell {
-        facing { z: -1 }
-        sweep: 290
-        sides: 16
-        thickness: 0.012
-        rim: 0.008
-        rim_color: 0x524F46FF
-        lining: 0x0E0D0AFF
-        point: 0.12
-        rings { bone: "Head" at { y: -0.03 z: -0.02 } width: 0.158 depth: 0.145 }
-        rings { bone: "Neck" at { y: 0.03 z: -0.005 } width: 0.165 depth: 0.14 with: "Spine2" share: 0.5 tilt: 0.01 }
-        rings { at { y: 0.17 z: -0.022 } width: 0.178 depth: 0.124 tilt: 0.02 }
-        straps { from_turn: 0 from_ring: 0.3 to_turn: 0 to_ring: 1.95 width: 0.01 height: 0.007 color: 0x6E6A5EFF }
-        straps { from_turn: -76 from_ring: 1.0 to_turn: 0 to_ring: 1.5 width: 0.006 height: 0.005 color: 0x524F46FF }
-        straps { from_turn: 0 from_ring: 1.5 to_turn: 76 to_ring: 1.0 width: 0.006 height: 0.005 color: 0x524F46FF }
+        rings { at { y: 0.11 z: 0.08 } width: 0.184 depth: 0.19 }
+        rings { at { y: 0.108 z: 0.125 } width: 0.17 depth: 0.178 }
+        rings { at { y: 0.092 z: 0.16 } width: 0.143 depth: 0.148 }
       }
     }
   }
@@ -2902,10 +2923,11 @@ items {
         rings { at { y: -0.402 z: 0.009 } width: 0.063 }
         rings { bone: "LeftLeg" width: 0.064 depth: 0.0717 with: "LeftUpLeg" share: 0.5 }
         rings { bone: "LeftLeg" at { y: -0.028 z: -0.003 } width: 0.063 depth: 0.0706 }
-        rings { bone: "LeftLeg" at { y: -0.1 z: -0.009 } width: 0.062 }
-        rings { bone: "LeftLeg" at { y: -0.25 z: -0.022 } width: 0.067 }
+        rings { bone: "LeftLeg" at { y: -0.1 z: -0.014 } width: 0.063 depth: 0.069 }
+        rings { bone: "LeftLeg" at { y: -0.17 z: -0.022 } width: 0.066 depth: 0.073 }
+        rings { bone: "LeftLeg" at { y: -0.25 z: -0.025 } width: 0.067 depth: 0.071 }
         rings { bone: "LeftLeg" at { y: -0.385 z: -0.034 } width: 0.068 depth: 0.071 }
-        straps { from_turn: 90 from_ring: 1.2 to_turn: 90 to_ring: 9 width: 0.007 height: 0.004 color: 0x524F46FF }
+        straps { from_turn: 90 from_ring: 1.2 to_turn: 90 to_ring: 10 width: 0.007 height: 0.004 color: 0x524F46FF }
       }
     }
   }
@@ -2997,8 +3019,9 @@ items {
   tool { kind: "pickaxe" }
   look {
     pickaxe { steel: 0xE2D8BEFF }
-    length: 0.85
-    grip: 0.14
+    length: 1
+    grip: 0.09
+    second_grip: 0.42
   }
 }
 # --8<-- [end:pickaxe]
@@ -3009,8 +3032,9 @@ items {
   tool { kind: "pickaxe" speed: 1.6 }
   look {
     pickaxe { head: 0.62 bend: 0.11 steel: 0xDCE6F6FF band: 0x6A7284FF }
-    length: 0.9
-    grip: 0.14
+    length: 1.05
+    grip: 0.09
+    second_grip: 0.42
   }
 }
 items {
@@ -3098,95 +3122,6 @@ items {
   }
 }
 items {
-  id: 63
-  name: "Olive Wreath"
-  equip { slot: SLOT_HEAD }
-  look {
-    tint: 0x7E9A4AFF
-    parts {
-      shape: SHAPE_SHELL
-      bone: "Head"
-      color: 0x6B5A34FF
-      shell {
-        sides: 18
-        thickness: 0.01
-        rings { at { y: 0.207 z: 0.008 } width: 0.212 depth: 0.222 }
-        rings { at { y: 0.193 z: 0.008 } width: 0.212 depth: 0.222 }
-      }
-    }
-    parts {
-      shape: SHAPE_SHEET
-      bone: "Head"
-      color: 0x8FAA58FF
-      mirrored: true
-      sheet {
-        back: 0x5F7638FF
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.049 y: 0.238 z: -0.209 } corners { x: 0.1 y: 0.253 z: -0.212 } }
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.1 y: 0.253 z: -0.212 } corners { x: 0.069 y: 0.21 z: -0.206 } }
-        facets { corners { x: 0.094 y: 0.2 z: -0.191 } corners { x: 0.134 y: 0.195 z: -0.172 } corners { x: 0.171 y: 0.156 z: -0.168 } }
-        facets { corners { x: 0.094 y: 0.2 z: -0.191 } corners { x: 0.171 y: 0.156 z: -0.168 } corners { x: 0.12 y: 0.165 z: -0.18 } }
-        facets { corners { x: 0.151 y: 0.2 z: -0.147 } corners { x: 0.167 y: 0.238 z: -0.129 } corners { x: 0.209 y: 0.253 z: -0.099 } }
-        facets { corners { x: 0.151 y: 0.2 z: -0.147 } corners { x: 0.209 y: 0.253 z: -0.099 } corners { x: 0.181 y: 0.21 z: -0.115 } }
-        facets { corners { x: 0.192 y: 0.2 z: -0.086 } corners { x: 0.212 y: 0.195 z: -0.046 } corners { x: 0.238 y: 0.156 z: -0.019 } }
-        facets { corners { x: 0.192 y: 0.2 z: -0.086 } corners { x: 0.238 y: 0.156 z: -0.019 } corners { x: 0.205 y: 0.165 z: -0.061 } }
-        facets { corners { x: 0.211 y: 0.2 z: -0.014 } corners { x: 0.212 y: 0.238 z: 0.01 } corners { x: 0.227 y: 0.253 z: 0.059 } }
-        facets { corners { x: 0.211 y: 0.2 z: -0.014 } corners { x: 0.227 y: 0.253 z: 0.059 } corners { x: 0.214 y: 0.21 z: 0.03 } }
-        facets { corners { x: 0.206 y: 0.2 z: 0.06 } corners { x: 0.198 y: 0.195 z: 0.104 } corners { x: 0.202 y: 0.156 z: 0.141 } }
-        facets { corners { x: 0.206 y: 0.2 z: 0.06 } corners { x: 0.202 y: 0.156 z: 0.141 } corners { x: 0.201 y: 0.165 z: 0.088 } }
-        facets { corners { x: 0.178 y: 0.2 z: 0.129 } corners { x: 0.164 y: 0.238 z: 0.149 } corners { x: 0.146 y: 0.253 z: 0.197 } }
-        facets { corners { x: 0.178 y: 0.2 z: 0.129 } corners { x: 0.146 y: 0.253 z: 0.197 } corners { x: 0.154 y: 0.21 z: 0.166 } }
-        facets { corners { x: 0.13 y: 0.2 z: 0.184 } corners { x: 0.096 y: 0.195 z: 0.213 } corners { x: 0.077 y: 0.156 z: 0.245 } }
-        facets { corners { x: 0.13 y: 0.2 z: 0.184 } corners { x: 0.077 y: 0.156 z: 0.245 } corners { x: 0.109 y: 0.165 z: 0.203 } }
-        facets { corners { x: 0.067 y: 0.2 z: 0.219 } corners { x: 0.044 y: 0.238 z: 0.226 } corners { x: -0.001 y: 0.253 z: 0.252 } }
-        facets { corners { x: 0.067 y: 0.2 z: 0.219 } corners { x: -0.001 y: 0.253 z: 0.252 } corners { x: 0.025 y: 0.21 z: 0.232 } }
-      }
-    }
-    parts {
-      shape: SHAPE_SHEET
-      bone: "Head"
-      color: 0x7A9646FF
-      mirrored: true
-      sheet {
-        back: 0x5F7638FF
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.07 y: 0.195 z: -0.208 } corners { x: 0.106 y: 0.156 z: -0.217 } }
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.106 y: 0.156 z: -0.217 } corners { x: 0.054 y: 0.165 z: -0.21 } }
-        facets { corners { x: 0.094 y: 0.2 z: -0.191 } corners { x: 0.115 y: 0.238 z: -0.179 } corners { x: 0.164 y: 0.253 z: -0.165 } }
-        facets { corners { x: 0.094 y: 0.2 z: -0.191 } corners { x: 0.164 y: 0.253 z: -0.165 } corners { x: 0.132 y: 0.21 z: -0.17 } }
-        facets { corners { x: 0.151 y: 0.2 z: -0.147 } corners { x: 0.183 y: 0.195 z: -0.116 } corners { x: 0.216 y: 0.156 z: -0.099 } }
-        facets { corners { x: 0.151 y: 0.2 z: -0.147 } corners { x: 0.216 y: 0.156 z: -0.099 } corners { x: 0.172 y: 0.165 z: -0.128 } }
-        facets { corners { x: 0.192 y: 0.2 z: -0.086 } corners { x: 0.201 y: 0.238 z: -0.064 } corners { x: 0.231 y: 0.253 z: -0.022 } }
-        facets { corners { x: 0.192 y: 0.2 z: -0.086 } corners { x: 0.231 y: 0.253 z: -0.022 } corners { x: 0.209 y: 0.21 z: -0.046 } }
-        facets { corners { x: 0.211 y: 0.2 z: -0.014 } corners { x: 0.217 y: 0.195 z: 0.03 } corners { x: 0.233 y: 0.156 z: 0.064 } }
-        facets { corners { x: 0.211 y: 0.2 z: -0.014 } corners { x: 0.233 y: 0.156 z: 0.064 } corners { x: 0.215 y: 0.165 z: 0.014 } }
-        facets { corners { x: 0.206 y: 0.2 z: 0.06 } corners { x: 0.2 y: 0.238 z: 0.084 } corners { x: 0.198 y: 0.253 z: 0.135 } }
-        facets { corners { x: 0.206 y: 0.2 z: 0.06 } corners { x: 0.198 y: 0.253 z: 0.135 } corners { x: 0.195 y: 0.21 z: 0.103 } }
-        facets { corners { x: 0.178 y: 0.2 z: 0.129 } corners { x: 0.156 y: 0.195 z: 0.168 } corners { x: 0.148 y: 0.156 z: 0.204 } }
-        facets { corners { x: 0.178 y: 0.2 z: 0.129 } corners { x: 0.148 y: 0.156 z: 0.204 } corners { x: 0.164 y: 0.165 z: 0.154 } }
-        facets { corners { x: 0.13 y: 0.2 z: 0.184 } corners { x: 0.11 y: 0.238 z: 0.198 } corners { x: 0.077 y: 0.253 z: 0.238 } }
-        facets { corners { x: 0.13 y: 0.2 z: 0.184 } corners { x: 0.077 y: 0.253 z: 0.238 } corners { x: 0.095 y: 0.21 z: 0.211 } }
-        facets { corners { x: 0.067 y: 0.2 z: 0.219 } corners { x: 0.025 y: 0.195 z: 0.235 } corners { x: -0.004 y: 0.156 z: 0.259 } }
-        facets { corners { x: 0.067 y: 0.2 z: 0.219 } corners { x: -0.004 y: 0.156 z: 0.259 } corners { x: 0.04 y: 0.165 z: 0.23 } }
-      }
-    }
-    parts {
-      shape: SHAPE_BALL
-      bone: "Head"
-      from_offset { x: 0.196 y: 0.186 z: 0.1 }
-      size { x: 0.014 y: 0.018 z: 0.014 }
-      color: 0x39452AFF
-      mirrored: true
-    }
-    parts {
-      shape: SHAPE_BALL
-      bone: "Head"
-      from_offset { x: 0.206 y: 0.216 z: -0.05 }
-      size { x: 0.014 y: 0.018 z: 0.014 }
-      color: 0x39452AFF
-      mirrored: true
-    }
-  }
-}
-items {
   id: 64
   name: "Concordia Gambeson"
   equip { slot: SLOT_BODY }
@@ -3246,64 +3181,6 @@ items {
       from_offset { y: 0.015 z: 0.1 }
       size { x: 0.045 y: 0.034 z: 0.02 }
       color: 0x657B3BFF
-    }
-  }
-}
-items {
-  id: 68
-  name: "Fortuna Diadem"
-  equip { slot: SLOT_HEAD }
-  look {
-    tint: 0xE8C547FF
-    parts {
-      shape: SHAPE_SHELL
-      bone: "Head"
-      color: 0xD9A93AFF
-      shell {
-        sides: 18
-        thickness: 0.012
-        rim: 0.006
-        rim_color: 0xF6E08EFF
-        rings { at { y: 0.213 z: 0.008 } width: 0.212 depth: 0.222 }
-        rings { at { y: 0.179 z: 0.008 } width: 0.212 depth: 0.222 }
-      }
-    }
-    parts {
-      shape: SHAPE_BALL
-      bone: "Head"
-      from_offset { y: 0.205 z: 0.236 }
-      size { x: 0.036 y: 0.036 z: 0.012 }
-      color: 0xF6E08EFF
-    }
-    parts {
-      shape: SHAPE_BALL
-      bone: "Head"
-      from_offset { y: 0.205 z: 0.245 }
-      size { x: 0.024 y: 0.024 z: 0.01 }
-      color: 0x8A5A1EFF
-    }
-    parts {
-      shape: SHAPE_BALL
-      bone: "Head"
-      from_offset { y: 0.205 z: 0.252 }
-      size { x: 0.012 y: 0.012 z: 0.009 }
-      color: 0xF6E08EFF
-    }
-    parts {
-      shape: SHAPE_BALL
-      bone: "Head"
-      from_offset { x: 0.118 y: 0.198 z: 0.2 }
-      size { x: 0.014 y: 0.014 z: 0.01 }
-      color: 0x8A2F2AFF
-      mirrored: true
-    }
-    parts {
-      shape: SHAPE_BALL
-      bone: "Head"
-      from_offset { x: 0.196 y: 0.196 z: 0.092 }
-      size { x: 0.014 y: 0.014 z: 0.01 }
-      color: 0x8A2F2AFF
-      mirrored: true
     }
   }
 }
@@ -3377,83 +3254,6 @@ items {
   }
 }
 items {
-  id: 73
-  name: "Laurel Wreath"
-  equip { slot: SLOT_HEAD }
-  look {
-    tint: 0xE8BE58FF
-    parts {
-      shape: SHAPE_SHELL
-      bone: "Head"
-      color: 0xB9862EFF
-      shell {
-        sides: 18
-        thickness: 0.01
-        rings { at { y: 0.207 z: 0.008 } width: 0.212 depth: 0.222 }
-        rings { at { y: 0.193 z: 0.008 } width: 0.212 depth: 0.222 }
-      }
-    }
-    parts {
-      shape: SHAPE_SHEET
-      bone: "Head"
-      color: 0xF0C860FF
-      mirrored: true
-      sheet {
-        back: 0xA87628FF
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.054 y: 0.239 z: -0.208 } corners { x: 0.111 y: 0.252 z: -0.212 } }
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.111 y: 0.252 z: -0.212 } corners { x: 0.073 y: 0.208 z: -0.206 } }
-        facets { corners { x: 0.087 y: 0.2 z: -0.194 } corners { x: 0.132 y: 0.198 z: -0.176 } corners { x: 0.175 y: 0.16 z: -0.17 } }
-        facets { corners { x: 0.087 y: 0.2 z: -0.194 } corners { x: 0.175 y: 0.16 z: -0.17 } corners { x: 0.119 y: 0.165 z: -0.182 } }
-        facets { corners { x: 0.141 y: 0.2 z: -0.158 } corners { x: 0.162 y: 0.239 z: -0.138 } corners { x: 0.21 y: 0.252 z: -0.108 } }
-        facets { corners { x: 0.141 y: 0.2 z: -0.158 } corners { x: 0.21 y: 0.252 z: -0.108 } corners { x: 0.175 y: 0.208 z: -0.125 } }
-        facets { corners { x: 0.181 y: 0.2 z: -0.107 } corners { x: 0.208 y: 0.198 z: -0.066 } corners { x: 0.24 y: 0.16 z: -0.037 } }
-        facets { corners { x: 0.181 y: 0.2 z: -0.107 } corners { x: 0.24 y: 0.16 z: -0.037 } corners { x: 0.2 y: 0.165 z: -0.078 } }
-        facets { corners { x: 0.206 y: 0.2 z: -0.045 } corners { x: 0.212 y: 0.239 z: -0.016 } corners { x: 0.235 y: 0.252 z: 0.035 } }
-        facets { corners { x: 0.206 y: 0.2 z: -0.045 } corners { x: 0.235 y: 0.252 z: 0.035 } corners { x: 0.216 y: 0.208 z: 0.002 } }
-        facets { corners { x: 0.212 y: 0.2 z: 0.022 } corners { x: 0.211 y: 0.198 z: 0.07 } corners { x: 0.222 y: 0.16 z: 0.113 } }
-        facets { corners { x: 0.212 y: 0.2 z: 0.022 } corners { x: 0.222 y: 0.16 z: 0.113 } corners { x: 0.212 y: 0.165 z: 0.056 } }
-        facets { corners { x: 0.198 y: 0.2 z: 0.087 } corners { x: 0.188 y: 0.239 z: 0.114 } corners { x: 0.179 y: 0.252 z: 0.17 } }
-        facets { corners { x: 0.198 y: 0.2 z: 0.087 } corners { x: 0.179 y: 0.252 z: 0.17 } corners { x: 0.181 y: 0.208 z: 0.132 } }
-        facets { corners { x: 0.167 y: 0.2 z: 0.145 } corners { x: 0.139 y: 0.198 z: 0.185 } corners { x: 0.125 y: 0.16 z: 0.227 } }
-        facets { corners { x: 0.167 y: 0.2 z: 0.145 } corners { x: 0.125 y: 0.16 z: 0.227 } corners { x: 0.148 y: 0.165 z: 0.174 } }
-        facets { corners { x: 0.12 y: 0.2 z: 0.191 } corners { x: 0.096 y: 0.239 z: 0.208 } corners { x: 0.057 y: 0.252 z: 0.249 } }
-        facets { corners { x: 0.12 y: 0.2 z: 0.191 } corners { x: 0.057 y: 0.252 z: 0.249 } corners { x: 0.081 y: 0.208 z: 0.219 } }
-        facets { corners { x: 0.063 y: 0.2 z: 0.22 } corners { x: 0.017 y: 0.198 z: 0.237 } corners { x: -0.018 y: 0.16 z: 0.263 } }
-        facets { corners { x: 0.063 y: 0.2 z: 0.22 } corners { x: -0.018 y: 0.16 z: 0.263 } corners { x: 0.031 y: 0.165 z: 0.233 } }
-      }
-    }
-    parts {
-      shape: SHAPE_SHEET
-      bone: "Head"
-      color: 0xD8A840FF
-      mirrored: true
-      sheet {
-        back: 0xA87628FF
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.074 y: 0.198 z: -0.208 } corners { x: 0.117 y: 0.16 z: -0.217 } }
-        facets { corners { x: 0.025 y: 0.2 z: -0.212 } corners { x: 0.117 y: 0.16 z: -0.217 } corners { x: 0.059 y: 0.165 z: -0.21 } }
-        facets { corners { x: 0.087 y: 0.2 z: -0.194 } corners { x: 0.113 y: 0.239 z: -0.182 } corners { x: 0.168 y: 0.252 z: -0.167 } }
-        facets { corners { x: 0.087 y: 0.2 z: -0.194 } corners { x: 0.168 y: 0.252 z: -0.167 } corners { x: 0.13 y: 0.208 z: -0.174 } }
-        facets { corners { x: 0.141 y: 0.2 z: -0.158 } corners { x: 0.178 y: 0.198 z: -0.127 } corners { x: 0.217 y: 0.16 z: -0.108 } }
-        facets { corners { x: 0.141 y: 0.2 z: -0.158 } corners { x: 0.217 y: 0.16 z: -0.108 } corners { x: 0.167 y: 0.165 z: -0.137 } }
-        facets { corners { x: 0.181 y: 0.2 z: -0.107 } corners { x: 0.196 y: 0.239 z: -0.081 } corners { x: 0.232 y: 0.252 z: -0.038 } }
-        facets { corners { x: 0.181 y: 0.2 z: -0.107 } corners { x: 0.232 y: 0.252 z: -0.038 } corners { x: 0.205 y: 0.208 z: -0.065 } }
-        facets { corners { x: 0.206 y: 0.2 z: -0.045 } corners { x: 0.219 y: 0.198 z: 0.002 } corners { x: 0.242 y: 0.16 z: 0.039 } }
-        facets { corners { x: 0.206 y: 0.2 z: -0.045 } corners { x: 0.242 y: 0.16 z: 0.039 } corners { x: 0.216 y: 0.165 z: -0.012 } }
-        facets { corners { x: 0.212 y: 0.2 z: 0.022 } corners { x: 0.209 y: 0.239 z: 0.051 } corners { x: 0.217 y: 0.252 z: 0.107 } }
-        facets { corners { x: 0.212 y: 0.2 z: 0.022 } corners { x: 0.217 y: 0.252 z: 0.107 } corners { x: 0.208 y: 0.208 z: 0.069 } }
-        facets { corners { x: 0.198 y: 0.2 z: 0.087 } corners { x: 0.184 y: 0.198 z: 0.133 } corners { x: 0.182 y: 0.16 z: 0.177 } }
-        facets { corners { x: 0.198 y: 0.2 z: 0.087 } corners { x: 0.182 y: 0.16 z: 0.177 } corners { x: 0.189 y: 0.165 z: 0.12 } }
-        facets { corners { x: 0.167 y: 0.2 z: 0.145 } corners { x: 0.149 y: 0.239 z: 0.168 } corners { x: 0.124 y: 0.252 z: 0.219 } }
-        facets { corners { x: 0.167 y: 0.2 z: 0.145 } corners { x: 0.124 y: 0.252 z: 0.219 } corners { x: 0.137 y: 0.208 z: 0.183 } }
-        facets { corners { x: 0.12 y: 0.2 z: 0.191 } corners { x: 0.082 y: 0.198 z: 0.221 } corners { x: 0.056 y: 0.16 z: 0.256 } }
-        facets { corners { x: 0.12 y: 0.2 z: 0.191 } corners { x: 0.056 y: 0.16 z: 0.256 } corners { x: 0.094 y: 0.165 z: 0.213 } }
-        facets { corners { x: 0.063 y: 0.2 z: 0.22 } corners { x: 0.035 y: 0.239 z: 0.229 } corners { x: -0.015 y: 0.252 z: 0.256 } }
-        facets { corners { x: 0.063 y: 0.2 z: 0.22 } corners { x: -0.015 y: 0.252 z: 0.256 } corners { x: 0.017 y: 0.208 z: 0.234 } }
-      }
-    }
-  }
-}
-items {
   id: 74
   name: "Victoria Breastplate"
   equip { slot: SLOT_BODY }
@@ -3519,6 +3319,113 @@ items {
       from_offset { y: 0.015 z: 0.1 }
       size { x: 0.045 y: 0.034 z: 0.02 }
       color: 0xC0A04DFF
+    }
+  }
+}
+# Worn by townspeople, in the color of their kind.
+items {
+  id: 78
+  name: "Linen Shirt"
+  equip { slot: SLOT_BODY }
+  look {
+    tint: 0xE8E0D0FF
+    dyed: true
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine2"
+      from: "Spine1"
+      from_offset { y: 0.02 }
+      to: "Neck"
+      to_offset { y: -0.1 }
+      start_radius: 0.122
+      end_radius: 0.142
+      flatten: 0.68
+      color: 0xFFFFFFFF
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine"
+      from: "Hips"
+      from_offset { y: 0.04 }
+      to: "Spine1"
+      start_radius: 0.117
+      end_radius: 0.122
+      flatten: 0.72
+      color: 0xFFFFFFFF
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0xFFFFFFFF
+      shell {
+        sides: 16
+        rim: 0.014
+        rim_color: 0xC2BCC6FF
+        rings { bone: "Neck" at { y: -0.01 z: 0.004 } width: 0.08 depth: 0.08 }
+        rings { at { y: 0.145 } width: 0.116 depth: 0.098 }
+        rings { at { y: 0.115 } width: 0.144 depth: 0.106 }
+        rings { at { y: 0.07 } width: 0.164 depth: 0.115 }
+        rings { at { y: -0.02 } width: 0.16 depth: 0.121 }
+        rings { bone: "Spine1" width: 0.144 depth: 0.111 }
+        rings { bone: "Spine" width: 0.139 depth: 0.108 }
+        rings { bone: "Hips" at { y: 0.088 } width: 0.142 depth: 0.109 }
+        rings { bone: "Hips" at { y: 0.034 } width: 0.151 depth: 0.116 }
+        rings { bone: "Hips" at { y: -0.03 } width: 0.182 depth: 0.133 }
+        rings { bone: "Hips" at { y: -0.1 } width: 0.194 depth: 0.142 with: "LeftUpLeg" share: 0.3 split: true }
+        straps { from_turn: 0 from_ring: 0.2 to_turn: 0 to_ring: 3.6 width: 0.04 height: 0.004 color: 0xC2BCC6FF }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Neck"
+      color: 0xC2BCC6FF
+      shell {
+        sides: 12
+        thickness: 0.008
+        rings { at { y: 0.035 z: 0.002 } width: 0.076 depth: 0.078 }
+        rings { at { y: -0.012 z: 0.004 } width: 0.09 depth: 0.09 with: "Spine2" share: 0.5 }
+      }
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftShoulder"
+      to: "LeftArm"
+      start_radius: 0.084
+      end_radius: 0.074
+      color: 0xFFFFFFFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftArm"
+      size { x: 0.074 y: 0.074 z: 0.074 }
+      color: 0xFFFFFFFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftForeArm"
+      size { x: 0.054 y: 0.054 z: 0.054 }
+      color: 0xFFFFFFFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftArm"
+      color: 0xFFFFFFFF
+      mirrored: true
+      shell {
+        sides: 10
+        rings { at { x: -0.05 } width: 0.077 depth: 0.081 with: "Spine2" share: 0.5 }
+        rings { at { x: 0.03 } width: 0.075 depth: 0.077 }
+        rings { at { x: 0.14 } width: 0.063 }
+        rings { at { x: 0.25 } width: 0.054 }
+        rings { bone: "LeftForeArm" width: 0.054 with: "LeftArm" share: 0.5 }
+        rings { bone: "LeftForeArm" at { x: 0.06 } width: 0.057 }
+        rings { bone: "LeftForeArm" at { x: 0.15 } width: 0.061 }
+        rings { bone: "LeftForeArm" at { x: 0.2 } width: 0.058 color: 0xC2BCC6FF }
+        rings { bone: "LeftForeArm" at { x: 0.258 } width: 0.054 color: 0xC2BCC6FF }
+      }
     }
   }
 }

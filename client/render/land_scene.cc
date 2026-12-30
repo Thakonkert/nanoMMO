@@ -516,8 +516,7 @@ void LandScene::Animate(const Motion& motion) {
                        [this](const Blighted& patch) {
                          return territory_.Has(patch.x, patch.z);
                        });
-  blight_.Update(motion.seconds, terrain_, patches,
-                 [this](float x, float z) { return GroundUnder(x, z); });
+  blight_.Update(motion.seconds, terrain_, patches);
   if (undergrowth_) {
     undergrowth_->Update(motion.seconds, motion.wind);
   }
@@ -559,23 +558,6 @@ void LandScene::AnimateFlocks(float seconds, Vector3 eye, float dark,
   if (flocks_) {
     flocks_->Update(seconds, terrain_, eye, dark, figures);
   }
-}
-
-Color LandScene::GroundUnder(float x, float z) const {
-  constexpr float kApart = 0.5f;
-  const Vector3 up = Vector3Normalize(
-      {terrain_.Height(x - kApart, z) - terrain_.Height(x + kApart, z),
-       2.0f * kApart,
-       terrain_.Height(x, z - kApart) - terrain_.Height(x, z + kApart)});
-  const Color bare = PatchyGroundColor(terrain_, LookAt(x, z),
-                                       {x, terrain_.Height(x, z), z}, up.y);
-  const world::Turf& turf = BiomeOf(land_).turf();
-  if (!grass_ || turf.tips().empty()) {
-    return bare;
-  }
-  constexpr float kTurf = 0.7f;
-  return ColorLerp(bare, GetColor(turf.tips(0)),
-                   kTurf * grass_->meadow().At(x, z).cover);
 }
 
 void LandScene::Part(const RenderFrame& frame) {
@@ -1316,16 +1298,6 @@ void LandScene::DrawLiveMeshes(const RenderFrame& frame) {
   draw(frame.parts.props, movers_);
 }
 
-void LandScene::DrawBlightFog(const RenderFrame& frame) const {
-  if (frame.parts.land) {
-    frame.Count(blight_.DrawFog(frame.shading.slats,
-                                [&frame](const BoundingBox& box) {
-                                  return frame.InView(box);
-                                }),
-                0);
-  }
-}
-
 void LandScene::DrawSea(const RenderFrame& frame,
                         std::span<const Ripple> ripples) const {
   const AlphaMask mask(true);
@@ -1469,6 +1441,13 @@ void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
     if (Vector3Distance(flame.at, frame.camera.position) <
         frame.atmosphere.fog_far) {
       fires.Add(flame);
+    }
+  }
+  if (castle_) {
+    for (const Flame& flame : castle_->fires()) {
+      if (Vector3Distance(flame.at, frame.camera.position) < kCastleFine) {
+        fires.Add(flame);
+      }
     }
   }
   const auto surface = [&](float x, float z) {

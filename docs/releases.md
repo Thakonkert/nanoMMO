@@ -51,6 +51,12 @@ scripts/release-notes.sh 0.115.0
 | `macos` | packs the macOS client as an app on `macos-15` (arm64) and `macos-15-intel` (amd64), without MySQL's library and libsodium, which the servers alone use, signs it ad hoc, and checks that it links macOS libraries alone |
 | `images` | joins the two builds of each image into a manifest list, from which Docker pulls the one for its processor |
 
+The packed clients are built with `NANOMMO_PACKAGE`, which starts their Server field at
+`nanommo-live.nenuadrian.com`. `client/assets/authorities/` has the certificate of its authority, in a file
+named after the address as in the player's own folder
+([decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)). A release for other
+servers sets `-DNANOMMO_SERVER=play.example.com` and adds the authority of that server.
+
 | Image | Runs |
 |---|---|
 | `ghcr.io/nanommo/nanommo/server` | A world, or its Campus Martius |
@@ -74,8 +80,8 @@ The release holds these files, beside the source archives GitHub adds.
 | `compose.yaml`, `env.example` | The game from the release's images, on your own machine ([From a release](deployment.md#from-a-release)) |
 | `nanommo-server-0.116.0-linux-amd64.tar.gz`, `nanommo-server-0.116.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
 | `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads, its content sealed in `content.pack` ([The content pack](content.md#the-content-pack)), and a README ([Download it](getting-started.md#binaries)) |
-| `nanommo-0.118.78-windows-amd64.zip` | The client for Windows 10 and 11, with a README |
-| `nanommo-0.118.78-macos-arm64.zip`, `nanommo-0.118.78-macos-amd64.zip` | `nanoMMO.app` for macOS 15 and newer, on Apple silicon and on Intel, with a README |
+| `nanommo-0.118.79-windows-amd64.zip` | The client for Windows 10 and 11, with a README |
+| `nanommo-0.118.79-macos-arm64.zip`, `nanommo-0.118.79-macos-amd64.zip` | `nanoMMO.app` for macOS 15 and newer, on Apple silicon and on Intel, with a README |
 | `nanommo-0.116.0-web.zip` | The client for a browser, with `index.html` and a README ([The release zip](web.md#the-release-zip)) |
 | `SHA256SUMS` | The SHA-256 of the files above |
 

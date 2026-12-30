@@ -10,14 +10,13 @@
 #include <utility>
 
 #include <imgui.h>
-#include <raylib.h>
-#include <rlgl.h>
+#include <imgui_internal.h>
 
-#include "client/render/glsl.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/shaded.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
 
@@ -35,91 +34,12 @@ struct Smoke {
   ImVec2 max;
 };
 
-// Value noise that tiles, `cells` to a side.
-float Noise(float x, float y, int cells) {
-  const auto value = [cells](int i, int j) {
-    uint32_t hash = static_cast<uint32_t>(i % cells) * 374761393u +
-                    static_cast<uint32_t>(j % cells) * 668265263u +
-                    static_cast<uint32_t>(cells) * 2246822519u;
-    hash = (hash ^ (hash >> 13)) * 1274126177u;
-    return static_cast<float>((hash ^ (hash >> 16)) & 0xffffu) / 65535.0f;
-  };
-  const int i = static_cast<int>(x);
-  const int j = static_cast<int>(y);
-  float u = x - static_cast<float>(i);
-  float v = y - static_cast<float>(j);
-  u = u * u * (3.0f - 2.0f * u);
-  v = v * v * (3.0f - 2.0f * v);
-  return std::lerp(std::lerp(value(i, j), value(i + 1, j), u),
-                   std::lerp(value(i, j + 1), value(i + 1, j + 1), u), v);
-}
-
-// As smoke.frag reads it, 8 cells to a side in the lowest octave and 32 in
-// green.
-Texture2D NoiseTexture() {
-  constexpr int kSide = 256;
-  Image image = GenImageColor(kSide, kSide, BLACK);
-  for (int y = 0; y < kSide; ++y) {
-    for (int x = 0; x < kSide; ++x) {
-      const float u = static_cast<float>(x) / kSide;
-      const float v = static_cast<float>(y) / kSide;
-      float clouds = 0.0f;
-      float share = 0.5f / 0.9375f;
-      for (int cells = 8; cells <= 64; cells *= 2) {
-        const auto side = static_cast<float>(cells);
-        clouds += share * Noise(u * side, v * side, cells);
-        share *= 0.5f;
-      }
-      ImageDrawPixel(
-          &image, x, y,
-          {static_cast<unsigned char>(255.0f * clouds),
-           static_cast<unsigned char>(255.0f * Noise(u * 32, v * 32, 32)), 0,
-           255});
-    }
-  }
-  const Texture2D texture = LoadTextureFromImage(image);
-  UnloadImage(image);
-  SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
-  SetTextureWrap(texture, TEXTURE_WRAP_REPEAT);
-  return texture;
-}
-
 // Runs as the frame is drawn, when there is a graphics context.
 void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   // Kept until the process ends.
-  static const Shader shader = LoadGlslFiles(nullptr, "smoke.frag");
-  static const Texture2D noise = NoiseTexture();
-  static const int noise_place = GetShaderLocation(shader, "noise");
-  static const int screen_place = GetShaderLocation(shader, "screen");
-  static const int box_place = GetShaderLocation(shader, "box");
+  static const Shaded shaded = LoadShaded("smoke.frag");
   const Smoke& smoke = *static_cast<const Smoke*>(command->UserCallbackData);
-  // ImGui works in units of the display, gl_FragCoord in pixels.
-  const float point = Ui(1.0f);
-  const std::array<float, 2> screen{
-      static_cast<float>(GetRenderHeight()),
-      point * static_cast<float>(GetRenderWidth()) /
-          std::max(1.0f, ImGui::GetIO().DisplaySize.x)};
-  const std::array<float, 4> box{smoke.min.x / point, smoke.min.y / point,
-                                 (smoke.max.x - smoke.min.x) / point,
-                                 (smoke.max.y - smoke.min.y) / point};
-  BeginShaderMode(shader);
-  SetShaderValue(shader, screen_place, screen.data(), SHADER_UNIFORM_VEC2);
-  SetShaderValue(shader, box_place, box.data(), SHADER_UNIFORM_VEC4);
-  // GuiRenderer empties the batch after a callback, which would drop a texture
-  // set through SetShaderValueTexture.
-  constexpr int kSlot = 1;
-  SetShaderValue(shader, noise_place, &kSlot, SHADER_UNIFORM_INT);
-  rlActiveTextureSlot(kSlot);
-  rlEnableTexture(noise.id);
-  rlActiveTextureSlot(0);
-}
-
-void EndSmoke(const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {
-  rlDrawRenderBatchActive();
-  rlActiveTextureSlot(1);
-  rlDisableTexture();
-  rlActiveTextureSlot(0);
-  EndShaderMode();
+  BeginShaded(shaded, smoke.min, smoke.max);
 }
 
 ImU32 Shade(ImU32 color, float share) {
@@ -232,7 +152,7 @@ void Dusk(ImVec2 min, ImVec2 max, float strength) {
               .max = {max.x + out, max.y + out}};
   draw->AddCallback(BeginSmoke, &smoke, sizeof(smoke));
   draw->AddRectFilled(smoke.min, smoke.max, Faded(IM_COL32_WHITE, strength));
-  draw->AddCallback(EndSmoke);
+  draw->AddCallback(EndShaded);
 }
 
 void FadeSince(ImDrawList* draw, int vertex, float alpha) {
@@ -340,6 +260,80 @@ float Stirred() {
   return stirred * stirred * (3.0f - 2.0f * stirred);
 }
 
+namespace {
+
+// Half of the width, and the height of the area around an arrow, in points.
+constexpr float kArrowReach = 34.0f;
+constexpr float kArrowTall = 24.0f;
+
+// Scrolls toward a place that a click on an arrow has set. -1 is up.
+class Scroller {
+ public:
+  Scroller()
+      : kept_(ImGui::GetStateStorage()),
+        goal_id_(ImGui::GetID("##scroll goal")),
+        goal_(kept_->GetFloat(goal_id_, kNone)) {}
+
+  // Whether the pointer is over the arrow.
+  bool Take(ImVec2 tip, float way) {
+    const float reach = Ui(kArrowReach);
+    const float tall = Ui(kArrowTall);
+    const ImVec2 min{tip.x - reach, way < 0.0f ? tip.y : tip.y - tall};
+    const ImVec2 max{tip.x + reach, min.y + tall};
+    const ImGuiID id =
+        ImGui::GetID(way < 0.0f ? "##scroll up" : "##scroll down");
+    const bool over = ImGui::IsWindowHovered(
+                          ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+                      ImGui::IsMouseHoveringRect(min, max);
+    if (over && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+      // Takes the click from what is scrolled under the arrow.
+      ImGui::SetActiveID(id, ImGui::GetCurrentWindow());
+      goal_ = ImGui::GetScrollY() + way * kPage * ImGui::GetWindowHeight();
+    }
+    if (ImGui::GetActiveID() == id) {
+      ImGui::KeepAliveID(id);
+      if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        ImGui::ClearActiveID();
+      } else if (ImGui::GetIO().MouseDownDuration[0] > kHeld) {
+        goal_ = ImGui::GetScrollY() + way * kPage * ImGui::GetWindowHeight();
+      }
+    }
+    return over;
+  }
+
+  void Scroll() {
+    const ImGuiIO& io = ImGui::GetIO();
+    if (goal_ == kNone) {
+      return;
+    }
+    goal_ = std::clamp(goal_, 0.0f, ImGui::GetScrollMaxY());
+    const float left = goal_ - ImGui::GetScrollY();
+    if (std::abs(left) < 1.0f || io.MouseWheel != 0.0f) {
+      goal_ = kNone;
+    } else {
+      const float by = left * (1.0f - std::exp(-kPull * io.DeltaTime));
+      ImGui::SetScrollY(ImGui::GetScrollY() +
+                        std::copysign(std::max(std::abs(by), 1.0f), left));
+    }
+    kept_->SetFloat(goal_id_, goal_);
+  }
+
+ private:
+  static constexpr float kNone = -1e9f;
+  // Of the height of the window.
+  static constexpr float kPage = 0.8f;
+  // Seconds.
+  static constexpr float kHeld = 0.3f;
+  // Per second.
+  static constexpr float kPull = 14.0f;
+
+  ImGuiStorage* kept_;
+  ImGuiID goal_id_;
+  float goal_;
+};
+
+}  // namespace
+
 void ShowMore() {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 min = ImGui::GetWindowPos();
@@ -349,8 +343,17 @@ void ShowMore() {
   const float clear = Ui(11.0f);
   const bool above = ImGui::GetScrollY() > 1.0f;
   const bool below = ImGui::GetScrollY() < ImGui::GetScrollMaxY() - 1.0f;
+  Scroller scroller;
+  const ImVec2 up{min.x + size.x / 2.0f, min.y};
+  const ImVec2 down{up.x, min.y + size.y};
+  const bool over_up = above && scroller.Take(up, -1.0f);
+  const bool over_down = below && scroller.Take(down, 1.0f);
+  scroller.Scroll();
   if (!above && !below) {
     return;
+  }
+  if (over_up || over_down) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
   }
   const float bottom = min.y + size.y;
   for (ImDrawVert& vertex : draw->VtxBuffer) {
@@ -362,19 +365,21 @@ void ShowMore() {
       vertex.col = Faded(vertex.col, std::max(share, 0.0f));
     }
   }
-  const auto arrow = [&](float y, float way) {
+  const auto arrow = [&](float y, float way, bool over) {
     const ImVec2 tip{min.x + size.x / 2.0f, y};
-    const Path line{{tip.x - Ui(8.0f), tip.y - way * Ui(5.0f)},
+    const float wide = Ui(over ? 11.0f : 8.0f);
+    const float tall = Ui(over ? 7.0f : 5.0f);
+    const Path line{{tip.x - wide, tip.y - way * tall},
                     tip,
-                    {tip.x + Ui(8.0f), tip.y - way * Ui(5.0f)}};
-    Stroke(draw, line, Even(Ui(5.0f)), Faded(kSoot, 0.8f));
-    Stroke(draw, line, Even(Ui(2.4f)), kChalk);
+                    {tip.x + wide, tip.y - way * tall}};
+    Stroke(draw, line, Even(Ui(over ? 6.0f : 5.0f)), Faded(kSoot, 0.8f));
+    Stroke(draw, line, Even(Ui(over ? 3.2f : 2.4f)), kChalk);
   };
   if (above) {
-    arrow(min.y + Ui(3.0f), -1.0f);
+    arrow(min.y + Ui(3.0f), -1.0f, over_up);
   }
   if (below) {
-    arrow(bottom - Ui(3.0f), 1.0f);
+    arrow(bottom - Ui(3.0f), 1.0f, over_down);
   }
 }
 

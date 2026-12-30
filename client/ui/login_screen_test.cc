@@ -216,7 +216,6 @@ nanommo::figures::Figures TwoPresets() {
   nanommo::figures::Preset& other = *figures.add_presets();
   other.set_skin(1);
   other.set_hair_color(1);
-  other.set_shirt(3);
   return figures;
 }
 
@@ -451,6 +450,40 @@ TEST_F(LoginScreens, OpenTheAddressThatCouldntBeReached) {
   Press(ImGuiKey_End);
   Type("m");
   EXPECT_EQ(screen_.server(), "play.example.com");
+}
+
+TEST_F(LoginScreens, ShowAnErrorOverTheFormWithoutMovingIt) {
+  ImGui::GetIO().DisplaySize = {1920.0f, 1080.0f};
+  Wait();
+  const ImGuiWindow* form = ImGui::FindWindowByName("##login");
+  const ImVec2 at = form->Pos;
+  const ImVec2 size = form->Size;
+  screen_.ShowError("Wrong name or password.",
+                    nanommo::LoginScreen::About::kPassword);
+  Wait();
+  const ImGuiWindow* error = ImGui::FindWindowByName("##login-error");
+  ASSERT_NE(error, nullptr);
+  EXPECT_TRUE(error->Active);
+  EXPECT_LE(error->Pos.y + error->Size.y, form->Pos.y + 8.0f);
+  EXPECT_GT(error->Pos.y, 0.15f * ImGui::GetIO().DisplaySize.y);
+  EXPECT_EQ(form->Pos.y, at.y);
+  EXPECT_EQ(form->Size.y, size.y);
+  screen_.ShowError("");
+  Wait();
+  EXPECT_FALSE(error->Active);
+}
+
+TEST_F(LoginScreens, ShowAnErrorNextToTheFormInALowWindow) {
+  ImGui::GetIO().DisplaySize = {844.0f, 390.0f};
+  Wait();
+  screen_.ShowError("Wrong name or password.",
+                    nanommo::LoginScreen::About::kPassword);
+  Wait();
+  const ImGuiWindow* form = ImGui::FindWindowByName("##login");
+  const ImGuiWindow* error = ImGui::FindWindowByName("##login-error");
+  ASSERT_NE(error, nullptr);
+  EXPECT_GE(error->Pos.x, form->Pos.x + form->Size.x - 30.0f);
+  EXPECT_GE(error->Pos.y, form->Pos.y);
 }
 
 TEST_F(LoginScreens, SpreadTheLinksOverTheWidthOfTheForm) {

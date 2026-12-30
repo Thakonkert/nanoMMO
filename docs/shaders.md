@@ -43,7 +43,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `bark.vert`, `bark.frag` | Trunks and branches, in the coordinates of their wood | `client/render/renderer.cc` |
 | `parting.frag` | What gives way between the camera and the player | `client/render/renderer.cc` |
 | `submerged.vert`, `submerged.frag` | Figures under water, seen from above it | `client/render/renderer.cc` |
-| `cells.vert`, `cells_instanced.vert`, `cells.frag`, `slats.vert`, `slats.frag` | The cells of corruption on ground and bodies, and the fog over corrupted ground | `client/render/renderer.cc` |
+| `cells.vert`, `cells_instanced.vert`, `cells.frag` | The cells of corruption on ground and bodies | `client/render/renderer.cc` |
 | `glow.vert`, `glow.frag` | The light of lamps and fires, added up into a picture of the land from above | `client/render/glow.cc` |
 | `bright.frag`, `spread.frag`, `shafts.frag`, `combine.frag`, `fxaa.frag` | The passes over the whole frame ([Post-processing](#post-processing)) | `client/render/postprocess.cc` |
 | `sky.vert`, `sky.frag`, `clouds.vert`, `clouds.frag` | The sky with its sun, moon and stars, and the clouds | `client/scenery/sky.cc`, `low_clouds.cc` |
@@ -57,7 +57,8 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `strokes.vert`, `strokes.frag` | Brush strokes, flames, sparks and tears of the skills | `client/figures/strokes.cc` |
 | `billows.vert`, `billows.frag`, `billows_torn.frag`, `billows_shadow.frag` | Clouds of smoke and dust | `client/figures/billows.cc` |
 | `pieces.vert`, `pieces.frag` | Pieces that fall off monsters | `client/figures/pieces.cc` |
-| `print.frag` | The pictures of items, printed on paper | `client/figures/item_previews.cc` |
+| `print.frag` | The pictures of items, with a light outline for the dark windows | `client/figures/item_previews.cc` |
+| `slab.frag` | The charred wood of the windows | `client/ui/looks/slab.cc` |
 | `chalk.frag`, `chalked.frag`, `smoke.frag` | Announcements, the map and the smoke behind the text of the HUD, in chalk | `client/ui/announcements.cc`, `client/ui/looks/` |
 | `spider.vert`, `spider.frag` | The creatures in the viewer for reinforcement learning | `machine-learning/drawing.cc` |
 
@@ -70,6 +71,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `waves.glsl` | The three waves of the sea, and the shares of the waters of joined lands | `sea.vert`, `sea.frag` |
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
 | `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
+| `stained.glsl` | The [stained glass](castles.md#drawing) of the castle | `masonry.glsl` |
 
 ## How water runs
 

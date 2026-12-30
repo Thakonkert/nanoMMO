@@ -89,15 +89,17 @@ class GameMenu {
 
   void Keys();
   /// Tab keys toggle their tab, H and O the help and the settings. Q, E and
-  /// the arrows switch tabs, WASD closes the menu.
+  /// the arrows switch tabs, WASD closes the menu. Not while CommandHeld().
   void Press(int key);
+  /// Goes to a tab of the open menu, 1 for the first and 9 for the last.
+  void Pick(int number);
   /// Closes the map opened by holding Tab.
   void Release(int key);
 
   bool helps() const { return helps_; }
   void set_helps(bool helps) { helps_ = helps; }
 
-  /// Strength of the blur behind the menu, [0, 1]. Drops for a moment on a hit.
+  /// Strength of the blur behind the menu, [0, 1].
   float veil() const;
   /// Keeps the right side unblurred, to preview graphics settings.
   void set_view(bool view) { view_ = view; }
@@ -115,6 +117,8 @@ class GameMenu {
   void Arrange();
   void DrawTabs();
   void DrawHealth(const MenuPage& page);
+  /// A cut across the screen and what the blow took, at the foot of it.
+  void DrawBlow(float foot);
 
   void ToggleSettings(bool helps);
 
@@ -129,8 +133,7 @@ class GameMenu {
   /// Tab transition from 0 to 1, and its direction, -1 or 1.
   float turned_ = 1.0f;
   float side_ = 0.0f;
-  /// Hit flash, decays from 1 to 0.
-  float struck_ = 0.0f;
+  /// Seconds since the last blow, and the health it took.
   float since_ = 1e9f;
   int lost_ = 0;
   MenuHealth health_;

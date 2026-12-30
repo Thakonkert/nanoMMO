@@ -9,8 +9,8 @@ message Looks {
   uint32 skin = 2;
   uint32 hair_color = 3;
   uint32 hair = 4;
-  // Unset derives the color from the id.
-  optional uint32 shirt = 5;
+  reserved 5;
+  reserved "shirt";
   // Unset derives them from the id, for characters older than the fields.
   optional uint32 eyes = 6;
   optional uint32 eye_lines = 7;

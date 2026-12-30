@@ -84,6 +84,19 @@ TEST_F(SplashesTest, DropsFallFromTheWetUntilTheyDry) {
   EXPECT_EQ(dripping(), 0);
 }
 
+TEST_F(SplashesTest, SprayFromClawsThatTrailInTheWater) {
+  nanommo::Figure rider{.id = 7};
+  const auto shown = [&] {
+    splashes_->Follow({rider});
+    splashes_->Update(0.1f, kFlat);
+    return splashes_->triangles();
+  };
+  rider.leap.dips = 0.5f;
+  EXPECT_EQ(shown(), 0);
+  rider.leap.dips = 1.0f;
+  EXPECT_GT(shown(), 0);
+}
+
 TEST(Wake, KeepsTheCourseOfASwimmerAndNoneOfAWader) {
   nanommo::Wake wake;
   wake.Stir(1, 0.0f, 0.0f, 1.3f, 0.0f, true);

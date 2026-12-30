@@ -11,6 +11,7 @@
 
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <raymath.h>
 
 #include "client/platform/device.h"
 #include "client/platform/text_field.h"
@@ -21,25 +22,28 @@ namespace nanommo {
 namespace {
 
 constexpr float kTurnSpeed = std::numbers::pi_v<float>;
+constexpr float kTiltSpeed = 0.35f * std::numbers::pi_v<float>;
 
 // Radians per point dragged.
 constexpr float kDragTurn = 0.005f;
+
+// Points that a click may move before it is a drag.
+constexpr float kDragsFrom = 5.0f;
 
 // Fraction of the distance per notch.
 constexpr float kZoomStep = 0.1f;
 
 struct MovementKey {
   int key = 0;
-  int arrow = 0;
   float x = 0.0f;
   float z = 0.0f;
 };
 
 constexpr std::array<MovementKey, DoubleTap::kKeys> kMovement{{
-    {.key = KEY_W, .arrow = KEY_UP, .z = -1.0f},
-    {.key = KEY_S, .arrow = KEY_DOWN, .z = 1.0f},
-    {.key = KEY_A, .arrow = KEY_LEFT, .x = -1.0f},
-    {.key = KEY_D, .arrow = KEY_RIGHT, .x = 1.0f},
+    {.key = KEY_W, .z = -1.0f},
+    {.key = KEY_S, .z = 1.0f},
+    {.key = KEY_A, .x = -1.0f},
+    {.key = KEY_D, .x = 1.0f},
 }};
 
 int KeyOf(int slot) { return slot == 9 ? KEY_ZERO : KEY_ONE + slot; }
@@ -64,7 +68,41 @@ bool Writing() {
   return ImGui::GetIO().WantTextInput || PageFields().editing().has_value();
 }
 
+void Press::Start(Vector2 at) {
+  at_ = at;
+  dragged_ = false;
+}
+
+bool Press::Update(Vector2 at, bool down) {
+  if (!at_) {
+    return false;
+  }
+  dragged_ = dragged_ || Vector2Distance(*at_, at) > kDragsFrom;
+  if (down) {
+    return false;
+  }
+  at_.reset();
+  return !dragged_;
+}
+
+bool CommandHeld() {
+  return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) ||
+         IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER);
+}
+
+std::optional<int> PressedCommandNumber() {
+  for (int number = 1; CommandHeld() && number <= 9; ++number) {
+    if (IsKeyPressed(KEY_ZERO + number)) {
+      return number;
+    }
+  }
+  return std::nullopt;
+}
+
 std::optional<int> PressedHotbarKey() {
+  if (CommandHeld()) {
+    return std::nullopt;
+  }
   const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
   for (int slot = 0; slot < kHotbarKeys; ++slot) {
     if (IsKeyPressed(KeyOf(slot))) {
@@ -142,6 +180,8 @@ void Input::Read(const TouchControls& controls) {
                    .stick = controls.stick,
                    .pixels_per_point = controls.pixels_per_point},
                   GetFrameTime());
+  ground_clicked_ =
+      ground_.Update(GetMousePosition(), IsMouseButtonDown(MOUSE_BUTTON_LEFT));
 #ifdef __EMSCRIPTEN__
   if (listening_) {
     wheel_ = std::exchange(turned_, 0.0f);
@@ -164,7 +204,7 @@ std::array<bool, DoubleTap::kKeys> Input::MovementKeys() const {
   std::array<bool, DoubleTap::kKeys> down{};
   if (!Typing()) {
     std::ranges::transform(kMovement, down.begin(), [](const MovementKey& of) {
-      return IsKeyDown(of.key) || IsKeyDown(of.arrow);
+      return IsKeyDown(of.key);
     });
   }
   return down;
@@ -213,7 +253,7 @@ std::optional<int> Input::HotbarKey() const {
 }
 
 bool Input::HotbarKeyHeld(int slot) const {
-  return !Typing() && IsKeyDown(KeyOf(slot % kHotbarKeys));
+  return !Typing() && !CommandHeld() && IsKeyDown(KeyOf(slot % kHotbarKeys));
 }
 
 bool Input::ClickedWorld() const {
@@ -222,6 +262,14 @@ bool Input::ClickedWorld() const {
   }
   return !ImGui::GetIO().WantCaptureMouse &&
          IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+void Input::PressGround() {
+  if (TouchScreen()) {
+    ground_clicked_ = true;
+    return;
+  }
+  ground_.Start(GetMousePosition());
 }
 
 std::optional<Vector2> Input::PointerPosition() const {
@@ -250,32 +298,37 @@ bool Input::WalkHere() const {
 
 float Input::CameraTurn(float seconds) const {
   float turn = 0.0f;
-  if (!Typing() && IsKeyDown(KEY_Q)) {
+  if (!Typing() && (IsKeyDown(KEY_Q) || IsKeyDown(KEY_LEFT))) {
     turn += kTurnSpeed * seconds;
   }
-  if (!Typing() && IsKeyDown(KEY_E)) {
+  if (!Typing() && (IsKeyDown(KEY_E) || IsKeyDown(KEY_RIGHT))) {
     turn -= kTurnSpeed * seconds;
   }
   // On the web raylib maps a second finger to the right mouse button.
   if (TouchScreen()) {
     return turn - fingers_.drag().x / PixelsPerPoint() * kDragTurn;
   }
-  if (!ImGui::GetIO().WantCaptureMouse &&
-      IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-    turn -= GetMouseDelta().x * kDragTurn;
-  }
-  return turn;
+  return turn - Dragged().x * kDragTurn;
 }
 
-float Input::CameraTilt() const {
+float Input::CameraTilt(float seconds) const {
+  float tilt = 0.0f;
+  if (!Typing() && IsKeyDown(KEY_UP)) {
+    tilt += kTiltSpeed * seconds;
+  }
+  if (!Typing() && IsKeyDown(KEY_DOWN)) {
+    tilt -= kTiltSpeed * seconds;
+  }
   if (TouchScreen()) {
-    return fingers_.drag().y / PixelsPerPoint() * kDragTurn;
+    return tilt + fingers_.drag().y / PixelsPerPoint() * kDragTurn;
   }
-  if (ImGui::GetIO().WantCaptureMouse ||
-      !IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-    return 0.0f;
-  }
-  return GetMouseDelta().y * kDragTurn;
+  return tilt + Dragged().y * kDragTurn;
+}
+
+Vector2 Input::Dragged() const {
+  const bool right =
+      !ImGui::GetIO().WantCaptureMouse && IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+  return right || ground_.dragging() ? GetMouseDelta() : Vector2{0.0f, 0.0f};
 }
 
 float Input::CameraZoom() const {

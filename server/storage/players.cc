@@ -679,8 +679,7 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   const absl::StatusOr<Result> result = database_.Run(
       "SELECT name, x_mm, z_mm, experience, health, land, items_revision, "
       "quests, "
-      "gold, build, skin, hair_color, hair, shirt, faction, eyes, eye_lines, "
-      "mouth "
+      "gold, build, skin, hair_color, hair, faction, eyes, eye_lines, mouth "
       "FROM players "
       "WHERE id = ? AND world = ?",
       {std::to_string(id), world});
@@ -710,21 +709,13 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
     looks.set_skin(skin);
     looks.set_hair_color(hair_color);
     looks.set_hair(hair);
-    // NULL for characters created before shirt colors.
-    uint32_t shirt = 0;
-    if (!row[13].empty()) {
-      if (!absl::SimpleAtoi(row[13], &shirt)) {
-        return absl::InternalError("looks that aren't numbers");
-      }
-      looks.set_shirt(shirt);
-    }
     uint32_t eyes = 0;
     uint32_t lines = 0;
     uint32_t mouth = 0;
-    if (!row[15].empty() && !row[16].empty() && !row[17].empty()) {
-      if (!absl::SimpleAtoi(row[15], &eyes) ||
-          !absl::SimpleAtoi(row[16], &lines) ||
-          !absl::SimpleAtoi(row[17], &mouth)) {
+    if (!row[14].empty() && !row[15].empty() && !row[16].empty()) {
+      if (!absl::SimpleAtoi(row[14], &eyes) ||
+          !absl::SimpleAtoi(row[15], &lines) ||
+          !absl::SimpleAtoi(row[16], &mouth)) {
         return absl::InternalError("looks that aren't numbers");
       }
       looks.set_eyes(eyes);
@@ -790,7 +781,7 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
                         quests.professions().end()};
   player.quests_revision = quests.revision();
   // Read from Redis until the saver has written it to MySQL.
-  const std::string& faction = !row[14].empty() ? row[14] : hash[8];
+  const std::string& faction = !row[13].empty() ? row[13] : hash[8];
   if (!faction.empty() && !absl::SimpleAtoi(faction, &player.faction)) {
     return absl::InternalError("a saved faction that isn't a number");
   }

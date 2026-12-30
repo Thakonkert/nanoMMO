@@ -140,7 +140,6 @@ TEST_F(LoginTest, KeepsTheFaceThatWasChosen) {
   EXPECT_EQ(made.characters(0).looks().eyes(), 1u);
   EXPECT_EQ(made.characters(0).looks().eye_lines(), 1u);
   EXPECT_EQ(made.characters(0).looks().mouth(), 2u);
-  EXPECT_FALSE(made.characters(0).looks().has_shirt());
 
   request.set_name(name_.substr(0, 12) + "_old");
   request.mutable_looks()->clear_eyes();

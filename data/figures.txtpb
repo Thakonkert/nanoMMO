@@ -117,12 +117,12 @@ body {
     rings { at { y: 0.04 } width: 0.056 depth: 0.074 with: "Hips" share: 0.6 }
     rings { at { y: -0.03 } width: 0.076 depth: 0.082 with: "Hips" share: 0.2 }
     rings { at { y: -0.14 z: 0.004 } width: 0.078 depth: 0.082 }
-    rings { at { y: -0.3 z: 0.008 } width: 0.062 depth: 0.068 }
-    rings { at { y: -0.42 z: 0.007 } width: 0.047 depth: 0.051 }
-    rings { bone: "LeftLeg" at { y: 0.03 z: 0.008 } width: 0.05 depth: 0.055 with: "LeftUpLeg" share: 0.7 }
-    rings { bone: "LeftLeg" at { y: -0.03 z: 0.005 } width: 0.049 depth: 0.053 }
+    rings { at { y: -0.3 z: 0.006 } width: 0.06 depth: 0.063 }
+    rings { at { y: -0.42 z: 0.004 } width: 0.045 depth: 0.047 }
+    rings { bone: "LeftLeg" at { y: 0.03 z: 0.002 } width: 0.047 depth: 0.047 with: "LeftUpLeg" share: 0.7 }
+    rings { bone: "LeftLeg" at { y: -0.03 z: 0.0 } width: 0.047 depth: 0.047 }
     rings { bone: "LeftLeg" at { y: -0.075 z: -0.004 } width: 0.044 depth: 0.048 }
-    rings { bone: "LeftLeg" at { y: -0.17 z: -0.024 } width: 0.056 depth: 0.062 }
+    rings { bone: "LeftLeg" at { y: -0.17 z: -0.016 } width: 0.053 depth: 0.053 }
     rings { bone: "LeftLeg" at { y: -0.3 z: -0.03 } width: 0.046 depth: 0.048 }
     rings { bone: "LeftLeg" at { y: -0.5 z: -0.036 } width: 0.038 depth: 0.04 }
   }
@@ -276,14 +276,14 @@ hair_colors: 0xE2BA5CFF
 hair_colors: 0x969696FF
 
 # Looks offered for a new character.
-presets { build: 0 skin: 1 hair_color: 2 hair: 1 shirt: 0 eyes: 0 eye_lines: 1 mouth: 1 }
-presets { build: 1 skin: 4 hair_color: 0 hair: 0 shirt: 1 eyes: 1 eye_lines: 1 mouth: 2 }
-presets { build: 2 skin: 2 hair_color: 1 hair: 0 shirt: 4 eyes: 2 eye_lines: 1 mouth: 1 }
-presets { build: 3 skin: 0 hair_color: 2 hair: 3 shirt: 5 eyes: 1 eye_lines: 0 mouth: 3 }
-presets { build: 0 skin: 7 hair_color: 0 hair: 2 shirt: 2 eyes: 0 eye_lines: 0 mouth: 2 }
-presets { build: 1 skin: 5 hair_color: 1 hair: 1 shirt: 3 eyes: 2 eye_lines: 0 mouth: 3 }
-presets { build: 2 skin: 9 hair_color: 0 hair: 5 shirt: 4 eyes: 1 eye_lines: 1 mouth: 1 }
-presets { build: 3 skin: 3 hair_color: 4 hair: 4 shirt: 1 eyes: 2 eye_lines: 1 mouth: 0 }
+presets { build: 0 skin: 1 hair_color: 2 hair: 1 eyes: 0 eye_lines: 1 mouth: 1 }
+presets { build: 1 skin: 4 hair_color: 0 hair: 0 eyes: 1 eye_lines: 1 mouth: 2 }
+presets { build: 2 skin: 2 hair_color: 1 hair: 0 eyes: 2 eye_lines: 1 mouth: 1 }
+presets { build: 3 skin: 0 hair_color: 2 hair: 3 eyes: 1 eye_lines: 0 mouth: 3 }
+presets { build: 0 skin: 7 hair_color: 0 hair: 2 eyes: 0 eye_lines: 0 mouth: 2 }
+presets { build: 1 skin: 5 hair_color: 1 hair: 1 eyes: 2 eye_lines: 0 mouth: 3 }
+presets { build: 2 skin: 9 hair_color: 0 hair: 5 eyes: 1 eye_lines: 1 mouth: 1 }
+presets { build: 3 skin: 3 hair_color: 4 hair: 4 eyes: 2 eye_lines: 1 mouth: 0 }
 
 # Heights in head radii, with 1 at the crown and 0 at its middle.
 

@@ -117,7 +117,6 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 | Skin | the figures file's skins | `skin` | V16 |
 | Hair color | the figures file's hair colours | `hair_color` | V16 |
 | Hair | the figures file's hair styles | `hair` | V16 |
-| Shirt | the client's six player colours | `shirt` | V17 |
 | Shape of the eyes | the figures file's `eyes` | `eyes` | V24 |
 | Lines round the eyes | the figures file's `eye_lines` | `eye_lines` | V24 |
 | Mouth | the figures file's `mouths` | `mouth` | V24 |
@@ -131,10 +130,10 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 - The character listing carries each character's looks (`CharacterListing`'s `looks`) for the client
   preview.
 - A character made without looks (by the bots or the red-team client), and all characters from before
-  0.94.0, have NULL in all eight columns and no looks in the listing, and the character id picks how
-  they look. A 0.94.0 client sends no shirt, and a character with NULL in `shirt` alone gets its other
-  looks with a shirt colour picked by its id. The same goes for the eyes and the mouth of
-  characters from before V24.
+  0.94.0, have NULL in all seven columns and no looks in the listing, and the character id picks how
+  they look. The eyes and the mouth of characters from before V24 come from it too.
+- The column `shirt` from V17 held the color of a dyed starting shirt. The servers no longer read or write
+  it, since clothes are items.
 - Looks are fixed once the character is made.
 - A new character's `faction` is NULL (from V18) until it swears to a faction in the world (see
   [Factions](factions.md#factions)).
@@ -212,7 +211,7 @@ scripts/certificates.sh tls play.example.com 203.0.113.7
 |---|---|---|
 | Servers | certificate and key from `NANOMMO_TLS_CERTIFICATE` and `NANOMMO_TLS_KEY` | `tls/server.crt` and `tls/server.key` in the repository they were built from, or else in the folder they run in, as in Docker |
 | Bots | certificates signed by the authority in `NANOMMO_TLS_CA`, checking the server's name is on the certificate, as the client does | `tls/ca.crt` |
-| Client | the authority its player trusted for the server's address after comparing its fingerprint, kept in `authorities/` beside its settings, otherwise `NANOMMO_TLS_CA` ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)) | `tls/ca.crt` in a developer's build |
+| Client | the authority its player trusted for the server's address after comparing its fingerprint, kept in `authorities/` beside its settings, otherwise `NANOMMO_TLS_CA`, otherwise the one in the `authorities/` that the client ships ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md), [decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)) | `tls/ca.crt` in a developer's build |
 
 OpenSSL checks the name, and a refused handshake gives the reason, such as a name the certificate
 lacks, an authority from another copy of the repo, or an expired certificate. In Docker Compose the

@@ -12,7 +12,7 @@
             <select name="character" required>
                 @foreach ($characters as $character)
                     <option value="{{ $character->id }}" @selected(old('character') == $character->id)>
-                        {{ $character->name }} in {{ $character->world }}, with {{ $character->gold ?? 0 }} gold
+                        {{ $character->name }} in {{ $character->world }}, with {{ number_format($character->gold ?? 0) }} gold
                     </option>
                 @endforeach
             </select>
@@ -20,27 +20,25 @@
                 <small>{{ $message }}</small>
             @enderror
         </label>
-        <table>
-            <thead>
-                <tr>
-                    <th>Item</th>
-                    <th>Price</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($items as $id => $item)
-                    <tr>
-                        <td>{{ $item['name'] }}</td>
-                        <td>{{ $item['price'] }} gold</td>
-                        <td><button name="item" value="{{ $id }}">Buy</button></td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <ul class="wares">
+            @foreach ($items as $id => $item)
+                <li>
+                    <span class="hollow">
+                        @if (is_file(public_path("images/items/{$id}.webp")))
+                            <img src="/images/items/{{ $id }}.webp" width="192" height="192" alt="" loading="lazy">
+                        @endif
+                    </span>
+                    <span>
+                        <span class="name">{{ $item['name'] }}</span>
+                        <span class="gold">{{ number_format($item['price']) }} gold</span>
+                    </span>
+                    <button name="item" value="{{ $id }}" aria-label="Buy {{ $item['name'] }}">Buy</button>
+                </li>
+            @endforeach
+        </ul>
     </form>
     <h2>Deliveries</h2>
-    <table>
+    <div class="scroll"><table>
         <thead>
             <tr>
                 <th>Bought</th>
@@ -53,17 +51,17 @@
         <tbody>
             @forelse ($deliveries as $delivery)
                 <tr>
-                    <td>{{ $delivery->created_at }}</td>
+                    <td class="whole">{{ $delivery->created_at }}</td>
                     <td>{{ $delivery->name }}</td>
-                    <td>{{ $items[$delivery->item]['name'] ?? $delivery->item }}</td>
-                    <td>{{ $delivery->price }} gold</td>
-                    <td>{{ $delivery->refused_at ? 'Refused, as the gold fell short' : ($delivery->delivered_at ?? 'Waiting') }}</td>
+                    <td class="name">{{ $items[$delivery->item]['name'] ?? $delivery->item }}</td>
+                    <td class="whole">{{ number_format($delivery->price) }} gold</td>
+                    <td class="whole">{{ $delivery->refused_at ? 'Refused, as the gold fell short' : ($delivery->delivered_at ?? 'Waiting') }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5">What you buy shows here.</td>
+                    <td class="empty" colspan="5">What you buy shows here.</td>
                 </tr>
             @endforelse
         </tbody>
-    </table>
+    </table></div>
 </x-layout>

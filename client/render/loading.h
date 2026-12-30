@@ -15,6 +15,9 @@ class Loading {
   /// Starts the fade in. No effect if covering or covered.
   void Cover();
 
+  /// Opaque from the first frame, for the start of the client.
+  void CoverAtOnce();
+
   /// Fully opaque. Load the land now, since that blocks the frame.
   bool covered() const { return stage_ == Stage::kCovered; }
 
@@ -24,6 +27,10 @@ class Loading {
 
   /// Fades out, at the earliest after kShortest.
   void Lift();
+
+  /// In the first frame of the fade out, which is still opaque. A scene that
+  /// starts now is the first thing that the player sees.
+  bool lifts() const { return stage_ == Stage::kLifting && time_ == 0.0f; }
 
   void Update(float seconds);
 

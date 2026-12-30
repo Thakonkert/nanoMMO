@@ -61,6 +61,8 @@ struct Settings {
   GraphicsSettings graphics;
   InterfaceSettings ui;
   ServerSettings servers;
+  /// See PrologueDue().
+  bool prologue_seen = false;
 
   bool operator==(const Settings&) const = default;
 };

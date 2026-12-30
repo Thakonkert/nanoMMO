@@ -179,8 +179,7 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
       picked_ = id;
       giving_up_ = false;
     }
-    looks::Say(draw, picked ? fonts.bold : fonts.text, Ui(24.0f),
-               {at.x, at.y + Ui(8.0f)},
+    looks::Say(draw, fonts.title, Ui(33.0f), {at.x, at.y + Ui(2.0f)},
                picked || here.hovered ? looks::kChalk : looks::kAsh,
                NameOf(quest->second));
     const bool ready = Finished(quest->second, kills);
@@ -244,7 +243,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   const float left = origin.x;
   float y = origin.y;
   const float read = std::min(Ui(760.0f), page.wide() - Ui(12.0f));
-  const float edge = Ui(page.small ? 6.0f : 12.0f);
+  const float edge = Ui(3.0f);
   const float tall = Ui(page.small ? 142.0f : 262.0f);
   looks::DrawScene(draw, {left + edge, y + edge}, {left + read, y + tall},
                    SceneOf(content_, picked_, quest));
@@ -295,8 +294,11 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
         prize.count() > 1 ? absl::Substitute(Tr("$0 x$1"), NameOf(item->second),
                                              prize.count())
                           : NameOf(item->second);
-    looks::Say(draw, fonts.text, label, {x, under}, looks::kAsh, name);
-    x += std::max(side, looks::Extent(fonts.text, label, name).x) + Ui(34.0f);
+    const float letters = Ui(24.0f);
+    looks::Say(draw, fonts.title, letters, {x, under - Ui(4.0f)}, looks::kAsh,
+               name);
+    x +=
+        std::max(side, looks::Extent(fonts.title, letters, name).x) + Ui(34.0f);
   }
   y = under + Ui(page.small ? 40.0f : 56.0f);
   if (!quest.has_kill()) {

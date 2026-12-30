@@ -189,20 +189,52 @@ TEST_F(TrustTest, TakesTheOneTrustedForTheAddressBeforeOurs) {
   const std::string saved = *nanommo::AuthorityFile(Folder(), "order", 7778);
   std::filesystem::remove(saved);
   SetOurs("ours.crt");
-  EXPECT_EQ(nanommo::AuthorityFor(saved, true), "ours.crt");
-  EXPECT_EQ(nanommo::AuthorityFor(saved, false), "ours.crt");
+  const std::string shipped = Written("shipped", kOtherPem);
+  EXPECT_EQ(nanommo::AuthorityFor(saved, shipped, true), "ours.crt");
+  EXPECT_EQ(nanommo::AuthorityFor(saved, shipped, false), "ours.crt");
 
   ASSERT_TRUE(nanommo::SaveAuthority(saved, "order", kPem, "2026-12-12").ok());
-  EXPECT_EQ(nanommo::AuthorityFor(saved, true), saved);
-  EXPECT_EQ(nanommo::AuthorityFor(saved, false), saved);
+  EXPECT_EQ(nanommo::AuthorityFor(saved, shipped, true), saved);
+  EXPECT_EQ(nanommo::AuthorityFor(saved, shipped, false), saved);
+}
+
+TEST_F(TrustTest, TakesTheOneShippedForAnAddressNobodyTrustedYet) {
+  const std::string saved = *nanommo::AuthorityFile(Folder(), "unmet", 7778);
+  std::filesystem::remove(saved);
+  const std::string shipped = Written("shipped", kOtherPem);
+
+  EXPECT_EQ(nanommo::AuthorityFor(saved, shipped, true), shipped);
+  EXPECT_EQ(nanommo::AuthorityFor(saved, shipped, false), shipped);
+}
+
+TEST_F(TrustTest, ShipsTheAuthorityOfOurServers) {
+  const std::optional<nanommo::SavedAuthority> ours =
+      nanommo::TrustedFor("nanommo-live.nenuadrian.com");
+
+  ASSERT_TRUE(ours);
+  EXPECT_EQ(ours->fingerprint,
+            "79:0E:C9:14:B6:4D:C2:CF:07:39:33:6B:D9:3D:8B:D5:"
+            "60:E0:4B:52:4A:62:B3:E7:A7:0D:12:73:DB:40:01:5A");
+  EXPECT_FALSE(nanommo::TrustedFor("nanommo-live.nenuadrian.com:7800"));
+  EXPECT_TRUE(
+      nanommo::Servers::Create("nanommo-live.nenuadrian.com", false).ok());
+}
+
+TEST_F(TrustTest, StartsAtTheHostGivenThenTheLastThenTheDefault) {
+  const nanommo::ServerRow first = nanommo::FirstServerRow(std::nullopt, "");
+  EXPECT_FALSE(first.address.empty());
+  EXPECT_EQ(first.address, first.hint);
+  EXPECT_EQ(nanommo::FirstServerRow(std::nullopt, "last").address, "last");
+  EXPECT_EQ(nanommo::FirstServerRow("given", "last").address, "given");
 }
 
 TEST_F(TrustTest, LeavesATlsFolderToADevelopersBuild) {
   const std::string saved = *nanommo::AuthorityFile(Folder(), "unmet", 7778);
   std::filesystem::remove(saved);
-  EXPECT_EQ(nanommo::AuthorityFor(saved, true), std::nullopt);
+  const std::string shipped = Folder() + "/none.pem";
+  EXPECT_EQ(nanommo::AuthorityFor(saved, shipped, true), std::nullopt);
   const std::optional<std::string> developers =
-      nanommo::AuthorityFor(saved, false);
+      nanommo::AuthorityFor(saved, shipped, false);
   ASSERT_TRUE(developers);
   EXPECT_TRUE(developers->ends_with("tls/ca.crt")) << *developers;
 }

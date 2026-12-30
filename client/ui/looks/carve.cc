@@ -202,6 +202,19 @@ void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
   Fullness(draw, min, size, share, seed, color);
 }
 
+void BloodMeter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
+                uint32_t seed, float before) {
+  constexpr float kUpper = 0.46f;
+  Meter(draw, min, max, share, seed, kBlood, before);
+  const AsDrawn drawn(draw);
+  const float tall = max.y - min.y;
+  // The splinters at the end of the fill reach past max.x.
+  draw->PushClipRect({min.x - tall, min.y},
+                     {max.x + tall, std::round(min.y + kUpper * tall)}, true);
+  Fullness(draw, min, {max.x - min.x, tall}, share, seed, kFreshBlood);
+  draw->PopClipRect();
+}
+
 ImVec2 RibbonSize(ImFont* font, float size, const std::string& text) {
   const ImVec2 extent = Extent(font, size, text);
   return {extent.x + 2.0f * Ui(8.0f), extent.y + 2.0f * Ui(2.0f)};
@@ -212,27 +225,6 @@ ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
   WriteOver(draw, font, size, {at.x + Ui(8.0f), at.y + Ui(2.0f)}, Lit(color),
             text);
   return Plus(at, RibbonSize(font, size, text));
-}
-
-void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
-  const ImVec2 size{max.x - min.x, max.y - min.y};
-  Stamped(draw, min, StampKey("paper", seed, kSheet, size.x, size.y),
-          [&](ImVec2 at) {
-            const ImVec2 far = Plus(at, size);
-            const ImVec2 middle{(at.x + far.x) / 2.0f, (at.y + far.y) / 2.0f};
-            const float lean = Ui(3.4f) / std::max(size.x, size.y);
-            const Path rect = Rect(at, far);
-            Fill(draw,
-                 Moved(Turned(Knifed(rect, seed, Ui(16.0f), Ui(2.4f)), middle,
-                              1.7f * lean),
-                       Ui(ImVec2{5.0f, 7.0f})),
-                 Faded(kInk, 0.7f));
-            Fill(draw,
-                 Turned(Knifed(rect, seed + 1u, Ui(16.0f), Ui(2.4f)), middle,
-                        -lean),
-                 kUnder);
-            Fill(draw, Knifed(rect, seed + 2u, Ui(14.0f), Ui(2.0f)), kSheet);
-          });
 }
 
 void Rule(ImDrawList* draw, float left, float right, float y, uint32_t seed,

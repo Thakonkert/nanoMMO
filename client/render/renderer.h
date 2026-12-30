@@ -294,6 +294,15 @@ class Renderer {
     held_poses_.Hit(monster, player);
   }
 
+  /// See Reactions::Hurt().
+  void Hurt(uint32_t player, uint32_t amount) {
+    reactions_.Hurt(player, amount);
+    held_poses_.Hurt(player);
+  }
+
+  /// See Fx::set_battle().
+  void set_battle(bool battle) { fx_->set_battle(battle); }
+
   /// Strength of a heavy hit, [0, 1]. Fades out over kJoltTime seconds.
   static constexpr float kJoltTime = 0.45f;
   void Jolt(float strength);
@@ -345,7 +354,7 @@ class Renderer {
 
   void Dress();
   void UseShaders();
-  static std::array<Shader, 3> LoadCellShaders();
+  static std::array<Shader, 2> LoadCellShaders();
   /// Shares the plane, the light map, the sky, the weather and the physics out
   /// among the lands.
   void ShareOut();
@@ -395,7 +404,9 @@ class Renderer {
   /// The steps of Animate().
   void AnimateFigures(float seconds);
   void MovePets(float seconds);
-  void SendHearts(Pet& pet);
+  /// From an animal under a hand, with the number that have risen.
+  void SendHearts(const Figure& animal, const Characters* looks, int& hearts);
+  void RaiseAnimals(const std::set<uint32_t>& petted, float seconds);
   /// The pet item that `owner` wears, or 0.
   uint32_t PetWornBy(const Figure& owner) const;
   /// Of the water at the owner or at the pet, whichever is deeper.
@@ -443,7 +454,7 @@ class Renderer {
   /// Teaches limbs_ what comes off it.
   std::unique_ptr<Characters> MonsterLooks(uint32_t id);
   /// Null for a rig without the legs it needs.
-  std::unique_ptr<Characters> LooksOf(const std::string& body, float height,
+  std::unique_ptr<Characters> LooksOf(const monsters::Body& body, float height,
                                       float walk, float run,
                                       bool heels = false) const;
   /// [0, 1]. 0 at night or with shadows off.
@@ -581,8 +592,8 @@ class Renderer {
   Shader character_shader_;
   Shader depth_shader_;
   Shader submerged_shader_;
-  /// For the cells of figures, for still ones and for fog.
-  std::array<Shader, 3> cell_shaders_;
+  /// For the cells of figures and for still ones.
+  std::array<Shader, 2> cell_shaders_;
   /// By kind and variant, built when first drawn.
   mutable std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<PartCells>>
       spider_cells_;
@@ -629,6 +640,8 @@ class Renderer {
   LazyCharacters npc_looks_;
   LazyCharacters pet_looks_;
   std::map<uint64_t, Pet> pets_;
+  // By NPC id.
+  std::map<uint32_t, Petting> pettings_;
   std::unique_ptr<Cloaks> cloaks_;
   std::unique_ptr<DropModels> drop_models_;
   LazyCharacters mount_looks_;

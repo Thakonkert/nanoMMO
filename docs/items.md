@@ -6,7 +6,7 @@ Players carry items in a bag, wear them in nine slots and use them up as potions
 |---|---|
 | Bag | 36 slots |
 | Worn | Main hand, off hand, head, back, body, legs, feet, pet, mount |
-| Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
+| Starting kit (`starting` in the items file) | Sword in hand, Plain Jacket, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
 | Gold | Up to a billion (`Inventory::kMostGold`) |
 | Health Potion | Heals 40, one per 10 s |
 | Minor Health Potion | Heals 20, one per 5 s, twenty to a slot |
@@ -20,9 +20,28 @@ Worn items add their damage to the blows the player lands, with a weapon or a sk
 the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
 one swung. A second weapon can be worn in the off hand, where it adds half its damage, rounded
 down, to the blows as worn items add theirs, which takes a quick Strike with two Swords from 8 to
-12 at the first level. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
+12 at the first level. A [two-handed weapon](#two-handed-weapons) leaves the off hand empty and has more
+damage for it. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
 server sums it all when worn items change and when a potion starts or runs out. Some items roll
 modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
+
+## Two-handed weapons
+
+An item with `two_handed` in its `equip` is worn in the main hand and takes the off hand as well.
+
+| Weapon | Damage | Reach | Swing |
+|---|---|---|---|
+| Greatsword | 38 | 2.6 m | 2.6 s |
+| Halberd | 36 | 2.8 m | 2.6 s |
+| Crystal Staff | 25 | 2 m | 2 s |
+
+- Putting one on sends what is in the off hand to the bag, and putting something in the off hand sends the
+  two-handed weapon there (`Inventory::Move`). The move is refused when the bag has no slot for it.
+- The empty slot of the off hand shows the weapon faded, and its tooltip says that it takes both hands.
+- The other weapons are one-handed and go with a shield or a second weapon, the Spear among them.
+- A character saved with a shield or a second weapon beside one of the three has it moved to the bag on joining
+  (`Inventory::FreeOffHand`). It stays worn until the bag has a slot for it.
+- The left hand holds the weapon at the `second_grip` of its look ([Weapons](figures.md#weapons)).
 
 ## Armor
 
@@ -52,11 +71,13 @@ those of another.
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
   cap. The jerkin includes the mail of the sleeves and the skirt.
 - A helm is worn in place of the hair (`covers_hair` in the items file), while a cap is worn over it.
-- The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
+- The hood of the jacket lies on the back as an open pouch, over a cloak, until a Black Hood is worn, which draws it
   up over the head with the hair pressed under it.
 - The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
   [Figures](figures.md#figures)), which widen with the build of the player.
 - The client joins all pieces a player wears into one mesh, which is drawn at once.
+
+![The Black Hood on the head and the hood of the jacket on the back, from five sides](screens/hoods.webp)
 
 ## Cloaks
 
@@ -89,11 +110,12 @@ fight. The Merchant and the website shop sell four.
 ## The bag
 
 I opens the bag, with what you wear at its left. The Character tab of the menu, on C, has both as
-well, for as much of the bag as can be worn. Dragging moves, stacks, swaps, wears or removes an item (Shift
+well, for as much of the bag as can be worn. The figure between them stands at rest and turns with a drag
+(`FitFigure` in `client/ui/character_screen.h`). Dragging moves, stacks, swaps, wears or removes an item (Shift
 for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
 library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
 question, double-click uses, wears or removes, and right-click opens a menu. A weapon worn by a
-double-click or the menu goes in the off hand while the main hand holds one and the off hand is
+double-click or the menu goes in the off hand while the main hand holds a one-handed one and the off hand is
 free. The bag shows a move at once (`client/net/predicted_bag.h`) by applying it to a copy with
 those rules, until the server bag comes back at a new revision, or for a second if it doesn't, as
 after a refusal.
@@ -120,12 +142,12 @@ off.
 | Kind | Loot (chance, count) |
 |---|---|
 | Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
-| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1, Battle Axe 0.05, Sabre 0.05 |
-| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05, Riveted Jerkin 0.05, Mail Leggings 0.05 |
-| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05, Steel Breastplate 0.05, Steel Helm 0.05 |
+| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Shield 0.1, Battle Axe 0.05, Sabre 0.05 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Shield 0.25, War Hammer 0.05, Riveted Jerkin 0.05, Mail Leggings 0.05 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Shield 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05, Steel Breastplate 0.05, Steel Helm 0.05 |
 | Spider | Bone 0.6 (1–3), Minor Health Potion 0.3, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
-| Living Armor | Bone 0.5 (1–3), Greater Health Potion 0.25, Ash Buckler 0.15, Steel Breastplate 0.04, Steel Leg Plates 0.06, Steel Boots 0.06, Steel Helm 0.06 |
-| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
+| Living Armor | Bone 0.5 (1–3), Greater Health Potion 0.25, Ash Shield 0.15, Steel Breastplate 0.04, Steel Leg Plates 0.06, Steel Boots 0.06, Steel Helm 0.06 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Shield 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
 - Bones, crystals and herbs are what recipes are made from (see [Crafting](crafting.md)).
 - Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
@@ -213,7 +235,8 @@ The model of an item comes from the first of these that its look has.
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 
 - `length` and `grip` size a held model and say where the hand holds it, as a share of the length
-  from the bottom.
+  from the bottom. `second_grip` is the place of the left hand in the same way, for a two-handed weapon or for a
+  tool such as a pickaxe, which the left hand takes when it's free.
 - The weapons fill in what they leave out from `Filled` in
   `common/content/weapons.cc`, so that `polearm {}` is a plain spear, and the sizes of all but the sword are in
   metres, which keeps a head its size on a longer shaft ([Weapons](figures.md#weapons)).
@@ -221,8 +244,10 @@ The model of an item comes from the first of these that its look has.
   past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
   and the Morning Star its ember points.
 - `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword.
-- `dyed` draws worn parts in the colour of the player who wears them, which the starting Linen
-  Shirt takes.
+- Worn parts have to cover the body on all four builds. `KeepsTheBodyInsideAllClothesOnEachBuild` in
+  `client/figures/characters_test.cc` looks for skin on the chest and the legs, from the front and the back.
+- `dyed` draws worn parts in the color of who wears them, which the Linen Shirt of the townspeople
+  takes from the `color` of their kind.
 - `covers_hair` draws an item for the head in place of the hair, as a closed helm is worn, while
   `tucks_hair` presses the hair to the head under it.
 - `hood` holds parts of a garment that lie on the back, over a cloak. They are left out while the
@@ -243,7 +268,7 @@ without needing a drawing, and keeps it as a texture of 512 pixels until the con
 |---|---|
 | View | `ViewOf` picks the side by the item's slot, such as boots from the side, a cloak spread open from behind and a cap from the front |
 | Fit | Draws the model small, reads the box it covers, and moves the camera until the longer side fills 85 % of the tile |
-| Print | `client/shaders/print.frag` gives it a bold outer line, a thinner one where its parts meet, a flat color lifted for paper, and hatching on the side away from the light |
+| Print | `client/shaders/print.frag` gives it a light outer line, a thinner one where its parts meet, a flat color darkened for the hollow it lies in, and hatching on the side away from the light |
 
 A fishing rod's print has a line and a hook, which the rod in a hand leaves out.
 
@@ -257,7 +282,7 @@ An item that lies on the ground as a drop is the same model, turned by `LayDown`
 | Weapon | Stuck in the earth by its head, at 62°, and a mace resting on its head. On paving and floors it lies flat, tipped until it rests on its points of contact |
 | Bone, rod, fish, flask | Flat, tipped until it rests on its points of contact |
 | Shield | On its back |
-| Tunic, shirt, trousers | On their back, flattened to 40 % |
+| Tunic, jacket, trousers | On their back, flattened to 40 % |
 | Cloak | Rolled up, with the lining in the turns of the roll and two straps in its trim |
 | Cap, boots, shoes, pet | Upright |
 | Horse, griffin | Upright, 0.6 m long |
@@ -288,6 +313,13 @@ The Crystal Sword sets the glow of its core line and takes the rest of its look 
 --8<-- "data/items.txtpb:crystal-sword"
 ```
 
+The Bone Shield goes in the off hand. It's a tower of hide, 1.24 m high with its horns, whose ribs, rim
+and horns take the color of its `steel`.
+
+```protobuf
+--8<-- "data/items.txtpb:bone-shield"
+```
+
 The Spear is a plain polearm with a tassel, longer than a sword and held a third of the way up,
 which gives it 2.6 m of reach.
 
@@ -299,7 +331,7 @@ which gives it 2.6 m of reach.
 
 1. Add an `items` entry with the next free id, one that `retired` doesn't list, and the parts it
    needs.
-2. Give it a look, a `sword`, `polearm`, `axe`, `mace`, `staff`, `flask`, `bone` or `fish`
+2. Give it a look, a `sword`, `polearm`, `axe`, `mace`, `staff`, `shield`, `flask`, `bone` or `fish`
    with its colours, `parts` for something worn, or a `pet`. Its picture is made from that.
 3. Put it where players get it, as `loot` of a kind of monster (`monsters.txtpb`), a quest reward
    (`quests.txtpb`), a recipe output (`recipes.txtpb`), something an NPC `sells` (`npcs.txtpb`) or the
@@ -313,6 +345,8 @@ the error (`common/content/items.cc`).
 | Rule | Error |
 |---|---|
 | A weapon is held in `SLOT_MAIN_HAND` | the `<name>` is a weapon, so it's held in the main hand |
+| A two-handed item goes in `SLOT_MAIN_HAND` and has a `second_grip` | the `<name>` is two-handed, which needs the main hand and a second_grip |
+| The `second_grip` is from 0 to 1 of the way up and at least 0.1 m from the `grip` | the `<name>`'s look: the hands hold it 0.3 and 0.32 of the way up its 2 m, where they need 0.1 m between them |
 | A worn item has a slot | the `<name>` is worn, but has no slot to be worn in |
 | An item that stacks isn't worn and rolls nothing | the `<name>` stacks, so it can't be worn, or roll its own |
 | A modifier names a stat, and a roll's `min` is at most its `max` | the `<name>` adds to no stat, or rolls from `<min>` to `<max>` on `<stat>` |
@@ -320,7 +354,8 @@ the error (`common/content/items.cc`).
 | The `starting` kit names items that exist, a slot's worth each | a new player starts with `<count>` of the `<name>`, which don't fit in a slot |
 | A forged weapon is longer than 0 and held from 0 to 1 of the way up | the `<name>`'s look: a weapon `<length>` m long, held `<grip>` of the way up, ... |
 | A weapon's sizes are above 0, or at least 0 for a part it can go without | the `<name>`'s look: a polearm's shaft is -0.03, where it needs more than 0 |
-| Counts stay under a ceiling (64 turns of wrapping, 32 bands, 48 flanges or spikes, 6 strands, 16 knots, 12 prongs, 24 shards, 12 roots) | the `<name>`'s look: a mace has 4000 flanges or spikes, past the most, 48 |
+| Counts stay under a ceiling (64 turns of wrapping, 32 bands, 48 flanges or spikes, 6 strands, 16 knots, 12 prongs, 24 shards, 12 roots, 12 pairs of ribs, 24 cracks) | the `<name>`'s look: a mace has 4000 flanges or spikes, past the most, 48 |
+| The rim of a shield is under half of its width, and its horns under half of its height | the `<name>`'s look: a shield's horns are 0.8, where they're under half of its height, 1.24 |
 | A head leaves 10 cm of shaft under it | the `<name>`'s look: a polearm's head takes 1.47 m of its 1.5 m, which leaves less than 0.1 m of shaft |
 | A sword's blade and point are shares of it, its curve is from -0.5 to 0.5 and a crystal's `uneven` from 0 to 1, an axe has 1 or 2 blades with its edge past the haft, and a staff's twist and a glow stay in range, a glow from 0 to 10 | the `<name>`'s look: an axe has 3 blades, where it has 1 or 2 |
 

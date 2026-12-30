@@ -272,6 +272,10 @@ msgid "$0, rolled"
 msgstr "$0, la noroc"
 
 #: client/ui/bag_window.cc
+msgid "Takes both hands"
+msgstr "Ocupă ambele mâini"
+
+#: client/ui/bag_window.cc
 msgid "Harvests $0% faster"
 msgstr "Recoltează cu $0% mai repede"
 
@@ -290,10 +294,6 @@ msgstr "$0 timp de $1 s, câte una la $2 s"
 #: client/ui/bag_window.cc
 msgid "$0 for $1 s"
 msgstr "$0 timp de $1 s"
-
-#: client/ui/bag_window.cc client/ui/character_screen.cc
-msgid "Empty"
-msgstr "Gol"
 
 #: client/ui/bag_window.cc
 msgid "Offered in the trade"
@@ -319,10 +319,6 @@ msgstr "Împărțire"
 #: client/ui/bag_window.cc
 msgid "Drop"
 msgstr "Lăsare pe jos"
-
-#: client/ui/bag_window.cc
-msgid "Bag"
-msgstr "Rucsac"
 
 #: client/ui/bag_window.cc
 msgid "Drop?"
@@ -392,6 +388,10 @@ msgid "meters a second, running"
 msgstr "metri pe secundă, în fugă"
 
 #: client/ui/character_screen.cc
+msgid "Empty"
+msgstr "Gol"
+
+#: client/ui/character_screen.cc
 msgid "In your bag, to wear"
 msgstr "De purtat, din rucsac"
 
@@ -414,10 +414,6 @@ msgstr "Șoapte"
 #: client/ui/chat_window.cc client/ui/login_screen.cc
 msgid "Server"
 msgstr "Server"
-
-#: client/ui/chat_window.cc
-msgid "/design opens a window to design your own skill."
-msgstr "/design deschide o fereastră în care se creează o abilitate proprie."
 
 #: client/ui/chat_window.cc
 msgid "/s and a line says it to the players nearby."
@@ -690,65 +686,6 @@ msgstr "Renaștere"
 msgid "Respawn in $0"
 msgstr "Renaștere în $0"
 
-#: client/ui/design_window.cc
-msgid "Shape"
-msgstr "Formă"
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc
-msgid "Element"
-msgstr "Element"
-
-#: client/ui/design_window.cc
-msgid "Modifier"
-msgstr "Modificator"
-
-#: client/ui/design_window.cc client/ui/skills_window.cc
-msgid "Design a skill"
-msgstr "Crearea unei abilități"
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc
-msgid "None"
-msgstr "Niciunul"
-
-#: client/ui/design_window.cc
-msgid "Pick a shape and an element."
-msgstr "Se alege o formă și un element."
-
-#: client/ui/design_window.cc
-msgid "$0 damage, $1 m reach, ready again after $2 s."
-msgstr "$0 daune, rază de $1 m, gata din nou după $2 s."
-
-#: client/ui/design_window.cc
-msgid "It burns for $0 a second, for $1 s."
-msgstr "Arde cu $0 pe secundă, timp de $1 s."
-
-#: client/ui/design_window.cc
-msgid "It slows a monster to half speed for $0 s."
-msgstr "Încetinește un monstru la jumătate de viteză timp de $0 s."
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc client/ui/social_page.cc
-msgid "Its name"
-msgstr "Numele ei"
-
-#: client/ui/design_window.cc server/world/world_combat.cc
-msgid "You've designed that skill already."
-msgstr "Abilitatea aceasta e deja creată."
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc server/world/world_combat.cc
-msgid "You have as many designed skills as you can keep."
-msgstr "S-a atins numărul maxim de abilități create."
-
-#: client/ui/design_window.cc client/ui/skill_creator.cc
-msgid "You can design $0 more skill."
-msgid_plural "You can design $0 more skills."
-msgstr[0] "Se mai poate crea $0 abilitate."
-msgstr[1] "Se mai pot crea $0 abilități."
-msgstr[2] "Se mai pot crea $0 de abilități."
-
-#: client/ui/design_window.cc
-msgid "Design"
-msgstr "Creare"
-
 #: client/ui/duel_window.cc
 msgid "Fight!"
 msgstr "La luptă!"
@@ -931,8 +868,8 @@ msgid "The magic over a gate leads to another land. Tap it to go through."
 msgstr "Magia de deasupra unei porți duce într-un alt ținut. O atingere pe ea trece prin poartă."
 
 #: client/ui/help.cc
-msgid "W A S D, or the arrows, walk, and Shift runs."
-msgstr "Cu W A S D sau cu săgețile se merge, iar cu Shift se aleargă."
+msgid "W A S D walk, and Shift runs."
+msgstr "Cu W A S D se merge, iar cu Shift se aleargă."
 
 #: client/ui/help.cc
 msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
@@ -955,8 +892,8 @@ msgid "A mount with wings takes off when you hold Space. Space then climbs, and 
 msgstr "O montură cu aripi își ia zborul cu Space ținut apăsat. Apoi Space o urcă, iar V o coboară până aterizează."
 
 #: client/ui/help.cc
-msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
-msgstr "Q și E, sau butonul din dreapta ținut apăsat, rotesc camera, iar rotița mouse-ului apropie și depărtează."
+msgid "Drag the open ground, or hold the right button, to turn the camera. The arrows turn it too, as Q and E do, and the mouse wheel zooms in and out."
+msgstr "Trăgând de pământul liber, sau cu butonul din dreapta ținut apăsat, se rotește camera. O rotesc și săgețile, la fel ca Q și E, iar rotița mouse-ului apropie și depărtează."
 
 #: client/ui/help.cc
 msgid "The magic over a gate leads to another land. Press F beside it, or click it, to go through."
@@ -1449,10 +1386,6 @@ msgstr "Păr"
 msgid "Hair color"
 msgstr "Culoarea părului"
 
-#: client/ui/login_screen.cc
-msgid "Shirt"
-msgstr "Cămașă"
-
 #: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Create"
 msgstr "Creare"
@@ -1474,8 +1407,8 @@ msgid "Nobody has drawn a map of this land."
 msgstr "Ținutul acesta nu are încă o hartă desenată."
 
 #: client/ui/menu.cc
-msgid "W A S D, or the arrows"
-msgstr "W A S D sau săgețile"
+msgid "W A S D"
+msgstr "W A S D"
 
 #: client/ui/menu.cc
 msgid "Walk, and dash on a double tap"
@@ -1554,12 +1487,16 @@ msgid "Go through it"
 msgstr "Trecere prin poartă"
 
 #: client/ui/menu.cc
-msgid "Q and E, or hold the right button"
-msgstr "Q și E, sau butonul din dreapta ținut apăsat"
+msgid "Drag the ground, or with the right button"
+msgstr "Tragerea de pământ sau cu butonul din dreapta"
 
 #: client/ui/menu.cc
 msgid "Turn the camera"
 msgstr "Rotirea camerei"
+
+#: client/ui/menu.cc
+msgid "The arrows, or Q and E"
+msgstr "Săgețile sau Q și E"
 
 #: client/ui/menu.cc
 msgid "Mouse wheel"
@@ -1612,6 +1549,14 @@ msgstr "Modul foto, lumea fără interfață"
 #: client/ui/menu.cc
 msgid "Stats for nerds, and the world as its wires"
 msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
+
+#: client/ui/menu.cc
+msgid "Cmd or Ctrl with 1 to 8, in the menu"
+msgstr "Cmd sau Ctrl cu 1 până la 8, în meniu"
+
+#: client/ui/menu.cc
+msgid "Its tabs, from the top"
+msgstr "Filele lui, de sus în jos"
 
 #: client/ui/menu.cc
 msgid "Enter"
@@ -2256,12 +2201,55 @@ msgid "Finishing blow"
 msgstr "Lovitura finală"
 
 #: client/ui/skill_creator.cc
+msgid "$0 damage, ready again after $1 s."
+msgstr "$0 daune, gata din nou după $1 s."
+
+#: client/ui/skill_creator.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr "$0 daune, rază de $1 m, gata din nou după $2 s."
+
+#: client/ui/skill_creator.cc
+msgid "It burns for $0 a second, for $1 s."
+msgstr "Arde cu $0 pe secundă, timp de $1 s."
+
+#: client/ui/skill_creator.cc
+msgid "It slows a monster to half speed for $0 s."
+msgstr "Încetinește un monstru la jumătate de viteză timp de $0 s."
+
+#: client/ui/skill_creator.cc
+msgid "Shape"
+msgstr "Formă"
+
+#: client/ui/skill_creator.cc
+msgid "Element"
+msgstr "Element"
+
+#: client/ui/skill_creator.cc
+msgid "Modifier"
+msgstr "Modificator"
+
+#: client/ui/skill_creator.cc client/ui/social_page.cc
+msgid "Its name"
+msgstr "Numele ei"
+
+#: client/ui/skill_creator.cc
 msgid "You have it, on $0."
 msgstr "E pregătită, pe tasta $0."
 
 #: client/ui/skill_creator.cc
 msgid "You have it. It's with your skills."
 msgstr "E pregătită și se află printre abilități."
+
+#: client/ui/skill_creator.cc server/world/world_combat.cc
+msgid "You have as many designed skills as you can keep."
+msgstr "S-a atins numărul maxim de abilități create."
+
+#: client/ui/skill_creator.cc
+msgid "You can design $0 more skill."
+msgid_plural "You can design $0 more skills."
+msgstr[0] "Se mai poate crea $0 abilitate."
+msgstr[1] "Se mai pot crea $0 abilități."
+msgstr[2] "Se mai pot crea $0 de abilități."
 
 #: client/ui/skill_creator.cc
 msgid "Pick two to five moves. Each goes on from the one before."
@@ -2280,12 +2268,12 @@ msgid "The moves decide how hard it hits and how long it rests."
 msgstr "Mișcările hotărăsc cât de tare lovește și după cât timp e gata din nou."
 
 #: client/ui/skill_creator.cc
-msgid "$0 damage, ready again after $1 s."
-msgstr "$0 daune, gata din nou după $1 s."
-
-#: client/ui/skill_creator.cc
 msgid "Moves"
 msgstr "Mișcări"
+
+#: client/ui/skill_creator.cc
+msgid "Spell"
+msgstr "Vrajă"
 
 #: client/ui/skill_creator.cc
 msgid "Five moves are the most. Click one below the figure to take it out."
@@ -2295,6 +2283,10 @@ msgstr "Cel mult cinci mișcări. Un clic pe una de sub personaj o scoate."
 msgid "Click a move to add it at the end."
 msgstr "Un clic pe o mișcare o adaugă la sfârșit."
 
+#: client/ui/skill_creator.cc
+msgid "None"
+msgstr "Niciunul"
+
 #: client/ui/skills_window.cc
 msgid "Trainers teach skills, and they go here."
 msgstr "Abilitățile învățate de la antrenori apar aici."
@@ -2302,6 +2294,10 @@ msgstr "Abilitățile învățate de la antrenori apar aici."
 #: client/ui/skills_window.cc client/ui/viewer_window.cc
 msgid "Emotes"
 msgstr "Gesturi"
+
+#: client/ui/skills_window.cc
+msgid "Design a skill"
+msgstr "Crearea unei abilități"
 
 #: client/ui/skills_window.cc
 msgid "On your skill buttons."
@@ -3406,6 +3402,10 @@ msgid "There's no such place."
 msgstr "Locul acesta nu există."
 
 #: server/world/inventory.cc
+msgid "There's no room in your bag for the $0."
+msgstr "Nu e loc în rucsac pentru $0."
+
+#: server/world/inventory.cc
 msgid "That stack is full."
 msgstr "Locul acela e plin."
 
@@ -3641,6 +3641,11 @@ msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru răsplăți."
 msgid "You've done $0, for $1."
 msgstr "Misiunea „$0” e gata, cu răsplata: $1."
 
+#. $0 and $1 are quests, of which a player can do one.
+#: server/world/quests.cc
+msgid "You've chosen $0, which closes $1."
+msgstr "Misiunea aleasă e „$0”, iar „$1” nu se mai poate face."
+
 #: server/world/quests.cc
 msgid "You're not on that quest."
 msgstr "Misiunea aceasta nu e în curs."
@@ -3803,6 +3808,11 @@ msgstr "E nevoie de un companion purtat pentru asta."
 msgid "You can't, while you're riding."
 msgstr "Nu se poate în timpul călăritului."
 
+#. $0 is a player and $1 an animal of a town, as "Marmalade".
+#: server/world/world.cc
+msgid "$0 pets $1."
+msgstr "$0 mângâie animalul $1."
+
 #: server/world/world.cc server/world/world_movement.cc
 msgid "You aren't playing."
 msgstr "Personajul nu e în joc."
@@ -3827,6 +3837,10 @@ msgstr "O abilitate are o formă, un element și cel mult un modificator."
 #: server/world/world_combat.cc
 msgid "You can design that from level $0."
 msgstr "Abilitatea se poate crea de la nivelul $0."
+
+#: server/world/world_combat.cc
+msgid "You've designed that skill already."
+msgstr "Abilitatea aceasta e deja creată."
 
 #: server/world/world_combat.cc
 msgid "A skill's name is 3 to 20 letters and spaces."
@@ -4088,6 +4102,12 @@ msgctxt "npc 6"
 msgid "by the armory"
 msgstr "lângă armurărie"
 
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "in the grass past the crossroads"
+msgstr "în iarba de după răscruce"
+
 #. A line of a cinematic.
 #: data/cinematics.txtpb
 msgctxt "cinematic 1"
@@ -4202,6 +4222,42 @@ msgctxt "cinematic 3"
 msgid "When they had faded, the reflection turned to leave a moment before you did."
 msgstr "Când s-au stins, reflexia s-a întors să plece cu o clipă mai devreme."
 
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "The clockmaker wound the carrier in the autumn, and it goes where it was told to go. Forty stops, in the grass, before sunrise."
+msgstr "Ceasornicarul l-a întors cu cheia în toamnă, iar purtătorul merge unde i s-a spus să meargă. Patruzeci de opriri, prin iarbă, înainte de răsărit."
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "At the eleventh one, somebody took the bread."
+msgstr "La a unsprezecea, cineva a luat pâinea."
+
+#. Who speaks in a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "Maud Tilling"
+msgstr "Maud Tilling"
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "Good morning! It's early with the bread today. Or I'm late, I can't tell anymore with this road."
+msgstr "Bună dimineața! Pâinea a venit devreme azi. Sau am întârziat eu, nu-mi mai dau seama cu drumul ăsta."
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "There was grass behind her, and grass in front of her, and she wiped her boots before she stepped back."
+msgstr "Era iarbă în spatele ei și iarbă în fața ei, iar ea și-a șters cizmele înainte să facă un pas înapoi."
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "This is my door. It's green. It was there when I went out for candles."
+msgstr "Asta e ușa mea. E verde. Era aici când am plecat după lumânări."
+
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 1"
@@ -4295,14 +4351,14 @@ msgstr[2] "$0 de Lame de cenușă"
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "Ash Buckler"
+msgid "Ash Shield"
 msgstr "Scut de cenușă"
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "an Ash Buckler"
-msgid_plural "$0 Ash Bucklers"
+msgid "an Ash Shield"
+msgid_plural "$0 Ash Shields"
 msgstr[0] "un Scut de cenușă"
 msgstr[1] "$0 Scuturi de cenușă"
 msgstr[2] "$0 de Scuturi de cenușă"
@@ -4310,17 +4366,17 @@ msgstr[2] "$0 de Scuturi de cenușă"
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "Linen Shirt"
-msgstr "Cămașă de in"
+msgid "Plain Jacket"
+msgstr "Jachetă simplă"
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "a Linen Shirt"
-msgid_plural "$0 Linen Shirts"
-msgstr[0] "o Cămașă de in"
-msgstr[1] "$0 Cămăși de in"
-msgstr[2] "$0 de Cămăși de in"
+msgid "a Plain Jacket"
+msgid_plural "$0 Plain Jackets"
+msgstr[0] "o Jachetă simplă"
+msgstr[1] "$0 Jachete simple"
+msgstr[2] "$0 de Jachete simple"
 
 #. An item's name.
 #: data/items.txtpb
@@ -4373,14 +4429,14 @@ msgstr[2] "$0 de perechi de Cizme de piele"
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "Bone Buckler"
+msgid "Bone Shield"
 msgstr "Scut de os"
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "a Bone Buckler"
-msgid_plural "$0 Bone Bucklers"
+msgid "a Bone Shield"
+msgid_plural "$0 Bone Shields"
 msgstr[0] "un Scut de os"
 msgstr[1] "$0 Scuturi de os"
 msgstr[2] "$0 de Scuturi de os"
@@ -5142,21 +5198,6 @@ msgstr[2] "$0 de Ciuperci luminoase"
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 63"
-msgid "Olive Wreath"
-msgstr "Cunună de măslin"
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 63"
-msgid "an Olive Wreath"
-msgid_plural "$0 Olive Wreaths"
-msgstr[0] "o Cunună de măslin"
-msgstr[1] "$0 Cununi de măslin"
-msgstr[2] "$0 de Cununi de măslin"
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 64"
 msgid "Concordia Gambeson"
 msgstr "Gambison Concordia"
@@ -5214,21 +5255,6 @@ msgid_plural "$0 Concordia Cloaks"
 msgstr[0] "o Pelerină Concordia"
 msgstr[1] "$0 Pelerine Concordia"
 msgstr[2] "$0 de Pelerine Concordia"
-
-#. An item's name.
-#: data/items.txtpb
-msgctxt "item 68"
-msgid "Fortuna Diadem"
-msgstr "Diademă Fortuna"
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 68"
-msgid "a Fortuna Diadem"
-msgid_plural "$0 Fortuna Diadems"
-msgstr[0] "o Diademă Fortuna"
-msgstr[1] "$0 Diademe Fortuna"
-msgstr[2] "$0 de Diademe Fortuna"
 
 #. An item's name.
 #: data/items.txtpb
@@ -5292,21 +5318,6 @@ msgstr[2] "$0 de Pelerine Fortuna"
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 73"
-msgid "Laurel Wreath"
-msgstr "Cunună de lauri"
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 73"
-msgid "a Laurel Wreath"
-msgid_plural "$0 Laurel Wreaths"
-msgstr[0] "o Cunună de lauri"
-msgstr[1] "$0 Cununi de lauri"
-msgstr[2] "$0 de Cununi de lauri"
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 74"
 msgid "Victoria Breastplate"
 msgstr "Platoșă Victoria"
@@ -5364,6 +5375,21 @@ msgid_plural "$0 Victoria Cloaks"
 msgstr[0] "o Pelerină Victoria"
 msgstr[1] "$0 Pelerine Victoria"
 msgstr[2] "$0 de Pelerine Victoria"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "Linen Shirt"
+msgstr "Cămașă de in"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "a Linen Shirt"
+msgid_plural "$0 Linen Shirts"
+msgstr[0] "o Cămașă de in"
+msgstr[1] "$0 Cămăși de in"
+msgstr[2] "$0 de Cămăși de in"
 
 #. A skill's name.
 #: data/skills.txtpb
@@ -5867,6 +5893,15 @@ msgctxt "monster 10"
 msgid "Wildcat"
 msgstr "Pisică sălbatică"
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 10"
+msgid "$0 Wildcat"
+msgid_plural "$0 Wildcats"
+msgstr[0] "$0 pisică sălbatică"
+msgstr[1] "$0 pisici sălbatice"
+msgstr[2] "$0 de pisici sălbatice"
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 11"
@@ -5911,6 +5946,15 @@ msgstr "Cal sălbatic"
 msgctxt "monster 15"
 msgid "Tusked Boar"
 msgstr "Mistreț colțat"
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 15"
+msgid "$0 Tusked Boar"
+msgid_plural "$0 Tusked Boars"
+msgstr[0] "$0 mistreț colțat"
+msgstr[1] "$0 mistreți colțați"
+msgstr[2] "$0 de mistreți colțați"
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -6146,6 +6190,42 @@ msgstr "Sunt Osric Penn și ar câmpul de dincolo de lac. Adică până săptăm
 msgctxt "npc 14"
 msgid "I'm plowing again. I go around the line, which makes for a crooked field, and I've decided that I can live with a crooked field."
 msgstr "Ar din nou. Ocolesc linia, așa că iese un câmp strâmb, și am hotărât că pot trăi cu un câmp strâmb."
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Villager"
+msgstr "Săteancă"
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Good morning! I only went out for candles. Is this still the road to Wenfold? It used to be a lot longer."
+msgstr "Bună dimineața! Am ieșit doar după lumânări. Ăsta mai e drumul spre Wenfold? Era mult mai lung."
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Did you ask them? The Merchant is behind the counter at this hour, the Trainer is by the armory, and Osric will be on the way to the east gate, looking at his boots."
+msgstr "Au spus ceva? La ora asta Negustorul e la tejghea, Antrenorul e lângă armurărie, iar Osric e pe drumul spre poarta de est și se uită la cizmele lui."
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my own front step, after all."
+msgstr "Am o cameră deasupra librăriei, pentru noapte. Ziua îmi place să stau aici. E pragul casei mele, până la urmă."
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 16"
+msgid "Bread Carrier"
+msgstr "Purtător de pâine"
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 16"
+msgid "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
+msgstr "Mecanismul ticăie, privește în sus și întinde o pâine. Pe coș e o etichetă pe care scrie patruzeci, Wenfold, înainte de răsărit."
 
 #. A quest's name.
 #: data/quests.txtpb
@@ -6549,10 +6629,208 @@ msgctxt "quest 14"
 msgid "Before you did? No, don't say it again, I heard you. I'll write it down the way you told me, and I'll send one page to the Librarian and one to Kindlewick. If one of them comes back with a line missing, we'll at least know where to look. You've done more here than anybody had a right to ask."
 msgstr "Înainte? Nu, o dată ajunge, am auzit bine. O să scriu totul așa cum mi s-a spus și o să trimit o pagină Bibliotecarului și una la Kindlewick. Dacă vreuna se întoarce cu un rând lipsă, măcar știm unde să căutăm. E mai mult decât avea cineva dreptul să ceară."
 
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "Forty Stops"
+msgstr "Patruzeci de opriri"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The Warden's page came this morning with all its lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk its round past the crossroads and see who's out there?"
+msgstr "Pagina de la Paznicul cenușii a ajuns azi-dimineață, cu toate rândurile pe ea. Mai e însă ceva. Purtătorul de pâine al ceasornicarului tot pleacă spre Wenfold cu patruzeci de pâini, iar azi s-a întors cu treizeci și nouă. Aș vrea să meargă cineva pe drumul lui, după răscruce, să vadă cine e acolo."
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The first stop of the bread carrier"
+msgstr "Prima oprire a purtătorului de pâine"
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The eleventh stop of the bread carrier"
+msgstr "A unsprezecea oprire a purtătorului de pâine"
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "A woman at the eleventh stop, with a loaf under her arm? And she said good morning, as if it was a Tuesday? I've walked past that spot a dozen times this month. Go back and talk to her, please, before she's gone as well."
+msgstr "O femeie, la a unsprezecea oprire, cu o pâine sub braț? Și a zis bună dimineața, ca într-o marți oarecare? Am trecut pe acolo de zece ori luna asta. Cineva trebuie să se întoarcă și să vorbească cu ea, înainte să dispară și ea."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Two Dozen Candles"
+msgstr "Două duzini de lumânări"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "I'm Maud Tilling, from the green door. I went out for candles, and when I came home the road was short and my house wasn't there. Nobody in town knows me, and I've known them all for years. Would you ask the Merchant, the Trainer and Osric again for me, and tell them my name?"
+msgstr "Sunt Maud Tilling, de la ușa verde. Am plecat după lumânări, iar când m-am întors drumul era scurt și casa mea nu mai era. În oraș nu mă cunoaște nimeni, iar eu îi știu pe toți de ani de zile. Poate îi întreabă cineva încă o dată pe Negustor, pe Antrenor și pe Osric, și le spune cum mă cheamă."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Two dozen candles and a green door, yes, that's in my book. What did you say she was called? Wait. Let me write that down before I lose it."
+msgstr "Două duzini de lumânări și o ușă verde, da, e în registrul meu. Cum ziceam că o cheamă? O clipă. Să scriu, până nu uit."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Maud Tilling. Look, it fits the gap. I'll check again first thing tomorrow, and if it's still there, she gets the next two dozen for free. Don't tell anybody that I said that."
+msgstr "Maud Tilling. Poftim, încape în locul gol. Mă uit din nou mâine la prima oră, iar dacă e tot acolo, următoarele două duzini sunt din partea casei. Asta rămâne între noi."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Tilling? She used to walk the boys over when it snowed, and she'd stand at the back and tell them to keep their elbows in. She was right about the elbows, too."
+msgstr "Tilling? Îi aducea pe băieți când ningea, stătea în spate și le zicea să țină coatele pe lângă corp. Avea și dreptate cu coatele."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "I still can't get to their faces. But that's one more thing than I had this morning. Tell her that the practice swords are still out."
+msgstr "Tot nu-mi amintesc fețele lor. Dar e un lucru în plus față de azi-dimineață. Maud ar trebui să afle că săbiile de antrenament sunt tot afară."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Maud brought us soup when we did my cousin's roof. Soup, in that heat! We ate all of it, because you don't say no to Maud."
+msgstr "Maud ne-a adus supă când am făcut acoperișul vărului meu. Supă, pe căldura aia! Am mâncat-o toată, fiindcă lui Maud nu i se spune nu."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "And my cousin sat right next to me with the bowl on his knees, and his name was... no. It was nearly there. Ask me again tomorrow, would you?"
+msgstr "Iar vărul meu stătea chiar lângă mine, cu castronul pe genunchi, și îl chema... nu. Era cât pe ce. Poate mâine."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "It was barley soup, and they asked for more. You see, they do know me, it just takes them a while. Have one of my candles. My mother put one in the window at night, so that they could find their way back. I asked her who, and she said that she'd forgotten to ask her mother."
+msgstr "Era supă de orz, și au mai cerut o porție. Se vede că mă știu, doar că le ia ceva timp. O lumânare de-a mea, pentru drum. Mama punea una la fereastră noaptea, ca să găsească ei drumul înapoi. Am întrebat-o cine, și mi-a zis că a uitat s-o întrebe pe mama ei."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The Baker of Wenfold"
+msgstr "Brutarul din Wenfold"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "She lived next door to the baker? Then she knows how it ends! I've been trying to finish that story since the first snow. I get as far as the big loaf, and then there's nothing there. Go and ask her, please, and try to remember it word for word."
+msgstr "A locuit lângă brutar? Atunci știe cum se termină! Încerc să închei povestea aia de la prima zăpadă. Ajung până la pâinea cea mare, iar de acolo nu mai e nimic. Trebuie întrebată, iar povestea ținută minte cuvânt cu cuvânt."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The big loaf, yes. He'd bet the miller that he could bake one the size of a cow. He won, and then it didn't fit through the door. They had to take out the front wall of the bakery to get it into the street."
+msgstr "Pâinea cea mare, da. Făcuse pariu cu morarul că poate coace una cât o vacă. A câștigat, și apoi pâinea n-a mai încăput pe ușă. Au dărâmat peretele din față al brutăriei ca s-o scoată în stradă."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "It fed all forty houses for a week. He had no wall and no money for a mason, and it was the middle of winter. The next morning there was a stone on his step, and then another one. Everybody who'd had a slice brought him one."
+msgstr "Au mâncat din ea toate cele patruzeci de case, o săptămână. El nu mai avea perete, nici bani de zidar, și era miezul iernii. A doua zi dimineață a găsit o piatră în prag, apoi încă una. Toți cei care mâncaseră o felie i-au adus câte una."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "You can still see it, all the stones are different. Well, you could. He's got my cake tin, by the way. If you run into him, tell him I haven't forgotten."
+msgstr "Se vede și acum, toate pietrele sunt diferite. Mă rog, se vedea. Are forma mea de prăjituri, apropo. Dacă apare pe undeva, să știe că n-am uitat."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The stones! They each brought him a stone. I had him moving away at the end, can you imagine? Sit down, it's getting dark, and I'd like to tell it from the beginning while I've still got all of it."
+msgstr "Pietrele! I-au adus câte o piatră fiecare. La mine se muta din sat la sfârșit, ce prostie! E loc lângă foc, se lasă seara, și aș vrea s-o spun de la început cât o mai am pe toată."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The Night Watch"
+msgstr "Straja de noapte"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "I'd shut the warp gates today, if the other two let me. Until then, I want people on the old watch again. Would you walk round the wall for me, past all four gates? People sleep better when they know that somebody's up."
+msgstr "Aș închide porțile dintre ținuturi chiar azi, dacă m-ar lăsa ceilalți doi. Până atunci, vreau din nou oameni la vechea strajă. E nevoie de cineva care să ocolească zidul, pe la toate cele patru porți. Oamenii dorm mai bine când știu că e cineva treaz."
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The north gate"
+msgstr "Poarta de nord"
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The east gate"
+msgstr "Poarta de est"
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The south gate"
+msgstr "Poarta de sud"
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The west gate"
+msgstr "Poarta de vest"
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "All four, and quiet? Good. My grandmother sat up in this town with a candle, and hers did too. I asked her once what they were watching for, and she told me to eat my dinner. I'll put you down for the watch, then. Thank you."
+msgstr "Toate patru, și e liniște? Bine. Bunica mea a stat de veghe în orașul ăsta cu o lumânare, și bunica ei la fel. Am întrebat-o odată ce păzeau, și mi-a zis să-mi mănânc cina. Atunci trec încă un nume la strajă. Mulțumesc."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Still There in the Morning"
+msgstr "Dimineața, tot acolo"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Everything has a price, and I can't find the price of this, and it's keeping me up at night. The black ground is gone by morning. The boars, though, keep their squares until they drop. Bring down five of them, and scrape off whatever you can."
+msgstr "Toate au un preț, iar prețul ăstuia nu-l găsesc, și nu mă lasă să dorm. Pământul negru dispare până dimineața. Mistreții însă își păstrează pătratele până cad. E nevoie de cinci doborâți și de tot ce se poate răzui de pe ei."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
+msgstr "Era un pumn de pătrate negre când a ajuns pe masa mea, am văzut. Acum e o pată udă. Nu, nu, aurul rămâne cum am vorbit, înțelegerea e înțelegere. Eu mă duc să încui masa."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Torches in the Pasture"
+msgstr "Torțe pe pășune"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "The fire went out in squares, and half the town laughed. I can live with that. What I can't do is sit here and talk about it for three more evenings. The wildcats that have it come down to the sheep at night. Take down five of them. It won't end the Fault, but the shepherd can sleep."
+msgstr "Focul s-a stins în pătrate, și jumătate de oraș a râs. Cu asta pot trăi. Ce nu pot e să stau aici și să vorbesc despre asta încă trei seri. Pisicile sălbatice atinse coboară noaptea la oi. Cinci mai puține ar ajunge. Falia nu se termină cu asta, dar ciobanul poate dormi."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Five. Good. Did one of them have the squares on it? And it stood there for a moment before it jumped, as if it was waiting to be told? Yes. That's what I saw too, and I haven't told anybody. Keep that sword clean."
+msgstr "Cinci. Bine. Avea vreuna pătratele pe ea? Și a stat o clipă înainte să sară, de parcă aștepta să i se spună? Da. Așa am văzut și eu, și n-am zis nimănui. O sabie ca asta trebuie ținută curată."
+
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 1"
-msgid "Carve a Bone Buckler"
+msgid "Carve a Bone Shield"
 msgstr "Cioplirea unui scut de os"
 
 #. A recipe's name.
@@ -6588,7 +6866,7 @@ msgstr "Țintuirea unor cizme de piele"
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 7"
-msgid "Temper an Ash Buckler"
+msgid "Temper an Ash Shield"
 msgstr "Călirea unui scut de cenușă"
 
 #. A recipe's name.
@@ -6720,7 +6998,7 @@ msgstr "Ascuțirea unei lame de cenușă cu obsidian"
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 29"
-msgid "Face an Ash Buckler with Obsidian"
+msgid "Face an Ash Shield with Obsidian"
 msgstr "Placarea unui scut de cenușă cu obsidian"
 
 #. A recipe's name.
@@ -6892,6 +7170,68 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Shirt"
+#~ msgstr "Cămașă"
+
+#~ msgctxt "item 8"
+#~ msgid "Linen Shirt"
+#~ msgstr "Cămașă de in"
+
+#~ msgctxt "item 8"
+#~ msgid "a Linen Shirt"
+#~ msgid_plural "$0 Linen Shirts"
+#~ msgstr[0] "o Cămașă de in"
+#~ msgstr[1] "$0 Cămăși de in"
+#~ msgstr[2] "$0 de Cămăși de in"
+
+#~ msgid "/design opens a window to design your own skill."
+#~ msgstr "/design deschide o fereastră în care se creează o abilitate proprie."
+
+#~ msgid "Pick a shape and an element."
+#~ msgstr "Se alege o formă și un element."
+
+#~ msgid "Design"
+#~ msgstr "Creare"
+
+#~ msgctxt "item 63"
+#~ msgid "Olive Wreath"
+#~ msgstr "Cunună de măslin"
+
+#~ msgctxt "item 63"
+#~ msgid "an Olive Wreath"
+#~ msgid_plural "$0 Olive Wreaths"
+#~ msgstr[0] "o Cunună de măslin"
+#~ msgstr[1] "$0 Cununi de măslin"
+#~ msgstr[2] "$0 de Cununi de măslin"
+
+#~ msgctxt "item 68"
+#~ msgid "Fortuna Diadem"
+#~ msgstr "Diademă Fortuna"
+
+#~ msgctxt "item 68"
+#~ msgid "a Fortuna Diadem"
+#~ msgid_plural "$0 Fortuna Diadems"
+#~ msgstr[0] "o Diademă Fortuna"
+#~ msgstr[1] "$0 Diademe Fortuna"
+#~ msgstr[2] "$0 de Diademe Fortuna"
+
+#~ msgctxt "item 73"
+#~ msgid "Laurel Wreath"
+#~ msgstr "Cunună de lauri"
+
+#~ msgctxt "item 73"
+#~ msgid "a Laurel Wreath"
+#~ msgid_plural "$0 Laurel Wreaths"
+#~ msgstr[0] "o Cunună de lauri"
+#~ msgstr[1] "$0 Cununi de lauri"
+#~ msgstr[2] "$0 de Cununi de lauri"
+
+#~ msgid "W A S D, or the arrows"
+#~ msgstr "W A S D sau săgețile"
+
+#~ msgid "Bag"
+#~ msgstr "Rucsac"
 
 #~ msgid "Party and guild"
 #~ msgstr "Grup și breaslă"

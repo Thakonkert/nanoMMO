@@ -130,8 +130,8 @@ forget them, and a horse that has roamed 12 m from home still turns on whoever h
 further away, it stops walking and rests. On a tie it keeps its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
 Wildcat runs at 5.8 m/s, faster than a player. It swings once within its `reach`, for its
 `damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
-reach between them (`World::Spread`), moved aside by 0.25 m a tick at most, and one already swinging
-slides round its target within reach, which rings a player with attackers as far as room allows.
+reach between them, or less in a large pack (`World::Spread`), moved aside by 0.25 m a tick at most,
+and one already swinging slides round its target within reach, which rings a player with attackers as far as room allows.
 A boss keeps its place. A monster whose target runs off or dies wanders
 back. Ash and Crypt Skeletons have a skill apiece too (see [Skills](#skills)).
 
@@ -142,7 +142,7 @@ The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/
 
 | Who | Keeps to it |
 |---|---|
-| Monsters that chase the same player | Move apart by up to 0.25 m a tick (`World::Spread`) |
+| Monsters that chase a player | Move apart by up to 0.25 m a tick (`World::Spread`), with the [soft collision](movement.md#soft-collision) of players |
 | A monster that strolls | Stops short of a player, rests and picks another way |
 | A player who logs in, takes a gate or is teleported | Stands at the nearest free place, on rings 0.5 m apart up to 6 m (`World::Beside`) |
 

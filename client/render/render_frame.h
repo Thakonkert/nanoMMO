@@ -61,9 +61,8 @@ struct SharedShading {
   /// For Instances, in the view and in the shadow map.
   Shader instanced{};
   Shader instanced_depth{};
-  /// For still cells and for their fog.
+  /// For still cells.
   Shader cells{};
-  Shader slats{};
   const ShadowMap* shadows = nullptr;
   const GlowMap* glow = nullptr;
   const Sky* sky = nullptr;

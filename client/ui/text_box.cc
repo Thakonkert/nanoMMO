@@ -24,15 +24,12 @@ constexpr float kLitRidge = 4.5f;
 // A block with a ridge along its foot, both cut by hand.
 void DrawBlock(ImVec2 min, ImVec2 max, const TextBoxLook& look, bool lit,
                bool hovered) {
-  const bool dark = looks::Dark();
-  const ImU32 ground = look.ground != 0 ? look.ground
-                       : dark           ? looks::kPeat
-                                        : looks::kUnder;
-  ImU32 edge = look.edge != 0 ? look.edge : (dark ? looks::kDust : looks::kInk);
+  const ImU32 ground = look.ground != 0 ? look.ground : looks::kPeat;
+  ImU32 edge = look.edge != 0 ? look.edge : looks::kDust;
   if (lit) {
-    edge = dark ? looks::kOchre : looks::kRed;
+    edge = looks::kOchre;
   } else if (hovered) {
-    edge = dark ? looks::kAsh : looks::kRed;
+    edge = looks::kAsh;
   }
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const uint32_t seed = looks::SeedAt(min);
@@ -60,8 +57,7 @@ bool TextBox(const char* id, const char* hint, std::span<char> text,
                                ImGuiCol_FrameBgActive, ImGuiCol_NavCursor}) {
     ImGui::PushStyleColor(color, IM_COL32_BLACK_TRANS);
   }
-  ImGui::PushStyleColor(ImGuiCol_InputTextCursor,
-                        looks::Dark() ? looks::kOchre : looks::kRed);
+  ImGui::PushStyleColor(ImGuiCol_InputTextCursor, looks::kOchre);
   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                       {Ui(kSides), Ui(look.padding)});
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);

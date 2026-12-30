@@ -36,11 +36,8 @@ constexpr float kPetTrots = 2.8f;
 // m/s^2.
 constexpr float kPetSpeedsUp = 13.0f;
 constexpr float kPetBrakes = 40.0f;
-// More of them behind a mount, clear of its hind legs.
-constexpr float kPetBehindMount = 0.9f;
 
 // The place under the hand of an owner who pets it.
-constexpr float kPetInReach = 0.8f;
 constexpr float kPetTooNear = 0.12f;
 // Cosine of the angle to its owner.
 constexpr float kPetFaces = 0.95f;
@@ -344,15 +341,6 @@ void Stride(Figure& figure, const protocol::Npc& npc, float seconds) {
       std::clamp(figure.heed + (npc.heeds() != 0 ? heeds : -heeds), 0.0f, 1.0f);
 }
 
-bool Cold(const protocol::Sky& sky) {
-  // Shares of a day from midnight.
-  constexpr float kMorning = 0.29f;
-  constexpr float kEvening = 0.79f;
-  return sky.day() < kMorning || sky.day() > kEvening ||
-         sky.weather() == protocol::WEATHER_RAIN ||
-         sky.weather() == protocol::WEATHER_STORM;
-}
-
 // What a figure does with its hands while it stands.
 struct Holding {
   uint32_t emote = 0;
@@ -383,7 +371,7 @@ void LetGo(Figure& figure, const Holding& held) {
 
 Figure Stand(const std::map<uint32_t, Figure>& figures,
              const protocol::Npc& npc, const Content& content, int land,
-             bool cold, float seconds) {
+             float seconds) {
   const NpcTable& table = content.npcs;
   const auto found = figures.find(npc.id());
   Figure figure = found != figures.end() ? found->second : Figure{};
@@ -395,11 +383,24 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   if (kind != table.kinds.end()) {
     const npcs::Look& look = kind->second.look();
     figure.name = NameOf(kind->second);
+    figure.animal = IsAnimal(look, content.monsters);
     figure.color = GetColor(look.color());
     figure.height = look.height();
     figure.features = Features{.skin = look.skin(),
                                .hair_color = look.hair_color(),
                                .hair = static_cast<int>(look.hair())};
+    if (look.has_build()) {
+      figure.features->build = look.build();
+    }
+    if (look.has_eyes()) {
+      figure.features->eyes = look.eyes();
+    }
+    if (look.has_eye_lines()) {
+      figure.features->eye_lines = look.eye_lines();
+    }
+    if (look.has_mouth()) {
+      figure.features->mouth = look.mouth();
+    }
     figure.weapon = look.weapon();
     figure.wearing = {look.wearing().begin(), look.wearing().end()};
     figure.teaches = {kind->second.teaches().begin(),
@@ -431,8 +432,6 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   const Holding held = HoldingOf(figure);
   figure.emote = npc.emote();
   LetGo(figure, held);
-  const float cools = seconds / Animator::kCools;
-  figure.cold = std::clamp(figure.cold + (cold ? cools : -cools), 0.0f, 1.0f);
   return figure;
 }
 
@@ -463,9 +462,6 @@ Features FeaturesOf(const figures::Figures& figures,
     features.hair = static_cast<int>(looks.hair() % figures.hairs_size());
   }
   features.build = looks.build();
-  if (looks.has_shirt()) {
-    features.shirt = looks.shirt();
-  }
   if (looks.has_eyes()) {
     features.eyes = looks.eyes();
   }
@@ -478,6 +474,28 @@ Features FeaturesOf(const figures::Figures& figures,
   return features;
 }
 
+Color ClothColor(const std::vector<uint32_t>& wearing, const ItemTable& items) {
+  const auto cloth = [&items](uint32_t id) -> std::optional<Color> {
+    const auto item = items.by_id.find(id);
+    return item != items.by_id.end() &&
+                   item->second.equip().slot() == items::SLOT_BODY &&
+                   item->second.look().has_tint()
+               ? std::optional(GetColor(item->second.look().tint()))
+               : std::nullopt;
+  };
+  for (const uint32_t id : wearing) {
+    if (const std::optional<Color> worn = cloth(id)) {
+      return *worn;
+    }
+  }
+  for (const items::Stack& stack : items.starting) {
+    if (const std::optional<Color> plain = cloth(stack.item())) {
+      return *plain;
+    }
+  }
+  return WHITE;
+}
+
 bool PetWades(bool there, float depth) {
   constexpr float kLeaves = 0.25f;
   constexpr float kReturns = 0.1f;
@@ -485,15 +503,13 @@ bool PetWades(bool there, float depth) {
 }
 
 Vector3 HeelOf(const Figure& owner) {
-  const float near = kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
-  return {owner.position.x - near * std::sin(owner.yaw), owner.position.y,
-          owner.position.z - near * std::cos(owner.yaw)};
+  return {owner.position.x - kPetNear * std::sin(owner.yaw), owner.position.y,
+          owner.position.z - kPetNear * std::cos(owner.yaw)};
 }
 
 void Heel(Figure& pet, const Figure& owner, float seconds) {
   const bool called = owner.pets && owner.to == protocol::MOTION_IDLE;
-  const float near =
-      called ? kPetInReach : kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
+  const float near = called ? kPetInReach : kPetNear;
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
@@ -579,6 +595,55 @@ float TurnToPet(const Figure& owner, const Figure& pet, float turned,
   // From the last turn, since a pet right behind its owner is as far to the
   // left as to the right.
   return Turn(turned, pets ? to_pet - owner.yaw : 0.0f, kTurnsToPet * seconds);
+}
+
+const Figure* PettedBy(const Figure& owner,
+                       const std::vector<Figure>& figures) {
+  if (!owner.pets || owner.to != protocol::MOTION_IDLE) {
+    return nullptr;
+  }
+  const Figure* nearest = nullptr;
+  float least = kStrokeReach;
+  for (const Figure& figure : figures) {
+    const float away = std::hypot(figure.position.x - owner.position.x,
+                                  figure.position.z - owner.position.z);
+    if (figure.animal && figure.storey == owner.storey && away <= least) {
+      nearest = &figure;
+      least = away;
+    }
+  }
+  return nearest;
+}
+
+void RaiseToHand(Figure& animal, Petting& petting, bool petted, float seconds) {
+  if (animal.to != protocol::MOTION_IDLE) {
+    petting = {};
+    return;
+  }
+  if (petted != petting.on) {
+    petting.on = petted;
+    petting.blend = 0.0f;
+    if (petted) {
+      petting.time = 0.0f;
+      petting.hearts = 0;
+    }
+  }
+  petting.time += seconds;
+  petting.blend =
+      std::min(petting.blend + seconds / Animator::kBlendTime, 1.0f);
+  if (petted) {
+    animal.from = protocol::MOTION_IDLE;
+    animal.from_time = animal.to_time;
+    animal.from_petted = false;
+    animal.to_time = petting.time;
+    animal.petted = true;
+    animal.blend = petting.blend;
+  } else if (petting.blend < 1.0f) {
+    animal.from = protocol::MOTION_IDLE;
+    animal.from_time = petting.time;
+    animal.from_petted = true;
+    animal.blend = petting.blend;
+  }
 }
 
 namespace {
@@ -708,6 +773,26 @@ void Beat(Leap& leap, uint32_t id, bool goes, float seconds) {
   leap.beats += leap.pace * seconds;
 }
 
+// Low over water, the claws trail in it.
+void Skim(Leap& leap, bool low, float seconds) {
+  // Seconds.
+  constexpr float kDips = 0.6f;
+  leap.dips =
+      std::clamp(leap.dips + (low ? seconds : -seconds) / kDips, 0.0f, 1.0f);
+}
+
+// Over water that is too deep to stand in, at the lowest that wings go.
+bool SkimsWater(const Figure& figure, const Terrain& terrain) {
+  // Meters over the surface. The lowest flight is 0.3 m under it.
+  constexpr float kLow = 1.3f;
+  const SwimRules& liquid = terrain.shape().liquid;
+  return figure.leap.aloft && figure.leap.wings > 0.5f && Going(figure.to) &&
+         !liquid.lava() && figure.storey == 0 &&
+         figure.soles < Terrain::kSeaLevel + kLow &&
+         terrain.Height(figure.position.x, figure.position.z) <
+             Terrain::kSeaLevel - liquid.floats;
+}
+
 void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
   const Position at{.x = figure.position.x,
                     .z = figure.position.z,
@@ -743,6 +828,7 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
   leap.aloft = aloft;
   if (winged) {
     Beat(leap, figure.id, Going(figure.to), seconds);
+    Skim(leap, SkimsWater(figure, terrain), seconds);
   }
   leap.tilt = Lerp(leap.tilt, aloft ? kTilts * leap.climb : 0.0f,
                    1.0f - std::exp(-kTiltRate * seconds));
@@ -843,6 +929,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     }
     figure.weapon = player.weapon();
     figure.wearing = Dressed(player);
+    figure.color = ClothColor(figure.wearing, content_.items);
     figure.target = player.target();
     figure.target_player = player.target_player();
     const Holding held = HoldingOf(figure);
@@ -936,8 +1023,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figures.push_back(std::move(figure));
   }
   for (const protocol::Npc& npc : world.npcs()) {
-    Figure figure = Stand(npcs_, npc, content_, static_cast<int>(world.land()),
-                          world.has_sky() && Cold(world.sky()), seconds);
+    Figure figure =
+        Stand(npcs_, npc, content_, static_cast<int>(world.land()), seconds);
     npcs[npc.id()] = figure;
     figures.push_back(std::move(figure));
   }

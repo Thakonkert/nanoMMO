@@ -14,6 +14,7 @@
 #include "client/scenery/fireworks.h"
 #include "client/sound/audio.h"
 #include "client/sound/foley.h"
+#include "client/sound/recordings.h"
 #include "client/sound/soundscape.h"
 #include "client/sound/synth.h"
 #include "client/sound/takes.h"
@@ -98,7 +99,7 @@ Soundtrack::Soundtrack(const Shot& shot, const Content& content,
       land_(land),
       fps_(fps),
       ambience_(seed),
-      board_(content, Takes::On::kThread),
+      board_(content, Takes::On::kThread, SkillRecordings(content.skills)),
       slowed_(board_.mixer()) {
   UseRecordings(ambience_);
 }

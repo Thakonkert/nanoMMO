@@ -28,7 +28,7 @@ constexpr float kAway = 2.0f;
 constexpr double kNearest = 0.001;
 
 constexpr std::array<float, 4> kInk = {0.086f, 0.067f, 0.055f, 1.0f};
-constexpr float kOuter = 0.017f;
+constexpr float kOuter = 0.021f;
 constexpr float kInner = 0.007f;
 constexpr float kGap = 0.056f;
 
@@ -98,7 +98,7 @@ ItemView ViewOf(const items::Item& item) {
     case items::SLOT_FEET:
       return {.turn = 74.0f, .lift = 14.0f};
     case items::SLOT_OFF_HAND:
-      return {.turn = 66.0f, .lift = 12.0f};
+      return {.turn = -26.0f, .lift = 6.0f};
     default:
       return {};
   }

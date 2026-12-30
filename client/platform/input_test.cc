@@ -35,3 +35,26 @@ TEST(Input, KeepsWalkingBackABitPastTheDiagonal) {
 }
 
 }  // namespace
+
+TEST(Press, IsAClickWhenItEndsWhereItBegan) {
+  nanommo::Press press;
+  EXPECT_FALSE(press.Update({100.0f, 100.0f}, false));
+  press.Start({100.0f, 100.0f});
+  EXPECT_FALSE(press.Update({103.0f, 100.0f}, true));
+  EXPECT_FALSE(press.dragging());
+  EXPECT_TRUE(press.Update({103.0f, 102.0f}, false));
+  EXPECT_FALSE(press.Update({103.0f, 102.0f}, false));
+}
+
+TEST(Press, StaysADragOnTheWayBack) {
+  nanommo::Press press;
+  press.Start({100.0f, 100.0f});
+  EXPECT_FALSE(press.Update({140.0f, 100.0f}, true));
+  EXPECT_TRUE(press.dragging());
+  EXPECT_FALSE(press.Update({100.0f, 100.0f}, true));
+  EXPECT_TRUE(press.dragging());
+  EXPECT_FALSE(press.Update({100.0f, 100.0f}, false));
+  EXPECT_FALSE(press.dragging());
+  press.Start({100.0f, 100.0f});
+  EXPECT_FALSE(press.dragging());
+}

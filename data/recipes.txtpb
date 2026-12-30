@@ -5,7 +5,7 @@
 
 recipes {
   id: 1
-  name: "Carve a Bone Buckler"
+  name: "Carve a Bone Shield"
   inputs { item: 3 count: 12 }
   output { item: 12 count: 1 }
   seconds: 5
@@ -76,7 +76,7 @@ recipes {
 
 recipes {
   id: 7
-  name: "Temper an Ash Buckler"
+  name: "Temper an Ash Shield"
   inputs { item: 12 count: 1 }
   inputs { item: 3 count: 20 }
   output { item: 7 count: 1 }
@@ -336,7 +336,7 @@ recipes {
 
 recipes {
   id: 29
-  name: "Face an Ash Buckler with Obsidian"
+  name: "Face an Ash Shield with Obsidian"
   inputs { item: 12 count: 1 }
   inputs { item: 58 count: 4 }
   output { item: 7 count: 1 }

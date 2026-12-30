@@ -24,6 +24,45 @@ The movement keys lead relative to the camera, and the server applies them at on
 - A walk backwards ignores Shift, wades as much slower as a walk does, and jumps at its own speed.
 - Swimmers and players on a mount turn round, and a dash faces the way it goes.
 
+## Soft collision
+
+Players on foot keep apart without holding each other up (`Bodies` in `server/world/bodies.h`). The room between the
+middles of two players is 0.9 m, of two riders 1.6 m, and of a rider and a player on foot 1.25 m.
+
+| Who | What happens | Function |
+|---|---|---|
+| Walks or runs | Turns up to 50 degrees to pass those ahead, at the same speed, from twice the room away | `Bodies::Past` |
+| Stands | Moves aside at up to 0.8 m/s for those who have stood there for longer | `Bodies::Aside` |
+| Fights | Moves aside at up to 2.5 m/s, and gives way to newcomers as well | `Bodies::Aside` |
+| Is in the air, swims or dashes | Goes on as usual | |
+| Sits, dances, crafts, fishes or harvests | Stays, while the others make room | |
+
+![Six runners who set off from one spot cross the square of Kindlewick side by side](screens/soft-collision.webp)
+
+- Two who meet head-on both keep to the right. Of two in a line, the one behind goes round.
+- `Player::stood` is the time since a player last walked. Whoever has stood for longer stays, which keeps a player
+  who is away from the keyboard in place when others walk into them. Two who have stood as long share the way.
+- A player fights while they use a skill, hold the attack key or are within `World::kNoMount` of a blow between
+  players. A fighter who has stood for longer takes 35% of the way (`kFighterGives`) and the newcomer 65%, since a
+  circle round one target would otherwise press the first ones there together.
+- The room shrinks with the overlap that a player has with others, down to 85%. A crowd stands about 0.75 m
+  apart.
+- A move aside stops at walls, slopes and the edge of a floating island, as a walk does. People in a full room
+  overlap.
+- The dead and game masters who are unseen take no room, and neither do players on another floor or more than 1 m
+  higher or lower.
+- The client's prediction calls the same `PassOthers` with the places of the others in the last snapshot. It leaves the
+  move aside to the server, whose correction closes over two ticks.
+- `World::Spread` moves monsters that chase a player apart with `Bodies::Aside` as well
+  ([Room round a monster](monsters.md#room-round-a-monster)). Players walk through monsters.
+
+In a simulated battle of a minute with 12 players a side, 1.7% of the fighters are within half a meter of another one,
+and 5.7% with 30 a side. Skills that rush or jump to a target still end next to others, who come apart within a few
+ticks.
+
+On an Apple M4 Pro, it takes 0.50 ms of a tick of 50 ms for 500 players half a meter apart, and 0.15 ms for 500 who
+are two meters apart.
+
 ## Swimming
 
 Players walk into rivers, moats, lakes and the sea, and swim where the bed is deeper than the `floats`
@@ -122,6 +161,12 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
 - Walls, houses, gates, market stalls, trees and terminals don't carry (`carries`), and are too high for a
   jump. Who falls on one from above slides off its nearest side to the ground at 5 m/s. The height of a
   building (`TallOf`) is the upper bound of the drawn one.
+- The roofs of a [castle](castles.md) and the face of its [crag](island.md#crags) don't carry either, and a body
+  slides down their slope (`Cover::Down`, `Terrain::OffTheCrag`). One that is held up on the way, such as between two
+  walls, is put on the closest open ground within 8 m that has a meter of room around it, and on higher ground
+  where there is none at its level or below (`OpenBy` in `server/world/air.cc`).
+- The sill of a doorway carries a body that comes from above, as at the head of a stair inside a wall. A place where
+  the top under a body is less than 1.8 m from the ceiling over it (`Room::under`, `Room::over`) is closed.
 - Melee reaches 2 m above the ground, or above the solid that a player stands on (`Terrain::Within`), which
   ignores jumps. A monster beside a boulder has the reach to a player on it from the boulder's edge
   (`Terrain::Inset`), which leaves no boulder to fight from in safety.

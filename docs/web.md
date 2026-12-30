@@ -1,9 +1,9 @@
 # The client in a browser
 
 The client builds to WebAssembly with Emscripten and draws with WebGL 2 from the same C++. Browser
-gaps sit behind a small seam, and a few settings differ. A page opens on the login screen, as the
-desktop client does, and reaches the servers through the gateway. Play offline on that screen starts
-a local world in the page.
+gaps sit behind a small seam, and a few settings differ. A page opens on the login screen, or on
+[the prologue](cinematics.md#the-prologue) at the first visit, as the desktop client does, and reaches
+the servers through the gateway. Play offline on the login screen starts a local world in the page.
 
 ## Build it
 
@@ -67,7 +67,8 @@ does, and relays game messages unchanged both ways, which leaves the servers as 
   per refusal.
 
 The login screen starts with the gateway the page was built for, `NANOMMO_GATEWAY` in
-`client/CMakeLists.txt`, which is our server at `wss://79.72.78.254`. A build for another server
+`client/CMakeLists.txt`, which is our server at
+`wss://nanommo-live.nenuadrian.com`. A build for another server
 changes it.
 
 ```bash
@@ -132,7 +133,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Full screen | On from the start if it was on before | Off until a click turns it on, as browsers ask for one. In Chrome and Edge a press of Escape still opens the menu (`navigator.keyboard.lock`), and holding it leaves full screen, while other browsers leave it at the first press |
 | The settings | `settings.txtpb` in the folder of the user | The same file, kept in `localStorage` between visits by `client/platform/page_storage.h` |
 | The graphics picked at first | From the name of the GPU | Medium, or lower by the name of the GPU, the memory and the cores that the browser tells ([Quality](art-styles.md#quality)) |
-| Files | Beside the program | Fonts, translations and models preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |
+| Files | Beside the program | Fonts, translations, models and the sounds of the skills preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
 | The music | Read from `music/` beside the program | The same songs, downloaded from `music/` beside the page as each is picked ([Music](sound.md#music)) |
@@ -147,7 +148,8 @@ build.
 ## The banner
 
 A bar of 36 points above the game says that the browser build has limited functionality, with links to the
-desktop client on the latest [GitHub release](releases.md#github-releases), the repository and these docs.
+desktop client on the latest [GitHub release](releases.md#github-releases), our
+[website](website.md) with the rankings and the shop, the repository and these docs.
 
 ![The town square in a browser below a dark bar with a Download the desktop client button and links to GitHub and the docs](screens/web-banner.webp)
 

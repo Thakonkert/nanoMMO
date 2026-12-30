@@ -23,6 +23,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/plates.h"
+#include "client/ui/looks/slab.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -48,6 +49,10 @@ constexpr std::array<std::pair<uint32_t, std::string_view>, 21> kDrawn = {{
 float Share(int value, int most) {
   return most > 0 ? std::clamp(static_cast<float>(value) / most, 0.0f, 1.0f)
                   : 0.0f;
+}
+
+bool Ready(const SkillFace& face) {
+  return face.icon != 0 && !face.waits && face.cooling <= 0.0f;
 }
 
 void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
@@ -153,6 +158,11 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
           seed + 1u, edge, lean);
   }
   Block(draw, min, max, seed, kInk, lean);
+  if (Ready(face)) {
+    const float in = Ui(2.0f);
+    FootLight(draw, {min.x + in, min.y + in}, {max.x - in, max.y - in},
+              Outline::kSquare);
+  }
   if (face.icon != 0) {
     DrawFace(draw, face, {min.x + side / 2.0f, min.y + side / 2.0f}, side,
              lean);
@@ -178,9 +188,9 @@ void DrawHood(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
   CarvedOver(draw, "cloak", middle, hood,
              {.body = cloth, .other = cloth, .cut = kInk}, Ui(3.0f));
   const float y = at.y + hood + Ui(4.0f);
-  Meter(draw, {at.x + Ui(3.0f), y},
-        {at.x + Ui(kHood.x) - Ui(3.0f), y + Ui(10.0f)}, face.share,
-        face.seed + 1u, kRed);
+  BloodMeter(draw, {at.x + Ui(3.0f), y},
+             {at.x + Ui(kHood.x) - Ui(3.0f), y + Ui(10.0f)}, face.share,
+             face.seed + 1u);
 }
 
 void DrawBadge(ImDrawList* draw, ImVec2 corner, const std::string& count) {
@@ -196,8 +206,8 @@ void DrawKeyCap(ImDrawList* draw, ImVec2 at, const std::string& key,
   ImFont* font = GetFonts().bold;
   const ImVec2 extent = Extent(font, Ui(15.0f), key);
   const AsDrawn drawn(draw);
-  Block(draw, at, {at.x + extent.x + Ui(9.0f), at.y + extent.y}, seed, kBone);
-  Write(draw, font, Ui(15.0f), {at.x + Ui(4.5f), at.y}, kInk, key);
+  Block(draw, at, {at.x + extent.x + Ui(9.0f), at.y + extent.y}, seed, kPeat);
+  Write(draw, font, Ui(15.0f), {at.x + Ui(4.5f), at.y}, kChalk, key);
 }
 
 void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
@@ -205,6 +215,10 @@ void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
   Ring(draw, centre, radius, 0.5f, held);
   if (face.icon == 0) {
     return;
+  }
+  if (Ready(face)) {
+    FootLight(draw, {centre.x - radius, centre.y - radius},
+              {centre.x + radius, centre.y + radius}, Outline::kRound);
   }
   const bool cooling = face.cooling > 0.0f && !face.waits;
   const ImU32 body = face.waits || cooling ? kDust : kChalk;
@@ -269,7 +283,7 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
   const ImVec2 min{health.min.x, health.max.y - Ui(17.0f)};
   const ImVec2 max{health.max.x, health.max.y};
   const int first = draw->VtxBuffer.Size;
-  Meter(draw, min, max, share, 77, kRed, behind);
+  BloodMeter(draw, min, max, share, 77, behind);
   FadeSince(draw, first, 0.55f + 0.45f * calm);
   DrawDash(draw, {min.x, std::round(max.y + Ui(3.5f))}, max.x - min.x,
            std::clamp(face.dash, 0.0f, 1.0f));
@@ -294,6 +308,66 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
   }
   if (experience.max.x > experience.min.x) {
     DrawExperience(draw, experience, face.experience);
+  }
+}
+
+void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds) {
+  constexpr float kStrikes = 0.13f;
+  constexpr float kStays = 0.35f;
+  // The share of the health that gets the broadest cut.
+  constexpr float kHard = 0.45f;
+  constexpr int kPoints = 26;
+  if (seconds >= kCuts) {
+    return;
+  }
+  const float dries =
+      std::clamp((seconds - kStays) / (kCuts - kStays), 0.0f, 1.0f);
+  const float gone = dries * dries * (3.0f - 2.0f * dries);
+  const float left = std::max(1.0f - seconds / kStrikes, 0.0f);
+  const float struck = 1.0f - left * left * left;
+  const float broad =
+      Ui(240.0f) * std::sqrt(std::clamp(share / kHard, 0.0f, 1.0f));
+
+  // Its place across the cut, where it starts and ends along it and its width,
+  // in shares of the cut.
+  struct Bristle {
+    float aside;
+    float from;
+    float to;
+    float width;
+    ImU32 color;
+  };
+  constexpr std::array<Bristle, 5> kBristles = {
+      {{0.0f, 0.0f, 1.0f, 1.0f, kVermilion},
+       {-0.62f, 0.1f, 0.86f, 0.13f, kVermilion},
+       {0.66f, 0.04f, 0.7f, 0.09f, kVermilion},
+       {0.12f, 0.34f, 0.98f, 0.07f, kSoot},
+       {-0.2f, 0.5f, 0.99f, 0.04f, kSoot}}};
+  uint32_t seed = 41;
+  for (const Bristle& bristle : kBristles) {
+    const float aside = bristle.aside * broad;
+    const float width = bristle.width * broad;
+    const float to = bristle.from + (bristle.to - bristle.from) * struck;
+    Path path;
+    for (int i = 0; i <= kPoints; ++i) {
+      const float along = bristle.from + (to - bristle.from) *
+                                             static_cast<float>(i) /
+                                             static_cast<float>(kPoints);
+      const float bow =
+          0.07f * screen.y * std::sin(along * std::numbers::pi_v<float>);
+      path.push_back({screen.x * (1.02f - 1.04f * along) + 0.35f * aside,
+                      screen.y * (0.16f + 0.7f * along) + bow + aside +
+                          Ui(3.0f) * Drift(14.0f * along, seed)});
+    }
+    Stroke(
+        draw, path,
+        [width, gone](float at) {
+          const float tip = std::min(at / 0.05f, 1.0f);
+          const float tail = 1.0f - std::pow(at, 2.6f);
+          return width / 2.0f * tip * tail * (1.0f - 0.75f * gone);
+        },
+        Faded(bristle.color, 1.0f - gone));
+    ++seed;
   }
 }
 
@@ -346,7 +420,7 @@ void DrawRow(ImDrawList* draw, ImVec2 min, ImVec2 max, const TargetFace& face,
   const ImVec2 from{left, min.y + Ui(small ? 32.0f : 44.0f)};
   const ImVec2 to{max.x, from.y + Ui(small ? 14.0f : 18.0f)};
   const float share = Share(face.health, face.most);
-  Meter(draw, from, to, share, 131, kRed, Trailing(face.name.c_str(), share));
+  BloodMeter(draw, from, to, share, 131, Trailing(face.name.c_str(), share));
   Chatter(draw, from, to, 133);
   for (const float phase : face.phases) {
     DrawPhase(draw, {std::round(from.x + (to.x - from.x) * phase), from.y},
@@ -439,8 +513,9 @@ void DrawMember(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
         name);
   if (face.share < 1.0f && !dead) {
     const float y = at.y + Ui(3.0f) + Extent(font, size, name).y + Ui(2.0f);
-    Meter(draw, {at.x, y}, {at.x + Ui(kMemberWide) - Ui(24.0f), y + Ui(9.0f)},
-          face.share, face.seed + 1u, kRed);
+    BloodMeter(draw, {at.x, y},
+               {at.x + Ui(kMemberWide) - Ui(24.0f), y + Ui(9.0f)}, face.share,
+               face.seed + 1u);
   }
 }
 

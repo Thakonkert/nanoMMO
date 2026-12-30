@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -132,6 +133,7 @@ Castle::~Castle() {
 
 void Castle::Keep(const CastleModel::Part& made) {
   const Works& works = made.works;
+  std::ranges::copy(works.fires, std::back_inserter(fires_));
   CastlePart part{.near = made.near, .inside = made.inside, .flat = made.flat};
   if (works.main.triangles() > 0) {
     part.main = works.main.Upload();
@@ -205,6 +207,32 @@ float Castle::Torchlit(Vector3 at) const {
     light += lamp.power * fall * fall;
   }
   return std::min(light, 1.0f);
+}
+
+std::optional<Vector2> Castle::ThrownShade(Vector3 at) const {
+  // Of a figure close to one torch, which shortens between several.
+  constexpr float kLongest = 1.1f;
+  const std::optional<Vector2> storey = StoreyAt(at);
+  if (!storey) {
+    return std::nullopt;
+  }
+  Vector2 thrown{};
+  float all = 0.0f;
+  for (const Lamp& lamp : lamps_) {
+    const float far = Vector3Distance(lamp.at, at);
+    if (far >= lamp.reach || lamp.at.y < storey->x || lamp.at.y > storey->y) {
+      continue;
+    }
+    const float fall = 1.0f - far / lamp.reach;
+    const float light = lamp.power * lamp.power * fall * fall * fall * fall;
+    const Vector2 away{at.x - lamp.at.x, at.z - lamp.at.z};
+    // Not at all for one right over the head.
+    thrown = Vector2Add(
+        thrown,
+        Vector2Scale(away, light / std::max(Vector2Length(away), 1.0f)));
+    all += light;
+  }
+  return all > 0.0f ? Vector2Scale(thrown, kLongest / all) : thrown;
 }
 
 void Castle::Lights(Vector3 at, float indoors, Vector2 storey, float lamplight,

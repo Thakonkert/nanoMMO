@@ -32,6 +32,10 @@ enum class Stuff {
   kDark,
   /// One stone of a mesh that has its joints as geometry, in one color.
   kStone,
+  /// A window of colored glass from outside and from inside, whose tint has its
+  /// size and design for stained.glsl.
+  kStained,
+  kStainedPane,
 };
 
 struct Skin {
@@ -68,6 +72,8 @@ class Masonry {
 
   Vector3 At(int corner) const;
   Vector3 NormalAt(int corner) const;
+  Corner CornerAt(int corner) const;
+  Stuff StuffAt(int corner) const;
   void Move(Vector3 by);
   /// The share of the sky's light, where 1 is the open air, and torchlight.
   void Light(int corner, float sky, float torches);
@@ -122,6 +128,8 @@ struct Gap {
 
   float Low(float u) const;
   float High(float u) const;
+  /// Half of its width at the height `v`, and 0 over and under it.
+  float Reach(float v) const;
   /// Along it, for its curve to look like one.
   std::vector<float> Stops() const;
   /// From the left foot over the top to the right foot, or all round.
@@ -195,6 +203,12 @@ struct Dressed {
 /// profile from its foot up, by radius and height.
 void AddShaft(Masonry& masonry, Vector3 axis, std::span<const Vector2> profile,
               const Dressed& stones, uint32_t seed);
+
+/// A face in courses of beveled stones on a bed of mortar, as the wall of the
+/// town has them, which leave its gaps open. `shade` has the shade at its foot
+/// and head.
+void AddStones(Masonry& masonry, const WallFrame& frame, const FaceShape& shape,
+               const Dressed& stones, const Skin& shade, uint32_t seed);
 
 struct Ring {
   Vector3 middle;

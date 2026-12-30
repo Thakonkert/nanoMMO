@@ -151,6 +151,52 @@ TEST_F(FxTest, TellsOfABlowOnTheFrameItLands) {
   EXPECT_TRUE(fx->TakeContacts().empty());
 }
 
+TEST_F(FxTest, HoldsTheRivalsThatABlowLandsOn) {
+  const std::unique_ptr<Fx> fx = Of(R"pb(
+    skills {
+      id: 1
+      name: "Sweep"
+      level: 1
+      effect { damage: 9 reach: 3 all: true cast_ms: 900 hit_ms: 300 push: 0.4 }
+      look {
+        stop_ms: 100
+        fx { kind: GLOW for_ms: 800 size: 1 }
+      }
+    }
+  )pb");
+  fx->set_battle(true);
+  const auto held = [&](float time, float seconds) {
+    Figure player = Casting(1, time);
+    player.faction = 1;
+    std::vector<Figure> figures = {player,
+                                   {.id = 2,
+                                    .faction = 2,
+                                    .position = {0.0f, 0.0f, 1.0f},
+                                    .to = nanommo::protocol::MOTION_IDLE,
+                                    .to_time = time},
+                                   {.id = 3,
+                                    .faction = 1,
+                                    .position = {1.0f, 0.0f, 1.0f},
+                                    .to = nanommo::protocol::MOTION_IDLE,
+                                    .to_time = time}};
+    fx->Update(figures, seconds);
+    fx->Hold(figures);
+    return figures;
+  };
+  held(0.0f, 0.0f);
+  held(0.3f, 0.3f);
+  const std::vector<nanommo::Contact> contacts = fx->TakeContacts();
+  ASSERT_EQ(contacts.size(), 1u);
+  EXPECT_EQ(contacts[0].rivals, std::vector<uint32_t>{2});
+  EXPECT_FLOAT_EQ(contacts[0].weight, 1.5f);
+
+  const std::vector<Figure> figures = held(0.4f, 0.1f);
+
+  EXPECT_NEAR(figures[0].to_time, 0.305f, 1e-3f);
+  EXPECT_NEAR(figures[1].to_time, 0.305f, 1e-3f);
+  EXPECT_NEAR(figures[2].to_time, 0.4f, 1e-3f);
+}
+
 TEST_F(FxTest, StaysForAsLongAsItsArtDoes) {
   const std::unique_ptr<Fx> fx = Of(kNova);
   fx->Update({Casting(1, 0.0f)}, 0.0f);

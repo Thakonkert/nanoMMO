@@ -247,7 +247,6 @@ class LandScene {
   /// Fish, birds and other meshes that change with each frame.
   void DrawLiveMeshes(const RenderFrame& frame);
   /// Over corrupted ground.
-  void DrawBlightFog(const RenderFrame& frame) const;
   void DrawSea(const RenderFrame& frame, std::span<const Ripple> ripples) const;
   void DrawLighthouses(const RenderFrame& frame) const;
   void DrawFallingWater(const RenderFrame& frame, DepthLayer& layer) const;
@@ -265,8 +264,6 @@ class LandScene {
   /// First triangle and count.
   using Run = std::pair<int, int>;
 
-  /// Color of the ground with its turf, for cells cut from it.
-  Color GroundUnder(float x, float z) const;
   /// Leaves out the canyon rock between the camera and the player.
   void CutRock(const Camera3D& camera);
   /// Finds what HouseCut can leave out, once per house.

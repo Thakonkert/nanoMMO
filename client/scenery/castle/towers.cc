@@ -484,7 +484,7 @@ class TowerInside {
         }
       }
     }
-    AddFace(main_, wall_, shape, stone_);
+    AddStones(main_, wall_, shape, quarry_.blocks, stone_, seed_);
     gaps_ = std::move(shape.gaps);
   }
 

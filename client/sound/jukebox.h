@@ -8,6 +8,7 @@
 #include <random>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "common/content/world.pb.h"
@@ -69,16 +70,24 @@ class Playlist {
   size_t last_ = 0;
 };
 
-/// The songs of each land and of guild wars. A song is an index into the files.
+/// The songs of each land, of its lobbies and of guild wars. A song is an index
+/// into the files.
 class Programs {
  public:
+  struct Place {
+    int land = 0;
+    /// The guild of the player is at war, whose songs play in the open lands.
+    bool war = false;
+    /// In the lobby of a battle.
+    bool lobby = false;
+  };
+
   /// A place whose songs aren't among the files has all of them.
   Programs(std::span<const std::string> files, const world::World& world,
            uint32_t seed);
 
-  /// War songs play in the open lands.
-  std::optional<size_t> Next(int land, bool war);
-  bool Has(int land, bool war, size_t song) const;
+  std::optional<size_t> Next(const Place& place);
+  bool Has(const Place& place, size_t song) const;
 
  private:
   struct Program {
@@ -86,10 +95,13 @@ class Programs {
     Playlist playlist;
   };
 
-  static constexpr int kWar = -1;
-  int PlaceOf(int land, bool war) const;
+  /// The land, and whether it's for the lobbies.
+  using Key = std::pair<int, bool>;
 
-  std::map<int, Program> programs_;
+  static constexpr Key kWar{-1, false};
+  Key KeyOf(const Place& place) const;
+
+  std::map<Key, Program> programs_;
   std::vector<bool> open_;
 };
 

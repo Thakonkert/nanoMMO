@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include "client/scenery/castle/masonry.h"
+#include "client/scenery/flames.h"
 #include "common/content/castle.h"
 #include "common/terrain/storeys.h"
 
@@ -37,6 +38,8 @@ struct Quarry {
   Skin plain;
   /// For what is built of separate stones, in the color of the trim.
   Dressed stones;
+  /// For the walls of the rooms.
+  Dressed blocks;
 };
 
 /// What's always drawn, what's drawn from nearby on top of it, and what's drawn
@@ -45,6 +48,8 @@ struct Works {
   Masonry main;
   Masonry fine;
   Masonry shut;
+  /// Drawn with the campfires of the land.
+  std::vector<Flame> fires;
 };
 
 /// The feet of a wall and of a tower, by height over the court and how far they
@@ -76,6 +81,9 @@ Gap GapOf(const CastleOpening& opening, float radius);
 WallFrame FaceOf(const CastleWall& wall, bool left);
 
 /// A window's splay, tracery, sill and hood, with its glass behind them.
+/// Colored glass, whose design is by the size and the kind of the window.
+Skin Glazed(Stuff stuff, const Gap& glass, CastleOpening::Kind kind,
+            uint32_t seed);
 void DressWindow(Works& works, const Quarry& quarry, const WallFrame& frame,
                  const CastleOpening& opening, const Gap& gap, uint32_t seed);
 void DressInside(Masonry& masonry, const Quarry& quarry, const WallFrame& frame,
@@ -131,6 +139,15 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
 void AddFitting(Works& works, const Quarry& quarry,
                 const CastleFitting& fitting, std::vector<Lamp>& lamps,
                 uint32_t seed);
+/// A hooded keeper of the castle on a plinth, with a sword or with a candle by
+/// the seed.
+void AddStatue(Works& works, const Quarry& quarry, const CastleFitting& fitting,
+               Vector3 foot, float yaw, std::vector<Lamp>& lamps,
+               uint32_t seed);
+/// With its back to a wall, up to a chimney breast with the castle's arms.
+void AddFireplace(Works& works, const Quarry& quarry,
+                  const CastleFitting& fitting, Vector3 foot, float yaw,
+                  std::vector<Lamp>& lamps, uint32_t seed);
 /// At its wick, in meters.
 void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
               float wide);

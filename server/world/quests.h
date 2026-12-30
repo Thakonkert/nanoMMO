@@ -2,6 +2,7 @@
 #define NANOMMO_SERVER_WORLD_QUESTS_H_
 
 #include <cstdint>
+#include <vector>
 
 #include "absl/status/status.h"
 
@@ -37,6 +38,10 @@ class Quests {
   void Count(uint32_t id, Player& player, const Monster& monster);
 
  private:
+  /// Takes the quests that the player's flags rule out by `unless`, and returns
+  /// them.
+  std::vector<uint32_t> Close(Player& player) const;
+
   Scene& scene_;
   const Townsfolk& townsfolk_;
 };

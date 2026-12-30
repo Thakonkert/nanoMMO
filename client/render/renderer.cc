@@ -21,12 +21,12 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/figures/figures.h"
 #include "client/figures/rig.h"
 #include "client/figures/strides.h"
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
-#include "client/render/scene.h"
 #include "client/render/targets.h"
 #include "client/scenery/air_shares.h"
 #include "client/scenery/blaze.h"
@@ -59,6 +59,9 @@ constexpr float kSplashing = 0.3f;
 // Splash of the softest landing in water, as a share of the hardest.
 constexpr float kSmallSplash = 0.3f;
 
+// Meters of water at the claws of a mount that skims it, for its wake.
+constexpr float kClawsDip = 0.1f;
+
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 
 // Meters.
@@ -77,6 +80,10 @@ constexpr float kWindUp = 0.7f;
 constexpr float kBand = 0.5f;
 constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
+// Of the disc in a room of a castle, which is lit by torches.
+constexpr float kRoomDarkness = 125.0f;
+constexpr float kRoomShadowRadius = 0.62f;
+constexpr float kOverCarpets = 0.05f;
 // Sine of the sun's elevation over which shadows fade in, about 1 to 6 degrees.
 constexpr float kShadowsFrom = 0.02f;
 constexpr float kShadowsFull = 0.1f;
@@ -130,8 +137,6 @@ constexpr float kSwingOver = 0.25f;
 // Meters. Radius and height of a pet's petals.
 constexpr float kPetWide = 0.3f;
 constexpr float kPetTall = 0.6f;
-// Share of Leap::wings from which a leap is a flight, where a pet can't follow.
-constexpr float kCarried = 0.3f;
 // Minimum Loading::clear() before arrival particles show.
 constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
@@ -147,20 +152,26 @@ constexpr float kBarrelBelow = 0.07f;
 constexpr float kWingedBarrel = 0.8f;
 constexpr float kWingedBelow = 0.02f;
 
+// A disc that is drawn out by `thrown` on the side away from the light. `over`
+// is how far it is over the ground, against z-fighting.
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
-                unsigned char darkness) {
+                unsigned char darkness, Vector2 thrown = {},
+                float over = 0.03f) {
   constexpr int kSides = 16;
   using Ring = std::array<Vector3, kSides + 1>;
-  // Offset against z-fighting.
   const auto on_ground = [&](float x, float z) {
-    return Vector3{x, terrain.HeightUnder(x, at.y, z) + 0.03f, z};
+    return Vector3{x, terrain.HeightUnder(x, at.y, z) + over, z};
   };
+  const Vector2 away = Vector2Normalize(thrown);
   const auto ring = [&](float distance) {
     Ring corners;
     for (int i = 0; i < kSides; ++i) {
       const float turn = 2.0f * PI * i / kSides;
-      corners[i] = on_ground(at.x + distance * std::cos(turn),
-                             at.z + distance * std::sin(turn));
+      const Vector2 way{std::cos(turn), std::sin(turn)};
+      const float share =
+          std::max(Vector2DotProduct(way, away), 0.0f) * distance / radius;
+      corners[i] = on_ground(at.x + distance * way.x + share * thrown.x,
+                             at.z + distance * way.y + share * thrown.y);
     }
     corners[kSides] = corners[0];
     return corners;
@@ -307,14 +318,6 @@ float HeightOf(const Figure& figure) {
 
 float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
 
-// Color of the arrival and leaving particles.
-Color ThemeOf(const Figure& figure) {
-  return figure.monster || figure.npc ? figure.color
-         : figure.features && figure.features->shirt
-             ? ShirtColor(*figure.features->shirt)
-             : PlayerColor(figure.id);
-}
-
 }  // namespace
 
 Renderer::Renderer(const Content& content)
@@ -354,10 +357,9 @@ Renderer::Renderer(const Content& content)
   Dress();
 }
 
-std::array<Shader, 3> Renderer::LoadCellShaders() {
+std::array<Shader, 2> Renderer::LoadCellShaders() {
   return {LoadGlslFiles("cells_instanced.vert", "cells.frag"),
-          LoadGlslFiles("cells.vert", "cells.frag"),
-          LoadGlslFiles("slats.vert", "slats.frag")};
+          LoadGlslFiles("cells.vert", "cells.frag")};
 }
 
 void Renderer::UseShaders() {
@@ -460,7 +462,10 @@ void Renderer::Dress() {
   for (const auto& [id, kind] : content_.npcs.kinds) {
     if (content_.monsters.bodies.contains(kind.look().body())) {
       npc_looks_.Add(id, [this, look = kind.look()] {
-        return LooksOf(look.body(), look.height(), kWalkSpeed, kRunSpeed);
+        const monsters::Body& body = content_.monsters.bodies.at(look.body());
+        return LooksOf(
+            look.girth() > 0.0f ? Fattened(body, look.girth()) : body,
+            look.height(), kWalkSpeed, kRunSpeed);
       });
     }
   }
@@ -468,13 +473,15 @@ void Renderer::Dress() {
     const items::Pet& pet = item.look().pet();
     if (content_.monsters.bodies.contains(pet.body())) {
       pet_looks_.Add(id, [this, pet] {
-        return LooksOf(pet.body(), pet.height(), kWalkSpeed, kRunSpeed, true);
+        return LooksOf(content_.monsters.bodies.at(pet.body()), pet.height(),
+                       kWalkSpeed, kRunSpeed, true);
       });
     }
     const items::Mount& mount = item.mount();
     if (content_.monsters.bodies.contains(mount.body())) {
       mount_looks_.Add(id, [this, mount] {
-        return LooksOf(mount.body(), mount.height(), mount.walk(), mount.run());
+        return LooksOf(content_.monsters.bodies.at(mount.body()),
+                       mount.height(), mount.walk(), mount.run());
       });
     }
   }
@@ -519,13 +526,12 @@ std::unique_ptr<Characters> Renderer::MonsterLooks(uint32_t id) {
   return looks;
 }
 
-std::unique_ptr<Characters> Renderer::LooksOf(const std::string& body,
+std::unique_ptr<Characters> Renderer::LooksOf(const monsters::Body& body,
                                               float height, float walk,
                                               float run, bool heels) const {
-  const monsters::Body& own = content_.monsters.bodies.at(body);
-  const rig::Rig& rig = RigOf(own);
+  const rig::Rig& rig = RigOf(body);
   auto looks = std::make_unique<Characters>(
-      heels ? KeepingUp(rig, height, kWalkSpeed, kRunSpeed) : rig, own, height,
+      heels ? KeepingUp(rig, height, kWalkSpeed, kRunSpeed) : rig, body, height,
       character_shader_);
   if (looks->size() == 0) {
     return nullptr;
@@ -746,11 +752,13 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   Arrive(figures);
   for (const Figure& figure : figures) {
     if (!figure.tower) {
+      const bool trails = figure.leap.dips >= 1.0f;
       wake_.Stir(Who(figure), figure.position.x, figure.position.z,
-                 figure.swim == Swim::kUnder
+                 trails ? kClawsDip
+                 : figure.swim == Swim::kUnder
                      ? 0.0f
                      : Terrain::kSeaLevel - figure.position.y,
-                 clock_, figure.swim == Swim::kSurface);
+                 clock_, trails || figure.swim == Swim::kSurface);
       if (figure.leap.down <= 0.0f && figure.position.y < Terrain::kSeaLevel) {
         const float hard = std::lerp(kSmallSplash, 1.0f, figure.leap.impact);
         wake_.Splash(figure.position.x, figure.position.z, hard, clock_);
@@ -784,6 +792,9 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   for (Figure& figure : figures) {
     if (const LandScene* land = SceneAt(figure.position.x, figure.position.z)) {
       figure.position.y += land->LiftAt(figure.position);
+      // The lowest flight is a little under the surface.
+      figure.position.y = std::lerp(figure.position.y, Terrain::kSeaLevel,
+                                    Eased(figure.leap.dips));
       figure.slope = SlopeUnder(figure, land->terrain()) + figure.leap.tilt;
     }
   }
@@ -847,7 +858,7 @@ void Renderer::Ride(Figure& rider) {
                                    .since = known ? clock_ : clock_ - kMounted})
                   .first;
     if (known && Vector3Distance(rider.position, camera_.target) < kNearBy) {
-      weather_->Gather(rider.position, kMountWide, kMountTall, ThemeOf(rider));
+      weather_->Gather(rider.position, kMountWide, kMountTall, rider.color);
     }
   }
   Saddled& own = saddled->second;
@@ -901,7 +912,7 @@ void Renderer::Dismount() {
       last.left = clock_;
       if (last.mount.dissolve <= 0.0f) {
         weather_->Scatter(last.mount.position, kMountWide, kMountTall,
-                          ThemeOf(last.mount));
+                          last.mount.color);
       }
     }
     if (last.left) {
@@ -1010,7 +1021,7 @@ void Renderer::Arrive(std::vector<Figure>& figures) {
     // Wait until the loading screen has faded.
     if (forming->second == 0.0f && clear_ > kSeen) {
       weather_->Gather(figure.position, 0.17f * HeightOf(figure),
-                       HeightOf(figure), ThemeOf(figure));
+                       HeightOf(figure), figure.color);
       forming->second = 1e-3f;
     }
     figure.dissolve = std::max(
@@ -1025,7 +1036,7 @@ void Renderer::Arrive(std::vector<Figure>& figures) {
 
 void Renderer::Scatter(const Figure& figure) {
   const float height = HeightOf(figure);
-  const Color theme = ThemeOf(figure);
+  const Color theme = figure.color;
   if (figure.to != protocol::MOTION_DEAD) {
     weather_->Scatter(figure.position, 0.17f * height, height, theme);
     return;
@@ -1079,7 +1090,7 @@ bool Renderer::Swallow(const Figure& figure) {
   swallowed_[Who(figure)] = {.knot = knot->at, .from = figure.position};
   const float height = HeightOf(figure);
   weather_->Gather(Vector3Subtract(knot->at, {0.0f, 0.5f * height, 0.0f}),
-                   0.17f * height, height, ThemeOf(figure));
+                   0.17f * height, height, figure.color);
   return true;
 }
 
@@ -1098,6 +1109,12 @@ void Renderer::AnimateFigures(float seconds) {
   fx_->Update(figures_, seconds);
   fireworks_->Update(seconds);
   contacts_ = fx_->TakeContacts();
+  for (const Contact& contact : contacts_) {
+    for (const uint32_t rival : contact.rivals) {
+      reactions_.HitRival(rival, contact.player, contact.weight);
+      held_poses_.HitRival(rival, contact.player);
+    }
+  }
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
@@ -1154,6 +1171,7 @@ const Figure* Renderer::PetOf(uint32_t player) const {
 
 void Renderer::MovePets(float seconds) {
   std::map<uint64_t, Pet> pets;
+  std::set<uint32_t> petted;
   for (Figure& owner : figures_) {
     if (owner.monster) {
       continue;
@@ -1163,20 +1181,26 @@ void Renderer::MovePets(float seconds) {
     // Players who come into view have their pet with them already.
     const bool known = was != pets_.end();
     Pet pet = known ? std::move(was->second) : Pet{};
-    const bool flies =
-        owner.leap.aloft && (pet.item == 0 || owner.leap.wings > kCarried);
-    const bool stays = !flies && PetWades(pet.item != 0, DepthBy(owner, pet));
+    const Figure* animal = PettedBy(owner, figures_);
+    if (animal != nullptr) {
+      petted.insert(animal->id);
+      pet.turned = TurnToPet(owner, *animal, pet.turned, seconds);
+      // Their own pet isn't called.
+      owner.pets = false;
+    }
+    // From the first petals of the mount until its rider is on the ground.
+    const bool rides = MountOf(owner) != 0 || owner.riding ||
+                       (owner.leap.aloft && pet.item == 0);
+    const bool stays = !rides && PetWades(pet.item != 0, DepthBy(owner, pet));
     const uint32_t item = stays ? PetWornBy(owner) : 0;
     const auto petals = [this, &pet, &owner](bool gather) {
       if (Vector3Distance(pet.figure.position, camera_.target) >= kNearBy) {
         return;
       }
       if (gather) {
-        weather_->Gather(pet.figure.position, kPetWide, kPetTall,
-                         ThemeOf(owner));
+        weather_->Gather(pet.figure.position, kPetWide, kPetTall, owner.color);
       } else {
-        weather_->Scatter(pet.figure.position, kPetWide, kPetTall,
-                          ThemeOf(owner));
+        weather_->Scatter(pet.figure.position, kPetWide, kPetTall, owner.color);
       }
     };
     if (pet.left && clock_ - *pet.left > Animator::kCrumble) {
@@ -1203,35 +1227,53 @@ void Renderer::MovePets(float seconds) {
       }
       pet.figure.dissolve = std::max(
           owner.dissolve, 1.0f - Clamp(formed / kMountForming, 0.0f, 1.0f));
-      SendHearts(pet);
+      SendHearts(pet.figure, pet_looks_.Find(pet.item), pet.hearts);
     }
-    if (pet.item != 0) {
+    if (animal == nullptr) {
       pet.turned = TurnToPet(owner, pet.figure, pet.turned, seconds);
-      owner.yaw += pet.turned;
     }
+    owner.yaw += pet.turned;
     pets.emplace(who, std::move(pet));
   }
   pets_ = std::move(pets);
+  RaiseAnimals(petted, seconds);
 }
 
-void Renderer::SendHearts(Pet& pet) {
+void Renderer::RaiseAnimals(const std::set<uint32_t>& petted, float seconds) {
+  std::map<uint32_t, Petting> pettings;
+  for (Figure& figure : figures_) {
+    const auto was = pettings_.find(figure.id);
+    if (!figure.animal ||
+        (was == pettings_.end() && !petted.contains(figure.id))) {
+      continue;
+    }
+    Petting& petting = pettings[figure.id];
+    if (was != pettings_.end()) {
+      petting = was->second;
+    }
+    RaiseToHand(figure, petting, petted.contains(figure.id), seconds);
+    SendHearts(figure, npc_looks_.Find(figure.kind), petting.hearts);
+  }
+  pettings_ = std::move(pettings);
+}
+
+void Renderer::SendHearts(const Figure& animal, const Characters* looks,
+                          int& hearts) {
   // Seconds from the first stroke.
   constexpr float kFirst = 0.6f;
   constexpr float kApart = 0.26f;
   constexpr int kMost = 9;
-  if (!pet.figure.petted) {
-    pet.hearts = 0;
+  if (!animal.petted) {
+    hearts = 0;
     return;
   }
-  if (pet.hearts >= kMost ||
-      pet.figure.to_time < kFirst + kApart * static_cast<float>(pet.hearts)) {
+  if (hearts >= kMost ||
+      animal.to_time < kFirst + kApart * static_cast<float>(hearts)) {
     return;
   }
-  ++pet.hearts;
-  const Characters* looks = pet_looks_.Find(pet.item);
+  ++hearts;
   const float height = looks != nullptr ? looks->height() : 0.0f;
-  weather_->Heart(
-      Vector3Add(pet.figure.position, {0.0f, 1.05f * height, 0.0f}));
+  weather_->Heart(Vector3Add(animal.position, {0.0f, 1.05f * height, 0.0f}));
 }
 
 float Renderer::DepthBy(const Figure& owner, const Pet& pet) const {
@@ -1252,7 +1294,7 @@ void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
   const Terrain* ground = TerrainAt(at.x, at.z);
   const Terrain* own = TerrainAt(pet.position.x, pet.position.z);
   if (ground != nullptr &&
-      (owner.riding || owner.elevation > 0.0f ||
+      (owner.elevation > 0.0f ||
        at.y <= ground->HeightUnder(at.x, at.y, at.z) + kOnTheGround)) {
     pet.position.y = own->HeightUnder(pet.position.x, at.y, pet.position.z);
   }
@@ -1955,7 +1997,6 @@ RenderFrame Renderer::StartFrame() const {
                                 .instanced = character_shader_,
                                 .instanced_depth = depth_shader_,
                                 .cells = cell_shaders_[1],
-                                .slats = cell_shaders_[2],
                                 .shadows = shadow_map_.get(),
                                 .glow = glow_map_.get(),
                                 .sky = sky_dome_.get()},
@@ -2227,14 +2268,22 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
     for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
       for (const Figure& figure : *figures) {
         const Vector3 at = DrawnAt(figure);
-        const Terrain& terrain = *TerrainAt(at.x, at.z);
+        const LandScene& land = *SceneAt(at.x, at.z);
+        const Terrain& terrain = land.terrain();
         const Vector3 below{at.x, terrain.HeightUnder(at.x, at.y, at.z), at.z};
-        if (!frame.InView(below, kShadowRadius)) {
+        // The shadow map has the sun alone, and a room its torches.
+        const std::optional<Vector2> thrown =
+            land.castle() != nullptr ? land.castle()->ThrownShade(at)
+                                     : std::nullopt;
+        const float radius = thrown ? kRoomShadowRadius : kShadowRadius;
+        if (!frame.InView(below, radius)) {
           continue;
         }
         DrawShadow(
-            terrain, at, kShadowRadius,
-            static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
+            terrain, at, radius,
+            static_cast<unsigned char>((thrown ? kRoomDarkness : darkness) *
+                                       (1.0f - figure.dissolve)),
+            thrown.value_or(Vector2{}), thrown ? kOverCarpets : 0.03f);
       }
     }
   }
@@ -2252,9 +2301,6 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
   }
   // Flush the batch before the depth mask changes.
   rlDrawRenderBatchActive();
-  for (const std::unique_ptr<LandScene>& scene : scenes_) {
-    scene->DrawBlightFog(frame);
-  }
   EndBlendMode();
   rlEnableDepthMask();
 }
@@ -2703,7 +2749,7 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
     return;
   }
   const Characters* looks = LooksFor(figure);
-  const Color color = ColorOf(figure);
+  const Color color = figure.color;
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color, into, cells);
     if (parts_.cloaks) {
@@ -2740,9 +2786,7 @@ void Renderer::AddSpiderCells(const Figure& figure,
   std::vector<RigidPart> rigid;
   rigid.reserve(parts.size());
   for (const SpiderPart& part : parts) {
-    rigid.push_back({.mesh = &MeshOf(part),
-                     .transform = part.transform,
-                     .color = part.color});
+    rigid.push_back({.mesh = &MeshOf(part), .transform = part.transform});
   }
   constexpr uint32_t kVariants = 3;
   constexpr float kAcross = 2.0f;
@@ -2752,7 +2796,7 @@ void Renderer::AddSpiderCells(const Figure& figure,
     cells = std::make_unique<PartCells>(rigid, figure.position,
                                         kAcross * figure.height, variant + 1);
   }
-  cells->Add(rigid, CellLook(figure.id, figure.dissolve, WHITE), into);
+  cells->Add(rigid, CellLook(figure.id, figure.dissolve), into);
 }
 
 void Renderer::Gather() const {

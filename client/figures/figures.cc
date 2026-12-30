@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -16,6 +17,7 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/face.h"
+#include "client/figures/fingers.h"
 #include "client/figures/hair.h"
 #include "client/figures/plumes.h"
 #include "client/figures/sheets.h"
@@ -326,10 +328,11 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
 constexpr float kThin = 0.6f;
 
 // `half` is for the left half of the face.
-Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
+Builder Shaped(const Model& model, const std::vector<figures::Part>& given,
                float metre, float blend, const HeadShape& head,
                std::optional<Color> half = std::nullopt) {
   Builder out(head);
+  const std::vector<figures::Part> parts = OntoFingers(model, given, metre);
   std::vector<Solid> solids = SolidsOf(model, parts, metre);
   const auto details = std::stable_partition(
       solids.begin(), solids.end(), [blend](const Solid& solid) {
@@ -479,6 +482,50 @@ Mesh DrawFace(const Model& model, const std::vector<figures::Part>& body,
     add(piece, figures.face().mouth(), 1.0f);
   }
   return out.empty() ? Mesh{} : out.Upload();
+}
+
+monsters::Body Fattened(monsters::Body body, float girth) {
+  // Of the added radius that goes downward.
+  constexpr float kHangs = 0.5f;
+  const auto trunk = [](std::string_view bone) {
+    return bone == "Hips" || bone.starts_with("Spine");
+  };
+  const auto by = [&](std::string_view bone) {
+    const float share = trunk(bone)               ? 1.0f
+                        : bone == "Neck"          ? 0.5f
+                        : bone.ends_with("UpLeg") ? 0.35f
+                                                  : 0.0f;
+    return 1.0f + share * (girth - 1.0f);
+  };
+  float widest = 0.0f;
+  for (const figures::Part& part : body.parts()) {
+    if (trunk(part.bone())) {
+      widest = std::max({widest, part.start_radius(), part.size().x()});
+    }
+  }
+  const auto move = [&](std::string_view bone, figures::Offset& offset) {
+    offset.set_x(offset.x() * by(bone));
+    offset.set_y(offset.y() * by(bone));
+    if (trunk(bone)) {
+      offset.set_y(offset.y() - kHangs * (girth - 1.0f) * widest);
+    }
+  };
+  for (figures::Part& part : *body.mutable_parts()) {
+    const std::string& start = part.from().empty() ? part.bone() : part.from();
+    if (by(start) == 1.0f && by(part.to()) == 1.0f) {
+      continue;
+    }
+    if (part.shape() == figures::Part::SHAPE_LIMB) {
+      part.set_start_radius(part.start_radius() * by(start));
+      part.set_end_radius(part.end_radius() * by(part.to()));
+      move(part.to(), *part.mutable_to_offset());
+    } else if (part.shape() == figures::Part::SHAPE_BALL) {
+      part.mutable_size()->set_x(part.size().x() * by(start));
+      part.mutable_size()->set_y(part.size().y() * by(start));
+    }
+    move(start, *part.mutable_from_offset());
+  }
+  return body;
 }
 
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,

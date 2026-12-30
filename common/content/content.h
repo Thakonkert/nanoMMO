@@ -72,6 +72,10 @@ absl::StatusOr<Content> ReadContent(const std::string& folder);
 /// Checks references between files, such as the items of a recipe.
 absl::Status CheckContent(const Content& content);
 
+/// Whether an NPC looks like an animal, with a body that has another rig than
+/// the players'.
+bool IsAnimal(const npcs::Look& look, const MonsterTable& monsters);
+
 /// FNV-1a hash of the fields that the client and the server have to agree on.
 uint64_t ClientHash(const Content& content);
 

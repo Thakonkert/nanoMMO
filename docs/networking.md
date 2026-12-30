@@ -201,12 +201,20 @@ events, delivered once each, which the client floats over their unit as combat t
 - A death (`EVENT_DEATH`) goes to the player who died and to nobody else. It carries a sentence with what
   killed them, which the client translates as it does the server's other sentences.
 - `client/figures/combat_text.h` draws your hits beside the monster, a monster's damage over the player in
-  red, health given back in green and a new level in gold, for 1.5 s. Hits by other players are small and
-  white. An event kind from a newer server is ignored.
-- Your numbers have a gradient from top to foot. They land at 1.25 times their size, settle within 0.18 s
-  and rise from 0.3 s on (`PoseOf`). A hit is compared with the running average of your hits, and goes from
-  46 to 72 points and from gold to red between 1.15 and 2.15 times that average (`Popup::heavy`). The font
-  is rasterized at four sizes, and the vertices are scaled for the landing.
+  red, health given back in green and a new level in gold. Hits by other players are small and white. An
+  event kind from a newer server is ignored.
+- The numbers are upright digits in one flat color with an ink outline and a soft shadow. The number of your hit
+  lands beside the monster at 1.5 times its size, settles within 0.13 s, rises by 62 points and is gone at
+  1.1 s (`PoseOf`). Hits take turns at three places. A hit that takes the place of an earlier one on the same
+  monster has the earlier one leave within 0.1 s, which keeps a flurry readable.
+- A hit is compared with the running average of your hits (`Popup::heavy`). Between 1.15 and 2.15 times that
+  average the number grows from 50 to 80 points. It is white for a usual hit and gold above 1.4 times the average.
+- Damage to you, healing and levels land at 1.25 times their size, settle within 0.18 s and rise from 0.3 s to
+  1.5 s.
+- The font is rasterized at four sizes for hits, and the vertices are scaled for the landing.
+
+  ![Two white numbers and a larger gold one beside a stag that a player strikes with a sword](screens/damage-numbers.webp)
+
 - A dead monster loses its nameplate, and a bot hunting it thinks again as soon as its world shows it
   dead, which stops it swinging at the body.
 
@@ -263,6 +271,8 @@ describes networked games that way. Where the chapter gives a command an `execut
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
   When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
   ticks, unless it is a jump of 2 m or more, as through a gate.
+- The prediction turns you past other players as the server does, with their places in the last snapshot
+  ([Soft collision](movement.md#soft-collision)).
 - While the server moves you (along a walk you asked for, up to a monster, with a skill, or while
   you're dead), your keys don't walk you on the client either, and its worlds move you. Each closes
   over two ticks, which keeps you moving at its speed with a world up to a tick late, where a fade
@@ -560,7 +570,7 @@ numbered over all lands, and the square of the land in the lower 24.
 
 Looks are chosen once, at character creation ([Making a character](gameplay.md#making-a-character)), and go as
 small numbers in a `Looks`. They are `build`, a place in the rig's builds, `skin`, `hair_color`, `hair`,
-`eyes`, `eye_lines` and `mouth`, places in the figures file's lists, and `shirt`, one of the client's colours.
+`eyes`, `eye_lines` and `mouth`, places in the figures file's lists. Clothes come from the items a player wears.
 Clients wrap each place round to the length of their lists, which makes all numbers draw as a real look, the same on
 all clients in a world, and leaves the servers to check that it fits its column
 ([Accounts](accounts.md#characters)).
@@ -613,7 +623,7 @@ and at each change of its leg, and the client moves it along the leg in between.
 
 | Message | Field | What |
 |---|---|---|
-| `Input` | `talks_to`, 58 | The NPC whose window is open, by its id, in each input while it is. The NPC stops, turns to the player, and goes on 4 s after the last one |
+| `Input` | `talks_to`, 58 | The NPC whose window is open, or the animal that the player walks to, by its id, in each input while it is. The NPC stops, turns to the player, and goes on 4 s after the last one |
 | `Npc` | `to_x_cm`, 13, and `to_z_cm`, 14 | The corner it walks to in a straight line, from `x_cm` and `z_cm` |
 | `Npc` | `arrives_in`, 15 | Milliseconds until it is there. Absent for one that stands |
 | `Npc` | `heeds`, 16 | The player it has stopped for |

@@ -29,21 +29,25 @@ struct Popup {
   float age = 0.0f;
 };
 
-/// How a number is drawn at its age. It lands large, settles, and rises once it
-/// has been read.
+/// How a number is drawn at its age. It lands large, settles and rises. Your
+/// hits on monsters rise at once and are gone after 1.1 s, and the others can
+/// be read before they rise.
 ///
 /// ```
-///  scale 1.25 \                                rise       ___--- 1.2 m
-///             \      ___                                /
-///        1     \____/   \____ ... 0.85        0 ______/
-///        s     0.09  0.18     1.5              0      0.3    1.5
+///           your hits on monsters      the others
+///  scale    1.5 |.                     1.25 |.  ___
+///               | '.                        | \/   ''--..
+///             1 |   '-------.___  0.85    1 |            ''-- 0.85
+///             s 0   0.13  0.75  1.1         0  0.18         1.5
 /// ```
 struct PopupPose {
   float scale = 1.0f;
-  /// Meters.
+  /// Share of the way up, [0, 1].
   float rise = 0.0f;
   float shown = 1.0f;
 };
+
+bool YourHit(const Popup& popup);
 
 PopupPose PoseOf(const Popup& popup);
 
@@ -52,6 +56,8 @@ class CombatText {
  public:
   /// In seconds.
   static constexpr float kLife = 1.5f;
+  /// Of your hits on monsters.
+  static constexpr float kYours = 1.1f;
 
   void Add(const protocol::Event& event, uint32_t you);
 
@@ -60,6 +66,10 @@ class CombatText {
   const std::vector<Popup>& popups() const { return popups_; }
 
  private:
+  /// Your hits take turns at a few places, and a quick fourth one would be
+  /// written over the first.
+  void LeavePlaceTo(const Popup& hit);
+
   std::vector<Popup> popups_;
   /// The average of your last hits, or 0 before the first.
   float usual_ = 0.0f;

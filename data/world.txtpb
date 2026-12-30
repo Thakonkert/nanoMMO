@@ -303,6 +303,7 @@ continent {
 }
 # --8<-- [end:continent]
 
+war_songs: "thorn-and-banner"
 war_songs: "painted-blades"
 
 # River, lake, old wood, and a town at the center.
@@ -2198,6 +2199,7 @@ lands {
   name: "Crypt"
   songs: "night-train"
   songs: "ballroom-of-dust"
+  songs: "storm-over-the-towers"
   seed: 2000
   dungeon: true
   open_s: 1200
@@ -2274,7 +2276,13 @@ lands {
 
 lands {
   name: "Campus Martius"
-  songs: "painted-blades"
+  songs: "obsidian-road"
+  songs: "the-night-hunt"
+  songs: "wolves-at-the-gate"
+  lobby_songs: "candles-before-the-march"
+  lobby_songs: "velvet-and-iron"
+  lobby_songs: "thirteen-bells"
+  lobby_songs: "ravens-in-the-rafters"
   seed: 3000
   # Without gates, since players enter through the herald of their faction.
   battle: true
@@ -2434,7 +2442,10 @@ lands {
   songs: "the-grand-hall"
   songs: "snow-steppe"
   songs: "old-europe"
+  songs: "red-banners-at-dusk"
   proper: true
+  # As over the Meadows. The great tower ends at about 95.
+  ceiling: 140
   seed: 4000
   biome: "highlands"
   # At the end of the bridge, facing the castle.
@@ -2772,7 +2783,7 @@ lands {
     fittings { kind: THRONE x: 14.6 z: -39.1 storey: 2 facing: 270 down: 3 every_z: 1.6 }
     fittings { kind: THRONE x: 14.6 z: -32.1 storey: 2 facing: 270 down: 3 every_z: 1.6 }
     fittings { kind: CARPET x: -8.6 z: -34 facing: 90 width: 2.6 depth: 33 }
-    fittings { kind: FIREPLACE x: -17.5 z: -41.8 facing: 180 width: 4.4 depth: 1.1 height: 5 along: 2 every_x: 18 }
+    fittings { kind: FIREPLACE x: -17.5 z: -41.8 facing: 180 width: 6.4 depth: 1.1 height: 7 along: 2 every_x: 18 }
     fittings { kind: CANDLES x: -20.5 z: -38 up: 8.6 width: 3 depth: 8 along: 3 every_x: 11 down: 2 every_z: 8 }
     fittings { kind: CANDLES x: 12.8 z: -34 up: 8.2 width: 3 depth: 8.4 }
     fittings { kind: TORCH x: -23.5 z: -42.35 facing: 180 up: 3.4 along: 2 every_x: 12 }
@@ -2784,16 +2795,14 @@ lands {
     fittings { kind: BANNER x: -23.5 z: -25.65 up: 7.2 width: 1.5 height: 6 along: 3 every_x: 6 }
     fittings { kind: BANNER x: 0.5 z: -25.65 up: 7.2 width: 1.5 height: 6 along: 3 every_x: 6 }
     fittings { kind: BANNER x: 18.55 z: -34 facing: 270 up: 5.6 width: 4 height: 8 }
-    fittings { kind: ARMOR x: -28.9 z: -37.4 facing: 90 down: 2 every_z: 6.8 }
-    fittings { kind: ARMOR x: 9.8 z: -41.6 facing: 180 storey: 2 }
-    fittings { kind: ARMOR x: 9.8 z: -26.4 storey: 2 }
+    fittings { kind: STATUE x: -28.9 z: -37.4 facing: 90 down: 2 every_z: 6.8 width: 0.9 depth: 0.9 height: 2.7 }
 
     # Entrance and stairs.
     fittings { kind: CANDLES x: -34.6 z: -34 up: 4 width: 2 depth: 1.4 }
     fittings { kind: TORCH x: -44.7 z: -38 facing: 90 up: 2.6 down: 2 every_z: 9 }
     fittings { kind: TORCH x: -38.8 z: -40.5 facing: 180 up: 2.6 storey: 1 }
     fittings { kind: TORCH x: -35 z: -40.5 facing: 180 up: 2.6 storey: 2 }
-    fittings { kind: ARMOR x: -36 z: -26.2 along: 2 every_x: 3 }
+    fittings { kind: STATUE x: -36 z: -26.2 along: 2 every_x: 3 width: 0.9 depth: 0.9 height: 2.7 }
     fittings { kind: STATUE x: -43.4 z: -40 facing: 90 height: 3.2 }
     fittings { kind: CARPET x: -34 z: -33.6 width: 2.2 depth: 11 }
 
@@ -2813,7 +2822,7 @@ lands {
     fittings { kind: TORCH x: -48.55 z: 0 facing: 270 up: 2.5 down: 2 every_z: 21 }
     fittings { kind: TORCH x: -48.55 z: -19 facing: 270 up: 2.5 }
     fittings { kind: TORCH x: -47.85 z: -19 facing: 90 up: 2.5 down: 5 every_z: 11.6 }
-    fittings { kind: ARMOR x: -47.4 z: -10 facing: 90 down: 4 every_z: 11.6 }
+    fittings { kind: STATUE x: -47.4 z: -10 facing: 90 down: 4 every_z: 11.6 width: 0.9 depth: 0.9 height: 2.7 }
 
     # Cellar, with three cells.
     fittings { kind: PILLAR x: -55.8 z: -18 storey: -1 down: 8 every_z: 7 width: 0.9 height: 3.5 }
@@ -2860,8 +2869,8 @@ lands {
     fittings { kind: CANDLES x: -54 z: -14 storey: 3 up: 4.6 width: 2.2 depth: 3.4 down: 3 every_z: 16 }
 
     # East range, with an armory and workshops under classrooms and dormitories.
-    fittings { kind: ARMOR x: 37.4 z: -23.75 facing: 270 down: 4 every_z: 4.6 }
-    fittings { kind: ARMOR x: 28 z: -23.75 facing: 90 down: 2 every_z: 4.6 }
+    fittings { kind: STATUE x: 37.4 z: -23.75 facing: 270 down: 4 every_z: 4.6 width: 0.9 depth: 0.9 height: 2.7 }
+    fittings { kind: STATUE x: 28 z: -23.75 facing: 90 down: 2 every_z: 4.6 width: 0.9 depth: 0.9 height: 2.7 }
     fittings { kind: TABLE x: 32.6 z: -15 facing: 180 width: 1.4 depth: 6 }
     fittings { kind: PILLAR x: 32.4 z: 0.5 down: 3 every_z: 7.6 height: 5.6 }
     fittings { kind: STATUE x: 29 z: 0.5 facing: 90 down: 3 every_z: 7.6 height: 3 }

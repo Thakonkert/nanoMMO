@@ -136,6 +136,8 @@ struct Player {
   Air air;
   /// No input came for this tick.
   bool waits = false;
+  /// Time since it last walked, see Bodies.
+  std::chrono::nanoseconds stood{0};
   /// Time left of World::kNoMount.
   std::chrono::nanoseconds no_mount{0};
   /// Server time of the monsters that the player saw at the last input, and of

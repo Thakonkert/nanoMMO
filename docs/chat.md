@@ -18,7 +18,9 @@ name. While the field is open the game keys are off.
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
 - A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set
   on its `Chat`. The chat shows it in red in the All and Server tabs, as well as in the events
-  window, where loot and what a full bag left behind stay while that window is open.
+  window, where loot and what a full bag left behind stay while that window is open. The client drops a
+  refusal that repeats one of the last ten seconds, unless another kind of line has come between them
+  (`RepeatsRefusal`), since a key held at a rock without a pickaxe asks again and again.
 - The client keeps the last hundred lines. The server prints the lines and counts them, said,
   whispered, nearby, rolled and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 
@@ -26,8 +28,11 @@ A line goes to all players in the world, which with a thousand players means a t
 line. Guild lines go to the [guild](guilds.md) alone, whispers to one player, and nearby lines to the
 players around the speaker.
 
+![The chat with the commands of a game master, and a line that came after them](screens/chat.webp)
+
 `/help` lists the slash commands, with the game master commands for a game master. The client
-answers it and sends no line.
+answers it and sends no line. The list goes below the lines that are there at that moment, and later
+lines go below it (`HelpSpot`).
 
 Tabs in the top row of the chat, beside its close button and in place of a title, show all the
 lines, the guild's, whispers, or the server's own sentences with the game events (`InTab`). A tab
@@ -177,8 +182,9 @@ tap, to be struck with a number key, a click or a finger anywhere.
   for the name, a `move` with keys over the stance of the human rig as a skill has, and an `ending` of
   `ONCE`, `HOLD` or `LOOP`. `ParseEmotes` refuses a missing or shared name, an empty `says`, and a move
   without keys or going back in time. A new emote needs no code.
-- An emote with `needs_pet` takes a worn pet, whose name is `$1` in the sentence. `World::Emote` refuses
-  it without one and on a mount.
+- An emote with `needs_pet` takes a worn pet, whose name is `$1` in the sentence, or an
+  [animal of a town](npcs.md#petting-an-animal) in reach. `World::Emote` refuses it without either and on
+  a mount.
 - The client finds the command among the emotes and sends its id as `emote` (47) in the input, once.
   `World::Emote` refuses a dead player and a player using a skill, stops crafting or fishing, clears a
   walk, and raises `casts`, which starts the same emote again on the clients, as a skill does. Players

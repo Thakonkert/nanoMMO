@@ -104,6 +104,26 @@ TEST(Figures, PressesHairToTheHeadUnderAHood) {
   UnloadModel(model);
 }
 
+TEST(Figures, FattensTheTrunkAndLeavesThePaws) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::monsters::Body& cat = content.monsters.bodies.at("cat");
+  const nanommo::monsters::Body fat = nanommo::Fattened(cat, 2.0f);
+  ASSERT_EQ(fat.parts().size(), cat.parts().size());
+  int trunk = 0;
+  for (int i = 0; i < cat.parts().size(); ++i) {
+    const nanommo::figures::Part& was = cat.parts(i);
+    const nanommo::figures::Part& now = fat.parts(i);
+    if (was.bone().starts_with("Spine") && was.start_radius() > 0.0f) {
+      ++trunk;
+      EXPECT_FLOAT_EQ(now.start_radius(), 2.0f * was.start_radius());
+      EXPECT_LT(now.from_offset().y(), was.from_offset().y());
+    } else if (was.bone() == "Head" || was.bone().ends_with("Foot")) {
+      EXPECT_EQ(now.SerializeAsString(), was.SerializeAsString());
+    }
+  }
+  EXPECT_GT(trunk, 0);
+}
+
 TEST(Skin, BendsWithBothBonesWhereTwoLimbsMeet) {
   const std::vector<nanommo::Solid> leg = {
       {.start = {0, 1, 0},

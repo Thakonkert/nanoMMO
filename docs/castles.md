@@ -8,6 +8,8 @@ the Meadows.
 
 ![The castle of Candlemere, at the end of its bridge](screens/castle.webp)
 
+![A player on a Griffin with its claws in the lake of Candlemere, below the castle at sunset](screens/griffin-candlemere.webp)
+
 ![The great hall of the castle in Candlemere, with long tables, candles and stained glass](screens/hall.webp)
 
 ![The great court of the castle in Candlemere, with a tree in a stone ring on its lawn](screens/courtyard.webp)
@@ -77,6 +79,8 @@ storey, a small integer that is 0 on the ground, for the reasons in
   a step leads to. A structure with several ways in from the ground is also a crossing, whose ways from one
   to another are worked out once and join the search over the ground. A monster that hunts within 40 m of
   a structure takes the same way, which leads it up a stair after a player.
+- A [mount with wings](pets-and-mounts.md#flying) lands on the courts, the ramparts and the towers with battlements. It
+  passes over the roofs, whose slope a body slides down (`Cover::Down`), and under the arches of the bridge.
 - NPCs and monsters have a `storey` in their spawns, and a monster goes home to the storey it came from.
 - The storey isn't saved. A player who comes back stands on the ground at their x and z where it's open,
   or on the lowest floor there that is (`Terrain::Standing`).
@@ -94,16 +98,45 @@ off, a dark pane stands in each doorway in their place.
 
 - Openings are cut into the faces of the walls (`AddFace` in `client/scenery/castle/masonry.h`), with
   moldings swept along their arches, tracery and leaded glass in them.
+- The inside walls of the rooms, the stairs and [the lobby](factions.md#campus-martius) are courses of beveled
+  stones on a bed of mortar (`AddStones` in `client/scenery/castle/stones.cc`), in the colors of the castle's
+  `look`. A stone that meets a door, a window or a gable is cut along its outline. The outer walls are smooth
+  faces, whose blocks the shader paints.
+- `stained.glsl` draws the stained glass as pieces of color with lead between them. The color of a pane's corners
+  holds its width, its height and its design (`Glazed` in `client/scenery/castle/openings.cc`). Far off, where a
+  pixel covers a piece, a window has the mean color of its design.
+
+  | Window | Design |
+  |---|---|
+  | Wider than 2.2 m | A flame over a crescent on the lake, the castle above the lake or a rose tree, below the rays of a sky |
+  | Up to 2.2 m | Rounds with a flower, a flame or a star on a trellis, in a column for each light |
+  | With a stone cross | Clear glass in a colored border, with an emblem in the two upper lights |
+  | Rose window | Petals round a hub, by the spokes of the tracery |
+
+  ![Windows of the great hall with a flame on a lake and a rose tree in stained glass](screens/castle-glass.webp)
+
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
+- A statue (`client/scenery/castle/statue.cc`) is a keeper of the castle in a long gown, with a sword or a lit
+  candle in its hands by the seed of the fitting. Its hood is hollow, with a lining of the same stone that gets
+  darker toward the back. Statues in the rooms are 2.7 m high and have 5/8 of the corners round their folds.
+
+  ![A player before a statue in the great court, whose hood is empty and whose hands rest on a sword](screens/castle-statue.webp)
+
+- A fireplace (`client/scenery/castle/hearth.cc`) has an arch between two columns, a mantel and a chimney breast
+  with the arms of the castle, in shares of the `width`, `depth` and `height` of its fitting. One
+  [fire](buildings.md#fire) burns on its logs. The two in the great hall are 6.4 m wide and 7 m high.
+
+  ![A player before a fireplace of the great hall, with one tall fire under its arch](screens/castle-hearth.webp)
+
 - The courts and the bridge are paved in the cobbles of [a town's streets](buildings.md#streets), since
   `LayCobbles` lays them on what a `CobbleBed` describes (`client/scenery/paving.h`). A bed gives it the height
   of the ground, the places to leave out, such as lawns and walls, and the color and moss of a stone.
   `AddCobbles` (`client/scenery/castle/cobbles.h`) turns the stones into parts of the castle that are drawn
   within 95 m, with flagstones in their place further off. They cast no shadows.
 
-  ![The great court of Candlemere, paved in cobbles, with creepers up the columns of the cloister](screens/castle-court.webp)
+  ![The great court of Candlemere, paved in cobbles, with hooded statues round a fountain and creepers up the columns of the cloister](screens/castle-court.webp)
 
 - Round shafts, such as the pillars of the cellar and the columns of [the lobby](factions.md#campus-martius), are
   courses of beveled stones on a core of mortar (`AddShaft` in `client/scenery/castle/masonry.h`).
@@ -124,6 +157,28 @@ off, a dark pane stands in each doorway in their place.
   the land loads (`Bake` in `client/scenery/castle/rooms.cc`). A torch then costs a pixel two numbers,
   where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
   the part inside it (`BakeWithin`).
+- Tables, benches, shelves, beds, thrones, barrels, pillars and statues shade the light that is worked out this way
+  (`client/scenery/castle/shades.h`). `BlockersOf` makes boxes and upright cylinders of them, and `Shadow` has
+  those round a light in 64 directions, with the share of the light that passes them. The table has the numbers.
+
+  | Shadow | Value |
+  |---|---|
+  | Width of a flame, for the soft edge | 0.5 m |
+  | Weight of a light in the shadow | The square of its share, which gives a place mostly the shadow of its strongest light |
+  | Light left in full shadow | 25%, as if off the walls |
+  | Beside a pillar or a plinth | Up to 62% darker, fading over 0.35 m |
+
+- A tile of the floor is 2 m wide, too large for a shadow. `Refined` splits floors, boards and carpets along the
+  edges on which the light bends, down to edges of 0.45 m. It adds 8% to the triangles of the rooms, and
+  loading the castle takes 1.7 s in place of 0.7 s on the M4 Pro.
+- `InRoom` in `masonry.glsl` gives the stones of a room their tone by that light, from 47% in the dark to 113%
+  close to a torch, since the flat shade of the [art style](art-styles.md#castles-and-crowns) is one for a whole
+  room.
+
+  ![A corridor of the castle with a statue and a player, who shade the floor on the side away from a torch](screens/castle-shadows.webp)
+
+- A figure in a room has a disc of shade at its feet, drawn out by up to 1.1 m away from the torches
+  (`Castle::ThrownShade`), since the shadow map has the shadows of the sun alone.
 - Figures indoors, with their blades and cloaks, get less of the sky and the sun, and warmth from the
   torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/land_scene.cc`). The torches
   shine on them from their own sides on top of that, by way of the `GlowMap`
@@ -145,9 +200,9 @@ and counts the lake round the crag as fresh water, for bulrushes and cotton gras
 `castle.frag` is `world.frag` with `MASONRY` defined, which puts `masonry.glsl` in front of its lighting.
 A corner's alpha says what it's made of, and the shader lays courses of blocks, flagstones, slates or
 boards out from the corner's texture coordinates, with a color per block, mortar in the joints, moss at the
-feet of the walls and wear along the ways people walk. Stones that are in the mesh, such as cobbles and the
-courses of a shaft, are of `Stuff::kStone`, which keeps the color of the corner. Joints widen with the size of a pixel and fade out
-into the mean of the blocks, which keeps far walls from shimmering.
+feet of the walls and wear along the ways people walk. Stones that are in the mesh, such as cobbles, the
+inside walls and the courses of a shaft, are of `Stuff::kStone`, which keeps the color of the corner. Joints widen
+with the size of a pixel and fade out into the mean of the blocks, which keeps far walls from shimmering.
 
 ### What it costs
 
@@ -171,6 +226,10 @@ The table is from before the courts had cobbles and most of the ivy. In a view o
 characters the cobbles add 107,000 triangles and 22 draws and the ivy 75,000 triangles, and the frame takes about
 0.4 ms longer. In a view of the gate the ivy adds 52,000 triangles.
 
+The stones of the inside walls add about 300,000 triangles to the rooms, which are drawn from 26 m or 48 m. The
+meshes of the castle take about 0.25 s longer to build with them, and the time of a frame in the great hall changed
+by less than the noise of the measurement.
+
 ## The camera indoors
 
 The camera looks for a clear way from the player's chest to where it wants to be (`Storeys::Clear`), and
@@ -187,6 +246,7 @@ out in some games instead, which shows a room from above and hides what makes it
 | `Prediction.GoesUpAndDownACastlesStairsWithTheServer` | The client's place and storey against the server's, equal to the millimeter for 120 walks of five seconds, half of them on stairs, with the server's word four ticks late |
 | `Walking.RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey` | A walk into a wall that ends on a centimeter outside of it |
 | `Paths.GoUpACastlesStairsFromTheLandAroundItAndDownAgain` | Ways between the land and the floors |
+| `Wings` (`server/world/air_test.cc`) | Flights over and around the castle in all directions, one over the lake and under the bridge, and riders dropped over all of it, who end up in the open, in the lake or in a room with a way to the gate |
 | `Storeys` (`common/terrain/storeys_test.cc`) | Floors of each shape and slope, turned rails, sites one over the other |
 | `Paths.CrossARiverOverADeck`, `Paths.FarFromADeckAreThoseOfTheLandWithoutIt` | A structure on the way, and one that isn't |
 | `Budget`, `Parts` | A storey that travels with a place, whole or on its own, though worlds are lost |

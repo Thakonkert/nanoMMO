@@ -89,6 +89,7 @@ hour their pair of colors.
 |---|---|
 | Light | `sun` of the sun's light, 80%, with what the sky gives a face turned up |
 | Shade | `shade_depth` of the light, 70%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
+| Under a high sun | The violet gives way to slate (0.44, 0.46, 0.58) as the sun climbs from 12° to 30° (`HighSun`), and comes back toward the evening |
 | Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
@@ -167,16 +168,17 @@ The print adds inks, cuts, a sky and water to the flat color, in `print.glsl`. A
 `inks` in its biome (`docs/world.md`) hands them to the atmosphere, which carries them through the
 day as it does the sky, and `PrintInks` pulls a surface's color to the ink whose hue by day is
 nearest, as that ink is at this hour. A color with little hue, such as stone, plaster and
-snow, is printed from the shadow's block, thinned to bare paper for white, and a color much darker
-than its ink has a little of the key ink over it. `PrintShade` makes the dark side of an ink. A color
+snow, is printed from the shadow's block, thinned to bare paper for white. The block has the shadow's ink at
+sunrise, at sunset and by moonlight, and is slate under a high sun, with 15% of the hue of that ink (`StoneInk`).
+A color much darker than its ink has a little of the key ink over it. `PrintShade` makes the dark side of an ink. A color
 with a hue is multiplied by itself, which keeps grass green and a banner red in the shade, and stone
-or snow takes the shadow's ink. Leaves, turf and climbing plants keep 60% of the
+or snow takes the shadow's block. Leaves, turf and climbing plants keep 60% of the
 hue that sets them apart from their ink (`PrintHue`), a third of that by moonlight, which is how the colors of
 two species or two patches of grass come through one ink. Figures take less of the pull (`figure_inks`)
 than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
 window or a bulb, stays as the game lights it.
 
-![A wood at the edge of the Meadows, with grass and crowns in deep green shade, violet stone and a red banner](screens/shade.webp)
+![The square of Kindlewick at noon, with slate shade on the stones and the plaster, snow as bare paper and trees in deep green](screens/shade.webp)
 
 ![The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file](screens/high-street.webp)
 
@@ -197,7 +199,13 @@ Meadows have inks by day, at dusk and by night, and the other lands wait for the
 
 ## Castles and crowns
 
-The shader of a castle hands `FlatSurface` the stones as `masonry.glsl` lays and lights them. The outline
+The shader of a castle hands `FlatSurface` the stones as `masonry.glsl` lays and lights them. The shade
+of a land is slate by day and violet toward the evening, since its light comes from the sky. A room is in the shade as a whole, and `StyleShade` in
+`style.glsl` gives it a warm gray of the same brightness in its place, by the share of the sky that reaches a wall
+or a floor (`styleIndoors`). The torches and the windows then set how light that gray is, with the
+[shadows of the furniture](castles.md) (`InRoom`).
+
+The outline
 of a crown is the outline of its polygons, since `world.frag` is drawn without `discard` and a fragment
 shader can't draw past the edge of a face.
 

@@ -42,8 +42,6 @@ float FidgetStart(uint32_t id, int slot, float length, float longest);
 struct Hands {
   /// Weapon or shield in the hands of a figure that keeps it there.
   bool full = false;
-  /// Weapon or shield on the back.
-  bool laden = false;
   /// How far the ready stance has given way to the others, [0, 1].
   float calm = 1.0f;
   /// How far the hands have let go of what goes on the back, [0, 1].
@@ -56,8 +54,6 @@ struct Hands {
   bool stopped = false;
   /// How far an NPC has left its idles for a player, [0, 1].
   float heed = 0.0f;
-  /// How far it has got cold, [0, 1].
-  float cold = 0.0f;
 };
 
 /// How far a hand has let go of a weapon that is on its way to the back, from 0
@@ -113,17 +109,20 @@ class Idles {
   /// Share of the sway to keep, which is less during a fidget.
   float Calm(const std::vector<Playing>& playing) const;
 
+  /// Share of an idle that turns the hand of the weapon.
+  float Wielding(const std::vector<Playing>& playing) const;
+
  private:
   struct Idle {
     /// As authored, and mirrored.
     std::array<RiggedMove, 2> moves;
     uint32_t weight = 1;
     bool free_hands = false;
-    bool free_back = false;
     bool either_side = false;
     int over = -1;
     std::vector<uint32_t> npcs;
-    bool cold = false;
+    /// Turns the right hand.
+    bool wields = false;
 
     bool For(uint32_t npc) const;
   };

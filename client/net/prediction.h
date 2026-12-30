@@ -5,10 +5,12 @@
 #include <cstdint>
 #include <deque>
 #include <utility>
+#include <vector>
 
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/ground.h"
 #include "server/world/air.h"
+#include "server/world/bodies.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -79,6 +81,11 @@ class Prediction {
   /// Colliders on top of the terrain, such as the walls of a lobby.
   void set_built(Built built) { built_ = std::move(built); }
   void set_pace(const Pace& pace) { pace_ = pace; }
+  /// The other players, and the own body.
+  void set_others(std::vector<Body> others, const Body& own) {
+    bodies_.Fill(std::move(others));
+    own_ = own;
+  }
   const Pace& pace() const { return pace_; }
 
  private:
@@ -115,6 +122,8 @@ class Prediction {
   float drawn_z_ = 0.0f;
   Built built_;
   Pace pace_;
+  Bodies bodies_;
+  Body own_;
 };
 
 /// The own player's position and state in the air. Exact to the millimeter in

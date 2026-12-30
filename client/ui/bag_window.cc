@@ -125,9 +125,10 @@ protocol::ItemAction MoveTo(const protocol::Place& from,
   return action;
 }
 
-protocol::Place WornPlace(const items::Item& item,
+protocol::Place WornPlace(const ItemTable& items, const items::Item& item,
                           const protocol::Inventory& bag) {
-  const bool second = item.has_weapon() &&
+  const bool second = item.has_weapon() && !item.equip().two_handed() &&
+                      TwoHanded(items, bag) == nullptr &&
                       bag.worn().contains(items::SLOT_MAIN_HAND) &&
                       !bag.worn().contains(items::SLOT_OFF_HAND);
   return Worn(second ? items::SLOT_OFF_HAND : item.equip().slot());
@@ -154,6 +155,14 @@ const char* StatName(items::Stat stat) {
   }
 }
 
+const items::Item* TwoHanded(const ItemTable& items,
+                             const protocol::Inventory& bag) {
+  const items::Stack* held = StackAt(bag, Worn(items::SLOT_MAIN_HAND));
+  const items::Item* item =
+      held != nullptr ? Find(items, held->item()) : nullptr;
+  return item != nullptr && item->equip().two_handed() ? item : nullptr;
+}
+
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack) {
   const items::Item* item = Find(items, stack.item());
@@ -166,6 +175,9 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   }
   for (const items::Modifier& roll : stack.rolls()) {
     lines.push_back(absl::Substitute(Tr("$0, rolled"), Added(roll)));
+  }
+  if (item->equip().two_handed()) {
+    lines.emplace_back(Tr("Takes both hands"));
   }
   if (const float speed = SpeedOf(*item); speed != 1.0f) {
     lines.push_back(absl::Substitute(Tr("Harvests $0% faster"),
@@ -227,7 +239,7 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
     return action;
   }
   if (item->has_equip()) {
-    return MoveTo(place, WornPlace(*item, bag));
+    return MoveTo(place, WornPlace(items, *item, bag));
   }
   return std::nullopt;
 }
@@ -304,10 +316,12 @@ std::optional<protocol::ItemAction> ItemSlot(
       looks::DrawItem(ImGui::GetForegroundDrawList(), corner,
                       {corner.x + size, corner.y + size}, stack->item());
     }
+  } else if (const items::Item* both = TwoHanded(items, bag);
+             both != nullptr && place.has_worn() &&
+             place.worn() == items::SLOT_OFF_HAND) {
+    looks::DrawItem(draw, min, max, both->id(), 0.3f);
   } else if (place.has_worn()) {
     looks::DrawWanting(draw, min, max, place.worn());
-  } else {
-    looks::DrawNothing(draw, min, max);
   }
 
   if (stack != nullptr && !locked && hovered &&
@@ -321,9 +335,9 @@ std::optional<protocol::ItemAction> ItemSlot(
   if (hovered && !held && front != nullptr && stack != nullptr) {
     *front = place;
   } else if (hovered && !held && !ImGui::IsPopupOpen("menu")) {
-    if (stack == nullptr) {
-      Tooltip(place.has_worn() ? NameOf(place.worn()) : Tr("Empty"));
-    } else {
+    if (stack == nullptr && place.has_worn()) {
+      Tooltip(NameOf(place.worn()));
+    } else if (stack != nullptr) {
       ItemTooltip(stack->item(), ItemLines(items, *stack),
                   locked ? Tr("Offered in the trade") : nullptr);
     }
@@ -336,7 +350,7 @@ std::optional<protocol::ItemAction> ItemSlot(
     }
     if (place.has_bag() && item != nullptr && item->has_equip() &&
         ImGui::MenuItem(TrLabel("Wear"))) {
-      action = MoveTo(place, WornPlace(*item, bag));
+      action = MoveTo(place, WornPlace(items, *item, bag));
     }
     const std::optional<uint32_t> empty = FirstEmptySlot(bag);
     if (place.has_worn() &&
@@ -412,7 +426,7 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     ImGui::SetNextWindowPos({display.x - Ui(26.0f), display.y - Ui(kFoot)},
                             ImGuiCond_FirstUseEver, {1.0f, 1.0f});
   }
-  if (BeginSheet("Bag", &visible_,
+  if (BeginPanel("##Bag", &visible_,
                  ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoSavedSettings)) {
     const float slot = Ui(kBagSlot);
@@ -453,7 +467,7 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   const ImVec2 max{min.x + wide, min.y + tall};
   ImGui::Dummy({wide, tall});
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  looks::Block(draw, min, max, 570);
+  looks::Rule(draw, min.x, max.x, min.y + Ui(4.0f), 570);
   if (!front_) {
     return;
   }
@@ -461,8 +475,8 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   if (stack == nullptr) {
     return;
   }
-  const float side = tall - Ui(12.0f);
-  const ImVec2 at{min.x + Ui(10.0f), min.y + Ui(6.0f)};
+  const float side = tall - Ui(16.0f);
+  const ImVec2 at{min.x, min.y + Ui(16.0f)};
   looks::DrawItemTile(draw, at, {at.x + side, at.y + side}, stack->item());
   std::vector<std::string> lines = ItemLines(items_, *stack);
   if (const items::Item* item = Find(items_, stack->item());
@@ -472,10 +486,10 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   if (front_->has_bag() && offered.bag().contains(front_->bag())) {
     lines.emplace_back(Tr("Offered in the trade"));
   }
-  const float left = at.x + side + Ui(14.0f);
-  const float room = max.x - left - Ui(12.0f);
-  float y = min.y + Ui(8.0f);
-  y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, looks::kBone,
+  const float left = at.x + side + Ui(16.0f);
+  const float room = max.x - left;
+  float y = at.y;
+  y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, looks::kChalk,
                   lines.front(), room);
   for (std::size_t i = 1; i < lines.size() && y < max.y - Ui(18.0f); ++i) {
     y += looks::Say(draw, GetFonts().text, Ui(16.0f), {left, y}, looks::kAsh,

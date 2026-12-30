@@ -70,6 +70,8 @@ Block BlockAt(vec2 at) {
   return block;
 }
 
+#include "stained.glsl"
+
 bool Is(float stuff) { return abs(floor(color.a * 255.0 / 8.0) - stuff) < 0.5; }
 
 vec3 Bent(vec3 facing, vec3 across, vec3 up, vec2 lean) {
@@ -197,14 +199,6 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     float dice = Dice(pane + 1.0);
     float hue = Dice(pane + 9.0);
     vec3 stain = color.rgb;
-    if (Is(5.0)) {
-      // Clear for the most part, with a few panes in color.
-      vec3 jewel = hue < 0.05   ? vec3(0.95, 0.42, 0.2)
-                   : hue < 0.1  ? vec3(0.3, 0.5, 0.9)
-                   : hue < 0.15 ? vec3(0.4, 0.75, 0.42)
-                                : vec3(1.0, 0.8, 0.4);
-      stain = hue < 0.24 ? jewel : stain;
-    }
     stain *= mix(1.0, 0.7 + 0.6 * dice, seen);
     vec3 view = normalize(eye - world);
     if (Is(4.0)) {
@@ -225,6 +219,34 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
       work.sky = 1.0;
       work.torchlight = vec3(0.0);
     }
+    return work;
+  }
+  if (Is(18.0) || Is(19.0)) {
+    vec3 far_off;
+    Pane pane = Glazing(uv, color.rgb, far_off);
+    float seen = 1.0 - smoothstep(0.045, 0.16, soft);
+    float lead = (1.0 - smoothstep(0.011, 0.011 + max(0.007, 1.2 * soft), pane.edge)) * seen;
+    // Blown by hand, which leaves a piece lighter and darker in places.
+    vec3 stain = pane.stain * mix(0.8, 1.16, pane.dice) * (0.9 + 0.22 * grain.r);
+    stain = mix(far_off, stain, seen);
+    if (Is(18.0)) {
+      vec3 view = normalize(eye - world);
+      work.facing = Bent(facing, across, up, (vec2(pane.dice, fract(7.0 * pane.dice)) - 0.5) * 0.12 * seen);
+      float glance = pow(1.0 - clamp(dot(work.facing, view), 0.0, 1.0), 3.0);
+      work.color = mix(vec3(0.03, 0.04, 0.05) + 0.34 * stain, vec3(0.42, 0.5, 0.6), 0.08 + 0.55 * glance);
+      work.color *= 1.0 - 0.85 * lead;
+      work.gloss = 1.2;
+      work.glow = 1.15 * stain * lamplight * (1.0 - lead) * baked.y;
+      work.torchlight = vec3(0.0);
+      work.outdoors = 1.0;
+    } else {
+      // Dim in the light of the torches once it's dark out.
+      work.color = mix(0.16 * stain, vec3(0.02), lead);
+      work.glow = 0.9 * stain * (1.0 - 0.97 * lead);
+      work.own = 0.0;
+      work.torchlight = 0.4 * torchTint;
+    }
+    work.sky = 1.0;
     return work;
   }
   if (Is(6.0)) {
@@ -322,6 +344,17 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.color = vec3(0.012);
   work.torchlight = vec3(0.0);
   return work;
+}
+
+// The tone of a room's stones by the light that reaches them, with the shadows
+// of what stands there. The style's shade is one for the whole room.
+vec3 InRoom(Stonework work) {
+  float reaches = 0.55 * baked.x + baked.y;
+  // By night the torches brighten the stones close to them without it.
+  vec3 pool = vec3(1.13, 1.06, 0.96) * mix(1.0, 0.86, lamplight);
+  vec3 tone = mix(vec3(0.47, 0.475, 0.52), pool, smoothstep(0.05, 0.8, reaches));
+  float burns = step(0.01, max(work.glow.r, max(work.glow.g, work.glow.b)));
+  return mix(tone, vec3(1.0), max(work.outdoors, burns));
 }
 
 // The sun comes in by the shadow map, which ends a way off.

@@ -92,14 +92,33 @@ TEST(Programs, KeepToTheSongsOfTheLandAndOfAWarInOpenLands) {
 
   std::set<std::optional<size_t>> heard;
   for (int i = 0; i < 6; ++i) {
-    heard.insert(programs.Next(0, false));
-    EXPECT_EQ(programs.Next(0, true), 2u);
-    EXPECT_EQ(programs.Next(1, true), 1u);
+    heard.insert(programs.Next({.land = 0}));
+    EXPECT_EQ(programs.Next({.land = 0, .war = true}), 2u);
+    EXPECT_EQ(programs.Next({.land = 1, .war = true}), 1u);
   }
   EXPECT_EQ(heard, (std::set<std::optional<size_t>>{0, 3}));
-  EXPECT_TRUE(programs.Has(0, false, 3));
-  EXPECT_FALSE(programs.Has(0, true, 3));
-  EXPECT_TRUE(programs.Has(2, false, 1));
+  EXPECT_TRUE(programs.Has({.land = 0}, 3));
+  EXPECT_FALSE(programs.Has({.land = 0, .war = true}, 3));
+  EXPECT_TRUE(programs.Has({.land = 2}, 1));
+}
+
+TEST(Programs, HaveSongsForTheLobbiesOfABattle) {
+  const std::vector<std::string> files = {"music/drums.ogg", "music/hall.ogg"};
+  nanommo::world::World world;
+  nanommo::world::Land& campus = *world.add_lands();
+  campus.set_battle(true);
+  campus.add_songs("drums");
+  campus.add_lobby_songs("hall");
+  nanommo::world::Land& arena = *world.add_lands();
+  arena.set_battle(true);
+  arena.add_songs("drums");
+  nanommo::Programs programs(files, world, 3);
+
+  EXPECT_EQ(programs.Next({.land = 0, .lobby = true}), 1u);
+  EXPECT_EQ(programs.Next({.land = 0, .war = true, .lobby = true}), 1u);
+  EXPECT_FALSE(programs.Has({.land = 0}, 1));
+  EXPECT_EQ(programs.Next({.land = 0}), 0u);
+  EXPECT_EQ(programs.Next({.land = 1, .lobby = true}), 0u);
 }
 
 TEST(Programs, HaveAFileForEachSongInTheContent) {
@@ -110,6 +129,7 @@ TEST(Programs, HaveAFileForEachSongInTheContent) {
   for (const nanommo::world::Land& land : world.lands()) {
     EXPECT_FALSE(land.songs().empty()) << land.name();
     songs.insert(land.songs().begin(), land.songs().end());
+    songs.insert(land.lobby_songs().begin(), land.lobby_songs().end());
   }
   std::set<std::string> files;
   for (const std::string& file : nanommo::Songs()) {

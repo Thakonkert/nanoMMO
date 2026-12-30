@@ -44,6 +44,13 @@ void Loading::Cover() {
   time_ = 0.0f;
 }
 
+void Loading::CoverAtOnce() {
+  *this = Loading();
+  cover_from_ = 1.0f;
+  clear_from_ = 0.0f;
+  stage_ = Stage::kCovering;
+}
+
 void Loading::Lift() {
   if (covering()) {
     lift_asked_ = true;

@@ -32,6 +32,7 @@
 #include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 #include "server/net/shown.h"
+#include "server/world/bodies.h"
 #include "server/world/inputs.h"
 #include "server/world/inventory.h"
 #include "server/world/walking.h"
@@ -380,6 +381,49 @@ TEST(Prediction, MovesYouAsTheServerSaysWhileItSteersYou) {
                 .players(0)
                 .motion(),
             nanommo::protocol::MOTION_IDLE);
+}
+
+TEST(Prediction, WalksAroundOthersWithTheServer) {
+  constexpr int kLate = 3;
+  const nanommo::Terrain flat;
+  nanommo::World world;
+  std::vector<nanommo::Body> others;
+  for (uint32_t id = 2; id <= 6; ++id) {
+    const nanommo::Position at{.x = (id % 2 == 0) ? 0.1f : -0.2f,
+                               .z = 1.2f * static_cast<float>(id) - 5.0f};
+    world.Join(id, {.x = at.x, .z = at.z});
+    others.push_back({.id = id, .at = at});
+  }
+  world.Join(1, {.z = -5.0f});
+  nanommo::Inputs inputs;
+  nanommo::Prediction prediction;
+  prediction.set_others(others, {.id = 1});
+  prediction.Correct(flat, {.z = -5.0f}, 0, kTick);
+  std::deque<nanommo::protocol::World> down;
+  float aside = 0.0f;
+  for (uint32_t tick = 1; tick <= 40; ++tick) {
+    prediction.Walk(flat, tick, {.z = 1.0f, .run = true}, kTick);
+    nanommo::protocol::Input input;
+    input.set_sequence(tick);
+    input.set_z(1.0f);
+    input.set_run(true);
+    inputs.Take(world, 1, input);
+    inputs.Apply([&world](uint32_t) { return &world; });
+    world.Step(std::chrono::milliseconds(50));
+
+    const nanommo::Player& player = world.players().at(1);
+    ASSERT_NEAR(prediction.x().metres(), player.x.metres(), 0.02f) << tick;
+    ASSERT_NEAR(prediction.z().metres(), player.z.metres(), 0.02f) << tick;
+    aside = std::max(aside, std::abs(player.x.metres()));
+    down.push_back(nanommo::YouIn(1, player, 1, player.land, inputs.acked(1)));
+    if (down.size() > kLate) {
+      const auto [at, air] =
+          nanommo::OwnIn(down.front(), down.front().players(0));
+      prediction.Correct(flat, at, down.front().acked(), kTick, air);
+      down.pop_front();
+    }
+  }
+  EXPECT_GT(aside, 0.3f);
 }
 
 TEST(Prediction, WalksBackwardsAsTheServerDoes) {

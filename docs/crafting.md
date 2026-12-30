@@ -15,12 +15,12 @@ profession at or below their level in it.
 
 | Recipe | Profession | Takes | Makes | From level | Experience | In |
 |---|---|---|---|---|---|---|
-| Carve a Bone Buckler | Armorsmithing | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
+| Carve a Bone Shield | Armorsmithing | 12 bones | A Bone Shield, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
 | Stud Leather Boots | Armorsmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
-| Quilt a Gambeson | Armorsmithing | The Linen Shirt and 10 bones | A Quilted Gambeson, with an armour of 1 and 15 health | 1 | 50 | 6 s |
+| Quilt a Gambeson | Armorsmithing | The Plain Jacket and 10 bones | A Quilted Gambeson, with an armour of 1 and 15 health | 1 | 50 | 6 s |
 | Rivet a Jerkin | Armorsmithing | A Leather Tunic and 20 bones | A Riveted Jerkin, with an armour of 2 and 10 health | 2 | 100 | 10 s |
 | Link Mail Leggings | Armorsmithing | The Cloth Trousers and 20 bones | Mail Leggings, with an armour of 1 and 5 health | 2 | 100 | 10 s |
-| Temper an Ash Buckler | Armorsmithing | A Bone Buckler and 20 bones | An Ash Buckler, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
+| Temper an Ash Shield | Armorsmithing | A Bone Shield and 20 bones | An Ash Shield, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
 | Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
 | Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
 | Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
@@ -43,15 +43,15 @@ profession at or below their level in it.
 | Bind a Pickaxe | Mining | 10 bones | A Pickaxe | 1 | 25 | 5 s |
 | Tip a Pickaxe with Quartz | Mining | A Pickaxe and 8 Quartz Shards | A Quartz Pickaxe, which mines 60% faster | 2 | 75 | 10 s |
 | Edge an Ash Blade with Obsidian | Weaponsmithing | A Bone Sword and 4 Obsidian Shards | An Ash Blade, as from tempering | 2 | 100 | 12 s |
-| Face an Ash Buckler with Obsidian | Armorsmithing | A Bone Buckler and 4 Obsidian Shards | An Ash Buckler, as from tempering | 2 | 100 | 12 s |
+| Face an Ash Shield with Obsidian | Armorsmithing | A Bone Shield and 4 Obsidian Shards | An Ash Shield, as from tempering | 2 | 100 | 12 s |
 | Set a Crystal Staff | Weaponsmithing | A Spear, 6 Quartz Shards and 2 Crypt Crystals | A Crystal Staff | 2 | 125 | 10 s |
 | Set a Crystal Sword | Weaponsmithing | A Sabre, 8 Quartz Shards and 4 Crypt Crystals | A Crystal Sword | 3 | 225 | 16 s |
 | Steep a Health Potion | Alchemy | 4 Foxgloves | A Health Potion | 1 | 50 | 5 s |
 | Steep a Strength Potion | Alchemy | A Health Potion and 3 Fire Lilies | A Strength Potion | 2 | 100 | 6 s |
 | Steep a Greater Health Potion | Alchemy | A Health Potion and 3 Glowcaps | A Greater Health Potion | 3 | 150 | 6 s |
 
-The sword, the shirt, the trousers and the shoes are the starting ones, bones drop from Spiders, all
-skeletons and others, fifty to a slot, and the Ash Blade and Ash Buckler also drop in the Ashlands and the
+The sword, the jacket, the trousers and the shoes are the starting ones, bones drop from Spiders, all
+skeletons and others, fifty to a slot, and the Ash Blade and Ash Shield also drop in the Ashlands and the
 Crypt. The Spear, the Sabre, the Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the
 Crystal Sword, the Morning Star, the Riveted Jerkin and the Mail Leggings each drop now and then too,
 from the monsters the loot table gives them.

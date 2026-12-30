@@ -235,9 +235,9 @@ The clients draw moves over 60 m/s as a leap from place to place, which is where
 
 ### Flight
 
-A land's `ceiling` is the highest level of a mount with wings over the sea in meters, 140 in the Meadows and 90
-in the Ashlands ([Flying](pets-and-mounts.md#flying)). Wings don't open in a land without one. The land's `flight` has
-the rest, with the same defaults for all lands.
+A land's `ceiling` is the highest level of a mount with wings over the sea in meters, 140 in the Meadows and in
+Candlemere and 90 in the Ashlands ([Flying](pets-and-mounts.md#flying)). Wings don't open in a land without one, such
+as Campus Martius. The land's `flight` has the rest, with the same defaults for all lands.
 
 | Field | Unit | Default | Meaning |
 |---|---|---|---|
@@ -432,8 +432,8 @@ the rig's T-pose, with `worn` for how much the brightness differs from face to f
 
 | Figure | Where | Program |
 |---|---|---|
-| `violinist` | on a plinth by the fountain | the waltz twice, a wind-down, 13 s of rest |
-| `dancer` | on a musical box across from the violinist | turns in step with the violinist's program |
+| `violinist` | on a stone pedestal by the fountain, 1.9 m over the square | the waltz twice, a wind-down, 13 s of rest |
+| `dancer` | on a musical box, on a pedestal as high across from the violinist | turns in step with the violinist's program |
 | `sweeper` | at the end of the high street | sweeps, leans on the broom, sweeps slower and stops |
 | `chess player` | at a table with an empty chair by the clockmaker's house | plays a pawn, waits, takes the move back, ponders, dozes off |
 | `hour keeper` | in a clock on the clockmaker's house | comes out at each full hour, bows and waves |

@@ -14,6 +14,7 @@ struct Blighted {
   float radius = 0.0f;
   /// [0, 1]. Spreads from the middle to the border.
   float grown = 0.0f;
+  /// With loose cubes over it.
   bool fog = false;
 };
 

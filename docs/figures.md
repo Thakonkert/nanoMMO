@@ -19,17 +19,21 @@ in the repo.
   the height, and left joints can be mirrored onto the right.
 - A build (Slight, Broad, Strong or Heavy) moves some joints and their children, such as wider
   shoulders, and scales the body's radii by its `girth` (chest and neck), `belly` (belly and hips,
-  rounder front to back) and `limbs`. A player has the build chosen at character creation, and a
+  rounder front to back) and `limbs`. The belly narrows to the `girth` at the chest, which keeps the
+  body inside a coat. A player has the build chosen at character creation, and a
   character from before the choice gets one picked by its id from the first `builds_by_id`. The four
   stand 17 cm over the rig, with 14 of them in the legs, while a skeleton keeps the lengths of the rig.
   `client/figures/rig.cc` makes a raylib model per build, a bone per joint, resting unturned.
 - The stance is a key that turns the arms down, with the sword hand turned to point the blade
-  ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
+  ahead. The idle (breathing, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
-  lifted out of it. An empty right hand is turned back in line with its forearm while the figure
-  stands, walks or runs (`RestHand` in `client/figures/characters.cc`).
-- A standing figure plays stances, fidgets and, after a fight, a ready stance over the idle, picked by
-  its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
+  lifted out of it. The right hand is turned back in line with its forearm while the figure stands, and
+  on a walk or a run while it is empty (`RestHand` in `client/figures/characters.cc`). A weapon that
+  stays drawn, as an NPC and the character page have it, points up to 50 degrees lower at rest
+  (`LowerWeapon`), less with a long blade, whose tip stays over the ground. A polearm or a staff stays
+  upright.
+- A standing figure plays the stances and fidgets of its kind and, after a fight, a ready stance over the
+  idle, picked by its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
   (`Rigging::Pose` in `client/figures/rigged.cc`), in the order of the diagram in
   `client/figures/rigged.h`, with the feet and the hands placed by inverse kinematics.
 - The walk and the run are parameters, which set the speed, the step time and the share of it a
@@ -80,9 +84,16 @@ a joint the rig lacks.
   from the shoulder to the wrist. A knee is a separate patch in a darker shade, on rings that share the motion
   of the thigh, and a limb from the shoulder joint to the upper arm closes the gap between the arm and the
   chest.
-- A hand is a shell with flat sides for the palm and four fingers, bent as round a grip, and two limbs for
-  the thumb.
-  Gloves have the same shape 5 mm larger.
+- A hand is a shell with flat sides for the palm and four fingers, and two limbs for the thumb. Gloves have
+  the same shape 5 mm larger. The four fingers bend as one at two joints, `Fingers` and `Fingertips`, with
+  the `Thumb` as a third (`client/figures/fingers.h`). The rings of the shell go to the joint that is nearest
+  along the hand when the model is built (`OntoFingers`), which covers the gloves of `items.txtpb` and the
+  bones of a skeleton as well. `Curl` closes the fingers from 16 and 24 degrees at ease to 88 and 92 round
+  the hilt of a weapon, the grip of a shield or the reins of a mount, and folds the thumb over them. They
+  open as the weapon goes to the back.
+- A ring of an open shell can have a `sweep` of its own angle in place of that of the shell, which narrows the
+  opening on the way there. The raised hood is one shell of ten upright rings, from a ridge 14 mm wide over the
+  crown to the shoulders. Its opening comes to a point over the brow and closes to 20 degrees at the throat.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.
@@ -139,11 +150,13 @@ a joint the rig lacks.
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
-- An item's look can have parts, worn over the figure in their own colours, or the player's colour
-  for a dyed item such as the Linen Shirt (see [Items](items.md)). The world sends what
-  each player wears. A player or an NPC whose body or legs are bare wears the Linen Shirt in
-  their colour and the Cloth Trousers there, drawn by the client alone, which keeps a new character,
-  a bot or a viewer in the stream's town out of bare skin.
+- An item's look can have parts, worn over the figure in their own colors, or in the color of an NPC's
+  kind for a dyed item such as the Linen Shirt (see [Items](items.md)). The world sends what
+  each player wears. The client alone draws clothes where a body or legs are bare, which keeps a new
+  character, a bot or a viewer in the stream's town out of bare skin. They are the Plain Jacket for a
+  player, the Linen Shirt for an NPC and the Cloth Trousers for both.
+- The color of a player, which their petals, strokes and light take, is the `tint` of what they wear on
+  the body, or of the Plain Jacket when it is bare (`ClothColor`, `client/figures/animator.h`).
 - NPCs take skin, hair and clothes from their kind in the NPCs file, and their build from the kind's
   id (see [NPCs](npcs.md)).
 - A figure casts a shadow in the sun's shadow map (see [Post-processing](shaders.md#post-processing)), posed
@@ -172,6 +185,26 @@ to a point.
 - A second sword, worn in the off hand, sits in the left hand bone as the mirror image of the first,
   which leans it towards the fingers of that hand, and the copies a fast move leaves behind hold it
   as well.
+
+- A shield in the off hand stays upright in front of the forearm (`OnArm` in
+  `client/figures/slings.cc`). It faces away from the arm that hangs, and turns by up to 37 degrees
+  toward the front as the forearm is held out ahead, which has it face an enemy on guard.
+
+#### Shields
+
+`ForgeShield` in `client/figures/shields.cc` builds the `shield` of a look from a board that curves
+around the arm, 8 planks wide, with a rim around it. Each plank has a tone of the color of the face.
+
+![The Ash Shield and the Bone Shield on a back, over a sword](screens/shields.webp)
+
+| Part | Made from | Fields |
+|---|---|---|
+| Board | The outline of a kite, pointed at the foot with ears at the upper corners, or of a tower, broad down to its foot | `shape`, `width`, `bulge`, `face`, `back` |
+| Rim | A bar around the outline whose thickness varies by up to a third | `rim`, `steel` |
+| Spine and ribs | A knobbly bar down the middle, with pairs of ribs that hang from it to the rim | `ribs`, `steel` |
+| Horns | One at each upper corner, which rises out of the rim and darkens toward its tip | `horns`, `steel` |
+| Boss | A disc of seven sides with a spike | `boss`, `steel` |
+| Cracks | A jagged line from an upper corner to the foot with smaller ones that fork from it, which glow as an edge does | `cracks`, `edge`, `glow` |
 
 #### Crystal swords
 
@@ -225,7 +258,16 @@ shafts are bars of rings, as the sword's grip is.
   its foot clears the ground. The Greatsword rises 15 degrees, since at 20 degrees down its 2.2 m went into the
   ground with the swing of the arm.
 
-![A player walks with the Greatsword drawn, its point well over the ground](screens/greatsword.webp)
+- A look with a `second_grip` is held by the left hand as well while the weapon is drawn, on guard, walking,
+  running and in the skills that swing it, which are those with a `TRAIL` or an effect `at: HARVEST`
+  (`Characters::HoldWithBoth`). A skill whose `move` has `tracks` for the left hand keeps them.
+- Where the second grip is out of reach, the left hand slides along the haft up to 11 cm from the right one, and
+  the right arm brings the weapon nearer by up to half the length of an arm. A monster keeps its weapon where
+  its swing has it.
+- The left hand lets go for a shield or a second weapon, at rest, on a mount, in the air, in the water, for a
+  spell and as the weapon goes on the back.
+
+![The Greatsword, the Halberd, the Crystal Staff and the Pickaxe in both hands, on guard, on the run and in a swing](screens/two-handed.webp)
 
 - `glow` on a sword, a polearm, an axe or a mace lights the faces in the edge's colour, which
   `ForgeGlow` splits from the rest by their colour, and the client draws them with that much
@@ -297,6 +339,7 @@ height that the server knows stays the same.
 | A ragged sheet of water that leans outward and falls back, with a few drops, gone after half a second, as a swimmer starts to swim, dives, comes up, kicks hard or lands in the water from a jump | `Splashes`, `client/scenery/splashes.h` |
 | Two rows of thin arcs in a V behind a swimmer, along the way they came, and rings around those who tread or wade | `Wake`, `client/scenery/wake.h`, drawn by `sea.frag` |
 | Bubbles that rise from a diver's head to the surface | `Splashes` |
+| Spray behind the claws of a mount that flies at its lowest over deep water, with the V of a swimmer behind it | `Splashes`, `Wake` |
 | A silhouette of what is under the surface, in the color of the water, which wobbles and fades with the depth | `submerged.vert` and `submerged.frag` |
 
 - A splash has a foot in the color of the water and pale tongues of uneven heights over it. A swimmer who
@@ -407,7 +450,7 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
 | A greatsword | The same, 10 cm higher and leaning farther, which holds the tip 32 cm above the feet |
 | A weapon in the left hand | The mirror image, with the grip over the left shoulder, on top of the first |
 | A spear, a halberd, a staff or a fishing rod | The head up over the right shoulder, 42 degrees from upright |
-| A shield | Flat in the middle of the back, under the weapon |
+| A shield | Upright in the middle of the back, over the weapon, whose hilt and tip show past its rim |
 | A weapon on a rider | At least 55 degrees from upright, which keeps it off the horse |
 
 - `RearOf` measures how far each build and each piece of clothing reaches behind the spine, at the chest
@@ -625,6 +668,25 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 - A hit from the server lights the monster by the shader's emission, fading over 0.15 s, and tips it
   back about its feet, away from the attacker, in 0.03 s, before it slowly comes upright
   (`client/figures/reactions.h`).
+- A struck player turns pale for 0.1 s and then red, which fades until 0.36 s (`Figure::struck`). The color is
+  flat in `world.frag`, since a light would leave dark clothes dark. In a flurry, the blows after the first one
+  start at red.
+- The chest of a struck player goes with the blow while the head and the arms stay behind (`FlinchOf` in
+  `client/figures/characters.cc`), at the most from 0.05 to 0.12 s and back at 0.45 s. In the middle of a skill
+  it is 60% of that. The body also rocks back about its feet and is shoved 0.2 m away from the attacker, times
+  the weight of the blow in `BeatsOf`, and comes back over 0.16 s. The shove is drawn alone and leaves the player
+  where the server has them, and your own figure stays under the camera.
+
+  ![Six moments of a player in dark clothes who is struck by another player, turns pale, bends back, turns red and stands again](screens/struck-player.webp)
+
+- A blow between players starts with the frame in which it lands in the client's view. The blow of a monster starts
+  with the damage from the server (`EVENT_HURT`), and comes from the nearest monster that strikes within 9 m
+  (`Reactions::Hurt`). Damage without one, such as that of a fire, turns the player red without a flinch.
+- An area skill reaches the players of other factions in a land with a battle (`RivalsStruckBy` in
+  `client/figures/blows.cc`), with its art on those that it hits, up to six for your own skills and three for those
+  of others.
+- A player who is hit in the middle of a skill isn't held still, because the strokes of that skill
+  would run ahead of the body.
 - A monster thrown up is drawn at the server's height, smoothed, and tipped the way the last blow
   sent it, more the higher it is, landing upright.
 
@@ -663,7 +725,7 @@ smoothing of positions still has it where it fell.
   The client turns this on with `set_arrivals`, which leaves films and previews as they were.
 - As a body starts to crumble, or a living player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
   throws off a burst of the biome's `count` flakes in its shape, up the height of a body as it
-  starts to fall or of a player who leaves, in the colours of who they come from, a player's shirt
+  starts to fall or of a player who leaves, in the colors of who they come from, a player's clothes
   or a monster's tint, from a third darker to a third lighter by the flake. A monster's skill
   landing throws off a burst too, in the skill's colour, over the middle of its reach. The flakes set off at random through the first second and live 1.4 to
   2.4 s, puffing out, rising as they slow and sinking again while they drift on the gusts of the
@@ -689,7 +751,7 @@ fast frame for the others.
 
 - `Streaks` (`client/figures/streaks.h`) draws four strokes of ink along the path, from 7 to 30 cm wide, at
   the heights of the shoulders, the chest, the hips and the shins. They have the color of the cloak, or of the
-  shirt without one.
+  clothes on the body without one.
 - `Style::kInk` in `strokes.frag` is one flat tone by the light of the land, with gaps of dry bristles toward
   the ends.
 - A dash that starts on the ground leaves a cloud of dust, seven puffs of 13 to 38 cm that overlap into one

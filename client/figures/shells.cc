@@ -37,6 +37,8 @@ struct Section {
   float width = 0.0f;
   float depth = 0.0f;
   float tilt = 0.0f;
+  // Of the shell's sweep.
+  float sweep = 1.0f;
   Color color{};
   std::vector<Pull> pulls;
 };
@@ -149,7 +151,7 @@ class Surface {
            (shell_.flare() * share + shell_.ridge() * std::pow(middling, 1.5f));
     const Blended blended = Blend(along);
     const auto [u, v] = Across(blended.axis);
-    const float angle = base_ + way_ * turn;
+    const float angle = base_ + way_ * turn * blended.sweep;
     const float width = std::max(blended.width + off, kThinnest * metre_);
     const float depth = std::max(blended.depth + off, kThinnest * metre_);
     const Vector3 beside = Vector3Add(Vector3Scale(u, width * std::cos(angle)),
@@ -190,6 +192,7 @@ class Surface {
     float width;
     float depth;
     float tilt;
+    float sweep;
   };
 
   bool Append(const Model& model, const figures::Part& part,
@@ -207,6 +210,9 @@ class Surface {
         .width = ring.width() * metre_,
         .depth = (ring.depth() > 0.0f ? ring.depth() : ring.width()) * metre_,
         .tilt = ring.tilt() * metre_,
+        .sweep = closed() || ring.sweep() <= 0.0f
+                     ? 1.0f
+                     : ring.sweep() / shell_.sweep(),
         .color = GetColor(ring.color() != 0 ? ring.color() : part.color()),
         .pulls = {{.bone = bone, .weight = 1.0f - ring.share()}}};
     if (ring.share() > 0.0f) {
@@ -250,7 +256,8 @@ class Surface {
                 Vector3Lerp(a.axis, b.axis, std::clamp(t, 0.0f, 1.0f))),
             .width = std::lerp(a.width, b.width, t),
             .depth = std::lerp(a.depth, b.depth, t),
-            .tilt = std::lerp(a.tilt, b.tilt, std::clamp(t, 0.0f, 1.0f))};
+            .tilt = std::lerp(a.tilt, b.tilt, std::clamp(t, 0.0f, 1.0f)),
+            .sweep = std::lerp(a.sweep, b.sweep, std::clamp(t, 0.0f, 1.0f))};
   }
 
   // `side` is from -1 on the right to 1 on the left.
@@ -500,11 +507,33 @@ class Tailor {
                     1.0f + shell_.mottle() * (2.0f * dice - 1.0f));
     };
 
+    const auto turned = [&](int row, int column) {
+      const auto at = [&](int down_to, int across_to) {
+        return surface_.At(columns.at[across_to], rows.at[down_to], lame, 0.0f)
+            .at;
+      };
+      return Vector3CrossProduct(
+          Vector3Subtract(at(row + 1, column + 1), at(row, column)),
+          Vector3Subtract(at(row + 1, column), at(row, column + 1)));
+    };
+    // One side for the whole plate. A cell on a narrow ridge can face its
+    // middle.
+    float side = 0.0f;
+    for (int row = 0; row + 1 < down; ++row) {
+      for (int column = 0; column + 1 < across; ++column) {
+        side += Vector3DotProduct(turned(row, column), outward(row, column));
+      }
+    }
+    const float way = side < 0.0f ? -1.0f : 1.0f;
+    const auto facing = [&](int row, int column) {
+      return Vector3Scale(turned(row, column), way);
+    };
+
     Sheet outer;
     const std::vector<int> grid = lay(outer, 0.0f);
     for (int row = 0; row + 1 < down; ++row) {
       for (int column = 0; column + 1 < across; ++column) {
-        const Vector3 out = outward(row, column);
+        const Vector3 out = facing(row, column);
         const int a = spot(grid, row, column);
         const int b = spot(grid, row, column + 1);
         const int c = spot(grid, row + 1, column + 1);
@@ -541,7 +570,7 @@ class Tailor {
         inner.Add(spot(under, row, column), spot(under, row, column + 1),
                   spot(under, row + 1, column + 1),
                   spot(under, row + 1, column),
-                  Vector3Negate(outward(row, column)), lined);
+                  Vector3Negate(facing(row, column)), lined);
       }
     }
     inner.Take(&corners_);

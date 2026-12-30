@@ -25,25 +25,26 @@ Placed BonePlace(float bone) {
                 InstanceTexel(row + 2));
 }
 
-Placed InstancePlace() {
+Placed WeightedPlace(vec4 weights) {
   Placed place = BonePlace(vertexBoneIndices.x);
   // Most corners are on one bone.
-  if (vertexBoneWeights.x < 1.0) {
-    place.x *= vertexBoneWeights.x;
-    place.y *= vertexBoneWeights.x;
-    place.z *= vertexBoneWeights.x;
+  if (weights.x < 1.0) {
+    place.x *= weights.x;
+    place.y *= weights.x;
+    place.z *= weights.x;
     for (int i = 1; i < 4; ++i) {
-      float weight = vertexBoneWeights[i];
-      if (weight > 0.0) {
+      if (weights[i] > 0.0) {
         Placed other = BonePlace(vertexBoneIndices[i]);
-        place.x += other.x * weight;
-        place.y += other.y * weight;
-        place.z += other.z * weight;
+        place.x += other.x * weights[i];
+        place.y += other.y * weights[i];
+        place.z += other.z * weights[i];
       }
     }
   }
   return place;
 }
+
+Placed InstancePlace() { return WeightedPlace(vertexBoneWeights); }
 
 vec3 PlaceAt(Placed place, vec3 at) {
   return vec3(dot(place.x, vec4(at, 1.0)), dot(place.y, vec4(at, 1.0)),

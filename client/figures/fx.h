@@ -66,13 +66,17 @@ class Fx {
   };
   void set_around(Around around) { around_ = std::move(around); }
 
+  /// Whether the factions fight each other here.
+  void set_battle(bool battle) { battle_ = battle; }
+
   /// Draws the art on the ground at a place, `wait` seconds from now.
   void Raise(const skills::Fx& dust, Vector3 at, float wait = 0.0f);
 
   void Update(const std::vector<Figure>& figures, float seconds);
 
-  /// Holds the players and what they hit still for a moment, for weight, and
-  /// moves the players to their spots.
+  /// Holds the players and those they hit still for a moment, for weight, and
+  /// moves the players to their spots. A player hit in the middle of a skill
+  /// keeps moving, together with the strokes of that skill.
   void Hold(std::vector<Figure>& figures) const;
 
   /// What the skills are drawn with, and where.
@@ -151,7 +155,8 @@ class Fx {
  private:
   /// One whom a skill is about to hit.
   struct Mark {
-    uint32_t id = 0;
+    /// Who().
+    uint64_t who = 0;
     Vector3 at;
     float height = 1.8f;
     /// Factor on the arts for a large body.
@@ -184,10 +189,11 @@ class Fx {
     float end = 0.0f;
     std::vector<bool> landed;
     std::set<uint32_t> struck;
+    std::set<uint32_t> rivals;
     /// Bodies of the target, of those struck and of those marked, as last seen.
     std::vector<Stature> bodies;
-    /// By a monster's id, or by 0 for a rival.
-    std::map<uint32_t, Mark> known;
+    /// By Who().
+    std::map<uint64_t, Mark> known;
     /// For each art, those that it's drawn at, from when it starts.
     std::vector<std::optional<std::vector<Mark>>> marks;
     std::deque<std::pair<float, Vector3>> path;
@@ -226,8 +232,8 @@ class Fx {
   /// Finds those that the arts are drawn at, as Fx.EACH has it.
   void MarkTargets(Cast& cast, const skills::Skill& skill,
                    const std::vector<Figure>& figures) const;
-  /// Follows those that the cast knows, and adds the new ones by their ids.
-  void Learn(Cast& cast, const std::set<uint32_t>& ids,
+  /// Follows those that the cast knows, and adds the new ones by their Who().
+  void Learn(Cast& cast, const std::set<uint64_t>& struck,
              const std::vector<Figure>& figures) const;
   /// Finds the bodies that could hide the cast from the camera.
   void Behold(Cast& cast, const std::vector<Figure>& figures) const;
@@ -256,6 +262,7 @@ class Fx {
   void AddRibbon(const Cast& cast, Canvas& canvas) const;
 
   Around around_;
+  bool battle_ = false;
   std::map<uint32_t, skills::Skill> skills_;
   std::shared_ptr<const MadeSkills> made_;
   std::map<uint32_t, items::Weapon> weapons_;

@@ -86,6 +86,22 @@ TEST(GameMenu, TurnsTheTabsAndGoesRoundAtTheEnds) {
   EXPECT_TRUE(menu.open());
 }
 
+TEST(GameMenu, GoesToATabByItsNumberWhileOpen) {
+  GameMenu menu;
+  menu.Pick(2);
+  EXPECT_FALSE(menu.open());
+  menu.Open(MenuTab::kCharacter);
+  for (int number = 1; number <= nanommo::kMenuTabs; ++number) {
+    menu.Pick(number);
+    EXPECT_EQ(menu.tab(), static_cast<MenuTab>(number - 1));
+  }
+  menu.Pick(1);
+  menu.Pick(1);
+  EXPECT_TRUE(menu.open());
+  menu.Pick(9);
+  EXPECT_EQ(menu.tab(), MenuTab::kSettings);
+}
+
 TEST(GameMenu, ClosesOnAWalkingKeyAndOpensAgainWhereItWas) {
   for (const int key : {KEY_W, KEY_A, KEY_S, KEY_D}) {
     GameMenu menu;
@@ -163,7 +179,7 @@ TEST(GameMenu, LeavesTheNamesOutWhereThePageNeedsTheRoom) {
   EXPECT_LE(column.wide, 33.0f);
 }
 
-TEST(GameMenu, ShowsTheWorldForAMomentOnABlowAndStaysOpen) {
+TEST(GameMenu, CutsAcrossTheScreenOnABlowAndStaysOpen) {
   ImGuiContext* context = ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize = {1920.0f, 1080.0f};
@@ -172,6 +188,7 @@ TEST(GameMenu, ShowsTheWorldForAMomentOnABlowAndStaysOpen) {
   nanommo::LoadFonts(nanommo::FontFolder());
   nanommo::ApplyTheme(1.0f);
   GameMenu menu;
+  int under = 0;
   const auto frames = [&](int health, int count) {
     for (int i = 0; i < count; ++i) {
       io.DeltaTime = 1.0f / 60.0f;
@@ -179,6 +196,7 @@ TEST(GameMenu, ShowsTheWorldForAMomentOnABlowAndStaysOpen) {
       if (menu.Begin({.health = health, .most = 100})) {
         menu.End();
       }
+      under = ImGui::GetBackgroundDrawList()->VtxBuffer.Size;
       ImGui::Render();
     }
   };
@@ -188,13 +206,15 @@ TEST(GameMenu, ShowsTheWorldForAMomentOnABlowAndStaysOpen) {
   menu.Press(KEY_M);
   frames(100, 60);
   EXPECT_FLOAT_EQ(menu.veil(), 1.0f);
-  frames(80, 1);
-  EXPECT_LT(menu.veil(), 0.5f);
+  EXPECT_EQ(under, 0);
+  frames(80, 10);
+  EXPECT_FLOAT_EQ(menu.veil(), 1.0f);
   EXPECT_TRUE(menu.open());
+  EXPECT_GT(under, 0);
   frames(80, 60);
-  EXPECT_FLOAT_EQ(menu.veil(), 1.0f);
+  EXPECT_EQ(under, 0);
   frames(90, 1);
-  EXPECT_FLOAT_EQ(menu.veil(), 1.0f);
+  EXPECT_EQ(under, 0);
   menu.Close();
   frames(90, 60);
   EXPECT_FALSE(menu.showing());

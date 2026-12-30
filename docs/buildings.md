@@ -171,7 +171,10 @@ rooms dark, while the ground floor is always lit, since players walk into it.
 `RoomShell` (`client/scenery/room_walls.cc`) builds the walls of a room from the same `WallOpening`s that the
 outer walls are cut with. A `WallSheet` is the outer or the inner face of a wall with its openings left out,
 and the reveals between the two close the wall round a window. The lead and the bars of a window stand in the
-opening, with a pane behind them.
+opening, with a pane behind them. The upright bars of an arched window end at the arch, and one goes across where
+the arch begins.
+
+![A stone house in Kindlewick with an arched window beside its door](screens/arched-window.webp)
 
 | Distance from the camera | Window |
 |---|---|
@@ -344,6 +347,7 @@ and a color.
 | Campfires (`CampfireFlames`) | 0.95 m, less in the rain | 0.34 m |
 | Bowls in the canyons (`FireFlames`) | `fires.flame` of the land, 1.2 m in Campus Martius | 0.36 m |
 | Bowls of the tapers on a crossing | 1.05 to 1.3 m | 0.3 m |
+| Fireplaces of a castle (`AddFireplace`) | 2.7 m in the great hall, 1.5 to 1.6 m in other rooms | 1.1 m, and 0.5 to 0.6 m |
 | Lights of a ruin | 0.4 m | 0, which ends in a point |
 | Figures that burn (`AddBlaze`) | 0.34 to 1.5 m on a player | 0.09 to 0.42 m |
 

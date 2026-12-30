@@ -23,14 +23,10 @@ namespace nanommo {
 /// ```
 class SkillPreview {
  public:
-  /// kRoomy has room for a leap over the heads.
-  enum class Frame : uint8_t { kClose, kRoomy };
+  /// Width over height.
+  static constexpr float kShape = 1.6f;
 
-  /// Width over height, by frame.
-  static constexpr float kShape = 1.9f;
-  static constexpr float kRoomyShape = 1.6f;
-
-  explicit SkillPreview(const Content& content, Frame frame = Frame::kClose);
+  explicit SkillPreview(const Content& content);
 
   /// Another skill starts from its beginning. Without one, 0, the two stand.
   void Show(uint32_t skill);
@@ -47,7 +43,6 @@ class SkillPreview {
  private:
   void Begin();
 
-  Frame frame_;
   Terrain ground_;
   Rehearsal rehearsal_;
   Animator animator_;

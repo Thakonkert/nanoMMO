@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cmath>
 #include <cstddef>
 #include <map>
@@ -39,21 +40,6 @@ std::map<std::string, Vector3> BoneAngles(const skills::Key& key) {
     }
   }
   return angles;
-}
-
-// From the bind pose to the current one. Bones have a scale of 1.
-void Skin(Model& model, int bone) {
-  const Transform& bind = model.skeleton.bindPose[bone];
-  const Transform& now = model.currentPose[bone];
-  const Quaternion turned =
-      QuaternionMultiply(now.rotation, QuaternionInvert(bind.rotation));
-  const Vector3 shift = Vector3Subtract(
-      now.translation, Vector3RotateByQuaternion(bind.translation, turned));
-  Matrix& matrix = model.boneMatrices[bone];
-  matrix = QuaternionToMatrix(turned);
-  matrix.m12 = shift.x;
-  matrix.m13 = shift.y;
-  matrix.m14 = shift.z;
 }
 
 // Between two frames of a clip that loops.
@@ -274,8 +260,23 @@ void Apply(const Bend& bend, const Joints& joints, float metre, Model& model) {
 void SkinBones(Model& model) {
   for (int bone = 0; bone < static_cast<int>(model.skeleton.boneCount);
        ++bone) {
-    Skin(model, bone);
+    SkinBone(model, bone);
   }
+}
+
+// From the bind pose to the current one. Bones have a scale of 1.
+void SkinBone(Model& model, int bone) {
+  const Transform& bind = model.skeleton.bindPose[bone];
+  const Transform& now = model.currentPose[bone];
+  const Quaternion turned =
+      QuaternionMultiply(now.rotation, QuaternionInvert(bind.rotation));
+  const Vector3 shift = Vector3Subtract(
+      now.translation, Vector3RotateByQuaternion(bind.translation, turned));
+  Matrix& matrix = model.boneMatrices[bone];
+  matrix = QuaternionToMatrix(turned);
+  matrix.m12 = shift.x;
+  matrix.m13 = shift.y;
+  matrix.m14 = shift.z;
 }
 
 void Reach(const ArmBones& arm, Vector3 held, Vector3 to,
@@ -283,6 +284,7 @@ void Reach(const ArmBones& arm, Vector3 held, Vector3 to,
   Transform& upper = model.currentPose[arm.upper];
   Transform& lower = model.currentPose[arm.lower];
   Transform& hand = model.currentPose[arm.hand];
+  const Vector3 had = hand.translation;
   const Vector3 shoulder = upper.translation;
   const Vector3 bone = Vector3Subtract(lower.translation, shoulder);
   const Vector3 rest = Vector3Subtract(held, lower.translation);
@@ -318,7 +320,24 @@ void Reach(const ArmBones& arm, Vector3 held, Vector3 to,
   lower.rotation = QuaternionMultiply(second, lower.rotation);
   hand.rotation = QuaternionMultiply(second, hand.rotation);
   for (const int moved : {arm.upper, arm.lower, arm.hand}) {
-    Skin(model, moved);
+    SkinBone(model, moved);
+  }
+  // A parent comes before its bones.
+  std::bitset<kMostBones> fingers;
+  for (int bone = arm.hand + 1;
+       bone < static_cast<int>(model.skeleton.boneCount); ++bone) {
+    const int parent = model.skeleton.bones[bone].parent;
+    if (parent != arm.hand && (parent < 0 || !fingers[parent])) {
+      continue;
+    }
+    fingers.set(bone);
+    Transform& finger = model.currentPose[bone];
+    finger.translation =
+        Vector3Add(hand.translation,
+                   Vector3RotateByQuaternion(
+                       Vector3Subtract(finger.translation, had), second));
+    finger.rotation = QuaternionMultiply(second, finger.rotation);
+    SkinBone(model, bone);
   }
 }
 

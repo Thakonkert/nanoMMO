@@ -29,16 +29,30 @@ namespace nanommo {
 
 namespace {
 
-// Fractions of the screen height.
+// Fraction of the screen height.
 constexpr float kPreviewShare = 0.82f;
-constexpr float kPreviewWide = 0.66f;
+// Widths of the texture and of a figure in it, as fractions of its height.
+constexpr float kPreviewWide = 0.9f;
+constexpr float kFigureWide = 0.52f;
+
+// Of the height of the page.
+constexpr float kLeastTall = 0.72f;
+// Sees from 0.15 m under the feet to 2.4 m over them, which fits a hat.
 constexpr Camera3D kPreviewCamera{
-    .position = {0.0f, 1.02f, 5.4f},
-    .target = {0.0f, 0.98f, 0.0f},
+    .position = {0.0f, 1.16f, 6.0f},
+    .target = {0.0f, 1.125f, 0.0f},
     .up = {0.0f, 1.0f, 0.0f},
-    .fovy = 22.5f,
+    .fovy = 24.0f,
     .projection = CAMERA_PERSPECTIVE,
 };
+constexpr float kFacing = 0.3f;
+constexpr float kTurnPerPoint = 0.012f;
+
+// Points.
+constexpr float kNumbersWide = 440.0f;
+constexpr float kNumbersWideOnTouch = 300.0f;
+constexpr float kGearWide = 500.0f;
+constexpr float kGearWideOnTouch = 330.0f;
 
 constexpr std::array<items::Slot, 5> kLeft = {
     items::SLOT_HEAD, items::SLOT_BACK, items::SLOT_BODY, items::SLOT_LEGS,
@@ -57,7 +71,8 @@ void CharacterScreen::Render(const Renderer& renderer) {
   }
   Figure idle = *you;
   idle.position = {};
-  idle.yaw = 0.3f;
+  idle.yaw = kFacing + turn_;
+  idle.pose = kAtRest;
   idle.from = protocol::MOTION_IDLE;
   idle.to = protocol::MOTION_IDLE;
   idle.to_time = static_cast<float>(GetTime());
@@ -84,18 +99,43 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildPage(
     return std::nullopt;
   }
   if (preview_) {
-    const float tall = page.tall() + Ui(page.small ? 24.0f : 64.0f);
-    const float wide = tall * kPreviewWide;
-    const float middle = page.min.x + page.wide() * (page.small ? 0.4f : 0.47f);
-    const float foot = page.max.y + Ui(page.small ? 6.0f : 14.0f);
-    ImGui::GetWindowDrawList()->AddImage(
-        static_cast<ImTextureID>(preview_->texture().id),
-        {middle - wide / 2.0f, foot - tall}, {middle + wide / 2.0f, foot},
-        {0.0f, 1.0f}, {1.0f, 0.0f});
+    BuildFigure(page, preview_->texture());
   }
   DrawNumbers(page, *you, world, bag);
   DrawWorth(page, *you, bag);
   return BuildGear(page, bag);
+}
+
+FigureFit FitFigure(const MenuPage& page) {
+  const float left =
+      page.min.x + Ui(page.small ? kNumbersWideOnTouch : kNumbersWide);
+  const float right =
+      page.max.x - Ui(page.small ? kGearWideOnTouch : kGearWide);
+  // On a narrow page it covers some of the numbers' column.
+  const float tall = std::clamp((right - left) / kFigureWide,
+                                kLeastTall * page.tall(), page.tall());
+  const float room = std::max(right - left, tall * kFigureWide);
+  return {.middle = right - room / 2.0f,
+          .foot = page.max.y + 0.05f * tall,
+          .tall = tall,
+          .wide = room};
+}
+
+void CharacterScreen::BuildFigure(const MenuPage& page,
+                                  const Texture2D& figure) {
+  const auto [middle, foot, tall, room] = FitFigure(page);
+  const float wide = tall * kPreviewWide;
+  ImGui::GetWindowDrawList()->AddImage(
+      static_cast<ImTextureID>(figure.id), {middle - wide / 2.0f, foot - tall},
+      {middle + wide / 2.0f, foot}, {0.0f, 1.0f}, {1.0f, 0.0f});
+  ImGui::SetCursorScreenPos({middle - room / 2.0f, foot - tall});
+  ImGui::InvisibleButton("##turn", {room, tall});
+  if (ImGui::IsItemActive()) {
+    turn_ += ImGui::GetIO().MouseDelta.x * kTurnPerPoint / UiScale();
+  }
+  if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+  }
 }
 
 void CharacterScreen::DrawNumbers(const MenuPage& page, const Figure& you,
@@ -199,7 +239,7 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
   std::optional<protocol::ItemAction> action;
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
-  const float wide = Ui(page.small ? 330.0f : 500.0f);
+  const float wide = Ui(page.small ? kGearWideOnTouch : kGearWide);
   const float left = page.max.x - wide;
   const float side = Ui(page.small ? 40.0f : 58.0f);
   const float step = side + Ui(page.small ? 5.0f : 9.0f);
@@ -222,6 +262,9 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
                           ? items_.by_id.find(worn->second.item())
                           : items_.by_id.end();
     const bool empty = item == items_.by_id.end();
+    const items::Item* both = empty && slot == items::SLOT_OFF_HAND
+                                  ? TwoHanded(items_, bag)
+                                  : nullptr;
     const float text = at.x + side + Ui(16.0f);
     if (page.small) {
       looks::Say(draw, fonts.text, Ui(16.0f),
@@ -232,9 +275,13 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
     }
     looks::Say(draw, fonts.text, Ui(15.0f), {text, at.y + Ui(6.0f)},
                looks::kAsh, NameOf(slot));
-    looks::Say(draw, empty ? fonts.text : fonts.bold, Ui(21.0f),
-               {text, at.y + Ui(25.0f)}, empty ? looks::kDust : looks::kChalk,
-               empty ? Tr("Empty") : NameOf(item->second));
+    looks::Say(draw, empty ? fonts.text : fonts.title,
+               Ui(empty ? 21.0f : 30.0f),
+               {text, at.y + Ui(empty ? 25.0f : 20.0f)},
+               empty ? looks::kDust : looks::kChalk,
+               both != nullptr ? NameOf(*both)
+               : empty         ? Tr("Empty")
+                               : NameOf(item->second));
   }
 
   float y = page.min.y + Ui(6.0f) + static_cast<float>(rows) * step +

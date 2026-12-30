@@ -8927,3 +8927,318 @@ bodies {
   }
 }
 # --8<-- [end:griffin-body]
+
+# Clockwork of Kindlewick that walks, in the colors of data/automatons.txtpb. A
+# baker's smock, a basket on the back and a loaf in the right hand.
+bodies {
+  name: "bread carrier"
+  material: PLATE
+
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.12 z: 0.015 }
+    size { x: 0.112 y: 0.136 z: 0.12 }
+    color: 0xF0E5D3FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { x: 0.043 y: 0.137 z: 0.122 }
+    size { x: 0.017 y: 0.021 z: 0.012 }
+    color: 0x2E2A2CFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { x: 0.062 y: 0.092 z: 0.11 }
+    size { x: 0.022 y: 0.019 z: 0.012 }
+    color: 0xE0A090FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.11 z: 0.138 }
+    size { x: 0.013 y: 0.019 z: 0.016 }
+    color: 0xF0E5D3FF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.061 z: 0.122 }
+    size { x: 0.019 y: 0.008 z: 0.011 }
+    color: 0xB24A40FF
+  }
+  # Baker's cap.
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.215 z: 0.005 }
+    size { x: 0.122 y: 0.05 z: 0.124 }
+    color: 0xE4D8BEFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Head"
+    from_offset { y: 0.275 z: -0.01 }
+    size { x: 0.15 y: 0.075 z: 0.15 }
+    color: 0xE4D8BEFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Neck"
+    to: "Head"
+    start_radius: 0.04
+    end_radius: 0.036
+    color: 0xC2913FFF
+  }
+  # Smock, with a window on two wheels in the chest.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine"
+    to: "Spine2"
+    start_radius: 0.14
+    end_radius: 0.155
+    flatten: 0.78
+    color: 0xE4D8BEFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Hips"
+    to: "Spine"
+    start_radius: 0.15
+    end_radius: 0.142
+    flatten: 0.82
+    color: 0xE4D8BEFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Hips"
+    to: "Hips"
+    to_offset { y: -0.3 }
+    start_radius: 0.15
+    end_radius: 0.185
+    flatten: 0.84
+    color: 0xE4D8BEFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { y: 0.015 z: 0.118 }
+    size { x: 0.064 y: 0.064 z: 0.02 }
+    color: 0xC2913FFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { y: 0.015 z: 0.13 }
+    size { x: 0.05 y: 0.05 z: 0.014 }
+    color: 0x2E2A2CFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { x: -0.012 y: 0.022 z: 0.14 }
+    size { x: 0.026 y: 0.026 z: 0.009 }
+    color: 0xC2913FFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { x: 0.022 y: -0.004 z: 0.14 }
+    size { x: 0.016 y: 0.016 z: 0.009 }
+    color: 0xB0683CFF
+  }
+  # Arms and legs, on brass balls.
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftArm"
+    from_offset {  }
+    size { x: 0.054 y: 0.054 z: 0.054 }
+    color: 0xC2913FFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftArm"
+    from_offset { x: 0.02 }
+    to: "LeftForeArm"
+    start_radius: 0.052
+    end_radius: 0.046
+    color: 0xE4D8BEFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftForeArm"
+    from_offset {  }
+    size { x: 0.04 y: 0.04 z: 0.04 }
+    color: 0xC2913FFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftForeArm"
+    to: "LeftHand"
+    start_radius: 0.032
+    end_radius: 0.024
+    color: 0x8A5E3AFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftHand"
+    from_offset { x: 0.045 y: -0.005 }
+    size { x: 0.05 y: 0.022 z: 0.036 }
+    color: 0xF0E5D3FF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftUpLeg"
+    to: "LeftLeg"
+    start_radius: 0.062
+    end_radius: 0.044
+    color: 0x8A5E3AFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftLeg"
+    from_offset {  }
+    size { x: 0.046 y: 0.046 z: 0.046 }
+    color: 0xC2913FFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "LeftLeg"
+    to: "LeftFoot"
+    start_radius: 0.044
+    end_radius: 0.028
+    color: 0x8A5E3AFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "LeftFoot"
+    from_offset { y: -0.042 z: 0.05 }
+    size { x: 0.046 y: 0.036 z: 0.11 }
+    color: 0x2E2A2CFF
+    mirrored: true
+  }
+  # Basket with its straps, and the bread.
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { y: -0.2 z: -0.29 }
+    to: "Spine2"
+    to_offset { y: 0.06 z: -0.31 }
+    start_radius: 0.15
+    end_radius: 0.185
+    flatten: 0.8
+    color: 0xB08A48FF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { y: 0.1 z: -0.315 }
+    to: "Spine2"
+    to_offset { y: 0.115 z: -0.316 }
+    start_radius: 0.2
+    end_radius: 0.2
+    flatten: 0.8
+    color: 0xC9B48AFF
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { x: 0.095 y: -0.12 z: 0.1 }
+    to: "Spine2"
+    to_offset { x: 0.1 y: 0.12 z: 0.04 }
+    start_radius: 0.016
+    end_radius: 0.016
+    color: 0x8A5E3AFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_LIMB
+    bone: "Spine2"
+    from_offset { x: 0.1 y: 0.12 z: 0.04 }
+    to: "Spine2"
+    to_offset { x: 0.1 y: 0.09 z: -0.16 }
+    start_radius: 0.016
+    end_radius: 0.016
+    color: 0x8A5E3AFF
+    mirrored: true
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { x: -0.09 y: 0.2 z: -0.27 }
+    size { x: 0.055 y: 0.05 z: 0.1 }
+    color: 0xC8863CFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { x: 0.05 y: 0.21 z: -0.26 }
+    size { x: 0.055 y: 0.05 z: 0.1 }
+    color: 0xC8863CFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { x: -0.02 y: 0.23 z: -0.36 }
+    size { x: 0.055 y: 0.05 z: 0.1 }
+    color: 0xC8863CFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "Spine2"
+    from_offset { x: 0.11 y: 0.2 z: -0.37 }
+    size { x: 0.055 y: 0.05 z: 0.1 }
+    color: 0xC8863CFF
+  }
+  parts {
+    shape: SHAPE_BALL
+    bone: "RightHand"
+    from_offset { x: -0.14 y: -0.01 z: 0.045 }
+    size { x: 0.125 y: 0.062 z: 0.05 }
+    color: 0xC8863CFF
+  }
+  idles {
+    name: "stands"
+    kind: STANCE
+    weight: 1
+    move {}
+  }
+  # Holds out the loaf, waits, and takes it back.
+  idles {
+    name: "holds out a loaf"
+    weight: 1
+    first: true
+    move {
+      keys {}
+      keys {
+        at_ms: 520
+        turns { joint: SPINE pitch: 5 }
+        turns { joint: CHEST pitch: 7 yaw: 8 }
+        turns { joint: HEAD pitch: -4 }
+        turns { joint: RIGHT_ARM pitch: -58 }
+        turns { joint: RIGHT_FOREARM pitch: -28 }
+      }
+      keys {
+        at_ms: 1900
+        turns { joint: SPINE pitch: 5 }
+        turns { joint: CHEST pitch: 7 yaw: 8 }
+        turns { joint: HEAD pitch: 6 yaw: -14 }
+        turns { joint: RIGHT_ARM pitch: -58 }
+        turns { joint: RIGHT_FOREARM pitch: -28 }
+      }
+      keys { at_ms: 2500 }
+    }
+  }
+}

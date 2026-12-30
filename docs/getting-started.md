@@ -1,7 +1,9 @@
 # Getting started
 
 A release's binaries play the game straight away on Linux, Windows, macOS or in a browser, while
-building from source, on macOS or Ubuntu 24.04, runs your own servers too.
+building from source, on macOS or Ubuntu 24.04, runs your own servers too. The live game needs no download
+and opens in a browser at [nanommo-live.nenuadrian.com/play](https://nanommo-live.nenuadrian.com/play/),
+beside its [website](https://nanommo-live.nenuadrian.com/) with the rankings, the guilds and the shop.
 
 ## With a coding agent
 
@@ -36,9 +38,11 @@ The Windows and macOS downloads aren't signed by a known developer, which makes 
 them the first time. On Windows, More info in the SmartScreen message has Run anyway. On macOS, open
 the app once, then choose Open Anyway under System Settings, Privacy & Security.
 
-- Server, under the login, takes the server address, such as `192.168.1.20` or
-  `play.example.com:7800`, and Play offline beside it plays the Meadows locally.
-- The first login at an address shows the SHA-256 fingerprint of the authority the server sent.
+- Server, under the login, starts at our server, `nanommo-live.nenuadrian.com`, whose authority comes
+  with the client ([decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)).
+- It takes the address of other servers, such as `192.168.1.20` or `play.example.com:7800`, and Play
+  offline beside it plays the Meadows locally.
+- The first login at another address shows the SHA-256 fingerprint of the authority the server sent.
   The owner reads theirs in `docker compose logs certificates` or at the end of
   `scripts/certificates.sh`, and Trust saves it once they match
   ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
@@ -155,7 +159,7 @@ Start a world in another terminal.
 ./build/bin/nanommo_client
 ```
 
-The client logs in at `localhost`.
+The client logs in at `localhost`, the default of `NANOMMO_SERVER` in a build from source.
 
 | Step | Do |
 |---|---|
@@ -168,8 +172,8 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 
 | Key | Does |
 |---|---|
-| W A S D, or the arrows | Walk, and dash on a double tap ([Dashing](movement.md#dashing)) |
-| S, or the down arrow | Walk backwards, and with Shift turn round and run ([Walking and running](movement.md#walking-and-running)) |
+| W A S D | Walk, and dash on a double tap ([Dashing](movement.md#dashing)) |
+| S | Walk backwards, and with Shift turn round and run ([Walking and running](movement.md#walking-and-running)) |
 | Shift | Run |
 | Space | Jump, higher while it is held ([Jumping](movement.md#jumping)) |
 | V | Dash the way the movement keys lead, or straight ahead without them ([Dashing](movement.md#dashing)) |
@@ -184,7 +188,8 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | F at a gate without loot in reach, or a click on its magic | Goes through the gate to another land |
 | F or a click at a crystal, with a pickaxe, or at a foxglove, a fire lily or a glowcap | Harvests it, after a walk to it when it's far |
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
-| Q and E, or the right button held | Turn the camera |
+| A drag of the open ground, or with the right button from anywhere | Turns the camera, with the mouse or with three fingers on a Mac's trackpad |
+| The arrows, or Q and E | Turn the camera to the sides, and up and down with the arrows |
 | The mouse wheel | Zooms |
 | M, or Tab while it's held | The map |
 | C | The character |
@@ -202,6 +207,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | Enter | The chat, with `/g` and a space first for the guild |
 | Escape | Closes what's open, or opens the menu, whose tabs have the character, the skills, the quests, the map, crafting, the party and guild, and the settings with Log out |
 | Q and E, or the arrows, in the menu | Turn its tabs |
+| Cmd or Ctrl with 1 to 8, in the menu | Its tabs by number, from the top |
 | Dragging an item out of the bag | Throws it away |
 
 On a phone, or in a page opened with `?touch=1`, the client switches to touch controls

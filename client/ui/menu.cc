@@ -15,8 +15,8 @@ namespace nanommo {
 
 namespace {
 
-constexpr std::array<KeyLine, 32> kKeys = {{
-    {N_("W A S D, or the arrows"), N_("Walk, and dash on a double tap")},
+constexpr std::array<KeyLine, 34> kKeys = {{
+    {N_("W A S D"), N_("Walk, and dash on a double tap")},
     {N_("Shift"), N_("Run")},
     {"S", N_("Walk backwards, and with Shift turn round and run")},
     {N_("Space"), N_("Jump, and rise in deep water or on wings")},
@@ -29,7 +29,8 @@ constexpr std::array<KeyLine, 32> kKeys = {{
     {"F", N_("Pick up what lies near you")},
     {N_("Click something on the ground"), N_("Pick it up")},
     {N_("F at a gate, or a click on its magic"), N_("Go through it")},
-    {N_("Q and E, or hold the right button"), N_("Turn the camera")},
+    {N_("Drag the ground, or with the right button"), N_("Turn the camera")},
+    {N_("The arrows, or Q and E"), N_("Turn the camera")},
     {N_("Mouse wheel"), N_("Zoom in and out")},
     {"M", N_("The map")},
     {"C", N_("Your character")},
@@ -45,6 +46,7 @@ constexpr std::array<KeyLine, 32> kKeys = {{
     {"Z", N_("Photo mode, the world without the interface")},
     {"N", N_("Stats for nerds, and the world as its wires")},
     {"F11", N_("Full screen")},
+    {N_("Cmd or Ctrl with 1 to 8, in the menu"), N_("Its tabs, from the top")},
     {N_("Enter"), N_("Chat")},
     {N_("Enter, then /g and a space"), N_("Talk to your guild")},
     {N_("Escape"), N_("This menu, and closing what's open")},

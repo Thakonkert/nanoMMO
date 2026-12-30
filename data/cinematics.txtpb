@@ -62,7 +62,7 @@ cinematics {
       at { x: 101 z: -6.2 }
       yaw: 30
       wearing: [8, 9, 10]
-      looks { build: 1 skin: 2 hair_color: 1 hair: 2 shirt: 3 }
+      looks { build: 1 skin: 2 hair_color: 1 hair: 2 }
       gestures { at: 1.5 emote: 2 lasts: 3 }
     }
     lines {
@@ -438,5 +438,87 @@ cinematics {
     lines {
       text: "When they had faded, the reflection turned to leave a moment before you did."
     }
+  }
+}
+
+# The player has walked the round of the bread carrier.
+cinematics {
+  id: 4
+  name: "The Green Door"
+  land: "Meadows"
+  reached: 15
+  song: "a-quiet-room"
+  shots {
+    id: "round"
+    camera {
+      at: 0
+      eye { x: 1.5 z: -66 up: 5.2 }
+      look { x: -12 z: -74 up: 0.8 }
+      fov: 42
+    }
+    camera {
+      at: 8
+      eye { x: -1.5 z: -67 up: 3.8 }
+      look { x: -13 z: -73.4 up: 1 }
+    }
+    ease: 0.5
+    sky { day: 0.27 }
+    fade_in: 1.2
+    npcs {
+      kind: 16
+      at { x: -4.4 z: -73 }
+      yaw: 270
+      legs { at: 0.4 to { x: -11.2 z: -72.6 } speed: 1.2 }
+    }
+    npcs { kind: 15 at { x: -12.5 z: -72.9 } yaw: 60 }
+    lines { text: "The clockmaker wound the carrier in the autumn, and it goes where it was told to go. Forty stops, in the grass, before sunrise." }
+  }
+  shots {
+    id: "loaf"
+    portrait { npc: 1 turn: 32 side: 0.4 drift: 0.2 back: 2.8 }
+    sky { day: 0.28 }
+    # It holds out the loaf as it arrives.
+    npcs {
+      kind: 16
+      at { x: -10.4 z: -73.1 }
+      yaw: 300
+      legs { at: 0.2 to { x: -11.2 z: -72.8 } speed: 1.2 }
+    }
+    npcs { kind: 15 at { x: -12.6 z: -72 } yaw: 120 }
+    lines { text: "At the eleventh one, somebody took the bread." }
+  }
+  shots {
+    id: "maud"
+    portrait { npc: 1 turn: -22 side: -0.32 drift: 0.25 }
+    sky { day: 0.285 }
+    npcs { kind: 15 at { x: -12.5 z: -72.9 } yaw: 60 gestures { at: 0.6 emote: 1 } }
+    lines { who: "Maud Tilling" text: "Good morning! It's early with the bread today. Or I'm late, I can't tell anymore with this road." }
+  }
+  shots {
+    id: "you"
+    portrait { player: 1 turn: 24 side: 0.35 drift: 0.2 }
+    sky { day: 0.29 }
+    players { id: 1 at { x: -10.4 z: -71.4 } yaw: 240 you: true }
+    npcs { kind: 15 at { x: -12.5 z: -72.9 } yaw: 60 }
+    lines { text: "There was grass behind her, and grass in front of her, and she wiped her boots before she stepped back." }
+  }
+  shots {
+    id: "door"
+    camera {
+      at: 0
+      eye { x: -8.4 z: -68.1 up: 1.9 }
+      look { x: -12.4 z: -73.1 up: 1.2 }
+      fov: 38
+    }
+    camera {
+      at: 9
+      eye { x: -6.2 z: -65.9 up: 3 }
+      look { x: -12.4 z: -73.5 up: 1.2 }
+    }
+    sky { day: 0.3 }
+    fade_out: 1.2
+    players { id: 1 at { x: -10.4 z: -71.4 } yaw: 240 you: true }
+    npcs { kind: 15 at { x: -12.5 z: -72.9 } yaw: 60 }
+    lines { who: "Maud Tilling" text: "This is my door. It's green. It was there when I went out for candles." }
   }
 }

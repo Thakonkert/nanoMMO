@@ -637,6 +637,25 @@ TEST(Field, TheScoreAddsUp) {
   EXPECT_TRUE(world.battlefield().field()->score().empty());
 }
 
+TEST(Field, TheColumnsOfASquareLobbyStandInRowsAlongItsWalls) {
+  nanommo::campus::Room room;
+  room.set_sides(4);
+  room.set_size(30.0f);
+  room.set_columns(8);
+  room.set_ring(12.0f);
+  const nanommo::Built built = nanommo::RoomOf(room);
+
+  ASSERT_EQ(built.columns.size(), 8u);
+  int corners = 0;
+  for (const nanommo::Column& column : built.columns) {
+    const float x = std::abs(column.at.x);
+    const float z = std::abs(column.at.z);
+    EXPECT_NEAR(std::max(x, z), 12.0f, 1e-3f);
+    corners += std::min(x, z) > 11.9f;
+  }
+  EXPECT_EQ(corners, 4);
+}
+
 TEST(Field, ALobbyIsARoomOfWallsWithColumnsRoundItsMiddle) {
   nanommo::campus::Room room;
   room.set_sides(6);

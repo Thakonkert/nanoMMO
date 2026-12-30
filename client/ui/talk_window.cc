@@ -147,8 +147,7 @@ std::optional<protocol::Input> TalkWindow::BuildTold(uint32_t npc, Told& told,
 
 std::optional<protocol::Input> TalkWindow::BuildStory(uint32_t npc,
                                                       bool* open) {
-  ImGui::TextWrapped("%s",
-                     Tr("Give me a few words, and I'll tell you a story."));
+  SpokenText(Tr("Give me a few words, and I'll tell you a story."));
   if (focus_) {
     ImGui::SetKeyboardFocusHere();
     focus_ = false;

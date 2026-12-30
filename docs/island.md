@@ -268,10 +268,10 @@ joined.ground().At(position).Swims(position);
   and where a player comes back to life is the middle of the tile they died on.
 - The current at sea and the edge of the world are left out at the seams. The northern sea is swum over from
   shore to shore, and the dyke closes the southern one.
-- Flyers go over the dyke. Candlemere has no `ceiling`, and on the way there that of the Meadows sinks to the
-  level of the sea by the seam, over the band of `BlendAt`. It carries a flyer down at up to 8 m/s
-  ([`settle`](world.md#flight)) and holds back one who is faster than that, which sets them down on the neck or
-  in the sea by the time they reach the seam, or a few meters past it.
+- Flyers go over both seams. On the way from the Meadows to the Ashlands the `ceiling` sinks from 140 m to 90 m
+  over the band of `BlendAt`, and it carries a flyer above it down at up to 8 m/s ([`settle`](world.md#flight)).
+  Next to a land without a `ceiling` it would sink to the level of the sea by the seam, which sets a flyer down
+  there or a few meters past it.
 - `Paths` has the squares of all tiles in one grid. A way to another tile is searched in legs, up to where the
   road goes over a seam and on from there, since a single search would go out along the shores and end at
   its 40,000 squares. Places up to 128 m from each other are tried with a single search before that, which
@@ -362,6 +362,10 @@ wide lies round its foot. A pad at the far end of the bridge levels the land the
 place of the land's loose rocks, and the client leans them with the face and sets their feet into it
 (`RockTransform` in `client/scenery/rocks.cc`), which it does for rocks on slopes steeper than 45 degrees
 in the other lands too.
+
+The edge stops players, monsters and paths on foot (`Terrain::OnTheCliff`). A jump goes over it and slides down the
+face at 5 m/s into the lake, whose swimmers can't get back up that way. A [mount with wings](pets-and-mounts.md#flying)
+passes over the face as over other ground.
 
 ## Canyons
 

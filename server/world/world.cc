@@ -73,6 +73,7 @@ void World::Join(uint32_t id, Player player) {
       }
     }
   }
+  player.inventory.FreeOffHand(items);
   player.inventory.Number(items);
   scene_.Dress(player);
   const bool battle = Lands()[player.land].battle;
@@ -180,8 +181,10 @@ void World::Step(std::chrono::nanoseconds time) {
   for (std::size_t tile = 0; tile < blights_.size(); ++tile) {
     blights_[tile].Step(time, ground().tiles()[tile], scene_.rng());
   }
+  Gather();
   for (auto& [id, player] : scene_.players()) {
     Act(id, player, time);
+    MakeRoom(id, player, time);
     Settle(id, player);
     if (player.motion != Motion::kDead) {
       quests_.Arrive(id, player);
@@ -397,7 +400,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
     if (skill != nullptr && !walking) {
-      Approach(player, effect.reach(), time);
+      Approach(id, player, effect.reach(), time);
       return;
     }
     player.input_skill = 0;
@@ -405,10 +408,10 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   player.chase.clear();
   player.chase_left = std::chrono::nanoseconds::zero();
   if (!player.way.empty()) {
-    Follow(player, player.way, time);
+    Follow(id, player, player.way, time);
     return;
   }
-  Move(player, time);
+  Move(id, player, time);
 }
 
 absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
@@ -430,9 +433,11 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
     return stands;
   }
   const items::Stack* pet = nullptr;
+  uint32_t animal = 0;
   if (struck->second.needs_pet()) {
+    animal = townsfolk_.AnimalBeside(player);
     pet = player.inventory.At(Worn(items::SLOT_PET));
-    if (pet == nullptr) {
+    if (pet == nullptr && animal == 0) {
       return Refusal(absl::StatusCode::kFailedPrecondition,
                      Msg("You need a pet in your pet slot for that."));
     }
@@ -451,6 +456,14 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
                           : std::chrono::milliseconds::zero();
   // Restarts the animation on the clients when the same emote repeats.
   ++player.casts;
+  if (animal != 0) {
+    const Npc& stroked = townsfolk_.all().at(animal);
+    townsfolk_.Attend(id, animal);
+    player.yaw = std::atan2(stroked.x - player.x, stroked.z - player.z);
+    // Translators: $0 is a player and $1 an animal of a town, as "Marmalade".
+    return Msg("$0 pets $1.", Name(player.name),
+               Of(scene_.content().npcs.kinds.at(stroked.kind)));
+  }
   if (pet != nullptr) {
     return Msg(struck->second.says(), Name(player.name),
                Of(scene_.content().items.by_id.at(pet->item())));

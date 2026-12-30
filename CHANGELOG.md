@@ -7,6 +7,80 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.79 (2026-12-30)
+
+Maud Tilling comes back to Wenfold, the windows are drawn on charred wood, big weapons take both hands, and griffins fly
+over Candlemere. The downloads start at our server. The clients and the servers have to be updated together, since the
+content of the two has changed. There are no new migrations.
+
+Downloads
+
+- The clients for Windows, macOS and Linux start at nanommo-live.nenuadrian.com in place of localhost, and come with the
+  certificate of its authority. A client that has logged in elsewhere keeps its address.
+
+Story
+
+- Three quests follow The Standing Glass, with a clockwork carrier that takes bread to forty houses that are gone and a
+  fourth cinematic ([The main story](docs/quests.md#the-main-story)).
+- Each of the three heralds has a quest about the Fault, of which a character does one. Turning it in closes the other
+  two ([The heralds' quests](docs/quests.md#the-heralds-quests)).
+- The first cinematic plays at the first start of the client, before the login
+  ([The prologue](docs/cinematics.md#the-prologue)). The rest of it starts straight out of the loading screen.
+- The corruption is drawn as solid black squares, on the ground and on animals.
+
+Characters
+
+- All characters start in a Plain Jacket. The pick of a shirt color is gone, and the old shirt becomes the jacket.
+- The Greatsword, the Halberd and the Crystal Staff are held in both hands and take the off hand as well. Their damage
+  is 8 higher, which makes up for the second weapon.
+- The two shields are tall boards, the Ash Shield and the Bone Shield, with the ids, stats and recipes of before.
+- Fingers close round what a hand holds.
+- Players stand in one calm way without fidgets, and so do the characters of the login.
+- Hoods are cut as cloth, and skin no longer shows through trousers and jackets.
+- The uniforms of the factions have no headwear.
+
+Moving
+
+- Players make room for each other as they walk and stand ([Soft collision](docs/movement.md#soft-collision)).
+- Griffins fly in Candlemere, over the castle and the lake. Low over water they trail their claws, and the rider spreads
+  the arms.
+- A drag of the ground with the left button and the arrow keys turn the camera. W, A, S and D walk.
+
+World
+
+- Players can pet Marmalade, the cat of Kindlewick ([Petting an animal](docs/npcs.md#petting-an-animal)).
+- The lobbies of Campus Martius are square halls with columns.
+- The clockwork violinist and dancer stand on tall pedestals.
+- A waterfall between the camera and the player thins out.
+
+Interface
+
+- Windows, tooltips and the bag are on dark charred wood.
+- The names of items, skills and quests are in the gothic font of the titles, and speech and stories are in a serif.
+- The number of a hit on a monster stands on the cut of a brush, black for a usual hit and vermilion for a hard one.
+- A skill that is ready has an ember light on the hotbar, and health is blood red.
+- The tabs of the menu stand in a column at the left, with Party on Y and Guild on G. Cmd or Ctrl and a number go to a
+  tab.
+- One page makes both spells and skills out of moves, in place of `/design`.
+- The figure on the character page fits its height and turns with a drag.
+- A blow that lands while the menu is open crosses the screen as the cut of a brush.
+- The Map shows the coordinates under the pointer beside those of the player, in meters from the middle of the land.
+- The arrows at the edges of a list scroll it, and a tap on a trackpad counts as a click.
+- The logo is in the middle of the login, with errors in a box below it.
+- About has anshii360 and umarcodes among the contributors.
+
+Sounds
+
+- Ten new songs play, four in the lobbies of Campus Martius, three in its battle and one more in guild wars, the Crypt and
+  Candlemere ([The songs of a land](docs/sound.md#the-songs-of-a-land)).
+
+Website
+
+- The website of the game is at https://nanommo-live.nenuadrian.com, with the browser client beside it, in the look of the
+  game.
+- The website ranks guilds by the experience of their members.
+- A bar over the browser client says that it is limited and links to the desktop client.
+
 ## 0.118.78 (2026-12-29)
 
 A fix of the campfires. The version before was tagged without downloads, and all of its changes are in this one as well.

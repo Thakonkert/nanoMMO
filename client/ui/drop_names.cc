@@ -31,7 +31,7 @@ constexpr float kOver = 0.18f;
 
 constexpr std::size_t kMostNames = 8;
 
-constexpr float kNameSize = 17.0f;
+constexpr float kNameSize = 23.0f;
 
 ImU32 Seen(ImU32 color, float share) {
   const auto alpha =
@@ -105,7 +105,7 @@ void DrawDropNames(const std::vector<LyingDrop>& drops,
   }
   std::ranges::sort(named, {}, &Named::away);
   named.resize(std::min(named.size(), kMostNames));
-  ImFont* font = GetFonts().bold;
+  ImFont* font = GetFonts().title;
   const float size = Ui(kNameSize);
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   std::vector<std::string> names;

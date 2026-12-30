@@ -930,8 +930,6 @@ class Builder {
           return {1.5f, 0.8f, 0.8f};
         case castle::Fitting::BARREL:
           return {0.8f, 0.8f, 1.0f};
-        case castle::Fitting::ARMOR:
-          return {0.7f, 0.7f, 2.2f};
         case castle::Fitting::GLOBE:
           return {1.0f, 1.0f, 1.5f};
         case castle::Fitting::CELL:

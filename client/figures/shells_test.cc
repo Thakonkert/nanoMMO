@@ -118,6 +118,39 @@ TEST_F(ShellsTest, CoversTheSweepAroundWhereItFaces) {
   }));
 }
 
+TEST_F(ShellsTest, NarrowsItsOpeningTowardARingWithASweep) {
+  const std::vector<SkinCorner> cape =
+      Cut("Hips",
+          "sides: 12 sweep: 180 facing { z: -1 } "
+          "rings { width: 0.2 } "
+          "rings { at { y: -0.3 } width: 0.2 sweep: 300 }");
+  ASSERT_FALSE(cape.empty());
+  const Vector3 hips = Joint("Hips");
+  float top = -1.0f;
+  float bottom = -1.0f;
+  for (const SkinCorner& corner : cape) {
+    float& front = corner.at.y > hips.y - 0.15f ? top : bottom;
+    front = std::max(front, corner.at.z - hips.z);
+  }
+  EXPECT_NEAR(top, 0.0f, 1e-3f);
+  EXPECT_NEAR(bottom, 0.2f * std::cos(30.0f * DEG2RAD), 1e-3f);
+}
+
+TEST_F(ShellsTest, FacesOutOnARidgeThatRunsUpToTheFront) {
+  const std::vector<SkinCorner> tent =
+      Cut("Hips",
+          "sides: 12 sweep: 300 facing { z: -1 } "
+          "rings { width: 0.005 depth: 0.15 tilt: 0.05 } "
+          "rings { at { y: -0.05 } width: 0.1 depth: 0.2 }");
+  ASSERT_FALSE(tent.empty());
+  for (std::size_t i = 0; i < tent.size(); i += 3) {
+    const Vector3 face =
+        Vector3CrossProduct(Vector3Subtract(tent[i + 1].at, tent[i].at),
+                            Vector3Subtract(tent[i + 2].at, tent[i].at));
+    EXPECT_GT(face.y, 0.0f);
+  }
+}
+
 TEST_F(ShellsTest, FollowsTheThighOfEachSideWhereARingIsSplit) {
   const std::vector<SkinCorner> skirt =
       Cut("Hips",

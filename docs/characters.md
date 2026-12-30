@@ -138,6 +138,10 @@ in 0.4 s of a jump and fold in the second after a landing.
 The `idle` of a rig is a short loop, such as breathing, and its `idles` are played over it. A body in
 the monsters file can have `idles` as well, which replace those of its rig, as the skeletons' do.
 
+Players stand in one way, upright with the arms down, where they breathe and turn the head a few degrees
+(`Idling` in `client/figures/characters.cc`). The idles of `rig.txtpb` with movement are the work of NPCs,
+such as a merchant who puts the goods in order, and the guard that a player keeps up after a fight.
+
 | Kind | Played |
 |---|---|
 | `STANCE` | Held on its last key for 16 to 30 s, then played back while the next one comes in. One without keys stands on the plain idle |
@@ -148,16 +152,15 @@ the monsters file can have `idles` as well, which replace those of its rig, as t
 The client picks among those of a kind by `weight`, from the id of the figure and the seconds it has
 stood (`Idles::At` in `client/figures/idles.cc`). The same id and time give the same pose, clients
 show different figures out of step with one another, and nothing about it goes over the network. A
-figure with a `pose` holds the idle of that name instead, as the characters at the login do.
+figure with a `pose` holds the idle of that name instead, or stands without one for `kAtRest`, as the
+characters at the login do.
 
 | Field | Limits an idle to |
 |---|---|
 | `free_hands` | Empty hands, with the weapons and the shield on the back or none worn |
-| `free_back` | A back without weapons, for hands held behind it |
 | `over` | A stance, by name, such as a cat's washing to `sit` |
 | `npcs` | Kinds of NPC, by id, which play it besides what everyone plays |
-| `first` | The moment an NPC stops after a walk or a turn, before its other fidgets, such as a guard who looks along the wall |
-| `cold` | Night and rain, for an NPC such as a guard who stamps their feet. By day it stands still for as long |
+| `first` | The moment an NPC stops after a walk or a turn, before its other fidgets, such as a guard who looks along the wall. In the rig file it takes `npcs` |
 
 `either_side` mirrors half of the picks left to right.
 

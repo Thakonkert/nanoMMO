@@ -21,6 +21,8 @@ land mid-frame.
 - Entering a world and building a land each stall their frame, and wait until the cover hides
   everything. `Loading::covered()` turns true once a frame with the full cover is on screen, and the
   land is built in the next one.
+- At the first start of the client the cover is up from the first frame (`CoverAtOnce`) and lifts on
+  [the prologue](cinematics.md#the-prologue).
 - The cover stays up at least 2.1 s from when it went up (`Loading::kShortest`), however soon the land
   is built, which keeps it from flashing by. A land built later lifts it at once.
 - The cover then fades out over 0.4 s as well while the fog lifts over 1.5 s (`kLift`), easing out,
@@ -58,8 +60,9 @@ writes the picture that the client shows over the login and on the loading scree
 - The icon is the N of the logo with bolder strokes and an edge of 7%, which read at 16 pixels.
   `--icon` writes it for the docs, `docs/assets/logo.svg`, and for the web app,
   `web/public/favicon.ico`.
-- Over the login the logo is as wide as the column under it, 400 points at most, and is left out where
-  the window is too low for it. On the loading screen its letters take 46% of the width of the screen.
+- Over the login and on the loading screen the letters are in the middle of the window and take 46% of
+  its width, or 84% over the login in a window that is taller than wide. A low window makes the logo
+  over the login smaller, and leaves it out below a height of 22 points.
 
 ![The icon at 16, 32 and 200 pixels, on a light and on a dark tab](screens/icon.webp)
 
@@ -69,13 +72,19 @@ writes the picture that the client shows over the login and on the loading scree
 steps in a column of 420 points, which starts at 41% of the height of the window, or higher where a step
 needs the room.
 
-![The credits behind About on the login screen](screens/login-about.webp)
+![The login after a wrong password, with the error in a box between the logo and the form](screens/login-error.webp)
 
+- An error is in a box over the form (`LoginScreen::BuildError`), which stays where it is, and the field
+  that the error is about gets a red edge. Where the form reaches up to the logo, as in a low window,
+  the box is to the right of the form.
 - The links under the main button spread over the width of the column (`LinkRow`). Where they don't fit on
   one line they wrap from the left, 26 points apart.
 - The version of the client is under the form, next to About. That opens the credits, with the page on
   GitHub, the contributors, the website and the chat. The names are in `client/ui/credits.cc`, and
   `client/ui/credits_test.cc` checks them against the list in `README.md`.
+
+![The credits behind About on the login screen](screens/login-about.webp)
+
 - Server and Graphics open under the links, one of them at a time, and Escape closes what's open.
 
 ## The login scene
@@ -89,7 +98,7 @@ the world's own `Renderer` with the graphics settings of the game.
 ```
  window
  +----------------+------------------------------+
- |  logo          |                              |
+ |               the logo                        |
  |                |         the town             |
  |  one column    |                              |
  |  for all the   |            characters,       |
@@ -108,8 +117,8 @@ the world's own `Renderer` with the graphics settings of the game.
   character, and back after logging out, and drifts by up to 35 cm to the side. In a window that is
   taller than wide the characters are in the upper half.
 - The one in front has a warm light (`PointLight::figures_alone`), which leaves the grass and the
-  others in the dusk. Whatever they hold, they stand in one upright idle of `rig.txtpb`
-  (`LoginScene::kPose`).
+  others in the dusk. Whatever they hold, they stand at rest (`kAtRest`)
+  and breathe.
 - The characters appear by dissolving in the way of [Crumbling away](figures.md#crumbling-away). The picked one
   walks to the front and trades places with the one there. A drag turns it, and an owner of a mount
   sits in its saddle.
@@ -117,6 +126,8 @@ the world's own `Renderer` with the graphics settings of the game.
   scene a `LoginView` of them once a frame. The scene answers with where the characters are in the
   window (`LoginSpots`), where the screen takes the clicks on them.
 - `Sounds::HearLogin` plays what the place sounds like in the game, such as the wind and the birds.
+- The first start of the client shows [the prologue](cinematics.md#the-prologue) over this land before the
+  login.
 - The first frame has the form on a dark ground. The terrain and its models are built in the frame
   after it, and the scene then fades in over 1.2 s.
 - `App::Settle` builds a terrain, unless the renderer has it already. A player who enters the Meadows
@@ -126,18 +137,21 @@ the world's own `Renderer` with the graphics settings of the game.
 ## The interface
 
 The interface is ImGui with custom shapes, drawn as if cut in wood. The land's name, the tabs and
-the other headings are in Grenze Gotisch, and the rest is in Commissioner, whose FlairBold cut is for
-large numbers. Letters they lack, such as Greek and Cyrillic ones, come from Alegreya Sans, which is
-merged into each (see [Translations](translations.md)). The fonts are in `client/assets/fonts` with
+the other headings are in Grenze Gotisch, as are the names of items, skills and quests. What people say
+and the stories of quests are in Alegreya, a serif, and the rest is in Commissioner, whose FlairBold cut
+is for large numbers. The long lists of recipes and finished quests stay in Commissioner, which is easier
+to scan. Letters a font lacks, such as Greek and Cyrillic ones, come from Alegreya Sans, which is merged
+into each (see [Translations](translations.md)). The fonts are in `client/assets/fonts` with
 their licenses, and the build copies them next to the client.
 
 | Color | For |
 |---|---|
-| Ink | The dark behind a window's words, blocks under skills, and drawing on paper |
-| Bone | Words and icons on ink |
-| Cream | Paper, for the bag, the maps, a quest's picture and tooltips |
-| Red | Health, damage and what's hostile |
+| Ink | The charred wood of the windows, the places for items, blocks under skills, and the lines of the maps |
+| Bone | Words and icons on ink, and the line around an item's picture |
+| Cream | The paper of the maps |
+| Red | Health, damage, what's hostile, and the main button of a window |
 | Mustard | The one accent, for the tab in front, experience, gold and an item picked |
+| Ember | The light under a skill that is ready |
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
@@ -169,11 +183,15 @@ left.
 - Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
   it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
   ends. W, A, S and D close it at once, since they walk.
+- Cmd or Ctrl with a number goes to that tab from the top, and with 9 to the last one, as in a browser
+  (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
+  held leaves the hotbar alone. A page in a browser gets these keys in full screen, as the browser has them for its
+  own tabs otherwise.
 - The world goes on behind it, darkened and blurred by `PostProcess::set_veil`. The HUD, the chat and
   the announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
 - A blow leaves the menu open, as a weak creature would otherwise close a map you're reading or
-  lose a name you're typing. It lifts the dark for 0.9 s, colors the sides of the screen red and shows how much
-  health it took. Your health stays up for 4 s after it. Dying and the start of a trade close the menu,
+  lose a name you're typing. A cut of a brush crosses the screen under the page for 0.95 s, broader for a blow
+  that takes a larger share of the health (`looks::DrawCut`), with the health it took at the foot. Your health stays up for 4 s after it. Dying and the start of a trade close the menu,
   which stays shut until you're back on your feet (`GameMenu::set_shut`), as the death screen is part of the
   HUD that waits under it.
 - On the Graphics page the right third of the screen stays clear, which shows what a setting does.
@@ -196,19 +214,29 @@ The bag, on I, is a separate window, from which items are dragged onto another s
 onto the ground. Talking, teachers, merchants, quest givers, heralds, trades, duels, the chat and the
 events have windows over the world as well.
 
-- `BeginPanel` draws a window on a dark slab, and `BeginSheet` on a sheet of paper. A window is dragged
-  by its title. `looks::Reink` goes over the vertices of a window once it's built and turns the colors
-  of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn` or
-  `OnSheet` drew, such as a paper tile on a dark window, keeps its colors.
+- `BeginPanel` draws a window on a slab of charred wood. A window is dragged by its title, and one without a
+  title, such as the bag, by its upper edge. `looks::Reink` goes over the vertices of a window once it's built
+  and turns the colors of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn`
+  or `OnSheet` drew, such as an item's place or the picture of a quest, keeps its colors.
+- `client/shaders/slab.frag` shades the wood in the shape that `looks::Slab` cuts. Its grain is the contours of
+  noise stretched along the window, faint in the middle where the words are and stronger toward the edges, and
+  a warm light falls on the corner of the title. A window without a title has 35 percent of that light and a
+  tooltip 40.
+- An item lies in a dark hollow with a pool of light in its middle (`looks::Hollow`), which sets off dark items.
+  Its edge is mustard for the item under the mouse, and green or red for a dragged item that fits there or
+  doesn't.
 - A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to 95
   percent. The mouse over a window, or something in it in use, such as a field being typed in, brings it back
   at once, and a window that opens starts whole. `FadeWhenLeftAlone` thins the alpha of each vertex
   the window and the windows inside it drew.
 - A window wider or taller than the screen shrinks to it, and one left past an edge by a smaller
   screen or a larger interface size comes back inside (`KeepInside`, in `theme.cc`).
-- A tooltip is on paper, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
+- A tooltip is on the same wood, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
   times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's `ScaleAllSizes`
   rounds that multiple down, which under a scale of one put tooltips under the pointer.
+- What is longer than its window has an arrow at the edge with more beyond it, in place of a scroll bar
+  (`ShowMore`, in `dark.cc`). A click on the arrow scrolls four fifths of the window that way and holding it goes
+  on, as the mouse wheel does. The click doesn't reach what is scrolled under the arrow.
 - Text fields are a `TextBox` (`client/ui/text_box.h`), a dark block cut by hand like the buttons, with 18 points
   at the sides of the text and 12 over and under it. The ridge along its foot turns ochre while someone types in
   it, and red where the login found a mistake. The chat and a small screen have less over and under the text.
@@ -234,7 +262,11 @@ events have windows over the world as well.
 - Your health, your experience and the hotbar are hidden while you're dead, and the touch controls with them.
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
   and come up again at once.
-- The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone.
+- The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone. Health is in
+  two tones of blood, the lighter one along the upper part (`looks::BloodMeter`).
+- A skill that can be used has an ember light at the foot of its slot, or of its round button on a phone
+  (`looks::FootLight`). It is gone while the skill is on cooldown or lacks a target. The labels of the keys are chalk
+  on a dark chip.
 - Names go to those the player asked for in the settings, then the party in mustard, then up to six
   others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
@@ -308,12 +340,22 @@ events have windows over the world as well.
 - GLFW draws a cursor on macOS at one pixel per point, and `tools/patches/raylib-cursor-points.patch`
   makes that two.
 
+### Clicks
+
+A trackpad that taps to click presses and releases the button within a millisecond. raylib compares the buttons at
+the ends of two frames, which misses it, and ImGui reads raylib. `MouseButtons` (`client/platform/mouse_buttons.h`)
+stands between GLFW and raylib and passes on one change of a button per frame, which gives the release of a tap to
+the frame after its press. The world, the menu and the windows see a tap as a short click in this way, on a
+computer and in a browser.
+
 ### How it's drawn
 
 | Piece | File in `client/ui/looks` |
 |---|---|
 | Strokes that swell, knife-cut edges and hatching, from a seed | `hand.cc` |
-| Blocks, meters, paper and carved words | `carve.cc` |
+| Blocks, meters and carved words | `carve.cc` |
+| The wood of the windows, the hollows for items, the main button and the light under a ready skill | `slab.cc` |
+| The shaders of the wood and the smoke, and the noise they share | `shaded.cc` |
 | Icons, drawn as paths | `icons.cc` |
 | The grounds, and the ink that stands for each color of the theme | `grounds.cc` |
 | The frame of a window, buttons and fields | `parts.cc` |
@@ -321,7 +363,7 @@ events have windows over the world as well.
 | Health, skills, target, party, the stick and a phone's buttons | `fight.cc` |
 | Names over heads | `plates.cc`, `sight.cc` |
 | The maps, and the texture they're printed on | `chart.cc`, `town_print.cc`, `castle_print.cc`, `woodblock.cc` |
-| Item places, stories and tallies | `pages.cc` |
+| Item places and stories | `pages.cc` |
 | The picture over a quest | `headpiece.cc` |
 
 
@@ -373,6 +415,11 @@ in `client/ui/looks/chart.h`, drawn by `chalked.frag`), and a sheet fades over i
 no other land goes on (`LandMap::DrawSheet`). Zooming out makes the lines of a sheet thinner than a pixel, and
 the shader raises their strength by as much as the texture shrinks. The marks that wait on the rim stay inside
 the fade and beside the name (`OnRim`).
+
+While the pointer is over the Map, the coordinates of the place under it follow those of the player at the top
+left, in whole meters from the middle of its land (`SpotAt` in `client/ui/map.h`). They are of the place that a
+click walks to, and have the name of the land in front when it's another one than the player's. They are left
+out past the edges of the lands, over the tabs and on a touch screen.
 
 ![The Map page at the border of the Meadows and the Ashlands](screens/map-joined.webp)
 

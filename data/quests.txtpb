@@ -288,3 +288,134 @@ quests {
   needs: "followed_the_marks"
   sets: "stood_before_the_glass"
 }
+
+# Maud Tilling comes back from Wenfold.
+
+quests {
+  id: 15
+  name: "Forty Stops"
+  giver: 5
+  land: "Meadows"
+  text: "The Warden's page came this morning with all its lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk its round past the crossroads and see who's out there?"
+  visit {
+    land: "Meadows"
+    x: -4.8
+    z: -72.6
+    radius: 3
+    where: "The first stop of the bread carrier"
+  }
+  visit {
+    land: "Meadows"
+    x: -11.2
+    z: -72.6
+    radius: 3
+    where: "The eleventh stop of the bread carrier"
+  }
+  thanks: "A woman at the eleventh stop, with a loaf under her arm? And she said good morning, as if it was a Tuesday? I've walked past that spot a dozen times this month. Go back and talk to her, please, before she's gone as well."
+  experience: 700
+  gold: 100
+  needs: "stood_before_the_glass"
+  sets: "walked_the_round"
+}
+
+quests {
+  id: 16
+  name: "Two Dozen Candles"
+  giver: 15
+  land: "Meadows"
+  text: "I'm Maud Tilling, from the green door. I went out for candles, and when I came home the road was short and my house wasn't there. Nobody in town knows me, and I've known them all for years. Would you ask the Merchant, the Trainer and Osric again for me, and tell them my name?"
+  meet {
+    npc: 2
+    text: "Two dozen candles and a green door, yes, that's in my book. What did you say she was called? Wait. Let me write that down before I lose it."
+    text: "Maud Tilling. Look, it fits the gap. I'll check again first thing tomorrow, and if it's still there, she gets the next two dozen for free. Don't tell anybody that I said that."
+  }
+  meet {
+    npc: 6
+    text: "Tilling? She used to walk the boys over when it snowed, and she'd stand at the back and tell them to keep their elbows in. She was right about the elbows, too."
+    text: "I still can't get to their faces. But that's one more thing than I had this morning. Tell her that the practice swords are still out."
+  }
+  meet {
+    npc: 14
+    text: "Maud brought us soup when we did my cousin's roof. Soup, in that heat! We ate all of it, because you don't say no to Maud."
+    text: "And my cousin sat right next to me with the bowl on his knees, and his name was... no. It was nearly there. Ask me again tomorrow, would you?"
+  }
+  thanks: "It was barley soup, and they asked for more. You see, they do know me, it just takes them a while. Have one of my candles. My mother put one in the window at night, so that they could find their way back. I asked her who, and she said that she'd forgotten to ask her mother."
+  experience: 900
+  gold: 120
+  needs: "walked_the_round"
+  sets: "found_a_name"
+}
+
+quests {
+  id: 17
+  name: "The Baker of Wenfold"
+  giver: 5
+  land: "Meadows"
+  text: "She lived next door to the baker? Then she knows how it ends! I've been trying to finish that story since the first snow. I get as far as the big loaf, and then there's nothing there. Go and ask her, please, and try to remember it word for word."
+  meet {
+    npc: 15
+    text: "The big loaf, yes. He'd bet the miller that he could bake one the size of a cow. He won, and then it didn't fit through the door. They had to take out the front wall of the bakery to get it into the street."
+    text: "It fed all forty houses for a week. He had no wall and no money for a mason, and it was the middle of winter. The next morning there was a stone on his step, and then another one. Everybody who'd had a slice brought him one."
+    text: "You can still see it, all the stones are different. Well, you could. He's got my cake tin, by the way. If you run into him, tell him I haven't forgotten."
+  }
+  thanks: "The stones! They each brought him a stone. I had him moving away at the end, can you imagine? Sit down, it's getting dark, and I'd like to tell it from the beginning while I've still got all of it."
+  experience: 1000
+  gold: 150
+  prizes { item: 15 count: 3 }
+  needs: "found_a_name"
+  sets: "heard_the_ending"
+}
+
+# The three heralds on the Fault. A player does one of these quests, and the
+# flag that it sets closes the other two.
+
+quests {
+  id: 18
+  name: "The Night Watch"
+  giver: 7
+  land: "Meadows"
+  text: "I'd shut the warp gates today, if the other two let me. Until then, I want people on the old watch again. Would you walk round the wall for me, past all four gates? People sleep better when they know that somebody's up."
+  visit { land: "Meadows" x: 0 z: -45 radius: 7 where: "The north gate" }
+  visit { land: "Meadows" x: 45 z: 3 radius: 7 where: "The east gate" }
+  visit { land: "Meadows" x: 2 z: 45 radius: 7 where: "The south gate" }
+  visit { land: "Meadows" x: -45 z: 0 radius: 7 where: "The west gate" }
+  thanks: "All four, and quiet? Good. My grandmother sat up in this town with a candle, and hers did too. I asked her once what they were watching for, and she told me to eat my dinner. I'll put you down for the watch, then. Thank you."
+  experience: 700
+  gold: 150
+  needs: "heard_the_accounts"
+  unless: "stood_with_fortuna"
+  unless: "stood_with_victoria"
+  sets: "stood_with_concordia"
+}
+
+quests {
+  id: 19
+  name: "Still There in the Morning"
+  giver: 8
+  land: "Meadows"
+  text: "Everything has a price, and I can't find the price of this, and it's keeping me up at night. The black ground is gone by morning. The boars, though, keep their squares until they drop. Bring down five of them, and scrape off whatever you can."
+  kill { monster: 15 count: 5 }
+  thanks: "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
+  experience: 700
+  gold: 150
+  needs: "heard_the_accounts"
+  unless: "stood_with_concordia"
+  unless: "stood_with_victoria"
+  sets: "stood_with_fortuna"
+}
+
+quests {
+  id: 20
+  name: "Torches in the Pasture"
+  giver: 9
+  land: "Meadows"
+  text: "The fire went out in squares, and half the town laughed. I can live with that. What I can't do is sit here and talk about it for three more evenings. The wildcats that have it come down to the sheep at night. Take down five of them. It won't end the Fault, but the shepherd can sleep."
+  kill { monster: 10 count: 5 }
+  thanks: "Five. Good. Did one of them have the squares on it? And it stood there for a moment before it jumped, as if it was waiting to be told? Yes. That's what I saw too, and I haven't told anybody. Keep that sword clean."
+  experience: 700
+  gold: 150
+  needs: "heard_the_accounts"
+  unless: "stood_with_concordia"
+  unless: "stood_with_fortuna"
+  sets: "stood_with_victoria"
+}

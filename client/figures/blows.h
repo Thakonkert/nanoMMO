@@ -41,10 +41,13 @@ std::optional<uint32_t> HopOf(const skills::Skill& skill,
                               const Figure& attacker,
                               const std::vector<Figure>& figures, int beat);
 
-/// True if the duel or war target is in reach.
-bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,
-                  const Figure& attacker, const std::vector<Figure>& figures,
-                  int beat = 0);
+/// Ids of the players in reach, who are the target of a duel or war and, with
+/// `battle`, those of other factions that an area covers.
+std::vector<uint32_t> RivalsStruckBy(const skills::Skill& skill,
+                                     const items::Weapon* weapon,
+                                     const Figure& attacker,
+                                     const std::vector<Figure>& figures,
+                                     int beat, bool battle);
 
 /// Hit frame of a player. Hit stop and impact sound both start on it.
 struct Contact {
@@ -55,10 +58,12 @@ struct Contact {
   /// Index and number of the hits of the skill.
   int beat = 0;
   int beats = 1;
-  /// Monster ids, and the target of a duel or war or 0. Both are empty on a
+  /// Beat.weight.
+  float weight = 1.0f;
+  /// Monster ids, and player ids from RivalsStruckBy(). Both are empty on a
   /// miss.
   std::vector<uint32_t> struck;
-  uint32_t struck_player = 0;
+  std::vector<uint32_t> rivals;
 };
 
 }  // namespace nanommo
