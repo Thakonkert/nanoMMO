@@ -240,6 +240,20 @@ ride {
     turns { joint: RIGHT_FOREARM pitch: -38 yaw: 24 }
     turns { joint: LEFT_FOREARM pitch: -38 yaw: -24 }
   }
+  # Without the reins, low over the water on a mount with wings.
+  keys {
+    at_ms: 1000
+    turns { joint: CHEST pitch: -10 }
+    turns { joint: HEAD pitch: -10 }
+    turns { joint: RIGHT_LEG pitch: -62 yaw: -34 }
+    turns { joint: LEFT_LEG pitch: -62 yaw: 34 }
+    turns { joint: RIGHT_KNEE pitch: 72 }
+    turns { joint: LEFT_KNEE pitch: 72 }
+    turns { joint: RIGHT_ARM roll: -86 }
+    turns { joint: LEFT_ARM roll: 86 }
+    turns { joint: RIGHT_FOREARM pitch: -8 }
+    turns { joint: LEFT_FOREARM pitch: -8 }
+  }
 }
 tread {
   keys {

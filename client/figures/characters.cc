@@ -1184,7 +1184,12 @@ void Characters::PoseBody(const Character& character,
     Model seated = character.model;
     Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, seated);
     RestHand(character, (1.0f - figure.seated) * Bare(figure));
-    Apply(Partly(BendAt(ride_, 0.0f), figure.seated), character.joints,
+    const float let_go =
+        ride_.keys().empty()
+            ? 0.0f
+            : figure.leap.spreads *
+                  static_cast<float>(ride_.keys().rbegin()->at_ms());
+    Apply(Partly(BendAt(ride_, let_go), figure.seated), character.joints,
           1.0f / character.scale, seated);
     return;
   }
@@ -1286,9 +1291,9 @@ void Characters::CurlFingers(const Character& character, const Figure& figure,
       grip = std::max(grip, both);
     }
     Model model = character.model;
-    // A rider holds the reins.
-    Curl(character.hands[hand], hand,
-         std::max(grip, figure.riding ? figure.seated : 0.0f), model);
+    const float reins =
+        figure.riding ? figure.seated * (1.0f - figure.leap.spreads) : 0.0f;
+    Curl(character.hands[hand], hand, std::max(grip, reins), model);
   }
 }
 
