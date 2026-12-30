@@ -432,8 +432,8 @@ the rig's T-pose, with `worn` for how much the brightness differs from face to f
 
 | Figure | Where | Program |
 |---|---|---|
-| `violinist` | on a plinth by the fountain | the waltz twice, a wind-down, 13 s of rest |
-| `dancer` | on a musical box across from the violinist | turns in step with the violinist's program |
+| `violinist` | on a stone pedestal by the fountain, 1.9 m over the square | the waltz twice, a wind-down, 13 s of rest |
+| `dancer` | on a musical box, on a pedestal as high across from the violinist | turns in step with the violinist's program |
 | `sweeper` | at the end of the high street | sweeps, leans on the broom, sweeps slower and stops |
 | `chess player` | at a table with an empty chair by the clockmaker's house | plays a pawn, waits, takes the move back, ponders, dozes off |
 | `hour keeper` | in a clock on the clockmaker's house | comes out at each full hour, bows and waves |
