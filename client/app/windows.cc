@@ -74,11 +74,8 @@ bool Windows::CloseTop() {
 }
 
 void Windows::Keys() {
-  if (Writing()) {
-    return;
-  }
   game_menu.Keys();
-  if (IsKeyPressed(KEY_I)) {
+  if (!Writing() && !CommandHeld() && IsKeyPressed(KEY_I)) {
     bag.Toggle();
   }
 }

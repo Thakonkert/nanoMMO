@@ -86,6 +86,22 @@ TEST(GameMenu, TurnsTheTabsAndGoesRoundAtTheEnds) {
   EXPECT_TRUE(menu.open());
 }
 
+TEST(GameMenu, GoesToATabByItsNumberWhileOpen) {
+  GameMenu menu;
+  menu.Pick(2);
+  EXPECT_FALSE(menu.open());
+  menu.Open(MenuTab::kCharacter);
+  for (int number = 1; number <= nanommo::kMenuTabs; ++number) {
+    menu.Pick(number);
+    EXPECT_EQ(menu.tab(), static_cast<MenuTab>(number - 1));
+  }
+  menu.Pick(1);
+  menu.Pick(1);
+  EXPECT_TRUE(menu.open());
+  menu.Pick(9);
+  EXPECT_EQ(menu.tab(), MenuTab::kSettings);
+}
+
 TEST(GameMenu, ClosesOnAWalkingKeyAndOpensAgainWhereItWas) {
   for (const int key : {KEY_W, KEY_A, KEY_S, KEY_D}) {
     GameMenu menu;

@@ -1593,6 +1593,14 @@ msgid "Stats for nerds, and the world as its wires"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Cmd or Ctrl with 1 to 8, in the menu"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Its tabs, from the top"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Enter"
 msgstr ""
 

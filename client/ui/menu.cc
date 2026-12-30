@@ -15,7 +15,7 @@ namespace nanommo {
 
 namespace {
 
-constexpr std::array<KeyLine, 33> kKeys = {{
+constexpr std::array<KeyLine, 34> kKeys = {{
     {N_("W A S D"), N_("Walk, and dash on a double tap")},
     {N_("Shift"), N_("Run")},
     {"S", N_("Walk backwards, and with Shift turn round and run")},
@@ -46,6 +46,7 @@ constexpr std::array<KeyLine, 33> kKeys = {{
     {"Z", N_("Photo mode, the world without the interface")},
     {"N", N_("Stats for nerds, and the world as its wires")},
     {"F11", N_("Full screen")},
+    {N_("Cmd or Ctrl with 1 to 8, in the menu"), N_("Its tabs, from the top")},
     {N_("Enter"), N_("Chat")},
     {N_("Enter, then /g and a space"), N_("Talk to your guild")},
     {N_("Escape"), N_("This menu, and closing what's open")},

@@ -176,6 +176,10 @@ left.
 - Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
   it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
   ends. W, A, S and D close it at once, since they walk.
+- Cmd or Ctrl with a number goes to that tab from the top, and with 9 to the last one, as in a browser
+  (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
+  held leaves the hotbar alone. A page in a browser gets these keys in full screen, as the browser has them for its
+  own tabs otherwise.
 - The world goes on behind it, darkened and blurred by `PostProcess::set_veil`. The HUD, the chat and
   the announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
 - A blow leaves the menu open, as a weak creature would otherwise close a map you're reading or

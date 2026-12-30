@@ -89,8 +89,10 @@ class GameMenu {
 
   void Keys();
   /// Tab keys toggle their tab, H and O the help and the settings. Q, E and
-  /// the arrows switch tabs, WASD closes the menu.
+  /// the arrows switch tabs, WASD closes the menu. Not while CommandHeld().
   void Press(int key);
+  /// Goes to a tab of the open menu, 1 for the first and 9 for the last.
+  void Pick(int number);
   /// Closes the map opened by holding Tab.
   void Release(int key);
 

@@ -1614,6 +1614,14 @@ msgid "Stats for nerds, and the world as its wires"
 msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
 
 #: client/ui/menu.cc
+msgid "Cmd or Ctrl with 1 to 8, in the menu"
+msgstr "Cmd sau Ctrl cu 1 până la 8, în meniu"
+
+#: client/ui/menu.cc
+msgid "Its tabs, from the top"
+msgstr "Filele lui, de sus în jos"
+
+#: client/ui/menu.cc
 msgid "Enter"
 msgstr "Enter"
 
