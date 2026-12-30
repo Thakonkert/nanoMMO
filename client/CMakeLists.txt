@@ -44,7 +44,7 @@ add_library(nanommo_client_core
   render/style.cc render/graphics.cc platform/machine.cc platform/page_storage.cc render/instances.cc
   ui/looks/carve.cc ui/looks/castle_print.cc ui/looks/chart.cc ui/looks/crystal.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc ui/looks/town_print.cc ui/looks/woodblock.cc
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/pointers.cc ui/looks/sight.cc
-  ui/looks/strips.cc
+  ui/looks/strips.cc ui/looks/shaded.cc ui/looks/slab.cc
   ui/game_menu.cc ui/craft_page.cc ui/quest_page.cc ui/settings_page.cc ui/social_page.cc ui/worth.cc
   ui/text_box.cc ui/theme.cc ui/page_letters.cc ui/ui_state.cc ui/gilded.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )

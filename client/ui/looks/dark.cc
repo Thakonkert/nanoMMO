@@ -11,14 +11,12 @@
 
 #include <imgui.h>
 #include <imgui_internal.h>
-#include <raylib.h>
-#include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/shaded.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
 
@@ -36,91 +34,12 @@ struct Smoke {
   ImVec2 max;
 };
 
-// Value noise that tiles, `cells` to a side.
-float Noise(float x, float y, int cells) {
-  const auto value = [cells](int i, int j) {
-    uint32_t hash = static_cast<uint32_t>(i % cells) * 374761393u +
-                    static_cast<uint32_t>(j % cells) * 668265263u +
-                    static_cast<uint32_t>(cells) * 2246822519u;
-    hash = (hash ^ (hash >> 13)) * 1274126177u;
-    return static_cast<float>((hash ^ (hash >> 16)) & 0xffffu) / 65535.0f;
-  };
-  const int i = static_cast<int>(x);
-  const int j = static_cast<int>(y);
-  float u = x - static_cast<float>(i);
-  float v = y - static_cast<float>(j);
-  u = u * u * (3.0f - 2.0f * u);
-  v = v * v * (3.0f - 2.0f * v);
-  return std::lerp(std::lerp(value(i, j), value(i + 1, j), u),
-                   std::lerp(value(i, j + 1), value(i + 1, j + 1), u), v);
-}
-
-// As smoke.frag reads it, 8 cells to a side in the lowest octave and 32 in
-// green.
-Texture2D NoiseTexture() {
-  constexpr int kSide = 256;
-  Image image = GenImageColor(kSide, kSide, BLACK);
-  for (int y = 0; y < kSide; ++y) {
-    for (int x = 0; x < kSide; ++x) {
-      const float u = static_cast<float>(x) / kSide;
-      const float v = static_cast<float>(y) / kSide;
-      float clouds = 0.0f;
-      float share = 0.5f / 0.9375f;
-      for (int cells = 8; cells <= 64; cells *= 2) {
-        const auto side = static_cast<float>(cells);
-        clouds += share * Noise(u * side, v * side, cells);
-        share *= 0.5f;
-      }
-      ImageDrawPixel(
-          &image, x, y,
-          {static_cast<unsigned char>(255.0f * clouds),
-           static_cast<unsigned char>(255.0f * Noise(u * 32, v * 32, 32)), 0,
-           255});
-    }
-  }
-  const Texture2D texture = LoadTextureFromImage(image);
-  UnloadImage(image);
-  SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
-  SetTextureWrap(texture, TEXTURE_WRAP_REPEAT);
-  return texture;
-}
-
 // Runs as the frame is drawn, when there is a graphics context.
 void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   // Kept until the process ends.
-  static const Shader shader = LoadGlslFiles(nullptr, "smoke.frag");
-  static const Texture2D noise = NoiseTexture();
-  static const int noise_place = GetShaderLocation(shader, "noise");
-  static const int screen_place = GetShaderLocation(shader, "screen");
-  static const int box_place = GetShaderLocation(shader, "box");
+  static const Shaded shaded = LoadShaded("smoke.frag");
   const Smoke& smoke = *static_cast<const Smoke*>(command->UserCallbackData);
-  // ImGui works in units of the display, gl_FragCoord in pixels.
-  const float point = Ui(1.0f);
-  const std::array<float, 2> screen{
-      static_cast<float>(GetRenderHeight()),
-      point * static_cast<float>(GetRenderWidth()) /
-          std::max(1.0f, ImGui::GetIO().DisplaySize.x)};
-  const std::array<float, 4> box{smoke.min.x / point, smoke.min.y / point,
-                                 (smoke.max.x - smoke.min.x) / point,
-                                 (smoke.max.y - smoke.min.y) / point};
-  BeginShaderMode(shader);
-  SetShaderValue(shader, screen_place, screen.data(), SHADER_UNIFORM_VEC2);
-  SetShaderValue(shader, box_place, box.data(), SHADER_UNIFORM_VEC4);
-  // GuiRenderer empties the batch after a callback, which would drop a texture
-  // set through SetShaderValueTexture.
-  constexpr int kSlot = 1;
-  SetShaderValue(shader, noise_place, &kSlot, SHADER_UNIFORM_INT);
-  rlActiveTextureSlot(kSlot);
-  rlEnableTexture(noise.id);
-  rlActiveTextureSlot(0);
-}
-
-void EndSmoke(const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {
-  rlDrawRenderBatchActive();
-  rlActiveTextureSlot(1);
-  rlDisableTexture();
-  rlActiveTextureSlot(0);
-  EndShaderMode();
+  BeginShaded(shaded, smoke.min, smoke.max);
 }
 
 ImU32 Shade(ImU32 color, float share) {
@@ -233,7 +152,7 @@ void Dusk(ImVec2 min, ImVec2 max, float strength) {
               .max = {max.x + out, max.y + out}};
   draw->AddCallback(BeginSmoke, &smoke, sizeof(smoke));
   draw->AddRectFilled(smoke.min, smoke.max, Faded(IM_COL32_WHITE, strength));
-  draw->AddCallback(EndSmoke);
+  draw->AddCallback(EndShaded);
 }
 
 void FadeSince(ImDrawList* draw, int vertex, float alpha) {

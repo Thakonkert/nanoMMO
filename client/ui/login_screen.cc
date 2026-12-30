@@ -37,6 +37,7 @@
 #include "client/ui/logo.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
+#include "client/ui/looks/slab.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
@@ -255,8 +256,11 @@ bool MainButton(const char* id, const std::string& text, bool enabled = true) {
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  looks::Block(draw, min, max, looks::SeedAt(min),
-               !enabled ? kPeat : (Pointed() ? kOchre : looks::kBone));
+  if (enabled) {
+    looks::DrawMainBlock(draw, min, max, looks::SeedAt(min), Pointed());
+  } else {
+    looks::Block(draw, min, max, looks::SeedAt(min), kPeat);
+  }
   ImFont* font = GetFonts().bold;
   float tall = Ui(22.0f);
   const float room = size.x - Ui(28.0f);
@@ -264,7 +268,7 @@ bool MainButton(const char* id, const std::string& text, bool enabled = true) {
       1.0f, room / font->CalcTextSizeA(tall, FLT_MAX, 0.0f, text.c_str()).x);
   looks::WriteMiddle(draw, font, tall,
                      {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f},
-                     enabled ? kSoot : kAsh, text);
+                     enabled ? kChalk : kAsh, text);
   return clicked;
 }
 

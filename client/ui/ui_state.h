@@ -68,7 +68,6 @@ struct UiState {
 
   /// Of the panels that are open around the current code, the innermost last.
   std::vector<looks::Ground> grounds;
-  looks::Ground next_ground = looks::Ground::kSlab;
 
   /// Alpha of idle windows, and the time of the last use of each.
   float faded = 1.0f;

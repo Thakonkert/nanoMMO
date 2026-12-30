@@ -426,9 +426,9 @@ void CutScene(ImDrawList* draw, const Frame& in, const Scene& scene) {
 void DrawScene(ImDrawList* draw, ImVec2 min, ImVec2 max, const Scene& scene) {
   const OnSheet sheet(draw);
   const ImVec2 size{max.x - min.x, max.y - min.y};
-  const float out = Ui(9.0f);
-  Paper(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
-        600u + scene.seed);
+  const float out = Ui(2.5f);
+  Block(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
+        600u + scene.seed, kUnder);
   Block(draw, min, max, 620u + scene.seed);
   const float edge = Ui(4.0f);
   draw->PushClipRect({min.x + edge, min.y + edge}, {max.x - edge, max.y - edge},

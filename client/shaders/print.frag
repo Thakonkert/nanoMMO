@@ -1,6 +1,6 @@
 #version 330
-// Prints a model on paper, inked round it, where its parts meet, and in cuts
-// down the side that's turned from the light.
+// Prints a model for a dark ground, with a light line round it, and ink where
+// its parts meet and in cuts down the side that's turned from the light.
 
 in vec2 fragTexCoord;
 // Its own colors, unlit, and how deep it is in widths of the picture.
@@ -17,7 +17,8 @@ out vec4 finalColor;
 
 const int kWays = 16;
 const vec3 kLight = vec3(-0.55, 0.62, 0.56);
-const vec3 kPaper = vec3(0.984, 0.949, 0.863);
+const vec3 kPaper = vec3(0.984, 0.925, 0.850);
+const vec3 kEdge = vec3(0.690, 0.592, 0.455);
 
 float Hash(vec2 at) {
   return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
@@ -53,16 +54,16 @@ vec3 Facing(vec2 at) {
                         abs(down) < abs(up) ? down : up, kStep));
 }
 
-// Pale enough for ink to show on it, with as much color as it had.
+// Light enough for ink to show on it, with as much color as it had. Black
+// comes out as a dark gray.
 vec3 Lifted(vec3 color) {
   float most = max(color.r, max(color.g, color.b));
   float least = min(color.r, min(color.g, color.b));
   float rich = (most - least) / max(most, 0.02);
   vec3 hue = color / max(most, 0.02);
   hue = mix(vec3(1.0), hue, min(1.0, rich < 0.25 ? 1.4 : 0.94));
-  vec3 fill = hue * mix(0.7, 1.0, smoothstep(0.02, 0.85, most)) *
-              mix(kPaper, vec3(1.0), smoothstep(0.1, 0.5, rich));
-  return mix(fill, kPaper, 0.24 * (1.0 - smoothstep(0.1, 0.8, most)));
+  return hue * mix(0.3, 0.97, smoothstep(0.03, 0.7, most)) *
+         mix(kPaper, vec3(1.0), smoothstep(0.1, 0.5, rich));
 }
 
 void main() {
@@ -110,7 +111,7 @@ void main() {
   float line = max(smoothstep(0.05, 0.08, step_down),
                    smoothstep(0.22, 0.34, change));
   float inside = smoothstep(0.35, 0.65, here);
-  float inked = max(max(line, cut) * inside, 1.0 - inside);
-  finalColor = vec4(mix(Lifted(color.rgb), ink.rgb, inked),
+  vec3 printed = mix(Lifted(color.rgb), ink.rgb, max(line, cut));
+  finalColor = vec4(mix(kEdge, printed, inside),
                     smoothstep(0.35, 0.65, reached));
 }

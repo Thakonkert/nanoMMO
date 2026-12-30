@@ -88,7 +88,6 @@ float CloseSize();
 /// EndPanel() must always follow, like ImGui::End().
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags = 0,
                 float alpha = 0.96f);
-bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags = 0);
 void EndPanel(bool fades = true);
 
 /// Alpha of idle windows, [0, 1].

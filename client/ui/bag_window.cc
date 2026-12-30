@@ -322,8 +322,6 @@ std::optional<protocol::ItemAction> ItemSlot(
     looks::DrawItem(draw, min, max, both->id(), 0.3f);
   } else if (place.has_worn()) {
     looks::DrawWanting(draw, min, max, place.worn());
-  } else {
-    looks::DrawNothing(draw, min, max);
   }
 
   if (stack != nullptr && !locked && hovered &&
@@ -428,7 +426,7 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     ImGui::SetNextWindowPos({display.x - Ui(26.0f), display.y - Ui(kFoot)},
                             ImGuiCond_FirstUseEver, {1.0f, 1.0f});
   }
-  if (BeginSheet("##Bag", &visible_,
+  if (BeginPanel("##Bag", &visible_,
                  ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoSavedSettings)) {
     const float slot = Ui(kBagSlot);
@@ -469,7 +467,7 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   const ImVec2 max{min.x + wide, min.y + tall};
   ImGui::Dummy({wide, tall});
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  looks::Block(draw, min, max, 570);
+  looks::Rule(draw, min.x, max.x, min.y + Ui(4.0f), 570);
   if (!front_) {
     return;
   }
@@ -477,8 +475,8 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   if (stack == nullptr) {
     return;
   }
-  const float side = tall - Ui(12.0f);
-  const ImVec2 at{min.x + Ui(10.0f), min.y + Ui(6.0f)};
+  const float side = tall - Ui(16.0f);
+  const ImVec2 at{min.x, min.y + Ui(16.0f)};
   looks::DrawItemTile(draw, at, {at.x + side, at.y + side}, stack->item());
   std::vector<std::string> lines = ItemLines(items_, *stack);
   if (const items::Item* item = Find(items_, stack->item());
@@ -488,10 +486,10 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   if (front_->has_bag() && offered.bag().contains(front_->bag())) {
     lines.emplace_back(Tr("Offered in the trade"));
   }
-  const float left = at.x + side + Ui(14.0f);
-  const float room = max.x - left - Ui(12.0f);
-  float y = min.y + Ui(8.0f);
-  y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, looks::kBone,
+  const float left = at.x + side + Ui(16.0f);
+  const float room = max.x - left;
+  float y = at.y;
+  y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, looks::kChalk,
                   lines.front(), room);
   for (std::size_t i = 1; i < lines.size() && y < max.y - Ui(18.0f); ++i) {
     y += looks::Say(draw, GetFonts().text, Ui(16.0f), {left, y}, looks::kAsh,

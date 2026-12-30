@@ -14,6 +14,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/slab.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
 
@@ -33,8 +34,13 @@ ImU32 Shown(ImU32 color) { return InkFor(color, GroundNow()); }
 
 void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
   if (face.alpha > 0.5f) {
-    Block(draw, face.min, face.max, SeedOf(face.min, face.max),
-          Faded(kSoot, std::min(1.05f * face.alpha, 1.0f)));
+    const uint32_t seed = SeedOf(face.min, face.max);
+    const float alpha = std::min(1.05f * face.alpha, 1.0f);
+    if (ground == Ground::kSlab) {
+      Slab(draw, face.min, face.max, seed, alpha, !face.title.empty());
+    } else {
+      Block(draw, face.min, face.max, seed, Faded(kSoot, alpha));
+    }
   }
   if (!face.title.empty()) {
     const Fonts& fonts = GetFonts();
@@ -53,13 +59,10 @@ ButtonFace DrawSlabButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                           bool hovered, bool held, bool enabled) {
   const ButtonFace face{.min = min,
                         .max = max,
-                        .ink = !enabled ? kDust
-                               : lit    ? kSoot
-                                        : kChalk};
+                        .ink = enabled ? kChalk : kDust};
   const uint32_t seed = SeedOf(min, max);
   if (lit && enabled) {
-    const AsDrawn drawn(draw);
-    Block(draw, min, max, seed, held || hovered ? kOchre : kBone);
+    DrawMainBlock(draw, min, max, seed, held || hovered);
     return face;
   }
   if (enabled && (hovered || held)) {
