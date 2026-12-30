@@ -203,19 +203,18 @@ events, delivered once each, which the client floats over their unit as combat t
 - `client/figures/combat_text.h` draws your hits beside the monster, a monster's damage over the player in
   red, health given back in green and a new level in gold. Hits by other players are small and white. An
   event kind from a newer server is ignored.
-- The number of your hit is chalk with an ink outline on a short cut of a brush (`DrawSlash` in
-  `client/ui/looks/fight.cc`), which shares its bristles with the cut that shows a blow behind an open menu.
-  The cut goes on within 0.09 s, dries from 0.55 s on and is gone at 1.1 s. The number lands at 1.5 times its
-  size, settles within 0.13 s (`PoseOf`) and lies in the middle of the broad part of the cut, at its angle. The
-  ink covers 72% of what is behind it. Hits take turns at three places and four angles, and the numbers are
-  in a layer over all cuts. A hit that takes the place of an earlier one on the same monster has the
-  earlier one leave within 0.1 s, which keeps a flurry readable.
+- The numbers are upright digits in one flat color with an ink outline and a soft shadow. The number of your hit
+  lands beside the monster at 1.5 times its size, settles within 0.13 s, rises by 62 points and is gone at
+  1.1 s (`PoseOf`). Hits take turns at three places. A hit that takes the place of an earlier one on the same
+  monster has the earlier one leave within 0.1 s, which keeps a flurry readable.
 - A hit is compared with the running average of your hits (`Popup::heavy`). Between 1.15 and 2.15 times that
-  average the number grows from 43 to 68 points and the cut from 210 by 48 to 360 by 90 points. The cut is
-  black for a usual hit and vermilion above 1.4 times the average.
-- Damage to you, healing and levels have a gradient from top to foot. They land at 1.25 times their size,
-  settle within 0.18 s and rise from 0.3 s to 1.5 s.
+  average the number grows from 50 to 80 points. It is white for a usual hit and gold above 1.4 times the average.
+- Damage to you, healing and levels land at 1.25 times their size, settle within 0.18 s and rise from 0.3 s to
+  1.5 s.
 - The font is rasterized at four sizes for hits, and the vertices are scaled for the landing.
+
+  ![Two white numbers and a larger gold one beside a stag that a player strikes with a sword](screens/damage-numbers.webp)
+
 - A dead monster loses its nameplate, and a bot hunting it thinks again as soon as its world shows it
   dead, which stops it swinging at the body.
 

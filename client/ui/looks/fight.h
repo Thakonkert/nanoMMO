@@ -63,24 +63,6 @@ inline constexpr float kCuts = 0.95f;
 /// `seconds` after the blow. `share` of the health lost sets its breadth.
 void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds);
 
-/// Seconds that DrawSlash() takes.
-inline constexpr float kSlashes = 1.1f;
-/// Slash::heavy above which the cut is vermilion instead of black.
-inline constexpr float kHeavySlash = 0.25f;
-
-/// A short cut of a brush, under the number of a hit.
-struct Slash {
-  /// Of its broad part, for the number.
-  ImVec2 middle;
-  /// Radians at `middle`, clockwise on the screen.
-  float lean = 0.0f;
-  /// [0, 1], from 210 by 48 points to 360 by 90.
-  float heavy = 0.0f;
-  uint32_t seed = 0;
-};
-
-void DrawSlash(ImDrawList* draw, const Slash& slash, float seconds);
-
 struct TargetFace {
   std::string name;
   int level = 1;

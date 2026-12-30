@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <functional>
 #include <numbers>
 #include <string>
 #include <string_view>
@@ -312,66 +311,32 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
   }
 }
 
-namespace {
-
-// Its place across the cut, where it starts and ends along it and its width,
-// in shares of the cut.
-struct Bristle {
-  float aside;
-  float from;
-  float to;
-  float width;
-  ImU32 color;
-};
-
-// Shares of the cut that the brush has reached and that has dried up.
-struct Wetness {
-  float struck;
-  float gone;
-};
-
-Wetness WetnessAt(float seconds, float strikes, float stays, float ends) {
-  const float left = std::max(1.0f - seconds / strikes, 0.0f);
-  const float dries =
-      std::clamp((seconds - stays) / (ends - stays), 0.0f, 1.0f);
-  return {.struck = 1.0f - left * left * left,
-          .gone = dries * dries * (3.0f - 2.0f * dries)};
-}
-
-// `at` gives the point at a share of the cut's length and points across it.
-void Sweep(ImDrawList* draw, const Bristle& bristle, float broad,
-           const Wetness& wet,
-           const std::function<ImVec2(float along, float aside)>& at) {
-  constexpr int kPoints = 26;
-  const float to = bristle.from + (bristle.to - bristle.from) * wet.struck;
-  Path path;
-  for (int i = 0; i <= kPoints; ++i) {
-    const float share = static_cast<float>(i) / static_cast<float>(kPoints);
-    path.push_back(
-        at(bristle.from + (to - bristle.from) * share, bristle.aside * broad));
-  }
-  const float width = bristle.width * broad;
-  Stroke(
-      draw, path,
-      [width, &wet](float share) {
-        const float tip = std::min(share / 0.05f, 1.0f);
-        const float tail = 1.0f - std::pow(share, 2.6f);
-        return width / 2.0f * tip * tail * (1.0f - 0.75f * wet.gone);
-      },
-      Faded(bristle.color, 1.0f - wet.gone));
-}
-
-}  // namespace
-
 void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds) {
+  constexpr float kStrikes = 0.13f;
+  constexpr float kStays = 0.35f;
   // The share of the health that gets the broadest cut.
   constexpr float kHard = 0.45f;
+  constexpr int kPoints = 26;
   if (seconds >= kCuts) {
     return;
   }
-  const Wetness wet = WetnessAt(seconds, 0.13f, 0.35f, kCuts);
+  const float dries =
+      std::clamp((seconds - kStays) / (kCuts - kStays), 0.0f, 1.0f);
+  const float gone = dries * dries * (3.0f - 2.0f * dries);
+  const float left = std::max(1.0f - seconds / kStrikes, 0.0f);
+  const float struck = 1.0f - left * left * left;
   const float broad =
       Ui(240.0f) * std::sqrt(std::clamp(share / kHard, 0.0f, 1.0f));
+
+  // Its place across the cut, where it starts and ends along it and its width,
+  // in shares of the cut.
+  struct Bristle {
+    float aside;
+    float from;
+    float to;
+    float width;
+    ImU32 color;
+  };
   constexpr std::array<Bristle, 5> kBristles = {
       {{0.0f, 0.0f, 1.0f, 1.0f, kVermilion},
        {-0.62f, 0.1f, 0.86f, 0.13f, kVermilion},
@@ -380,48 +345,29 @@ void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds) {
        {-0.2f, 0.5f, 0.99f, 0.04f, kSoot}}};
   uint32_t seed = 41;
   for (const Bristle& bristle : kBristles) {
-    Sweep(draw, bristle, broad, wet, [&](float along, float aside) {
+    const float aside = bristle.aside * broad;
+    const float width = bristle.width * broad;
+    const float to = bristle.from + (bristle.to - bristle.from) * struck;
+    Path path;
+    for (int i = 0; i <= kPoints; ++i) {
+      const float along = bristle.from + (to - bristle.from) *
+                                             static_cast<float>(i) /
+                                             static_cast<float>(kPoints);
       const float bow =
           0.07f * screen.y * std::sin(along * std::numbers::pi_v<float>);
-      return ImVec2{screen.x * (1.02f - 1.04f * along) + 0.35f * aside,
-                    screen.y * (0.16f + 0.7f * along) + bow + aside +
-                        Ui(3.0f) * Drift(14.0f * along, seed)};
-    });
+      path.push_back({screen.x * (1.02f - 1.04f * along) + 0.35f * aside,
+                      screen.y * (0.16f + 0.7f * along) + bow + aside +
+                          Ui(3.0f) * Drift(14.0f * along, seed)});
+    }
+    Stroke(
+        draw, path,
+        [width, gone](float at) {
+          const float tip = std::min(at / 0.05f, 1.0f);
+          const float tail = 1.0f - std::pow(at, 2.6f);
+          return width / 2.0f * tip * tail * (1.0f - 0.75f * gone);
+        },
+        Faded(bristle.color, 1.0f - gone));
     ++seed;
-  }
-}
-
-void DrawSlash(ImDrawList* draw, const Slash& slash, float seconds) {
-  constexpr float kPi = std::numbers::pi_v<float>;
-  // The middle of the ink along the cut, which is broad at its start.
-  constexpr float kBody = 0.4f;
-  constexpr float kBow = 0.09f;
-  constexpr float kInked = 0.72f;
-  if (seconds >= kSlashes) {
-    return;
-  }
-  const Wetness wet = WetnessAt(seconds, 0.09f, 0.55f, kSlashes);
-  const float length = Ui(210.0f + 150.0f * slash.heavy);
-  const float broad = Ui(48.0f + 42.0f * slash.heavy);
-  const ImU32 ink =
-      Faded(slash.heavy > kHeavySlash ? kVermilion : kSoot, kInked);
-  // The bow turns the cut at its body, which has the angle of the slash.
-  const float turn = slash.lean + std::atan(kBow * kPi * std::cos(kPi * kBody));
-  const ImVec2 way{std::cos(turn), std::sin(turn)};
-  const std::array<Bristle, 3> bristles = {
-      {{0.0f, 0.0f, 1.0f, 1.0f, ink},
-       {-0.68f, 0.12f, 0.8f, 0.14f, Faded(kVermilion, kInked)},
-       {0.7f, 0.05f, 0.62f, 0.1f, ink}}};
-  for (const Bristle& bristle : bristles) {
-    Sweep(draw, bristle, broad, wet, [&](float along, float aside) {
-      const float back = (kBody - along) * length;
-      const float bow =
-          kBow * length * (std::sin(kPi * along) - std::sin(kPi * kBody));
-      const float across =
-          bow + aside + Ui(1.6f) * Drift(9.0f * along, slash.seed);
-      return ImVec2{slash.middle.x + way.x * back - way.y * across,
-                    slash.middle.y + way.y * back + way.x * across};
-    });
   }
 }
 
