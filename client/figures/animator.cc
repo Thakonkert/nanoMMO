@@ -773,23 +773,12 @@ void Beat(Leap& leap, uint32_t id, bool goes, float seconds) {
   leap.beats += leap.pace * seconds;
 }
 
-// Low over water, the claws trail in it, and the rider lets go of the reins.
-//
-//   skimmed   0 ----- kDips ----- kDares ------- + kSpreads
-//   dips      0 ------> 1
-//   spreads                       0 ---------------> 1
+// Low over water, the claws trail in it.
 void Skim(Leap& leap, bool low, float seconds) {
   // Seconds.
   constexpr float kDips = 0.6f;
-  constexpr float kDares = 1.8f;
-  constexpr float kSpreads = 1.1f;
-  constexpr float kGrasps = 0.6f;
-  const auto toward = [seconds](float share, bool on, float in, float out) {
-    return std::clamp(share + (on ? seconds / in : -seconds / out), 0.0f, 1.0f);
-  };
-  leap.skimmed = low ? leap.skimmed + seconds : 0.0f;
-  leap.dips = toward(leap.dips, low, kDips, kDips);
-  leap.spreads = toward(leap.spreads, leap.skimmed > kDares, kSpreads, kGrasps);
+  leap.dips =
+      std::clamp(leap.dips + (low ? seconds : -seconds) / kDips, 0.0f, 1.0f);
 }
 
 // Over water that is too deep to stand in, at the lowest that wings go.
