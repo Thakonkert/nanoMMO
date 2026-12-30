@@ -29,9 +29,9 @@ constexpr std::size_t kBody = 26;
 std::size_t Hip(int leg) { return kBody + 7 * leg; }
 std::size_t Foot(int leg) { return Hip(leg) + 6; }
 
-// Those of bones have a femur and a tibia, with a knuckle at both ends.
+// Those of bones have three, with a knuckle at both ends.
 Vector3 BoneFoot(const std::vector<SpiderPart>& parts, int leg) {
-  return CentreOf(parts[parts.size() - 6 * (10 - leg) + 5]);
+  return CentreOf(parts[parts.size() - 9 * (10 - leg) + 8]);
 }
 
 float Height(const std::vector<SpiderPart>& parts, std::size_t i,
@@ -144,11 +144,17 @@ TEST(Spiders, DrawsEachLimbBetweenItsEnds) {
   }
   figure.bones = true;
   const std::vector<SpiderPart> bones = spiders.Parts(figure);
-  for (std::size_t i = bones.size() - 60; i < bones.size(); i += 3) {
+  for (std::size_t i = bones.size() - 90; i < bones.size(); i += 3) {
     ASSERT_EQ(bones[i].shape, SpiderPart::Shape::kLimb);
     const auto [from, to] = ends(bones[i]);
     EXPECT_LT(Vector3Distance(from, CentreOf(bones[i + 1])), 1e-4f);
     EXPECT_LT(Vector3Distance(to, CentreOf(bones[i + 2])), 1e-4f);
+  }
+  for (std::size_t leg = bones.size() - 90; leg < bones.size(); leg += 9) {
+    const Vector3 straight =
+        Vector3Lerp(CentreOf(bones[leg + 2]), CentreOf(bones[leg + 8]), 0.56f);
+    EXPECT_GT(Across(CentreOf(bones[leg + 5]), figure.position),
+              Across(straight, figure.position) + 0.05f);
   }
   for (const std::vector<SpiderPart>& all : {parts, bones}) {
     for (const SpiderPart& part : all) {

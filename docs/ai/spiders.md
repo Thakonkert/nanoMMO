@@ -71,7 +71,8 @@ spider of height 1.
 The bosses of [Campus Martius](../factions.md#standards) walk on the same controller, with `bones` in their
 look. `AddSkeleton` in `client/figures/spiders.cc` replaces the ellipsoids with a spine of ten vertebrae that
 arches over six pairs of ribs, a heart that glows between them, and the [skull](../figures.md) of
-the skeletons at the front, four times as wide. Legs get a knuckle at each end of their bones. The
+the skeletons at the front, four times as wide. Their legs bend at a hip, a knee and an ankle
+like those of the other spiders, with a knuckle at each end of the three bones (`AddBoneLeg`). The
 heart has the color of the boss's faction, or of embers without one, and the bones are stained with
 40% of it. They fight with their forelegs, L1 and R1, which go up while the body rears by 20 cm and stab
 down ahead as the blow lands.
