@@ -99,7 +99,7 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildPage(
     return std::nullopt;
   }
   if (preview_) {
-    BuildFigure(page);
+    BuildFigure(page, preview_->texture());
   }
   DrawNumbers(page, *you, world, bag);
   DrawWorth(page, *you, bag);
@@ -121,13 +121,13 @@ FigureFit FitFigure(const MenuPage& page) {
           .wide = room};
 }
 
-void CharacterScreen::BuildFigure(const MenuPage& page) {
+void CharacterScreen::BuildFigure(const MenuPage& page,
+                                  const Texture2D& figure) {
   const auto [middle, foot, tall, room] = FitFigure(page);
   const float wide = tall * kPreviewWide;
   ImGui::GetWindowDrawList()->AddImage(
-      static_cast<ImTextureID>(preview_->texture().id),
-      {middle - wide / 2.0f, foot - tall}, {middle + wide / 2.0f, foot},
-      {0.0f, 1.0f}, {1.0f, 0.0f});
+      static_cast<ImTextureID>(figure.id), {middle - wide / 2.0f, foot - tall},
+      {middle + wide / 2.0f, foot}, {0.0f, 1.0f}, {1.0f, 0.0f});
   ImGui::SetCursorScreenPos({middle - room / 2.0f, foot - tall});
   ImGui::InvisibleButton("##turn", {room, tall});
   if (ImGui::IsItemActive()) {

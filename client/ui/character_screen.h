@@ -58,7 +58,7 @@ class CharacterScreen {
       const MenuPage& page, const protocol::Inventory& bag) const;
 
   /// Draws the figure, which a drag turns.
-  void BuildFigure(const MenuPage& page);
+  void BuildFigure(const MenuPage& page, const Texture2D& figure);
 
   std::optional<Offscreen> preview_;
   /// Radians.

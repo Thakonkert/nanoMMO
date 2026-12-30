@@ -6,6 +6,7 @@
 #ifndef __ANDROID__
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+#include "absl/base/no_destructor.h"
 #endif
 
 namespace nanommo {
@@ -34,8 +35,8 @@ struct Held {
 
 // GLFW's callbacks are plain functions.
 Held& State() {
-  static Held held;
-  return held;
+  static absl::NoDestructor<Held> held;
+  return *held;
 }
 
 void Take(GLFWwindow* /*window*/, int button, int action, int mods) {

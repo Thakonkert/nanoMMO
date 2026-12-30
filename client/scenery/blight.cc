@@ -71,7 +71,8 @@ int Raised(const Blighted& patch, float strength, int pitches, float roll) {
   }
   const float old = std::clamp((strength - 0.15f) / 0.6f, 0.0f, 1.0f);
   if (pitches == 4 && old > 0.3f && roll > 0.72f) {
-    return 4 + static_cast<int>(3.0f * old * (roll - 0.72f) / 0.28f + 0.5f);
+    return 4 +
+           static_cast<int>(std::lround(3.0f * old * (roll - 0.72f) / 0.28f));
   }
   return 1 + static_cast<int>(2.6f * old * roll + 0.4f);
 }

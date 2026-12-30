@@ -350,8 +350,8 @@ absl::Status Inventory::Move(const ItemTable& table,
     }
     std::swap(*moving, *there);
   }
-  if (other) {
-    Put(InBag(*EmptySlot()), *At(*other));
+  if (const std::optional<uint32_t> room = EmptySlot(); other && room) {
+    Put(InBag(*room), *At(*other));
     Clear(*other);
   }
   Changed();
