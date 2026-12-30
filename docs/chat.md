@@ -47,11 +47,26 @@ that size on the next run. "Show when chat lines were said" in the menu puts the
 before each line (`chat_times`), from `at` (9) of `Chat`, which the client stamps on a line as it
 arrives.
 
-A click on a player's name in the chat, a right-click, or a long press on a touch screen, opens a
-menu on it, which leaves out the player's own name and NPCs. Trade, Ask to duel and Invite to the party
-send `/trade`, `/duel` or `/invite` with the name at once, while Whisper and Report fill the field
-with `/w Name ` or `/report Name ` for the rest of the line (`ChatWindow::ChoiceFor`). On a whisper
-the player sent, the menu is on who it went to.
+#### The menu on a player
+
+A click on another player opens a menu on them (`PersonMenu`), in the world as well as on their name in the
+chat. On a whisper the player sent, the menu is on who it went to.
+
+| Line | What it does |
+|---|---|
+| Whisper, Report | Fills the field of the chat with `/w Name ` or `/report Name ` for the rest of the line (`PersonMenu::Begun`) |
+| Trade, Ask to duel, Invite to the party | Sends the request at once (`PersonMenu::Ask`) |
+| Invite to the guild | The same, for officers and the leader of a guild |
+
+| Where | What opens it |
+|---|---|
+| In the world | A left click with nothing targeted, a right click that didn't turn the camera, or a tap, up to 30 m away (`PickPlayer`) |
+| In the chat | A click, a right click, or a long press on a touch screen |
+
+Enemies in a guild war are targets in the world, and their menu opens from the chat. In Campus Martius, where
+players are anonymous, a click on one opens no menu.
+
+![The menu on Ada in Kindlewick, with lines to whisper, trade, duel, invite to the party or the guild, and report](screens/person-menu.webp)
 
 Up and Down in the field bring back the last 20 lines sent, as a shell does, and Down past the
 newest returns what was being typed (`FieldHistory`). Tab finishes the last word, a command or an

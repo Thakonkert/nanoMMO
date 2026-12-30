@@ -27,6 +27,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/pages.h"
+#include "client/ui/pop_menu.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/content/resources.h"
@@ -244,6 +245,47 @@ std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
   return std::nullopt;
 }
 
+namespace {
+
+/// What the right button offers on an item, in the popup "menu".
+std::optional<protocol::ItemAction> ItemMenu(const ItemTable& items,
+                                             const protocol::Inventory& bag,
+                                             const protocol::Place& place,
+                                             const items::Stack& stack) {
+  PopMenu menu("menu");
+  if (!menu) {
+    return std::nullopt;
+  }
+  std::optional<protocol::ItemAction> action;
+  const items::Item* item = Find(items, stack.item());
+  const std::optional<uint32_t> empty = FirstEmptySlot(bag);
+  if (item != nullptr) {
+    menu.Title(NameOf(*item));
+  }
+  if (place.has_bag() && item != nullptr && item->has_use() &&
+      menu.Line("potion", Tr("Use"))) {
+    action.emplace().set_use(place.bag());
+  }
+  if (place.has_bag() && item != nullptr && item->has_equip() &&
+      menu.Line("tunic", Tr("Wear"))) {
+    action = MoveTo(place, WornPlace(items, *item, bag));
+  }
+  if (place.has_worn() && menu.Line("bag", Tr("Take off"), empty.has_value()) &&
+      empty) {
+    action = MoveTo(place, InBag(*empty));
+  }
+  if (place.has_bag() && stack.count() > 1 &&
+      menu.Line("", Tr("Split"), empty.has_value()) && empty) {
+    action = MoveTo(place, InBag(*empty), stack.count() / 2);
+  }
+  if (menu.Line("", Tr("Drop"))) {
+    *action.emplace().mutable_drop() = place;
+  }
+  return action;
+}
+
+}  // namespace
+
 std::optional<protocol::ItemAction> ItemSlot(
     const ItemTable& items, const protocol::Inventory& bag,
     const protocol::Place& place, float size, bool locked,
@@ -343,31 +385,12 @@ std::optional<protocol::ItemAction> ItemSlot(
     }
   }
 
-  if (stack != nullptr && !locked && ImGui::BeginPopupContextItem("menu")) {
-    if (place.has_bag() && item != nullptr && item->has_use() &&
-        ImGui::MenuItem(TrLabel("Use"))) {
-      action.emplace().set_use(place.bag());
+  if (stack != nullptr && !locked) {
+    ImGui::OpenPopupOnItemClick("menu");
+    if (std::optional<protocol::ItemAction> chosen =
+            ItemMenu(items, bag, place, *stack)) {
+      action = std::move(chosen);
     }
-    if (place.has_bag() && item != nullptr && item->has_equip() &&
-        ImGui::MenuItem(TrLabel("Wear"))) {
-      action = MoveTo(place, WornPlace(items, *item, bag));
-    }
-    const std::optional<uint32_t> empty = FirstEmptySlot(bag);
-    if (place.has_worn() &&
-        ImGui::MenuItem(TrLabel("Take off"), nullptr, false,
-                        empty.has_value()) &&
-        empty) {
-      action = MoveTo(place, InBag(*empty));
-    }
-    if (place.has_bag() && stack->count() > 1 &&
-        ImGui::MenuItem(TrLabel("Split"), nullptr, false, empty.has_value()) &&
-        empty) {
-      action = MoveTo(place, InBag(*empty), stack->count() / 2);
-    }
-    if (ImGui::MenuItem(TrLabel("Drop"))) {
-      *action.emplace().mutable_drop() = place;
-    }
-    ImGui::EndPopup();
   }
   ImGui::PopID();
   return action;

@@ -17,6 +17,10 @@ namespace nanommo {
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you);
 
+/// The closest hit on another player within 30 m of `you`, or nullptr.
+const Figure* PickPlayer(const std::vector<Figure>& figures, const Ray& ray,
+                         Vector3 you);
+
 /// Same faction as the player in Campus Martius. rival_of is the player's.
 bool Ours(const Figure& figure, uint32_t rival_of);
 

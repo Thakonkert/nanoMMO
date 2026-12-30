@@ -18,7 +18,7 @@ msgstr "Grafica a fost redusă"
 msgid "Quest complete"
 msgstr "Misiune încheiată"
 
-#: client/app/hud.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -296,10 +296,6 @@ msgid "$0 for $1 s"
 msgstr "$0 timp de $1 s"
 
 #: client/ui/bag_window.cc
-msgid "Offered in the trade"
-msgstr "Oferit la schimb"
-
-#: client/ui/bag_window.cc
 msgid "Use"
 msgstr "Folosire"
 
@@ -319,6 +315,10 @@ msgstr "Împărțire"
 #: client/ui/bag_window.cc
 msgid "Drop"
 msgstr "Lăsare pe jos"
+
+#: client/ui/bag_window.cc
+msgid "Offered in the trade"
+msgstr "Oferit la schimb"
 
 #: client/ui/bag_window.cc
 msgid "Drop?"
@@ -548,26 +548,6 @@ msgid "somewhere"
 msgstr "undeva"
 
 #: client/ui/chat_window.cc
-msgid "Whisper"
-msgstr "Șoaptă"
-
-#: client/ui/chat_window.cc
-msgid "Trade"
-msgstr "Schimb"
-
-#: client/ui/chat_window.cc
-msgid "Ask to duel"
-msgstr "Provocare la duel"
-
-#: client/ui/chat_window.cc
-msgid "Invite to the party"
-msgstr "Invitație în grup"
-
-#: client/ui/chat_window.cc
-msgid "Report"
-msgstr "Raportare"
-
-#: client/ui/chat_window.cc
 msgid "[Guild]"
 msgstr "[Breaslă]"
 
@@ -702,7 +682,7 @@ msgstr "Provocare la duel de la $0."
 msgid "Duel"
 msgstr "Accept"
 
-#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc
+#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc client/ui/trade_window.cc
 msgid "Not now"
 msgstr "Nu acum"
 
@@ -1943,6 +1923,30 @@ msgstr "Intrare în grup?"
 msgid "$0 asks you to join their party."
 msgstr "Invitație de la $0 în grupul său."
 
+#: client/ui/person_menu.cc
+msgid "Whisper"
+msgstr "Șoaptă"
+
+#: client/ui/person_menu.cc client/ui/trade_window.cc
+msgid "Trade"
+msgstr "Schimb"
+
+#: client/ui/person_menu.cc
+msgid "Ask to duel"
+msgstr "Provocare la duel"
+
+#: client/ui/person_menu.cc
+msgid "Invite to the party"
+msgstr "Invitație în grup"
+
+#: client/ui/person_menu.cc
+msgid "Invite to the guild"
+msgstr "Invitație în breaslă"
+
+#: client/ui/person_menu.cc
+msgid "Report"
+msgstr "Raportare"
+
 #: client/ui/player_frame.cc
 msgid "$0 of $1, level $2"
 msgstr "$0 din $1, nivelul $2"
@@ -2556,6 +2560,14 @@ msgstr "Tot ce era în rucsac e acolo și la întoarcere."
 #: client/ui/tips.cc
 msgid "Tip"
 msgstr "Sfat"
+
+#: client/ui/trade_window.cc
+msgid "Trade?"
+msgstr "Schimb?"
+
+#: client/ui/trade_window.cc
+msgid "$0 asks to trade."
+msgstr "Cerere de schimb de la $0."
 
 #: client/ui/trade_window.cc
 msgid "Trade with $0"

@@ -2,8 +2,9 @@
 
 Two players in the same land duel once both accept, and outside a [guild war](guilds.md#guild-wars) or
 [Campus Martius](factions.md#campus-martius) players can't hurt each other otherwise. `/duel` and a name,
-whatever its case, asks that player within ten metres (`Duels::kReach`), who answers from a
-question, `/duel yes` or `/duel no`, or by asking back. An ask expires after thirty seconds.
+whatever its case, or the [menu on a player](chat.md#the-menu-on-a-player) asks somebody within ten metres
+(`Duels::kReach`), who answers from a question, `/duel yes` or `/duel no`, or by asking back. An ask expires
+after thirty seconds.
 
 - Acceptance plants a flag where the asker stands, with a ring at 25 m (`Duels::kFlagReach`), and
   starts a three-second countdown.
