@@ -229,12 +229,33 @@ absl::Status Quests::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   player->second.quests.erase(on);
   player->second.quests_done.insert(quest);
   player->second.flags.insert(done.sets().begin(), done.sets().end());
+  const std::vector<uint32_t> closed = Close(player->second);
   ++player->second.quests_revision;
   // Translators: $0 is the quest, and $1 its prizes, as "100 experience and a
   // Bone".
   scene_.Tell(
       id, Msg("You've done $0, for $1.", Of(done), List(std::move(prizes))));
+  for (const uint32_t other : closed) {
+    // Translators: $0 and $1 are quests, of which a player can do one.
+    scene_.Tell(id, Msg("You've chosen $0, which closes $1.", Of(done),
+                        Of(scene_.content().quests.at(other))));
+  }
   return absl::OkStatus();
+}
+
+std::vector<uint32_t> Quests::Close(Player& player) const {
+  std::vector<uint32_t> closed;
+  for (const auto& [quest, progress] : player.quests) {
+    const auto on = scene_.content().quests.find(quest);
+    if (on != scene_.content().quests.end() &&
+        !Meets(player.flags, {}, on->second.unless())) {
+      closed.push_back(quest);
+    }
+  }
+  for (const uint32_t quest : closed) {
+    player.quests.erase(quest);
+  }
+  return closed;
 }
 
 absl::Status Quests::GiveUp(uint32_t id, uint32_t quest) {

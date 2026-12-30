@@ -3580,6 +3580,11 @@ msgstr ""
 msgid "You've done $0, for $1."
 msgstr ""
 
+#. $0 and $1 are quests, of which a player can do one.
+#: server/world/quests.cc
+msgid "You've chosen $0, which closes $1."
+msgstr ""
+
 #: server/world/quests.cc
 msgid "You're not on that quest."
 msgstr ""
@@ -5724,6 +5729,14 @@ msgctxt "monster 10"
 msgid "Wildcat"
 msgstr ""
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 10"
+msgid "$0 Wildcat"
+msgid_plural "$0 Wildcats"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 11"
@@ -5767,6 +5780,14 @@ msgstr ""
 msgctxt "monster 15"
 msgid "Tusked Boar"
 msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 15"
+msgid "$0 Tusked Boar"
+msgid_plural "$0 Tusked Boars"
+msgstr[0] ""
+msgstr[1] ""
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -6556,6 +6577,84 @@ msgstr ""
 #: data/quests.txtpb
 msgctxt "quest 17"
 msgid "The stones! They each brought him a stone. I had him moving away at the end, can you imagine? Sit down, it's getting dark, and I'd like to tell it from the beginning while I've still got all of it."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The Night Watch"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "I'd shut the warp gates today, if the other two let me. Until then, I want people on the old watch again. Would you walk round the wall for me, past all four gates? People sleep better when they know that somebody's up."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The north gate"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The east gate"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The south gate"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The west gate"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "All four, and quiet? Good. My grandmother sat up in this town with a candle, and hers did too. I asked her once what they were watching for, and she told me to eat my dinner. I'll put you down for the watch, then. Thank you."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Still There in the Morning"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Everything has a price, and I can't find the price of this, and it's keeping me up at night. The black ground is gone by morning. The boars, though, keep their squares until they drop. Bring down five of them, and scrape off whatever you can."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Torches in the Pasture"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "The fire went out in squares, and half the town laughed. I can live with that. What I can't do is sit here and talk about it for three more evenings. The wildcats that have it come down to the sheep at night. Take down five of them. It won't end the Fault, but the shepherd can sleep."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Five. Good. Did one of them have the squares on it? And it stood there for a moment before it jumped, as if it was waiting to be told? Yes. That's what I saw too, and I haven't told anybody. Keep that sword clean."
 msgstr ""
 
 #. A recipe's name.
