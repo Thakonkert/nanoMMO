@@ -510,6 +510,8 @@ message Event {
   uint32 amount = 4;
   // What a player died of.
   Message message = 5;
+  // Player id of who struck a hurt player. 0 for a monster.
+  uint32 striker = 6;
 }
 
 message GroundItem {

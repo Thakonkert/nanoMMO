@@ -255,6 +255,7 @@ std::optional<protocol::Event> ForPlayers(const Event& event) {
       return shown;
     case Event::Kind::kHurt:
       shown.set_kind(protocol::EVENT_HURT);
+      shown.set_striker(event.striker);
       return shown;
     case Event::Kind::kHeal:
       shown.set_kind(protocol::EVENT_HEAL);

@@ -555,8 +555,9 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   if (from != dueling_.Opponent(id)) {
     const int taken = std::min(damage, player.health);
     player.health -= taken;
-    scene_.Record(Event::Kind::kHurt, id, player).amount =
-        static_cast<uint32_t>(taken);
+    Event& hurt = scene_.Record(Event::Kind::kHurt, id, player);
+    hurt.striker = from;
+    hurt.amount = static_cast<uint32_t>(taken);
     if (player.health > 0) {
       return;
     }
@@ -598,8 +599,9 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   const int taken = std::min(damage, player.health - 1);
   if (taken > 0) {
     player.health -= taken;
-    scene_.Record(Event::Kind::kHurt, id, player).amount =
-        static_cast<uint32_t>(taken);
+    Event& hurt = scene_.Record(Event::Kind::kHurt, id, player);
+    hurt.striker = from;
+    hurt.amount = static_cast<uint32_t>(taken);
   }
   if (taken < damage) {
     dueling_.Lose(id);
