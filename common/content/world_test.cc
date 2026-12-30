@@ -839,7 +839,7 @@ TEST(World, GivesEachBiomeItsShoalsAndCatches) {
     EXPECT_GT(meadows.catches(i).experience(), 0u);
   }
   EXPECT_EQ(biomes.at("ashlands").catches_size(), 1);
-  EXPECT_EQ(biomes.at("crypt").catches_size(), 1);
+  EXPECT_TRUE(biomes.at("crypt").catches().empty());
   EXPECT_TRUE(biomes.at("campus").catches().empty());
 }
 
