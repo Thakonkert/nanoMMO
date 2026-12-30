@@ -1,4 +1,3 @@
-
 #include "client/ui/viewer_window.h"
 
 #include <algorithm>
@@ -29,6 +28,7 @@ class Screen {
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = {1280.0f, 720.0f};
     io.IniFilename = nullptr;
+    io.ConfigMacOSXBehaviors = false;
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     nanommo::LoadFonts(nanommo::FontFolder());
     Frame({5.0f, 5.0f}, false);
@@ -39,24 +39,24 @@ class Screen {
   Screen(const Screen&) = delete;
   Screen& operator=(const Screen&) = delete;
 
-void Search(const char* text) {
-  Click("##search");
-  ImGuiIO& io = ImGui::GetIO();
+  void Search(const char* text) {
+    Click("##search");
+    ImGuiIO& io = ImGui::GetIO();
 
-  io.AddKeyEvent(ImGuiMod_Ctrl, true);
-  io.AddKeyEvent(ImGuiKey_A, true);
-  Frame({5.0f, 5.0f}, false);
+    io.AddKeyEvent(ImGuiMod_Ctrl, true);
+    io.AddKeyEvent(ImGuiKey_A, true);
+    Frame({5.0f, 5.0f}, false);
 
-  io.AddKeyEvent(ImGuiKey_A, false);
-  io.AddKeyEvent(ImGuiMod_Ctrl, false);
-  io.AddKeyEvent(ImGuiKey_Backspace, true);
-  Frame({5.0f, 5.0f}, false);
+    io.AddKeyEvent(ImGuiKey_A, false);
+    io.AddKeyEvent(ImGuiMod_Ctrl, false);
+    io.AddKeyEvent(ImGuiKey_Backspace, true);
+    Frame({5.0f, 5.0f}, false);
 
-  io.AddKeyEvent(ImGuiKey_Backspace, false);
-  io.AddInputCharactersUTF8(text);
-  Frame({5.0f, 5.0f}, false);
-  Frame({5.0f, 5.0f}, false);
-}
+    io.AddKeyEvent(ImGuiKey_Backspace, false);
+    io.AddInputCharactersUTF8(text);
+    Frame({5.0f, 5.0f}, false);
+    Frame({5.0f, 5.0f}, false);
+  }
 
   void Click(const char* label) {
     ClickOn(ImGui::FindWindowByName("##Viewer")->GetID(label), label);
@@ -167,9 +167,7 @@ TEST(ViewerWindow, SkillsAreSortedAlphabetically) {
   }
 
   ASSERT_GE(shown.size(), 2u);
-  std::ranges::sort(shown, {}, [](const auto& skill) {
-    return skill.first;
-  });
+  std::ranges::sort(shown, {}, [](const auto& skill) { return skill.first; });
 
   const float first =
       screen.PositionInList({shown[0].second}, shown[0].first.c_str());
