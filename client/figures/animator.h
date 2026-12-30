@@ -237,7 +237,8 @@ struct Figure {
   std::optional<uint32_t> variant;
   float to_time = 0.0f;
   float blend = 1.0f;
-  /// Name of the idle it holds in place of those that its id picks, or empty.
+  /// Name of the idle it holds in place of those that its id picks, kAtRest or
+  /// empty.
   std::string_view pose;
   std::optional<Vector3> fishing;
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
@@ -260,6 +261,9 @@ struct Figure {
   /// Set by Fx::Hold. `position` and `yaw` stay those of the server.
   std::optional<Flit> flit;
 };
+
+/// Figure::pose for a figure that stands at rest, without idles.
+inline constexpr std::string_view kAtRest = "at rest";
 
 /// Feet of the drawn body.
 inline Vector3 DrawnAt(const Figure& figure) {

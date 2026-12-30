@@ -18,6 +18,16 @@
 
 namespace nanommo {
 
+/// Where the figure stands on the page, between its two columns, in pixels.
+struct FigureFit {
+  float middle = 0.0f;
+  float foot = 0.0f;
+  /// Of the picture, with some air over and under the figure.
+  float tall = 0.0f;
+  float wide = 0.0f;
+};
+FigureFit FitFigure(const MenuPage& page);
+
 class CharacterScreen {
  public:
   CharacterScreen(const ItemTable& items,
@@ -47,7 +57,12 @@ class CharacterScreen {
   std::optional<protocol::ItemAction> BuildGear(
       const MenuPage& page, const protocol::Inventory& bag) const;
 
+  /// Draws the figure, which a drag turns.
+  void BuildFigure(const MenuPage& page);
+
   std::optional<Offscreen> preview_;
+  /// Radians.
+  float turn_ = 0.0f;
 };
 
 }  // namespace nanommo
