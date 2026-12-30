@@ -155,8 +155,10 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
   building (`TallOf`) is the upper bound of the drawn one.
 - The roofs of a [castle](castles.md) and the face of its [crag](island.md#crags) don't carry either, and a body
   slides down their slope (`Cover::Down`, `Terrain::OffTheCrag`). One that is held up on the way, such as between two
-  walls, is put on the closest open ground within 8 m that has a meter of room around it (`OpenBy` in
-  `server/world/air.cc`).
+  walls, is put on the closest open ground within 8 m that has a meter of room around it, and on higher ground
+  where there is none at its level or below (`OpenBy` in `server/world/air.cc`).
+- The sill of a doorway carries a body that comes from above, as at the head of a stair inside a wall. A place where
+  the top under a body is less than 1.8 m from the ceiling over it (`Room::under`, `Room::over`) is closed.
 - Melee reaches 2 m above the ground, or above the solid that a player stands on (`Terrain::Within`), which
   ignores jumps. A monster beside a boulder has the reach to a player on it from the boulder's edge
   (`Terrain::Inset`), which leaves no boulder to fight from in safety.

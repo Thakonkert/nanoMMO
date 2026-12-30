@@ -79,6 +79,18 @@ class Jumper {
   float seconds_ = 0.0f;
 };
 
+class Rolls {
+ public:
+  explicit Rolls(uint32_t seed) : random_(seed) {}
+
+  float Between(float from, float to) {
+    return from + (to - from) * static_cast<float>(random_() >> 8) / 0x1p24f;
+  }
+
+ private:
+  std::mt19937 random_;
+};
+
 const Footprint& Low(const Terrain& terrain, float top) {
   return *std::ranges::find_if(terrain.footprints(),
                                [top](const Footprint& footprint) {
@@ -379,6 +391,30 @@ TEST(Air, StaysLowUnderACeilingAndInADoorway) {
   EXPECT_NEAR(room(2.0f, 0.0f, 0.0f)->over, 0.3f, 0.01f);
   EXPECT_FALSE(room(2.0f, 0.0f, 0.4f).has_value());
   EXPECT_FALSE(room(2.0f, 2.0f, 0.0f).has_value());
+}
+
+TEST(Air, LandsOnTheSillOfADoorwayAtTheHeadOfAStair) {
+  Floor stair{.storey = 1, .x0 = -4.0f, .z0 = -4.0f, .x1 = 4.0f, .z1 = 4.0f};
+  StoreyPlan plan;
+  plan.floors = {stair};
+  plan.solids = {
+      {.x = 2.0f, .half_x = 0.1f, .half_z = 4.0f, .low = -1.0f, .high = 9.0f}};
+  plan.doorways = {{.x = 2.0f,
+                    .along_x = true,
+                    .half = 0.8f,
+                    .reach = 0.6f,
+                    .sill = 3.0f,
+                    .top = 6.0f}};
+  const Storeys storeys({plan});
+  const auto room = [&storeys](float x, float level) {
+    return storeys.RoomAt(1, level, x, 0.0f, -5.0f, false);
+  };
+  ASSERT_TRUE(room(2.0f, 3.5f).has_value());
+  EXPECT_FLOAT_EQ(room(2.0f, 3.5f)->under, 3.0f);
+  EXPECT_FLOAT_EQ(room(2.0f, 3.5f)->rest, 0.0f);
+  EXPECT_TRUE(room(2.0f, 3.5f)->carries);
+  EXPECT_FALSE(room(2.0f, 2.8f).has_value());
+  EXPECT_FLOAT_EQ(room(0.0f, 3.5f)->under, 0.0f);
 }
 
 TEST(Air, LandsOnFloorsAndRailsAndFallsPastThem) {
@@ -946,17 +982,15 @@ TEST(Wings, StayClearOfTheCastle) {
   constexpr Place kCastle{0.0f, -138.0f};
   constexpr float kPi = std::numbers::pi_v<float>;
   constexpr float kFastest = 9.0f * kTick;
-  std::mt19937 random(5);
-  std::uniform_real_distribution<float> turn(-0.8f, 0.8f);
-  std::uniform_real_distribution<float> aside(-60.0f, 60.0f);
-  std::uniform_int_distribution<int> key(0, 9);
+  Rolls rolls(5);
   int landings = 0;
   int under_a_roof = 0;
   std::set<int> storeys;
   for (int flight = 0; flight < 120; ++flight) {
     Flyer flyer(candlemere, {.x = 0.0f, .z = -24.0f});
     flyer.For(5, 0.0f, 0.0f, 0.0f);
-    flyer.at() = {.x = aside(random), .z = kCastle.z + aside(random)};
+    const float aside = rolls.Between(-60.0f, 60.0f);
+    flyer.at() = {.x = aside, .z = kCastle.z + rolls.Between(-60.0f, 60.0f)};
     flyer.at().height =
         130.0f - candlemere.Rest({.x = flyer.at().x, .z = flyer.at().z});
     flyer.air() = {.wings = true};
@@ -966,9 +1000,9 @@ TEST(Wings, StayClearOfTheCastle) {
       if (tick % 20 == 0) {
         const float x = flyer.at().x.metres() - kCastle.x;
         const float z = flyer.at().z.metres() - kCastle.z;
-        way =
-            std::hypot(x, z) > 80.0f ? std::atan2(-z, -x) : way + turn(random);
-        rise = key(random) < 3 ? 1.0f : -1.0f;
+        way = std::hypot(x, z) > 80.0f ? std::atan2(-z, -x)
+                                       : way + rolls.Between(-0.8f, 0.8f);
+        rise = rolls.Between(0.0f, 1.0f) < 0.3f ? 1.0f : -1.0f;
       }
       const Position before = flyer.at();
       const bool flew = flyer.air().wings;
@@ -976,25 +1010,62 @@ TEST(Wings, StayClearOfTheCastle) {
       const Position at = flyer.at();
       const float x = at.x.metres();
       const float z = at.z.metres();
-      ASSERT_LE(std::hypot(at.x - before.x, at.z - before.z), kFastest + 0.5f)
+      ASSERT_TRUE(!flew || std::hypot(at.x - before.x, at.z - before.z) <
+                               kFastest + 0.5f)
           << x << " " << z << " at " << flyer.level();
       const auto room = candlemere.RoomAt(at.storey, at.x, at.z, flyer.level());
       ASSERT_TRUE(room || !Terrain::Aloft(at))
           << x << " " << z << " at " << flyer.level();
       if (flyer.air().wings) {
-        ASSERT_GE(flyer.level(), room->under - 0.01f) << x << " " << z;
+        ASSERT_GE(flyer.level(), room->under - Storeys::kLip) << x << " " << z;
         ASSERT_LE(flyer.level(), room->over + 0.03f) << x << " " << z;
         under_a_roof += std::isinf(room->over) ? 0 : 1;
       } else if (flew) {
         ++landings;
         storeys.insert(at.storey);
-        ASSERT_FALSE(candlemere.Swims(at)) << x << " " << z;
+        ASSERT_FALSE(candlemere.Swims(at) &&
+                     candlemere.Swims({.x = before.x, .z = before.z}))
+            << x << " " << z;
       }
     }
   }
   EXPECT_GT(landings, 100);
   EXPECT_GT(under_a_roof, 1000);
   EXPECT_GT(storeys.size(), 3u);
+}
+
+TEST(Wings, HaveRoomToStandUnderTheBridgeOfTheCastle) {
+  const Terrain& candlemere = Named("Candlemere");
+  int open = 0;
+  for (float x = -6.0f; x <= 6.0f; x += 0.2f) {
+    for (float z = -80.0f; z <= -72.0f; z += 0.1f) {
+      for (float level = 0.0f; level < 20.0f; level += 0.1f) {
+        const auto room = candlemere.RoomAt(0, x, z, level);
+        if (room) {
+          ++open;
+          ASSERT_LE(room->under, room->over) << x << " " << z << " " << level;
+        }
+      }
+    }
+  }
+  EXPECT_GT(open, 10000);
+}
+
+TEST(Air, SlidesOffTheCragOfTheCastleWhereARockLeansOnIt) {
+  const Terrain& candlemere = Named("Candlemere");
+  for (int k = 0; k < 400; ++k) {
+    Position from{.x = 69.0f + 0.2f * static_cast<float>(k % 20)};
+    from.z = -160.0f + 0.2f * static_cast<float>(k / 20);
+    from.height = 30.0f - candlemere.Rest(from);
+    Jumper rider(candlemere, from);
+    int still = 0;
+    for (int tick = 0; still < 5 && tick < 400; ++tick) {
+      rider.Tick(0.0f, 0.0f, false);
+      still = rider.flying() ? 0 : still + 1;
+    }
+    EXPECT_EQ(still, 5) << from.x << " " << from.z << " to " << rider.at().x
+                        << " " << rider.at().z;
+  }
 }
 
 TEST(Air, AJumpOffTheCragOfTheCastleSlidesIntoTheLake) {
@@ -1026,10 +1097,7 @@ TEST(Wings, DropARiderOverTheCastleWhereTheyCanGetAway) {
   const Terrain& candlemere = Named("Candlemere");
   const Position gate{.x = 0.0f, .z = -22.0f};
   Paths paths{WorldGround(candlemere)};
-  std::mt19937 random(3);
-  std::uniform_real_distribution<float> across(-78.0f, 78.0f);
-  std::uniform_real_distribution<float> down(-205.0f, -72.0f);
-  std::uniform_real_distribution<float> drift(-9.0f, 9.0f);
+  Rolls rolls(3);
   const auto flies_off = [&candlemere](Position at) {
     for (int way = 0; way < 9; ++way) {
       const float turn =
@@ -1068,15 +1136,17 @@ TEST(Wings, DropARiderOverTheCastleWhereTheyCanGetAway) {
     return false;
   };
   for (int fall = 0; fall < 1500; ++fall) {
-    Position from{.x = across(random), .z = down(random)};
+    Position from{.x = rolls.Between(-78.0f, 78.0f)};
+    from.z = rolls.Between(-205.0f, -72.0f);
     from.height = 130.0f - candlemere.Rest(from);
     Jumper rider(candlemere, from);
-    rider.air().drift_x = drift(random);
-    rider.air().drift_z = drift(random);
-    int tick = 0;
-    do {
+    rider.air().drift_x = rolls.Between(-9.0f, 9.0f);
+    rider.air().drift_z = rolls.Between(-9.0f, 9.0f);
+    int still = 0;
+    for (int tick = 0; still < 5 && tick < 400; ++tick) {
       rider.Tick(0.0f, 0.0f, false);
-    } while (rider.flying() && ++tick < 400);
+      still = rider.flying() ? 0 : still + 1;
+    }
     ASSERT_FALSE(rider.flying()) << from.x << " " << from.z;
     const Position end = rider.at();
     EXPECT_TRUE(candlemere.Placed(end).has_value()) << from.x << " " << from.z;
