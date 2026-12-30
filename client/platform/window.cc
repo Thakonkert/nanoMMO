@@ -10,6 +10,8 @@
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
 
+#include "client/platform/mouse_buttons.h"
+
 #ifdef __EMSCRIPTEN__
 // Resolves with the time of the refresh in milliseconds. The timer keeps the
 // connection alive in a hidden tab, which gets no refreshes. The first call
@@ -112,6 +114,7 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   }
   // raylib closes the window on Escape by default.
   SetExitKey(KEY_NULL);
+  HoldMouseButtons();
 #ifdef __ANDROID__
   SetTargetFPS(kRate);
 #endif
@@ -162,6 +165,7 @@ void Window::EndFrame() {
   while (!refreshes_.Take(NextRefresh() / 1000.0)) {
   }
 #endif
+  PassMouseButtons();
   clock_.Show(GetTime());
 }
 
