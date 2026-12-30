@@ -33,15 +33,16 @@ class HeldPoses {
   /// Gives both a new pose in the next Apply.
   void Hit(uint32_t monster, uint32_t player);
   void HitRival(uint32_t rival, uint32_t player);
+  void Hurt(uint32_t player);
 
   void Apply(std::vector<Figure>& figures, float seconds);
 
  private:
   /// The fields of Figure that a pose depends on.
-  using Pose =
-      std::tuple<protocol::Motion, uint32_t, float, protocol::Motion, uint32_t,
-                 float, float, std::array<Stow, 2>, float, float, float, float,
-                 float, std::optional<Vector3>, Leap, float, float, Rush>;
+  using Pose = std::tuple<protocol::Motion, uint32_t, float, protocol::Motion,
+                          uint32_t, float, float, std::array<Stow, 2>, float,
+                          float, float, float, float, std::optional<Vector3>,
+                          Leap, float, float, Rush, float>;
 
   struct Held {
     Pose pose;

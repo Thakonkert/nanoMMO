@@ -924,7 +924,8 @@ void Cloaks::Draw(const Figure& figure, Color color, Instances& into) const {
                MatrixTranslate(from.x, from.y, from.z) *
                    MatrixRotateY(DrawnYaw(figure) - cloak.yaw) *
                    MatrixTranslate(to.x, to.y, to.z),
-               {.dissolve = figure.dissolve,
+               {.emission = -figure.struck,
+                .dissolve = figure.dissolve,
                 .rimmed = kRimmed,
                 .wet = figure.wet,
                 .waterline = figure.position.y + figure.soaked,

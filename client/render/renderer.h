@@ -294,6 +294,12 @@ class Renderer {
     held_poses_.Hit(monster, player);
   }
 
+  /// See Reactions::Hurt().
+  void Hurt(uint32_t player, uint32_t amount) {
+    reactions_.Hurt(player, amount);
+    held_poses_.Hurt(player);
+  }
+
   /// See Fx::set_battle().
   void set_battle(bool battle) { fx_->set_battle(battle); }
 

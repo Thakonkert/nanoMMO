@@ -668,13 +668,23 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 - A hit from the server lights the monster by the shader's emission, fading over 0.15 s, and tips it
   back about its feet, away from the attacker, in 0.03 s, before it slowly comes upright
   (`client/figures/reactions.h`).
-- A blow on another player does the same from the frame it lands in the client's view, since the
-  server names no attacker with the damage. It also shoves the body 0.2 m away from the attacker,
-  times the weight of the blow in `BeatsOf`, and lets it back over 0.16 s, which is drawn alone and
-  leaves the player where the server has them. Your own figure stays under the camera. An area skill
-  reaches the players of other factions in a land with a battle (`RivalsStruckBy` in
-  `client/figures/blows.cc`), with its art on those that it hits, up to six for your own skills and
-  three for those of others.
+- A struck player turns pale for 0.1 s and then red, which fades until 0.36 s (`Figure::struck`). The color is
+  flat in `world.frag`, since a light would leave dark clothes dark. In a flurry, the blows after the first one
+  start at red.
+- The chest of a struck player goes with the blow while the head and the arms stay behind (`FlinchOf` in
+  `client/figures/characters.cc`), at the most from 0.05 to 0.12 s and back at 0.45 s. In the middle of a skill
+  it is 60% of that. The body also rocks back about its feet and is shoved 0.2 m away from the attacker, times
+  the weight of the blow in `BeatsOf`, and comes back over 0.16 s. The shove is drawn alone and leaves the player
+  where the server has them, and your own figure stays under the camera.
+
+  ![Six moments of a player in dark clothes who is struck by another player, turns pale, bends back, turns red and stands again](screens/struck-player.webp)
+
+- A blow between players starts with the frame in which it lands in the client's view. The blow of a monster starts
+  with the damage from the server (`EVENT_HURT`), and comes from the nearest monster that strikes within 9 m
+  (`Reactions::Hurt`). Damage without one, such as that of a fire, turns the player red without a flinch.
+- An area skill reaches the players of other factions in a land with a battle (`RivalsStruckBy` in
+  `client/figures/blows.cc`), with its art on those that it hits, up to six for your own skills and three for those
+  of others.
 - A player who is hit in the middle of a skill isn't held still, because the strokes of that skill
   would run ahead of the body.
 - A monster thrown up is drawn at the server's height, smoothed, and tipped the way the last blow

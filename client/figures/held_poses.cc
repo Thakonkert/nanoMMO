@@ -15,7 +15,7 @@ auto PoseOf(auto& figure) {
                   figure.to_skill, figure.to_time, figure.blend, figure.stows,
                   figure.lean, figure.lean_yaw, figure.climb, figure.afloat,
                   figure.strokes, figure.aim, figure.leap, figure.glance,
-                  figure.heed, figure.rush);
+                  figure.heed, figure.rush, figure.flinch);
 }
 
 // Spreads the figures over the frames of a step.
@@ -35,6 +35,8 @@ void HeldPoses::HitRival(uint32_t rival, uint32_t player) {
   players_hit_.push_back(rival);
   players_hit_.push_back(player);
 }
+
+void HeldPoses::Hurt(uint32_t player) { players_hit_.push_back(player); }
 
 void HeldPoses::Apply(std::vector<Figure>& figures, float seconds) {
   constexpr float kStep = 1.0f / kPosesASecond;

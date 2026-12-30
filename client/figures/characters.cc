@@ -102,6 +102,35 @@ Bend Partly(const Bend& bend, float share) {
   return part;
 }
 
+// The chest goes with the blow while the head and the arms stay behind.
+Bend FlinchOf(const Figure& figure) {
+  constexpr float kSpine = 16.0f * DEG2RAD;
+  constexpr float kChest = 14.0f * DEG2RAD;
+  constexpr float kHead = -34.0f * DEG2RAD;
+  constexpr float kArms = 26.0f * DEG2RAD;
+  constexpr float kElbows = -30.0f * DEG2RAD;
+  // The rest of a swing stays readable.
+  constexpr float kInASkill = 0.6f;
+  const float share =
+      figure.flinch * (figure.to == protocol::MOTION_SKILL ? kInASkill : 1.0f);
+  const float away = figure.lean_yaw - figure.yaw;
+  const Vector3 across{std::cos(away), 0.0f, -std::sin(away)};
+  const auto by = [&](Vector3 axis, float angle) {
+    return QuaternionFromAxisAngle(axis, share * angle);
+  };
+  Bend bend;
+  bend.turns[skills::SPINE] = by(across, kSpine);
+  bend.turns[skills::CHEST] = by(across, kChest);
+  bend.turns[skills::HEAD] = by(across, kHead);
+  for (const int arm : {skills::RIGHT_ARM, skills::LEFT_ARM}) {
+    bend.turns[arm] = by(across, kArms);
+  }
+  for (const int elbow : {skills::RIGHT_FOREARM, skills::LEFT_FOREARM}) {
+    bend.turns[elbow] = by({1.0f, 0.0f, 0.0f}, kElbows);
+  }
+  return bend;
+}
+
 constexpr std::string_view kRightHand = "RightHand";
 constexpr std::string_view kLeftHand = "LeftHand";
 
@@ -1270,6 +1299,10 @@ void Characters::PoseBody(const Character& character,
         QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, figure.glance);
     Turn(glance, character.joints, metre, model.skeleton, model.currentPose);
   }
+  if (figure.flinch > 0.0f) {
+    Turn(FlinchOf(figure), character.joints, metre, model.skeleton,
+         model.currentPose);
+  }
   PoseLeap(character, figure, 0.0f);
   Spread(character, figure);
   SkinBones(model);
@@ -1779,16 +1812,17 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
       left_hand = left_hand && bone != character.arms[1].hand;
     }
   }
-  Instances::Look look{.emission = figure.flash * kFlash,
-                       .dissolve = figure.dissolve,
-                       .rimmed = kRimmed,
-                       .wet = figure.wet,
-                       .waterline = figure.position.y + figure.soaked,
-                       .charred = figure.charred,
-                       .matte = figure.monster ? kMatte : 0.0f,
-                       .wear = character.scale,
-                       .bone = character.bone,
-                       .water = figure.water};
+  Instances::Look look{
+      .emission = figure.struck > 0.0f ? -figure.struck : figure.flash * kFlash,
+      .dissolve = figure.dissolve,
+      .rimmed = kRimmed,
+      .wet = figure.wet,
+      .waterline = figure.position.y + figure.soaked,
+      .charred = figure.charred,
+      .matte = figure.monster ? kMatte : 0.0f,
+      .wear = character.scale,
+      .bone = character.bone,
+      .water = figure.water};
   const std::span bones(character.model.boneMatrices,
                         character.model.skeleton.boneCount);
   std::vector<Outfits::Part> parts;
