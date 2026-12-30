@@ -40,6 +40,19 @@ one quest and lacks that of the next.
 
 ![The hills of the Ashlands drawn in thin lines around a character in front of a leaning pane of black glass](screens/story-glass.webp)
 
+## The heralds' quests
+
+After Two Squares, each of the three heralds has a quest about the Fault, and a character does one of them. It sets a
+flag that the other two have in their `unless`, whichever faction the character is sworn to.
+
+| Quest | Giver | Asks for | Sets |
+|---|---|---|---|
+| The Night Watch | The Herald of Concordia | The four gates of the town | `stood_with_concordia` |
+| Still There in the Morning | The Herald of Fortuna | 5 Tusked Boars | `stood_with_fortuna` |
+| Torches in the Pasture | The Herald of Victoria | 5 Wildcats | `stood_with_victoria` |
+
+All three give 700 experience and 150 gold.
+
 ## Taking and turning in
 
 An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head, and
@@ -74,6 +87,8 @@ visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_wind
   which `Quests::Take` checks, while the client follows the same rule for the `!` and the quest
   window. An NPC's `lines` show over its quests by that rule too (`Meets`,
   `common/content/quests.h`).
+- Turning a quest in also closes the quests in progress that have one of its flags in their `unless`
+  (`Quests::Close`). The world removes them with their progress, and a chat line names each of them.
 - Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
   progress, those done and the player's flags, on joining and when they change, which moves them to
   their next revision.

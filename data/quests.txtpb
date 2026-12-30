@@ -365,3 +365,57 @@ quests {
   needs: "found_a_name"
   sets: "heard_the_ending"
 }
+
+# The three heralds on the Fault. A player does one of these quests, and the
+# flag that it sets closes the other two.
+
+quests {
+  id: 18
+  name: "The Night Watch"
+  giver: 7
+  land: "Meadows"
+  text: "I'd shut the warp gates today, if the other two let me. Until then, I want people on the old watch again. Would you walk round the wall for me, past all four gates? People sleep better when they know that somebody's up."
+  visit { land: "Meadows" x: 0 z: -45 radius: 7 where: "The north gate" }
+  visit { land: "Meadows" x: 45 z: 3 radius: 7 where: "The east gate" }
+  visit { land: "Meadows" x: 2 z: 45 radius: 7 where: "The south gate" }
+  visit { land: "Meadows" x: -45 z: 0 radius: 7 where: "The west gate" }
+  thanks: "All four, and quiet? Good. My grandmother sat up in this town with a candle, and hers did too. I asked her once what they were watching for, and she told me to eat my dinner. I'll put you down for the watch, then. Thank you."
+  experience: 700
+  gold: 150
+  needs: "heard_the_accounts"
+  unless: "stood_with_fortuna"
+  unless: "stood_with_victoria"
+  sets: "stood_with_concordia"
+}
+
+quests {
+  id: 19
+  name: "Still There in the Morning"
+  giver: 8
+  land: "Meadows"
+  text: "Everything has a price, and I can't find the price of this, and it's keeping me up at night. The black ground is gone by morning. The boars, though, keep their squares until they drop. Bring down five of them, and scrape off whatever you can."
+  kill { monster: 15 count: 5 }
+  thanks: "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
+  experience: 700
+  gold: 150
+  needs: "heard_the_accounts"
+  unless: "stood_with_concordia"
+  unless: "stood_with_victoria"
+  sets: "stood_with_fortuna"
+}
+
+quests {
+  id: 20
+  name: "Torches in the Pasture"
+  giver: 9
+  land: "Meadows"
+  text: "The fire went out in squares, and half the town laughed. I can live with that. What I can't do is sit here and talk about it for three more evenings. The wildcats that have it come down to the sheep at night. Take down five of them. It won't end the Fault, but the shepherd can sleep."
+  kill { monster: 10 count: 5 }
+  thanks: "Five. Good. Did one of them have the squares on it? And it stood there for a moment before it jumped, as if it was waiting to be told? Yes. That's what I saw too, and I haven't told anybody. Keep that sword clean."
+  experience: 700
+  gold: 150
+  needs: "heard_the_accounts"
+  unless: "stood_with_concordia"
+  unless: "stood_with_fortuna"
+  sets: "stood_with_victoria"
+}

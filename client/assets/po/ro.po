@@ -3641,6 +3641,11 @@ msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru răsplăți."
 msgid "You've done $0, for $1."
 msgstr "Misiunea „$0” e gata, cu răsplata: $1."
 
+#. $0 and $1 are quests, of which a player can do one.
+#: server/world/quests.cc
+msgid "You've chosen $0, which closes $1."
+msgstr "Misiunea aleasă e „$0”, iar „$1” nu se mai poate face."
+
 #: server/world/quests.cc
 msgid "You're not on that quest."
 msgstr "Misiunea aceasta nu e în curs."
@@ -5888,6 +5893,15 @@ msgctxt "monster 10"
 msgid "Wildcat"
 msgstr "Pisică sălbatică"
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 10"
+msgid "$0 Wildcat"
+msgid_plural "$0 Wildcats"
+msgstr[0] "$0 pisică sălbatică"
+msgstr[1] "$0 pisici sălbatice"
+msgstr[2] "$0 de pisici sălbatice"
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 11"
@@ -5932,6 +5946,15 @@ msgstr "Cal sălbatic"
 msgctxt "monster 15"
 msgid "Tusked Boar"
 msgstr "Mistreț colțat"
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 15"
+msgid "$0 Tusked Boar"
+msgid_plural "$0 Tusked Boars"
+msgstr[0] "$0 mistreț colțat"
+msgstr[1] "$0 mistreți colțați"
+msgstr[2] "$0 de mistreți colțați"
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -6725,6 +6748,84 @@ msgstr "Se vede și acum, toate pietrele sunt diferite. Mă rog, se vedea. Are f
 msgctxt "quest 17"
 msgid "The stones! They each brought him a stone. I had him moving away at the end, can you imagine? Sit down, it's getting dark, and I'd like to tell it from the beginning while I've still got all of it."
 msgstr "Pietrele! I-au adus câte o piatră fiecare. La mine se muta din sat la sfârșit, ce prostie! E loc lângă foc, se lasă seara, și aș vrea s-o spun de la început cât o mai am pe toată."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The Night Watch"
+msgstr "Straja de noapte"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "I'd shut the warp gates today, if the other two let me. Until then, I want people on the old watch again. Would you walk round the wall for me, past all four gates? People sleep better when they know that somebody's up."
+msgstr "Aș închide porțile dintre ținuturi chiar azi, dacă m-ar lăsa ceilalți doi. Până atunci, vreau din nou oameni la vechea strajă. E nevoie de cineva care să ocolească zidul, pe la toate cele patru porți. Oamenii dorm mai bine când știu că e cineva treaz."
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The north gate"
+msgstr "Poarta de nord"
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The east gate"
+msgstr "Poarta de est"
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The south gate"
+msgstr "Poarta de sud"
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The west gate"
+msgstr "Poarta de vest"
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "All four, and quiet? Good. My grandmother sat up in this town with a candle, and hers did too. I asked her once what they were watching for, and she told me to eat my dinner. I'll put you down for the watch, then. Thank you."
+msgstr "Toate patru, și e liniște? Bine. Bunica mea a stat de veghe în orașul ăsta cu o lumânare, și bunica ei la fel. Am întrebat-o odată ce păzeau, și mi-a zis să-mi mănânc cina. Atunci trec încă un nume la strajă. Mulțumesc."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Still There in the Morning"
+msgstr "Dimineața, tot acolo"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Everything has a price, and I can't find the price of this, and it's keeping me up at night. The black ground is gone by morning. The boars, though, keep their squares until they drop. Bring down five of them, and scrape off whatever you can."
+msgstr "Toate au un preț, iar prețul ăstuia nu-l găsesc, și nu mă lasă să dorm. Pământul negru dispare până dimineața. Mistreții însă își păstrează pătratele până cad. E nevoie de cinci doborâți și de tot ce se poate răzui de pe ei."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
+msgstr "Era un pumn de pătrate negre când a ajuns pe masa mea, am văzut. Acum e o pată udă. Nu, nu, aurul rămâne cum am vorbit, înțelegerea e înțelegere. Eu mă duc să încui masa."
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Torches in the Pasture"
+msgstr "Torțe pe pășune"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "The fire went out in squares, and half the town laughed. I can live with that. What I can't do is sit here and talk about it for three more evenings. The wildcats that have it come down to the sheep at night. Take down five of them. It won't end the Fault, but the shepherd can sleep."
+msgstr "Focul s-a stins în pătrate, și jumătate de oraș a râs. Cu asta pot trăi. Ce nu pot e să stau aici și să vorbesc despre asta încă trei seri. Pisicile sălbatice atinse coboară noaptea la oi. Cinci mai puține ar ajunge. Falia nu se termină cu asta, dar ciobanul poate dormi."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Five. Good. Did one of them have the squares on it? And it stood there for a moment before it jumped, as if it was waiting to be told? Yes. That's what I saw too, and I haven't told anybody. Keep that sword clean."
+msgstr "Cinci. Bine. Avea vreuna pătratele pe ea? Și a stat o clipă înainte să sară, de parcă aștepta să i se spună? Da. Așa am văzut și eu, și n-am zis nimănui. O sabie ca asta trebuie ținută curată."
 
 #. A recipe's name.
 #: data/recipes.txtpb
