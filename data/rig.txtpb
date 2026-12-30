@@ -55,6 +55,25 @@ joints {
   at { x: 0.72 y: 1.42 z: -0.05 }
   mirrored: true
 }
+# The fingers bend as one, round what the hand holds (client/figures/fingers.h).
+joints {
+  name: "LeftFingers"
+  parent: "LeftHand"
+  at { x: 0.812 y: 1.415 z: -0.05 }
+  mirrored: true
+}
+joints {
+  name: "LeftFingertips"
+  parent: "LeftFingers"
+  at { x: 0.855 y: 1.407 z: -0.05 }
+  mirrored: true
+}
+joints {
+  name: "LeftThumb"
+  parent: "LeftHand"
+  at { x: 0.75 y: 1.416 z: -0.005 }
+  mirrored: true
+}
 joints {
   name: "LeftUpLeg"
   parent: "Hips"

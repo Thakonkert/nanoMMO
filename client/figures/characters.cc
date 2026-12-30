@@ -109,7 +109,10 @@ constexpr std::string_view kRightHand = "RightHand";
 constexpr std::string_view kLeftHand = "LeftHand";
 
 // In meters from the wrist.
-constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
+constexpr Vector3 kFist = {-0.066f, -0.03f, 0.0f};
+
+// Of a blade below the way it points in a hand at rest, in radians.
+constexpr float kLowered = 50.0f * DEG2RAD;
 
 constexpr float kFlash = 2.5f;
 constexpr float kRimmed = 1.0f;
@@ -328,6 +331,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
            size.z};
   characters_.push_back(character);
 }
+  character.hands = FindHands(character.model);
 
 void Characters::Ready(Character& character, const rig::Rig& rig) {
   const std::vector<rig::Leg> legs = Legs(rig);
@@ -927,6 +931,7 @@ const Characters::Character& Characters::For(const Figure& figure) const {
   return characters_[which % characters_.size()];
 }
 
+  CurlFingers(character, figure);
 void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
   PoseBody(character, figure);
@@ -1049,7 +1054,7 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
     Model seated = character.model;
     Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, seated);
-    RestHand(character, figure, 1.0f - figure.seated);
+    RestHand(character, (1.0f - figure.seated) * Bare(figure));
     Apply(Partly(BendAt(ride_, 0.0f), figure.seated), character.joints,
           1.0f / character.scale, seated);
     return;
@@ -1060,7 +1065,7 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
     Model floating = character.model;
     Blend(*dry.clip, dry.frame, *rest.clip, rest.frame, afloat, floating);
-    RestHand(character, figure, 1.0f - afloat);
+    RestHand(character, (1.0f - afloat) * Bare(figure));
     Apply(Partly(SwimmingBend(figure), afloat), character.joints,
           1.0f / character.scale, floating);
     return;
@@ -1073,7 +1078,7 @@ void Characters::PoseBody(const Character& character,
     Model moving = character.model;
     Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne + dashes,
           moving);
-    RestHand(character, figure, 1.0f - dashes);
+    RestHand(character, (1.0f - dashes) * Bare(figure));
     PoseLeap(character, figure, airborne);
     if (character.dash && dashes > 0.0f) {
       if (figure.to == protocol::MOTION_IDLE && airborne <= 0.0f) {
@@ -1094,14 +1099,14 @@ void Characters::PoseBody(const Character& character,
   // Players share the model's bones, which are posed right before each draw.
   Model model = character.model;
   Blend(*from.clip, from.frame, *to.clip, to.frame, figure.blend, model);
-  const auto rests = [](protocol::Motion motion) {
-    return motion == protocol::MOTION_IDLE || motion == protocol::MOTION_WALK ||
-                   motion == protocol::MOTION_RUN
-               ? 1.0f
+  // The gaits have the hand of a drawn weapon.
+  const auto rests = [bare = Bare(figure)](protocol::Motion motion) {
+    return motion == protocol::MOTION_IDLE ? 1.0f
+           : motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN
+               ? bare
                : 0.0f;
   };
-  RestHand(character, figure,
-           Lerp(rests(figure.from), rests(figure.to), figure.blend));
+  RestHand(character, Lerp(rests(figure.from), rests(figure.to), figure.blend));
   PoseArmed(character, figure, figure.from, from, 1.0f - figure.blend);
   PoseArmed(character, figure, figure.to, to, figure.blend);
   const float metre = 1.0f / character.scale;
@@ -1138,11 +1143,24 @@ void Characters::PoseBody(const Character& character,
   SkinBones(model);
 }
 
-void Characters::RestHand(const Character& character, const Figure& figure,
-                          float share) const {
+float Characters::Bare(const Figure& figure) const {
+  return HeldIn(0, figure) != nullptr ? LetsGo(figure.stows[0]) : 1.0f;
+}
+
+void Characters::CurlFingers(const Character& character,
+                             const Figure& figure) const {
+  for (int hand = 0; hand < static_cast<int>(character.hands.size()); ++hand) {
+    const bool holds = HeldIn(hand, figure) != nullptr ||
+                       (hand == 1 && ShieldOf(character, figure) != nullptr);
+    const float grip = holds ? 1.0f - LetsGo(figure.stows[hand]) : 0.0f;
+    Model model = character.model;
+}
+
+void Characters::RestHand(const Character& character, float share) {
   const ArmBones& arm = character.arms[0];
-  if (HeldIn(0, figure) != nullptr) {
-    share *= LetsGo(figure.stows[0]);
+    // A rider holds the reins.
+    Curl(character.hands[hand], hand,
+         std::max(grip, figure.riding ? figure.seated : 0.0f), model);
   }
   if (arm.lower < 0 || arm.hand < 0 || share <= 0.0f) {
     return;
@@ -1152,6 +1170,19 @@ void Characters::RestHand(const Character& character, const Figure& figure,
   const Quaternion along = QuaternionMultiply(
       QuaternionInvert(bind[arm.lower].rotation), bind[arm.hand].rotation);
   Quaternion& turn = character.model.currentPose[arm.hand].rotation;
+void Characters::LowerWeapon(const Character& character, const Figure& figure,
+                             float share) const {
+  const Weapon* weapon = HeldIn(0, figure);
+  const int hand = character.arms[0].hand;
+  if (hand < 0 || weapon == nullptr || weapon->sling.upright ||
+      figure.stows[0].rest >= 0.0f) {
+    return;
+  }
+  Quaternion& turn = character.model.currentPose[hand].rotation;
+  turn = QuaternionMultiply(
+      QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, kLowered * share), turn);
+}
+
   turn = QuaternionSlerp(
       turn, QuaternionMultiply(pose[arm.lower].rotation, along), share);
 }
@@ -1360,6 +1391,8 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
     const bool off_hand =
         HeldIn(1, figure) != nullptr || ShieldOf(character, figure) != nullptr;
     playing =
+  // An idle that moves the hand has the weapon as the stance does.
+  LowerWeapon(character, figure, played * idles.Calm(playing));
         idles.At(figure.id, seconds,
                  idles.readies() ? HandsOf(figure, weapon, off_hand, leaving)
                                  : Hands{.full = weapon || off_hand});
