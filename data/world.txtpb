@@ -2411,7 +2411,7 @@ lands {
       stone: 0x7E7A82FF warm: 0x8C8078FF cool: 0x68707EFF
       mortar: 0x4A474EFF trim: 0x9C968EFF
       slate: 0x3A3F4AFF wood: 0x4C382AFF plaster: 0x8E8678FF
-      flags: 0x716D72FF moss: 0x4C6654FF ivy: 0x3E5C48FF
+      flags: 0x7E6A54FF moss: 0x4C6654FF ivy: 0x3E5C48FF
       glass: 0x8C7AE6FF cloth: 0x43284FFF gold: 0xB8924AFF
     }
   }

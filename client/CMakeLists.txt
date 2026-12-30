@@ -35,7 +35,7 @@ add_library(nanommo_client_core
   cinematics/cinema.cc cinematics/prologue.cc cinematics/reel.cc cinematics/shot_view.cc cinematics/stage.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc scenery/tower_magic.cc figures/spiders.cc scenery/campfires.cc scenery/fireworks.cc scenery/palisade.cc scenery/wall_line.cc scenery/bark.cc scenery/creepers.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
-  scenery/castle/castle.cc scenery/castle/cave.cc scenery/castle/cobbles.cc scenery/castle/court_trees.cc scenery/castle/courts.cc scenery/castle/devices.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/graves.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/mechanisms.cc scenery/castle/model.cc
+  scenery/castle/castle.cc scenery/castle/cave.cc scenery/castle/worn_floor.cc scenery/castle/cobbles.cc scenery/castle/court_trees.cc scenery/castle/courts.cc scenery/castle/devices.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/graves.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/mechanisms.cc scenery/castle/model.cc
   scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/shades.cc scenery/castle/stones.cc scenery/castle/statue.cc scenery/castle/hearth.cc scenery/castle/atrium.cc scenery/castle/towers.cc scenery/castle/walls.cc
   scenery/carpentry.cc scenery/room_walls.cc scenery/doors.cc scenery/fountain.cc scenery/spills.cc scenery/automatons.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
   scenery/lobby.cc
@@ -331,7 +331,7 @@ add_executable(nanommo_client_tests
   render/triangles_test.cc render/style_test.cc render/graphics_test.cc
   figures/figures_test.cc figures/shells_test.cc figures/outfits_test.cc render/camera_test.cc render/parting_test.cc render/house_cut_test.cc render/rock_cut_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
   sound/bones_test.cc sound/jukebox_test.cc sound/score_test.cc sound/sound_test.cc sound/strikes_test.cc sound/impacts_test.cc sound/pyrotechnics_test.cc sound/collapse_test.cc sound/devices_test.cc sound/takes_test.cc sound/mixer_test.cc sound/recordings_test.cc sound/soundboard_test.cc ui/settings_test.cc ui/bag_window_test.cc
-  scenery/castle/castle_test.cc scenery/castle/shades_test.cc scenery/castle/court_trees_test.cc scenery/castle/ivy_test.cc scenery/castle/atrium_test.cc figures/emblems_test.cc
+  scenery/castle/castle_test.cc scenery/castle/worn_floor_test.cc scenery/castle/shades_test.cc scenery/castle/court_trees_test.cc scenery/castle/ivy_test.cc scenery/castle/atrium_test.cc figures/emblems_test.cc
   ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/head_test.cc figures/face_test.cc figures/fingers_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc ui/character_screen_test.cc
   ui/login_screen_test.cc ui/credits_test.cc ui/graphics_rows_test.cc render/login_scene_test.cc
   ui/tips_test.cc ui/merchant_window_test.cc ui/talk_window_test.cc ui/game_menu_test.cc ui/worth_test.cc figures/item_previews_test.cc

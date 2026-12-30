@@ -12,6 +12,7 @@
 
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/courts.h"
+#include "client/scenery/castle/worn_floor.h"
 #include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
 #include "common/terrain/lands.h"
@@ -253,29 +254,36 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
 }
 
 void Survey::TakeRooms(const castle::Castle& castle) {
-  // Meters from the walls, and from a doorway.
+  // Meters from the walls of a cave, from a doorway, and from a fitting.
   constexpr float kWalls = 1.1f;
   constexpr float kDoors = 2.6f;
+  constexpr float kFittings = 1.3f;
   const auto side = static_cast<std::size_t>(side_);
+  const auto grows = [&](const castle::Wing& wing, float x, float z) {
+    const float from_wall = std::min({x - wing.in().x0(), wing.in().x1() - x,
+                                      z - wing.in().z0(), wing.in().z1() - z}) -
+                            wing.wall();
+    return wing.wild()
+               ? from_wall > kWalls
+               : from_wall > 0.4f && from_wall < 1.6f &&
+                     FlagsGone(castle.x() + x, castle.z() + z, from_wall) &&
+                     std::ranges::none_of(
+                         castle.fittings(), [&](const auto& fitting) {
+                           return std::hypot(fitting.x() - x, fitting.z() - z) <
+                                  kFittings;
+                         });
+  };
   for (std::size_t k = 0; k < taken_.size(); ++k) {
-    const float x = corner_.x + static_cast<float>(k % side) + 0.5f;
-    const float z = corner_.z + static_cast<float>(k / side) + 0.5f;
-    const float own_x = x - castle.x();
-    const float own_z = z - castle.z();
-    const bool grows =
-        std::ranges::any_of(castle.wings(),
-                            [&](const castle::Wing& wing) {
-                              const float in = wing.wall() + kWalls;
-                              return wing.wild() &&
-                                     own_x > wing.in().x0() + in &&
-                                     own_x < wing.in().x1() - in &&
-                                     own_z > wing.in().z0() + in &&
-                                     own_z < wing.in().z1() - in;
-                            }) &&
-        std::ranges::none_of(castle.doors(), [&](const castle::Door& door) {
-          return std::hypot(door.x() - own_x, door.z() - own_z) < kDoors;
-        });
-    if (!grows) {
+    const float x =
+        corner_.x + static_cast<float>(k % side) + 0.5f - castle.x();
+    const float z =
+        corner_.z + static_cast<float>(k / side) + 0.5f - castle.z();
+    if (std::ranges::none_of(
+            castle.wings(),
+            [&](const castle::Wing& wing) { return grows(wing, x, z); }) ||
+        std::ranges::any_of(castle.doors(), [&](const castle::Door& door) {
+          return std::hypot(door.x() - x, door.z() - z) < kDoors;
+        })) {
       taken_[k] = 1;
     }
   }

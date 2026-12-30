@@ -17,6 +17,7 @@
 #include "client/render/steps.h"
 #include "client/scenery/castle/cave.h"
 #include "client/scenery/castle/graves.h"
+#include "client/scenery/castle/worn_floor.h"
 
 namespace nanommo {
 
@@ -786,6 +787,16 @@ class WingRooms {
   }
 
   void AddOwnFloor() {
+    if (castle_.buried() && !wing_.wild()) {
+      AddWornFloor(
+          works_, quarry_,
+          {.room = {in_.x0, in_.z0, in_.x1 - in_.x0, in_.z1 - in_.z0},
+           .height = low_ + 0.015f,
+           .open = [this](float x,
+                          float z) { return storeys_.GroundOpen(x, z); }},
+          400u + static_cast<uint32_t>(index_));
+      return;
+    }
     const Skin& floor = wing_.wild()            ? quarry_.rock
                         : storey_ <= 0 || hall_ ? quarry_.flags
                                                 : quarry_.wood;
