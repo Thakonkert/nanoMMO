@@ -18,6 +18,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/party_window.h"
+#include "client/ui/pop_menu.h"
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 
@@ -348,19 +349,19 @@ std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
     looks::Hairline(inner, {at.x, at.y + row - Ui(1.0f)},
                     {at.x + wide, at.y + row - Ui(1.0f)},
                     Faded(looks::kChalk, 0.14f));
-    if (ImGui::BeginPopup("Member")) {
+    if (PopMenu menu("Member"); menu) {
+      menu.Title(member.name(), RankName(member.rank()));
       if (leads && member.rank() == protocol::RANK_MEMBER &&
-          ImGui::MenuItem(TrLabel("Make an officer"))) {
+          menu.Line("guild", Tr("Make an officer"))) {
         action.emplace().set_promote(member.id());
       }
       if (leads && member.rank() == protocol::RANK_OFFICER &&
-          ImGui::MenuItem(TrLabel("Make a member"))) {
+          menu.Line("character", Tr("Make a member"))) {
         action.emplace().set_demote(member.id());
       }
-      if (ImGui::MenuItem(TrLabel("Remove from the guild"))) {
+      if (menu.Line("", Tr("Remove from the guild"))) {
         action.emplace().set_kick(member.id());
       }
-      ImGui::EndPopup();
     }
     ImGui::PopID();
   }

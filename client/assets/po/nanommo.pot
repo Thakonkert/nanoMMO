@@ -15,7 +15,7 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 
@@ -285,10 +285,6 @@ msgid "$0 for $1 s"
 msgstr ""
 
 #: client/ui/bag_window.cc
-msgid "Offered in the trade"
-msgstr ""
-
-#: client/ui/bag_window.cc
 msgid "Use"
 msgstr ""
 
@@ -306,6 +302,10 @@ msgstr ""
 
 #: client/ui/bag_window.cc
 msgid "Drop"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "Offered in the trade"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -535,26 +535,6 @@ msgid "somewhere"
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "Whisper"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Trade"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Ask to duel"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Invite to the party"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Report"
-msgstr ""
-
-#: client/ui/chat_window.cc
 msgid "[Guild]"
 msgstr ""
 
@@ -689,7 +669,7 @@ msgstr ""
 msgid "Duel"
 msgstr ""
 
-#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc
+#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc client/ui/trade_window.cc
 msgid "Not now"
 msgstr ""
 
@@ -1922,6 +1902,30 @@ msgstr ""
 msgid "$0 asks you to join their party."
 msgstr ""
 
+#: client/ui/person_menu.cc
+msgid "Whisper"
+msgstr ""
+
+#: client/ui/person_menu.cc client/ui/trade_window.cc
+msgid "Trade"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Ask to duel"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Invite to the party"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Invite to the guild"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Report"
+msgstr ""
+
 #: client/ui/player_frame.cc
 msgid "$0 of $1, level $2"
 msgstr ""
@@ -2524,6 +2528,14 @@ msgstr ""
 
 #: client/ui/tips.cc
 msgid "Tip"
+msgstr ""
+
+#: client/ui/trade_window.cc
+msgid "Trade?"
+msgstr ""
+
+#: client/ui/trade_window.cc
+msgid "$0 asks to trade."
 msgstr ""
 
 #: client/ui/trade_window.cc

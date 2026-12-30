@@ -180,6 +180,11 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   moves to another place in the lines after 3 s, and charge at the same moment, for 31 of each 40
   seconds by the clock. Enemies outside the field let each other pass, since both guilds return to life
   in the square.
+- A bot takes a trade from anyone who asks within reach, and gives the stack of its bag that is worth the
+  most without being worth more than what it gets, by the prices of the merchants (`Barter`,
+  `tools/bot/barter.h`). It stands still meanwhile and cancels after 60 s without a change. An invitation to a
+  party is accepted too, and a bot that follows nobody goes with who invited it for 10 minutes. A duel is
+  accepted at the next step of its stroll.
 - The bots of the town join a faction battle through their herald from three minutes before its fight
   (`Calls` in `tools/bot/campus.h`), and fight there like the bots of `campus`.
 - While the player fights a monster, the followers fight too, with their swing and, one look in four,
