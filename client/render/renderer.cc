@@ -80,6 +80,10 @@ constexpr float kWindUp = 0.7f;
 constexpr float kBand = 0.5f;
 constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
+// Of the disc in a room of a castle, which is lit by torches.
+constexpr float kRoomDarkness = 125.0f;
+constexpr float kRoomShadowRadius = 0.62f;
+constexpr float kOverCarpets = 0.05f;
 // Sine of the sun's elevation over which shadows fade in, about 1 to 6 degrees.
 constexpr float kShadowsFrom = 0.02f;
 constexpr float kShadowsFull = 0.1f;
@@ -148,20 +152,26 @@ constexpr float kBarrelBelow = 0.07f;
 constexpr float kWingedBarrel = 0.8f;
 constexpr float kWingedBelow = 0.02f;
 
+// A disc that is drawn out by `thrown` on the side away from the light. `over`
+// is how far it is over the ground, against z-fighting.
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
-                unsigned char darkness) {
+                unsigned char darkness, Vector2 thrown = {},
+                float over = 0.03f) {
   constexpr int kSides = 16;
   using Ring = std::array<Vector3, kSides + 1>;
-  // Offset against z-fighting.
   const auto on_ground = [&](float x, float z) {
-    return Vector3{x, terrain.HeightUnder(x, at.y, z) + 0.03f, z};
+    return Vector3{x, terrain.HeightUnder(x, at.y, z) + over, z};
   };
+  const Vector2 away = Vector2Normalize(thrown);
   const auto ring = [&](float distance) {
     Ring corners;
     for (int i = 0; i < kSides; ++i) {
       const float turn = 2.0f * PI * i / kSides;
-      corners[i] = on_ground(at.x + distance * std::cos(turn),
-                             at.z + distance * std::sin(turn));
+      const Vector2 way{std::cos(turn), std::sin(turn)};
+      const float share =
+          std::max(Vector2DotProduct(way, away), 0.0f) * distance / radius;
+      corners[i] = on_ground(at.x + distance * way.x + share * thrown.x,
+                             at.z + distance * way.y + share * thrown.y);
     }
     corners[kSides] = corners[0];
     return corners;
@@ -2258,14 +2268,22 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
     for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
       for (const Figure& figure : *figures) {
         const Vector3 at = DrawnAt(figure);
-        const Terrain& terrain = *TerrainAt(at.x, at.z);
+        const LandScene& land = *SceneAt(at.x, at.z);
+        const Terrain& terrain = land.terrain();
         const Vector3 below{at.x, terrain.HeightUnder(at.x, at.y, at.z), at.z};
-        if (!frame.InView(below, kShadowRadius)) {
+        // The shadow map has the sun alone, and a room its torches.
+        const std::optional<Vector2> thrown =
+            land.castle() != nullptr ? land.castle()->ThrownShade(at)
+                                     : std::nullopt;
+        const float radius = thrown ? kRoomShadowRadius : kShadowRadius;
+        if (!frame.InView(below, radius)) {
           continue;
         }
         DrawShadow(
-            terrain, at, kShadowRadius,
-            static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
+            terrain, at, radius,
+            static_cast<unsigned char>((thrown ? kRoomDarkness : darkness) *
+                                       (1.0f - figure.dissolve)),
+            thrown.value_or(Vector2{}), thrown ? kOverCarpets : 0.03f);
       }
     }
   }

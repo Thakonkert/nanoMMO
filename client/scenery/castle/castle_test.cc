@@ -92,7 +92,7 @@ TEST_F(CastleScenery, StaysWithinItsTriangles) {
         part.near > 0.0f ? all : part.works.main.triangles();
   }
   EXPECT_LT(seen, 260000);
-  EXPECT_LT(near, 1300000);
+  EXPECT_LT(near, 1400000);
   RecordProperty("seen", seen);
   RecordProperty("near", near);
 }

@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "client/scenery/castle/parts.h"
+#include "client/scenery/castle/shades.h"
 #include "common/content/castle.h"
 #include "common/terrain/storeys.h"
 
@@ -23,16 +24,18 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
 
 std::vector<Daylight> DaylightOf(const CastleRing& ring);
 
-/// Lights the corners by the lamps and the windows that no wall hides.
-void Bake(Masonry& masonry, const std::vector<Lamp>& lamps,
+/// Lights the corners by the lamps and the windows that no wall hides, with the
+/// shadows of what stands in the room, and splits large faces under them.
+void Bake(Works& works, const std::vector<Lamp>& lamps,
           const std::vector<Daylight>& daylight, const CastlePlan& plan,
-          float tallest);
+          const std::vector<Blocker>& blockers, float tallest);
 
 /// The same for the outsides of walls and towers that stand in a room of the
 /// castle, such as a stair tower's in the hall next to it.
 void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
                 const std::vector<Daylight>& daylight,
-                const castle::Castle& castle, const CastlePlan& plan);
+                const castle::Castle& castle, const CastlePlan& plan,
+                const std::vector<Blocker>& blockers);
 
 /// The light of what burns in the open, which shows once it's dark.
 void BakeNight(Masonry& masonry, const std::vector<Lamp>& lamps);
