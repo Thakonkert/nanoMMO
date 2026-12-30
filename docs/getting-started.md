@@ -168,8 +168,8 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 
 | Key | Does |
 |---|---|
-| W A S D, or the arrows | Walk, and dash on a double tap ([Dashing](movement.md#dashing)) |
-| S, or the down arrow | Walk backwards, and with Shift turn round and run ([Walking and running](movement.md#walking-and-running)) |
+| W A S D | Walk, and dash on a double tap ([Dashing](movement.md#dashing)) |
+| S | Walk backwards, and with Shift turn round and run ([Walking and running](movement.md#walking-and-running)) |
 | Shift | Run |
 | Space | Jump, higher while it is held ([Jumping](movement.md#jumping)) |
 | V | Dash the way the movement keys lead, or straight ahead without them ([Dashing](movement.md#dashing)) |
@@ -184,7 +184,8 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | F at a gate without loot in reach, or a click on its magic | Goes through the gate to another land |
 | F or a click at a crystal, with a pickaxe, or at a foxglove, a fire lily or a glowcap | Harvests it, after a walk to it when it's far |
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
-| Q and E, or the right button held | Turn the camera |
+| A drag of the open ground, or with the right button from anywhere | Turns the camera, with the mouse or with three fingers on a Mac's trackpad |
+| The arrows, or Q and E | Turn the camera to the sides, and up and down with the arrows |
 | The mouse wheel | Zooms |
 | M, or Tab while it's held | The map |
 | C | The character |

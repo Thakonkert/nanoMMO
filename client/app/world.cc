@@ -431,7 +431,7 @@ void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
                         ? std::optional(you.elevation * (1.0f - you.leap.wings))
                         : std::nullopt);
   camera_.Update(you.position, input_.CameraTurn(window_.step()),
-                 input_.CameraTilt(),
+                 input_.CameraTilt(window_.step()),
                  input_.CameraZoom() + std::exchange(framing_, 0.0f), *ground_,
                  renderer_.bulks(), window_.step(), renderer_.inside());
   Camera3D seen = camera_.camera();
@@ -643,6 +643,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
 
 void App::Click(Link& connection, const Terrain& terrain) {
   const std::optional<Vector2> pointer = input_.PointerPosition();
+  if (now_.dead && input_.ClickedWorld()) {
+    input_.PressGround();
+  }
   if (!pointer || now_.dead || cinema_.playing()) {
     return;
   }
@@ -683,16 +686,32 @@ void App::Click(Link& connection, const Terrain& terrain) {
   if (const Figure* anyone = PickAnyone(renderer_.figures(), drawn)) {
     now_.pointed = Who(*anyone);
   }
-  if (input_.ClickedWorld()) {
+  const bool open = npc == nullptr && monster == nullptr &&
+                    !now_.pointed_drop && knot == nullptr &&
+                    now_.pointing != Pointing::kTerminal && !now_.pointed_node;
+  if (open && input_.ClickedWorld()) {
+    input_.PressGround();
+  }
+  if (input_.ClickedGround()) {
     const std::optional<Vector3> water =
-        npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-                knot == nullptr && !now_.pointed_node && rod
-            ? PickWater(terrain, ray)
-            : std::nullopt;
-    const bool fishing = std::ranges::any_of(
-        world.players(), [&world](const protocol::Player& p) {
-          return p.id() == world.you() && p.has_fishing();
-        });
+        rod ? PickWater(terrain, ray) : std::nullopt;
+    if (water) {
+      protocol::Input fish = sent_;
+      if (std::ranges::any_of(world.players(),
+                              [&world](const protocol::Player& p) {
+                                return p.id() == world.you() && p.has_fishing();
+                              })) {
+        fish.mutable_fish()->set_reel(true);
+      } else {
+        *fish.mutable_fish()->mutable_cast() =
+            ToProtocol({.x = water->x, .z = water->z});
+      }
+      connection.Send(fish);
+    } else if (!TouchScreen()) {
+      // A tap keeps the target on a touch screen.
+      LetGo();
+    }
+  } else if (!open && input_.ClickedWorld()) {
     if (now_.pointed_drop) {
       const Vector3& rest = now_.pointed_drop->rest;
       fetching_ = now_.pointed_drop->id;
@@ -713,33 +732,18 @@ void App::Click(Link& connection, const Terrain& terrain) {
         WalkTo(connection, terrain,
                ground_->At(at.x, at.z).Under(at.x, at.y, at.z));
       }
-    } else if (water) {
-      protocol::Input fish = sent_;
-      if (fishing) {
-        fish.mutable_fish()->set_reel(true);
-      } else {
-        *fish.mutable_fish()->mutable_cast() =
-            ToProtocol({.x = water->x, .z = water->z});
-      }
-      connection.Send(fish);
-    } else if (npc == nullptr) {
-      // A tap on the ground keeps the target on a touch screen.
-      if (monster != nullptr || !TouchScreen()) {
-        const bool player = monster != nullptr && !monster->monster;
-        target_ = monster != nullptr && !player ? monster->id : 0;
-        target_player_ = player ? monster->id : 0;
-        // One swing for a click, and more while the button is down.
-        attack_due_ = click_attacks_ = monster != nullptr && InReach(*monster);
-      }
-    } else if (npc->animal) {
+    } else if (monster != nullptr) {
+      target_ = monster->monster ? monster->id : 0;
+      target_player_ = monster->monster ? 0 : monster->id;
+      // One swing for a click, and more while the button is down.
+      attack_due_ = click_attacks_ = InReach(*monster);
+    } else if (npc != nullptr && npc->animal) {
       WalkToAnimal(connection, *npc);
-    } else {
+    } else if (npc != nullptr) {
       windows_.Open(*npc, connection.quests());
     }
   }
-  if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-      knot == nullptr && now_.pointing != Pointing::kTerminal &&
-      !now_.pointed_node && input_.WalkHere()) {
+  if (open && input_.WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       const Vector3 wet = PickWater(terrain, ray).value_or(*ground);

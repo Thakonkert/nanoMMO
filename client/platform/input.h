@@ -29,6 +29,22 @@ inline constexpr int kHotbarKeys = 10;
 /// while a window has the keys.
 std::optional<int> PressedHotbarKey();
 
+/// A press of the mouse that turns out as a click or as a drag.
+class Press {
+ public:
+  void Start(Vector2 at);
+
+  /// Once per frame. True at the release of a press that stayed within
+  /// 5 points.
+  bool Update(Vector2 at, bool down);
+
+  bool dragging() const { return at_ && dragged_; }
+
+ private:
+  std::optional<Vector2> at_;
+  bool dragged_ = false;
+};
+
 /// Camera-relative, x to the right, z toward the camera, of a movement key by
 /// its index.
 Vector3 MovementOf(int key);
@@ -110,6 +126,15 @@ class Input {
   /// ```
   float Rising() const;
 
+  /// A press of the left button on open ground, or a tap there. The button
+  /// turns the camera while it is dragged from there, as the right one does. A
+  /// trackpad's drag with three fingers is a drag of the left button.
+  void PressGround();
+
+  /// True once after PressGround(), at the release of the button unless it was
+  /// dragged.
+  bool ClickedGround() const { return ground_clicked_; }
+
   /// PressedHotbarKey(), unless Typing().
   std::optional<int> HotbarKey() const;
 
@@ -127,7 +152,7 @@ class Input {
   float CameraTurn(float seconds) const;
 
   /// Radians. Positive raises the camera.
-  float CameraTilt() const;
+  float CameraTilt(float seconds) const;
 
   /// Fraction of the camera distance. Positive zooms in.
   float CameraZoom() const;
@@ -137,6 +162,9 @@ class Input {
 #endif
 
  private:
+  /// How far the mouse has dragged the camera in this frame, in points.
+  Vector2 Dragged() const;
+
 #ifdef __EMSCRIPTEN__
   static bool OnWheel(int type, const EmscriptenWheelEvent* event, void* input);
 #endif
@@ -144,6 +172,9 @@ class Input {
   Fingers fingers_;
   float wheel_ = 0.0f;
   bool menu_has_keys_ = false;
+  /// Of PressGround().
+  Press ground_;
+  bool ground_clicked_ = false;
 #ifdef __EMSCRIPTEN__
   // Emscripten's GLFW rounds each wheel event up to a whole notch.
   bool listening_ = false;
