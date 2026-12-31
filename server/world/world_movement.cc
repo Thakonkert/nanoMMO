@@ -284,6 +284,15 @@ void World::Drift(Player& player, std::chrono::nanoseconds time) {
   MoveTo(player, at);
 }
 
+Place World::Towards(const Player& player, Position to) const {
+  const Place from = PlaceOf(At(player));
+  const Place next = Round(scene_.built(), from, PlaceOf(to));
+  const float x = next.x - from.x;
+  const float z = next.z - from.z;
+  const float distance = std::max(std::hypot(x, z), 0.001f);
+  return {.x = x / distance, .z = z / distance};
+}
+
 void World::Follow(uint32_t id, Player& player, std::deque<Position>& way,
                    std::chrono::nanoseconds time) {
   player.steered = true;
@@ -295,8 +304,8 @@ void World::Follow(uint32_t id, Player& player, std::deque<Position>& way,
     const float share = std::min(distance / step, 1.0f);
     const Coordinate x = player.x;
     const Coordinate z = player.z;
-    Go(id, player, (next.x - x) / distance * share,
-       (next.z - z) / distance * share, true, false, time);
+    const auto [ahead_x, ahead_z] = Towards(player, next);
+    Go(id, player, ahead_x * share, ahead_z * share, true, false, time);
     // A corner this close is reached, while a longer way is blocked.
     if (player.x == x && player.z == z && distance > kRoundsOff) {
       way.clear();
@@ -372,8 +381,8 @@ void World::Approach(uint32_t id, Player& player, float reach,
   const float share = std::clamp(
       (distance - TargetGirth(player) - reach * kCloseIn) / step, 0.0f, 1.0f);
   const Position from = At(player);
-  Go(id, player, (to->x - player.x) / distance * share,
-     (to->z - player.z) / distance * share, true, false, time);
+  const auto [ahead_x, ahead_z] = Towards(player, *to);
+  Go(id, player, ahead_x * share, ahead_z * share, true, false, time);
   // Stops at the shore, since a swimmer can't use the skill.
   const Position at = At(player);
   const Terrain& tile = ground().At(at);

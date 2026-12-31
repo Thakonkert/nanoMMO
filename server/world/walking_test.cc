@@ -70,6 +70,31 @@ TEST(Walking, StopsAtWallsAndColumnsAndSlidesAlongThem) {
   EXPECT_EQ(at.x, 2.0f);
 }
 
+TEST(Walking, GoesRoundAColumnOnItsWay) {
+  const nanommo::Built built{.columns = {{.at = {}, .radius = 1.5f}}};
+  constexpr float kStep = 0.26f;
+  for (float turn = 0.0f; turn < 6.28f; turn += 0.1f) {
+    for (const float aside : {-1.8f, -0.4f, 0.0f, 0.7f, 2.5f}) {
+      const nanommo::Place to{.x = 6.0f * std::sin(turn),
+                              .z = 6.0f * std::cos(turn)};
+      nanommo::Place at{.x = -to.x + aside * std::cos(turn),
+                        .z = -to.z - aside * std::sin(turn)};
+      float way = 0.0f;
+      while (std::hypot(to.x - at.x, to.z - at.z) > kStep && way < 20.0f) {
+        const nanommo::Place next = nanommo::Round(built, at, to);
+        const float far = std::hypot(next.x - at.x, next.z - at.z);
+        at.x += kStep * (next.x - at.x) / far;
+        at.z += kStep * (next.z - at.z) / far;
+        way += kStep;
+        ASSERT_FALSE(nanommo::Blocks(built, at.x, at.z)) << turn << aside;
+      }
+      EXPECT_LT(way, 13.2f) << turn << " " << aside;
+    }
+  }
+  const nanommo::Place inside{.x = 0.5f};
+  EXPECT_EQ(nanommo::Round(built, {.x = 9.0f}, inside).x, inside.x);
+}
+
 TEST(Walking, SlidesAlongAWallAtAnyAngle) {
   const nanommo::Terrain flat;
   constexpr float kFar = 60.0f;

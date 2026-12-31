@@ -71,6 +71,37 @@ bool Blocks(const Built& built, float x, float z) {
   return false;
 }
 
+Place Round(const Built& built, Place from, Place to) {
+  // Meters, for the rounding of positions.
+  constexpr float kClear = 0.1f;
+  const float way = std::hypot(to.x - from.x, to.z - from.z);
+  if (way <= 0.0f) {
+    return to;
+  }
+  const Place ahead{.x = (to.x - from.x) / way, .z = (to.z - from.z) / way};
+  float nearest = way;
+  Place next = to;
+  for (const Column& column : built.columns) {
+    const float edge = column.radius + kBody + kClear;
+    const Place middle{.x = column.at.x - from.x, .z = column.at.z - from.z};
+    const float along = middle.x * ahead.x + middle.z * ahead.z;
+    const float aside = middle.x * ahead.z - middle.z * ahead.x;
+    if (along <= 0.0f || along >= nearest || std::abs(aside) >= edge ||
+        std::hypot(to.x - column.at.x, to.z - column.at.z) < edge) {
+      continue;
+    }
+    nearest = along;
+    // The tangent on the side that the line passes.
+    const float away = std::max(std::hypot(middle.x, middle.z), edge);
+    const float turn = std::asin(edge / away) * (aside > 0.0f ? -1.0f : 1.0f);
+    const float far = std::max(std::sqrt(away * away - edge * edge), 1.0f);
+    const float yaw = std::atan2(middle.x, middle.z) + turn;
+    next = {.x = from.x + far * std::sin(yaw),
+            .z = from.z + far * std::cos(yaw)};
+  }
+  return next;
+}
+
 void Walk(const WorldGround& ground, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built, float deepest) {
   const Storeys* storeys = ground.At(at).storeys();

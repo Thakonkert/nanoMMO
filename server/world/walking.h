@@ -58,6 +58,15 @@ struct Built {
 /// For a body with a radius of 0.4 m.
 bool Blocks(const Built& built, float x, float z);
 
+/// Where to go first on the way to `to`, past a column that is on the straight
+/// line there. Paths know the land's obstacles alone.
+///
+/// ```
+///            . x    to the edge of the column
+///   from o '  ( )        o to
+/// ```
+Place Round(const Built& built, Place from, Place to);
+
 /// Moves with collision, sliding along obstacles, by the rules of the land that
 /// each place is in. Updates the storey. Goes into water up to `deepest`.
 void Walk(const WorldGround& ground, Position& at, Coordinate to_x,

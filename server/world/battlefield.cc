@@ -35,6 +35,7 @@ void Battlefield::Reset() {
                   tower.faction());
     }
   }
+  barriers_->Enclose();
 }
 
 void Battlefield::Settle(std::chrono::nanoseconds time) {

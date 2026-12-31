@@ -23,20 +23,20 @@ Column ColliderAt(Position at, float girth) {
   return {.at = {.x = at.x.metres(), .z = at.z.metres()}, .radius = girth};
 }
 
-// The place next to a barrier for a player who was inside.
-Position Beside(const Column& barrier, Position at) {
+// The place next to a column for a player who was inside.
+Position Beside(const Column& column, Position at) {
   // Meters, clear of the rounding of positions in snapshots.
   constexpr float kClear = 0.05f;
-  const float edge = barrier.radius + Storeys::kBody + kClear;
-  const float dx = at.x.metres() - barrier.at.x;
-  const float dz = at.z.metres() - barrier.at.z;
+  const float edge = column.radius + Storeys::kBody + kClear;
+  const float dx = at.x.metres() - column.at.x;
+  const float dz = at.z.metres() - column.at.z;
   const float out = std::hypot(dx, dz);
   if (out >= edge) {
     return at;
   }
   const float share = out > 0.0f ? edge / out : 0.0f;
-  at.x = barrier.at.x + (out > 0.0f ? dx * share : edge);
-  at.z = barrier.at.z + dz * share;
+  at.x = column.at.x + (out > 0.0f ? dx * share : edge);
+  at.z = column.at.z + dz * share;
   return at;
 }
 
@@ -123,14 +123,15 @@ void Barriers::Restore(std::chrono::nanoseconds time) {
 
 void Barriers::Enclose() {
   Built built;
-  field_.units()
-      .view<const Tower, const Shields>(entt::exclude<Razed>)
-      .each([&built](const Tower& barrier, const Shields&) {
-        built.columns.push_back(ColliderAt(At(barrier), barrier.girth));
-      });
+  const entt::registry& units = field_.units();
+  units.view<const Tower>().each([&](entt::entity unit, const Tower& tower) {
+    if (!units.all_of<Shields, Razed>(unit)) {
+      built.columns.push_back(ColliderAt(At(tower), tower.girth));
+    }
+  });
   for (auto& [id, player] : scene_.players()) {
-    for (const Column& barrier : built.columns) {
-      MoveTo(player, Beside(barrier, At(player)));
+    for (const Column& column : built.columns) {
+      MoveTo(player, Beside(column, At(player)));
     }
   }
   scene_.Build(std::move(built));
@@ -140,8 +141,13 @@ Built BarriersIn(const protocol::World& seen, const MonsterTable& monsters) {
   Built built;
   for (const protocol::Monster& monster : seen.monsters()) {
     const auto kind = monsters.kinds.find(monster.kind());
-    if (kind != monsters.kinds.end() && kind->second.look().barrier() &&
-        monster.motion() != protocol::MOTION_DEAD) {
+    if (kind == monsters.kinds.end()) {
+      continue;
+    }
+    // The stump of a tower stays.
+    const monsters::Look& look = kind->second.look();
+    if (look.tower() ||
+        (look.barrier() && monster.motion() != protocol::MOTION_DEAD)) {
       built.columns.push_back(
           ColliderAt(PositionOf(monster), kind->second.fight().girth()));
     }
