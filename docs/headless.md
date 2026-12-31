@@ -8,7 +8,7 @@ what a client without a window would be for, as they share its messages to the s
 | Players in a world, for load or for company | `nanommo_bot`, which logs in, fights and quests over the same messages as the client | None, and it runs without a graphics card |
 | A picture or a film of a land | `nanommo_cinema`, which draws through the client's renderer ([Cinema](cinema.md)) | Hidden |
 | To test something that draws | A test with a hidden window and an `Offscreen` picture (`client/render/offscreen.h`) | Hidden |
-| To measure the client's frames | `nanommo_client_bench` ([The island](island.md#drawing-the-island-fast)) | Shown |
+| To measure the client's frames | `nanommo_client_bench` ([Benchmarking and profiling](benchmarking.md#frames-of-the-client)) | Hidden |
 | To measure what a land costs the client | `nanommo_client_bench lands` ([Benchmarking and profiling](benchmarking.md#what-a-land-costs-the-client)) | Hidden |
 
 ## Players without a picture
@@ -51,7 +51,7 @@ and on CI, `xvfb-run` starts a display in memory, where Mesa draws on the proces
 ```sh
 sudo apt install xvfb libgl1-mesa-dri
 xvfb-run -a ctest --preset release
-xvfb-run -a ./build/bin/nanommo_client_bench 1200
+xvfb-run -a ./build/bin/nanommo_client_bench 40
 ```
 
 The Dockerfile runs the client's tests this way. The client starts under `xvfb-run` as well, which is how

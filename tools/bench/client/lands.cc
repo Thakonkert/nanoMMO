@@ -23,6 +23,7 @@
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "tools/bench/client/frame.h"
 #include "tools/bench/client/memory.h"
 
 namespace nanommo {
@@ -30,13 +31,6 @@ namespace nanommo {
 namespace {
 
 using Clock = std::chrono::steady_clock;
-
-constexpr int kWidth = 1920;
-constexpr int kHeight = 1080;
-
-double Milliseconds(Clock::duration took) {
-  return std::chrono::duration<double, std::milli>(took).count();
-}
 
 // Over what was there before, which can be more.
 double Megabytes(std::size_t bytes, std::size_t before) {
@@ -71,25 +65,6 @@ struct Cost {
     return sum;
   }
 };
-
-// Draws a frame as the game does, and waits for it.
-double DrawFrame(Renderer& renderer, PostProcess& post, const Drawing& drawing,
-                 const RenderTexture2D& picture) {
-  const Clock::time_point start = Clock::now();
-  renderer.set_shadows(drawing.shadows);
-  renderer.set_soft_light(drawing.soft_light);
-  renderer.set_reflections(drawing.reflections);
-  renderer.set_grass(drawing.grass);
-  renderer.set_leaves(drawing.leaves);
-  post.Begin(drawing, kWidth, kHeight);
-  post.set_sun(renderer.camera(), renderer.atmosphere());
-  renderer.set_heat(post.heat());
-  renderer.Draw();
-  post.End();
-  post.DrawOnto(picture);
-  FinishGpu();
-  return Milliseconds(Clock::now() - start);
-}
 
 void LookAcross(Renderer& renderer, const Terrain& terrain) {
   constexpr float kFrom = 40.0f;
@@ -171,12 +146,13 @@ Cost Measure(Renderer& renderer, PostProcess& post,
   WeighParts(renderer, *terrain, land, cost);
 
   LookAcross(renderer, *terrain);
-  cost.first_frame_ms = DrawFrame(renderer, post, Drawing{}, picture);
+  cost.first_frame_ms = DrawFrame(renderer, post, Drawing{}, picture).whole;
   constexpr int kLater = 20;
   cost.later_frame_ms = cost.first_frame_ms;
   for (int frame = 0; frame < kLater; ++frame) {
-    cost.later_frame_ms = std::min(
-        cost.later_frame_ms, DrawFrame(renderer, post, Drawing{}, picture));
+    cost.later_frame_ms =
+        std::min(cost.later_frame_ms,
+                 DrawFrame(renderer, post, Drawing{}, picture).whole);
   }
   return cost;
 }
@@ -234,7 +210,7 @@ void PrintCosts(const std::vector<Cost>& costs) {
 }  // namespace
 
 void MeasureLands(const Content& content, uint32_t seed, int runs) {
-  const RenderTexture2D picture = LoadRenderTexture(kWidth, kHeight);
+  const RenderTexture2D picture = LoadRenderTexture(kBenchWidth, kBenchHeight);
   const GpuBytes bare = GpuBytesInUse();
   const std::size_t bare_heap = HeapBytes();
   Renderer renderer(content);
@@ -259,7 +235,7 @@ void MeasureLands(const Content& content, uint32_t seed, int runs) {
   std::cout << std::format(
       "\n| GPU at {} x {}, MB | The land | Its targets |\n"
       "|---|---|---|\n",
-      kWidth, kHeight);
+      kBenchWidth, kBenchHeight);
   for (const auto& [name, quality] :
        {std::pair{"Low", Quality::kLow}, std::pair{"Medium", Quality::kMedium},
         std::pair{"High", Quality::kHigh}}) {

@@ -15,6 +15,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -364,8 +365,32 @@ double Over(const std::vector<float>& values, float limit) {
                    static_cast<double>(values.size());
 }
 
-void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
-             double seconds, const Link& link) {
+struct Result {
+  double kilobytes_a_second = 0.0;
+  double datagrams = 0.0;
+  double own_bytes = 0.0;
+  // Units a world.
+  double whole = 0.0;
+  double moved = 0.0;
+  double still = 0.0;
+  double held = 0.0;
+  // Milliseconds a tick.
+  double tick = 0.0;
+  double tick_p99 = 0.0;
+  double step = 0.0;
+  double serialize = 0.0;
+  double choose = 0.0;
+  double split = 0.0;
+  // Percent of the drawn speeds, and the rest in meters and seconds.
+  double speeds_off = 0.0;
+  double speed_p99 = 0.0;
+  double place_p99 = 0.0;
+  double behind = 0.0;
+  double slips_p99 = 0.0;
+};
+
+Result Measure(std::shared_ptr<const Content> content, uint32_t size,
+               bool stops, double seconds, const Link& link) {
   using Clock = std::chrono::steady_clock;
   World world(1, Terrain(1, PlainShape(content->world)), content);
   for (uint32_t i = 0; i < kMonsters; ++i) {
@@ -386,6 +411,7 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
   Truth truth;
   Scores scores;
   Tally tally;
+  Clock::duration stepping{0};
   Clock::duration serializing{0};
   Clock::duration choosing{0};
   Clock::duration splitting{0};
@@ -393,12 +419,17 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
   std::size_t own_bytes = 0;
   std::size_t datagrams = 0;
   int ticks = 0;
+  // Milliseconds of all parts together.
+  std::vector<float> whole_ticks;
   for (int tick = 0; tick * kTickSeconds < seconds; ++tick) {
     const double now = kEpoch + tick * kTickSeconds;
     crowd.Steer(tick);
+    const Clock::time_point stepped = Clock::now();
     world.Step(kTick);
+    Clock::duration whole = Clock::now() - stepped;
     truth.Record(now, world);
     const bool counted = now >= kEpoch + kWarmUp;
+    stepping += counted ? whole : Clock::duration{0};
     if (!counted) {
       tally = {};
     }
@@ -412,7 +443,9 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
       units.emplace(kMonsterKeys + id, Serialize(id, monster));
     }
     views.Fill(world.players(), world.monsters(), {});
-    serializing += counted ? Clock::now() - start : Clock::duration{0};
+    const Clock::duration serialized = Clock::now() - start;
+    serializing += counted ? serialized : Clock::duration{0};
+    whole += serialized;
     const auto sent = static_cast<int64_t>(std::llround(now * 1e6));
     for (const auto& [cell, view] : views) {
       const Position middle = MiddleOf(cell);
@@ -433,7 +466,6 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
             YouIn(id, player, 1, 0, static_cast<uint32_t>(tick), middle);
         you.set_changes(chosen.changes);
         const std::string own = you.SerializeAsString();
-        const auto wrote = Clock::now();
         const std::vector<std::string> parts =
             Split(chosen.pieces, origin, sent, own.size());
         const auto split = Clock::now();
@@ -448,11 +480,16 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
                         parts.size(), part + own);
           }
         }
+        whole += split - from;
         if (counted) {
           choosing += chose - from;
-          splitting += split - wrote;
+          splitting += split - chose;
         }
       }
+    }
+    if (counted) {
+      whole_ticks.push_back(static_cast<float>(
+          std::chrono::duration<double, std::milli>(whole).count()));
     }
     for (Client& client : clients) {
       client.Run(now + kTickSeconds, link, random, truth, scores);
@@ -462,33 +499,76 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
   const auto per_tick = [ticks](Clock::duration spent) {
     return std::chrono::duration<double, std::milli>(spent).count() / ticks;
   };
+  return {
+      .kilobytes_a_second = bytes / worlds * 20 / 1000,
+      .datagrams = datagrams / worlds,
+      .own_bytes = own_bytes / std::max(1.0, static_cast<double>(datagrams)),
+      .whole = tally.whole / worlds,
+      .moved = tally.moved / worlds,
+      .still = tally.still / worlds,
+      .held = tally.held / worlds,
+      .tick = per_tick(stepping + serializing + choosing + splitting),
+      .tick_p99 = Share(whole_ticks, 0.99),
+      .step = per_tick(stepping),
+      .serialize = per_tick(serializing),
+      .choose = per_tick(choosing),
+      .split = per_tick(splitting),
+      .speeds_off = Over(scores.speed_errors, 1.0f),
+      .speed_p99 = Share(scores.speed_errors, 0.99),
+      .place_p99 = Share(scores.place_errors, 0.99),
+      .behind = Share(scores.behind, 0.5),
+      .slips_p99 = Share(scores.slips, 0.99),
+  };
+}
+
+void PrintLine(uint32_t size, bool stops, const Link& link, const Result& got) {
   std::printf(
       "%4u %-6s %-14s | %6.1f KB/s, %5.2f datagrams, own %4.0f B, whole %5.1f "
-      "moved %5.1f still %5.1f held %5.1f | ms a tick: serialize %.2f "
-      "choose %.2f split %.2f | off by over 1 m/s %5.2f%%, p99 %5.2f m/s, "
-      "place p99 %5.1f cm | behind %3.0f ms, clock slips p99 %4.1f%%\n",
-      size, stops ? "stops" : "moves", link.name, bytes / worlds * 20 / 1000,
-      datagrams / worlds,
-      own_bytes / std::max(1.0, static_cast<double>(datagrams)),
-      tally.whole / worlds, tally.moved / worlds, tally.still / worlds,
-      tally.held / worlds, per_tick(serializing), per_tick(choosing),
-      per_tick(splitting), Over(scores.speed_errors, 1.0f),
-      Share(scores.speed_errors, 0.99),
-      100.0 * Share(scores.place_errors, 0.99),
-      1000.0 * Share(scores.behind, 0.5), 100.0 * Share(scores.slips, 0.99));
+      "moved %5.1f still %5.1f held %5.1f | ms a tick: %.2f, p99 %.2f, step "
+      "%.2f serialize %.2f choose %.2f split %.2f | off by over 1 m/s %5.2f%%, "
+      "p99 %5.2f m/s, place p99 %5.1f cm | behind %3.0f ms, clock slips p99 "
+      "%4.1f%%\n",
+      size, stops ? "stops" : "moves", link.name, got.kilobytes_a_second,
+      got.datagrams, got.own_bytes, got.whole, got.moved, got.still, got.held,
+      got.tick, got.tick_p99, got.step, got.serialize, got.choose, got.split,
+      got.speeds_off, got.speed_p99, 100.0 * got.place_p99, 1000.0 * got.behind,
+      100.0 * got.slips_p99);
   std::fflush(stdout);
+}
+
+// How a tick grows with the crowd, as a table for docs/performance.md.
+void PrintCrowds(const std::shared_ptr<const Content>& content,
+                 double seconds) {
+  std::printf(
+      "| Players | Mean tick | p99 | The world's step | Serializing | Choosing "
+      "for each client | Cutting into datagrams | A player a second |\n"
+      "|---|---|---|---|---|---|---|---|\n");
+  for (const uint32_t size : {50u, 100u, 200u, 400u, 600u, 800u, 1000u}) {
+    const Result got =
+        Measure(content, size, false, seconds,
+                {.name = "lan", .delay = 0.0005, .jitter = 0.002});
+    std::printf(
+        "| %u | %.2f ms | %.2f ms | %.2f ms | %.2f ms | %.2f ms | %.2f ms "
+        "| %.0f KB |\n",
+        size, got.tick, got.tick_p99, got.step, got.serialize, got.choose,
+        got.split, got.kilobytes_a_second);
+    std::fflush(stdout);
+  }
 }
 
 }  // namespace
 }  // namespace nanommo
 
 int main(int argc, char* argv[]) {
+  const bool crowds = argc > 2 && std::string_view(argv[2]) == "crowds";
   int size = 106;
-  int seconds = 30;
+  int seconds = crowds ? 15 : 30;
   if (argc < 2 || argc > 4 ||
-      (argc > 2 && (!absl::SimpleAtoi(argv[2], &size) || size < 4)) ||
+      (!crowds && argc > 2 &&
+       (!absl::SimpleAtoi(argv[2], &size) || size < 4)) ||
       (argc > 3 && (!absl::SimpleAtoi(argv[3], &seconds) || seconds < 5))) {
-    std::cerr << "usage: nanommo_network_bench <content> [walkers] [seconds]\n";
+    std::cerr << "usage: nanommo_network_bench <content> [walkers] [seconds]\n"
+                 "       nanommo_network_bench <content> crowds [seconds]\n";
     return 1;
   }
   const absl::StatusOr<nanommo::Content> read = nanommo::ReadContent(argv[1]);
@@ -497,9 +577,14 @@ int main(int argc, char* argv[]) {
     return 1;
   }
   const auto content = std::make_shared<const nanommo::Content>(*read);
+  if (crowds) {
+    nanommo::PrintCrowds(content, seconds);
+    return 0;
+  }
+  const auto walkers = static_cast<uint32_t>(size);
+  const nanommo::Link lan{.name = "lan", .delay = 0.0005, .jitter = 0.002};
   for (const nanommo::Link& link :
-       {nanommo::Link{.name = "lan", .delay = 0.0005, .jitter = 0.002},
-        nanommo::Link{.name = "50 ms", .delay = 0.025, .jitter = 0.005},
+       {lan, nanommo::Link{.name = "50 ms", .delay = 0.025, .jitter = 0.005},
         nanommo::Link{
             .name = "50 ms, 2%", .delay = 0.025, .jitter = 0.005, .loss = 0.02},
         nanommo::Link{
@@ -508,10 +593,11 @@ int main(int argc, char* argv[]) {
                       .delay = 0.025,
                       .jitter = 0.05,
                       .loss = 0.05}}) {
-    nanommo::Measure(content, static_cast<uint32_t>(size), false, seconds,
-                     link);
+    nanommo::PrintLine(
+        walkers, false, link,
+        nanommo::Measure(content, walkers, false, seconds, link));
   }
-  nanommo::Measure(content, static_cast<uint32_t>(size), true, seconds,
-                   {.name = "lan", .delay = 0.0005, .jitter = 0.002});
+  nanommo::PrintLine(walkers, true, lan,
+                     nanommo::Measure(content, walkers, true, seconds, lan));
   return 0;
 }

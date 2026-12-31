@@ -557,29 +557,5 @@ with the trees moved into place. Per frame it draws the chunks nearer than full 
 Meadows, and inside the camera's view. A chunk is out of view when all eight corners of its box are
 past the same side of the screen, nearer than the near plane, or past the far one.
 
-`nanommo_client_bench`, from `tools/bench/client`, measures it. It walks once around the island middle at 80 metres, the camera
-looking over the player at the middle, draws the same frames each run as fast as it can, and prints
-frames per second, the median and 99th percentile frame time, and draws and triangles per frame. It
-takes the frame count (1200 by default), the seed and a JSON output file.
-
-```bash
-./build/bin/nanommo_client_bench
-./build/bin/nanommo_client_bench 1200 1 tools/bench/results/frames.json
-```
-
-Build as Release (`-DCMAKE_BUILD_TYPE=Release`) to measure.
-
-| Setup | Draws per frame | Triangles per frame | Median frame time |
-|---|---|---|---|
-| A draw per tree, ground as one mesh, M4 Pro | 1518 | 369,086 | 1.7 ms |
-| Chunks, M4 Pro | 20 | about 62,000 | 0.25 ms |
-| A draw per tree, Docker with Mesa's llvmpipe | | | 14.8 ms |
-| Chunks, Docker with Mesa's llvmpipe | | | 13.0 ms |
-
-On llvmpipe the CPU spends most of its time on pixels, not triangles, which keeps the gain small.
-
-```bash
-docker build --target build -t nanommo-build .
-docker run --rm nanommo-build xvfb-run --auto-servernum -s "-screen 0 1280x720x24" \
-  ./build/bin/nanommo_client_bench 300
-```
+[Frames of the client](benchmarking.md#frames-of-the-client) measures what a frame of each land takes, with
+its draw calls and triangles.

@@ -5,7 +5,7 @@ Scripts that measure the stack from `compose.yaml`, and benchmarks that run with
 ## Scripts
 
 `load.sh`, `loss.sh` and `chaos.sh` start bots, read the results from Prometheus and print JSON. They
-need `curl` and `jq`.
+need `curl` and `jq`. `sample.py` needs Python 3 and Docker, and prints Markdown tables.
 
 | Script | Arguments | What it does |
 |---|---|---|
@@ -14,6 +14,7 @@ need `curl` and `jq`.
 | `chaos.sh` | `<experiment> [seconds]`, or `restore` | Puts in a fault, such as a Redis that hangs, and reports the recovery |
 | `netem.sh` | `[delay in ms] [loss in %]`, 50 and 0 by default | Delays and drops the server's packets, from the `netem` service |
 | `profile.sh` | `[name] [seconds]`, `server` and 10 by default | Samples the server with perf and draws a flame graph, inside the `profile` image |
+| `sample.py` | `[seconds] [compose project]`, 60 and `nanommo` by default | Reads the CPU, memory, network and ticks of a running stack twice and prints the difference, without Prometheus |
 
 ```bash
 docker compose up -d --build
@@ -28,20 +29,22 @@ docker compose run --rm netem 50 5   # 50 ms and 5%, and 0 0 undoes it
 
 | Program | Arguments | What it measures |
 |---|---|---|
-| `nanommo_client_bench`, in `client/` | `[frames] [seed] [results.json]`, 1200 and 1 by default | The client's frame time, draws and triangles along a fixed camera path |
+| `nanommo_client_bench`, in `client/` | `[frames] [seed]`, 480 and 1 by default | The client's frame time, draw calls and triangles in each land and with a crowd in the town, in a hidden window |
 | `nanommo_client_bench lands` | `[runs] [seed]`, 5 and 1 by default | The time and memory that each land takes in the client, in a hidden window |
 | `nanommo_network_bench`, in `network/` | `<content> [walkers] [seconds]`, 106 and 30 by default | Bandwidth and smoothness for a crowd, with the server's and the client's network code over a simulated link |
+| `nanommo_network_bench <content> crowds` | `[seconds]`, 15 by default | The server's time and bandwidth for 50 to 1,000 players in one field |
 | `nanommo_spiders_bench`, in `spiders/` | `[spiders]`, 16 by default | CPU time a frame of the client's spiders |
 
 ```bash
 cmake --preset release
 cmake --build --preset release --target nanommo_client_bench nanommo_network_bench nanommo_spiders_bench
-./build/bin/nanommo_client_bench 1200 1 tools/bench/results/frames.json
+./build/bin/nanommo_client_bench
 ./build/bin/nanommo_client_bench lands
 ./build/bin/nanommo_network_bench data 106 30
+./build/bin/nanommo_network_bench data crowds
 ./build/bin/nanommo_spiders_bench 16
 ```
 
 [Benchmarking and profiling](../../docs/benchmarking.md) has the fields of the reports, the chaos
 experiments, the profile setup and past results. [Networking](../../docs/networking.md) covers packet
-loss, [The island](../../docs/island.md) the client and [Spiders](../../docs/ai/spiders.md) the spiders.
+loss and [Spiders](../../docs/ai/spiders.md) the spiders.
