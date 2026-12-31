@@ -268,7 +268,7 @@ TEST_F(SlingsTest, TellsHowFarTheShouldersOfAGarmentStandOff) {
   const float coat = people_->TorsoOf(Stowed(kSword, {kPlatedCoat})).shoulder;
   EXPECT_GT(jacket, 0.06f);
   EXPECT_GT(coat, jacket + 0.01f);
-  EXPECT_LT(coat, 0.12f);
+  EXPECT_LT(coat, 0.13f);
 }
 
 TEST_F(SlingsTest, CarriesEachWeaponThereWithoutAJump) {

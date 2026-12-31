@@ -197,37 +197,101 @@ message Part {
   Plumes plumes = 16;
 }
 
-// Parameters of procedural hair. Unit is the head radius, from the head's
-// center, with 1 at the crown.
-message Locks {
-  float line_front = 1;
-  float line_temple = 2;
-  float line_side = 3;
-  float line_back = 4;
-  // Height of the hair's lower end.
-  float end_front = 5;
-  float end_temple = 6;
-  float end_side = 7;
-  float end_back = 8;
-  float gravity = 9;
-  float lift = 10;
-  float flare = 11;
-  // Half width of a lock.
-  float width = 12;
-  float thickness = 13;
+// Heights around the head, in head radii from its middle, with 1 at the crown.
+message Heights {
+  float front = 1;
+  float temple = 2;
+  float side = 3;
+  float back = 4;
+}
+
+// Locks of one length, side by side along the hairline. They lie on those of
+// the layers before.
+message Layer {
+  uint32 count = 1;
+  // Where they grow, from 0 at the parting to 1 at the hairline.
+  float at = 2;
+  // Half widths and thickness of a lock. Head radii.
+  float width = 3;
+  float thickness = 4;
+  // Where the tips are.
+  Heights ends = 5;
+  // Most that a tip is above or below that.
+  float uneven = 6;
+  // Head radii off the scalp.
+  float lift = 7;
+  // How fast a lock turns down once it leaves the scalp, per step.
+  float gravity = 8;
+  // Degrees by which the locks over the face turn to the figure's left, and
+  // away from the parting to both sides.
+  float sweep = 9;
+  float apart = 18;
+  // Head radii that the tips turn outward, or inward under 0.
+  float flick = 10;
+  // Head radii to the sides, and the waves along a lock.
+  float wave = 11;
+  float waves = 12;
+  // Share of the way that the tips of neighbors come together, in pairs.
+  float clump = 13;
+  // Where a lock begins to taper, from 0 at its root to 1 at its tip.
   float taper = 14;
-  float min_length = 15;
-  float volume = 16;
+  // Most length of a lock. 0 for as far as `ends`.
+  float length = 15;
+  // Degrees around the head from the front, for a layer that is on a part of
+  // it. Both 0 for all around.
+  float from = 16;
+  float to = 17;
+  // They go from the hairline to the tie of the tail.
+  bool tied = 19;
+}
+
+// Hair that is tied together at a place on the head.
+message Tail {
+  // Direction of the tie from the middle of the head.
+  Offset at = 1;
+  uint32 count = 2;
+  float length = 3;
+  float width = 4;
+  float thickness = 5;
+  // Head radii between the locks at the widest place.
+  float spread = 6;
+  float gravity = 7;
+  // How far it stands off before it falls.
+  float lift = 8;
+  float wave = 9;
+  // A plait in place of loose locks.
+  bool plait = 10;
+  // Combed there without a string, side by side over this width.
+  bool loose = 11;
+  float fan = 12;
+}
+
+message Beard {
+  // Heights of its upper end on the cheeks and at the chin.
+  float cheek = 1;
+  float chin = 2;
+  float thickness = 3;
+  // How far the locks hang below the chin.
+  float length = 4;
+  uint32 count = 5;
+  bool moustache = 6;
+}
+
+// Hair in locks that fall to both sides of a parting, for a head that is a
+// ball of radius 1. HeadShape gives them the outline of a head.
+message Locks {
+  // Directions from the middle of the head to the ends of the parting.
+  Offset front = 1;
+  Offset crown = 2;
+  Heights line = 3;
+  // How far the hair stands off the head.
+  float volume = 4;
+  // From the lowest to the highest.
+  repeated Layer layers = 5;
+  Tail tail = 6;
+  Beard beard = 7;
   // Locks follow the scalp while the y of its normal is above this.
-  float hug = 17;
-  // Totals for the head.
-  uint32 roots = 18;
-  uint32 triangles = 19;
-  // Length of a ponytail. 0 for none.
-  float tail = 20;
-  // Thickness of a beard. 0 for none.
-  float beard = 21;
-  bool bald = 22;
+  float hug = 8;
 }
 
 // White is replaced by the hair color. No parts and no locks means bald.
@@ -320,6 +384,10 @@ message Head {
   float flat_chin = 10;
   // Height of the edge down the middle of the face. 0 for none.
   float ridge = 11;
+  // Scales the head and what is on it, about its joint. 0 for 1.
+  float size = 12;
+  // Moves them up, for a longer neck.
+  float raise = 13;
 }
 
 message Figures {

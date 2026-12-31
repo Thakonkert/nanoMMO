@@ -192,9 +192,10 @@ second.
 
 ## Examples
 
-The Short hair falls a little over the brow and the ears. Its `locks` set the hairline and where the
-locks end, at the front, temples, sides and back, in units of the radius of the head, with how they
-fall, how wide and thick they are, and the triangles the grown mesh is brought down to.
+The Short hair falls a little over the brow and the ears. Its `locks` have the parting, the hairline at the front,
+temples, sides and back, in units of the radius of the head, and the layers from the lowest to the highest. A layer
+has the count of its locks, where they grow, how wide and thick they are, where they end and how they fall
+([Figures and moves](figures.md)).
 
 ```protobuf
 --8<-- "data/figures.txtpb:short"
@@ -212,7 +213,7 @@ radii of the body.
 | File | Rule | Error |
 |---|---|---|
 | figures | A part has a bone, a shape, an end and a radius at each end for a limb, a size each way for a ball, for a shell two or more rings with a width, on joints of the rig, with straps that end within them, and for a sheet facets of three or more corners | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way`, `a shell on the <bone> needs two rings`, `a shell on the <bone> has a ring without a width`, `a shell on the <bone> shares a ring with no joint, or by more than all of it`, `a shell on the <bone> has a strap past its rings`, `a shell on the <bone> has a strap without a width`, `a sheet on the <bone> has no facets`, `a sheet on the <bone> has a facet with fewer than three corners`, `a sheet on the <bone> has lines without a width, or wider than their spacing` |
-| figures | A hair's locks are well formed | `a way to wear the hair: <what is wrong>` |
+| figures | The parts of a hair are well formed, and a layer of its locks has two or more with a width and a thickness | `a way to wear the hair: <what is wrong>`, `the locks of the hair <name> need a count of two or more, a width and a thickness` |
 | figures | The outline of an eye and of a mouth is convex and clockwise, or empty for a mouth | `eyes need an outline that is convex and clockwise from the front`, `a mouth needs an outline that is convex and clockwise from the front` |
 | figures | A preset picks from the lists of eyes, lines and mouths | `a preset has eyes, eye lines or a mouth past the end of their list` |
 | figures | The `head` has all of its sizes above 0 and exponents of at least 1 | `the head needs each of its sizes, and exponents from 1` |

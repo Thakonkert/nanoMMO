@@ -15,14 +15,16 @@ namespace nanommo {
 struct HeadBall {
   Vector3 middle{};
   float radius = 0.0f;
+  /// Where the neck ends.
+  Vector3 joint{};
 };
 
 HeadBall HeadBallOf(const Model& model, const std::vector<figures::Part>& body,
                     float metre);
 
-/// Deforms space so that the head's ball gets the outline of a head. Hair and
-/// hats, which are made for the ball, go through it too. It moves nothing
-/// farther than kEnd radii from the middle.
+/// Deforms space so that the head's ball gets the outline and the size of a
+/// head. Hair and hats, which are made for the ball, go through it too. It
+/// moves nothing farther than kEnd radii from the middle.
 class HeadShape {
  public:
   static constexpr float kEnd = 1.9f;
@@ -49,6 +51,10 @@ class HeadShape {
  private:
   // Radius of the outline along a unit vector, in head radii.
   float Reach(Vector3 way) const;
+
+  // By the size of the head and the length of the neck, `pull` from 1 on the
+  // head to 0 where nothing moves.
+  Vector3 Sized(Vector3 p, float pull) const;
 
   figures::Head head_;
   HeadBall ball_;

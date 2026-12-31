@@ -121,7 +121,7 @@ a joint the rig lacks.
   round head. The pieces join the mesh of the clothes and the hair (`Outfits`), which keeps a figure at one draw
   call.
 
-  ![Four faces with a full mouth, a straight one, a smile and none, under olive, rectangular and round eyes](screens/faces.webp)
+  ![Four faces without a mouth, with a full one, a straight one and a smile, under olive, rectangular and round eyes](screens/faces.webp)
 - The `ridge` of the head brings the middle of the face forward to an edge from the forehead to the chin, by a
   tenth of the head's radius at the nose and less on the forehead, where the hair lies. The ball of the head is cut
   there and at the ears, and the `half_color` of the face is multiplied into the left half, which shows the middle
@@ -129,29 +129,35 @@ a joint the rig lacks.
   their side, for light that differs between the halves.
 - `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
   distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
-  bone, and exponents that flatten the top, the face and the chin. `HeadShape` in `client/figures/head.cc` is a
+  bone, and exponents that flatten the top, the face and the chin. Its `size` scales the head about its joint, with
+  the ears, hair and hats, and `raise` lengthens the neck, which makes a person six heads tall. `HeadShape` in `client/figures/head.cc` is a
   map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
   and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
   hats are therefore made for a ball and fit all outlines.
-- A hairstyle with `locks` is grown by `Grow` in `client/figures/hair.cc`, in units of the head's
-  radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
-  tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
-  thickest build's body, with an optional tail and beard. Surface nets mesh the field on a 0.03 grid,
-  sampled closely near the surface and coarsely elsewhere, and meshoptimizer brings it down to the style's
-  `triangles`. Triangles are shaded per lock, darker in the seams between locks and near the head,
-  and all corners are bound to the head bone. Each style grows once for all builds, behind the
-  [loading screen](interface.md#the-loading-screen). The long one takes 0.1 s on one core of an M4 Pro and the short
-  one half of that, on up to eight threads, or on one in the browser.
-- `Lit` in `client/figures/hair.cc` puts light on the hair. Half of the locks have a stretch in the full
-  color of the hair, at a height and of a length picked by the lock, and the rest of the hair is at 86% of it.
-  It does this in four ways, and the id of a character picks one, for two people with the same hairstyle and
-  color to differ. The shader gives it half of its strength.
-- `FlatHair` in `client/shaders/flat.glsl` draws strands on the hair and the beard, in a darker and a lighter tone.
-  They run down on all sides from a crown 3.5 cm behind the middle of the head, as noise over the angle around it
-  that is stretched along the height. The color of the hair picks where they lie, and how far they bend from
-  nearly straight to waves. They fade out from 10 to 24 m from the camera.
+- A hairstyle with `locks` is laid by `Grow` in `client/figures/hair.cc`, in units of the head's radius. It has one to four
+  layers of locks, from 7 to 30 each, and a style takes 1,600 to 2,500 triangles, with 1,200 more for a beard.
 
-  ![Six hairstyles and colors from the front and the back, with strands that run down from the crown](screens/hair.webp)
+  ```
+        crown                 a root lies between the parting (0) and the
+    front ._._. parting       hairline (1), at the `at` of its layer
+      .-'  | | '-.
+     /  \  | |  / \           a lock goes on in that direction along the
+    |    v v v v   |  hairline  scalp, over the layers below, until the head
+     \   . . . .  /            faces down more than `hug`, and then falls
+        tips at `ends`, `uneven` by lock
+  ```
+
+  A lock is a ribbon with a raised back that tapers to a tip. Its path stays outside of the head, the layers under
+  it and the shoulders of the body. A cap under the locks closes the gaps between them. A style can tie its hair to a
+  `tail` of loose locks or a plait, and have a `beard`. All corners are bound to the head bone. Each style is laid
+  once for all builds, within a few milliseconds.
+- `ToneOf` gives locks a brightness from 86% to 108% of the color of the hair. The id of a character picks one of four
+  ways to do it, for two people with the same hairstyle and color to differ.
+- `FlatHair` in `client/shaders/flat.glsl` draws the hair and the beard matte, with strands in a darker and a lighter
+  tone that run along the lock, and a dark line at its edges, which tells it from the next. The alpha of a corner has
+  the place across the lock for that. Strands and lines fade out from 10 to 24 m from the camera.
+
+  ![The twelve hairstyles in two rows of six, each from the front and from the back](screens/hair.webp)
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
