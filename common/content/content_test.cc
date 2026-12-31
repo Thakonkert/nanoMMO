@@ -462,6 +462,21 @@ TEST(Content, ChecksThePiecesOfEachBodyAgainstItsOwnRig) {
             "doesn't have");
 }
 
+TEST(Content, ChecksTheTackOfAMountAgainstTheRigOfItsBody) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  constexpr uint32_t kChestnutHorse = 37;
+  nanommo::figures::Part& strap =
+      *content.items.by_id.at(kChestnutHorse).mutable_mount()->add_tack();
+  strap = content.items.by_id.at(kChestnutHorse).mount().tack(0);
+  strap.set_bone("Neck2");
+  EXPECT_TRUE(nanommo::CheckContent(content).ok())
+      << nanommo::CheckContent(content).message();
+  strap.set_bone("LeftForeArm");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the tack of the Chestnut Horse has a part on a joint LeftForeArm "
+            "that isn't in the rig");
+}
+
 TEST(Content, HashesThePosesOfFishing) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);

@@ -383,6 +383,12 @@ absl::Status CheckParts(const Content& content) {
       rigged = CheckJoints(joints, item.look().hood(),
                            absl::StrCat("the hood of the ", item.name()));
     }
+    const auto ridden = content.monsters.bodies.find(item.mount().body());
+    if (rigged.ok() && ridden != content.monsters.bodies.end()) {
+      rigged = CheckJoints(JointNames(RigOf(content, ridden->second)),
+                           item.mount().tack(),
+                           absl::StrCat("the tack of the ", item.name()));
+    }
   }
   for (const auto& [name, body] : content.monsters.bodies) {
     if (rigged.ok()) {

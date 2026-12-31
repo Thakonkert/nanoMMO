@@ -12,10 +12,15 @@
 #include "client/figures/characters.h"
 #include "client/figures/lazy_characters.h"
 #include "client/figures/summons.h"
+#include "common/content/items.pb.h"
+#include "common/content/monsters.pb.h"
 
 namespace nanommo {
 
 class Weather;
+
+/// The body with the mount's saddle, bridle and reins on it.
+monsters::Body Tacked(monsters::Body body, const items::Mount& mount);
 
 /// The mounts of the riders in view. The server sends what a player wears, and
 /// a mount among it is under them from then on.
