@@ -103,6 +103,9 @@ uniform float wetness;
 uniform float raining;
 // The color of the snow on the leaves, and the share of them under it.
 uniform vec4 snowed;
+// To where foliage.vert covers the crowns with leaves, in meters, and 0 where it
+// doesn't.
+uniform float leafed;
 // 1 for a camera under water.
 uniform float underwater;
 uniform vec3 eye;
@@ -600,6 +603,10 @@ void main() {
       mass = snowed.rgb;
       kind = kSnowed;
     }
+  }
+  if (leaves && leafed > 0.0) {
+    // Dark up close, as the inside of a crown that shows between its leaves.
+    mass *= mix(0.6, 1.0, smoothstep(0.2 * leafed, leafed, distance(eye, world)));
   }
   vec3 worn = vec3(1.0);
 #ifdef INSTANCED

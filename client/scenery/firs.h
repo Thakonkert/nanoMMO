@@ -8,6 +8,7 @@
 #include "google/protobuf/repeated_ptr_field.h"
 
 #include "client/render/triangles.h"
+#include "client/scenery/leafage.h"
 #include "client/scenery/roots.h"
 #include "client/scenery/shapes.h"
 #include "common/content/world.pb.h"
@@ -26,12 +27,17 @@ struct Dressing {
     int round = 0;
   };
   std::vector<Bough> boughs;
+  /// The tiers of a fir, for its needles.
+  std::vector<LeafClump> tiers;
   /// The presents lie from presents to presents + spread out.
   float presents = 1.0f;
   float spread = 0.4f;
   float ground = 0.0f;
   Butt butt;
 };
+
+/// Length of a spray of its needles, in meters.
+float SprayOf(const world::Fir& fir);
 
 /// In meters, the ground lies `under` the frame, players come as near as
 /// `solid`, and lift is extra length.

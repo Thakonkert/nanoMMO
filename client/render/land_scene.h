@@ -39,6 +39,7 @@
 #include "client/scenery/fish.h"
 #include "client/scenery/flames.h"
 #include "client/scenery/flocks.h"
+#include "client/scenery/foliage.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground_map.h"
 #include "client/scenery/lamplight.h"
@@ -303,6 +304,7 @@ class LandScene {
                  const RenderFrame& frame) const;
   /// nullopt for a node on corrupted ground.
   std::optional<Harvestable> Clear(std::optional<Harvestable> node) const;
+  void DrawLeaves(Foliage& foliage, const RenderFrame& frame) const;
   void DrawPlants(Undergrowth& undergrowth, const Grass* grass,
                   const Blight& blight, const RenderFrame& frame) const;
 
@@ -321,6 +323,7 @@ class LandScene {
   /// nullptr if the biome has no turf.
   std::unique_ptr<Grass> grass_;
   std::unique_ptr<Undergrowth> undergrowth_;
+  std::unique_ptr<Foliage> foliage_;
   Blight blight_;
   std::unique_ptr<Panes> panes_;
   std::unique_ptr<Castle> castle_;

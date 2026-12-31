@@ -71,9 +71,11 @@ float Left(vec3 at, vec4 color) {
                         bark ? smoothstep(4.0, 9.0, over) : 1.0));
 }
 
+#ifndef PLACING
 // Whether a pixel is one of the dots that are gone. They keep their place on
 // the screen and lie evenly at each share.
 bool Parted(float left) {
   return left <= fract(dot(floor(gl_FragCoord.xy),
                            vec2(0.75487767, 0.56984029)));
 }
+#endif

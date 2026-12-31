@@ -253,6 +253,7 @@ class ChunkBuilder {
       Stand(square.land, square.stands, bark, MatrixIdentity(), WHITE,
             piece.stands, static_cast<int>(trunks_.size()));
       trunks_.push_back(TrunkOf(bark, piece.at, piece.parts.girth));
+      leafage_.push_back(piece.parts.leafage);
     }
     for (Square& square : squares_) {
       square.bark = square.land.size();
@@ -604,7 +605,9 @@ class ChunkBuilder {
             {.model = model, .box = box, .room = piece.room});
       }
     }
-    return {.chunks = std::move(chunks), .trunks = std::move(trunks_)};
+    return {.chunks = std::move(chunks),
+            .trunks = std::move(trunks_),
+            .leafage = std::move(leafage_)};
   }
 
  private:
@@ -709,8 +712,9 @@ class ChunkBuilder {
   void AddTree(const Tree& planted) {
     const int index = IndexAt(planted.x, planted.z);
     Square& square = squares_[index];
-    std::vector<Face> grown;
-    const Butt butt = AddWildTree(grown, WildOf(planted), planted, terrain_);
+    GrownTree tree = GrowWildTree(WildOf(planted), planted, terrain_);
+    std::vector<Face>& grown = tree.faces;
+    const Butt& butt = tree.butt;
     const Borderland::Grown* from = GrownBy(planted);
     const Color tint = from == nullptr ? look_.trees : from->tint;
     const Vector3 at{planted.x, 0.0f, planted.z};
@@ -726,6 +730,7 @@ class ChunkBuilder {
     trunks_.push_back(
         TrunkOf(bark, {at.x, terrain_.Height(at.x, at.z), at.z}, butt.girth));
     Blend(square.land, first, at, butt, bed, soil_);
+    leafage_.push_back(LeafageOf(tree, tint));
     crowns_.push_back(
         {.square = index, .tint = tint, .leaves = std::move(grown)});
   }
@@ -846,6 +851,7 @@ class ChunkBuilder {
   std::vector<Vector3> campfires_;
   const world::Wild plain_ = Filled(world::Wild());
   std::vector<Trunk> trunks_;
+  std::vector<Leafage> leafage_;
   std::vector<Crown> crowns_;
   // By the pieces of the town, without their bark.
   std::vector<std::vector<Face>> solids_;

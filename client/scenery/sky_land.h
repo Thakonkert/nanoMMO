@@ -9,6 +9,7 @@
 
 #include "client/render/triangles.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/foliage.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/tread.h"
@@ -68,12 +69,14 @@ class SkyLand {
   /// nullptr if the biome has none.
   Grass* grass() const { return grass_.get(); }
   Undergrowth* undergrowth() const { return undergrowth_.get(); }
+  Foliage& foliage() const { return *foliage_; }
 
  private:
   const SkyIslands& sky_;
   std::vector<Island> islands_;
   std::unique_ptr<Grass> grass_;
   std::unique_ptr<Undergrowth> undergrowth_;
+  std::unique_ptr<Foliage> foliage_;
   float clock_ = 0.0f;
 };
 

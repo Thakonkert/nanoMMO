@@ -10,6 +10,10 @@
 #include <gtest/gtest.h>
 #include <raymath.h>
 
+#include "client/scenery/firs.h"
+#include "client/scenery/leafage.h"
+#include "client/scenery/shapes.h"
+
 namespace {
 
 using nanommo::world::Broadleaf;
@@ -136,6 +140,54 @@ TEST(Trees, HaveATallNarrowCrownAsAColumnAndAWideOneAsADome) {
     const Outline dome = LeavesOf(seed, Broadleaf::DOME);
     EXPECT_GT(column.tall(), 2.0f * column.reach) << seed;
     EXPECT_GT(dome.reach, 1.3f * column.reach) << seed;
+  }
+}
+
+TEST(Trees, HaveClumpsThatHoldTheFacesOfTheirCrown) {
+  for (const Broadleaf::Crown crown : {Broadleaf::CLOUDS, Broadleaf::DOME,
+                                       Broadleaf::COLUMN, Broadleaf::SPRAYS}) {
+    Broadleaf kind;
+    kind.set_crown(crown);
+    const nanommo::GrownTree tree = nanommo::GrowTree(5, 12.0f, kind);
+    EXPECT_GT(tree.leaf, 0.0f);
+    const auto holds = [](const nanommo::LeafClump& clump, Vector3 at) {
+      const Vector3 off = Vector3RotateByAxisAngle(
+          Vector3Subtract(at, clump.middle), {0.0f, 1.0f, 0.0f}, -clump.turn);
+      return std::hypot(off.x / clump.reach.x,
+                        off.y / (off.y < 0.0f ? clump.belly : clump.reach.y),
+                        off.z / clump.reach.z) < 1.03f;
+    };
+    for (const nanommo::Face& face : tree.faces) {
+      if (face.color.a != kBark) {
+        EXPECT_TRUE(std::ranges::any_of(tree.clumps, [&](const auto& clump) {
+          return holds(clump, face.a);
+        })) << crown;
+      }
+    }
+  }
+}
+
+TEST(Trees, HaveATierForEachRoundOfAFirsBoughs) {
+  nanommo::world::Fir fir;
+  fir.set_height(9.0f);
+  fir.set_radius(2.5f);
+  fir.set_tiers(5);
+  fir.set_boughs(9);
+  std::vector<nanommo::Face> faces;
+  const nanommo::Dressing dressing = nanommo::AddFir(
+      faces, fir, nanommo::FrameAt({3.0f, 1.0f, -2.0f}, 0.7f), 0.0f, 0.5f, 11);
+  ASSERT_EQ(dressing.tiers.size(), 5u);
+  ASSERT_EQ(dressing.boughs.size(), 45u);
+  for (const nanommo::Dressing::Bough& bough : dressing.boughs) {
+    const nanommo::LeafClump& tier = dressing.tiers[bough.tier];
+    const Vector3 off =
+        Vector3RotateByAxisAngle(Vector3Subtract(bough.tip, tier.middle),
+                                 {0.0f, 1.0f, 0.0f}, -tier.turn);
+    const float bearing = std::atan2(off.z, off.x);
+    EXPECT_NEAR(std::cos(static_cast<float>(tier.boughs) * bearing), 1.0f,
+                0.001f);
+    EXPECT_NEAR(off.y, -tier.belly, 0.001f);
+    EXPECT_LE(std::hypot(off.x, off.z), tier.reach.x + 0.001f);
   }
 }
 

@@ -87,12 +87,13 @@ TEST(ContentGraph, FindsALandNobodyFightsIn) {
 TEST(ContentGraph, FindsAQuestNobodyCanFinish) {
   Content content = GamesContent();
   std::erase_if(content.monsters.camps, [&](const monsters::Camps& camps) {
-    return content.monsters.kinds.at(camps.kind()).name() == "Crypt Skeleton";
+    return content.monsters.kinds.at(camps.kind()).name() == "Wildcat";
   });
   EXPECT_EQ(Problems(content),
             (std::vector<std::string>{
-                "Crypt Skeleton, a monster",
-                "Rest for the Crypt asks for the Crypt Skeleton, which no new "
+                "Wildcat, a monster",
+                "Pounce, a skill",
+                "Torches in the Pasture asks for the Wildcat, which no new "
                 "player can reach",
             }));
 }

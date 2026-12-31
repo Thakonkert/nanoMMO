@@ -12,6 +12,10 @@ namespace nanommo {
 /// Density and draw distance of the grass.
 enum class GrassDetail { kLow, kHigh };
 
+/// Density and draw distance of the leaves on trees. Crowns without them are
+/// their plain faces.
+enum class LeafDetail { kNone, kLow, kHigh };
+
 /// What the renderer draws. Quality sets all of it but the resolution, and the
 /// stats for nerds turn single parts off.
 struct Drawing {
@@ -23,6 +27,7 @@ struct Drawing {
   bool soft_light = true;
   bool reflections = true;
   GrassDetail grass = GrassDetail::kHigh;
+  LeafDetail leaves = LeafDetail::kHigh;
   /// Where the fog of a land is full at most, in meters. What's past it isn't
   /// drawn.
   float sight = std::numeric_limits<float>::infinity();

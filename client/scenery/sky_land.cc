@@ -444,6 +444,7 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
   const GroundPaint paint(ground, look, biome, survey);
   const Soil soil(ground, paint, Paved(none), EarthOf(look));
   const Stones stones = StonesOf(own.stones());
+  std::vector<Leafage> leafage;
   for (int k = 0; k < std::ssize(sky.islands()); ++k) {
     Triangles triangles;
     std::vector<Face> leaves;
@@ -451,15 +452,15 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
       if (sky.At(tree.x, tree.z) != k) {
         continue;
       }
-      std::vector<Face> grown;
-      const Butt butt = AddWildTree(
-          grown, tree.wild < 0 ? Filled(world::Wild()) : own.wild(tree.wild),
-          tree, ground);
+      GrownTree grown = GrowWildTree(
+          tree.wild < 0 ? Filled(world::Wild()) : own.wild(tree.wild), tree,
+          ground);
+      leafage.push_back(LeafageOf(grown, look.trees));
       const Vector3 at{tree.x, 0.0f, tree.z};
       const int first = triangles.size();
-      AddFaces(triangles, TakeBark(grown), MatrixIdentity(), look.trees);
-      Blend(triangles, first, at, butt, Bed(at, butt), soil);
-      leaves.insert(leaves.end(), grown.begin(), grown.end());
+      AddFaces(triangles, TakeBark(grown.faces), MatrixIdentity(), look.trees);
+      Blend(triangles, first, at, grown.butt, Bed(at, grown.butt), soil);
+      leaves.insert(leaves.end(), grown.faces.begin(), grown.faces.end());
     }
     const int bark = triangles.size();
     AddFaces(triangles, leaves, MatrixIdentity(), look.trees);
@@ -485,6 +486,7 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
     FreeCopies(&island.model.meshes[0]);
     islands_.push_back(island);
   }
+  foliage_ = std::make_unique<Foliage>(leafage);
   if (!biome.plants().empty()) {
     undergrowth_ =
         std::make_unique<Undergrowth>(ground, survey, biome, world::Town());
@@ -497,6 +499,7 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
         return island.bob > 0.0f;
       })) {
     const auto lift = [this](float x, float z) { return LiftAt(x, z); };
+    foliage_->set_lift(lift);
     if (undergrowth_) {
       undergrowth_->set_lift(lift);
     }
@@ -509,6 +512,7 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
 void SkyLand::Update(float seconds, Vector2 wind, Vector2 middle,
                      std::span<const Foot> feet) {
   clock_ += seconds;
+  foliage_->Update(seconds, wind);
   if (undergrowth_) {
     undergrowth_->Update(seconds, wind);
   }
