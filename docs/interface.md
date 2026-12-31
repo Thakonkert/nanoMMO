@@ -440,8 +440,10 @@ computer and in a browser.
 
 `CutLand` (`client/ui/looks/chart.cc`) draws a land's map once, as the land is built, from its terrain.
 The coast, the hills, the trees and the roads are cut in ink on a texture of 6 pixels a meter for a land
-512 m across, or 4 on a phone, and both maps lay that over a sheet of paper (`LandMap`,
-`client/ui/map.h`). A town comes from its entry in the world file (`CutTown` in `town_print.cc`), with its
+512 m across, or 4 on a phone, which both maps turn into chalk on a dark ground (`LandMap`,
+`client/ui/map.h`, and `chalked.frag`). Under the ink goes a wash for the water, blue or dark red for lava, on a
+texture of a pixel a meter (`WashOf`). It is strongest at the shore, thins out by 45% down to 6 m of depth, and
+tells the sea and the rivers from the land, whose lines look alike. A town comes from its entry in the world file (`CutTown` in `town_print.cc`), with its
 streets and squares as one shape, its wall as stakes or stones, and a small shape to a building, which goes
 by the building's kind. Lamps, flags and props are left out. A bridge is drawn over the river with its
 planks and rails, a little wider than it is (`CutBridges`).

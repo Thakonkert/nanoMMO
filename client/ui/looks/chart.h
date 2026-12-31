@@ -18,10 +18,18 @@
 
 namespace nanommo::looks {
 
-/// Renders the map of a land, north at the first texture row. The border is
-/// plain paper, which clamping repeats beyond the land.
-RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
-                        bool lava);
+/// The map of a land in two layers, north at the first texture row.
+struct LandPrint {
+  /// On paper. The border is plain paper, which clamping repeats beyond the
+  /// land.
+  RenderTexture2D ink{};
+  /// The color of the water, which goes under the ink.
+  Texture2D wash{};
+};
+
+/// Renders both. The caller unloads them.
+LandPrint CutLand(const Terrain& land, const world::Land& entry, bool lava);
+void Unload(const LandPrint& print);
 
 /// Where a map fades out, in ImGui's units. Without a box it fades nowhere.
 ///

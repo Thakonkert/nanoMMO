@@ -42,40 +42,49 @@ constexpr int kMostPixels = 3072;
 constexpr int kMostOnSmall = 2048;
 constexpr float kPixelsAMeter = 8.0f;
 
-void CutShore(Woodblock& block, const Terrain& land) {
-  const float cell = 1.0f;
-  const int cells = static_cast<int>(2.0f * land.half_size() / cell);
-  const Place from = land.corner();
-  std::vector<float> row(static_cast<std::size_t>(cells) + 1);
-  std::vector<float> next(row.size());
-  const auto heights = [&](int j, std::vector<float>& into) {
-    for (int i = 0; i <= cells; ++i) {
-      into[static_cast<std::size_t>(i)] =
-          land.Height(from.x + static_cast<float>(i) * cell,
-                      from.z + static_cast<float>(j) * cell);
+/// The ground of a land at the corners of squares a meter wide, by rows from
+/// its northwestern corner.
+struct Relief {
+  explicit Relief(const Terrain& land)
+      : cells(static_cast<int>(2.0f * land.half_size())), from(land.corner()) {
+    heights.reserve(static_cast<std::size_t>(cells + 1) * (cells + 1));
+    for (int j = 0; j <= cells; ++j) {
+      for (int i = 0; i <= cells; ++i) {
+        heights.push_back(land.Height(from.x + static_cast<float>(i),
+                                      from.z + static_cast<float>(j)));
+      }
     }
-  };
-  heights(0, row);
-  for (int j = 0; j < cells; ++j) {
-    heights(j + 1, next);
-    for (int i = 0; i < cells; ++i) {
-      const auto k = static_cast<std::size_t>(i);
-      const float h[4] = {row[k], row[k + 1], next[k + 1], next[k]};
-      const ImVec2 corners[4] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+  }
+
+  float At(int i, int j) const {
+    return heights[static_cast<std::size_t>(j) * (cells + 1) + i];
+  }
+  /// Of the four corners of a square, clockwise from the northwestern one.
+  std::array<float, 4> Around(int i, int j) const {
+    return {At(i, j), At(i + 1, j), At(i + 1, j + 1), At(i, j + 1)};
+  }
+
+  int cells;
+  Place from;
+  std::vector<float> heights;
+};
+
+void CutShore(Woodblock& block, const Relief& relief) {
+  constexpr std::array<ImVec2, 4> kCorners{{{0, 0}, {1, 0}, {1, 1}, {0, 1}}};
+  for (int j = 0; j < relief.cells; ++j) {
+    for (int i = 0; i < relief.cells; ++i) {
+      const std::array<float, 4> h = relief.Around(i, j);
       std::vector<ImVec2> crossed;
-      for (int e = 0; e < 4; ++e) {
-        const int f = (e + 1) % 4;
+      for (std::size_t e = 0; e < 4; ++e) {
+        const std::size_t f = (e + 1) % 4;
         if ((h[e] < 0.0f) == (h[f] < 0.0f)) {
           continue;
         }
-        const float t = h[e] / (h[e] - h[f]);
+        const ImVec2 at =
+            ImLerp(kCorners[e], kCorners[f], h[e] / (h[e] - h[f]));
         crossed.push_back(
-            block.At(from.x + (static_cast<float>(i) + corners[e].x +
-                               (corners[f].x - corners[e].x) * t) *
-                                  cell,
-                     from.z + (static_cast<float>(j) + corners[e].y +
-                               (corners[f].y - corners[e].y) * t) *
-                                  cell));
+            block.At(relief.from.x + static_cast<float>(i) + at.x,
+                     relief.from.z + static_cast<float>(j) + at.y));
       }
       for (std::size_t p = 0; p + 1 < crossed.size(); p += 2) {
         const ImVec2 a = crossed[p];
@@ -87,8 +96,36 @@ void CutShore(Woodblock& block, const Terrain& land) {
                Even(block.Wide(0.85f)), kInk);
       }
     }
-    std::swap(row, next);
   }
+}
+
+/// A texel to a square meter, in the color of the water, which is clear on
+/// land and thins out toward the deep.
+Texture2D WashOf(const Relief& relief, Color water) {
+  constexpr float kShore = 0.3f;
+  constexpr float kDeep = 6.0f;
+  constexpr float kLeftInTheDeep = 0.55f;
+  std::vector<Color> texels;
+  texels.reserve(static_cast<std::size_t>(relief.cells) * relief.cells);
+  for (int j = 0; j < relief.cells; ++j) {
+    for (int i = 0; i < relief.cells; ++i) {
+      const std::array<float, 4> h = relief.Around(i, j);
+      const float height = (h[0] + h[1] + h[2] + h[3]) / 4.0f;
+      const float wet = std::clamp(0.5f - height / kShore, 0.0f, 1.0f);
+      const float deep = std::clamp(-height / kDeep, 0.0f, 1.0f);
+      texels.push_back(
+          Fade(water, wet * std::lerp(1.0f, kLeftInTheDeep, deep)));
+    }
+  }
+  const Texture2D wash =
+      LoadTextureFromImage({.data = texels.data(),
+                            .width = relief.cells,
+                            .height = relief.cells,
+                            .mipmaps = 1,
+                            .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8});
+  SetTextureFilter(wash, TEXTURE_FILTER_BILINEAR);
+  SetTextureWrap(wash, TEXTURE_WRAP_CLAMP);
+  return wash;
 }
 
 void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
@@ -304,15 +341,17 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
 
 }  // namespace
 
-RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
-                        bool lava) {
+LandPrint CutLand(const Terrain& land, const world::Land& entry, bool lava) {
+  constexpr Color kWater{38, 70, 98, 200};
+  constexpr Color kMelt{120, 34, 14, 200};
   const float half = land.half_size();
   const int most = TouchScreen() || OnThePage() ? kMostOnSmall : kMostPixels;
   const float scale =
       std::min(kPixelsAMeter, static_cast<float>(most) / (2.0f * half));
   Woodblock block(land.middle(), half, scale, true);
   CutWater(block, land, lava ? kRed : kInk);
-  CutShore(block, land);
+  const Relief relief(land);
+  CutShore(block, relief);
   CutSlopes(block, land);
   CutRoads(block, entry);
   CutBridges(block, land);
@@ -321,7 +360,12 @@ RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
   CutCrossing(block, entry);
   const float all = 2.0f * half * scale;
   block.list()->AddRect({0.0f, 0.0f}, {all, all}, kSheet, 0.0f, 0, 8.0f);
-  return block.Finish();
+  return {.ink = block.Finish(), .wash = WashOf(relief, lava ? kMelt : kWater)};
+}
+
+void Unload(const LandPrint& print) {
+  UnloadRenderTexture(print.ink);
+  UnloadTexture(print.wash);
 }
 
 Chalked::Chalked(ImDrawList* draw, bool bare, const ChartFade& fade)

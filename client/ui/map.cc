@@ -74,7 +74,7 @@ LandMap::~LandMap() { Clear(); }
 
 void LandMap::Clear() {
   for (const Sheet& sheet : sheets_) {
-    UnloadRenderTexture(sheet.print);
+    looks::Unload(sheet.print);
   }
   sheets_.clear();
   DropCastles(0);
@@ -118,7 +118,7 @@ void LandMap::Add(const Terrain& terrain, int land, const world::Land& entry) {
                 .crossing = entry.crossing().name(),
                 .crossing_at = terrain.shape().crossing},
        .half = terrain.half_size(),
-       .print = buried ? RenderTexture2D{}
+       .print = buried ? looks::LandPrint{}
                        : looks::CutLand(terrain, entry,
                                         LookOf(land).sea.emission > 0.0f)});
   if (terrain.castle() != nullptr) {
@@ -134,7 +134,8 @@ void LandMap::Show(const Terrain& terrain, int land) {
   land_middle_ = terrain.middle();
   const auto sheet = std::ranges::find(
       sheets_, land, [](const Sheet& each) { return each.site.land; });
-  buried_ = sheet != sheets_.end() && sheet->print.id == 0 && !castles_.empty();
+  buried_ =
+      sheet != sheets_.end() && sheet->print.ink.id == 0 && !castles_.empty();
   if (buried_) {
     charted_ = castles_.front().middle;
     half_ = castles_.front().half;
@@ -172,7 +173,7 @@ void LandMap::Follow(const Terrain& terrain,
                      const std::vector<Figure>& figures) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (castles_.empty() || you == figures.end() ||
-      sheets_.front().print.id == 0) {
+      sheets_.front().print.ink.id == 0) {
     return;
   }
   const std::optional<float> level =
@@ -186,7 +187,7 @@ void LandMap::Follow(const Terrain& terrain,
 }
 
 void LandMap::DrawSheet(ImDrawList* draw, const Sheet& sheet,
-                        const MapView& view) const {
+                        const Texture2D& layer, const MapView& view) const {
   const Place middle = sheet.site.middle;
   const float half = sheet.half;
   const auto goes_on = [&](float x, float z) {
@@ -204,7 +205,7 @@ void LandMap::DrawSheet(ImDrawList* draw, const Sheet& sheet,
   constexpr unsigned int kLines = 4;
   const float inner = 1.0f - kThins / half;
   const std::array<float, kLines> lines{-1.0f, -inner, inner, 1.0f};
-  draw->PushTexture(static_cast<ImTextureID>(sheet.print.texture.id));
+  draw->PushTexture(static_cast<ImTextureID>(layer.id));
   draw->PrimReserve((kLines - 1) * (kLines - 1) * 6, kLines * kLines);
   const unsigned int first = draw->_VtxCurrentIdx;
   for (unsigned int j = 0; j < kLines; ++j) {
@@ -229,12 +230,23 @@ void LandMap::DrawSheet(ImDrawList* draw, const Sheet& sheet,
   draw->PopTexture();
 }
 
+void LandMap::DrawWaters(ImDrawList* draw, const MapView& view, ImVec2 min,
+                         ImVec2 max) const {
+  draw->PushClipRect(min, max, true);
+  for (const Sheet& sheet : sheets_) {
+    if (sheet.print.wash.id != 0) {
+      DrawSheet(draw, sheet, sheet.print.wash, view);
+    }
+  }
+  draw->PopClipRect();
+}
+
 void LandMap::DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                          ImVec2 max) const {
   draw->PushClipRect(min, max, true);
   for (const Sheet& sheet : sheets_) {
-    if (sheet.print.id != 0) {
-      DrawSheet(draw, sheet, view);
+    if (sheet.print.ink.id != 0) {
+      DrawSheet(draw, sheet, sheet.print.ink.texture, view);
     }
   }
   if (!castles_.empty()) {
@@ -285,6 +297,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   looks::Dusk(corner, max, 0.8f);
   {
     const looks::Chalked chalked(draw, true);
+    DrawWaters(draw, view, corner, max);
     DrawSheets(draw, view, corner, max);
   }
   {
@@ -467,14 +480,19 @@ void LandMap::BuildPage(const MenuPage& page,
   const ImVec2 min = frame.min;
   const ImVec2 max = frame.max;
   // Up to three edges of the screen, and faded toward the tabs alone.
-  const looks::ChartFade fade{
+  looks::ChartFade fade{
       .min = min,
       .max = max,
-      .fade = {Ui(page.small ? 16.0f : 40.0f), 0.0f, 0.0f, 0.0f},
-      .text_min = page.min,
-      .text_max = text_max,
-      .around = Ui(page.small ? 16.0f : 24.0f)};
+      .fade = {Ui(page.small ? 16.0f : 40.0f), 0.0f, 0.0f, 0.0f}};
   const MapView view = ViewOn(frame);
+  {
+    // Goes on under the text, which the lines keep clear of.
+    const looks::Chalked chalked(draw, true, fade);
+    DrawWaters(draw, view, min, max);
+  }
+  fade.text_min = page.min;
+  fade.text_max = text_max;
+  fade.around = Ui(page.small ? 16.0f : 24.0f);
   {
     const looks::Chalked chalked(draw, true, fade);
     DrawSheets(draw, view, min, max);
