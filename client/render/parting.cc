@@ -37,6 +37,9 @@ constexpr float kAmongLeaves = 9.0f;
 constexpr float kCovers = 0.2f;
 constexpr float kClears = 0.3f;
 
+// Meters a second, below which the camera and the player count as at rest.
+constexpr float kRests = 1.5f;
+
 // Meters from the chest to the feet and to the top of the head.
 constexpr float kFeet = 1.3f;
 constexpr float kHead = 0.7f;
@@ -165,8 +168,16 @@ void Parting::Shade(Shader shader, bool built) const {
   set("woodGives", built ? &built_ : &wood_, SHADER_UNIFORM_VEC4);
 }
 
+bool TrunkFades::AtRest(const Camera3D& camera, float seconds) const {
+  const float most = kRests * seconds;
+  return last_ && Vector3Distance(last_->target, camera.target) < most &&
+         Vector3Distance(last_->position, camera.position) < most;
+}
+
 void TrunkFades::Update(const Camera3D& camera, std::span<const Trunk> trunks,
                         float seconds) {
+  const float waits = AtRest(camera, seconds) ? kWaitsAtRest : kWaits;
+  last_ = camera;
   // Those that fade already come first, then the most central ones.
   std::vector<std::tuple<bool, float, int>> covering;
   for (std::size_t k = 0; k < trunks.size(); ++k) {
@@ -189,7 +200,7 @@ void TrunkFades::Update(const Camera3D& camera, std::span<const Trunk> trunks,
     const auto before = covering_.find(trunk);
     one = before != covering_.end() ? before->second : Covering{};
     one.seconds += seconds;
-    if (one.faded > 0.0f || one.seconds > kWaits) {
+    if (one.faded > 0.0f || one.seconds > waits) {
       one.faded = std::min(one.faded + seconds / kFades, 1.0f);
     }
   }
