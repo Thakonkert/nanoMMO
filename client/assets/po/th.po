@@ -2248,6 +2248,14 @@ msgid "Up lowers the camera"
 msgstr ""
 
 #: client/ui/settings_page.cc
+msgid "Run from one press to the next"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Walk on after a press"
+msgstr ""
+
+#: client/ui/settings_page.cc
 msgid "As the system"
 msgstr ""
 

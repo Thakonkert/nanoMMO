@@ -109,6 +109,7 @@ add_library(nanommo_client_core
   net/viewer.cc
   physics/physics.cc
   platform/args.cc
+  platform/controls.cc
   platform/device.cc
   platform/double_tap.cc
   platform/files.cc
@@ -735,6 +736,7 @@ add_executable(nanommo_client_tests
   net/viewer_test.cc
   physics/physics_test.cc
   platform/args_test.cc
+  platform/controls_test.cc
   platform/double_tap_test.cc
   platform/files_test.cc
   platform/frame_clock_test.cc

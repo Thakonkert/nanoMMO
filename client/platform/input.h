@@ -106,7 +106,10 @@ class Input {
 
   /// True while a text field or the full-screen menu takes the keys.
   bool Typing() const { return menu_has_keys_ || Writing(); }
-  void GiveKeysToMenu(bool given) { menu_has_keys_ = given; }
+  void GiveKeysToMenu(bool given);
+
+  /// Ends a walk that StayingKeys keeps going.
+  void Halt() { staying_.Halt(); }
 
   /// True once per press. Includes Back on Android.
   bool EscapePressed();
@@ -185,6 +188,7 @@ class Input {
 #endif
 
   ControlSettings settings_;
+  StayingKeys staying_;
   Fingers fingers_;
   float wheel_ = 0.0f;
   bool menu_has_keys_ = false;

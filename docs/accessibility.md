@@ -49,3 +49,8 @@ The Controls page has how the camera turns, over the list of keys. `ControlSetti
 |---|---|---|
 | Camera speed | 25% to 300%, 100% at the start | Multiplies the turn and the tilt of the camera, by the keys, the mouse and a finger alike |
 | Up lowers the camera | Off at the start | Turns the tilt around for all three |
+| Run from one press to the next | Off at the start | Shift starts the run and ends it, which leaves one key to hold in place of two |
+| Walk on after a press | Off at the start | A press of W walks ahead until the next press of W, A, S or D |
+
+A walk that goes on this way (`StayingKeys`) follows the camera, which Q and E turn, and lasts while you write in the
+chat. It ends as the menu opens, as you die, and with a click on another place to walk to.

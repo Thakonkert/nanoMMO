@@ -638,6 +638,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   const Figure* you = found != figures.end() ? &*found : nullptr;
   now_.dead =
       viewer == nullptr && you != nullptr && you->to == protocol::MOTION_DEAD;
+  if (now_.dead) {
+    input_.Halt();
+  }
   swims_ = you != nullptr && !now_.dead && you->swim != Swim::kNone;
   now_.here = Vector3{0.0f, 0.0f, 0.0f};
   std::optional<int> storey;
@@ -984,6 +987,7 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
   if (cinema_.playing()) {
     return;
   }
+  input_.Halt();
   protocol::Input walk = sent_;
   *walk.mutable_walk_to() = ToProtocol(to);
   connection.Send(walk);
