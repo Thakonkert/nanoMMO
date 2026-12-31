@@ -1,5 +1,5 @@
-#ifndef NANOMMO_SERVER_WORLD_STORYTELLER_H_
-#define NANOMMO_SERVER_WORLD_STORYTELLER_H_
+#ifndef NANOMMO_SERVER_NET_STORYTELLER_H_
+#define NANOMMO_SERVER_NET_STORYTELLER_H_
 
 #include <cstdint>
 #include <functional>
@@ -46,4 +46,4 @@ class Storyteller {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_SERVER_WORLD_STORYTELLER_H_
+#endif  // NANOMMO_SERVER_NET_STORYTELLER_H_

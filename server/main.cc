@@ -36,6 +36,8 @@
 #include "server/net/chat_feed.h"
 #include "server/net/heartbeat.h"
 #include "server/net/server.h"
+#include "server/net/storyteller.h"
+#include "server/storage/battles.h"
 #include "server/storage/chat_log.h"
 #include "server/storage/database.h"
 #include "server/storage/deliveries.h"
@@ -45,8 +47,6 @@
 #include "server/telemetry/logging.h"
 #include "server/telemetry/metrics.h"
 #include "server/telemetry/tracing.h"
-#include "server/world/battles.h"
-#include "server/world/storyteller.h"
 #include "server/world/tick.h"
 
 namespace {

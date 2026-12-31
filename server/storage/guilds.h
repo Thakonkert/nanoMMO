@@ -1,5 +1,5 @@
-#ifndef NANOMMO_SERVER_WORLD_GUILDS_H_
-#define NANOMMO_SERVER_WORLD_GUILDS_H_
+#ifndef NANOMMO_SERVER_STORAGE_GUILDS_H_
+#define NANOMMO_SERVER_STORAGE_GUILDS_H_
 
 #include <chrono>
 #include <cstdint>
@@ -140,4 +140,4 @@ class Guilds {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_SERVER_WORLD_GUILDS_H_
+#endif  // NANOMMO_SERVER_STORAGE_GUILDS_H_

@@ -2848,7 +2848,7 @@ msgstr ""
 msgid "You're talking too fast, so nobody heard that."
 msgstr ""
 
-#: server/net/chat_service.cc server/net/guild_service.cc server/world/guilds.cc
+#: server/net/chat_service.cc server/net/guild_service.cc server/storage/guilds.cc
 msgid "You're in no guild."
 msgstr ""
 
@@ -3118,6 +3118,114 @@ msgstr[1] ""
 msgid "They're on your friends list already."
 msgstr ""
 
+#: server/storage/guilds.cc
+msgid "Your guild is at war already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "$0 is at war already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "They're not in your guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Guild names are 3 to 24 characters long."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Guild names are letters, with one space between words."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's a guild called that in $0 already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "You're in a guild already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only officers and the leader can ask someone in."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "They've been asked to join a guild."
+msgstr ""
+
+#: server/storage/guilds.cc server/world/parties.cc
+msgid "Nobody's asked you, or it's run out."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "That guild is gone."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "$0 is full."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "The leader makes members officers, and officers members."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader changes ranks."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "To go, leave the guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "The leader removes officers and members, and officers members."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Nobody's removed from a guild at war until the war's over."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader disbands the guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "A guild at war can't be disbanded until the war's over."
+msgstr ""
+
+#: server/storage/guilds.cc server/world/bags.cc
+msgid "Say how much gold."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes gold out of the bank."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's $0 in the bank."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes the guild to war."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's no guild called $0 in $1."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Your guild can't go to war with itself."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "You've asked $0 already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Nobody leaves a guild at war until the war's over."
+msgstr ""
+
 #: server/world/bags.cc
 msgid "You can't, while it's offered in your trade."
 msgstr ""
@@ -3182,10 +3290,6 @@ msgstr ""
 
 #: server/world/bags.cc
 msgid "A delivery from the webshop, $0, for $1."
-msgstr ""
-
-#: server/world/bags.cc server/world/guilds.cc
-msgid "Say how much gold."
 msgstr ""
 
 #: server/world/bags.cc
@@ -3334,110 +3438,6 @@ msgstr ""
 
 #: server/world/dueling.cc
 msgid "You went too far from the flag."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Your guild is at war already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "$0 is at war already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "They're not in your guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Guild names are 3 to 24 characters long."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Guild names are letters, with one space between words."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's a guild called that in $0 already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "You're in a guild already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only officers and the leader can ask someone in."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "They've been asked to join a guild."
-msgstr ""
-
-#: server/world/guilds.cc server/world/parties.cc
-msgid "Nobody's asked you, or it's run out."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "That guild is gone."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "$0 is full."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "The leader makes members officers, and officers members."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader changes ranks."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "To go, leave the guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "The leader removes officers and members, and officers members."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Nobody's removed from a guild at war until the war's over."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader disbands the guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "A guild at war can't be disbanded until the war's over."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader takes gold out of the bank."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's $0 in the bank."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader takes the guild to war."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's no guild called $0 in $1."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Your guild can't go to war with itself."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "You've asked $0 already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Nobody leaves a guild at war until the war's over."
 msgstr ""
 
 #: server/world/inventory.cc

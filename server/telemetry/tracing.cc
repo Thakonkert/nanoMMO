@@ -27,7 +27,7 @@
 #include "nlohmann/json.hpp"
 #include "prometheus/counter.h"
 
-#include "server/net/threads.h"
+#include "server/telemetry/threads.h"
 
 namespace nanommo {
 

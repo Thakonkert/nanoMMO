@@ -1,4 +1,4 @@
-#include "server/world/battles.h"
+#include "server/storage/battles.h"
 
 #include <cstdint>
 #include <memory>

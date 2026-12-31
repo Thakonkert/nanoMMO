@@ -8,10 +8,10 @@
 #include "server/net/clients.h"
 #include "server/net/held_players.h"
 #include "server/net/party_service.h"
+#include "server/net/storyteller.h"
 #include "server/storage/deliveries.h"
 #include "server/telemetry/metrics.h"
 #include "server/world/copies.h"
-#include "server/world/storyteller.h"
 
 namespace nanommo {
 

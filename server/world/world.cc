@@ -15,7 +15,7 @@
 #include "common/content/skills.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/positions.h"
-#include "server/net/interest.h"
+#include "server/world/cells.h"
 #include "server/world/field.h"
 #include "server/world/levels.h"
 #include "server/world/world_helpers.h"

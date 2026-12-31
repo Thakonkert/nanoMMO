@@ -15,7 +15,7 @@
 #include "common/protocol/limits.h"
 #include "common/protocol/messages.h"
 #include "server/login/accounts.h"
-#include "server/world/guilds.h"
+#include "server/storage/guilds.h"
 #include "server/world/levels.h"
 
 namespace nanommo {

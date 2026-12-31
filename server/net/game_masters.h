@@ -11,8 +11,8 @@
 #include "common/protocol/nanommo.pb.h"
 #include "server/net/chat_service.h"
 #include "server/net/clients.h"
+#include "server/storage/battles.h"
 #include "server/storage/storage_thread.h"
-#include "server/world/battles.h"
 #include "server/world/copies.h"
 #include "server/world/weather.h"
 

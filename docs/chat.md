@@ -152,7 +152,7 @@ the speaker, the speaker among them. A plain Enter stays world chat.
   as other lines, goes through the mutes and is cleaned as they are (`ChatService::SayNearby`).
 - The server sends it at once, over TCP, on `CHANNEL_NEARBY` (4) to the players of the land, or of
   the copy of a land, whose 32 m cells lie within two cells of the cell of the speaker (`Near` in
-  `server/net/interest.h`), the test that decides who sees a hit or a kill. It reaches all players
+  `server/world/cells.h`), the test that decides who sees a hit or a kill. It reaches all players
   within 64 m and some up to 96 m away along an axis, serialized once for all of them, as a guild
   line is.
 - The log prints it as `(nearby) Adrian: hello`, and it counts as `nearby` in

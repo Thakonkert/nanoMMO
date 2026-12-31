@@ -16,8 +16,8 @@
 
 #include "common/protocol/chat.h"
 #include "common/protocol/messages.h"
-#include "server/net/interest.h"
 #include "server/net/shown.h"
+#include "server/world/cells.h"
 #include "server/world/weather.h"
 
 namespace nanommo {

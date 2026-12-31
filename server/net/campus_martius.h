@@ -13,7 +13,7 @@
 #include "server/login/consul.h"
 #include "server/net/clients.h"
 #include "server/net/held_players.h"
-#include "server/world/battles.h"
+#include "server/storage/battles.h"
 #include "server/world/copies.h"
 #include "server/world/world.h"
 

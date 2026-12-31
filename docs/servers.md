@@ -16,7 +16,7 @@ which takes their events from Redis into ClickHouse.
 | Inputs | Hold the numbered inputs of a player, three deep, until their tick, which lets the client know the tick that moved it | `server/world/inputs.h` |
 | Copies | Run the lands, a copy for an open land from the start and one for a party or a player who goes into a dungeon, with the players, monsters and NPCs in them | `server/world/` |
 | Monsters | Think per tick in the cells that players receive, and once a second elsewhere | `server/world/monsters.h` |
-| Storyteller | Asks mvGPT for the stories that players ask a Storyteller NPC for, on a pool of 16 threads, which keeps the tick from waiting on the model | `server/world/storyteller.h` |
+| Storyteller | Asks mvGPT for the stories that players ask a Storyteller NPC for, on a pool of 16 threads, which keeps the tick from waiting on the model | `server/net/storyteller.h` |
 | Services | Handle what players send about chat, guilds, parties, trades and so on, with a class for each ([Services](services.md)) | `server/net/` |
 | Broadcast | Sends a player the players and monsters in their 32 m cell and two cells out in all directions, from pieces serialized once a tick, leaving out what their client has already, within 48 KB a second | `server/net/interest.h`, `server/net/remembered.h`, `server/net/budget.h` |
 | Players | Load a player who joins from MySQL, with what Redis has on top, and save the players who changed into Redis after a tick, in one round trip | `server/storage/players.h` |

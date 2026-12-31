@@ -2889,7 +2889,7 @@ msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1
 msgid "You're talking too fast, so nobody heard that."
 msgstr "Mesajele vin prea repede, așa că pe acesta nu l-a auzit nimeni."
 
-#: server/net/chat_service.cc server/net/guild_service.cc server/world/guilds.cc
+#: server/net/chat_service.cc server/net/guild_service.cc server/storage/guilds.cc
 msgid "You're in no guild."
 msgstr "Personajul nu e în nicio breaslă."
 
@@ -3169,6 +3169,115 @@ msgstr[2] "Lista de prieteni e plină, cu $0 de prieteni."
 msgid "They're on your friends list already."
 msgstr "Jucătorul e deja în lista de prieteni."
 
+#: server/storage/guilds.cc
+msgid "Your guild is at war already."
+msgstr "Breasla e deja în război."
+
+#: server/storage/guilds.cc
+msgid "$0 is at war already."
+msgstr "Breasla $0 e deja în război."
+
+#: server/storage/guilds.cc
+msgid "They're not in your guild."
+msgstr "Jucătorul nu face parte din breaslă."
+
+#: server/storage/guilds.cc
+msgid "Guild names are 3 to 24 characters long."
+msgstr "Numele de breaslă au între 3 și 24 de caractere."
+
+#: server/storage/guilds.cc
+msgid "Guild names are letters, with one space between words."
+msgstr "Numele de breaslă au doar litere, cu un spațiu între cuvinte."
+
+#: server/storage/guilds.cc
+msgid "There's a guild called that in $0 already."
+msgstr "În $0 există deja o breaslă cu acest nume."
+
+#: server/storage/guilds.cc
+msgid "You're in a guild already."
+msgstr "Personajul e deja într-o breaslă."
+
+#: server/storage/guilds.cc
+msgid "Only officers and the leader can ask someone in."
+msgstr "Doar ofițerii și liderul pot invita pe cineva."
+
+#: server/storage/guilds.cc
+msgid "They've been asked to join a guild."
+msgstr "Jucătorul are deja o invitație într-o breaslă."
+
+#: server/storage/guilds.cc server/world/parties.cc
+msgid "Nobody's asked you, or it's run out."
+msgstr "Nu există nicio invitație, sau a expirat."
+
+#: server/storage/guilds.cc
+msgid "That guild is gone."
+msgstr "Breasla aceea nu mai există."
+
+#: server/storage/guilds.cc
+msgid "$0 is full."
+msgstr "Breasla $0 e plină."
+
+#: server/storage/guilds.cc
+msgid "The leader makes members officers, and officers members."
+msgstr "Liderul îi face pe membri ofițeri, și pe ofițeri membri."
+
+#: server/storage/guilds.cc
+msgid "Only the leader changes ranks."
+msgstr "Doar liderul schimbă rangurile."
+
+# The guild window's button, "Ieșire din breaslă", by its name.
+#: server/storage/guilds.cc
+msgid "To go, leave the guild."
+msgstr "Pentru plecare: Ieșire din breaslă."
+
+#: server/storage/guilds.cc
+msgid "The leader removes officers and members, and officers members."
+msgstr "Liderul exclude ofițeri și membri, iar ofițerii, membri."
+
+#: server/storage/guilds.cc
+msgid "Nobody's removed from a guild at war until the war's over."
+msgstr "Nimeni nu e exclus dintr-o breaslă în război până nu se termină războiul."
+
+#: server/storage/guilds.cc
+msgid "Only the leader disbands the guild."
+msgstr "Doar liderul desființează breasla."
+
+#: server/storage/guilds.cc
+msgid "A guild at war can't be disbanded until the war's over."
+msgstr "O breaslă în război nu se poate desființa până nu se termină războiul."
+
+#: server/storage/guilds.cc server/world/bags.cc
+msgid "Say how much gold."
+msgstr "Lipsește suma de galbeni."
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes gold out of the bank."
+msgstr "Doar liderul retrage galbeni din bancă."
+
+#: server/storage/guilds.cc
+msgid "There's $0 in the bank."
+msgstr "În bancă sunt $0."
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes the guild to war."
+msgstr "Doar liderul duce breasla la război."
+
+#: server/storage/guilds.cc
+msgid "There's no guild called $0 in $1."
+msgstr "În $1 nu există nicio breaslă numită $0."
+
+#: server/storage/guilds.cc
+msgid "Your guild can't go to war with itself."
+msgstr "O breaslă nu poate intra în război cu ea însăși."
+
+#: server/storage/guilds.cc
+msgid "You've asked $0 already."
+msgstr "Breasla $0 a fost deja provocată."
+
+#: server/storage/guilds.cc
+msgid "Nobody leaves a guild at war until the war's over."
+msgstr "Nimeni nu iese dintr-o breaslă în război până nu se termină războiul."
+
 #: server/world/bags.cc
 msgid "You can't, while it's offered in your trade."
 msgstr "Nu se poate cât timp e oferit la schimb."
@@ -3234,10 +3343,6 @@ msgstr "Rucsacul e plin, așa că livrarea din magazinul de pe site, $0, așteap
 #: server/world/bags.cc
 msgid "A delivery from the webshop, $0, for $1."
 msgstr "Livrare din magazinul de pe site, $0, pentru $1."
-
-#: server/world/bags.cc server/world/guilds.cc
-msgid "Say how much gold."
-msgstr "Lipsește suma de galbeni."
 
 #: server/world/bags.cc
 msgid "You can't carry the $0 from the guild's bank, so it waits until there's room."
@@ -3393,111 +3498,6 @@ msgstr "$0 n-a răspuns, așa că nu e niciun duel."
 #: server/world/dueling.cc
 msgid "You went too far from the flag."
 msgstr "Prea departe de steag."
-
-#: server/world/guilds.cc
-msgid "Your guild is at war already."
-msgstr "Breasla e deja în război."
-
-#: server/world/guilds.cc
-msgid "$0 is at war already."
-msgstr "Breasla $0 e deja în război."
-
-#: server/world/guilds.cc
-msgid "They're not in your guild."
-msgstr "Jucătorul nu face parte din breaslă."
-
-#: server/world/guilds.cc
-msgid "Guild names are 3 to 24 characters long."
-msgstr "Numele de breaslă au între 3 și 24 de caractere."
-
-#: server/world/guilds.cc
-msgid "Guild names are letters, with one space between words."
-msgstr "Numele de breaslă au doar litere, cu un spațiu între cuvinte."
-
-#: server/world/guilds.cc
-msgid "There's a guild called that in $0 already."
-msgstr "În $0 există deja o breaslă cu acest nume."
-
-#: server/world/guilds.cc
-msgid "You're in a guild already."
-msgstr "Personajul e deja într-o breaslă."
-
-#: server/world/guilds.cc
-msgid "Only officers and the leader can ask someone in."
-msgstr "Doar ofițerii și liderul pot invita pe cineva."
-
-#: server/world/guilds.cc
-msgid "They've been asked to join a guild."
-msgstr "Jucătorul are deja o invitație într-o breaslă."
-
-#: server/world/guilds.cc server/world/parties.cc
-msgid "Nobody's asked you, or it's run out."
-msgstr "Nu există nicio invitație, sau a expirat."
-
-#: server/world/guilds.cc
-msgid "That guild is gone."
-msgstr "Breasla aceea nu mai există."
-
-#: server/world/guilds.cc
-msgid "$0 is full."
-msgstr "Breasla $0 e plină."
-
-#: server/world/guilds.cc
-msgid "The leader makes members officers, and officers members."
-msgstr "Liderul îi face pe membri ofițeri, și pe ofițeri membri."
-
-#: server/world/guilds.cc
-msgid "Only the leader changes ranks."
-msgstr "Doar liderul schimbă rangurile."
-
-# The guild window's button, "Ieșire din breaslă", by its name.
-#: server/world/guilds.cc
-msgid "To go, leave the guild."
-msgstr "Pentru plecare: Ieșire din breaslă."
-
-#: server/world/guilds.cc
-msgid "The leader removes officers and members, and officers members."
-msgstr "Liderul exclude ofițeri și membri, iar ofițerii, membri."
-
-#: server/world/guilds.cc
-msgid "Nobody's removed from a guild at war until the war's over."
-msgstr "Nimeni nu e exclus dintr-o breaslă în război până nu se termină războiul."
-
-#: server/world/guilds.cc
-msgid "Only the leader disbands the guild."
-msgstr "Doar liderul desființează breasla."
-
-#: server/world/guilds.cc
-msgid "A guild at war can't be disbanded until the war's over."
-msgstr "O breaslă în război nu se poate desființa până nu se termină războiul."
-
-#: server/world/guilds.cc
-msgid "Only the leader takes gold out of the bank."
-msgstr "Doar liderul retrage galbeni din bancă."
-
-#: server/world/guilds.cc
-msgid "There's $0 in the bank."
-msgstr "În bancă sunt $0."
-
-#: server/world/guilds.cc
-msgid "Only the leader takes the guild to war."
-msgstr "Doar liderul duce breasla la război."
-
-#: server/world/guilds.cc
-msgid "There's no guild called $0 in $1."
-msgstr "În $1 nu există nicio breaslă numită $0."
-
-#: server/world/guilds.cc
-msgid "Your guild can't go to war with itself."
-msgstr "O breaslă nu poate intra în război cu ea însăși."
-
-#: server/world/guilds.cc
-msgid "You've asked $0 already."
-msgstr "Breasla $0 a fost deja provocată."
-
-#: server/world/guilds.cc
-msgid "Nobody leaves a guild at war until the war's over."
-msgstr "Nimeni nu iese dintr-o breaslă în război până nu se termină războiul."
 
 #: server/world/inventory.cc
 msgid "You can't wear that."
