@@ -58,9 +58,9 @@ differ between standard libraries. A fjord's direction takes its sine from a Tay
 (`SineOfTurn`), a volcano's slope a square root, which IEEE rounds the same everywhere. The terrain test pins a fingerprint of the heights and trees, which fails
 on a machine that builds another island.
 
-The client colours faces by height and slope, sand on beaches, grass, rock on steep slopes and high
-ground, snow on peaks, each face slightly lighter or darker than its neighbours. Triangles don't share
-corners, which gives each the normal of its face and flat shading. Blades of grass stand on the ground
+The client colours faces by height and slope, sand on beaches, grass, [rock](scenery.md#rock-on-the-hills)
+on steep slopes and high ground, snow over 40 m, each face slightly lighter or darker than its neighbours.
+Triangles don't share corners, which gives each the normal of its face and flat shading. Blades of grass stand on the ground
 that has the color of grass ([Grass](scenery.md#grass)). The biome's `floor` and
 the land's roads tint the ground, and plants, logs and crystals stand on it
 ([Undergrowth](scenery.md#undergrowth)).

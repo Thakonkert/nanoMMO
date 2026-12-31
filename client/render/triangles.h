@@ -85,6 +85,9 @@ class Triangles {
            const std::array<Vector3, 3>& normals,
            const std::array<Color, 3>& colors);
 
+  /// The colors of the turf over the last triangle, whose own are the rock's.
+  void Cover(const std::array<Color, 3>& turf);
+
   /// Puts the last triangle's place on its limb into texcoords, which end with
   /// the last triangle that has one.
   void Grain(const std::array<Vector2, 3>& grain);
@@ -139,6 +142,7 @@ class Triangles {
   /// First vertex of the triangle, and its ball.
   PagedList<std::pair<int, Ball>> balls_;
   PagedList<std::pair<int, std::array<Ground, 3>>> grounds_;
+  PagedList<std::pair<int, std::array<Color, 3>>> covers_;
   PagedList<std::pair<int, std::array<Vector2, 3>>> grains_;
   /// Of the triangles that aren't flat.
   PagedList<std::pair<int, std::array<Vector3, 3>>> normals_;

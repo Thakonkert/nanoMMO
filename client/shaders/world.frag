@@ -323,6 +323,10 @@ float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
 #ifdef PARTING
 #include "parting.glsl"
 #endif
+#if !defined(MASONRY) && !defined(INSTANCED)
+#define CRAGS
+#include "crag.glsl"
+#endif
 
 // What a window, a bulb or a star shines with over `lit`, its color in the
 // light that falls on it. `burns` is the lamplight there.
@@ -487,8 +491,8 @@ void main() {
   }
 #endif
 
-  // The color's alpha marks wood, leaves, bark, windows, bulbs, stars and
-  // volcanic glass.
+  // The color's alpha marks wood, leaves, bark, windows, bulbs, stars, volcanic
+  // glass and the ground of a slope.
   bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
   bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
   bool leaves = abs(color.a * 255.0 - 252.0) < 0.5;
@@ -519,6 +523,22 @@ void main() {
                       Printed() ? 1.0 : 0.0);
   }
 #endif
+#endif
+  bool slope = false;
+  vec3 worn = vec3(1.0);
+#ifdef CRAGS
+  slope = ragged <= 0.0 && color.a > kBareFrom - 0.002 &&
+          color.a < kBareTo + 0.002;
+  if (slope) {
+    Crag crag = CragAt(world, facing, toward,
+                       (color.a - kBareFrom) / (kBareTo - kBareFrom),
+                       max(length(across), length(along)));
+    // `massed` has the turf.
+    mass = mix(mass, own, crag.shows);
+    own = mass;
+    facing = normalize(mix(facing, crag.facing, crag.shows));
+    worn = vec3(mix(1.0, crag.tone, crag.shows));
+  }
 #endif
   float coals = 0.0;
 #ifdef INSTANCED
@@ -608,7 +628,6 @@ void main() {
     // Dark up close, as the inside of a crown that shows between its leaves.
     mass *= mix(0.6, 1.0, smoothstep(0.2 * leafed, leafed, distance(eye, world)));
   }
-  vec3 worn = vec3(1.0);
 #ifdef INSTANCED
   if (wears != 0.0) {
     worn = FlatWear(mass, rest * abs(wears), upward, wears < 0.0, matte > 0.5,
@@ -701,7 +720,7 @@ void main() {
   pixel = vec4(shown,
                colDiffuse.a * StyledMark(sheer ? kLeaves : kind) *
                    (wood || bark || leaves || lamp || bulb || star || creeper ||
-                            sheer || glass
+                            sheer || glass || slope
                         ? 1.0
                         : color.a));
   if (underwater > 0.0) {

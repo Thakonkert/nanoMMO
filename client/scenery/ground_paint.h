@@ -13,6 +13,15 @@
 
 namespace nanommo {
 
+/// The two layers of the ground at a corner, which crag.glsl parts by a ragged
+/// edge.
+struct Slope {
+  Color turf = BLANK;
+  Color rock = BLANK;
+  /// How much of it is bare rock, from 0 to 1. The colors are blank at 0.
+  float bare = 0.0f;
+};
+
 /// The colors of a land's ground, a color for each corner of its cells.
 class GroundPaint {
  public:
@@ -31,12 +40,14 @@ class GroundPaint {
 
   /// From 0 to the terrain's cells() along each side.
   Color At(int i, int j) const { return colors_[j * across_ + i]; }
+  const Slope& SlopeAt(int i, int j) const { return slopes_[j * across_ + i]; }
 
  private:
   void AddDykes(const Terrain& terrain);
 
   int across_ = 0;
   std::vector<Color> colors_;
+  std::vector<Slope> slopes_;
 };
 
 }  // namespace nanommo

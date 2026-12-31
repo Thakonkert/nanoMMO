@@ -424,6 +424,31 @@ TEST(GroundPaint, PutsARoadOnTheGround) {
   EXPECT_GT(painted, 20);
 }
 
+TEST(GroundPaint, HasTheTurfAndTheRockOfAHillApart) {
+  const Seen seen(0);
+  nanommo::Look look{};
+  look.grass = {106, 162, 70, 255};
+  look.rock = {128, 120, 112, 255};
+  look.belts = {.rock = 12.0f, .snow = 40.0f};
+  const nanommo::GroundPaint paint(seen.terrain, look, BiomeOf(seen.own),
+                                   seen.survey);
+  int greener = 0;
+  int bare = 0;
+  for (int j = 0; j <= seen.terrain.cells(); ++j) {
+    for (int i = 0; i <= seen.terrain.cells(); ++i) {
+      const nanommo::Slope& slope = paint.SlopeAt(i, j);
+      if (seen.terrain.Corner(i, j) < 6.0f || slope.bare < 1.0f) {
+        continue;
+      }
+      ++bare;
+      greener += (slope.turf.g - slope.turf.r) - (slope.rock.g - slope.rock.r);
+      EXPECT_EQ(ColorToInt(paint.At(i, j)), ColorToInt(slope.rock));
+    }
+  }
+  EXPECT_GT(bare, 50);
+  EXPECT_GT(greener, 5 * bare);
+}
+
 }  // namespace
 
 TEST(Plants, LogsKeepTheirShapeFromAfar) {

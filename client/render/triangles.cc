@@ -55,6 +55,10 @@ constexpr int kOnePaint = 96;
 constexpr float kBuried = 0.03f;
 constexpr float kFree = 0.35f;
 
+float PackColor(Color color) {
+  return static_cast<float>(color.r * 65536 + color.g * 256 + color.b);
+}
+
 float PackNormal(Vector3 normal) {
   const float sum =
       std::abs(normal.x) + std::abs(normal.y) + std::abs(normal.z);
@@ -109,7 +113,7 @@ void AddBuffer(Mesh* mesh, int location, const std::vector<T>& values, int size,
 
 void PackRounded(Vector3 normal, Color color, bool sheen, float* packed) {
   packed[0] = PackNormal(normal) * (sheen ? -1.0f : 1.0f);
-  packed[1] = static_cast<float>(color.r * 65536 + color.g * 256 + color.b);
+  packed[1] = PackColor(color);
 }
 
 void PackGrounded(Vector3 normal, Color ground, float over, float* packed) {
@@ -246,6 +250,10 @@ void Triangles::Bury(int triangle, const std::array<Ground, 3>& grounds) {
   grounds_.Add({3 * triangle, grounds});
 }
 
+void Triangles::Cover(const std::array<Color, 3>& turf) {
+  covers_.Add({3 * (size() - 1), turf});
+}
+
 void Triangles::Grain(const std::array<Vector2, 3>& grain) {
   grains_.Add({3 * (size() - 1), grain});
 }
@@ -324,6 +332,12 @@ Mesh Triangles::Copied() const {
       const Vector3 out =
           Vector3Normalize(Vector3Subtract({at[0], at[1], at[2]}, ball.middle));
       PackRounded(out, ball.color, false, mesh.texcoords2 + 2 * i);
+    }
+  });
+  covers_.Each([&](const auto& cover) {
+    const auto& [first, turf] = cover;
+    for (std::size_t k = 0; k < 3; ++k) {
+      mesh.texcoords2[2 * (first + k) + 1] = PackColor(turf[k]);
     }
   });
   grounds_.Each([&](const auto& buried) {
