@@ -31,4 +31,20 @@ TEST(Window, OpensWithoutOpenGlErrors) {
   EXPECT_EQ(Said(), "");
 }
 
+TEST(Window, AnEmptyBatchKeepsItsBuffer) {
+  const auto window = nanommo::Window::Create(
+      "test", 64, 64, nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  rlRenderBatch batch = rlLoadRenderBatch(4, 16);
+  rlSetRenderBatchActive(&batch);
+  rlDrawRenderBatchActive();
+  rlDrawRenderBatchActive();
+  EXPECT_EQ(batch.currentBuffer, 0);
+  DrawRectangle(0, 0, 8, 8, WHITE);
+  rlDrawRenderBatchActive();
+  EXPECT_EQ(batch.currentBuffer, 1);
+  rlSetRenderBatchActive(nullptr);
+  rlUnloadRenderBatch(batch);
+}
+
 }  // namespace

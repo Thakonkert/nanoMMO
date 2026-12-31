@@ -53,7 +53,7 @@ namespace nanommo {
 
 namespace {
 
-constexpr int kBuffers = 32;
+constexpr int kBuffers = 64;
 constexpr int kQuads = 2048;
 
 // Frames per second, until set_rate().

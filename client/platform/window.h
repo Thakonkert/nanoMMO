@@ -43,8 +43,8 @@ class Window {
  private:
   Window();
 
-  /// Ring of 32 vertex buffers. With a single one, each flush waited for the
-  /// GPU, which took half of the frame time.
+  /// Ring of vertex buffers for the flushes of two frames, up to 28 in each. A
+  /// flush into a buffer that the GPU still reads waits for it.
   rlRenderBatch batch_;
 
   FrameClock clock_;

@@ -1,0 +1,21 @@
+--- a/src/rlgl.h
++++ b/src/rlgl.h
+@@ -2958,6 +2958,8 @@
+ void rlDrawRenderBatch(rlRenderBatch *batch)
+ {
+ #if defined(GRAPHICS_API_OPENGL_33) || defined(GRAPHICS_API_OPENGL_ES2)
++    const bool drawn = (RLGL.State.vertexCounter > 0);
++
+     // Update batch vertex buffers
+     //------------------------------------------------------------------------------------------------------------
+     // NOTE: If there is not vertex data, buffers doesn't need to be updated (vertexCount > 0)
+@@ -3176,7 +3178,8 @@
+     //------------------------------------------------------------------------------------------------------------
+ 
+     // Change to next buffer in the list (in case of multi-buffering)
+-    batch->currentBuffer++;
++    // An empty batch leaves its buffer unused
++    if (drawn) batch->currentBuffer++;
+     if (batch->currentBuffer >= batch->bufferCount) batch->currentBuffer = 0;
+ #endif
+ }
