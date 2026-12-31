@@ -1,10 +1,13 @@
 #include "client/ui/node_name.h"
 
 #include <cmath>
+#include <string>
 
 #include <imgui.h>
 #include <raymath.h>
 
+#include "client/platform/key_table.h"
+#include "client/ui/key_names.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
@@ -20,7 +23,6 @@ constexpr float kOver = 0.15f;
 constexpr float kNameSize = 17.0f;
 constexpr float kNoteSize = 14.0f;
 constexpr float kKeySize = 15.0f;
-constexpr char kKey[] = "F";
 
 }  // namespace
 
@@ -41,14 +43,15 @@ void DrawNodeName(const NodeName& node, const Camera3D& camera) {
   const ImVec2 name = looks::Extent(bold, size, node.name);
   const ImVec2 note =
       node.note.empty() ? ImVec2{} : looks::Extent(plain, small, node.note);
-  const ImVec2 letter = looks::Extent(bold, Ui(kKeySize), kKey);
+  const std::string key = KeyName(Action::kUse);
+  const ImVec2 letter = looks::Extent(bold, Ui(kKeySize), key);
   const float cap = node.key ? letter.x + Ui(15.0f) : 0.0f;
   const float y = std::round(at.y - name.y - note.y);
   float x = std::round(at.x - (cap + name.x) / 2.0f);
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const int first = draw->VtxBuffer.Size;
   if (node.key) {
-    looks::DrawKeyCap(draw, {x, y + (name.y - letter.y) / 2.0f}, kKey, 533);
+    looks::DrawKeyCap(draw, {x, y + (name.y - letter.y) / 2.0f}, key, 533);
     x += cap;
   }
   looks::WriteOver(draw, bold, size, {x, y}, looks::kChalk, node.name);

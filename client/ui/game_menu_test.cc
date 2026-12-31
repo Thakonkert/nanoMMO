@@ -8,6 +8,7 @@
 #include <raylib.h>
 #include "gtest/gtest.h"
 
+#include "client/platform/key_table.h"
 #include "client/ui/theme.h"
 
 namespace {
@@ -113,6 +114,23 @@ TEST(GameMenu, TurnsTheTabsAndGoesRoundAtTheEnds) {
   menu.Press(KEY_DOWN);
   EXPECT_EQ(menu.tab(), MenuTab::kCharacter);
   EXPECT_TRUE(menu.open());
+}
+
+TEST(GameMenu, FollowsTheKeysOfThePlayer) {
+  nanommo::KeyTable keys;
+  ASSERT_TRUE(keys.Give(nanommo::Action::kCrafting, KEY_B));
+  ASSERT_TRUE(keys.Give(nanommo::Action::kWalkLeft, KEY_LEFT));
+  nanommo::UseKeys(keys);
+  GameMenu menu;
+  menu.Press(KEY_K);
+  EXPECT_FALSE(menu.open());
+  menu.Press(KEY_B);
+  EXPECT_TRUE(menu.open());
+  EXPECT_EQ(menu.tab(), MenuTab::kCrafting);
+  menu.Press(KEY_LEFT);
+  EXPECT_TRUE(menu.open());
+  EXPECT_EQ(menu.tab(), MenuTab::kMap);
+  nanommo::UseKeys({});
 }
 
 TEST(GameMenu, GoesToATabByItsNumberWhileOpen) {

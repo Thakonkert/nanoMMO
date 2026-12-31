@@ -16,6 +16,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
+#include "client/platform/key_table.h"
 #include "client/platform/touch.h"
 #include "client/render/picking.h"
 #include "client/scenery/terminals.h"
@@ -303,7 +304,7 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
                                       : std::nullopt;
   const uint32_t device =
       !to && !near && !now_.dead ? DeviceNear(connection.world()) : 0;
-  const bool pressed = !input_.Typing() && IsKeyPressed(KEY_F);
+  const bool pressed = !input_.Typing() && KeyPressed(Action::kUse);
   PickUp(pressed && !to && !near && device == 0);
   ReachForNode(connection);
   ReachForAnimal(connection);

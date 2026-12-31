@@ -89,8 +89,9 @@ class GameMenu {
   void Turn(int by);
 
   void Keys();
-  /// Tab keys toggle their tab, H and O the help and the settings. Q, E and
-  /// the arrows switch tabs, WASD closes the menu. Not while CommandHeld().
+  /// By KeysInUse(). The key of a tab toggles it, those that turn the camera
+  /// and the arrows switch tabs, and those that walk close the menu. Not while
+  /// CommandHeld().
   void Press(int key);
   /// Goes to a tab of the open menu, 1 for the first and 9 for the last.
   void Pick(int number);

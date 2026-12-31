@@ -17,6 +17,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
+#include "client/platform/key_table.h"
 #include "client/ui/chat_commands.h"
 #include "client/ui/events_window.h"
 #include "client/ui/game_menu.h"
@@ -79,7 +80,7 @@ bool Windows::CloseTop() {
 
 void Windows::Keys() {
   game_menu.Keys();
-  if (!Writing() && !CommandHeld() && IsKeyPressed(KEY_I)) {
+  if (!Writing() && !CommandHeld() && KeyPressed(Action::kBag)) {
     bag.Toggle();
   }
 }

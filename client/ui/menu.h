@@ -3,20 +3,33 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
-#include <utility>
 
 #include "client/i18n/translations.h"
+#include "client/platform/key_table.h"
 #include "client/platform/touch.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/help.h"
+#include "client/ui/keys_page.h"
 #include "client/ui/settings.h"
 #include "common/content/skills.pb.h"
 
 namespace nanommo {
 
-/// A key or a gesture and its description, untranslated.
-using KeyLine = std::pair<const char*, const char*>;
+/// An action or a gesture, and what it does, untranslated.
+struct KeyLine {
+  constexpr KeyLine(Action by_key, const char* what)
+      : action(by_key), does(what) {}
+  constexpr KeyLine(const char* by_gesture, const char* what)
+      : gesture(by_gesture), does(what) {}
+
+  /// Its key is the one in KeysInUse().
+  std::optional<Action> action;
+  /// nullptr with an action.
+  const char* gesture = nullptr;
+  const char* does;
+};
 std::span<const KeyLine> KeyLines();
 
 class Menu {
@@ -36,6 +49,7 @@ class Menu {
 
   Page page_ = Page::kInterface;
   HelpPage help_ = HelpPage::kMoving;
+  KeysPage keys_;
   // Slider value, applied on release because the UI rescales under the mouse.
   float scale_ = 0.0f;
 };

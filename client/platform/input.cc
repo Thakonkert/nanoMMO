@@ -14,6 +14,7 @@
 #include <raymath.h>
 
 #include "client/platform/device.h"
+#include "client/platform/key_table.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
 
@@ -34,19 +35,17 @@ constexpr float kDragsFrom = 5.0f;
 constexpr float kZoomStep = 0.1f;
 
 struct MovementKey {
-  int key = 0;
+  Action action = Action::kWalkAhead;
   float x = 0.0f;
   float z = 0.0f;
 };
 
 constexpr std::array<MovementKey, DoubleTap::kKeys> kMovement{{
-    {.key = KEY_W, .z = -1.0f},
-    {.key = KEY_S, .z = 1.0f},
-    {.key = KEY_A, .x = -1.0f},
-    {.key = KEY_D, .x = 1.0f},
+    {.action = Action::kWalkAhead, .z = -1.0f},
+    {.action = Action::kWalkBack, .z = 1.0f},
+    {.action = Action::kWalkLeft, .x = -1.0f},
+    {.action = Action::kWalkRight, .x = 1.0f},
 }};
-
-int KeyOf(int slot) { return slot == 9 ? KEY_ZERO : KEY_ONE + slot; }
 
 // Not NoInputs, a mask that includes the NoNav flags the HUD windows set.
 std::vector<Box> Windows() {
@@ -65,7 +64,8 @@ std::vector<Box> Windows() {
 }  // namespace
 
 bool Writing() {
-  return ImGui::GetIO().WantTextInput || PageFields().editing().has_value();
+  return ImGui::GetIO().WantTextInput || PageFields().editing().has_value() ||
+         WaitingForKey();
 }
 
 void Press::Start(Vector2 at) {
@@ -105,7 +105,7 @@ std::optional<int> PressedHotbarKey() {
   }
   const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
   for (int slot = 0; slot < kHotbarKeys; ++slot) {
-    if (IsKeyPressed(KeyOf(slot))) {
+    if (KeyPressed(SlotAction(slot))) {
       return shift ? slot + kHotbarKeys : slot;
     }
   }
@@ -173,10 +173,7 @@ Input::~Input() = default;
 void Input::Read(const TouchControls& controls,
                  const ControlSettings& settings) {
   settings_ = settings;
-  staying_.Update(
-      MovementKeys(),
-      !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)),
-      settings);
+  staying_.Update(MovementKeys(), !Typing() && KeyHeld(Action::kRun), settings);
 #ifdef __ANDROID__
   if (keyboard_.TakeCancelled()) {
     fingers_.Cancel();
@@ -231,7 +228,7 @@ std::array<bool, DoubleTap::kKeys> Input::MovementKeys() const {
   std::array<bool, DoubleTap::kKeys> down{};
   if (!Typing()) {
     std::ranges::transform(kMovement, down.begin(), [](const MovementKey& of) {
-      return IsKeyDown(of.key);
+      return KeyHeld(of.action);
     });
   }
   return down;
@@ -267,15 +264,15 @@ bool Input::Running() const {
 bool Input::AttackDiscHeld() const { return fingers_.Held(kAttackButton); }
 
 bool Input::Jumping() const {
-  return fingers_.Held(kJumpButton) || (!Typing() && IsKeyDown(KEY_SPACE));
+  return fingers_.Held(kJumpButton) || (!Typing() && KeyHeld(Action::kJump));
 }
 
 bool Input::Dashing() const {
-  return fingers_.Held(kDashButton) || (!Typing() && IsKeyDown(KEY_V));
+  return fingers_.Held(kDashButton) || (!Typing() && KeyHeld(Action::kDash));
 }
 
 bool Input::PickedNext() const {
-  return !Typing() && !CommandHeld() && IsKeyPressed(KEY_R);
+  return !Typing() && !CommandHeld() && KeyPressed(Action::kNextTarget);
 }
 
 float Input::Rising() const {
@@ -287,7 +284,7 @@ std::optional<int> Input::HotbarKey() const {
 }
 
 bool Input::HotbarKeyHeld(int slot) const {
-  return !Typing() && !CommandHeld() && IsKeyDown(KeyOf(slot % kHotbarKeys));
+  return !Typing() && !CommandHeld() && KeyHeld(SlotAction(slot % kHotbarKeys));
 }
 
 bool Input::ClickedWorld() const {
@@ -332,10 +329,10 @@ bool Input::WalkHere() const {
 
 float Input::CameraTurn(float seconds) const {
   float turn = 0.0f;
-  if (!Typing() && (IsKeyDown(KEY_Q) || IsKeyDown(KEY_LEFT))) {
+  if (!Typing() && KeyHeld(Action::kTurnLeft)) {
     turn += kTurnSpeed * seconds;
   }
-  if (!Typing() && (IsKeyDown(KEY_E) || IsKeyDown(KEY_RIGHT))) {
+  if (!Typing() && KeyHeld(Action::kTurnRight)) {
     turn -= kTurnSpeed * seconds;
   }
   // On the web raylib maps a second finger to the right mouse button.
@@ -349,10 +346,10 @@ float Input::CameraTurn(float seconds) const {
 
 float Input::CameraTilt(float seconds) const {
   float tilt = 0.0f;
-  if (!Typing() && IsKeyDown(KEY_UP)) {
+  if (!Typing() && KeyHeld(Action::kTiltUp)) {
     tilt += kTiltSpeed * seconds;
   }
-  if (!Typing() && IsKeyDown(KEY_DOWN)) {
+  if (!Typing() && KeyHeld(Action::kTiltDown)) {
     tilt -= kTiltSpeed * seconds;
   }
   if (TouchScreen()) {

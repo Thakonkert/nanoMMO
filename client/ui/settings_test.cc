@@ -7,6 +7,8 @@
 #include <raylib.h>
 #include "gtest/gtest.h"
 
+#include "client/platform/key_table.h"
+
 namespace {
 std::string TestPath(const std::string& name) {
   return testing::TempDir() + "settings/" + name;
@@ -16,7 +18,7 @@ std::string TestPath(const std::string& name) {
 
 TEST(Settings, KeepsThemBetweenRuns) {
   const std::string path = TestPath("kept.txtpb");
-  const nanommo::Settings settings = {
+  nanommo::Settings settings = {
       .sound = {.master = 0.5f, .music = 0.25f, .muted = true},
       .graphics = {.quality = nanommo::Quality::kLow,
                    .resolution = 0.6f,
@@ -38,6 +40,9 @@ TEST(Settings, KeepsThemBetweenRuns) {
                    .tilt_turned = true,
                    .run_stays = true,
                    .walk_stays = true}};
+  settings.controls.keys.Give(nanommo::Action::kBag, KEY_M);
+  settings.controls.keys.Give(nanommo::Action::kJump, KEY_I);
+  settings.controls.keys.Give(nanommo::Action::kWalkLeft, KEY_LEFT);
   ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
   const absl::Status again = nanommo::SaveSettings(path, settings);
   ASSERT_TRUE(again.ok()) << again;
@@ -180,6 +185,21 @@ TEST(Settings, KeepsTheCameraWithinItsSpeeds) {
   EXPECT_EQ(loaded("0"), nanommo::kSlowestCamera);
   EXPECT_EQ(loaded("50"), nanommo::kFastestCamera);
   EXPECT_EQ(loaded("nan"), nanommo::ControlSettings().camera_speed);
+}
+
+TEST(Settings, KeepsAKeyForEachActionWithAFileThatRepeatsOne) {
+  const std::string path = TestPath("keys.txtpb");
+  MakeDirectory(GetDirectoryPath(path.c_str()));
+  std::ofstream(path) << "controls { keys { key: 'bag' value: 66 }"
+                         " keys { key: 'map' value: 66 }"
+                         " keys { key: 'jump' value: 256 }"
+                         " keys { key: 'fly' value: 74 } }";
+  const absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
+  ASSERT_TRUE(loaded.ok()) << loaded.status();
+  const nanommo::KeyTable& keys = loaded->controls.keys;
+  EXPECT_NE(keys.Of(nanommo::Action::kBag), keys.Of(nanommo::Action::kMap));
+  EXPECT_EQ(keys.Of(nanommo::Action::kJump), KEY_SPACE);
+  EXPECT_EQ(keys.ActionOf(KEY_J), std::nullopt);
 }
 
 TEST(Settings, KeepsTheLastAddressALoginSucceededAt) {

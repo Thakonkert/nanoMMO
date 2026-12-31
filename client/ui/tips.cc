@@ -5,6 +5,7 @@
 #include <cfloat>
 #include <cstddef>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -12,6 +13,8 @@
 #include <raylib.h>
 
 #include "client/i18n/translations.h"
+#include "client/platform/key_table.h"
+#include "client/ui/key_names.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -25,29 +28,35 @@ constexpr float kWidest = 820.0f;
 constexpr float kSides = 24.0f;
 
 constexpr std::array<Tip, 22> kLoading = {{
-    {N_("Hold the key of Strike (1) to chain three cuts. The third knocks a "
+    {N_("Hold the key of Strike ($0) to chain three cuts. The third knocks a "
         "monster back."),
-     true},
-    {N_("Hold Space to jump higher, and let go early for a low jump."), true},
-    {N_("V, or a key that walks tapped twice, dashes out of a monster's reach "
+     true,
+     {Action::kSlot1}},
+    {N_("Hold $0 to jump higher, and let go early for a low jump."),
+     true,
+     {Action::kJump}},
+    {N_("$0, or a key that walks tapped twice, dashes out of a monster's reach "
         "before its skill lands."),
-     true},
+     true,
+     {Action::kDash}},
     {N_("A sweep or a stomp along the ground misses whoever is in the air as "
         "it lands.")},
     {N_("A monster stands still and glows before it uses its skill. Step away "
         "before it lands.")},
-    {N_("What a monster drops lies on the ground around it. Press F beside "
+    {N_("What a monster drops lies on the ground around it. Press $0 beside "
         "it to pick it all up."),
-     true},
+     true,
+     {Action::kUse}},
     {N_("Your loot is yours for a minute. After that, others can take it "
         "from the ground.")},
     {N_("Going up a level fills your health, even in the middle of a fight.")},
     {N_("A second weapon in the off hand adds half its damage to your blows.")},
     {N_("Keep the bones you find. Crafting turns them into swords, bucklers "
         "and potions.")},
-    {N_("With a pickaxe in your bag, press F beside a crystal to mine it. "
-        "Crafting (K) makes the pickaxe from bones."),
-     true},
+    {N_("With a pickaxe in your bag, press $0 beside a crystal to mine it. "
+        "Crafting ($1) makes the pickaxe from bones."),
+     true,
+     {Action::kUse, Action::kCrafting}},
     {N_("Foxgloves, fire lilies and glowcaps come off by hand, and make "
         "potions. Those you pick grow back after a few minutes.")},
     {N_("With a fishing rod in your bag, click the water to cast a line, and "
@@ -64,9 +73,10 @@ constexpr std::array<Tip, 22> kLoading = {{
     {N_("The Merchant in town sells pets. Put one in the pet slot, and it "
         "follows you.")},
     {N_("Type /roll in the chat, and let the dice settle it.")},
-    {N_("Drag the skills you learn from the Skills page (P) onto the "
+    {N_("Drag the skills you learn from the Skills page ($0) onto the "
         "hotbar."),
-     true},
+     true,
+     {Action::kSkills}},
     {N_("Hold Shift and click an item in your bag to show it in the chat."),
      true},
 }};
@@ -136,16 +146,20 @@ void Tips::Follow(bool up, bool touch) {
   up_ = up;
 }
 
-void DrawTip(ImDrawList* draw, ImFont* title, ImFont* text, const char* tip,
-             float y, bool above, float alpha) {
-  if (tip == nullptr || alpha <= 0.0f) {
+std::string Tips::Words() const {
+  return at_ ? Keyed(tips_[*at_].text, tips_[*at_].names) : "";
+}
+
+void DrawTip(ImDrawList* draw, ImFont* title, ImFont* text,
+             const std::string& tip, float y, bool above, float alpha) {
+  if (tip.empty() || alpha <= 0.0f) {
     return;
   }
   const float screen = ImGui::GetIO().DisplaySize.x;
   const float size = Ui(kTipSize);
   const float heading = Ui(kHeadingSize);
   const std::vector<std::string_view> lines = Wrapped(
-      text, size, std::min(Ui(kWidest), screen - 2.0f * Ui(kSides)), Tr(tip));
+      text, size, std::min(Ui(kWidest), screen - 2.0f * Ui(kSides)), tip);
   if (above) {
     y -= heading + Ui(kGap) + size * static_cast<float>(lines.size());
   }

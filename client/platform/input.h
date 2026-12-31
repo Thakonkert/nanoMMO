@@ -23,7 +23,7 @@ namespace nanommo {
 /// True while a text field takes the keys.
 bool Writing();
 
-/// Keys in a row of the hotbar, 1 to 9 and 0.
+/// Keys in a row of the hotbar.
 inline constexpr int kHotbarKeys = 10;
 
 /// Slot index of a key pressed in this frame, plus kHotbarKeys with Shift. Also
@@ -126,20 +126,20 @@ class Input {
   /// The attack disc of a touch screen. The key is the hotbar's.
   bool AttackDiscHeld() const;
 
-  /// Space, or the disc of a touch screen.
+  /// The key, or the disc of a touch screen.
   bool Jumping() const;
 
-  /// V, or the disc of a touch screen.
+  /// The key, or the disc of a touch screen.
   bool Dashing() const;
 
-  /// R, pressed in this frame.
+  /// The key was pressed in this frame.
   bool PickedNext() const;
 
   /// A swimmer's vertical input. 1 rises, -1 dives.
   ///
   /// ```
-  ///   up    Space   jump disc
-  ///   down  V       dash disc
+  ///   up    Action::kJump   jump disc
+  ///   down  Action::kDash   dash disc
   /// ```
   float Rising() const;
 

@@ -15,12 +15,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <optional>
 #include <string>
 
 #include "absl/strings/str_cat.h"
 #include "google/protobuf/text_format.h"
 
 #include "client/platform/files.h"
+#include "client/platform/key_table.h"
 #include "client/settings.pb.h"
 #include "common/content/text.h"
 
@@ -169,6 +171,11 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   loaded.controls.tilt_turned = controls.tilt_turned();
   loaded.controls.run_stays = controls.run_stays();
   loaded.controls.walk_stays = controls.walk_stays();
+  for (const auto& [code, key] : controls.keys()) {
+    if (const std::optional<Action> action = ActionNamed(code)) {
+      loaded.controls.keys.Give(*action, key);
+    }
+  }
   if (file.servers().has_last()) {
     loaded.servers.last = file.servers().last();
   }
@@ -227,6 +234,13 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   controls.set_tilt_turned(player.controls.tilt_turned);
   controls.set_run_stays(player.controls.run_stays);
   controls.set_walk_stays(player.controls.walk_stays);
+  for (std::size_t i = 0; i < kActions; ++i) {
+    const auto action = static_cast<Action>(i);
+    const int key = player.controls.keys.Of(action);
+    if (key != KeyTable().Of(action)) {
+      (*controls.mutable_keys())[std::string(CodeOf(action))] = key;
+    }
+  }
   if (!player.servers.last.empty()) {
     file.mutable_servers()->set_last(player.servers.last);
   }
