@@ -15,6 +15,7 @@ namespace {
 // Meters. A dash on the run is 6.2 m long.
 constexpr float kFarEnough = 6.5f;
 constexpr float kStep = 0.4f;
+constexpr int kSteps = static_cast<int>(kFarEnough / kStep);
 constexpr float kElbow = 0.5f;
 
 // Of a run in one direction before the dash.
@@ -48,7 +49,8 @@ float Between(float a, float b) {
 bool OpenForADash(const WorldGround& ground, Position at, float yaw) {
   const float x = std::sin(yaw);
   const float z = std::cos(yaw);
-  for (float ahead = kStep; ahead <= kFarEnough; ahead += kStep) {
+  for (int step = 1; step <= kSteps; ++step) {
+    const float ahead = kStep * static_cast<float>(step);
     for (const float aside : {-kElbow, 0.0f, kElbow}) {
       const Position there{.x = at.x + ahead * x + aside * z,
                            .z = at.z + ahead * z - aside * x,
