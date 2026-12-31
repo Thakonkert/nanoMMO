@@ -9,7 +9,8 @@ after thirty seconds.
 - Acceptance plants a flag where the asker stands, with a ring at 25 m (`Duels::kFlagReach`), and
   starts a three-second countdown.
 - Each can then pick the other as they would a monster and hit them with a swing or skill, which runs
-  them in range first. An area skill hits the opponent too. Nobody else can be picked, which keeps
+  them in range first. The other has crossed swords over the head, as an enemy in a guild war. An area
+  skill hits the opponent too. Nobody else can be picked, which keeps
   third parties out, except an enemy at war. Monsters fight on as before.
 - The client draws the opponent slightly in the past, as all other players, and blows are checked
   against where the attacker's screen had them, up to a fifth of a second back

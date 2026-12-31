@@ -65,10 +65,6 @@ constexpr float kFramed = 3.5f;
 // Seconds. The player counts as stopped if idle after this.
 constexpr float kSetOff = 0.5f;
 
-uint32_t Opponent(const protocol::Duel& duel) {
-  return duel.state() == protocol::DUEL_FIGHTING ? duel.opponent_id() : 0;
-}
-
 }  // namespace
 
 void App::Restart() {
@@ -523,16 +519,24 @@ void App::ShowBlows(Link& connection, const Figure* you) {
   combat_text_.Update(step_);
 }
 
+Hostility App::Enemies(const Link& connection) const {
+  const protocol::Duel& duel = connection.duel();
+  return {.opponent =
+              duel.state() == protocol::DUEL_FIGHTING ? duel.opponent_id() : 0,
+          .guild = connection.guild().war().enemy(),
+          .rival_of = now_.rival_of};
+}
+
 void App::DropTargets(Link& connection, std::span<const Figure> figures) {
   if (std::ranges::none_of(figures, [this](const Figure& f) {
         return f.monster && f.id == target_ && f.to != protocol::MOTION_DEAD;
       })) {
     target_ = 0;
   }
-  const std::string& enemy = connection.guild().war().enemy();
-  if (target_player_ != Opponent(connection.duel()) &&
+  const Hostility enemies = Enemies(connection);
+  if (target_player_ != enemies.opponent &&
       std::ranges::none_of(figures, [&](const Figure& f) {
-        return f.id == target_player_ && Enemy(f, enemy, now_.rival_of) &&
+        return f.id == target_player_ && Enemy(f, enemies) &&
                f.to != protocol::MOTION_DEAD;
       })) {
     target_player_ = 0;
@@ -693,8 +697,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
   const Figure* npc = PickNpc(renderer_.figures(), drawn, now_.here);
   const Figure* monster =
       npc == nullptr
-          ? PickMonster(renderer_.figures(), drawn, Opponent(connection.duel()),
-                        connection.guild().war().enemy(), now_.rival_of)
+          ? PickMonster(renderer_.figures(), drawn, Enemies(connection))
           : nullptr;
   if (npc == nullptr && monster == nullptr) {
     now_.pointed_drop = lying_drops_.Pick(ray, now_.here, kPointed);

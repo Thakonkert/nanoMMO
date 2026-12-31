@@ -98,20 +98,21 @@ bool Ours(const Figure& figure, uint32_t rival_of) {
   return figure.monster && rival_of != 0 && figure.faction == rival_of;
 }
 
-bool Enemy(const Figure& figure, std::string_view enemy, uint32_t rival_of) {
+bool Enemy(const Figure& figure, const Hostility& hostility) {
   if (figure.monster || figure.npc || figure.you) {
     return false;
   }
-  return (!enemy.empty() && figure.guild == enemy) ||
-         (rival_of != 0 && figure.faction != 0 && figure.faction != rival_of);
+  return Picked(figure, 0, hostility.opponent) ||
+         (!hostility.guild.empty() && figure.guild == hostility.guild) ||
+         (hostility.rival_of != 0 && figure.faction != 0 &&
+          figure.faction != hostility.rival_of);
 }
 
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
-                          uint32_t opponent, std::string_view enemy,
-                          uint32_t rival_of) {
-  return Pick(figures, ray, [opponent, enemy, rival_of](const Figure& figure) {
-    return ((figure.monster && !Ours(figure, rival_of)) ||
-            Picked(figure, 0, opponent) || Enemy(figure, enemy, rival_of)) &&
+                          const Hostility& hostility) {
+  return Pick(figures, ray, [&hostility](const Figure& figure) {
+    return ((figure.monster && !Ours(figure, hostility.rival_of)) ||
+            Enemy(figure, hostility)) &&
            !figure.enclosed && figure.to != protocol::MOTION_DEAD;
   });
 }
