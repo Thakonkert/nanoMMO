@@ -12,6 +12,7 @@
 namespace nanommo {
 
 class Knots;
+class LazyCharacters;
 class Weather;
 
 /// The figures on their way into the world and out of it. The server just
@@ -39,6 +40,8 @@ class Transits {
     float clear = 1.0f;
     Knots& knots;
     Weather& weather;
+    /// Their coats color the petals of the monsters.
+    const LazyCharacters& monsters;
   };
 
   /// Whether those who come form from petals. Films and previews show them at

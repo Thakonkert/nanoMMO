@@ -802,13 +802,15 @@ smoothing of positions still has it where it fell.
   The client turns this on with `set_arrivals`, which leaves films and previews as they were.
 - As a body starts to crumble, or a living player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
   throws off a burst of the biome's `count` flakes in its shape, up the height of a body as it
-  starts to fall or of a player who leaves, in the colors of who they come from, a player's clothes
-  or a monster's tint, from a third darker to a third lighter by the flake. A monster's skill
-  landing throws off a burst too, in the skill's colour, over the middle of its reach. The flakes set off at random through the first second and live 1.4 to
-  2.4 s, puffing out, rising as they slow and sinking again while they drift on the gusts of the
-  wind. They start hot in the `edge` colour, cool to their own over 0.4 s and fade out over their
-  last 0.6 s.
-- `LEAF` flakes spin and flutter, `ASH` flakes face the camera and pulse in size, while `DUST`
+  starts to fall or of a player who leaves. They have the colors of who they come from, which are a player's clothes
+  or the coat of a monster (`Characters::coat`, the color of most of its body) under its tint, from a third darker to a
+  third lighter by the flake. A monster's skill landing throws off a burst too, in the skill's colour, over the middle
+  of its reach. The flakes set off at random through the first second and live 1.4 to 2.4 s, puffing out, rising as
+  they slow and sinking again while they drift on the gusts of the wind. They start hot in the `edge` colour, cool to
+  their own over 0.4 s and fade out over their last 0.6 s.
+- `LEAF` and `ASH` flakes are torn scraps of three triangles (`Torn` in `client/scenery/weather.cc`). Each has a
+  ragged outline and size by its seed, and a fold along its middle whose far side is 24% darker. Leaves spin and
+  flutter, ash turns more slowly and lies wider open, and `DUST`
   swells into a soft glow as it drifts. `Weather` draws the bursts with the Weather setting on or
   off, dropping a burst once its last flake has gone, 3.4 s after it starts.
 

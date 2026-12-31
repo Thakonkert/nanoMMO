@@ -359,6 +359,23 @@ TEST(Characters, BuildsTheCatOnItsOwnRigAtItsOwnPace) {
   EXPECT_NEAR(cats.GaitOf(walking)->loops, 3.0f * loops, 1e-4f);
 }
 
+TEST(Characters, KnowsTheColorOfTheFurOfARat) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const nanommo::Content content = GamesContent();
+
+  const nanommo::Characters rats(content.monsters.rigs.at("rat"),
+                                 content.monsters.bodies.at("rat"), 0.5f,
+                                 LoadShaderFromMemory(nullptr, nullptr));
+
+  const Color fur = rats.coat();
+  EXPECT_NEAR(fur.r, 0x5A, 8);
+  EXPECT_NEAR(fur.g, 0x50, 8);
+  EXPECT_NEAR(fur.b, 0x48, 8);
+}
+
 TEST(Characters, LeavesAnIdleForAnAttackWithoutAJump) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

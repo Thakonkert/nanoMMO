@@ -688,7 +688,8 @@ Transits::Frame Renderer::Transit() {
   return {.target = camera_.target,
           .clear = clear_,
           .knots = *knots_,
-          .weather = *weather_};
+          .weather = *weather_,
+          .monsters = monsters_};
 }
 
 void Renderer::set_gates() {
