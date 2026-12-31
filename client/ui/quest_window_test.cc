@@ -115,6 +115,45 @@ TEST(QuestGivers, MarkWhoIsLeftToMeet) {
   EXPECT_EQ(figures[0].mark, '?');
 }
 
+TEST(QuestsOfAnNpc, StartWithWhatThePlayerCanTurnInOrTake) {
+  nanommo::Content content;
+  content.quests = *nanommo::ParseQuests(R"pb(
+    quests {
+      id: 1
+      giver: 1
+      kill { monster: 1 count: 3 }
+      sets: "helped"
+    }
+    quests {
+      id: 2
+      giver: 1
+      kill { monster: 1 count: 5 }
+    }
+    quests {
+      id: 3
+      giver: 1
+      kill { monster: 2 count: 5 }
+      needs: "helped"
+    }
+    quests {
+      id: 4
+      giver: 1
+      kill { monster: 2 count: 2 }
+    }
+  )pb");
+  nanommo::protocol::Quests yours;
+  const std::vector<uint32_t> all = {1, 2, 3, 4};
+  EXPECT_EQ(nanommo::QuestsInOrder(content, all, yours),
+            (std::vector<uint32_t>{1, 2, 4}));
+
+  yours.add_done(1);
+  yours.add_flags("helped");
+  (*yours.mutable_on())[2] = 4;
+  (*yours.mutable_on())[4] = 2;
+  EXPECT_EQ(nanommo::QuestsInOrder(content, all, yours),
+            (std::vector<uint32_t>{4, 3, 2, 1}));
+}
+
 TEST(QuestTracker, ListsWhoIsLeftToMeetAndWhere) {
   const nanommo::Content content = GamesContent();
   nanommo::protocol::Quests yours;

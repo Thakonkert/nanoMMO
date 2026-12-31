@@ -73,6 +73,13 @@ class QuestLog {
   bool giving_up_ = false;
 };
 
+/// The quests of an NPC as its window lists them, those to turn in first, then
+/// new ones, those under way and finished ones. Leaves out what the player
+/// can't take yet.
+std::vector<uint32_t> QuestsInOrder(const Content& content,
+                                    const std::vector<uint32_t>& quests,
+                                    const protocol::Quests& yours);
+
 /// Text of what a quest asks for, such as "Kill 3 Skeletons".
 std::string GoalText(const Content& content, const quests::Quest& quest);
 

@@ -4,6 +4,7 @@
 #include <cfloat>
 #include <cstdint>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <string>
 #include <utility>
@@ -141,16 +142,15 @@ std::optional<protocol::Input> QuestWindow::Build(
       ImGui::Spacing();
     }
   }
+  const std::vector<uint32_t> quests = QuestsInOrder(content_, quests_, yours);
+  const auto done = std::ranges::find_if(quests, [&](uint32_t id) {
+    return std::ranges::contains(yours.done(), id);
+  });
   bool button = false;
-  for (const uint32_t id : quests_) {
+  for (const uint32_t id : std::ranges::subrange(quests.begin(), done)) {
     const quests::Quest& quest = content_.quests.at(id);
     const auto on = yours.on().find(id);
-    const bool done = std::ranges::find(yours.done(), id) != yours.done().end();
-    if (on == yours.on().end() && !done &&
-        !Meets(flags, quest.needs(), quest.unless())) {
-      continue;
-    }
-    if (id != quests_.front()) {
+    if (id != quests.front()) {
       ImGui::Spacing();
     }
     ImGui::PushID(static_cast<int>(id));
@@ -158,9 +158,7 @@ std::optional<protocol::Input> QuestWindow::Build(
         content_, quest,
         on == yours.on().end() ? std::nullopt : std::optional(on->second));
     ImGui::Spacing();
-    if (done) {
-      ImGui::TextDisabled("%s", Tr("Done"));
-    } else if (on == yours.on().end()) {
+    if (on == yours.on().end()) {
       if (GameButton("Take the quest", 0.0f, true)) {
         ask.emplace();
         ask->mutable_take()->set_npc(*npc_);
@@ -173,7 +171,7 @@ std::optional<protocol::Input> QuestWindow::Build(
       ask->mutable_turn_in()->set_npc(*npc_);
       ask->mutable_turn_in()->set_quest(id);
     }
-    button = !done && (on == yours.on().end() || Finished(quest, on->second));
+    button = on == yours.on().end() || Finished(quest, on->second);
     ImGui::PopID();
   }
   if (trades_) {
@@ -183,6 +181,13 @@ std::optional<protocol::Input> QuestWindow::Build(
     if (GameButton("What else?")) {
       more_ = npc_;
       open = false;
+    }
+  }
+  if (done != quests.end()) {
+    ImGui::Spacing();
+    ImGui::TextDisabled("%s", Tr("Done"));
+    for (const uint32_t id : std::ranges::subrange(done, quests.end())) {
+      ImGui::TextDisabled("%s", NameOf(content_.quests.at(id)));
     }
   }
   EndPanel();
@@ -203,6 +208,32 @@ uint32_t WatchedOf(const Content& content, uint32_t quest,
     }
   }
   return 0;
+}
+
+std::vector<uint32_t> QuestsInOrder(const Content& content,
+                                    const std::vector<uint32_t>& quests,
+                                    const protocol::Quests& yours) {
+  enum class State { kToTurnIn, kNew, kUnderWay, kDone };
+  const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
+  std::vector<std::pair<State, uint32_t>> shown;
+  for (const uint32_t id : quests) {
+    const quests::Quest& quest = content.quests.at(id);
+    if (std::ranges::contains(yours.done(), id)) {
+      shown.emplace_back(State::kDone, id);
+    } else if (const auto on = yours.on().find(id); on != yours.on().end()) {
+      shown.emplace_back(
+          Finished(quest, on->second) ? State::kToTurnIn : State::kUnderWay,
+          id);
+    } else if (Meets(flags, quest.needs(), quest.unless())) {
+      shown.emplace_back(State::kNew, id);
+    }
+  }
+  std::ranges::stable_sort(shown, {}, &std::pair<State, uint32_t>::first);
+  std::vector<uint32_t> ordered;
+  for (const auto& [state, id] : shown) {
+    ordered.push_back(id);
+  }
+  return ordered;
 }
 
 std::string GoalText(const Content& content, const quests::Quest& quest) {
