@@ -23,6 +23,7 @@ add_library(nanommo_content
   film.proto
   fireworks.cc
   fireworks.proto
+  furniture.cc
   glyphs.cc
   items.cc
   items.proto
@@ -137,6 +138,7 @@ add_executable(nanommo_content_tests
   crossing_test.cc
   dungeon_test.cc
   fireworks_test.cc
+  furniture_test.cc
   lands_test.cc
   made_test.cc
   plants_test.cc

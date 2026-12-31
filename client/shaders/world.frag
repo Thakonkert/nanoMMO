@@ -481,6 +481,7 @@ void main() {
 #ifndef MASONRY
   // The walls of a room that the sun grazes are in its shade.
   if (still.x < 0.0) {
+    styleIndoors = 1.0;
     shade *= shadowStrength * smoothstep(0.05, 0.25, dot(face, shadowSun));
   }
   // Though lit as the ground is, it's in its shade on the side away from the

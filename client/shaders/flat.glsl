@@ -287,8 +287,11 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   vec3 turned = facing;
   float past = 0.02;
   float away = distance(at, styleEye);
-  // How far it's drawn as ground, which steep land isn't.
-  float level = kind == kLand ? smoothstep(0.6, 0.8, facing.y) : 0.0;
+  // How far it's drawn as ground, which steep land and the floor of a room
+  // aren't.
+  float level =
+      kind == kLand ? smoothstep(0.6, 0.8, facing.y) * (1.0 - styleIndoors)
+                    : 0.0;
   vec2 edges = level > 0.0 ? FlatEdges(at.xz) : vec2(0.0);
   if (kind == kFigure) {
     // From the side, which runs the shade down a face and not across it.
@@ -316,7 +319,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       own *= kFresh;
     }
   } else {
-    if (facing.y > 0.75) {
+    if (facing.y > 0.75 && styleIndoors < 0.5) {
       own *= FlatPatch(at.xz);
     }
     if (level > 0.0) {

@@ -12,6 +12,7 @@
 
 #include "client/scenery/firs.h"
 #include "client/scenery/palisade.h"
+#include "client/scenery/wares.h"
 #include "common/content/buildings.h"
 
 namespace nanommo {
@@ -24,26 +25,11 @@ constexpr Color kPaper = {236, 226, 200, 255};
 constexpr Color kSoil = {74, 56, 42, 255};
 constexpr Color kLeaf = {70, 108, 58, 255};
 
-// A stave barrel, standing or lying along z.
-void AddBarrel(Carpenter& carpenter, Vector3 at, float radius, float tall,
-               Color wood, int index) {
+void StandBarrel(Carpenter& carpenter, Vector3 at, float radius, float tall,
+                 Color wood, int index) {
   BuiltParts& parts = carpenter.parts();
-  const Color own = Shade(wood, 0.85f + 0.3f * carpenter.Dice(index, 100));
-  carpenter.Turned(parts.solid, at.x, at.z,
-                   {{0.84f * radius, at.y},
-                    {0.98f * radius, at.y + 0.3f * tall},
-                    {0.98f * radius, at.y + 0.7f * tall},
-                    {0.84f * radius, at.y + tall}},
-                   10, own, Shade(own, 0.8f));
-  for (const float share : {0.12f, 0.36f, 0.64f, 0.88f}) {
-    const float wide =
-        radius *
-        (0.86f + 0.14f * std::sin(kPi * std::clamp(share, 0.0f, 1.0f)));
-    const float y = at.y + share * tall;
-    carpenter.Turned(parts.fine, at.x, at.z,
-                     {{wide + 0.012f, y - 0.022f}, {wide + 0.012f, y + 0.022f}},
-                     10, kHoop, kHoop);
-  }
+  AddBarrel(carpenter, parts.solid, parts.fine, at, radius, tall,
+            Shade(wood, 0.85f + 0.3f * carpenter.Dice(index, 100)));
   const float s = 0.6f * radius;
   carpenter.SnowOn({at.x - s, at.y + tall - 0.01f, at.z - s},
                    {at.x + s, at.y + tall + 0.07f, at.z + s});
@@ -93,21 +79,12 @@ void AddCrate(Carpenter& carpenter, Vector3 at, float half, float tall,
   carpenter.Shift(0.0f, 0.0f, 0.0f);
 }
 
-void AddSackful(Carpenter& carpenter, Vector3 at, float radius, Color cloth,
-                int index) {
-  const Color own = Shade(cloth, 0.85f + 0.25f * carpenter.Dice(index, 106));
-  const float tall = radius * (1.7f + 0.4f * carpenter.Dice(index, 107));
-  carpenter.Turned(carpenter.parts().solid, at.x, at.z,
-                   {{0.86f * radius, at.y},
-                    {1.02f * radius, at.y + 0.3f * tall},
-                    {0.86f * radius, at.y + 0.66f * tall},
-                    {0.3f * radius, at.y + 0.9f * tall},
-                    {0.42f * radius, at.y + 1.05f * tall}},
-                   8, own, Shade(own, 0.7f));
-  carpenter.Turned(carpenter.parts().fine, at.x, at.z,
-                   {{0.36f * radius, at.y + 0.87f * tall},
-                    {0.36f * radius, at.y + 0.93f * tall}},
-                   8, {112, 82, 52, 255}, {112, 82, 52, 255});
+void StandSack(Carpenter& carpenter, Vector3 at, float radius, Color cloth,
+               int index) {
+  BuiltParts& parts = carpenter.parts();
+  AddSack(carpenter, parts.solid, parts.fine, at, radius,
+          radius * (1.7f + 0.4f * carpenter.Dice(index, 107)),
+          Shade(cloth, 0.85f + 0.25f * carpenter.Dice(index, 106)));
 }
 
 void AddWheel(Carpenter& carpenter, float x, float y, float z, float radius,
@@ -158,10 +135,10 @@ void BuildCart(Carpenter& carpenter, Color wood, Color goods, float foot) {
   AddBar(parts.trim, carpenter.At(-0.75f, 0.5f, -0.15f),
          carpenter.At(0.75f, 0.5f, -0.15f), 0.04f, kHoop);
   for (int k = 0; k < 3; ++k) {
-    AddSackful(carpenter,
-               {0.24f * (k % 2 == 0 ? -1.0f : 1.0f), kBed + 0.06f,
-                -0.65f + 0.45f * static_cast<float>(k)},
-               0.27f, {190, 164, 118, 255}, k);
+    StandSack(carpenter,
+              {0.24f * (k % 2 == 0 ? -1.0f : 1.0f), kBed + 0.06f,
+               -0.65f + 0.45f * static_cast<float>(k)},
+              0.27f, {190, 164, 118, 255}, k);
   }
   for (int k = 0; k < 12; ++k) {
     AddKnob(parts.fine,
@@ -381,8 +358,8 @@ BuiltParts BuildProp(const Placed& placed, float snow) {
   switch (prop.kind()) {
     case world::Prop::BARRELS:
       for (int k = 0; k < count; ++k) {
-        AddBarrel(carpenter, spot(k, 0.26f), 0.27f,
-                  0.72f + 0.14f * carpenter.Dice(k, 123), wood, k);
+        StandBarrel(carpenter, spot(k, 0.26f), 0.27f,
+                    0.72f + 0.14f * carpenter.Dice(k, 123), wood, k);
       }
       break;
     case world::Prop::CRATES:
@@ -399,7 +376,7 @@ BuiltParts BuildProp(const Placed& placed, float snow) {
       break;
     case world::Prop::SACKS:
       for (int k = 0; k < count; ++k) {
-        AddSackful(carpenter, spot(k, 0.24f), 0.25f, color, k);
+        StandSack(carpenter, spot(k, 0.24f), 0.25f, color, k);
       }
       break;
     case world::Prop::CART:
