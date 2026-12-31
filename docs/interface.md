@@ -342,7 +342,11 @@ events have windows over the world as well.
 - The board at the top left (`client/ui/battle_board.cc`) has a countdown and a title in ochre. A phone
   shows the board of Campus Martius alone. `LayOut` keeps 76 points of height free for that one there and 230 on a
   computer, 150 for a guild war and 232 for a dungeon, whose goal can take two lines, and moves the
-  announcements and the party under it.
+  announcements and the party under it. With a party, its list comes right below the board on a computer, and the
+  announcements are at the right of the list.
+- The list of the party (`client/ui/party_window.cc`) shows up to ten members (`kShown`), and fewer where less room
+  is left above the chat (`Layout::party_foot`). It scrolls when there are more, as in the party of a whole guild
+  during a war.
 
   | Where | Title | Under it |
   |---|---|---|

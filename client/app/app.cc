@@ -49,6 +49,10 @@ Settings LoadedSettings(const std::string& path) {
   return *std::move(loaded);
 }
 
+bool InParty(const Link* link) {
+  return link != nullptr && link->party().members_size() > 1;
+}
+
 }  // namespace
 
 App::App(const Args& args, Content content, uint64_t content_hash,
@@ -193,7 +197,8 @@ void App::Frame() {
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
              {.board = now_.board,
               .minimap = Lands()[land_].minimap,
-              .compass = settings_.ui.compass},
+              .compass = settings_.ui.compass,
+              .party = InParty(session_.connection())},
              PixelsPerPoint());
   UseKeys(settings_.controls.keys);
   input_.Read(now_.layout.controls, settings_.controls);
