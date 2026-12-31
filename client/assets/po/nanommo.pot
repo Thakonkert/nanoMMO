@@ -499,6 +499,134 @@ msgstr ""
 msgid "What can be worn shows here."
 msgstr ""
 
+#: client/ui/chat_commands.cc
+msgid "/s and a line says it to the players nearby."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/wave and the other emotes in the skills window show the players nearby what you do."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/roll, or /roll and a number, rolls dice for the players nearby to see."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/g and a line says it to your guild."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/w, a name and a line whispers it to that player alone."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/r and a line answers whoever whispered to you last."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/trade and a name asks that player to trade."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/duel and a name asks that player to duel."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/invite and a name asks that player to join your party."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/leave takes you out of your party."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/war and a guild's name asks that guild to war."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/report, a name and what they did tells the game masters."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "Shift and a click on an item in your bag puts it in the line."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/loc puts your place in the line, and a click on a place in the chat pins it on the map."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/help shows these again."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/tp and two numbers takes you there."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/summon and a name brings that player to you, or after to and another name, to that player."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/side, a name, with and another name puts the first player in the faction of the second."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/restart and a name starts that player's quests over."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/invisible hides you from monsters and players."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/invincible keeps you from harm, or lets you be hurt again."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/battle and minutes for the lobbies and the fight opens Campus Martius."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/time and noon, an hour or auto sets the time of day."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/weather and rain, storm or auto sets the weather."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/wind and a speed and north or degrees turns the wind."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/give and an item's name, with how many, puts it in your bag."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/aurei and a number gives you that many aurei."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/learn and a skill's name teaches it to you at once."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/kick and a name sends that player out of the world."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/ban and a name keeps that player's account from logging in."
+msgstr ""
+
+#: client/ui/chat_commands.cc
+msgid "/unban and a name lets that player's account in again."
+msgstr ""
+
 #: client/ui/chat_window.cc
 msgid "All"
 msgstr ""
@@ -513,134 +641,6 @@ msgstr ""
 
 #: client/ui/chat_window.cc client/ui/login_screen.cc
 msgid "Server"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/s and a line says it to the players nearby."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/wave and the other emotes in the skills window show the players nearby what you do."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/roll, or /roll and a number, rolls dice for the players nearby to see."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/g and a line says it to your guild."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/w, a name and a line whispers it to that player alone."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/r and a line answers whoever whispered to you last."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/trade and a name asks that player to trade."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/duel and a name asks that player to duel."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/invite and a name asks that player to join your party."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/leave takes you out of your party."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/war and a guild's name asks that guild to war."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/report, a name and what they did tells the game masters."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Shift and a click on an item in your bag puts it in the line."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/loc puts your place in the line, and a click on a place in the chat pins it on the map."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/help shows these again."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/tp and two numbers takes you there."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/summon and a name brings that player to you, or after to and another name, to that player."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/side, a name, with and another name puts the first player in the faction of the second."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/restart and a name starts that player's quests over."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/invisible hides you from monsters and players."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/invincible keeps you from harm, or lets you be hurt again."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/battle and minutes for the lobbies and the fight opens Campus Martius."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/time and noon, an hour or auto sets the time of day."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/weather and rain, storm or auto sets the weather."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/wind and a speed and north or degrees turns the wind."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/give and an item's name, with how many, puts it in your bag."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/aurei and a number gives you that many aurei."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/learn and a skill's name teaches it to you at once."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/kick and a name sends that player out of the world."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/ban and a name keeps that player's account from logging in."
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/unban and a name lets that player's account in again."
 msgstr ""
 
 #: client/ui/chat_window.cc

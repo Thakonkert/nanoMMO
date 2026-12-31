@@ -17,6 +17,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
+#include "client/ui/chat_commands.h"
 #include "client/ui/events_window.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/looks/grounds.h"
