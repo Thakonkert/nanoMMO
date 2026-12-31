@@ -296,7 +296,7 @@ class ChunkBuilder {
 
   // Wet earth under the pool of a fall, and stones around it but for the mouth
   // of its brook.
-  void AddPool(const Brook& brook, int index, Color stone) {
+  void AddPool(const Brook& brook, int index, const Stones& colours) {
     const Brook::Pool& pool = brook.pool;
     const Vector2 middle{pool.at.x, pool.at.z};
     const float wet = 2.0f * pool.radius + 2.2f;
@@ -321,10 +321,8 @@ class ChunkBuilder {
       if (mouth || ground < Terrain::kSeaLevel) {
         continue;
       }
-      std::vector<Face> boulder;
-      AddKnob(boulder, {x, ground + 0.2f * size, z}, size,
-              Stone(stone, seed, k));
-      AddFaces(At(x, z).land, boulder, MatrixIdentity(), WHITE);
+      AddRock({.x = x, .z = z, .size = 2.0f * size, .yaw = turn, .seed = seed},
+              colours);
     }
   }
 
@@ -361,11 +359,11 @@ class ChunkBuilder {
   void AddBrooks(std::span<const Brook> brooks) {
     constexpr float kAlong = 1.5f;
     constexpr int kEach = 3;
-    const Color stone = ColorOf(own_.stones().color(), 255);
+    const Stones colours = StonesOf(own_.stones());
     for (std::size_t b = 0; b < brooks.size(); ++b) {
       const std::vector<Brook::Step>& steps = brooks[b].steps;
       const Brook::Pool& pool = brooks[b].pool;
-      AddPool(brooks[b], static_cast<int>(b), stone);
+      AddPool(brooks[b], static_cast<int>(b), colours);
       for (std::size_t k = 0; k < steps.size(); k += kEach) {
         const Brook::Step& step = steps[k];
         if (std::hypot(step.at.x - pool.at.x, step.at.z - pool.at.z) <
@@ -391,10 +389,12 @@ class ChunkBuilder {
           if (Roll(seed, 0, 3) < 0.35f || ground < Terrain::kSeaLevel) {
             continue;
           }
-          std::vector<Face> pebble;
-          AddKnob(pebble, {x, ground + 0.25f * size, z}, size,
-                  Stone(stone, seed, die));
-          AddFaces(At(x, z).land, pebble, MatrixIdentity(), WHITE);
+          AddRock({.x = x,
+                   .z = z,
+                   .size = 2.0f * size,
+                   .yaw = 2.0f * PI * Roll(seed, 0, 4),
+                   .seed = seed},
+                  colours);
         }
       }
     }

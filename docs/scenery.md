@@ -388,7 +388,7 @@ ground, which keeps them out of the server. In the Meadows there are four, 18 to
 
 ![The fall of an island lands in a pool with stones around it, which a brook leaves for the river](screens/island-pool.webp)
 
-![A brook from the foot of a fall round a hill to the river](screens/brook.webp)
+![A brook from the foot of a fall over a path to the river](screens/brook.webp)
 
 `BrooksOf` (`client/scenery/brooks.cc`) finds the way as the land loads, in about 2 ms.
 
@@ -416,7 +416,9 @@ ground, which keeps them out of the server. In the Meadows there are four, 18 to
 The pool has a radius of three quarters of the width that the fall has at its lip, and 0.9 m more, which leaves
 water around the foot of the fall (`PoolUnder`). It shrinks to about half of that where trees or houses leave
 less room. Its foam runs outward in rings and thins out before the banks. The banks of the brook are 0.45 m from
-the middle at the pool and 0.8 m after 40 m, with a noise over both.
+the middle at the pool and 0.8 m after 40 m, with a noise over both. The stones round the pool and the pebbles on the
+banks are rocks of the land (`GrowRock`), 0.2 to 1.2 m across, in the colors of its
+[`stones`](world.md#fields-of-an-island).
 
 `fall.frag` draws the brooks, the streams on the floating islands and the falls alike
 ([How water runs](shaders.md#how-water-runs)). On a brook the slope of the ground sets the speed, from 0.8 m/s where
