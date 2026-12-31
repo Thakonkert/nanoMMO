@@ -22,6 +22,7 @@
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
 #include "client/figures/drop_models.h"
+#include "client/figures/force_fields.h"
 #include "client/figures/fx.h"
 #include "client/figures/held_poses.h"
 #include "client/figures/lazy_characters.h"
@@ -381,6 +382,7 @@ class Renderer {
   Characters::ItemFaces FacesOf(uint32_t item) const;
   /// The steps of Animate().
   void AnimateFigures(float seconds);
+  void StrikeForceFields(const Contact& contact);
   /// Shares of the lands at the camera's target.
   std::vector<LandShare> SharesHere() const;
   void UpdateWeather(float seconds);
@@ -478,6 +480,7 @@ class Renderer {
   bool follows_ = false;
   std::vector<Cube> cubes_;
   std::unique_ptr<Knots> knots_;
+  std::unique_ptr<ForceFields> force_fields_;
   TowerMagic tower_magic_;
   std::vector<LyingDrop> drops_;
   std::vector<PointLight> lamps_;

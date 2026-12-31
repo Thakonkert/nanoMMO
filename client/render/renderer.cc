@@ -257,6 +257,7 @@ float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
 
 Renderer::Renderer(const Content& content)
     : knots_(std::make_unique<Knots>()),
+      force_fields_(std::make_unique<ForceFields>()),
       cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("instanced.vert", "instanced.frag")),
       depth_shader_(LoadGlslFiles("instanced_depth.vert", "depth.frag")),
@@ -338,6 +339,7 @@ void Renderer::Reshade(const Content& content) {
   Reload(content);
   const bool gated = !knots_->all().empty();
   knots_ = std::make_unique<Knots>();
+  force_fields_ = std::make_unique<ForceFields>();
   std::vector<std::pair<Terrain, int>> lands;
   for (const LandScene& scene : lands_.all()) {
     lands.emplace_back(scene.terrain(), scene.land());
@@ -714,11 +716,29 @@ void Renderer::set_swallowed(bool swallowed) {
   }
 }
 
+void Renderer::StrikeForceFields(const Contact& contact) {
+  // Meters over the feet.
+  constexpr float kChest = 1.2f;
+  const auto attacker =
+      std::ranges::find_if(figures_, [&contact](const Figure& figure) {
+        return !figure.monster && !figure.npc && figure.id == contact.player;
+      });
+  if (attacker == figures_.end()) {
+    return;
+  }
+  for (const uint32_t struck : contact.struck) {
+    force_fields_->Strike(struck,
+                          Vector3Add(attacker->position, {0.0f, kChest, 0.0f}));
+  }
+}
+
 void Renderer::AnimateFigures(float seconds) {
   fx_->Update(figures_, seconds);
   fireworks_->Update(seconds);
   contacts_ = fx_->TakeContacts();
+  force_fields_->Update(figures_, seconds);
   for (const Contact& contact : contacts_) {
+    StrikeForceFields(contact);
     for (const uint32_t rival : contact.rivals) {
       reactions_.HitRival(rival, contact.player, contact.weight);
       held_poses_.HitRival(rival, contact.player);
@@ -1348,6 +1368,7 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   }
   weather_->Lights(camera_, atmosphere, lights);
   fireworks_->Lights(lands_.grounds(), lights);
+  force_fields_->Lights(lights);
   fx_->Lights(camera_, lands_.grounds(), lights);
   return lights;
 }
@@ -1749,6 +1770,10 @@ void Renderer::DrawEffects(const RenderFrame& frame) const {
   if (here != nullptr) {
     Enter(*here, frame);
   }
+  const auto [fields, triangles] = force_fields_->Draw(
+      frame.camera, frame.seen,
+      [&](const BoundingBox& box) { return frame.InView(box); });
+  frame.Count(fields, triangles);
   fx_->DrawGhosts(*characters_, character_shader_);
   if (here != nullptr) {
     fx_->DrawLight(frame.atmosphere);

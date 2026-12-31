@@ -160,7 +160,7 @@ struct Figure {
   float cast = 0.0f;
   float cast_arc = 0.0f;
   bool tower = false;
-  /// Drawn by BarrierShards.
+  /// Drawn by ForceFields.
   bool barrier = false;
   /// Of a boss, while a barrier stands around it. The barrier takes the clicks
   /// and has the nameplate.

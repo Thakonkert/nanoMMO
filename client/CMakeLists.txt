@@ -27,7 +27,6 @@ add_library(nanommo_client_core
   figures/attention.cc
   figures/baldrics.cc
   figures/bamboo.cc
-  figures/barrier_shards.cc
   figures/billows.cc
   figures/blasts.cc
   figures/blows.cc
@@ -44,6 +43,7 @@ add_library(nanommo_client_core
   figures/fingers.cc
   figures/flits.cc
   figures/footing.cc
+  figures/force_fields.cc
   figures/fx.cc
   figures/geode.cc
   figures/growth.cc
@@ -665,7 +665,6 @@ add_executable(nanommo_client_tests
   figures/animator_test.cc
   figures/attention_test.cc
   figures/baldrics_test.cc
-  figures/barrier_shards_test.cc
   figures/blasts_test.cc
   figures/blows_test.cc
   figures/characters_test.cc
@@ -680,6 +679,7 @@ add_executable(nanommo_client_tests
   figures/fingers_test.cc
   figures/flits_test.cc
   figures/footing_test.cc
+  figures/force_fields_test.cc
   figures/fx_test.cc
   figures/growth_test.cc
   figures/hair_test.cc

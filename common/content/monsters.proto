@@ -64,8 +64,8 @@ message Look {
   bool bones = 10;
   // Degrees that the back of a body on the players' rig is bent, [0, 60].
   float hunch = 11;
-  // A ring of panes in the faction's color as wide as the fight's girth, instead
-  // of `body`.
+  // A hexagon of light in the faction's color, instead of `body`. The fight's
+  // girth is from its middle to its sides.
   bool barrier = 12;
 }
 

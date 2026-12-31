@@ -27,6 +27,7 @@ add_executable(nanommo_terrain_tests
   coordinate_test.cc
   dais_test.cc
   ground_test.cc
+  hexagon_test.cc
   house_rooms_test.cc
   middle_test.cc
   paths_test.cc
