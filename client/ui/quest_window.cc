@@ -33,8 +33,6 @@ namespace nanommo {
 
 namespace {
 
-constexpr float kLeave = 6.0f;
-
 std::string Monsters(const Content& content, const quests::Kill& kill) {
   const auto kind = content.monsters.kinds.find(kill.monster());
   if (kind == content.monsters.kinds.end()) {
@@ -124,21 +122,16 @@ void QuestWindow::Open(uint32_t npc, uint32_t kind, std::string name,
 }
 
 std::optional<protocol::Input> QuestWindow::Build(
-    const std::vector<Figure>& figures, const protocol::Quests& yours) {
+    const Company& company, const protocol::Quests& yours) {
   if (!npc_) {
     return std::nullopt;
   }
-  if (WalkedAway(figures, *npc_, kLeave)) {
+  if (WalkedAway(company, *npc_)) {
     npc_.reset();
     return std::nullopt;
   }
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
-                          ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(400.0f), 0.0f});
   bool open = true;
-  BeginPanel(name_.c_str(), &open,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  BeginMeeting(company, *npc_, name_, Ui(400.0f), &open);
   std::optional<protocol::Input> ask;
   const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
   const npcs::Kind& kind = content_.npcs.kinds.at(kind_);

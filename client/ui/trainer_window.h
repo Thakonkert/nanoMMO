@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "client/figures/animator.h"
+#include "client/ui/meeting.h"
 #include "common/content/skills.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -24,7 +25,7 @@ class TrainerWindow {
   uint32_t npc() const { return npc_.value_or(0); }
   void Close() { npc_.reset(); }
 
-  std::optional<protocol::Learn> Build(const std::vector<Figure>& figures,
+  std::optional<protocol::Learn> Build(const Company& company,
                                        const protocol::World& world);
 
  private:

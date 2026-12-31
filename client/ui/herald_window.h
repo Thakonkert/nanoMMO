@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "client/figures/animator.h"
+#include "client/ui/meeting.h"
 #include "common/content/campus.h"
 #include "common/content/factions.h"
 #include "common/protocol/nanommo.pb.h"
@@ -29,7 +30,7 @@ class HeraldWindow {
   void Close();
 
   /// now in Unix seconds.
-  std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
+  std::optional<protocol::Input> Build(const Company& company,
                                        const protocol::Battle& battle,
                                        int64_t now);
 

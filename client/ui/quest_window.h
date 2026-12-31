@@ -11,6 +11,7 @@
 
 #include "client/figures/animator.h"
 #include "client/ui/game_menu.h"
+#include "client/ui/meeting.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/place.h"
@@ -29,7 +30,7 @@ class QuestWindow {
   uint32_t npc() const { return npc_.value_or(0); }
   void Close() { npc_.reset(); }
 
-  std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
+  std::optional<protocol::Input> Build(const Company& company,
                                        const protocol::Quests& yours);
 
   /// The NPC, once the player has asked for its other window.

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "client/figures/animator.h"
+#include "client/ui/meeting.h"
 #include "common/content/content.h"
 #include "common/protocol/chat.h"
 #include "common/protocol/nanommo.pb.h"
@@ -32,7 +33,7 @@ class TalkWindow {
   void Close() { npc_.reset(); }
 
   /// Reports the NPC as met once the last page shows.
-  std::optional<protocol::Input> Build(const std::vector<Figure>& figures);
+  std::optional<protocol::Input> Build(const Company& company);
 
   /// The NPC, once the player has asked for its other window.
   std::optional<uint32_t> TakeMore() {

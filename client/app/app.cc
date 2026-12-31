@@ -388,8 +388,8 @@ void App::Draw() {
     DrawHud(connection, *terrain_);
     bool reset_hotbar = false;
     const Menu::Choice choice = windows_.Build(
-        connection, sent_, renderer_.figures(), content_, now_.layout,
-        now_.pick_up, settings_, &reset_hotbar, hotbar_, input_);
+        connection, sent_, {renderer_.figures(), renderer_.camera()}, content_,
+        now_.layout, now_.pick_up, settings_, &reset_hotbar, hotbar_, input_);
     input_.GiveKeysToMenu(windows_.game_menu.open());
     switch (choice) {
       case Menu::Choice::kLogOut:
