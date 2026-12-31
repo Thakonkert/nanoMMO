@@ -28,6 +28,7 @@ struct InterfaceSettings {
   float scale = 0.95f;
   bool minimap = true;
   bool minimap_turns = true;
+  bool compass = true;
   bool events = true;
   bool bubbles = true;
   /// Points at scale 1. 0 uses the default size.

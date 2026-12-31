@@ -76,7 +76,8 @@ TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
       for (const bool mapped : {true, false}) {
         const nanommo::Layout layout = nanommo::LayOut(
             phone.size, phone.safe, true, kPhoneScale,
-            battle ? nanommo::Board::kBattle : nanommo::Board::kNone, mapped);
+            {.board = battle ? nanommo::Board::kBattle : nanommo::Board::kNone,
+             .minimap = mapped});
         auto pieces = Pieces(layout, battle);
         if (!mapped) {
           std::erase_if(pieces, [](const auto& piece) {
@@ -118,21 +119,26 @@ TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
   }
 }
 
-TEST(Layout, TheMapTakesTheCompasssPlace) {
+TEST(Layout, TheTargetTakesThePlaceOfACompassThatIsTurnedOff) {
   for (const bool touch : {true, false}) {
-    const auto laid = [&](bool mapped) {
-      return nanommo::LayOut(kPhones[1].size, kPhones[1].safe, touch,
-                             kPhoneScale, nanommo::Board::kNone, mapped);
-    };
-    EXPECT_FALSE(laid(true).compass_shown);
-    EXPECT_TRUE(laid(false).compass_shown);
+    for (const bool minimap : {true, false}) {
+      const auto laid = [&](bool compass) {
+        return nanommo::LayOut(kPhones[1].size, kPhones[1].safe, touch,
+                               kPhoneScale,
+                               {.minimap = minimap, .compass = compass});
+      };
+      EXPECT_TRUE(laid(true).compass_shown);
+      EXPECT_FALSE(laid(false).compass_shown);
+      EXPECT_GE(laid(true).target_frame.min.y, laid(true).compass.max.y);
+      EXPECT_LT(laid(false).target_frame.min.y, laid(true).compass.max.y);
+    }
   }
 }
 
 TEST(Layout, OnAPhoneEachTouchControlIsAtLeast44PointsAcross) {
   for (const Phone& phone : kPhones) {
-    const nanommo::Layout layout = nanommo::LayOut(
-        phone.size, phone.safe, true, kPhoneScale, nanommo::Board::kNone);
+    const nanommo::Layout layout =
+        nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale);
     for (const nanommo::Circle& disc : layout.controls.Buttons()) {
       EXPECT_GE(2.0f * disc.radius, 44.0f) << phone.name;
     }
@@ -145,10 +151,10 @@ TEST(Layout, OnAPhoneEachTouchControlIsAtLeast44PointsAcross) {
 TEST(Layout, InCampusMartiusAPhonesBoardTakesTheCompasssPlace) {
   const Phone& phone = kPhones[1];
   const nanommo::Layout field = nanommo::LayOut(
-      phone.size, phone.safe, true, kPhoneScale, nanommo::Board::kNone, false);
+      phone.size, phone.safe, true, kPhoneScale, {.minimap = false});
   const nanommo::Layout battle =
       nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale,
-                      nanommo::Board::kBattle, false);
+                      {.board = nanommo::Board::kBattle, .minimap = false});
   EXPECT_TRUE(field.compass_shown);
   EXPECT_FALSE(battle.compass_shown);
   EXPECT_FLOAT_EQ(battle.board.min.y, field.compass.min.y);
@@ -158,7 +164,7 @@ TEST(Layout, InCampusMartiusAPhonesBoardTakesTheCompasssPlace) {
 TEST(Layout, ABossHasARowUnderTheTargetsAsWideAsIt) {
   for (const bool mapped : {false, true}) {
     const nanommo::Layout layout = nanommo::LayOut(
-        {1920.0f, 1080.0f}, {}, false, 1.0f, nanommo::Board::kNone, mapped);
+        {1920.0f, 1080.0f}, {}, false, 1.0f, {.minimap = mapped});
     EXPECT_FLOAT_EQ(layout.boss_bar.min.x, layout.target_frame.min.x);
     EXPECT_FLOAT_EQ(layout.boss_bar.max.x, layout.target_frame.max.x);
     EXPECT_FLOAT_EQ(layout.boss_bar.min.y,
@@ -168,11 +174,12 @@ TEST(Layout, ABossHasARowUnderTheTargetsAsWideAsIt) {
 
 TEST(Layout, APhonesBoardTakesTheRoomOfAHiddenMinimap) {
   const Phone& phone = kPhones[1];
-  const nanommo::Layout shown = nanommo::LayOut(
-      phone.size, phone.safe, true, kPhoneScale, nanommo::Board::kBattle);
+  const nanommo::Layout shown =
+      nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale,
+                      {.board = nanommo::Board::kBattle});
   const nanommo::Layout hidden =
       nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale,
-                      nanommo::Board::kBattle, false);
+                      {.board = nanommo::Board::kBattle, .minimap = false});
   EXPECT_GT(hidden.board.max.x, shown.board.max.x);
   EXPECT_LE(shown.board.max.x, shown.minimap.min.x);
 }
@@ -194,22 +201,24 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
       const bool battle = board == nanommo::Board::kBattle;
       const float scale =
           nanommo::InterfaceScale(desktop.size.y, desktop.player, 1.0f);
-      const nanommo::Layout layout =
-          nanommo::LayOut(desktop.size, {}, false, scale, board, !battle);
+      const nanommo::Layout layout = nanommo::LayOut(
+          desktop.size, {}, false, scale, {.board = board, .minimap = !battle});
       const float half = 358.0f * scale;
       std::vector<std::pair<std::string, nanommo::Box>> pieces = {
           {"the hotbar",
            {{layout.hotbar.x - half, layout.hotbar.y - 150.0f * scale},
             {layout.hotbar.x + half, layout.hotbar.y}}},
           {"the target", layout.target_frame},
-          {battle ? "the compass" : "the minimap",
-           battle ? layout.compass : layout.minimap},
+          {"the compass", layout.compass},
           {"the chat", layout.chat},
           {"the events", layout.events},
           {"the party",
            {layout.party,
             {layout.party.x + 214.0f * scale,
              desktop.size.y - 300.0f * scale}}}};
+      if (!battle) {
+        pieces.emplace_back("the minimap", layout.minimap);
+      }
       if (desktop.player <= 1.0f) {
         pieces.push_back(
             {"the announcements",
@@ -238,8 +247,8 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
 
 TEST(Layout, OnAComputerTheMinimapEndsWhereTheEventsDo) {
   for (const Vector2 size : {Vector2{1280.0f, 720.0f}, {1920.0f, 1080.0f}}) {
-    const nanommo::Layout layout = nanommo::LayOut(
-        size, {}, false, size.y / 1080.0f, nanommo::Board::kNone);
+    const nanommo::Layout layout =
+        nanommo::LayOut(size, {}, false, size.y / 1080.0f);
     EXPECT_FLOAT_EQ(layout.minimap.max.x, layout.events.max.x);
     EXPECT_LT(layout.minimap.max.x, size.x);
   }
@@ -247,10 +256,9 @@ TEST(Layout, OnAComputerTheMinimapEndsWhereTheEventsDo) {
 
 TEST(Layout, OnAComputerABoardIsInTheCornerAndAnnouncementsUnderIt) {
   const Vector2 size{1920.0f, 1080.0f};
-  const nanommo::Layout alone =
-      nanommo::LayOut(size, {}, false, 1.0f, nanommo::Board::kNone);
-  const nanommo::Layout board =
-      nanommo::LayOut(size, {}, false, 1.0f, nanommo::Board::kBattle);
+  const nanommo::Layout alone = nanommo::LayOut(size, {}, false, 1.0f);
+  const nanommo::Layout board = nanommo::LayOut(
+      size, {}, false, 1.0f, {.board = nanommo::Board::kBattle});
   EXPECT_LT(board.board.max.x, size.x / 3.0f);
   EXPECT_LT(board.board.max.y, size.y / 6.0f);
   EXPECT_FLOAT_EQ(alone.announcements.y, 0.0f);
@@ -258,15 +266,11 @@ TEST(Layout, OnAComputerABoardIsInTheCornerAndAnnouncementsUnderIt) {
 }
 
 TEST(Layout, TellsAPhoneHeldUprightApart) {
-  EXPECT_TRUE(nanommo::LayOut({393.0f, 852.0f}, {}, true, kPhoneScale,
-                              nanommo::Board::kNone)
-                  .portrait);
-  EXPECT_FALSE(nanommo::LayOut({852.0f, 393.0f}, {}, true, kPhoneScale,
-                               nanommo::Board::kNone)
-                   .portrait);
+  EXPECT_TRUE(
+      nanommo::LayOut({393.0f, 852.0f}, {}, true, kPhoneScale).portrait);
   EXPECT_FALSE(
-      nanommo::LayOut({720.0f, 1280.0f}, {}, false, 1.0f, nanommo::Board::kNone)
-          .portrait);
+      nanommo::LayOut({852.0f, 393.0f}, {}, true, kPhoneScale).portrait);
+  EXPECT_FALSE(nanommo::LayOut({720.0f, 1280.0f}, {}, false, 1.0f).portrait);
 }
 
 TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
@@ -277,7 +281,7 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
     const auto pixels = Pieces(
         nanommo::LayOut(
             size, safe, true, nanommo::InterfaceScale(size.y, 1.0f, kPixels),
-            battle ? nanommo::Board::kBattle : nanommo::Board::kNone, true,
+            {.board = battle ? nanommo::Board::kBattle : nanommo::Board::kNone},
             kPixels),
         battle);
     const auto points = Pieces(
@@ -285,7 +289,8 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
             {size.x / kPixels, size.y / kPixels},
             {.left = safe.left / kPixels, .bottom = safe.bottom / kPixels},
             true, kPhoneScale,
-            battle ? nanommo::Board::kBattle : nanommo::Board::kNone),
+            {.board =
+                 battle ? nanommo::Board::kBattle : nanommo::Board::kNone}),
         battle);
     ASSERT_EQ(pixels.size(), points.size());
     for (std::size_t i = 0; i < pixels.size(); ++i) {
@@ -302,17 +307,17 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
 }
 
 TEST(Layout, OnAComputerTheChatAndTheEventsAreLevel) {
-  const nanommo::Layout layout = nanommo::LayOut({1920.0f, 1080.0f}, {}, false,
-                                                 1.0f, nanommo::Board::kNone);
+  const nanommo::Layout layout =
+      nanommo::LayOut({1920.0f, 1080.0f}, {}, false, 1.0f);
   EXPECT_FLOAT_EQ(layout.chat.min.y, layout.events.min.y);
   EXPECT_FLOAT_EQ(layout.chat.max.y, layout.events.max.y);
 }
 
 TEST(Layout, OnAComputerThePiecesGrowWithTheScreen) {
-  const nanommo::Layout small = nanommo::LayOut({1920.0f, 1080.0f}, {}, false,
-                                                1.0f, nanommo::Board::kNone);
-  const nanommo::Layout large = nanommo::LayOut({3840.0f, 2160.0f}, {}, false,
-                                                2.0f, nanommo::Board::kNone);
+  const nanommo::Layout small =
+      nanommo::LayOut({1920.0f, 1080.0f}, {}, false, 1.0f);
+  const nanommo::Layout large =
+      nanommo::LayOut({3840.0f, 2160.0f}, {}, false, 2.0f);
   for (const auto& [one, other] :
        {std::pair{small.chat, large.chat},
         std::pair{small.events, large.events},

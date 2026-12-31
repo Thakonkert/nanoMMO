@@ -2115,6 +2115,10 @@ msgid "Minimap"
 msgstr "Hartă mică"
 
 #: client/ui/settings_page.cc
+msgid "Compass"
+msgstr "Busolă"
+
+#: client/ui/settings_page.cc
 msgid "Events window"
 msgstr "Fereastră pentru evenimente"
 

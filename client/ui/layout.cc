@@ -94,7 +94,7 @@ float HeightOf(Board board) {
   return 0.0f;
 }
 
-void PlaceOnDesk(Vector2 display, float scale, Board board, bool mapped,
+void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
                  Layout& layout) {
   const auto ui = [scale](float points) { return points * scale; };
   const float middle = display.x / 2.0f;
@@ -106,9 +106,9 @@ void PlaceOnDesk(Vector2 display, float scale, Board board, bool mapped,
   const float chat =
       raised ? margin + ui(looks::kMemberWide + kPad + kGap) : margin;
   const float most = raised ? middle - chat : beside;
-  const bool alone = board == Board::kNone;
+  const bool alone = parts.board == Board::kNone;
   const float said =
-      alone ? kSaid : kBoardTop + HeightOf(board) + kSaidUnderBoard;
+      alone ? kSaid : kBoardTop + HeightOf(parts.board) + kSaidUnderBoard;
   const float most_said = display.y * (alone ? kSaidMost : kSaidMostUnderBoard);
   layout.party = {margin, std::min(ui(said), most_said) + ui(kGap)};
   layout.player_frame = {{margin, layout.party.y}, {margin, layout.party.y}};
@@ -132,18 +132,17 @@ void PlaceOnDesk(Vector2 display, float scale, Board board, bool mapped,
     const float half = std::min(ui(size.x), display.x * 0.38f) / 2.0f;
     return Box{{middle - half, ui(top)}, {middle + half, ui(top + size.y)}};
   };
-  // The minimap shows the marks of the compass.
-  layout.compass_shown = !mapped;
+  layout.compass_shown = parts.compass;
   layout.compass = centred(kCompass, kCompassTop);
-  layout.target_frame = centred({looks::kTargetSize.x, looks::kTargetSize.y},
-                                mapped ? kTargetAlone : kTargetTop);
-  layout.boss_bar =
-      centred({looks::kTargetSize.x, looks::kTargetRow},
-              (mapped ? kTargetAlone : kTargetTop) + looks::kTargetRow);
+  const float target = parts.compass ? kTargetTop : kTargetAlone;
+  layout.target_frame =
+      centred({looks::kTargetSize.x, looks::kTargetSize.y}, target);
+  layout.boss_bar = centred({looks::kTargetSize.x, looks::kTargetRow},
+                            target + looks::kTargetRow);
   const float room = layout.target_frame.min.x - margin - ui(kGap);
-  layout.board = At({margin, ui(kBoardTop)},
-                    {std::min(ui(kBoardWide), room), ui(HeightOf(board))});
-  if (board != Board::kNone) {
+  layout.board = At({margin, ui(kBoardTop)}, {std::min(ui(kBoardWide), room),
+                                              ui(HeightOf(parts.board))});
+  if (parts.board != Board::kNone) {
     layout.announcements.y = layout.board.max.y;
   }
   layout.hotbar = {middle, display.y - ui(kHotbarFoot)};
@@ -152,7 +151,7 @@ void PlaceOnDesk(Vector2 display, float scale, Board board, bool mapped,
 }  // namespace
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              Board board, bool mapped, float pixels_per_point) {
+              const HudParts& parts, float pixels_per_point) {
   const auto ui = [scale](float points) { return points * scale; };
   const auto sized = [scale](Vector2 points) {
     return Vector2{points.x * scale, points.y * scale};
@@ -165,7 +164,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   layout.controls = TouchControlsIn(screen, pixels_per_point);
   layout.announcements = screen.min;
   if (!touch) {
-    PlaceOnDesk(display, scale, board, mapped, layout);
+    PlaceOnDesk(display, scale, parts, layout);
     return layout;
   }
 
@@ -175,7 +174,8 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   const float map = ui(2.0f * kMinimapOnTouch);
   layout.minimap =
       At({screen.max.x - margin - map, screen.min.y + margin}, {map, map});
-  float right = mapped ? layout.minimap.min.x - gap : screen.max.x - margin;
+  float right =
+      parts.minimap ? layout.minimap.min.x - gap : screen.max.x - margin;
   layout.buttons = At({right - ui(ButtonRow().x), screen.min.y + margin},
                       sized(ButtonRow()));
   right = layout.buttons.min.x - gap;
@@ -210,11 +210,12 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   const float middle = (left + right) / 2.0f;
   const float room = right - left;
   float top = screen.min.y + ui(kCompassOnTouch);
-  layout.compass_shown = !mapped && board == Board::kNone;
-  if (board != Board::kNone) {
+  // The top of a phone has room for one of the two.
+  layout.compass_shown = parts.compass && parts.board == Board::kNone;
+  if (parts.board != Board::kNone) {
     const float across = std::min(ui(kBoardWide), room);
     layout.board =
-        At({middle - across / 2.0f, top}, {across, ui(HeightOf(board))});
+        At({middle - across / 2.0f, top}, {across, ui(HeightOf(parts.board))});
     top = layout.board.max.y + gap;
   } else if (layout.compass_shown) {
     const float compass = std::min(ui(kCompass.x), room);
