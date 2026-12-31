@@ -166,6 +166,7 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (access.has_more_contrast()) {
     loaded.access.more_contrast = access.more_contrast();
   }
+  loaded.access.colors = static_cast<looks::ColorSet>(access.colors());
   const settings::Controls& controls = file.controls();
   if (controls.has_camera_speed() && !std::isnan(controls.camera_speed())) {
     loaded.controls.camera_speed =
@@ -235,6 +236,7 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   if (player.access.more_contrast) {
     access.set_more_contrast(*player.access.more_contrast);
   }
+  access.set_colors(static_cast<settings::Colors>(player.access.colors));
   settings::Controls& controls = *file.mutable_controls();
   controls.set_camera_speed(player.controls.camera_speed);
   controls.set_tilt_turned(player.controls.tilt_turned);

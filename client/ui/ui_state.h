@@ -13,6 +13,7 @@
 #include "client/platform/text_bar.h"
 #include "client/platform/text_field.h"
 #include "client/ui/looks/grounds.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
 #include "common/content/items.pb.h"
@@ -75,6 +76,7 @@ struct UiState {
 
   /// See looks::SetMoreContrast().
   bool more_contrast = false;
+  looks::ColorSet colors = looks::ColorSet::kUsual;
 
   /// The HUD brightens in a fight. Seconds without one, and the share, [0, 1].
   float quiet_for = 0.0f;

@@ -31,6 +31,7 @@
 #include "client/scenery/atmosphere.h"
 #include "client/ui/graphics_rows.h"
 #include "client/ui/looks/dark.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
@@ -155,6 +156,7 @@ void App::FollowSystem() {
   focused_ = focused;
   looks::SetMoreContrast(
       settings_.access.more_contrast.value_or(system_.more_contrast));
+  looks::SetColors(settings_.access.colors);
 }
 
 bool App::LessMotion() const {

@@ -26,6 +26,7 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
@@ -59,11 +60,11 @@ ImU32 NameInk(const Plate& plate, const Hostility& enemies,
     case Plate::Kind::kGuildmate:
       return kOurSide;
     case Plate::Kind::kNpc:
-      return IM_COL32(178, 194, 110, 255);
+      return kNpcName;
     case Plate::Kind::kMonster:
       return plate.figure->faction != 0 && Ours(*plate.figure, enemies.rival_of)
                  ? kBone
-                 : IM_COL32(235, 120, 88, 255);
+                 : kMonsterName;
     case Plate::Kind::kEnemy:
       return kTheirSide;
     case Plate::Kind::kPlayer:
@@ -317,7 +318,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     if (plate.target) {
       continue;
     }
-    const ImU32 ink = NameInk(plate, enemies, guild);
+    const ImU32 ink = InSet(NameInk(plate, enemies, guild));
     const ImU32 block = Faded(kInk, plate.shown);
     const bool hurt = figure.health < figure.max_health;
     if (plate.kind == Plate::Kind::kMonster) {
@@ -371,7 +372,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
           Vector3Subtract(figure.position, camera.position), forward);
       const float side = Ui(34.0f) * std::clamp(14.0f / ahead, 0.55f, 1.0f);
       DrawBlades(draw, {at.x, top - side * 0.6f}, side,
-                 Faded(kTheirSide, plate.shown));
+                 Faded(InSet(kTheirSide), plate.shown));
     }
     // Over the place of the name, also while it is hidden, which keeps the mark
     // still.

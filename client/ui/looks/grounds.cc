@@ -13,6 +13,7 @@
 
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
 
@@ -62,12 +63,12 @@ constexpr std::array kOnDark = std::to_array<Inks>({
     {kEnemy, kVermilion},
     {kSpeaker, kChalk},
     {kServer, IM_COL32(216, 209, 199, 255)},
-    {kGuildLine, IM_COL32(204, 222, 184, 255)},
-    {kWhisperLine, IM_COL32(255, 186, 158, 255)},
+    {kGuildLine, kGuildSays},
+    {kWhisperLine, kWhispered},
     {kEmoteLine, IM_COL32(216, 209, 199, 255)},
     {kTimeLine, kDust},
     {kLandLine, kChalk},
-    {kRefusedLine, IM_COL32(255, 130, 104, 255)},
+    {kRefusedLine, kRefused},
     {kRed, kVermilion},
     {kUncut, kDust},
     {kWaiting, IM_COL32(216, 209, 199, 255)},
@@ -144,7 +145,7 @@ void Reink(ImGuiWindow* window, Ground ground) {
     ImDrawVert& vertex = vertices[i];
     if (vertex.col != last) {
       last = vertex.col;
-      ink = Readable(InkFor(last, ground));
+      ink = Readable(InSet(InkFor(last, ground)));
     }
     vertex.col = ink;
   }

@@ -24,6 +24,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/looks/plates.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
@@ -340,9 +341,10 @@ void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
   };
   const protocol::GuildWar& war = yours.war();
   const std::array<Side, 2> sides{
-      Side{absl::StrCat(war.kills()), yours.name(), looks::kOurSide, -1.0f},
-      Side{absl::StrCat(war.enemy_kills()), war.enemy(), looks::kTheirSide,
-           1.0f}};
+      Side{absl::StrCat(war.kills()), yours.name(),
+           looks::InSet(looks::kOurSide), -1.0f},
+      Side{absl::StrCat(war.enemy_kills()), war.enemy(),
+           looks::InSet(looks::kTheirSide), 1.0f}};
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
 
@@ -393,7 +395,8 @@ void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
                 : 0.5f;
   looks::Balance(draw, {middle - half, row(kBar) - Ui(5.0f)},
                  {middle + half, row(kBar) + Ui(5.0f)}, ours, 714,
-                 looks::kOurSide, looks::kTheirSide);
+                 looks::InSet(looks::kOurSide),
+                 looks::InSet(looks::kTheirSide));
 }
 
 std::string ProgressOf(const dungeon::Stage& stage,

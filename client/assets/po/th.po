@@ -2420,6 +2420,26 @@ msgid "Brightens the quiet texts and lines, and puts a dark ground behind the wo
 msgstr ""
 
 #: client/ui/settings_page.cc
+msgid "Usual"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Red and green"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Blue and yellow"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Colors"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Names, numbers and chat lines get colors that stay apart if red and green, or blue and yellow, look alike to you."
+msgstr ""
+
+#: client/ui/settings_page.cc
 msgid "Interface"
 msgstr "หน้าตาเกม"
 
