@@ -140,7 +140,7 @@ TEST_F(LyingDropsTest, FlyToTheirTaker) {
   EXPECT_GT(yours.at.x, 2.0f);
   EXPECT_LT(yours.size, 0.7f);
   EXPECT_LT(drops_.shown()[1].at.x, -2.0f);
-  EXPECT_EQ(drops_.TakeGathered().size(), 1u);
+  EXPECT_EQ(drops_.TakeGathered(), std::vector<uint32_t>{3});
   EXPECT_TRUE(drops_.TakeGathered().empty());
   Run(0.2f);
   EXPECT_TRUE(drops_.shown().empty());

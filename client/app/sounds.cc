@@ -8,6 +8,7 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <utility>
 #include <vector>
@@ -314,9 +315,9 @@ void Sounds::Play(float seconds, bool in_world, bool covering,
   }
 }
 
-void Sounds::PickUp(bool gold) {
+void Sounds::PickUp(const std::set<Loot>& taken) {
   if (soundboard_) {
-    soundboard_->PickUp(gold);
+    soundboard_->PickUp(taken);
   }
 }
 

@@ -61,6 +61,9 @@ constexpr int kCollapseTakes = 3;
 constexpr int kCrumbleTakes = 3;
 constexpr int kDeviceTakes = 2;
 
+// Seconds between the kinds of loot that are taken together.
+constexpr float kBetweenLoot = 0.08f;
+
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
 constexpr float kAirAlone = 1.2f;
@@ -194,10 +197,10 @@ Soundboard::Soundboard(const Content& content, Takes::On on,
               [](uint32_t) { return Stereo{.left = nanommo::Mention()}; });
   takes_.Want({kRush, 0, 0, 0}, kRushTakes,
               [](uint32_t seed) { return Stereo{.left = RushOfAir(seed)}; });
-  for (const bool gold : {false, true}) {
-    takes_.Want({kPickUp, gold ? 1u : 0u, 0, 0}, kPickUpTakes,
-                [gold](uint32_t seed) {
-                  return Stereo{.left = nanommo::PickUp(gold, seed)};
+  for (const Loot loot : kLoots) {
+    takes_.Want({kPickUp, static_cast<uint32_t>(loot), 0, 0}, kPickUpTakes,
+                [loot](uint32_t seed) {
+                  return Stereo{.left = nanommo::PickUp(loot, seed)};
                 });
   }
 }
@@ -893,11 +896,17 @@ void Soundboard::Departure() {
       {.take = takes_.Now({kGate, 0, 0, 0}), .role = Role::kCall, .dry = true});
 }
 
-void Soundboard::PickUp(bool gold) {
-  mixer_.Play({.take = takes_.Now({kPickUp, gold ? 1u : 0u, 0, 0}),
-               .role = Role::kCall,
-               .pitch = dice_.Between(0.94f, 1.06f),
-               .dry = true});
+void Soundboard::PickUp(const std::set<Loot>& taken) {
+  float in = 0.0f;
+  for (const Loot loot : taken) {
+    mixer_.Play(
+        {.take = takes_.Now({kPickUp, static_cast<uint32_t>(loot), 0, 0}),
+         .role = Role::kCall,
+         .in = in,
+         .pitch = dice_.Between(0.94f, 1.06f),
+         .dry = true});
+    in += kBetweenLoot;
+  }
 }
 
 void Soundboard::Mention() {

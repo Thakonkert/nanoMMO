@@ -64,8 +64,8 @@ class LyingDrops {
   std::optional<LyingDrop> Pick(const Ray& ray, Vector3 here,
                                 float reach) const;
 
-  /// Whether each drop that the player took is gold. Clears the queue.
-  std::vector<bool> TakeGathered();
+  /// Item of each drop that the player took, 0 for gold. Clears the queue.
+  std::vector<uint32_t> TakeGathered();
 
  private:
   struct Resting {
@@ -86,7 +86,7 @@ class LyingDrops {
   std::map<uint32_t, Resting> resting_;
   std::vector<Flying> flying_;
   std::vector<LyingDrop> shown_;
-  std::vector<bool> gathered_;
+  std::vector<uint32_t> gathered_;
 };
 
 }  // namespace nanommo

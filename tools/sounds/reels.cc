@@ -19,6 +19,7 @@
 #include "client/sound/collapse.h"
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
+#include "client/sound/loot.h"
 #include "client/sound/mixer.h"
 #include "client/sound/pyrotechnics.h"
 #include "client/sound/recordings.h"
@@ -186,11 +187,13 @@ std::vector<Reel> Reels(const Content& content) {
                        [&content, id = id] { return Cast(content, id); }});
     }
   }
-  for (const bool gold : {false, true}) {
-    reels.push_back({gold ? "pick-up-gold" : "pick-up-item", [gold] {
+  for (const auto& [name, loot] : {std::pair{"pick-up-coins", Loot::kCoins},
+                                   std::pair{"pick-up-potion", Loot::kVial},
+                                   std::pair{"pick-up-item", Loot::kOther}}) {
+    reels.push_back({name, [loot = loot] {
                        Stereo reel;
                        for (uint32_t take = 1; take <= 3; ++take) {
-                         Mix(reel.left, PickUp(gold, take), 0.8f * (take - 1),
+                         Mix(reel.left, PickUp(loot, take), 0.8f * (take - 1),
                              1.0f);
                        }
                        reel.right = reel.left;
