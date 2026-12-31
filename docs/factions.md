@@ -160,6 +160,8 @@ experience or loot.
 The Guardian of a standard sends out small ones for its faction (`brood` in `campus.txtpb`). They march to the nearest
 standard that the faction doesn't hold, and attack the players of the other factions on the way.
 
+![Three small guardians of Concordia before the platform of the Eagle, with two players of Victoria in red cloaks fighting them and the Guardian inside its force field behind](screens/small-guardians.webp)
+
 ```
    held standard                               other standard
    ( guardian ) o  ---- Paths::Route() ---->  o ( boss )
