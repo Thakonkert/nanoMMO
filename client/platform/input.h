@@ -132,6 +132,9 @@ class Input {
   /// V, or the disc of a touch screen.
   bool Dashing() const;
 
+  /// R, pressed in this frame.
+  bool PickedNext() const;
+
   /// A swimmer's vertical input. 1 rises, -1 dives.
   ///
   /// ```

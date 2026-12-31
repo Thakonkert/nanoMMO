@@ -35,6 +35,7 @@
 #include "client/render/camera.h"
 #include "client/render/graphics.h"
 #include "client/render/login_scene.h"
+#include "client/render/next_target.h"
 #include "client/render/picking.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
@@ -230,6 +231,8 @@ class App {
 
   // world.cc
   void Click(Link& connection, const Terrain& terrain);
+  /// By the key that goes through the targets.
+  void PickNext(const Link& connection);
   /// Starts the wave at a terminal of the land, by index.
   void Touch(int terminal);
   /// Those in reach, or the clicked one once it is.
@@ -418,6 +421,7 @@ class App {
   // Monster id, or player id of the opponent. 0 if none.
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
+  NextTarget next_target_;
   std::optional<Vector3> destination_;
   // A drop that the player walks to, to pick it up. 0 if none.
   uint32_t fetching_ = 0;

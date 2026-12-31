@@ -56,6 +56,13 @@ pick. Each input carries the pick (`Input.target`), which the world keeps as the
 player. The nameplate of a monster shows its level and health over its name, while the nameplate of
 a player shows the name alone, since the target frame and the party's rows show theirs.
 
+R picks a target from the keyboard. The first press takes the nearest monster on the screen within 40 m, or the
+nearest player that you may attack, and further presses go through the others from near to far, then start again.
+`NextTarget` (`client/render/next_target.h`) goes by who was picked before, since an order by distance alone would
+swap two monsters that run about and return to the same one. After 4 s without a press the nearest comes first again.
+
+![A skeleton picked with R, with the crystal over its head and its health at the top of the screen](screens/next-target.webp)
+
 [Strike](skills.md#strike) and the other skills are what a player fights with, and
 [Monsters](monsters.md#attacks) has how the monsters fight back.
 

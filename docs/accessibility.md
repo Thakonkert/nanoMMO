@@ -52,5 +52,8 @@ The Controls page has how the camera turns, over the list of keys. `ControlSetti
 | Run from one press to the next | Off at the start | Shift starts the run and ends it, which leaves one key to hold in place of two |
 | Walk on after a press | Off at the start | A press of W walks ahead until the next press of W, A, S or D |
 
+R picks the nearest monster and goes on to the next ([Fighting](gameplay.md#fighting)). With Strike on 1, which runs up
+to the target first, a whole fight works from the keyboard. Until 0.118.79 a target took a click of the mouse.
+
 A walk that goes on this way (`StayingKeys`) follows the camera, which Q and E turn, and lasts while you write in the
 chat. It ends as the menu opens, as you die, and with a click on another place to walk to.

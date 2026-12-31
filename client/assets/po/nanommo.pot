@@ -1034,7 +1034,7 @@ msgid "When you die, wait for the count, then tap Respawn."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Click a monster to pick it. Its name and health show over it, and in the frame at the top."
+msgid "Click a monster to pick it, or press R for the nearest and again for the next. Its name and health show over it, and in the frame at the top."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1537,6 +1537,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Pick it, and swing at it in reach"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Pick the nearest monster, and the next one with each press"
 msgstr ""
 
 #: client/ui/menu.cc

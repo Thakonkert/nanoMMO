@@ -40,6 +40,9 @@ struct Hostility {
 };
 bool Enemy(const Figure& figure, const Hostility& hostility);
 
+/// A living monster or player that a hit of the player would hurt.
+bool Attackable(const Figure& figure, const Hostility& hostility);
+
 /// Includes enemy players.
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
                           const Hostility& hostility = {});
