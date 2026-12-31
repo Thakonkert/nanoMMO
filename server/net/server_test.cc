@@ -1536,12 +1536,13 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
   alice.Send(input);
   ASSERT_TRUE(RunUntil([&] { return alice.world().land() == kCrypt; }));
   const nanommo::Place outside = nanommo::Arrival(nanommo::Twin(gate), 0.0f);
-  const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
-      redis_->Pipeline({{"HMGET", key, "land", "x_mm", "z_mm"}});
-  ASSERT_TRUE(kept.ok()) << kept.status();
-  EXPECT_EQ(kept->front(),
-            (std::vector<std::string>{"Meadows", Millimetres(outside.x),
-                                      Millimetres(outside.z)}));
+  const std::vector<std::string> expected = {"Meadows", Millimetres(outside.x),
+                                             Millimetres(outside.z)};
+  EXPECT_TRUE(RunUntil([&] {
+    const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
+        redis_->Pipeline({{"HMGET", key, "land", "x_mm", "z_mm"}});
+    return kept.ok() && kept->front() == expected;
+  }));
 
   alice.Leave();
   ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
