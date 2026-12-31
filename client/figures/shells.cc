@@ -47,11 +47,6 @@ float Eased(float from, float to, float value) {
   return t * t * (3.0f - 2.0f * t);
 }
 
-float Dice(float a, float b, float c) {
-  const float n = std::sin(a * 12.9898f + b * 78.233f + c * 37.719f) * 43758.5f;
-  return n - std::floor(n);
-}
-
 // Surface by the turn round the axis, in radians from `facing`, and the
 // distance along the rings, in model units.
 class Surface {
@@ -353,7 +348,8 @@ class Tailor {
         metre_(metre),
         sides_(SidesOf(surface, part.shell())),
         edge_(GetColor(shell_.rim_color() != 0 ? shell_.rim_color()
-                                               : part.color())) {}
+                                               : part.color())),
+        made_of_(part.surface()) {}
 
   std::vector<SkinCorner> Cut() {
     for (int lame = 0; lame < surface_.lames(); ++lame) {
@@ -410,13 +406,6 @@ class Tailor {
       }
       return surface_.ColorAt(0.5f * (rows.at[row] + rows.at[row + 1]));
     };
-    const auto mottled = [&](int row, int column, int half) {
-      const float dice =
-          Dice(static_cast<float>(row + 7 * lame), static_cast<float>(column),
-               static_cast<float>(half));
-      return Shaded(color(row, column),
-                    1.0f + shell_.mottle() * (2.0f * dice - 1.0f));
-    };
 
     const auto turned = [&](int row, int column) {
       const auto at = [&](int down_to, int across_to) {
@@ -451,15 +440,13 @@ class Tailor {
         const int d = spot(grid, row + 1, column);
         // Mirrored about the middle.
         if (column < across / 2) {
-          outer.Add(a, b, c, out, mottled(row, column, 0));
-          outer.Add(a, c, d, out, mottled(row, column, 1));
+          outer.Add(a, b, c, d, out, color(row, column));
         } else {
-          outer.Add(b, a, d, out, mottled(row, column, 0));
-          outer.Add(b, d, c, out, mottled(row, column, 1));
+          outer.Add(b, a, d, c, out, color(row, column));
         }
       }
     }
-    outer.Take(corners_);
+    outer.Take(made_of_, corners_);
     if (thick <= 0.0f) {
       return;
     }
@@ -484,7 +471,7 @@ class Tailor {
                   Vector3Negate(facing(row, column)), lined);
       }
     }
-    inner.Take(corners_);
+    inner.Take(made_of_, corners_);
 
     SkinSheet edges;
     const std::vector<int> over = lay(edges, 0.0f);
@@ -515,7 +502,7 @@ class Tailor {
         }
       }
     }
-    edges.Take(corners_);
+    edges.Take(made_of_, corners_);
   }
 
   StrapPlace OnStrap(const figures::Strap& strap, float share) const {
@@ -575,7 +562,10 @@ class Tailor {
       for (const float share : Crossings(strap)) {
         places.push_back(OnStrap(strap, share));
       }
-      LayStrap(places, width, height, GetColor(strap.color()), corners_);
+      // The seams and the braid on cloth are cloth.
+      const bool sewn = made_of_ == figures::CLOTH && strap.buckles().empty();
+      LayStrap(places, width, height, GetColor(strap.color()),
+               sewn ? figures::CLOTH : figures::LEATHER, corners_);
     }
     for (const float share : strap.buckles()) {
       AddBuckle(OnStrap(strap, share), width, height, metre_, metal, corners_);
@@ -594,6 +584,7 @@ class Tailor {
   float metre_;
   int sides_;
   Color edge_;
+  figures::Surface made_of_;
   std::vector<SkinCorner> corners_;
 };
 

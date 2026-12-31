@@ -3,12 +3,14 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <set>
 #include <vector>
 
 #include <raymath.h>
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
+#include "client/figures/corner_marks.h"
 #include "client/platform/window.h"
 
 namespace {
@@ -134,4 +136,31 @@ TEST(Outfits, MarksThePartsThatShowWear) {
   EXPECT_EQ(dressed.tangents[4 * dressed.vertexCount - 1], 3.0f);
   EXPECT_EQ(bare.tangents[4 * bare.vertexCount - 1], 2.0f);
   EXPECT_NE(dressed.vaoId, bare.vaoId);
+}
+
+TEST(Outfits, KeepsWhatEachCornerIsMadeOf) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  Ball ball = Round();
+  Mesh armor = ball.mesh();
+  armor.vaoId = 9001;
+  std::vector<Vector4> marks;
+  for (int i = 0; i < armor.vertexCount; ++i) {
+    marks.push_back(nanommo::CornerMark(
+        i % 3,
+        nanommo::MarkOf(i < armor.vertexCount / 2 ? nanommo::figures::LEATHER
+                                                  : nanommo::figures::STEEL)));
+  }
+  armor.tangents = &marks[0].x;
+  nanommo::Outfits outfits;
+
+  const Mesh worn = outfits.Of({{&armor, WHITE, true}});
+
+  std::set<float> seen;
+  for (int i = 0; i < worn.vertexCount; ++i) {
+    seen.insert(worn.tangents[4 * i + 3]);
+  }
+  EXPECT_EQ(seen, (std::set<float>{5.0f, 6.0f}));
 }

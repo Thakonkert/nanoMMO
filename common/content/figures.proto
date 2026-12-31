@@ -9,6 +9,15 @@ message Offset {
   float z = 3;
 }
 
+// What a part is made of, by which wear.glsl draws its marks of use.
+enum Surface {
+  // Skin, hide and bone.
+  BARE = 0;
+  CLOTH = 1;
+  LEATHER = 2;
+  STEEL = 3;
+}
+
 // Elliptical cross-section of a shell, in meters.
 message Ring {
   // Joint at the center, which the ring moves with. Empty for the part's bone.
@@ -62,6 +71,8 @@ message Strap {
 //   rings[1]   \-------/    lames overlap downward by `flare`
 //   rings[2]     `-.-`      point
 message Shell {
+  reserved 12;
+  reserved "mottle";
   repeated Ring rings = 1;
   // Direction of the middle of the sweep. Unset for the front.
   Offset facing = 2;
@@ -83,8 +94,6 @@ message Shell {
   float ridge = 10;
   // Depth of every second column, for folds and quilting.
   float pleat = 11;
-  // Variation of the brightness between faces, [0, 1].
-  float mottle = 12;
   // Width and color of the band along the open edges.
   float rim = 13;
   uint32 rim_color = 14;
@@ -195,6 +204,8 @@ message Part {
   Shell shell = 14;
   Sheet sheet = 15;
   Plumes plumes = 16;
+  // BARE on what is worn is replaced by the `surface` of the item.
+  Surface surface = 17;
 }
 
 // Heights around the head, in head radii from its middle, with 1 at the crown.

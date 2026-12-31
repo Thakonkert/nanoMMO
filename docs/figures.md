@@ -433,26 +433,36 @@ of drops. They are the same fire as in bowls and campfires ([Fire](buildings.md#
 
 #### Wear
 
-Cloth, armor, weapons and bone show wear, which keeps a part from being one flat tone. `FlatWear` in
-`flat.glsl` works it out per pixel from the place on the mesh before the bones, in meters, which keeps the
-marks still on a figure that moves and as large on a small creature as on a big one. They multiply the
-colors of the light and the shade, and fade out between 14 and 30 m from the camera, past which the shader
-skips the work.
+Cloth, armor, weapons and bone show wear, which tells one material from another and keeps a part from being one flat
+tone. `Wear` in `wear.glsl` works it out per pixel from the place on the mesh before the bones, in meters, which keeps
+the marks still on a figure that moves and as large on a small creature as on a big one. They multiply the colors of
+the light and the shade, and fade out between 14 and 30 m from the camera, past which the shader skips the work.
 
-![Eight players in steel, mail, cloth and cloaks from the front and the back, and below them a skeleton, a stag and a bone hound, with folds, scratches, stains and strokes of hide](screens/wear.webp)
+![Seven players in steel, mail, cloth, cloaks and the uniforms of the factions from the front and the back, and below them a skeleton, a stag and a bone hound, with folds, mud, grease, tarnish, stains and strokes of hide](screens/wear.webp)
 
 | Surface | Told by | Marks |
 |---|---|---|
-| Cloth and leather | Color, or a white lighter than steel | Folds in a darker and a lighter tone that run down the body, fainter on white, and mud in tongues up to 25 to 40 cm over the feet |
-| Steel | Little hue, on what is worn or held | Grime on what faces down, and fine scratches across the length |
+| `CLOTH` | The `surface` of the part in `items.txtpb` | Folds that run down the body in a darker tone, with a darker stroke in the deep ones, bleached patches with frayed edges, and mud in tongues up to 30 to 55 cm over the feet. Folds are fainter on white, where they would read as stains |
+| `LEATHER` | The `surface` | Dark with grease in soft patches, rubbed pale in short strokes, and creased in thin broken lines across the limb |
+| `STEEL` | The `surface` | A dull mirror of the sky, the horizon and the ground, by the direction to the camera, with brushed lines, tarnish that ran down, specks of rust and a few scratches |
+| Weapons and shields | Color, since a blade and its grip are one mesh | Steel where there is little hue, and leather elsewhere |
 | Bone | The `material` of the body in `monsters.txtpb` | Stains in two tones, more of them on what faces down, with thin cracks |
-| Hide | The other colors of a creature | Short strokes in a darker and a lighter tone, darker underneath |
+| Hide | The other bodies of creatures | Short strokes in a darker and a lighter tone, darker underneath |
 
 - `Look::wear` in `client/render/instances.h` is the size of a unit of the mesh in meters, or 0 for a mesh
   without marks, such as a gem, a ghost and the item pictures.
-- An outfit is one mesh, in which `Outfits` marks the corners of garments with a 3 in their tangents, where
-  skin and hair have a 2. The corners of a cloak move each frame, and `ClothMesh` gives them their place on
-  the cut of the cloth in the tangents. Emblems stay clean.
+- `Part.surface` in `common/content/figures.proto` says what a part is made of, and `Look.surface` in `items.proto`
+  what the parts without one are, which is cloth when it's left out. A strap is leather, or cloth where it lies on
+  cloth without a buckle, such as the seams of a gambeson. Buckles and studs are steel.
+- An outfit is one mesh, whose tangents carry the surface of each corner to the shader. The numbers are in
+  `client/figures/corner_marks.h`.
+
+  | Last number of the tangent | Corner |
+  |---|---|
+  | 2 | Skin, hair and the emblem of a cloak, which stay clean |
+  | 3 | Hide, bone, and what is told by its color |
+  | 4, 5, 6 | Cloth, leather and steel |
+  | 7, 8, 9 | A cloak, whose corners move each frame. `ClothMesh` puts their place on the cut of the cloth in the other three |
 
 #### Weapons on the back
 

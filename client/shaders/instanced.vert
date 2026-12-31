@@ -14,6 +14,8 @@ flat out vec4 washed;
 out vec3 rest;
 // Meters to a unit of it on what shows wear, under 0 on bone, or 0.
 out float wears;
+// Surface in figures.proto.
+flat out float made;
 // How far the mesh faces up, before the bones.
 out float upward;
 out vec3 normal;
@@ -35,15 +37,16 @@ void main() {
   traits = InstanceTexel(1);
   washed = InstanceTexel(2);
   rest = vertexPosition;
-  // The corners of an outfit say in their tangents which of them do, by a 3 in
-  // place of a 2. A cloak, whose corners move each frame, has a place on its
-  // cut there, with a 4, a 5 or a 6.
-  bool cloth = vertexTangent.w > 3.5;
+  // As client/figures/corner_marks.h has it. The corners of a cloak move each
+  // frame, and have their place on its cut there.
+  float mark = vertexTangent.w;
+  bool cloak = mark > 6.5;
+  made = cloak ? 1.0 : max(mark - 3.0, 0.0);
   massed = Massed(vertexColor.rgb);
-  bool skin = vertexTangent.w > 1.5 && vertexTangent.w < 2.5 && massed.a < 0.5;
+  bool skin = mark > 1.5 && mark < 2.5 && massed.a < 0.5;
   wears = skin ? 0.0 : InstanceTexel(3).w;
-  rest = cloth && wears > 0.0 ? vertexTangent.xyz : rest;
-  upward = cloth ? 0.0 : Rounded(vertexNormal).y;
+  rest = cloak && wears > 0.0 ? vertexTangent.xyz : rest;
+  upward = cloak ? 0.0 : Rounded(vertexNormal).y;
   bool figure = traits.w < 0.0;
   Placed place = InstancePlace();
   // A figure is about as wide as it is modeled.
@@ -60,8 +63,8 @@ void main() {
   int nth = gl_VertexID % 3;
   // A mesh that shares its corners says in its tangents which each is, with a
   // 2 that raylib's own tangents don't have.
-  nth = cloth ? int(vertexTangent.w + 0.5) - 4 : nth;
-  corner = vertexTangent.w > 1.5 && !cloth
+  nth = cloak ? int(mark + 0.5) - 7 : nth;
+  corner = mark > 1.5 && !cloak
       ? vertexTangent.xyz
       : vec3(nth == 0, nth == 1, nth == 2);
 }

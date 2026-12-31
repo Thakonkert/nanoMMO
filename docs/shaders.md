@@ -73,6 +73,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 |---|---|---|
 | `style.glsl`, with `flat.glsl` and `print.glsl` | The [art style](art-styles.md) | The shaders of the world, the sky, the sea, the plants, and the stones and strokes of skills |
 | `finish.glsl` | The lines, the paper and the colors of the whole frame | `combine.frag`, `portrait.frag` |
+| `wear.glsl` | The [marks of use](figures.md#wear) on clothes, armor, weapons, hide and bone | `world.frag`, for figures |
 | `wires.glsl` | The world as its triangles, for [Stats for nerds](frame.md#stats-for-nerds) | The shaders of the world, the sky, the sea and the plants |
 | `instances.glsl` | The matrices and looks of what's drawn many times | The `instanced` shaders, `cells_instanced.vert` and `submerged.vert` |
 | `waves.glsl` | The three waves of the sea, and the shares of the waters of joined lands | `sea.vert`, `sea.frag` |

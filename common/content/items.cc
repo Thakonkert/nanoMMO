@@ -50,6 +50,24 @@ void DyeAll(google::protobuf::Message& message,
   }
 }
 
+void MakeOf(figures::Surface surface,
+            google::protobuf::RepeatedPtrField<figures::Part>& parts) {
+  for (figures::Part& part : parts) {
+    if (part.surface() == figures::BARE) {
+      part.set_surface(surface);
+    }
+  }
+}
+
+// Fills in the surface of each part that is worn.
+void MakeOf(items::Look& look) {
+  const figures::Surface surface =
+      look.surface() == figures::BARE ? figures::CLOTH : look.surface();
+  MakeOf(surface, *look.mutable_parts());
+  MakeOf(surface, *look.mutable_hood());
+  look.clear_surface();
+}
+
 // Gives an item the parts of the one it's cut like. An item with a lower id
 // already has the parts of another one.
 absl::Status CutLike(const std::map<uint32_t, items::Item>& by_id,
@@ -173,6 +191,11 @@ absl::StatusOr<ItemTable> ParseItems(std::string_view text) {
   absl::StatusOr<std::map<uint32_t, items::Item>> by_id = ById(file.items());
   if (!by_id.ok()) {
     return by_id.status();
+  }
+  for (auto& [id, item] : *by_id) {
+    if (!item.look().parts().empty()) {
+      MakeOf(*item.mutable_look());
+    }
   }
   for (auto& [id, item] : *by_id) {
     if (item.look().cut() != 0) {
