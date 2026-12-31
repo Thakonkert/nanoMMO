@@ -72,6 +72,8 @@ told.
 
 ![Two guilds at war in the Meadows, with their kills on the board at the top](screens/guild-war.webp)
 
+- The members online are in one party while the war lasts, and those who log in later join it
+  ([Parties](parties.md#in-a-guild-war)).
 - A guild is in one war at a time. A war ends when its time is up, with a line to both guilds, and
   neither side can give up.
 - Enemies have crossed swords over their heads up to 45 m off, with a red name and a meter of their

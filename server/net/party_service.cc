@@ -27,8 +27,12 @@ constexpr int kPlacesEvery = 20;
 
 }  // namespace
 
-PartyService::PartyService(std::string world, Copies& copies, Clients& clients)
-    : world_(std::move(world)), copies_(copies), clients_(clients) {}
+PartyService::PartyService(std::string world, Copies& copies, Clients& clients,
+                           const GuildService& guilds)
+    : world_(std::move(world)),
+      copies_(copies),
+      clients_(clients),
+      guilds_(guilds) {}
 
 void PartyService::Act(uint32_t id, const protocol::PartyAction& action) {
   if (!clients_.Allow(id, Limit::kDuel)) {
@@ -51,6 +55,9 @@ void PartyService::Act(uint32_t id, const protocol::PartyAction& action) {
         break;
       }
       parties_.StayOut(id, copies_.IdOf(id));
+      if (parties_.Musters(id)) {
+        parties_.StayHome(id, copies_.PlayerOf(id).guild);
+      }
       Quit(id);
       clients_.Notify(id, Msg("You left the party."));
       break;
@@ -125,7 +132,8 @@ void PartyService::Quit(uint32_t id) {
     return;
   }
   const std::vector<uint32_t> members = parties_.all().at(party).members;
-  const bool quiet = party == live_party_ || parties_.Shares(id);
+  const bool quiet =
+      party == live_party_ || parties_.Shares(id) || parties_.Musters(id);
   parties_.Leave(id);
   const Sentence left =
       Msg("$0 left the party.", Name(copies_.PlayerOf(id).name));
@@ -162,6 +170,43 @@ void PartyService::ShareDungeons() {
   }
 }
 
+void PartyService::MusterGuilds() {
+  std::map<uint32_t, std::vector<uint32_t>> at_war;
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    for (const auto& [id, player] : copy.world.players()) {
+      // Players are anonymous in a battle.
+      if (copy.world.wars().AtWar(player.guild) && !player.unseen &&
+          !Lands()[player.land].battle) {
+        at_war[player.guild].push_back(id);
+      }
+    }
+  }
+  std::set<uint32_t> guilds;
+  for (const auto& [guild, members] : at_war) {
+    guilds.insert(guild);
+  }
+  for (const uint32_t id : parties_.Discharged(guilds)) {
+    Quit(id);
+  }
+  for (auto& [guild, members] : at_war) {
+    // The highest rank leads, and has a place in a guild with more members than
+    // a party holds.
+    std::ranges::stable_sort(members, std::ranges::greater(), [&](uint32_t id) {
+      const Membership* member = guilds_.Of(id);
+      return member != nullptr ? member->rank : protocol::RANK_MEMBER;
+    });
+    for (const uint32_t id : parties_.Called(guild, members)) {
+      const bool had = parties_.Of(id) != 0;
+      Quit(id);
+      parties_.Muster(guild, id);
+      clients_.Notify(
+          id, had ? Msg("Your guild is at war, and you've left your party for "
+                        "the guild's.")
+                  : Msg("Your guild is at war, and you're in its party."));
+    }
+  }
+}
+
 void PartyService::Leave(uint32_t id) {
   Quit(id);
   for (const uint32_t asked : parties_.Forget(id)) {
@@ -180,6 +225,7 @@ void PartyService::SendNews() {
     places_.clear();
   }
   if (ticks_ % kPartyEvery == 0) {
+    MusterGuilds();
     ShareDungeons();
   } else if (news_.empty()) {
     return;
