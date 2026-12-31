@@ -78,6 +78,14 @@ class Builder {
   absl::Status status_;
 };
 
+// Clothes that tell an NPC's trade and give no stat. Players see them without a
+// way to get them.
+bool IsCostume(const items::Item& item) {
+  const items::Slot slot = item.equip().slot();
+  return (slot == items::SLOT_HEAD || slot == items::SLOT_BODY) &&
+         item.equip().modifiers().empty() && item.rolls().empty();
+}
+
 std::set<std::string> Names(const smollergraph::Result& result) {
   std::set<std::string> names;
   for (const std::vector<smollergraph::Cell>& row : result.rows) {
@@ -281,6 +289,10 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
+  std::set<uint32_t> heralds;
+  for (const auto& [id, faction] : content.factions) {
+    heralds.insert(faction.herald());
+  }
   for (const auto& [id, kind] : content.npcs.kinds) {
     for (const uint32_t skill : kind.teaches()) {
       add.Relationship(kind.name(), "TEACHES",
@@ -290,10 +302,11 @@ absl::Status AddContentGraph(const Content& content,
       add.Relationship(kind.name(), "SELLS",
                        content.items.by_id.at(ware.item()).name());
     }
-    // Clothes in the color of an NPC are for NPCs alone.
+    // A herald wears the uniform that its faction gives to players.
+    if (heralds.contains(id)) continue;
     for (const uint32_t worn : kind.look().wearing()) {
       const items::Item& item = content.items.by_id.at(worn);
-      if (item.look().dyed()) {
+      if (IsCostume(item)) {
         add.Relationship(kind.name(), "WEARS", item.name());
       }
     }

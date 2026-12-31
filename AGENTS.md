@@ -120,6 +120,8 @@ Tests and tools
 - `ctest` runs a process per test. A test that relies on the setup of another one passes in the full binary and
   fails there.
 - `Lands()` and `Gates()` are empty until the content is loaded, and loading it again invalidates references into them.
+- A change in `data/` needs two test programs, `nanommo_content_tests` and `nanommo_content_graph_tests`. The second one
+  finds what no new player can reach.
 - Git merges two entries with the same id in `data/` without a conflict. Look for duplicates after a rebase, which
   the content checks also refuse.
 - Translations are looked up by kind and id. Run `scripts/po.py extract` and `scripts/po.py update` after a change to

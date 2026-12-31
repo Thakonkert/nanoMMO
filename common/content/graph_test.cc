@@ -121,6 +121,22 @@ TEST(ContentGraph, FindsAClothNoFactionDressesIn) {
             std::vector<std::string>{"Concordia Cloak, an item"});
 }
 
+TEST(ContentGraph, FindsAUniformThatItsHeraldAloneWears) {
+  Content content = GamesContent();
+  auto* uniform = content.factions.at(1).mutable_uniform();
+  uniform->erase(uniform->begin());
+  EXPECT_EQ(Problems(content),
+            std::vector<std::string>{"Concordia Gambeson, an item"});
+}
+
+TEST(ContentGraph, FindsACostumeNobodyWears) {
+  Content content = GamesContent();
+  for (auto& [id, kind] : content.npcs.kinds) {
+    if (kind.name() == "Villager") kind.mutable_look()->clear_wearing();
+  }
+  EXPECT_EQ(Problems(content), std::vector<std::string>{"Wool Smock, an item"});
+}
+
 TEST(ContentGraph, FindsAnItemNothingGives) {
   Content content = GamesContent();
   for (auto& [id, kind] : content.monsters.kinds) {

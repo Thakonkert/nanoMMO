@@ -294,9 +294,12 @@ gets from one to the next.
 | Group | Names |
 |---|---|
 | Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction`, `Resource` |
-| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `SELLS`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `DRESSES` (faction to the items of its uniform), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `HARVESTS` (new player to a resource), `YIELDS` (resource to an item), `POSES` (an item with a `rod` to the skills of `fishing`, and a resource to its pose), `WEARS` (NPC to its `dyed` clothes, which a player sees) |
+| Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `SELLS`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `DRESSES` (faction to the items of its uniform), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `HARVESTS` (new player to a resource), `YIELDS` (resource to an item), `POSES` (an item with a `rod` to the skills of `fishing`, and a resource to its pose), `WEARS` (NPC to its costume, which a player sees) |
 | Not ways | `ASKS_FOR` (quest to its monster, to the people to meet or to the lands to visit), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives), `GROWS` (land to a resource) |
 
+- A costume is an item for the head or the body without a stat, such as the Healer's Robe, and needs an NPC that
+  wears it. Clothes with a stat need a way to a player as well. Heralds have no `WEARS`, because their faction
+  `DRESSES` players in the same uniform.
 - Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn
   in the monsters file has.
 - A path reaches a node through one way in, while a recipe needs all of its inputs, so
