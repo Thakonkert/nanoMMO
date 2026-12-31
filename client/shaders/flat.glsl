@@ -203,6 +203,9 @@ const float kMostMatte = 0.86;
 // How much fresher the green of a crown is.
 const vec3 kFresh = vec3(0.9, 1.06, 0.88);
 
+// The same of an autumn crown's, whose accent is a red as loud as a flag's.
+const float kRust = 0.85;
+
 // The inks of a crown in the light and in the shade. An autumn crown is the
 // accent's, and the rest are the foliage's.
 void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
@@ -215,6 +218,8 @@ void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
   light = PrintHue(light, own, kFoliage, kOwnHue);
   shade = PrintHue(shade, own, kFoliage, kOwnHue);
   PrintInk(own, kAccent, stylePrint.x, red, red_shade);
+  red = PrintHue(red, own, kAccent, kRust);
+  red_shade = PrintHue(red_shade, own, kAccent, kRust);
   light = mix(light, red, turned_red);
   shade = mix(shade, red_shade, turned_red);
 }
