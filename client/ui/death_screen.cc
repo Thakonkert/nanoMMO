@@ -35,6 +35,9 @@ constexpr float kTipUnder = 250.0f;
 // Seconds in which the cause shows.
 constexpr float kTelling = 0.8f;
 
+// Seconds in which the numbers of the last hits fade.
+constexpr float kClearing = 0.5f;
+
 // Seconds in which the button and the tip show, once the body is gone.
 constexpr float kOffering = 0.5f;
 
@@ -72,6 +75,7 @@ void DeathScreen::Update(float seconds, bool dead) {
   }
   words_.Hold(dead, clock_);
   tips_.Follow(dead, TouchScreen());
+  numbers_ = dead ? std::max(numbers_ - time / kClearing, 0.0f) : 1.0f;
   if (dead) {
     dark_ = std::min(dark_ + time * kDim / kDarken, kDim);
     if (dark_ >= kDim) {
