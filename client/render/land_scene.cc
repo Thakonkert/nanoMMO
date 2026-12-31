@@ -206,6 +206,8 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                                 ? LandOf(sources.world, land)
                                 : JoinedLandOf(sources.world, land);
   const world::Land own = LandAt(local, terrain.middle());
+  paved_ = Paved(own);
+  cobbles_ = ColorOf(own.town().paving().stone());
   Survey survey(terrain, own, land, borderland_);
   const std::vector<Brook> brooks = BrooksOf(terrain, survey);
   survey.Add(brooks);
@@ -305,7 +307,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   }
   if (far) {
     far_land_ = std::make_unique<FarLand>(
-        terrain, Soil(terrain, paint, Paved(own), EarthOf(look_)), chunks_,
+        terrain, Soil(terrain, paint, paved_, EarthOf(look_)), chunks_,
         surface);
     for (Chunk& chunk : chunks_) {
       chunk.sketches = {};
@@ -421,8 +423,17 @@ float LandScene::LiftAt(Vector3 at) const {
   return sky_land_ ? sky_land_->Carry(at) : 0.0f;
 }
 
-Look LandScene::LookAt(float x, float z) const {
-  return borderland_.LookAt(look_, x, z);
+Look LandScene::LookAt(Vector3 at) const {
+  // Higher up it's a floating island.
+  constexpr float kNear = 3.0f;
+  const Look look = borderland_.LookAt(look_, at.x, at.z);
+  if (castle_ && castle_->StoreyAt(at)) {
+    return UnderStones(look, castle_->floor());
+  }
+  return paved_.Inside(at.x, at.z) > 0.0f &&
+                 at.y < terrain_.Height(at.x, at.z) + kNear
+             ? UnderStones(look, cobbles_)
+             : look;
 }
 
 Vector3 LandScene::WaterAt(float x, float z, float clock) const {

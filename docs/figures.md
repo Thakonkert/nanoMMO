@@ -625,7 +625,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `WIND`, `LANCE`, `DART` | Ribbons of wind, a needle of light through rings of air, and what flies from the blade to the target | `arts.cc` |
 | `SHOCK` | A wave that bends the picture behind it, leans the grass outward and rings the water | `arts.cc` |
 | `PUFFS`, `FLAMES` | Dust that rolls out over the ground, in the color of the ground at the place (`DustOn`) unless it has a color or `shades`, and small fires spread over the skill's arc | `arts.cc` |
-| `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
+| `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, in the color of the ground at the place, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
 | `SNOWFLAKE` | A flake with six arms, a different one per cast, on a clear sheet of ice with a broken outline. Its tips stand up in jagged spikes of clear ice, which lean outward and are up to 1.6 times their base height toward the rim. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each spike into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
 | `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating. With `drawn_ms`, the outline of its wings is drawn in front of the player first, and it flies off after that | `showpieces.cc` |
 | `LIGHTNING`, `ROOTS` | A forked bolt, and the branched figure that lightning burns into the ground | `showpieces.cc` |
@@ -649,6 +649,9 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day, with the [rays](#rays) of a heavy blow | `fx.cc`, `rays.cc` |
 | `FLASH` | An impact frame for the caster alone, the whole picture in `color` and the first of the `shades` for `for_ms`, as strong as the Heavy blows setting, and left out at 0% | `combine.frag` |
 
+- What breaks out of the ground takes the color of the ground at the place of the art, which `LandScene::LookAt` gives.
+  That is the turf, sand, rock or snow of the land, mixed with the neighbor's near a border, the cobbles on the squares
+  and lanes of a town, and the flagstones inside a castle.
 - An art goes on for `for_ms` and then has `stay_ms` to settle and dissolve. A cast is kept until its
   last art is over, also when the player has gone on to something else.
 - `Fx::Gather` works out all the art of a frame once, from the time since each cast began and

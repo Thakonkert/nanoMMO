@@ -46,6 +46,7 @@
 #include "client/scenery/lamplight.h"
 #include "client/scenery/lilies.h"
 #include "client/scenery/low_clouds.h"
+#include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky_land.h"
@@ -109,8 +110,10 @@ class LandScene {
   /// With the islands where they are now.
   const Terrain& terrain() const { return terrain_; }
   const Look& look() const { return look_; }
-  /// Between that of the land and those of its neighbors, see Borderland.
-  Look LookAt(float x, float z) const;
+  /// Of the ground under a place, for the skills that break it. Between that of
+  /// the land and those of its neighbors, see Borderland, or of the cobbles and
+  /// flagstones on it.
+  Look LookAt(Vector3 at) const;
   const SeaMix& water() const { return water_; }
   /// What the sun of sky_glow and the snow on leaves are in this land.
   const std::array<float, 3>& sea_glow() const { return sea_glow_; }
@@ -316,6 +319,9 @@ class LandScene {
   Look look_;
   Terrain terrain_;
   Borderland borderland_;
+  Paved paved_{world::Paving()};
+  /// Of paved_.
+  Color cobbles_ = WHITE;
   SeaMix water_;
   std::array<float, 3> sea_glow_{};
   std::array<float, 4> snowed_{};

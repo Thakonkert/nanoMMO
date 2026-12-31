@@ -59,6 +59,10 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
 
 Color EarthOf(const Look& look);
 
+/// The look of a land where cobbles or flagstones cover its ground, for what a
+/// skill breaks out of it.
+Look UnderStones(Look look, Color stone);
+
 /// Dust off the ground at a place, in one of two tones by `i`. Green grass
 /// gives the dust of the earth under it.
 Color DustOn(const Terrain& terrain, const Look& look, Vector3 at,

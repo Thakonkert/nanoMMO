@@ -1428,16 +1428,14 @@ void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
   if (lands_.empty()) {
     return;
   }
-  GatherEffects(*fx_,
-                {.grounds = lands_.grounds(),
-                 .characters = *characters_,
-                 .atmosphere = atmosphere,
-                 .look =
-                     [this](Vector3 at) {
-                       return lands_.At(at.x, at.z)->LookAt(at.x, at.z);
-                     },
-                 .wind = skies_.wind()},
-                camera_);
+  GatherEffects(
+      *fx_,
+      {.grounds = lands_.grounds(),
+       .characters = *characters_,
+       .atmosphere = atmosphere,
+       .look = [this](Vector3 at) { return lands_.At(at.x, at.z)->LookAt(at); },
+       .wind = skies_.wind()},
+      camera_);
   fireworks_->Gather(camera_);
 }
 

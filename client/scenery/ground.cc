@@ -282,6 +282,14 @@ Color EarthOf(const Look& look) {
                    Color{62, 47, 33, 255}, 0.55f);
 }
 
+Look UnderStones(Look look, Color stone) {
+  look.sand = stone;
+  look.grass = stone;
+  look.rock = stone;
+  look.snow = stone;
+  return look;
+}
+
 namespace {
 
 // What comes off the ground at a place, which is dry earth under green grass.

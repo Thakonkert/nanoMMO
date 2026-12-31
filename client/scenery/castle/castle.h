@@ -42,6 +42,8 @@ class Castle {
 
   /// The world's own with masonry.glsl, for the light and the fog.
   Shader shader() const { return shader_; }
+  /// The color of its flagstones.
+  Color floor() const { return floor_; }
   /// For pieces that move in it.
   const Material& material() const { return material_; }
 
@@ -85,6 +87,7 @@ class Castle {
   Shader shader_{};
   Texture2D noise_{};
   Material material_{};
+  Color floor_{};
   std::vector<CastlePart> parts_;
   std::vector<Lamp> lamps_;
   std::vector<Lamp> lanterns_;
