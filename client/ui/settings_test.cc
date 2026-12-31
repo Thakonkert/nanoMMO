@@ -33,7 +33,8 @@ TEST(Settings, KeepsThemBetweenRuns) {
              .chat_times = true,
              .hotbar = {3, 1, 2},
              .language = "ro"},
-      .access = {.less_motion = false}};
+      .access = {.less_motion = false},
+      .controls = {.camera_speed = 1.5f, .tilt_turned = true}};
   ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
   const absl::Status again = nanommo::SaveSettings(path, settings);
   ASSERT_TRUE(again.ok()) << again;
@@ -164,6 +165,18 @@ TEST(Settings, KeepsTheVolumesBetweenNothingAndFull) {
   const absl::StatusOr<nanommo::Settings> odd = nanommo::LoadSettings(path);
   ASSERT_TRUE(odd.ok()) << odd.status();
   EXPECT_EQ(odd->sound.music, nanommo::SoundSettings().music);
+}
+
+TEST(Settings, KeepsTheCameraWithinItsSpeeds) {
+  const std::string path = TestPath("camera.txtpb");
+  MakeDirectory(GetDirectoryPath(path.c_str()));
+  const auto loaded = [&path](const char* speed) {
+    std::ofstream(path) << "controls { camera_speed: " << speed << " }";
+    return nanommo::LoadSettings(path)->controls.camera_speed;
+  };
+  EXPECT_EQ(loaded("0"), nanommo::kSlowestCamera);
+  EXPECT_EQ(loaded("50"), nanommo::kFastestCamera);
+  EXPECT_EQ(loaded("nan"), nanommo::ControlSettings().camera_speed);
 }
 
 TEST(Settings, KeepsTheLastAddressALoginSucceededAt) {

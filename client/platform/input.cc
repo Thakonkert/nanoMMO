@@ -125,6 +125,14 @@ bool WalksBack(Vector3 movement, bool run, bool was) {
          std::abs(movement.x) <= (was ? kEnds : kStarts) * movement.z;
 }
 
+float Turned(float turn, const ControlSettings& settings) {
+  return turn * settings.camera_speed;
+}
+
+float Tilted(float tilt, const ControlSettings& settings) {
+  return tilt * settings.camera_speed * (settings.tilt_turned ? -1.0f : 1.0f);
+}
+
 bool ClickHeld() {
   return !TouchScreen() && !ImGui::GetIO().WantCaptureMouse &&
          IsMouseButtonDown(MOUSE_BUTTON_LEFT);
@@ -162,7 +170,9 @@ Input::Input() = default;
 Input::~Input() = default;
 #endif
 
-void Input::Read(const TouchControls& controls) {
+void Input::Read(const TouchControls& controls,
+                 const ControlSettings& settings) {
+  settings_ = settings;
 #ifdef __ANDROID__
   if (keyboard_.TakeCancelled()) {
     fingers_.Cancel();
@@ -312,9 +322,11 @@ float Input::CameraTurn(float seconds) const {
   }
   // On the web raylib maps a second finger to the right mouse button.
   if (TouchScreen()) {
-    return turn - fingers_.drag().x / PixelsPerPoint() * kDragTurn;
+    turn -= fingers_.drag().x / PixelsPerPoint() * kDragTurn;
+  } else {
+    turn -= Dragged().x * kDragTurn;
   }
-  return turn - Dragged().x * kDragTurn;
+  return Turned(turn, settings_);
 }
 
 float Input::CameraTilt(float seconds) const {
@@ -326,9 +338,11 @@ float Input::CameraTilt(float seconds) const {
     tilt -= kTiltSpeed * seconds;
   }
   if (TouchScreen()) {
-    return tilt + fingers_.drag().y / PixelsPerPoint() * kDragTurn;
+    tilt += fingers_.drag().y / PixelsPerPoint() * kDragTurn;
+  } else {
+    tilt += Dragged().y * kDragTurn;
   }
-  return tilt + Dragged().y * kDragTurn;
+  return Tilted(tilt, settings_);
 }
 
 Vector2 Input::Dragged() const {

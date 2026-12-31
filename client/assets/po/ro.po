@@ -2277,6 +2277,14 @@ msgid "Screen shake"
 msgstr "Tremurul imaginii"
 
 #: client/ui/settings_page.cc
+msgid "Camera speed"
+msgstr "Viteza camerei"
+
+#: client/ui/settings_page.cc
+msgid "Up lowers the camera"
+msgstr "În sus coboară camera"
+
+#: client/ui/settings_page.cc
 msgid "As the system"
 msgstr "Ca în sistem"
 
@@ -2301,8 +2309,8 @@ msgid "Accessibility"
 msgstr "Accesibilitate"
 
 #: client/ui/settings_page.cc
-msgid "Keys"
-msgstr "Taste"
+msgid "Controls"
+msgstr "Comenzi"
 
 #: client/ui/settings_page.cc
 msgid "Quit"
@@ -7722,6 +7730,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Keys"
+#~ msgstr "Taste"
 
 #~ msgid "Buy"
 #~ msgstr "Cumpărare"

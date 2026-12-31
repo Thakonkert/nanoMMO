@@ -6,6 +6,7 @@
 
 #include <raylib.h>
 
+#include "client/platform/controls.h"
 #include "client/platform/double_tap.h"
 #include "client/platform/touch.h"
 
@@ -70,6 +71,10 @@ Vector3 MovementOf(int key);
 /// ```
 bool WalksBack(Vector3 movement, bool run, bool was);
 
+/// The way of the camera as the player wants it, from the usual one in radians.
+float Turned(float turn, const ControlSettings& settings);
+float Tilted(float tilt, const ControlSettings& settings);
+
 /// The left button is down on the world.
 bool ClickHeld();
 
@@ -91,8 +96,8 @@ class Input {
   Input(const Input&) = delete;
   Input& operator=(const Input&) = delete;
 
-  /// Once per frame, before the rest is used.
-  void Read(const TouchControls& controls);
+  /// Once per frame, before the rest is used. settings are the player's.
+  void Read(const TouchControls& controls, const ControlSettings& settings);
 
   const Fingers& fingers() const { return fingers_; }
 
@@ -158,9 +163,10 @@ class Input {
   /// A double click, or a tap on a touch screen.
   bool WalkHere() const;
 
+  /// Radians, times ControlSettings::camera_speed.
   float CameraTurn(float seconds) const;
 
-  /// Radians. Positive raises the camera.
+  /// Radians. Positive raises the camera, unless the player turned it around.
   float CameraTilt(float seconds) const;
 
   /// Fraction of the camera distance. Positive zooms in.
@@ -178,6 +184,7 @@ class Input {
   static bool OnWheel(int type, const EmscriptenWheelEvent* event, void* input);
 #endif
 
+  ControlSettings settings_;
   Fingers fingers_;
   float wheel_ = 0.0f;
   bool menu_has_keys_ = false;

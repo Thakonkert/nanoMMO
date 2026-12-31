@@ -37,3 +37,15 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
 - WCAG 2.3.1 allows three flashes within a second. Stormcaller, Scorched Earth and Heart of Stone have one
   each and take 20, 35 and 40 s to be ready again, and a client draws the flashes of its own player alone.
   A bolt lights the land up twice in 0.45 s, and the next one comes 3.3 s later or more (`Weather::Update`).
+
+## Keys, mouse and touch
+
+The Controls page has how the camera turns, over the list of keys. `ControlSettings`
+(`client/platform/controls.h`) keeps it, under `controls` in `settings.txtpb`.
+
+![Camera speed and Up lowers the camera on the Controls page](screens/controls-page.webp)
+
+| Setting | Values | What it does |
+|---|---|---|
+| Camera speed | 25% to 300%, 100% at the start | Multiplies the turn and the tilt of the camera, by the keys, the mouse and a finger alike |
+| Up lowers the camera | Off at the start | Turns the tilt around for all three |

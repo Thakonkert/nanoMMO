@@ -71,6 +71,12 @@ message Interface {
   optional bool compass = 14;
 }
 
+message Controls {
+  // Times the usual speed.
+  optional float camera_speed = 1;
+  optional bool tilt_turned = 2;
+}
+
 message Access {
   // Unset follows the system, see SystemPreferences.
   optional bool less_motion = 1;
@@ -93,4 +99,5 @@ message Settings {
   // The scenes before the first login have played.
   optional bool prologue_seen = 5;
   Access access = 6;
+  Controls controls = 7;
 }
