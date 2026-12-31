@@ -168,9 +168,11 @@ class FloorLayer {
     const int columns = static_cast<int>(in.width / kApart);
     const int rows = static_cast<int>(in.height / kApart);
     for (int k = 0; k < columns * rows; ++k) {
+      const int column = k % columns;
+      const int row = k / columns;
       const Vector2 at{
-          in.x + kApart * (static_cast<float>(k % columns) + Roll(k, 1)),
-          in.y + kApart * (static_cast<float>(k / columns) + Roll(k, 2))};
+          in.x + kApart * (static_cast<float>(column) + Roll(k, 1)),
+          in.y + kApart * (static_cast<float>(row) + Roll(k, 2))};
       if (FlagsGone(at.x, at.y, FromWall(in, at)) && Roll(k, 3) < 0.7f &&
           floor_.open(at.x, at.y)) {
         Pebble(at, 0.04f + 0.08f * Roll(k, 4) * Roll(k, 5), k);

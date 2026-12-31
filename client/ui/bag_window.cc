@@ -292,8 +292,6 @@ std::optional<protocol::ItemAction> ItemSlot(
     std::optional<items::Stack>* linked,
     std::optional<protocol::Place>* front) {
   const items::Stack* stack = StackAt(bag, place);
-  const items::Item* item =
-      stack != nullptr ? Find(items, stack->item()) : nullptr;
   std::optional<protocol::ItemAction> action;
   ImGui::PushID(place.has_bag() ? static_cast<int>(place.bag())
                                 : 100 + static_cast<int>(place.worn()));

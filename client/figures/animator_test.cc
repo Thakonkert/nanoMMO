@@ -1150,7 +1150,6 @@ TEST_F(WingedTest, TrailsItsClawsLowOverDeepWater) {
 }
 
 TEST_F(WingedTest, TrailsItsClawsAsLowAsAPlayerCanFly) {
-  constexpr uint32_t kGriffin = 54;
   constexpr float kTick = 0.05f;
   const auto content = std::make_shared<const nanommo::Content>(
       *nanommo::ReadContent(NANOMMO_CONTENT));

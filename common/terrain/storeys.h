@@ -150,8 +150,8 @@ void Move(StoreyPlan& plan, float x, float z);
 /// ```
 ///   over   - - -   the head touches a ceiling
 ///            o
-///   level   /|\   anywhere in between
-///           / \
+///   level   /|\   anywhere
+///           / \   in between
 ///   under  =====   top of a crate or a tree, else rest
 ///   rest   _____   floor of the storey, or the depth of a floating body
 /// ```

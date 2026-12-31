@@ -13,8 +13,8 @@ namespace nanommo {
 /// Triangles of a skull, three corners each, which faces along z.
 ///
 /// ```
-///      .-"""-.        cranium, 2 wide by definition
-///     /       \
+///      .-"""-.        cranium, 2 wide
+///     /       \       by definition
 ///    |  _   _  |      brow, over sockets cut into the bone
 ///    | (_) (_) |
 ///     \_  ^  _/       cheekbones, and the hole of the nose

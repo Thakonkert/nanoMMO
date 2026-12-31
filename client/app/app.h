@@ -177,7 +177,7 @@ class App {
   void PlaceFigures(std::vector<Figure>& figures);
   // Zooms to the size of a figure that --view hasn't shown before.
   void Fit(const Figure& shown);
-  void FollowWithCamera(const Figure& you, const Terrain& terrain);
+  void FollowWithCamera(const Figure& you);
   /// Ends the walk to destination_ on arrival, and goes through a gate at its
   /// end. `you` is nullptr before the first snapshot with the player.
   void KeepWalking(Link& connection, const Figure* you);

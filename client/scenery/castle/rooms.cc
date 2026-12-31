@@ -724,6 +724,7 @@ class WingRooms {
 
   void AddRock() {
     std::vector<Vector2> doors;
+    doors.reserve(plan_.walk.doorways.size());
     for (const Doorway& door : plan_.walk.doorways) {
       doors.push_back({door.x, door.z});
     }

@@ -20,7 +20,7 @@ struct Dunes {
 /// ```
 ///                .-'|  crest
 ///   wind ->  .-'    |
-///        .-'         \
+///        .-'         \  slip face
 ///    _.-'             \_ the next row
 ///    |<- kWindward ->|<->| lee
 /// ```

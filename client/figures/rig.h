@@ -18,7 +18,7 @@ Model RigModel(const std::vector<rig::Joint>& joints);
 ///     o         __o     gaze ahead
 ///     |        /  |
 ///     |   ->  (   |     back bent by `degrees`
-///    / \       / \
+///    / \       / \    the feet stay
 /// ```
 rig::Rig Hunched(rig::Rig rig, float degrees);
 
