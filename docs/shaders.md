@@ -214,9 +214,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
   12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing and rain on
   water, or as louder lava with crackling.
-- The magic of a gate lights its platform and the ground round it in the color of its strands, from
-  one point light per gate in the middle of the knot, which reaches 9 m, flickers and shines from
-  0.7 by day to 2.6 beside an angry one by night (`Knots::Lights`).
+- The magic of a gate lights its platform and the ground round it in the color of its strands with
+  30% of white, from one point light per gate in the middle of the knot, which reaches 9 m, flickers
+  and shines from 0.6 by day to 1.3 beside an angry one by night (`Knots::Lights`).
 - Water glitters on the way to the sun or the moon, and to the fires by the shore. `sea.frag`
   reflects the way to the camera off four small waves that it adds, which lean different ways, and
   raises how closely it meets the light to a high power, which breaks the path into sparks. Foam
