@@ -47,8 +47,8 @@ message Tower {
 }
 
 message TowerLook {
+  reserved 2;
   uint32 stone = 1;
-  float cut = 2;
 }
 
 // Small guardians that the guardian of a standard sends out on a timer, against

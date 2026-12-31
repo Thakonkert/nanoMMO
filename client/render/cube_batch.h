@@ -55,7 +55,7 @@ class CubeBatch {
   const Model& ModelOf(const Cube& cube) const;
 
   /// By Shape.
-  std::array<Model, 5> models_;
+  std::array<Model, 9> models_;
   Instances plain_;
   /// By the groups of plain_.
   std::vector<const Cube*> added_;

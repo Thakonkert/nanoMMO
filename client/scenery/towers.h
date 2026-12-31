@@ -25,13 +25,11 @@ struct TowerStone {
 };
 
 /// The same stones in the same order for all colors.
-std::vector<TowerStone> TowerStones(Color faction, Color rock,
-                                    float cut = 0.0f);
+std::vector<TowerStone> TowerStones(Color faction, Color rock);
 
 /// A tower in its faction's colors without the stones it has lost, or its stump
 /// once fallen. `Figure::loose` has the stones that are off.
-std::vector<Cube> TowerCubes(const Figure& figure, Color rock,
-                             float cut = 0.0f);
+std::vector<Cube> TowerCubes(const Figure& figure, Color rock);
 
 /// Where the stone is in the whole tower, in the world.
 Placing StoneIn(const Figure& figure, const TowerStone& stone);

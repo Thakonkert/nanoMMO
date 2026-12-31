@@ -12,96 +12,113 @@
 #include <raymath.h>
 
 #include "client/render/triangles.h"
+#include "common/terrain/noise.h"
 
 namespace nanommo {
 
 namespace {
 
-// In meters. The claws of a tower hold its vortex, see VortexOver().
-constexpr Vector3 kStep{3.6f, 0.35f, 3.6f};
-constexpr Vector3 kBase{2.7f, 0.5f, 2.7f};
-constexpr float kSunk = 0.1f;
-// From the foot up, with a ledge on each.
-constexpr std::array<Vector3, 3> kCourses{Vector3{2.15f, 1.3f, 2.15f},
-                                          Vector3{1.9f, 1.25f, 1.9f},
-                                          Vector3{1.7f, 1.2f, 1.7f}};
-constexpr float kLedge = 0.12f;
-constexpr Vector3 kCap{2.4f, 0.4f, 2.4f};
-// One at each corner of the cap, stone on stone, with how far out each is.
-struct Stone {
-  Vector3 size;
-  float out;
-  Shape shape;
+// In meters. A round wall in courses of eight stones each, from the foot up,
+// with claws on its rim that hold the vortex, see VortexOver().
+//
+//      ,|     |,     tips
+//     //       \\     horns
+//    [__|__|__|__]   the rim
+//      \_______/     its collar
+//      |__|__|_|     the loose courses, with a hoop in the faction's color
+//      |_|__|__|
+//     [_|__|__|_]    the stump
+//   [___|___|____]   the foot
+//
+struct Course {
+  float across = 0.0f;
+  float tall = 0.0f;
 };
-constexpr std::array<Stone, 3> kClaw{
-    Stone{{0.55f, 0.6f, 0.55f}, 1.3f, Shape::kBox},
-    Stone{{0.42f, 0.6f, 0.42f}, 1.5f, Shape::kBox},
-    Stone{{0.34f, 0.85f, 0.34f}, 1.35f, Shape::kSpire}};
+constexpr std::array<Course, 2> kFoot{Course{3.6f, 0.35f}, Course{3.0f, 0.45f}};
+constexpr std::array<Course, 2> kStump{Course{2.58f, 0.55f},
+                                       Course{2.38f, 0.5f}};
+constexpr std::array<Course, 3> kShaft{Course{2.2f, 0.74f}, Course{2.08f, 0.7f},
+                                       Course{2.02f, 0.72f}};
+constexpr Course kHoop{2.18f, 0.2f};
+constexpr Course kCollar{2.42f, 0.28f};
+constexpr Course kRim{2.9f, 0.55f};
+constexpr float kSunk = 0.1f;
+
+// At each corner. The foot of a horn is on the rim.
+constexpr Vector3 kHornSize{0.62f, 1.22f, 0.62f};
+constexpr float kHornAt = 1.1f;
+constexpr Vector3 kTipSize{kHornHead * kHornSize.x, 1.08f,
+                           kHornHead* kHornSize.z};
 constexpr Vector3 kCrystal{0.42f, 1.15f, 0.42f};
 constexpr float kCrystalGlow = 0.35f;
-// A banner on each side, from under the cap.
-constexpr Vector3 kBanner{0.95f, 2.3f, 0.06f};
+// A shard in the wall over each of them, half sunk in it.
+constexpr Vector3 kShard{0.2f, 0.95f, 0.26f};
+constexpr float kShardGlow = 0.8f;
+// A banner on each side, from under the hoop.
+constexpr Vector3 kCloth{1.0f, 2.1f, 0.06f};
 constexpr Vector3 kRod{1.3f, 0.1f, 0.12f};
-// Of the lowest course, in meters. The rest of it comes off.
-constexpr float kStump = 1.0f;
-// Broken stones on a stump, from the middle of its top.
-constexpr std::array<Cube, 3> kBroken{
-    Cube{.position = {-0.5f, 0.0f, 0.45f}, .size = {0.95f, 0.44f, 0.85f}},
-    Cube{.position = {0.55f, 0.0f, 0.6f}, .size = {0.8f, 0.24f, 0.7f}},
-    Cube{.position = {0.3f, 0.0f, -0.6f}, .size = {1.1f, 0.32f, 0.65f}}};
+// Stones left over on a stump, by the eighth of the way round and by how much
+// of a course each is.
+constexpr std::array<std::pair<int, float>, 4> kLeft{
+    {{0, 0.7f}, {1, 0.45f}, {4, 0.6f}, {6, 0.3f}}};
 // In percent of the health, by corner.
 constexpr std::array<uint32_t, 4> kTips{75, 55, 65, 45};
-constexpr std::array<uint32_t, 4> kMiddles{35, 0, 25, 0};
+constexpr std::array<uint32_t, 4> kHorns{35, 0, 25, 0};
 constexpr std::array<uint32_t, 4> kCrystals{50, 0, 30, 0};
-// Of a course's width. The joints of a layer aren't over those below.
-constexpr float kJoint = 0.42f;
-// Those of the courses and the cap come first.
-constexpr int kCourseStones = 4 + 8 + 8 + 4;
 // In meters off each side of a stone's shape, which starts them apart.
 constexpr float kGap = 0.01f;
 
 constexpr Color kIron{52, 48, 50, 255};
 
+template <std::size_t kCount>
+constexpr float Tall(const std::array<Course, kCount>& courses) {
+  float tall = 0.0f;
+  for (const Course& course : courses) {
+    tall += course.tall;
+  }
+  return tall;
+}
+
+// Of the lowest stones that come off, over the foot of the tower.
+constexpr float kLoose = Tall(kFoot) + Tall(kStump) - kSunk;
+
 Color Lighter(Color color) { return ColorBrightness(color, 0.18f); }
-
-Color Darker(Color color) { return ColorBrightness(color, -0.15f); }
-
-// From the foot of the tower to the top of its base.
-constexpr float kFoot = kStep.y + kBase.y - kSunk;
 
 Vector3 Around(float degrees, float out, float y) {
   return {out * std::sin(degrees * DEG2RAD), y,
           out * std::cos(degrees * DEG2RAD)};
 }
 
-// The stones of a course, four to a layer.
-void Cut(Vector3 size, float foot, int layers, Color color, float cut,
-         std::vector<TowerStone>& stones) {
-  const float tall = size.y / static_cast<float>(layers);
-  for (int layer = 0; layer < layers; ++layer) {
-    const float joint = layer % 2 == 0 ? kJoint : 1.0f - kJoint;
-    for (const float x : {-1.0f, 1.0f}) {
-      for (const float z : {-1.0f, 1.0f}) {
-        const float wide = size.x * (x < 0.0f ? joint : 1.0f - joint);
-        const float deep = size.z * (z < 0.0f ? 1.0f - joint : joint);
-        stones.push_back(
-            {.cube = {
-                 .position = {x * (size.x - wide) / 2.0f,
-                              foot + tall * (0.5f + static_cast<float>(layer)),
-                              z * (size.z - deep) / 2.0f},
-                 .size = {wide, tall, deep},
-                 .color = color,
-                 .stone = cut}});
-      }
-    }
-  }
+Cube DiscOf(const Course& course, float foot, Color color) {
+  return {.position = {0.0f, foot + course.tall / 2, 0.0f},
+          .size = {course.across, course.tall, course.across},
+          .color = color,
+          .shape = Shape::kDisc};
 }
 
-Triangles MeshOf(Shape shape) {
-  return shape == Shape::kSpire     ? Spire()
-         : shape == Shape::kCrystal ? Crystal()
-         : shape == Shape::kDisc    ? Disc()
-                                    : Block();
+// A stone of a course, in a shade of its own. The joints of a course are over
+// the middles of the stones below.
+Cube StoneOf(const Course& course, int nth, int k, float foot, Color color) {
+  constexpr float kEighth = 360.0f / kRingStones;
+  constexpr uint32_t kSeed = 7300;
+  const float turn =
+      kEighth * (static_cast<float>(k) + (nth % 2 == 0 ? 0.0f : 0.5f));
+  const auto roll = [&](int die) {
+    return static_cast<float>(Hash(kSeed + die, nth, k) & 0xffU) / 255.0f;
+  };
+  // A few are warmer or cooler than the rest, as the stones of a town are.
+  constexpr Color kWarm{196, 140, 92, 255};
+  constexpr Color kCool{118, 126, 142, 255};
+  const float hue = roll(0);
+  const Color own = hue < 0.22f   ? ColorLerp(color, kWarm, 0.3f)
+                    : hue > 0.78f ? ColorLerp(color, kCool, 0.34f)
+                                  : color;
+  return {.position =
+              Around(turn, kRingMiddle * course.across, foot + course.tall / 2),
+          .size = {course.across, course.tall, course.across},
+          .color = ColorBrightness(own, 0.34f * (roll(1) - 0.55f)),
+          .shape = Shape::kRingStone,
+          .yaw = turn};
 }
 
 // Relative to the middle of the cube, without its yaw.
@@ -117,38 +134,90 @@ std::vector<Vector3> CornersOf(const Cube& cube) {
   return corners;
 }
 
+// What stays once a tower has fallen, from the middle of its foot. `broken`
+// adds the top that shows then.
+std::vector<Cube> StumpOf(Color rock, bool broken) {
+  std::vector<Cube> stones;
+  float up = -kSunk;
+  int nth = 0;
+  const auto lay = [&](const Course& course, Color color) {
+    for (int k = 0; k < kRingStones; ++k) {
+      stones.push_back(StoneOf(course, nth, k, up, color));
+    }
+    up += course.tall;
+    ++nth;
+  };
+  for (const Course& course : kFoot) {
+    lay(course, rock);
+  }
+  for (const Course& course : kStump) {
+    lay(course, Lighter(rock));
+  }
+  if (!broken) {
+    return stones;
+  }
+  constexpr Course kInside{1.9f, 0.3f};
+  stones.push_back(DiscOf(kInside, up - kInside.tall - 0.02f,
+                          ColorBrightness(rock, -0.45f)));
+  for (const auto& [k, share] : kLeft) {
+    const Course course{kShaft[0].across, share * kShaft[0].tall};
+    stones.push_back(StoneOf(course, nth, k, up, Lighter(rock)));
+  }
+  return stones;
+}
+
 }  // namespace
 
-std::vector<TowerStone> TowerStones(Color faction, Color rock, float cut) {
+std::vector<TowerStone> TowerStones(Color faction, Color rock) {
   std::vector<TowerStone> stones;
-  float up = kFoot + kStump;
-  Cut({kCourses[0].x, kCourses[0].y - kStump, kCourses[0].z}, up, 1,
-      Lighter(rock), cut, stones);
-  up += kCourses[0].y - kStump + kLedge;
-  for (std::size_t i = 1; i < kCourses.size(); ++i) {
-    Cut(kCourses[i], up, 2, Lighter(rock), cut, stones);
-    up += kCourses[i].y + kLedge;
+  float up = kLoose;
+  int nth = static_cast<int>(kFoot.size() + kStump.size());
+  const auto lay = [&](const Course& course, Color color) {
+    for (int k = 0; k < kRingStones; ++k) {
+      stones.push_back({.cube = StoneOf(course, nth, k, up, color)});
+    }
+    up += course.tall;
+    ++nth;
+  };
+  for (const Course& course : kShaft) {
+    lay(course, Lighter(rock));
   }
-  Cut(kCap, up, 1, rock, cut, stones);
-  const float hung = up - 0.2f;
-  up += kCap.y;
+  const float hung = up - 0.16f;
+  stones.push_back({.cube = DiscOf(kHoop, up, faction), .dyed = true});
+  up += kHoop.tall;
+  stones.push_back({.cube = DiscOf(kCollar, up, rock)});
+  up += kCollar.tall;
+  const float rim = up;
+  lay(kRim, Lighter(rock));
+  // Closes the top, a bit lower than the rim.
+  constexpr Course kFloor{2.2f, 0.3f};
+  stones.push_back(
+      {.cube = DiscOf(kFloor, rim + 0.1f, ColorBrightness(rock, -0.3f))});
+  stones.push_back({.cube = {.position = {0.0f, up + 0.15f, 0.0f},
+                             .size = {0.6f, 1.2f, 0.6f},
+                             .color = Lighter(faction),
+                             .shape = Shape::kCrystal,
+                             .glow = kCrystalGlow},
+                    .dyed = true});
   for (int side = 0; side < 4; ++side) {
     const float yaw = 90.0f * static_cast<float>(side);
-    const float out = kCourses[1].x / 2 + 0.14f;
-    stones.push_back({.cube = {.position = Around(yaw, out + kRod.z / 2, hung),
+    const float out = kShaft[0].across / 2 + 0.12f;
+    stones.push_back({.cube = {.position = Around(yaw, out, hung),
                                .size = kRod,
                                .color = kIron,
                                .yaw = yaw}});
-    stones.push_back({.cube = {.position = Around(yaw, out + kBanner.z / 2,
-                                                  hung - kBanner.y / 2),
-                               .size = kBanner,
+    stones.push_back({.cube = {.position = Around(yaw, out + kRod.z / 2,
+                                                  hung - kCloth.y / 2),
+                               .size = kCloth,
                                .color = faction,
+                               .shape = Shape::kBanner,
                                .yaw = yaw},
                       .dyed = true});
 
     const float corner = yaw + 45.0f;
+    const float foot = Tall(kFoot) - kSunk;
     stones.push_back(
-        {.cube = {.position = Around(corner, 1.62f, kFoot + kCrystal.y / 3),
+        {.cube = {.position = Around(corner, 1.5f, foot + kCrystal.y / 4),
                   .size = kCrystal,
                   .color = Lighter(faction),
                   .shape = Shape::kCrystal,
@@ -156,68 +225,50 @@ std::vector<TowerStone> TowerStones(Color faction, Color rock, float cut) {
                   .glow = kCrystalGlow},
          .dyed = true,
          .health = kCrystals[side]});
-    float claw = up;
-    for (std::size_t i = 0; i < kClaw.size(); ++i) {
-      const Stone& stone = kClaw[i];
-      const bool tip = stone.shape == Shape::kSpire;
-      stones.push_back({.cube = {.position = Around(corner, stone.out,
-                                                    claw + stone.size.y / 2),
-                                 .size = stone.size,
-                                 .color = tip ? faction : rock,
-                                 .shape = stone.shape,
-                                 .stone = tip ? 0.0f : cut,
-                                 .yaw = corner},
-                        .dyed = tip,
-                        .health = tip      ? kTips[side]
-                                  : i == 1 ? kMiddles[side]
-                                           : 0});
-      claw += stone.size.y;
-    }
+    stones.push_back(
+        {.cube = {.position = Around(corner, kShaft[1].across / 2 - 0.02f,
+                                     kLoose + 0.55f * Tall(kShaft)),
+                  .size = kShard,
+                  .color = Lighter(faction),
+                  .shape = Shape::kCrystal,
+                  .yaw = corner,
+                  .glow = kShardGlow},
+         .dyed = true});
+    stones.push_back(
+        {.cube = {.position = Around(corner, kHornAt, up + kHornSize.y / 2),
+                  .size = kHornSize,
+                  .color = rock,
+                  .shape = Shape::kHorn,
+                  .yaw = corner},
+         .health = kHorns[side]});
+    stones.push_back(
+        {.cube = {.position = Around(corner, kHornAt + kHornOut * kHornSize.z,
+                                     up + kHornSize.y + kTipSize.y / 2),
+                  .size = kTipSize,
+                  .color = faction,
+                  .shape = Shape::kTip,
+                  .yaw = corner},
+         .dyed = true,
+         .health = kTips[side]});
   }
   return stones;
 }
 
-std::vector<Cube> TowerCubes(const Figure& figure, Color rock, float cut) {
-  const Vector3& at = figure.position;
-  std::vector<Cube> cubes;
-  float up = at.y - kSunk;
-  const auto stack = [&](Vector3 size, Color color, Shape shape = Shape::kBox) {
-    cubes.push_back({.position = {at.x, up + size.y / 2, at.z},
-                     .size = size,
-                     .color = color,
-                     .shape = shape,
-                     .stone = cut});
-    up += size.y;
-  };
-  stack(kStep, Darker(rock), Shape::kDisc);
-  stack(kBase, rock);
-  if (figure.to == protocol::MOTION_DEAD) {
-    stack({kCourses[0].x, kStump, kCourses[0].z}, Lighter(rock));
-    for (Cube broken : kBroken) {
-      broken.position.x += at.x;
-      broken.position.y = up + broken.size.y / 2;
-      broken.position.z += at.z;
-      broken.color = Lighter(rock);
-      broken.stone = cut;
-      cubes.push_back(broken);
+std::vector<Cube> TowerCubes(const Figure& figure, Color rock) {
+  const bool fallen = figure.to == protocol::MOTION_DEAD;
+  std::vector<Cube> cubes = StumpOf(rock, fallen);
+  if (!fallen) {
+    const std::vector<TowerStone> stones = TowerStones(figure.color, rock);
+    for (int i = 0; i < std::ssize(stones); ++i) {
+      if (std::ranges::none_of(figure.loose, [i](const Loose& loose) {
+            return loose.bone == i && !loose.regrown;
+          })) {
+        cubes.push_back(stones[i].cube);
+      }
     }
-    return cubes;
   }
-  for (const Vector3& course : kCourses) {
-    stack(course, Lighter(rock));
-    stack({course.x + 0.16f, kLedge, course.z + 0.16f}, rock);
-  }
-  stack(kCap, rock);
-  const std::vector<TowerStone> stones = TowerStones(figure.color, rock, cut);
-  for (int i = kCourseStones; i < std::ssize(stones); ++i) {
-    if (std::ranges::any_of(figure.loose, [i](const Loose& loose) {
-          return loose.bone == i && !loose.regrown;
-        })) {
-      continue;
-    }
-    Cube cube = stones[i].cube;
-    cube.position = cube.position + at;
-    cubes.push_back(cube);
+  for (Cube& cube : cubes) {
+    cube.position = cube.position + figure.position;
   }
   return cubes;
 }
@@ -257,16 +308,17 @@ std::vector<Limbs::Part> StonePartsOf(const std::vector<TowerStone>& stones) {
 std::vector<std::vector<Vector3>> StumpShapes() {
   std::vector<std::vector<Vector3>> shapes;
   float up = -kSunk;
-  for (const Cube& cube :
-       {Cube{.size = kStep, .shape = Shape::kDisc}, Cube{.size = kBase},
-        Cube{.size = {kCourses[0].x, kStump, kCourses[0].z}}}) {
-    std::vector<Vector3> corners = CornersOf(cube);
+  const auto stack = [&](const Course& course) {
+    const Cube disc = DiscOf(course, up, WHITE);
+    std::vector<Vector3> corners = CornersOf(disc);
     for (Vector3& corner : corners) {
-      corner.y += up + cube.size.y / 2;
+      corner.y += disc.position.y;
     }
-    up += cube.size.y;
+    up += course.tall;
     shapes.push_back(std::move(corners));
-  }
+  };
+  std::ranges::for_each(kFoot, stack);
+  std::ranges::for_each(kStump, stack);
   return shapes;
 }
 

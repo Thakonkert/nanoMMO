@@ -341,7 +341,7 @@ The battlefield is in `data/campus.txtpb`, shown whole here. How its servers run
 | `points` | Standards, with `id`, `name`, `x`, `z`, the `storey` that the boss stands on, the `warden` boss kind that holds it at the opening, the `guardian` boss kind that holds it for a faction that takes it, and the kind of the `barrier` round either, or 0 |
 | `towers` | A `faction`, `x`, `z` and its `kind`, the Tower, whose `fight` has the damage, reach and timing of its throws |
 | `brood` | The small guardians, with their `kind`, 0 for none, the `count` of a group, the `most` alive by standard, the seconds between groups (`every_s`) and the seconds that one lasts (`lasts_s`) |
-| `tower_look` | The `stone` of the towers' bases and caps, as `0xRRGGBBAA`, or the land's rock for 0, and how far the towers show `cut` stone, from 0 to 1, which the client draws as courses of blocks |
+| `tower_look` | The `stone` of the towers, as `0xRRGGBBAA`, or the land's rock for 0 |
 
 ```protobuf
 --8<-- "data/campus.txtpb"

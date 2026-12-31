@@ -15,7 +15,11 @@ CubeBatch::CubeBatch()
               LoadModelFromMesh(Disc().Upload()),
               LoadModelFromMesh(Spire().Upload()),
               LoadModelFromMesh(GenMeshSphere(0.5f, 5, 7)),
-              LoadModelFromMesh(Crystal().Upload())} {}
+              LoadModelFromMesh(Crystal().Upload()),
+              LoadModelFromMesh(RingStone().Upload()),
+              LoadModelFromMesh(Horn().Upload()),
+              LoadModelFromMesh(HornTip().Upload()),
+              LoadModelFromMesh(Swallowtail().Upload())} {}
 
 CubeBatch::~CubeBatch() {
   for (const Model& model : models_) {
