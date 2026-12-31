@@ -705,7 +705,7 @@ def svg(name, link):
         b = box[g["id"]]
         label = f'<text x="{_num(b[0] + 12)}" y="{_num(b[1] + 17)}">{escape(g["label"])}</text>' if g.get("label") else ""
         out.append(
-            f'<a class="group" xlink:href="{escape(_href(g, link))}" data-id="{g["id"]}" aria-label="{escape(g["title"])}">'
+            f'<a class="group" role="link" xlink:href="{escape(_href(g, link))}" data-id="{g["id"]}" aria-label="{escape(g["title"])}">'
             f'<polygon points="{_cut(b, 8)}"/>{label}</a>'
         )
     out.append('<g class="edges">')
@@ -718,8 +718,7 @@ def svg(name, link):
         b = box[n["id"]]
         group = f' data-group="{n["group"]}"' if n.get("group") else ""
         out.append(
-            f'<a class="node" xlink:href="{escape(_href(n, link))}" data-id="{n["id"]}"{group} '
-            f'aria-label="{escape(n["title"])}, {escape(n["sub"])}">'
+            f'<a class="node" role="link" xlink:href="{escape(_href(n, link))}" data-id="{n["id"]}"{group}>'
             f'<polygon class="face" points="{_cut(b, 6)}"/>'
             f'<text class="title" x="{_num(b[0] + 14)}" y="{_num(n["y"] - 2)}">{escape(n["title"])}</text>'
             f'<text class="sub" x="{_num(b[0] + 14)}" y="{_num(n["y"] + 14)}">{escape(n["sub"])}</text></a>'
@@ -792,7 +791,7 @@ def flow(name, link):
     for lane in d["lanes"]:
         b = (x[lane["id"]] - W / 2, HEAD - H / 2, W, H)
         out.append(
-            f'<a class="node" xlink:href="{escape(_href(lane, link))}" data-id="{lane["id"]}" aria-label="{escape(lane["title"])}, {escape(lane["sub"])}">'
+            f'<a class="node" role="link" xlink:href="{escape(_href(lane, link))}" data-id="{lane["id"]}">'
             f'<polygon class="face" points="{_cut(b, 6)}"/>'
             f'<text class="title" x="{_num(b[0] + 14)}" y="{HEAD - 2}">{escape(lane["title"])}</text>'
             f'<text class="sub" x="{_num(b[0] + 14)}" y="{HEAD + 14}">{escape(lane["sub"])}</text></a>'

@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout title="Shop">
     <h1>Shop</h1>
     <p>
         There are no real payments here. The prices are in aurei, which the world takes from the
@@ -38,7 +38,7 @@
         </ul>
     </form>
     <h2>Deliveries</h2>
-    <div class="scroll"><table>
+    <div class="scroll" tabindex="0" role="region" aria-label="Deliveries"><table>
         <thead>
             <tr>
                 <th>Bought</th>

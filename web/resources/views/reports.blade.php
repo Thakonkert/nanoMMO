@@ -1,6 +1,6 @@
-<x-layout>
+<x-layout title="Reports">
     <h1>Reports</h1>
-    <div class="scroll"><table>
+    <div class="scroll" tabindex="0" role="region" aria-label="Reports"><table>
         <thead>
             <tr>
                 <th>When</th>

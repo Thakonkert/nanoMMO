@@ -24,6 +24,13 @@ class MenuTest extends TestCase
         $this->assertMatchesRegularExpression('#href="'.$page.'"\s+aria-current="page"#', $menu);
     }
 
+    #[TestWith(['/login', 'Log in'])]
+    #[TestWith(['/register', 'Create an account'])]
+    public function test_the_title_starts_with_the_name_of_the_page(string $page, string $name): void
+    {
+        $this->get($page)->assertOk()->assertSee('<title>'.$name.' | '.config('app.name').'</title>', false);
+    }
+
     public function test_the_page_loads_nothing_from_other_hosts(): void
     {
         $page = $this->get('/login')->assertOk()->getContent();

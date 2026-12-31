@@ -1,6 +1,6 @@
-<x-layout>
+<x-layout title="Guild Rankings">
     <h1>Guild Rankings</h1>
-    <div class="scroll"><table>
+    <div class="scroll" tabindex="0" role="region" aria-label="Guild Rankings"><table>
         <thead>
             <tr>
                 <th class="place">#</th>
