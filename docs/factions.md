@@ -143,7 +143,7 @@ like embers. The Eagle is at the center, while the Wolf (between Concordia and F
 mark each one. The boss stands on a [platform](island.md#platforms-in-the-courts) with stairs on its four sides, and
 players have to be up there with it to fight.
 
-![The Warden of Mars behind its barrier on the platform of the Eagle, with players on the stairs](screens/guardian.webp)
+![The Warden of Mars behind its force field on the platform of the Eagle, with players of the three factions around it](screens/guardian.webp)
 
 | Boss | Health | Skills | Behaviour |
 |---|---|---|---|
@@ -157,14 +157,15 @@ experience or loot.
 
 ### Barriers
 
-A boss rises inside a barrier (`barrier` of the standard in `campus.txtpb`), a ring of glass with a radius of 5 m.
+A boss rises inside a barrier (`barrier` of the standard in `campus.txtpb`), a hexagonal force field 14 m wide and 14 m
+tall on its [platform](island.md#platforms-in-the-courts), which leaves 6 m to walk round it.
 While the barrier stands, the boss takes no damage and doesn't act, and players can't walk through. A blow or a skill
 aimed at the boss lands on the barrier (`Field::InFrontOf`).
 
 ```
                      health at 0
    standing  ----------------------->  broken
-   5 m collider                        the boss fights and can be hurt
+   hexagonal collider                  the boss fights and can be hurt
       ^      <-----------------------
       |       boss at full health for 60 s (kMends)
       |
@@ -174,7 +175,8 @@ aimed at the boss lands on the barrier (`Field::InFrontOf`).
 | Value | Where | Now |
 |---|---|---|
 | Health | `max_health` of the Barrier in `monsters.txtpb` | 2,400 |
-| Radius | `girth` | 5 m |
+| From the middle to a side | `girth` | 7 m, and 8.1 m to a corner |
+| Height, in the picture alone | `height` of its look | 14 m |
 | Healing without a hit | `Field::kMends` | all of it after 60 s |
 
 - The barrier belongs to the holder of the standard, whose own players can't hurt it. The one of a warden is open to
@@ -187,8 +189,25 @@ aimed at the boss lands on the barrier (`Field::InFrontOf`).
 - The collider is part of the scene (`Built`), as the columns of a lobby are. Clients make the same one from the
   snapshot (`BarriersIn`), since prediction would walk players through it and the server would pull them back. A
   player who is inside as a barrier rises is moved to its edge.
-- The client draws 20 shards (`BarrierShards`), one for each 5% of the health, and those lost shatter. The barrier
-  takes the clicks and has the nameplate until the boss is free (`Figure::enclosed`).
+- `Hexagon` (`common/terrain/hexagon.h`) has the shape for the colliders and the picture. Its `Out` gives the distance
+  from the middle along the closest side, which is all that a check against a wall takes. Two sides face along z,
+  toward the stairs in the north and the south.
+- The reach of a weapon counts from the circle inside the hexagon. The shortest, 1.6 m, still gets from outside of a
+  corner to it, and a wider barrier would leave it short there. A walk to a place goes round by the circle
+  through the corners (`Round`).
+- The barrier takes the clicks and has the nameplate until the boss is free (`Figure::enclosed`).
+
+`ForceFields` (`client/figures/force_fields.cc`) draws it as a wall of hexagonal tiles in the color of the faction, seven
+along a side, with those at a corner folded round it. The tiles are one mesh and one draw call of 2,352 triangles, and
+`force_field.vert` moves them.
+
+| When | What the tiles do |
+|---|---|
+| It rises | They unfold from the foot up, over 1.2 s (`kRises`) |
+| It stands | A few at a time catch the light as the eye passes, and bands of light go round the wall |
+| A blow lands on it | A ring of light spreads from the place next to the attacker over 0.9 s (`kRings`). Four rings can run at once |
+| Its health falls | A share of the tiles as large as the lost health goes dark |
+| It breaks | They burst outward from the foot up and go out within 1.6 s (`kBursts`) |
 
 ### Towers
 

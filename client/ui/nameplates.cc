@@ -23,6 +23,11 @@ float Above(const Figure& figure) {
   if (figure.npc && figure.height > 0.0f) {
     return figure.height + 0.4f;
   }
+  // Over the boss in the middle of a force field, whose top is out of view.
+  constexpr float kInAForceField = 4.5f;
+  if (figure.barrier) {
+    return kInAForceField;
+  }
   return figure.monster ? std::max(1.9f, figure.height + 0.3f) : 2.35f;
 }
 

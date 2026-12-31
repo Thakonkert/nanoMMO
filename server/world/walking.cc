@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 
+#include "common/terrain/hexagon.h"
 #include "server/world/slide.h"
 
 namespace nanommo {
@@ -48,6 +49,11 @@ float CurrentAt(const SwimRules& liquid, float at, float reach) {
 
 }  // namespace
 
+float Column::Out(float x, float z) const {
+  return hexagon ? Hexagon::Out(x - at.x, z - at.z)
+                 : std::hypot(x - at.x, z - at.z);
+}
+
 bool Blocks(const Built& built, float x, float z) {
   for (const Wall& wall : built.walls) {
     const float dx = wall.to.x - wall.from.x;
@@ -64,7 +70,7 @@ bool Blocks(const Built& built, float x, float z) {
     }
   }
   for (const Column& column : built.columns) {
-    if (std::hypot(x - column.at.x, z - column.at.z) < column.radius + kBody) {
+    if (column.Out(x, z) < column.radius + kBody) {
       return true;
     }
   }
@@ -82,12 +88,14 @@ Place Round(const Built& built, Place from, Place to) {
   float nearest = way;
   Place next = to;
   for (const Column& column : built.columns) {
-    const float edge = column.radius + kBody + kClear;
+    // Around the corners of a hexagon.
+    const float edge = (column.radius + kBody + kClear) *
+                       (column.hexagon ? Hexagon::kCorner : 1.0f);
     const Place middle{.x = column.at.x - from.x, .z = column.at.z - from.z};
     const float along = middle.x * ahead.x + middle.z * ahead.z;
     const float aside = middle.x * ahead.z - middle.z * ahead.x;
     if (along <= 0.0f || along >= nearest || std::abs(aside) >= edge ||
-        std::hypot(to.x - column.at.x, to.z - column.at.z) < edge) {
+        column.Out(to.x, to.z) < column.radius + kBody + kClear) {
       continue;
     }
     nearest = along;

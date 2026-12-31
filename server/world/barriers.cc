@@ -19,8 +19,8 @@ namespace nanommo {
 
 namespace {
 
-Column ColliderAt(Position at, float girth) {
-  return {.at = {.x = at.x.metres(), .z = at.z.metres()}, .radius = girth};
+Column ColliderAt(Position at, float girth, bool barrier) {
+  return {.at = PlaceOf(at), .radius = girth, .hexagon = barrier};
 }
 
 // The place next to a column for a player who was inside.
@@ -30,13 +30,13 @@ Position Beside(const Column& column, Position at) {
   const float edge = column.radius + Storeys::kBody + kClear;
   const float dx = at.x.metres() - column.at.x;
   const float dz = at.z.metres() - column.at.z;
-  const float out = std::hypot(dx, dz);
+  const float out = column.Out(at.x.metres(), at.z.metres());
   if (out >= edge) {
     return at;
   }
   const float share = out > 0.0f ? edge / out : 0.0f;
-  at.x = column.at.x + (out > 0.0f ? dx * share : edge);
-  at.z = column.at.z + dz * share;
+  at.x = column.at.x + dx * share;
+  at.z = column.at.z + (out > 0.0f ? dz * share : edge);
   return at;
 }
 
@@ -126,7 +126,8 @@ void Barriers::Enclose() {
   const entt::registry& units = field_.units();
   units.view<const Tower>().each([&](entt::entity unit, const Tower& tower) {
     if (!units.all_of<Shields, Razed>(unit)) {
-      built.columns.push_back(ColliderAt(At(tower), tower.girth));
+      built.columns.push_back(
+          ColliderAt(At(tower), tower.girth, units.all_of<Shields>(unit)));
     }
   });
   for (auto& [id, player] : scene_.players()) {
@@ -148,8 +149,8 @@ Built BarriersIn(const protocol::World& seen, const MonsterTable& monsters) {
     const monsters::Look& look = kind->second.look();
     if (look.tower() ||
         (look.barrier() && monster.motion() != protocol::MOTION_DEAD)) {
-      built.columns.push_back(
-          ColliderAt(PositionOf(monster), kind->second.fight().girth()));
+      built.columns.push_back(ColliderAt(
+          PositionOf(monster), kind->second.fight().girth(), look.barrier()));
     }
   }
   return built;

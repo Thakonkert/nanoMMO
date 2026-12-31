@@ -456,15 +456,24 @@ TEST(Field, ClientsPredictWithTheSameCollidersAsTheServer) {
 
 TEST(Field, ABarrierKeepsPlayersOutUntilItFalls) {
   Shielded world;
+  world.Join(1, Sworn(kConcordia, 0.0f, 4.5f));
+  world.SetInput(1, 0.0f, -1.0f, true);
+  RunFor(world, std::chrono::seconds(3));
+  EXPECT_GT(world.players().at(1).z, 3.0f);
+  Smite(world, 1, 5);
+  ASSERT_EQ(world.battlefield().field()->Barrier(1), entt::null);
+  world.SetInput(1, 0.0f, -1.0f, true);
+  RunFor(world, std::chrono::seconds(3));
+  EXPECT_LT(world.players().at(1).z, 3.0f);
+}
+
+TEST(Field, PlayersSlideAroundTheCornerOfABarrier) {
+  Shielded world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   world.SetInput(1, -1.0f, 0.0f, true);
   RunFor(world, std::chrono::seconds(3));
-  EXPECT_GT(world.players().at(1).x, 3.0f);
-  Smite(world, 1, 5);
-  ASSERT_EQ(world.battlefield().field()->Barrier(1), entt::null);
-  world.SetInput(1, -1.0f, 0.0f, true);
-  RunFor(world, std::chrono::seconds(3));
-  EXPECT_LT(world.players().at(1).x, 3.0f);
+  EXPECT_LT(world.players().at(1).x, -3.0f);
+  EXPECT_NE(world.battlefield().field()->Barrier(1), entt::null);
 }
 
 TEST(Field, PlayersGoAroundATowerAndItsStump) {

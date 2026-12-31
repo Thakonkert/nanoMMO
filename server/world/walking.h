@@ -43,10 +43,14 @@ struct Wall {
   float thickness = 0.0f;
 };
 
-/// radius is in meters.
 struct Column {
   Place at;
+  /// Meters. Of a hexagon, from the middle to its sides (Hexagon).
   float radius = 0.0f;
+  bool hexagon = false;
+
+  /// Meters from the middle, by the shape. `radius` along the edge.
+  float Out(float x, float z) const;
 };
 
 /// Obstacles placed by the game, such as the walls and columns of a lobby.

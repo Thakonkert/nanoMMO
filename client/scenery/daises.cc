@@ -34,7 +34,7 @@ class Mason {
 
   // The square, as slabs with a gap between them over a darker body.
   CanyonPiece Body() const {
-    constexpr int kSlabs = 6;
+    constexpr float kSlab = 3.0f;
     constexpr float kGap = 0.06f;
     constexpr float kThick = 0.3f;
     constexpr float kLip = 0.12f;
@@ -43,17 +43,17 @@ class Mason {
     const float half = dais_.half;
     AddBox(piece.faces, frame, {-half, -kDeep, -half},
            {half, dais_.rise - kGap, half}, Glass(sides_, 0.9f));
-    const float wide = 2.0f * half / kSlabs;
-    for (int row = 0; row < kSlabs; ++row) {
-      for (int column = 0; column < kSlabs; ++column) {
+    const int slabs = static_cast<int>(std::lround(2.0f * half / kSlab));
+    const float wide = 2.0f * half / static_cast<float>(slabs);
+    for (int row = 0; row < slabs; ++row) {
+      for (int column = 0; column < slabs; ++column) {
         const float x = -half + wide * static_cast<float>(column);
         const float z = -half + wide * static_cast<float>(row);
         const float left = column == 0 ? -kLip : kGap / 2.0f;
-        const float right = column == kSlabs - 1 ? -kLip : kGap / 2.0f;
+        const float right = column == slabs - 1 ? -kLip : kGap / 2.0f;
         const float back = row == 0 ? -kLip : kGap / 2.0f;
-        const float front = row == kSlabs - 1 ? -kLip : kGap / 2.0f;
-        const float shade =
-            0.85f + 0.3f * Roll(seed_, row * kSlabs + column, 0);
+        const float front = row == slabs - 1 ? -kLip : kGap / 2.0f;
+        const float shade = 0.85f + 0.3f * Roll(seed_, row * slabs + column, 0);
         AddBox(piece.faces, frame, {x + left, dais_.rise - kThick, z + back},
                {x + wide - right, dais_.rise, z + wide - front},
                Glass(sides_, shade), Glass(tops_, shade));

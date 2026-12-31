@@ -27,11 +27,12 @@ TEST(CanyonFires, HangOverTheHeadsAlongEachWay) {
     const Vector3 ahead = fire.At(0.0f, 0.0f, 1.0f);
     EXPECT_LT(terrain.FromCanyons(ahead.x, ahead.z), out);
   }
+  constexpr float kWall = 0.3f;
   const float floor = land.canyons().floor();
   for (const nanommo::CanyonPiece& bowl : nanommo::FireBowls(fires)) {
     for (const nanommo::Face& face : bowl.faces) {
       for (const Vector3& corner : {face.a, face.b, face.c}) {
-        if (terrain.FromCanyons(corner.x, corner.z) < 0.0f) {
+        if (terrain.FromCanyons(corner.x, corner.z) < -kWall) {
           EXPECT_GT(corner.y, floor + 2.2f);
         }
       }

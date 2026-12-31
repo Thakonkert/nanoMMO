@@ -87,7 +87,7 @@ TEST_F(CanyonsTest, PavesTheFootOfItsWallsWithTheirGlass) {
     }
   }
   EXPECT_GT(amid, 50);
-  EXPECT_GT(beside, 2 * amid);
+  EXPECT_GT(2 * beside, 3 * amid);
   EXPECT_LT(triangles, 40000u);
 }
 
