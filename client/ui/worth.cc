@@ -10,10 +10,13 @@
 
 namespace nanommo {
 
-Worth WorthOf(const ItemTable& items, const SkillTable& skills, int level,
+Worth WorthOf(const Content& content, int level,
               const protocol::Inventory& bag) {
+  const ItemTable& items = content.items;
+  const SkillTable& skills = content.skills;
   Worth worth{.runs = kRunSpeed};
   int damage = ExtraDamage(level);
+  int critical = 0;
   const items::Weapon* weapon = nullptr;
   const auto add = [&](const items::Modifier& modifier) {
     switch (modifier.stat()) {
@@ -25,6 +28,9 @@ Worth WorthOf(const ItemTable& items, const SkillTable& skills, int level,
         break;
       case items::STAT_ARMOUR:
         worth.armor += modifier.amount();
+        break;
+      case items::STAT_CRITICAL:
+        critical += modifier.amount();
         break;
       default:
         break;
@@ -49,6 +55,7 @@ Worth WorthOf(const ItemTable& items, const SkillTable& skills, int level,
       worth.rides = true;
     }
   }
+  worth.critical = CriticalChance(content.combat.critical(), critical);
   if (weapon == nullptr) {
     return worth;
   }

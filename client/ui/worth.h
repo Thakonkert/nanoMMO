@@ -3,14 +3,14 @@
 
 #include <vector>
 
-#include "common/content/items.h"
-#include "common/content/skills.h"
+#include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
 
 /// Combat stats from level and equipment, with the server's formulas. Excludes
-/// potion effects, which the server doesn't send.
+/// potion effects, which the server doesn't send. The damage is without
+/// critical hits.
 struct Worth {
   /// Damage of each hit in the attack chain. Empty without a weapon.
   std::vector<int> swings;
@@ -19,12 +19,14 @@ struct Worth {
   float reach = 0.0f;
   int armor = 0;
   int health = 0;
+  /// Chance of a critical hit, [0, 1].
+  float critical = 0.0f;
   /// m/s, with the mount if there is one.
   float runs = 0.0f;
   bool rides = false;
 };
 
-Worth WorthOf(const ItemTable& items, const SkillTable& skills, int level,
+Worth WorthOf(const Content& content, int level,
               const protocol::Inventory& bag);
 
 }  // namespace nanommo

@@ -906,6 +906,9 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
         Read(folder, "cinematics.txtpb", ParseCinematics, content.cinematics);
   }
   if (read.ok()) {
+    read = Read(folder, "combat.txtpb", ParseCombat, content.combat);
+  }
+  if (read.ok()) {
     read =
         Read(folder, "corruption.txtpb", ParseCorruption, content.corruption);
   }
@@ -1112,6 +1115,7 @@ uint64_t ClientHash(const Content& content) {
     Add(hash, faction);
   }
   Add(hash, content.campus);
+  Add(hash, content.combat);
   Add(hash, content.guilds);
   for (const auto& [id, skill] : content.skills.by_id) {
     skills::Skill seen = skill;

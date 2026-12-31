@@ -30,6 +30,8 @@ struct Stats {
   int damage = 0;
   int health = 0;
   int armour = 0;
+  /// Percentage points on the chance of a critical hit.
+  int critical = 0;
   const items::Weapon* weapon = nullptr;
   skills::Skill::Grip grip = skills::Skill::ANY;
   Pace pace;
@@ -433,6 +435,8 @@ struct Event {
   uint32_t quest = 0;
   uint32_t level = 0;
   uint32_t amount = 0;
+  /// Of a kHit, or a kHurt by a player.
+  protocol::HitResult result = protocol::HIT_NORMAL;
   uint32_t faction = 0;
   /// Player id of who struck a hurt player, or 0 for a monster.
   uint32_t striker = 0;

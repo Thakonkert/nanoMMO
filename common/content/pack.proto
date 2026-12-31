@@ -5,6 +5,7 @@ package nanommo.pack;
 import "common/content/automatons.proto";
 import "common/content/campus.proto";
 import "common/content/cinematics.proto";
+import "common/content/combat.proto";
 import "common/content/corruption.proto";
 import "common/content/factions.proto";
 import "common/content/figures.proto";
@@ -41,4 +42,5 @@ message Pack {
   resources.Resources resources = 17;
   cinematics.Cinematics cinematics = 18;
   guilds.Guilds guilds = 19;
+  combat.Combat combat = 20;
 }

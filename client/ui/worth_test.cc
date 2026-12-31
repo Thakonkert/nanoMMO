@@ -19,7 +19,7 @@ const nanommo::Content& Game() {
 }
 
 nanommo::Worth Of(const nanommo::protocol::Inventory& bag, int level = 1) {
-  return nanommo::WorthOf(Game().items, Game().skills, level, bag);
+  return nanommo::WorthOf(Game(), level, bag);
 }
 
 void Wear(nanommo::protocol::Inventory& bag, nanommo::items::Slot slot,
@@ -63,6 +63,18 @@ TEST(Worth, AddsWhatsWornAndWhatItRolled) {
   Wear(bag, nanommo::items::SLOT_BODY, kTunic);
   EXPECT_EQ(Of(bag).armor, 1);
   EXPECT_EQ(Of(bag).health, 10);
+}
+
+TEST(Worth, AddsItemsToTheChanceOfACriticalHit) {
+  nanommo::protocol::Inventory bag;
+  const auto& rules = Game().combat.critical();
+  EXPECT_FLOAT_EQ(Of(bag).critical, nanommo::CriticalChance(rules, 0));
+  nanommo::items::Modifier* roll =
+      (*bag.mutable_worn())[nanommo::items::SLOT_BODY].add_rolls();
+  roll->set_stat(nanommo::items::STAT_CRITICAL);
+  roll->set_amount(7);
+  (*bag.mutable_worn())[nanommo::items::SLOT_BODY].set_item(kTunic);
+  EXPECT_FLOAT_EQ(Of(bag).critical, nanommo::CriticalChance(rules, 7));
 }
 
 TEST(Worth, RunsAsFastAsTheHorse) {

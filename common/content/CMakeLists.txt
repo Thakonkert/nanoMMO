@@ -8,6 +8,8 @@ add_library(nanommo_content
   castle.proto
   cinematics.cc
   cinematics.proto
+  combat.cc
+  combat.proto
   content.cc
   continent.cc
   corruption.cc
@@ -66,6 +68,7 @@ set_source_files_properties(
   ${CMAKE_CURRENT_BINARY_DIR}/campus.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/castle.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/cinematics.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/combat.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/corruption.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/dungeon.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/factions.pb.cc
@@ -138,6 +141,7 @@ add_executable(nanommo_content_tests
   campus_test.cc
   castle_test.cc
   cinematics_test.cc
+  combat_test.cc
   content_test.cc
   continent_test.cc
   crossing_test.cc

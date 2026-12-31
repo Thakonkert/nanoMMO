@@ -38,7 +38,7 @@ const Figure* NpcIn(const std::vector<Figure>& figures,
 }  // namespace
 
 Windows::Windows(const Content& content)
-    : character(content.items, content.factions, content.skills),
+    : character(content),
       bag(content.items),
       item_previews(content.items),
       guild(content.guilds),

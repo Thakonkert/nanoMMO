@@ -314,6 +314,10 @@ msgstr ""
 msgid "armor"
 msgstr ""
 
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "chance of a critical hit"
+msgstr ""
+
 #: client/ui/bag_window.cc
 msgid "nothing"
 msgstr ""

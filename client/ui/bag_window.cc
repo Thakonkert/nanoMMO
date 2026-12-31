@@ -100,7 +100,8 @@ std::string GoldLine(const protocol::Inventory& bag) {
 }
 
 std::string Added(const items::Modifier& modifier) {
-  return absl::StrCat(modifier.amount() >= 0 ? "+" : "", modifier.amount(), " ",
+  return absl::StrCat(modifier.amount() >= 0 ? "+" : "", modifier.amount(),
+                      modifier.stat() == items::STAT_CRITICAL ? "% " : " ",
                       StatName(modifier.stat()));
 }
 
@@ -151,6 +152,8 @@ const char* StatName(items::Stat stat) {
       return Tr("health");
     case items::STAT_ARMOUR:
       return Tr("armor");
+    case items::STAT_CRITICAL:
+      return Tr("chance of a critical hit");
     default:
       return Tr("nothing");
   }

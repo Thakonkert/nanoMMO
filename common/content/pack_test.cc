@@ -91,6 +91,8 @@ TEST(Pack, HoldsTheContentAsTheFolderHasIt) {
             content->world.SerializeAsString());
   EXPECT_EQ(packed->guilds.SerializeAsString(),
             content->guilds.SerializeAsString());
+  EXPECT_EQ(packed->combat.SerializeAsString(),
+            content->combat.SerializeAsString());
 }
 
 TEST(Pack, RefusesAPackSealedWithAnotherKeyOrChanged) {

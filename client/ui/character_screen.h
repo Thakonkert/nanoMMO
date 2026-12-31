@@ -2,7 +2,6 @@
 #define NANOMMO_CLIENT_UI_CHARACTER_SCREEN_H_
 
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -11,9 +10,7 @@
 #include "client/render/portrait.h"
 #include "client/render/renderer.h"
 #include "client/ui/game_menu.h"
-#include "common/content/factions.h"
-#include "common/content/items.h"
-#include "common/content/skills.h"
+#include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -30,10 +27,7 @@ FigureFit FitFigure(const MenuPage& page);
 
 class CharacterScreen {
  public:
-  CharacterScreen(const ItemTable& items,
-                  const std::map<uint32_t, factions::Faction>& factions,
-                  const SkillTable& skills)
-      : items_(items), factions_(factions), skills_(skills) {}
+  explicit CharacterScreen(const Content& content) : content_(content) {}
 
   CharacterScreen(const CharacterScreen&) = delete;
   CharacterScreen& operator=(const CharacterScreen&) = delete;
@@ -46,9 +40,7 @@ class CharacterScreen {
       const protocol::World& world, const protocol::Inventory& bag);
 
  private:
-  const ItemTable& items_;
-  const std::map<uint32_t, factions::Faction>& factions_;
-  const SkillTable& skills_;
+  const Content& content_;
   void DrawNumbers(const MenuPage& page, const Figure& you,
                    const protocol::World& world,
                    const protocol::Inventory& bag) const;

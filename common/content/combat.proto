@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package nanommo.combat;
+
+// data/combat.txtpb. Rolled by the servers for each blow and target.
+message Combat {
+  Critical critical = 1;
+}
+
+// Of the blows of players.
+message Critical {
+  // Percent, without items.
+  uint32 chance = 1;
+  // Highest chance with items, in percent.
+  uint32 most = 2;
+  // Multiple of the damage of the blow.
+  float damage = 3;
+}

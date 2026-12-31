@@ -1,0 +1,44 @@
+#include "common/content/combat.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string_view>
+
+#include "absl/status/status.h"
+#include "absl/strings/str_cat.h"
+
+#include "common/content/text.h"
+
+namespace nanommo {
+
+absl::StatusOr<combat::Combat> ParseCombat(std::string_view text) {
+  combat::Combat rules;
+  if (const absl::Status parsed = ParseText(text, rules); !parsed.ok()) {
+    return parsed;
+  }
+  const combat::Critical& critical = rules.critical();
+  if (critical.chance() > critical.most() || critical.most() > 100) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("critical hits need chance <= most <= 100, and have ",
+                     critical.chance(), " and ", critical.most()));
+  }
+  if (critical.damage() < 1.0f) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a critical hit does ", critical.damage(),
+                     " times the damage, which is less than a normal one"));
+  }
+  return rules;
+}
+
+float CriticalChance(const combat::Critical& rules, int added) {
+  const int percent = std::clamp(static_cast<int>(rules.chance()) + added, 0,
+                                 static_cast<int>(rules.most()));
+  return static_cast<float>(percent) / 100.0f;
+}
+
+int CriticalDamage(const combat::Critical& rules, int damage) {
+  return std::max(damage, static_cast<int>(std::lround(
+                              rules.damage() * static_cast<float>(damage))));
+}
+
+}  // namespace nanommo

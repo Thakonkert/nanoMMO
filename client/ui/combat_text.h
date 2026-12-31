@@ -20,10 +20,11 @@ struct Popup {
   bool monster = false;
   /// The damage of one of your hits.
   bool hit = false;
+  protocol::HitResult result = protocol::HIT_NORMAL;
   Color color = WHITE;
   float scale = 1.0f;
   /// From 0 for a hit like your usual ones or lighter to 1 for one that's more
-  /// than twice as hard.
+  /// than twice as hard. Critical hits stay at 0.
   float heavy = 0.0f;
   /// Counts the hits, which take turns at where they rise.
   uint32_t turn = 0;
@@ -33,7 +34,8 @@ struct Popup {
 
 /// How a number is drawn at its age. It lands large, settles and rises. Your
 /// hits rise at once and are gone after 1.1 s, and the others can be read
-/// before they rise.
+/// before they rise. Your critical hits pop from 1.8 to 0.9 and back to 1 in
+/// 0.22 s, and go on as your other hits do.
 ///
 /// ```
 ///           your hits                  the others
@@ -58,6 +60,8 @@ class CombatText {
   static constexpr float kLife = 1.5f;
   /// Of your hits.
   static constexpr float kYours = 1.1f;
+  /// How long your critical hits pop before they rise.
+  static constexpr float kPops = 0.22f;
 
   void Add(const protocol::Event& event, uint32_t you);
 
@@ -69,7 +73,9 @@ class CombatText {
   /// Your hits take turns at a few places, and a quick fourth one would be
   /// written over the first.
   void LeavePlaceTo(const Popup& hit);
-  void AddYourHit(Popup popup, uint32_t amount);
+  void AddYourHit(Popup popup, const protocol::Event& event);
+  /// Popup::heavy of a hit, which goes into the average.
+  float Weigh(float damage);
 
   std::vector<Popup> popups_;
   /// The average of your last hits, or 0 before the first.

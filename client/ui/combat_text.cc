@@ -50,6 +50,8 @@ constexpr std::array<float, 3> kTheirPlaces = {-48.0f, -128.0f, -88.0f};
 constexpr std::array<float, 4> kYourSizes = {50.0f, 58.0f, 68.0f, 80.0f};
 constexpr float kYourOther = 47.0f;
 constexpr float kTheirSize = 29.0f;
+constexpr float kYourCritical = 92.0f;
+constexpr float kTheirCritical = 38.0f;
 
 // Points. How far your hits rise.
 constexpr float kYoursRise = 62.0f;
@@ -65,16 +67,18 @@ constexpr float kYoursFade = 0.75f;
 // Of a hit whose place a newer one takes, at the latest.
 constexpr float kLeaves = 0.1f;
 
-// Popup::heavy above which a hit is gold.
-constexpr float kHard = 0.25f;
-
 // Share of a new hit in the average of your hits.
 constexpr float kNewest = 0.2f;
 
 constexpr ImU32 kUsualInk = IM_COL32(252, 246, 232, 255);
-constexpr ImU32 kHardInk = IM_COL32(255, 196, 72, 255);
+constexpr ImU32 kLevelInk = IM_COL32(255, 196, 72, 255);
+constexpr ImU32 kCriticalInk = IM_COL32(255, 176, 40, 255);
 constexpr ImU32 kHurtInk = IM_COL32(226, 74, 58, 255);
 constexpr ImU32 kHealInk = IM_COL32(150, 206, 104, 255);
+
+bool Critical(const Popup& popup) {
+  return popup.result == protocol::HIT_CRITICAL;
+}
 
 ImU32 InkOf(const Popup& popup) {
   if (ColorIsEqual(popup.color, kHurt)) {
@@ -83,16 +87,21 @@ ImU32 InkOf(const Popup& popup) {
   if (ColorIsEqual(popup.color, kHeal)) {
     return kHealInk;
   }
-  return ColorIsEqual(popup.color, kLevel) || popup.heavy > kHard ? kHardInk
-                                                                  : kUsualInk;
+  if (ColorIsEqual(popup.color, kLevel)) {
+    return kLevelInk;
+  }
+  return Critical(popup) ? kCriticalInk : kUsualInk;
 }
 
 float SizeOf(const Popup& popup) {
   if (popup.scale < 1.0f) {
-    return kTheirSize;
+    return Critical(popup) ? kTheirCritical : kTheirSize;
   }
   if (!popup.hit) {
     return kYourOther * popup.scale;
+  }
+  if (Critical(popup)) {
+    return kYourCritical;
   }
   const auto last = static_cast<float>(kYourSizes.size() - 1);
   return kYourSizes[static_cast<size_t>(std::lround(popup.heavy * last))];
@@ -146,17 +155,33 @@ void DrawNumber(ImDrawList* draw, const Popup& popup, const PopupPose& pose,
   Center(draw, first, middle, pose.scale);
 }
 
+// Scale of your hit until it has settled at 1.
+float Landing(const Popup& popup) {
+  if (!Critical(popup)) {
+    const float left = std::max(1.0f - popup.age / kYoursSettle, 0.0f);
+    return 1.0f + 0.5f * left * left;
+  }
+  const float share = std::min(popup.age / CombatText::kPops, 1.0f);
+  constexpr float kDeepest = 0.6f;
+  if (share < kDeepest) {
+    const float left = 1.0f - share / kDeepest;
+    return 0.9f + 0.9f * left * left;
+  }
+  return std::lerp(0.9f, 1.0f, (share - kDeepest) / (1.0f - kDeepest));
+}
+
 }  // namespace
 
 PopupPose PoseOf(const Popup& popup) {
   PopupPose pose;
   if (popup.hit) {
-    const float left = std::max(1.0f - popup.age / kYoursSettle, 0.0f);
-    const float gone = std::min(popup.age / CombatText::kYours, 1.0f);
-    const float fades =
-        std::clamp((popup.age - kYoursFade) / (CombatText::kYours - kYoursFade),
-                   0.0f, 1.0f);
-    pose.scale = 1.0f + 0.5f * left * left - 0.15f * fades;
+    const float age = Critical(popup)
+                          ? std::max(popup.age - CombatText::kPops, 0.0f)
+                          : popup.age;
+    const float gone = std::min(age / CombatText::kYours, 1.0f);
+    const float fades = std::clamp(
+        (age - kYoursFade) / (CombatText::kYours - kYoursFade), 0.0f, 1.0f);
+    pose.scale = Landing(popup) - 0.15f * fades;
     pose.shown = 1.0f - fades;
     pose.rise = gone * (2.0f - gone);
     return pose;
@@ -183,13 +208,14 @@ PopupPose PoseOf(const Popup& popup) {
 
 void CombatText::Add(const protocol::Event& event, uint32_t you) {
   Popup popup{.unit = event.player(),
+              .result = event.result(),
               .scale = event.player() == you ? 1.0f : kTheirs};
   switch (event.kind()) {
     case protocol::EVENT_HIT:
       popup.unit = event.monster();
       popup.monster = true;
       if (event.player() == you) {
-        AddYourHit(std::move(popup), event.amount());
+        AddYourHit(std::move(popup), event);
         return;
       }
       popup.text = std::to_string(event.amount());
@@ -198,7 +224,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
       break;
     case protocol::EVENT_HURT:
       if (event.striker() == you && you != 0) {
-        AddYourHit(std::move(popup), event.amount());
+        AddYourHit(std::move(popup), event);
         return;
       }
       popup.text = "-" + std::to_string(event.amount());
@@ -219,28 +245,35 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
   popups_.push_back(std::move(popup));
 }
 
-void CombatText::AddYourHit(Popup popup, uint32_t amount) {
-  popup.text = std::to_string(amount);
+void CombatText::AddYourHit(Popup popup, const protocol::Event& event) {
+  popup.text = std::to_string(event.amount());
   popup.hit = true;
   popup.color = kHit;
   popup.scale = 1.0f;
   popup.turn = yours_++;
   LeavePlaceTo(popup);
-  const auto damage = static_cast<float>(amount);
-  if (usual_ > 0.0f) {
-    popup.heavy = std::clamp(damage / usual_ - 1.15f, 0.0f, 1.0f);
-    usual_ = std::lerp(usual_, damage, kNewest);
-  } else {
-    usual_ = damage;
+  if (popup.result == protocol::HIT_NORMAL) {
+    popup.heavy = Weigh(static_cast<float>(event.amount()));
   }
   popups_.push_back(std::move(popup));
+}
+
+float CombatText::Weigh(float damage) {
+  if (usual_ == 0.0f) {
+    usual_ = damage;
+    return 0.0f;
+  }
+  const float heavy = std::clamp(damage / usual_ - 1.15f, 0.0f, 1.0f);
+  usual_ = std::lerp(usual_, damage, kNewest);
+  return heavy;
 }
 
 void CombatText::LeavePlaceTo(const Popup& hit) {
   for (Popup& popup : popups_) {
     if (popup.hit && popup.unit == hit.unit && popup.monster == hit.monster &&
         (hit.turn - popup.turn) % kYourPlaces.size() == 0) {
-      popup.age = std::max(popup.age, kYours - kLeaves);
+      popup.age = std::max(popup.age,
+                           kYours - kLeaves + (Critical(popup) ? kPops : 0.0f));
     }
   }
 }

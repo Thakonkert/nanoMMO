@@ -40,6 +40,7 @@
 #include "server/world/id_map.h"
 #include "server/world/professions.h"
 #include "server/world/quests.h"
+#include "server/world/rolls.h"
 #include "server/world/scene.h"
 #include "server/world/seating.h"
 #include "server/world/townsfolk.h"
@@ -332,16 +333,16 @@ class World {
   /// Returns true while airborne.
   static bool Fly(Monster& monster, std::chrono::nanoseconds time);
   void Hurt(uint32_t id, Player& player, uint32_t monster_id, Monster& monster,
-            int damage);
+            const RolledBlow& blow);
   /// Damages a field boss. No rewards or adds.
   void Wound(uint32_t id, Player& player, uint32_t unit, Monster& warden,
-             Contest& contest, int damage);
+             Contest& contest, const RolledBlow& blow);
   void Wound(uint32_t id, Player& player, uint32_t unit, Tower& tower,
-             Contest& contest, int damage);
+             Contest& contest, const RolledBlow& blow);
   void Credit(uint32_t id, const Player& player, uint32_t unit, uint32_t kind,
-              Contest& contest, int taken, int damage);
+              Contest& contest, int taken, const RolledBlow& blow);
   /// Duels stop at 1 health, war damage can kill.
-  void Hurt(uint32_t from, uint32_t id, Player& player, int damage);
+  void Hurt(uint32_t from, uint32_t id, Player& player, const RolledBlow& blow);
   void Reward(uint32_t id, Player& player, uint32_t monster_id,
               const Monster& monster);
   /// side is the monster's faction, or 0 for none.
