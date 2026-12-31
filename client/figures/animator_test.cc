@@ -1101,6 +1101,17 @@ TEST_F(WingedTest, BeatsItsWingsToHoldItsHeightAndFasterToClimb) {
   EXPECT_LT(rider.leap.pace, climbs);
 }
 
+TEST_F(WingedTest, SomebodyOnAChairIsNotInTheAir) {
+  nanommo::Figure seated = Rider(1);
+  nanommo::Figure hovering = Rider(2);
+  seated.elevation = 0.52f;
+  hovering.elevation = 0.52f;
+  nanommo::Soar(seated, terrain_, 0.05f, false, true);
+  nanommo::Soar(hovering, terrain_, 0.05f);
+  EXPECT_FALSE(seated.leap.aloft);
+  EXPECT_TRUE(hovering.leap.aloft);
+}
+
 TEST_F(WingedTest, HoldsItsWingsStillToSinkAndNowAndThenOnTheLevel) {
   nanommo::Figure rider = Rider(1);
   Fly(rider, 4.0f, 4.0f);

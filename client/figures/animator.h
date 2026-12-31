@@ -352,9 +352,10 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
              float seconds);
 
 /// Updates the figure's leap from its x, z, storey and elevation.
-/// winged is for a rider whose mount has wings.
+/// winged is for a rider whose mount has wings. seated is for somebody on a
+/// seat, whose height isn't a leap where the seat has no surface under it.
 void Soar(Figure& figure, const Terrain& terrain, float seconds,
-          bool winged = false);
+          bool winged = false, bool seated = false);
 
 /// Updates the figure's rush from the dashes in the snapshot and from its place
 /// in the last frame. The own player sets off at once. Turns the figure faster
