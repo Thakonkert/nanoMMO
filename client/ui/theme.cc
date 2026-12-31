@@ -29,7 +29,8 @@ namespace nanommo {
 namespace {
 
 // With merge, adds the missing glyphs to the previous font.
-ImFont* AddFont(const std::string& folder, const char* file, bool merge) {
+ImFont* AddFont(const std::string& folder, const char* file, bool merge,
+                float scale = 1.0f) {
   const std::string path = folder + "/" + file;
   if (!Readable(path)) {
     return nullptr;
@@ -38,8 +39,8 @@ ImFont* AddFont(const std::string& folder, const char* file, bool merge) {
   // Whole points would squeeze some of the spaces between words shut.
   config.PixelSnapH = false;
   config.MergeMode = merge;
-  return ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(), kTextSize,
-                                                  &config);
+  return ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(),
+                                                  kTextSize * scale, &config);
 }
 
 }  // namespace
@@ -73,7 +74,7 @@ const Fonts& GetFonts() {
 }
 
 ImFont* LoadFont(const std::string& folder, const char* file,
-                 const char* others) {
+                 const char* others, const char* thai, float thai_scale) {
   ImFont* font = AddFont(folder, file, false);
   if (font == nullptr) {
     ImFontConfig config;
@@ -83,6 +84,9 @@ ImFont* LoadFont(const std::string& folder, const char* file,
   if (others != nullptr) {
     AddFont(folder, others, true);
   }
+  if (thai != nullptr) {
+    AddFont(folder, thai, true, thai_scale);
+  }
   return font;
 }
 
@@ -90,18 +94,29 @@ void LoadFonts(const std::string& folder) {
   Fonts& fonts = State().fonts;
   constexpr const char* kLetters = "AlegreyaSans-Medium.ttf";
   constexpr const char* kBoldLetters = "AlegreyaSans-Bold.ttf";
+  constexpr const char* kThai = "NotoSansThai-Regular.ttf";
+  constexpr const char* kBoldThai = "NotoSansThai-SemiBold.ttf";
+  // ImGui fits a font's ascent and descent into the text size. These are the
+  // heights of the Thai font over those of Commissioner and Alegreya.
+  constexpr float kThaiScale = 1.24f;
+  constexpr float kThaiSpeechScale = 1.11f;
   constexpr int kRegular = 400;
   constexpr int kBold = 600;
-  fonts.title = LoadFont(folder, "GrenzeGotisch-SemiBold.ttf", kBoldLetters);
+  fonts.title =
+      LoadFont(folder, "GrenzeGotisch-SemiBold.ttf", kBoldLetters, kBoldThai);
   AddPageLetters(kTextSize, kBold);
-  fonts.bold = LoadFont(folder, "Commissioner-SemiBold.ttf", kBoldLetters);
+  fonts.bold = LoadFont(folder, "Commissioner-SemiBold.ttf", kBoldLetters,
+                        kBoldThai, kThaiScale);
   AddPageLetters(kTextSize, kBold);
-  fonts.number = LoadFont(folder, "Commissioner-FlairBold.ttf", kBoldLetters);
+  fonts.number = LoadFont(folder, "Commissioner-FlairBold.ttf", kBoldLetters,
+                          kBoldThai, kThaiScale);
   AddPageLetters(kTextSize, kBold);
-  fonts.speech = LoadFont(folder, "Alegreya-Medium.ttf", kLetters);
+  fonts.speech = LoadFont(folder, "Alegreya-Medium.ttf", kLetters, kThai,
+                          kThaiSpeechScale);
   AddPageLetters(kTextSize, kRegular);
   // Must be last, since rlImGui merges Font Awesome into the last font added.
-  fonts.text = LoadFont(folder, "Commissioner-Regular.ttf", kLetters);
+  fonts.text =
+      LoadFont(folder, "Commissioner-Regular.ttf", kLetters, kThai, kThaiScale);
   AddPageLetters(kTextSize, kRegular);
   ImGui::GetIO().FontDefault = fonts.text;
 }

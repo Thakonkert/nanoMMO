@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <string>
@@ -20,6 +21,7 @@
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 
+#include "client/i18n/thai.h"
 #include "client/platform/files.h"
 #include "common/content/text.h"
 
@@ -454,7 +456,11 @@ absl::StatusOr<Catalog> Catalog::Parse(std::string_view po) {
           return (Placeholders(text) & ~english).none();
         });
     if (translated) {
-      catalog.translations_[Key(entry.context, entry.id)] = entry.strings;
+      std::vector<std::string>& drawn =
+          catalog.translations_[Key(entry.context, entry.id)];
+      drawn.clear();
+      std::ranges::transform(entry.strings, std::back_inserter(drawn),
+                             StackThai);
     }
   }
   return catalog;

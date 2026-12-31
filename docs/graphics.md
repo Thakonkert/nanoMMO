@@ -48,6 +48,7 @@ Quaternius's skeleton in 0.116.8.
 | Hits, swings, designed skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `boom.cc`, `bones.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](sound.md#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
-Alegreya and Alegreya Sans, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
-carries, the game's own [music](sound.md#music) and [sounds of the skills](sound.md#the-recordings-of-the-skills), and Pixabay's recordings of
+Alegreya, Alegreya Sans and Noto Sans Thai, all under the SIL Open Font License), Font Awesome's icons,
+which rlImGui carries, the game's own [music](sound.md#music) and
+[sounds of the skills](sound.md#the-recordings-of-the-skills), and Pixabay's recordings of
 [the weather's sounds](sound.md#the-weathers-sounds).

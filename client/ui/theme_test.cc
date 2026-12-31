@@ -3,17 +3,24 @@
 #include <algorithm>
 #include <cstdint>
 #include <deque>
+#include <ios>
 #include <optional>
+#include <set>
+#include <string>
 #include <vector>
 
 #include <imgui.h>
+#include <raylib.h>
+#include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
+#include "client/i18n/thai.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/hotbar.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/parts.h"
 #include "common/content/content.h"
+#include "common/content/text.h"
 
 TEST(Theme, ScalesTheInterfaceWithTheScreen) {
   EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1080.0f, 1.0f), 1.0f);
@@ -52,6 +59,51 @@ TEST(Theme, GivesFontsThatArentPushedTheScreensDensity) {
   nanommo::ShareDensity();
   EXPECT_FLOAT_EQ(other->CurrentRasterizerDensity, 2.0f);
   ImGui::EndFrame();
+  ImGui::DestroyContext(context);
+}
+
+TEST(Theme, HasAGlyphForEachLetterOfTheTranslations) {
+  ImGuiContext* context = ImGui::CreateContext();
+  ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  const nanommo::Fonts& fonts = nanommo::GetFonts();
+  for (const char* language : {"ro", "th"}) {
+    const absl::StatusOr<std::string> po =
+        nanommo::ReadFile(std::string(NANOMMO_PO) + "/" + language + ".po");
+    ASSERT_TRUE(po.ok()) << po.status();
+    const std::string text = nanommo::StackThai(*po);
+    std::set<int> letters;
+    for (int at = 0, size = 0; at < static_cast<int>(text.size()); at += size) {
+      letters.insert(GetCodepointNext(text.c_str() + at, &size));
+    }
+    letters.erase(letters.begin(), letters.lower_bound(' '));
+    for (ImFont* font :
+         {fonts.text, fonts.bold, fonts.title, fonts.number, fonts.speech}) {
+      for (const int letter : letters) {
+        EXPECT_TRUE(font->IsGlyphInFont(static_cast<ImWchar>(letter)))
+            << language << " U+" << std::hex << letter << " in "
+            << font->GetDebugName();
+      }
+    }
+  }
+  ImGui::DestroyContext(context);
+}
+
+TEST(Theme, DrawsThaiBetweenTheSmallLettersAndTheCapitals) {
+  ImGuiContext* context = ImGui::CreateContext();
+  ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  const nanommo::Fonts& fonts = nanommo::GetFonts();
+  for (ImFont* font :
+       {fonts.text, fonts.bold, fonts.title, fonts.number, fonts.speech}) {
+    const auto height = [&](ImWchar letter) {
+      const ImFontGlyph* glyph = font->GetFontBaked(100.0f)->FindGlyph(letter);
+      return glyph->Y1 - glyph->Y0;
+    };
+    constexpr ImWchar kKoKai = 0x0E01;
+    EXPECT_GT(height(kKoKai), height('x')) << font->GetDebugName();
+    EXPECT_LT(height(kKoKai), height('X')) << font->GetDebugName();
+  }
   ImGui::DestroyContext(context);
 }
 
