@@ -14,6 +14,8 @@ namespace nanommo {
 protocol::Looks DerivedLooks(const figures::Figures& figures,
                              const rig::Rig& rig, uint32_t id);
 
+protocol::Looks LooksOf(const figures::Preset& preset);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_COMMON_CONTENT_LOOKS_H_
