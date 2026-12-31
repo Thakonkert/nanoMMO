@@ -244,7 +244,8 @@ message Fx {
     BLOOM = 37;
     // Star polygon {count/3}, one edge per hit.
     POLYGON = 38;
-    // Point light without geometry, `count` times as bright as its color.
+    // Point light, `count` times as bright as its color. With a stay_ms of 280
+    // and more it throws out rays, see client/figures/rays.h.
     LIGHT = 40;
     // `count` small fires in the skill's arc.
     FLAMES = 41;
