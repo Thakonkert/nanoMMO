@@ -36,9 +36,12 @@ struct Gate {
   /// In the world, as Terrain takes it.
   Place place;
   int to = 0;
-  /// Direction of the crossing's center as a player's yaw, in radians. Unset
-  /// for a gate without a crossing.
+  /// Yaw in radians of a player who arrives. Unset for one who keeps looking
+  /// where they did.
   std::optional<float> facing = std::nullopt;
+  /// Whether it's a platform with four pillars. The magic of a gate on a
+  /// crossing or in a dungeon hangs over their paving.
+  bool pillars = true;
 };
 
 struct LandTable {

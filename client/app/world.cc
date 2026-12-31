@@ -53,6 +53,9 @@ Pace PaceWith(const protocol::Player& player, const ItemTable& items) {
 // Meters. Arrival distance of click-to-move.
 constexpr float kThere = 0.6f;
 
+// Meters. How far others may push a player who arrives through a gate.
+constexpr float kRoundTheGate = 1.0f;
+
 // Meters. How far away a drop shows its name under the pointer.
 constexpr float kPointed = 30.0f;
 
@@ -404,10 +407,13 @@ void App::Correct(const protocol::World& world) {
       sits_ = Sits(content_.emotes, player.emote());
       const auto [at, air] = OwnIn(world, player);
       prediction_.Correct(*ground_, at, world.acked(), kInputTick, air);
-      // The server turns players to the center of a crossing as they arrive.
-      if (std::exchange(turn_due_, false) &&
-          terrain_->AtCrossing(at.x.metres(), at.z.metres())) {
-        camera_.Face(player.yaw());
+      if (std::exchange(turn_due_, false)) {
+        // The server turned the player too, unless the gate has no facing.
+        const Gate* gate = GateInReach(land_, at.x.metres(), at.z.metres(),
+                                       kArrival + kRoundTheGate);
+        if (gate != nullptr && gate->facing) {
+          camera_.Face(player.yaw());
+        }
       }
     }
   }

@@ -202,7 +202,7 @@ void Knots::Hang(const Terrain& terrain, int land) {
         {.to = gate.to,
          .at = {place.x, terrain.Height(place.x, place.z) + kUp, place.z},
          .yaw = gate.facing.value_or(0.0f),
-         .struck = gate.facing ? kPaving : kCrystal,
+         .struck = gate.pillars ? kCrystal : kPaving,
          .color = ColorOf(magic.strands()),
          .shade = ColorOf(magic.shade()),
          .sparks = ColorOf(magic.sparks()),
