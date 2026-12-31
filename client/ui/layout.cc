@@ -45,10 +45,11 @@ constexpr float kCompassTop = 10.0f;
 constexpr float kCompassOnTouch = 14.0f;
 constexpr float kTargetTop = 68.0f;
 constexpr float kTargetAlone = 26.0f;
-// From battle_board.cc. The width is 162 per faction, and a dungeon's board has
-// two lines for the goal.
-constexpr float kBoardWide = 486.0f;
-constexpr float kBattleBoard = 76.0f;
+// From battle_board.cc. The width is 184 per faction on a phone, and a
+// dungeon's board has two lines for the goal.
+constexpr float kBoardWide = 552.0f;
+constexpr float kBattleBoard = 230.0f;
+constexpr float kBattleBoardOnTouch = 76.0f;
 constexpr float kGuildWarBoard = 150.0f;
 constexpr float kDungeonBoard = 232.0f;
 constexpr float kBoardTop = 22.0f;
@@ -80,12 +81,12 @@ Vector2 ButtonRow() {
           kRoundButton + 2.0f * kRim};
 }
 
-float HeightOf(Board board) {
+float HeightOf(Board board, bool touch) {
   switch (board) {
     case Board::kNone:
       return 0.0f;
     case Board::kBattle:
-      return kBattleBoard;
+      return touch ? kBattleBoardOnTouch : kBattleBoard;
     case Board::kGuildWar:
       return kGuildWarBoard;
     case Board::kDungeon:
@@ -108,7 +109,8 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   const float most = raised ? middle - chat : beside;
   const bool alone = parts.board == Board::kNone;
   const float said =
-      alone ? kSaid : kBoardTop + HeightOf(parts.board) + kSaidUnderBoard;
+      alone ? kSaid
+            : kBoardTop + HeightOf(parts.board, false) + kSaidUnderBoard;
   const float most_said = display.y * (alone ? kSaidMost : kSaidMostUnderBoard);
   layout.party = {margin, std::min(ui(said), most_said) + ui(kGap)};
   layout.player_frame = {{margin, layout.party.y}, {margin, layout.party.y}};
@@ -140,8 +142,9 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   layout.boss_bar = centred({looks::kTargetSize.x, looks::kTargetRow},
                             target + looks::kTargetRow);
   const float room = layout.target_frame.min.x - margin - ui(kGap);
-  layout.board = At({margin, ui(kBoardTop)}, {std::min(ui(kBoardWide), room),
-                                              ui(HeightOf(parts.board))});
+  layout.board =
+      At({margin, ui(kBoardTop)},
+         {std::min(ui(kBoardWide), room), ui(HeightOf(parts.board, false))});
   if (parts.board != Board::kNone) {
     layout.announcements.y = layout.board.max.y;
   }
@@ -214,8 +217,8 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   layout.compass_shown = parts.compass && parts.board == Board::kNone;
   if (parts.board != Board::kNone) {
     const float across = std::min(ui(kBoardWide), room);
-    layout.board =
-        At({middle - across / 2.0f, top}, {across, ui(HeightOf(parts.board))});
+    layout.board = At({middle - across / 2.0f, top},
+                      {across, ui(HeightOf(parts.board, true))});
     top = layout.board.max.y + gap;
   } else if (layout.compass_shown) {
     const float compass = std::min(ui(kCompass.x), room);

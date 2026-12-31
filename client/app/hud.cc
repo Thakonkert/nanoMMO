@@ -531,7 +531,8 @@ void App::DrawFrames(Link& connection) {
     case Board::kNone:
       break;
     case Board::kBattle:
-      DrawBattleBoard(world.battle(), content_, layout.board);
+      DrawBattleBoard(world.battle(), content_, now_.rival_of, layout.board,
+                      layout.touch);
       break;
     case Board::kDungeon:
       DrawDungeonBoard(world.dungeon(), own_land_, layout.board);

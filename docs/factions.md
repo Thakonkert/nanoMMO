@@ -104,8 +104,9 @@ goes back to their world by the herald they came from, healed. A logout or a los
 saves the player by their herald. The offline world has no Campus Martius.
 
 Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside duellists and wars), and
-they can be picked like a monster. Players are anonymous in Campus Martius. They have no name over their heads, and
-their uniforms tell the factions apart. The flags of a faction have one cut, from `TraceFlag` in
+they can be picked like a monster. Players are anonymous in Campus Martius, where uniforms tell the factions apart.
+Rivals have the red crossed swords of an enemy over their heads, with a meter of their health but without a name
+([The HUD](interface.md#the-hud)), and the heads of your own faction stay free. The flags of a faction have one cut, from `TraceFlag` in
 `client/figures/emblems.cc`, on the board, in the frame of a target, between the columns of the lobby, on the walls of
 the bases and behind the heralds in the town. The target's frame has the name of the faction, and so do the lines in
 the chat about kills. A blow kills as in a war, for no experience or loot, while your own faction can't be hurt. Duels
@@ -115,11 +116,13 @@ and at the close the faction ahead on score, or a shared lead.
 ### Score
 
 Scores and kills are kept in memory by `Field` (`server/world/field.h`) and start from zero at each
-opening. The board in the top left corner lists the factions by score under the time that is left, each with its
-emblem, kills and standing towers. In the lobby it counts the players who wait. The compass marks the
-standards in the colors of their holders. A score wins nothing yet.
+opening. The board in the top left corner has the factions under each other by score, with the time that is left over
+them. A row has the flag, the score, a bar in the color of the faction, and the kills, the standing towers and the
+standards that the faction holds. The bar is full for the faction ahead and shows the others as a share of its score.
+In the lobby, the rows count the players who wait. A phone has the factions beside each other, without the bars. The
+compass marks the standards in the colors of their holders. A score wins nothing yet.
 
-![The board of the battle over the one of the lobby](screens/board.webp)
+![The board of the battle beside the one of the lobby](screens/board.webp)
 
 | Event | Points | Constant |
 |---|---|---|

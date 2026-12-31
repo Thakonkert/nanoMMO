@@ -265,8 +265,8 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
   std::vector<Plate> plates;
   std::vector<std::string> levels;
   for (const Figure& figure : figures) {
-    if (!HasNameplate(figure) ||
-        (noticed.battle && !figure.monster && !figure.npc)) {
+    const bool anonymous = noticed.battle && !figure.monster && !figure.npc;
+    if (!HasNameplate(figure) || (anonymous && !Enemy(figure, enemies))) {
       continue;
     }
     Plate plate{.kind = KindOf(figure, noticed, enemies, guild),
@@ -297,7 +297,9 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                                   Vector3Subtract(over, {0.0f, 0.5f, 0.0f}),
                                   state.seen_frame, seconds);
     }
-    plate.extent = Extent(font, size, figure.name);
+    if (!anonymous) {
+      plate.extent = Extent(font, size, figure.name);
+    }
     if (figure.monster) {
       plate.extent.x += Extent(font, size, absl::StrCat(figure.level, "  ")).x;
     }
@@ -339,7 +341,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       at.y -= Ui(10.0f);
     }
     float top = at.y;
-    if (plate.named) {
+    if (plate.named && plate.extent.x > 0.0f) {
       const std::string level =
           figure.monster ? absl::StrCat(figure.level, "  ") : "";
       const std::optional<Color> faction = FactionMark(figure);

@@ -417,6 +417,11 @@ msgstr[2] "Toate cele $0 de $1 se lasă pe jos?"
 msgid "Keep it"
 msgstr "Păstrare"
 
+#. Under a number of players in the lobby of a battle.
+#: client/ui/battle_board.cc
+msgid "in the lobby"
+msgstr "în așteptare"
+
 #: client/ui/battle_board.cc
 msgid "$0 lobby"
 msgstr "$0, în așteptare"

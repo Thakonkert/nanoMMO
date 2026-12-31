@@ -260,7 +260,7 @@ TEST(Layout, OnAComputerABoardIsInTheCornerAndAnnouncementsUnderIt) {
   const nanommo::Layout board = nanommo::LayOut(
       size, {}, false, 1.0f, {.board = nanommo::Board::kBattle});
   EXPECT_LT(board.board.max.x, size.x / 3.0f);
-  EXPECT_LT(board.board.max.y, size.y / 6.0f);
+  EXPECT_LT(board.board.max.y, size.y / 4.0f);
   EXPECT_FLOAT_EQ(alone.announcements.y, 0.0f);
   EXPECT_GE(board.announcements.y, board.board.max.y);
 }

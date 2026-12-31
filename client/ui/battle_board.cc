@@ -32,7 +32,7 @@ namespace nanommo {
 
 namespace {
 
-constexpr float kFactionWidth = 162.0f;
+constexpr float kFactionWidth = 184.0f;
 
 // Points of the title of a guild war and of a dungeon.
 constexpr float kTitle = 38.0f;
@@ -56,79 +56,154 @@ float WriteOnLine(ImDrawList* draw, ImFont* font, float size, float left,
   return left + looks::Extent(font, size, text).x;
 }
 
-// Kills and towers, on either side of a bar.
+// Kills, towers and standards, with bars between them.
 class Tally {
  public:
-  explicit Tally(const Rank& rank)
-      : kills_(absl::StrCat(rank.kills)), towers_(absl::StrCat(rank.towers)) {}
+  Tally(const Rank& rank, float size)
+      : size_(Ui(size)),
+        counts_{{{absl::StrCat(rank.kills), ICON_FA_SKULL},
+                 {absl::StrCat(rank.towers), ICON_FA_CHESS_ROOK},
+                 {absl::StrCat(rank.standards), ICON_FA_FLAG}}} {}
 
   float Width() const {
     ImFont* font = GetFonts().text;
-    float width = 2.0f * (Ui(kToIcon) + Ui(kToBar)) + Ui(kBar);
-    for (const std::string& piece :
-         {kills_, std::string(ICON_FA_SKULL), towers_,
-          std::string(ICON_FA_CHESS_ROOK)}) {
-      width += looks::Extent(font, Ui(kSize), piece).x;
+    float width = 2.0f * (2.0f * Ui(kToBar) + Ui(kBar));
+    for (const auto& [number, icon] : counts_) {
+      width += looks::Extent(font, size_, number).x + Ui(kToIcon) +
+               looks::Extent(font, size_, icon).x;
     }
     return width;
   }
 
   void Draw(ImDrawList* draw, float left, float middle) const {
     ImFont* font = GetFonts().text;
-    const auto count = [&](const std::string& number, const char* icon) {
-      left = WriteOnLine(draw, font, Ui(kSize), left, middle, looks::kBone,
-                         number);
-      left = WriteOnLine(draw, font, Ui(kSize), left + Ui(kToIcon), middle,
+    for (std::size_t i = 0; i < counts_.size(); ++i) {
+      if (i > 0) {
+        left += Ui(kToBar);
+        draw->AddRectFilled({left, middle - 0.6f * size_},
+                            {left + Ui(kBar), middle + 0.6f * size_},
+                            looks::kWaiting);
+        left += Ui(kBar) + Ui(kToBar);
+      }
+      const auto& [number, icon] = counts_[i];
+      left = WriteOnLine(draw, font, size_, left, middle, looks::kBone, number);
+      left = WriteOnLine(draw, font, size_, left + Ui(kToIcon), middle,
                          looks::kWaiting, icon);
-    };
-    count(kills_, ICON_FA_SKULL);
-    left += Ui(kToBar);
-    draw->AddRectFilled({left, middle - Ui(kBarHalf)},
-                        {left + Ui(kBar), middle + Ui(kBarHalf)},
-                        looks::kWaiting);
-    left += Ui(kBar) + Ui(kToBar);
-    count(towers_, ICON_FA_CHESS_ROOK);
+    }
   }
 
  private:
-  static constexpr float kSize = 15.0f;
+  // Points.
   static constexpr float kToIcon = 4.0f;
   static constexpr float kToBar = 7.0f;
   static constexpr float kBar = 1.5f;
-  static constexpr float kBarHalf = 9.0f;
 
-  std::string kills_;
-  std::string towers_;
+  float size_;
+  std::array<std::pair<std::string, const char*>, 3> counts_;
 };
 
-// In the middle of a column between left and right.
-void DrawFaction(ImDrawList* draw, float left, float right, float top,
-                 const Rank& rank, const factions::Faction& faction,
-                 bool lobby) {
+// In the middle of a column between left and right, with smaller text in a
+// narrow one.
+void DrawColumn(ImDrawList* draw, float left, float right, float top,
+                const Rank& rank, const factions::Faction& faction,
+                bool lobby) {
   constexpr float kPennant = 0.86f;
   const Fonts& fonts = GetFonts();
   const std::string large = absl::StrCat(lobby ? rank.waiting : rank.score);
-  const float size = Ui(large.size() > 3 ? 28.0f : 34.0f);
   const std::string name = NameOf(faction);
-  const Tally tally(rank);
   const float cloth = Ui(looks::kPennantWide) * kPennant;
-  const float gap = Ui(9.0f);
-  const ImVec2 count = looks::Extent(fonts.title, size, large);
-  const float named = looks::Extent(fonts.bold, Ui(17.0f), name).x;
-  const float text = lobby ? named : std::max(named, tally.Width());
-  const float width = cloth + count.x + text + 2.0f * gap;
-  float at = std::max(left, (left + right - width) / 2.0f);
+  const float gap = Ui(8.0f);
+  float number = large.size() > 3 ? 28.0f : 34.0f;
+  float letters = 17.0f;
+  float small = 13.0f;
+  const auto text = [&] {
+    const float named = looks::Extent(fonts.bold, Ui(letters), name).x;
+    return lobby ? named : std::max(named, Tally(rank, small).Width());
+  };
+  const auto count = [&] {
+    return looks::Extent(fonts.title, Ui(number), large).x;
+  };
+  const float room = right - left - cloth - 4.0f * gap;
+  if (const float wide = count() + text(); wide > room) {
+    const float fits = std::max(room / wide, 0.5f);
+    number *= fits;
+    letters *= fits;
+    small *= fits;
+  }
+
+  float at = (left + right - cloth - count() - text() - 2.0f * gap) / 2.0f;
   looks::DrawPennant(draw, {at + cloth / 2.0f, top + Ui(38.0f)}, faction,
                      kPennant);
   at += cloth + gap;
-  WriteOnLine(draw, fonts.title, size, at, top + Ui(20.0f), looks::kBone,
-              large);
-  const float middle = at + count.x + gap + text / 2.0f;
-  looks::Write(draw, fonts.bold, Ui(17.0f),
-               {middle - named / 2.0f, top + Ui(lobby ? 10.0f : 0.0f)},
-               looks::kBone, name);
+  at = WriteOnLine(draw, fonts.title, Ui(number), at, top + Ui(20.0f),
+                   looks::kBone, large);
+  const float middle = at + gap + text() / 2.0f;
+  WriteOnLine(draw, fonts.bold, Ui(letters),
+              middle - looks::Extent(fonts.bold, Ui(letters), name).x / 2.0f,
+              top + Ui(lobby ? 20.0f : 10.0f), looks::kBone, name);
   if (!lobby) {
+    const Tally tally(rank, small);
     tally.Draw(draw, middle - tally.Width() / 2.0f, top + Ui(31.0f));
+  }
+}
+
+// Points of a row and what is in it, from its top.
+constexpr float kRow = 62.0f;
+constexpr float kRowName = 13.0f;
+constexpr float kRowBar = 31.0f;
+constexpr float kRowTally = 48.0f;
+
+//   |\  Concordia            1240
+//   | | ====================-----
+//   |/  12 kills | 3 towers | 2 standards
+void DrawRow(ImDrawList* draw, ImVec2 min, float right, const Rank& rank,
+             const factions::Faction& faction, bool yours, bool lobby,
+             float share) {
+  constexpr float kPennant = 1.12f;
+  const Fonts& fonts = GetFonts();
+  const float cloth = Ui(looks::kPennantWide) * kPennant;
+  const auto row = [&](float down) { return min.y + Ui(down); };
+  looks::DrawPennant(draw, {min.x + cloth / 2.0f, row(kRow - 9.0f)}, faction,
+                     kPennant);
+  const float left = min.x + cloth + Ui(12.0f);
+  const std::string score = absl::StrCat(lobby ? rank.waiting : rank.score);
+  const float number = Ui(36.0f);
+  WriteOnLine(draw, fonts.title, number,
+              right - looks::Extent(fonts.title, number, score).x,
+              row(kRowName), looks::kBone, score);
+  WriteOnLine(draw, fonts.bold, Ui(24.0f), left, row(kRowName),
+              yours ? looks::kOchre : looks::kBone, NameOf(faction));
+  const Color color = GetColor(faction.color());
+  looks::Meter(draw, {left, row(kRowBar) - Ui(4.0f)},
+               {right, row(kRowBar) + Ui(4.0f)}, share, 720 + rank.faction,
+               IM_COL32(color.r, color.g, color.b, 255));
+  if (lobby) {
+    // Translators: Under a number of players in the lobby of a battle.
+    WriteOnLine(draw, fonts.text, Ui(17.0f), left, row(kRowTally),
+                looks::kWaiting, Tr("in the lobby"));
+  } else {
+    Tally(rank, 17.0f).Draw(draw, left, row(kRowTally));
+  }
+}
+
+void DrawColumns(ImDrawList* draw, const std::vector<Rank>& ranked,
+                 const std::map<uint32_t, factions::Faction>& factions,
+                 const std::string& title, bool lobby, const Box& place) {
+  const auto across = static_cast<float>(ranked.size());
+  const float column =
+      std::min(Ui(kFactionWidth), (place.max.x - place.min.x) / across);
+  const float middle = (place.min.x + place.max.x) / 2.0f;
+  float left = middle - column * across / 2.0f;
+  looks::Dusk({left, place.min.y}, {left + column * across, place.max.y}, 0.7f);
+  ImFont* font = GetFonts().title;
+  const float titled = looks::Extent(font, Ui(27.0f), title).x;
+  looks::Write(draw, font, Ui(27.0f),
+               {middle - titled / 2.0f, place.min.y - Ui(6.0f)}, looks::kOchre,
+               title);
+  for (const Rank& rank : ranked) {
+    DrawColumn(draw, left, left + column, place.min.y + Ui(30.0f), rank,
+               factions.at(rank.faction), lobby);
+    left += column;
   }
 }
 
@@ -168,6 +243,10 @@ std::string HoursLeft(uint32_t seconds) {
 std::vector<Rank> Ranked(
     const protocol::Battle& battle,
     const std::map<uint32_t, factions::Faction>& factions) {
+  std::map<uint32_t, uint32_t> standards;
+  for (const auto& [standard, holder] : battle.points()) {
+    ++standards[holder];
+  }
   std::vector<Rank> ranked;
   ranked.reserve(factions.size());
   for (const auto& [id, faction] : factions) {
@@ -175,6 +254,7 @@ std::vector<Rank> Ranked(
                       .score = CountOf(battle.score(), id),
                       .kills = CountOf(battle.kills(), id),
                       .towers = CountOf(battle.towers(), id),
+                      .standards = standards[id],
                       .waiting = CountOf(battle.waiting(), id)});
   }
   std::ranges::stable_sort(ranked, std::ranges::greater(), &Rank::score);
@@ -182,38 +262,48 @@ std::vector<Rank> Ranked(
 }
 
 void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
-                     const Box& place) {
+                     uint32_t yours, const Box& place, bool touch) {
   const std::map<uint32_t, factions::Faction>& factions = content.factions;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const Fonts& fonts = GetFonts();
+  ImFont* font = GetFonts().title;
   const std::vector<Rank> ranked = Ranked(battle, factions);
-  const float factions_across =
-      static_cast<float>(std::max<std::size_t>(ranked.size(), 2));
-  const float faction_width = std::min(
-      Ui(kFactionWidth), (place.max.x - place.min.x) / factions_across);
-  const float width = faction_width * factions_across;
-  const ImVec2 min{(place.min.x + place.max.x - width) / 2.0f, place.min.y};
   const bool lobby = battle.lobby() > 0;
-  const ImVec2 max{min.x + width, place.max.y};
-  looks::Dusk(min, max, 0.7f);
+  const std::string land = LandName(Lands()[BattleLand()].name);
+  const std::string name =
+      lobby ? absl::Substitute(Tr("$0 lobby"), land) : land;
+  const std::string clock = TimeLeft(lobby ? battle.lobby() : battle.left());
+  if (touch) {
+    DrawColumns(draw, ranked, factions, absl::StrCat(name, "  ", clock), lobby,
+                place);
+    return;
+  }
 
-  const std::string name = LandName(Lands()[BattleLand()].name);
-  const std::string title =
-      lobby ? absl::StrCat(absl::Substitute(Tr("$0 lobby"), name), "  ",
-                           TimeLeft(battle.lobby()))
-            : absl::StrCat(name, "  ", TimeLeft(battle.left()));
-  const float titled = looks::Extent(fonts.title, Ui(27.0f), title).x;
-  looks::Write(draw, fonts.title, Ui(27.0f),
-               {(min.x + max.x - titled) / 2.0f, min.y - Ui(6.0f)},
-               looks::kOchre, title);
+  constexpr float kPad = 16.0f;
+  constexpr float kWide = 372.0f;
+  constexpr float kHead = 42.0f;
+  const float right =
+      std::min(place.min.x + Ui(kPad + kWide), place.max.x - Ui(kPad));
+  looks::Dusk({place.min.x, place.min.y}, {right + Ui(kPad), place.max.y},
+              0.7f);
+  const float left = place.min.x + Ui(kPad);
+  const float title = Ui(32.0f);
+  const float middle = place.min.y + Ui(18.0f);
+  WriteOnLine(draw, font, title, left, middle, looks::kOchre, name);
+  WriteOnLine(draw, font, title, right - looks::Extent(font, title, clock).x,
+              middle, looks::kOchre, clock);
 
-  float left =
-      min.x +
-      (width - faction_width * static_cast<float>(ranked.size())) / 2.0f;
+  const auto count = [lobby](const Rank& rank) {
+    return static_cast<float>(lobby ? rank.waiting : rank.score);
+  };
+  float most = 1.0f;
   for (const Rank& rank : ranked) {
-    DrawFaction(draw, left, left + faction_width, min.y + Ui(30.0f), rank,
-                factions.at(rank.faction), lobby);
-    left += faction_width;
+    most = std::max(most, count(rank));
+  }
+  float top = place.min.y + Ui(kHead);
+  for (const Rank& rank : ranked) {
+    DrawRow(draw, {left, top}, right, rank, factions.at(rank.faction),
+            rank.faction == yours, lobby, count(rank) / most);
+    top += Ui(kRow);
   }
 }
 

@@ -309,7 +309,7 @@ events have windows over the world as well.
   |---|---|---|
   | You and your party | Mustard, or blue for guildmates during a guild war | |
   | Your guild | Blue | |
-  | Players you may attack (`Enemy` in `client/render/picking.h`) | Red | Crossed swords up to 45 m off, and a meter of health where the name shows or once they are hurt |
+  | Players you may attack (`Enemy` in `client/render/picking.h`) | Red, or none in Campus Martius | Crossed swords up to 45 m off, and a meter of health where the name shows or once they are hurt |
   | Other players | Bone | Their guild, with names of players on or the pointer over them |
   | Monsters | Orange, or bone for those of your faction in Campus Martius | A meter once they are hurt |
   | Townspeople | Olive | A scroll for a quest |
@@ -333,12 +333,13 @@ events have windows over the world as well.
   ![The foot of the screen, with the chat, the hotbar and the events at one height](screens/hud-foot.webp)
 
 - The board at the top left (`client/ui/battle_board.cc`) has a countdown and a title in ochre. A phone
-  shows the board of Campus Martius alone. `LayOut` keeps 76 points of height free for that one, 150 for a guild
-  war and 232 for a dungeon, whose goal can take two lines, and moves the announcements and the party under it.
+  shows the board of Campus Martius alone. `LayOut` keeps 76 points of height free for that one there and 230 on a
+  computer, 150 for a guild war and 232 for a dungeon, whose goal can take two lines, and moves the
+  announcements and the party under it.
 
   | Where | Title | Under it |
   |---|---|---|
-  | Campus Martius | Its name and the time to the end of the battle, or of the lobby | Score, kills and towers per faction |
+  | Campus Martius | Its name and the time to the end of the battle, or of the lobby | A row per faction by rank, with its score, a bar of it as a share of the highest, kills, towers and standards. A phone has them side by side, without the bar |
   | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers, and the goal of its [stage](dungeons.md#stages) with how much of it is done |
   | Elsewhere, during a guild war | The two guilds with "vs" between them, yours in blue at the left and the enemy in red | The kills of both, a bar that their shares of all kills divide, and the time to the end |
 
