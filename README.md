@@ -463,6 +463,7 @@ open it.
 - [henilShah110](https://github.com/henilShah110), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3AhenilShah110)
 - [nenuadrian](https://github.com/nenuadrian), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Anenuadrian)
 - [praya-sh](https://github.com/praya-sh), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Apraya-sh)
+- [Thakonkert](https://github.com/Thakonkert), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3AThakonkert)
 - [umarcodes](https://github.com/umarcodes), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Aumarcodes)
 - [zzylos](https://github.com/zzylos), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Azzylos)
 

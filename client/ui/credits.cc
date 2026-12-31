@@ -6,9 +6,9 @@
 namespace nanommo {
 
 std::span<const char* const> Contributors() {
-  static constexpr std::array<const char*, 8> kPeople = {
-      "ak5352",     "anshii360", "bugzee567", "henilShah110",
-      "nenuadrian", "praya-sh",  "umarcodes", "zzylos"};
+  static constexpr std::array<const char*, 9> kPeople = {
+      "ak5352",   "anshii360",  "bugzee567", "henilShah110", "nenuadrian",
+      "praya-sh", "Thakonkert", "umarcodes", "zzylos"};
   return kPeople;
 }
 
