@@ -47,7 +47,6 @@
 #include "client/render/style.h"
 #include "client/render/tally.h"
 #include "client/render/wires.h"
-#include "client/scenery/air_shares.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/breeze.h"
@@ -57,6 +56,7 @@
 #include "client/scenery/fireworks.h"
 #include "client/scenery/flames.h"
 #include "client/scenery/knots.h"
+#include "client/scenery/skies.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/tower_magic.h"
 #include "client/scenery/trees.h"
@@ -98,15 +98,7 @@ namespace nanommo {
 /// stand in it.
 ///
 /// The sky, the light, the fog and the weather are the same for the whole
-/// frame. Close to a seam they are between those of both lands, by the shares
-/// of BlendAt() at the camera's target. Each land has its own weather, which
-/// clears up to the seam, see WeatherShare().
-///
-/// ```
-///   BlendAt(target) --> AirShares --> AirOver(land) of each land --> Blend()
-///                                          ^                           |
-///   set_sky() --> SkyBlend of the land ----'                     atmosphere_
-/// ```
+/// frame. Close to a seam they are between those of both lands, see Skies.
 class Renderer {
  public:
   explicit Renderer(const Content& content = Content());
@@ -137,13 +129,12 @@ class Renderer {
 
   /// Without a call, the land's default atmosphere stays.
   void set_sky(const protocol::Sky& sky, const Showing& showing) {
-    sky_ = sky;
-    showing_ = showing;
+    skies_.Set(sky, showing);
   }
 
   /// Modifies the atmosphere after time of day and weather. For films.
   void set_adjust(std::function<void(Atmosphere&)> adjust) {
-    adjust_ = std::move(adjust);
+    skies_.set_adjust(std::move(adjust));
   }
 
   /// Atmosphere of the last frame.
@@ -153,9 +144,9 @@ class Renderer {
   Fireworks& fireworks() { return *fireworks_; }
   /// Interpolated between weather changes and between lands. Also drives the
   /// sounds.
-  const protocol::Sky& shown_sky() const { return falling_; }
+  const protocol::Sky& shown_sky() const { return skies_.falling(); }
   /// Shares of the lands in the air. For the sounds.
-  const std::vector<LandShare>& shares() const { return shares_.all(); }
+  const std::vector<LandShare>& shares() const { return skies_.shares().all(); }
 
   /// Of all lands.
   std::vector<Vector3> campfires() const;
@@ -399,17 +390,12 @@ class Renderer {
   void AnimateFigures(float seconds);
   /// Shares of the lands at the camera's target.
   std::vector<LandShare> SharesHere() const;
-  /// Sets falling_ and shown_.
   void UpdateWeather(float seconds);
   /// What the wind and the time of day move.
   void AnimateScenery(float seconds);
   /// The figures that open doors or stand in their way.
   std::vector<Passer> Passers() const;
-  /// See Darkness(). 0 for a land without nights.
-  float DarknessIn(int land) const;
   void UpdateAtmosphere(float seconds);
-  /// The air of a land under its weather, as much as is out of it.
-  Atmosphere AirOver(int land) const;
   /// Moves swimmers up and down with the waves.
   void Float(std::vector<Figure>& figures) const;
   Transits::Frame Transit();
@@ -491,16 +477,7 @@ class Renderer {
   std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
-  std::optional<protocol::Sky> sky_;
-  /// Its wind and its time of day are those of all lands.
-  SkyBlend blend_;
-  AirShares shares_;
-  /// The weather of the lands in shares_, by land. That of a land stays as it
-  /// was once the camera's target has left it.
-  std::map<int, SkyBlend> skies_;
-  protocol::Sky falling_;
-  Showing showing_;
-  std::function<void(Atmosphere&)> adjust_;
+  Skies skies_;
   std::function<void(std::string_view part)> progress_;
   Camera3D camera_ = GameCamera();
   bool follows_ = false;
@@ -509,7 +486,6 @@ class Renderer {
   TowerMagic tower_magic_;
   std::vector<LyingDrop> drops_;
   std::vector<PointLight> lamps_;
-  protocol::Sky shown_;
   std::vector<Figure> figures_;
   Transits transits_;
   std::vector<std::pair<Telegraph, float>> impacts_;
