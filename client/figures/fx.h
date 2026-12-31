@@ -101,6 +101,11 @@ class Fx {
     return {pieces_.shader(), whole, torn};
   }
 
+  /// With the uniforms of lamps.glsl and style.glsl, for stones and dust.
+  std::array<Shader, 2> lamplit_shaders() const {
+    return {pieces_.shader(), strokes_.shader()};
+  }
+
   /// Light and shade of the smoke.
   void set_light(const Atmosphere& atmosphere);
 

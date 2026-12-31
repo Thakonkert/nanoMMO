@@ -115,6 +115,8 @@ class Strokes {
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
 
+  Shader shader() const { return shader_; }
+
  private:
   struct Vertex {
     Vector3 at;

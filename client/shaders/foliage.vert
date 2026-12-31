@@ -26,9 +26,6 @@ uniform vec3 lightFrom;
 uniform vec3 sunlight;
 uniform float haze;
 uniform float hazeHeight;
-uniform highp sampler2D glowColor;
-uniform highp sampler2D glowFrom;
-uniform vec3 glowPlace;
 uniform vec3 seaGlow;
 uniform vec3 fogColor;
 uniform float fogNear;
@@ -53,6 +50,7 @@ out vec2 where;
 #define PLACING
 #include "parting.glsl"
 #include "gusts.glsl"
+#include "lamps.glsl"
 
 float Dice(float seed, float die) {
   return fract(sin(seed * 91.7 + die * 37.3) * 4375.85);
@@ -62,28 +60,6 @@ float Dice(float seed, float die) {
 // between them. `p` is in tufts.
 float Tuft(vec3 p) {
   return sin(p.x + 1.7 * sin(0.8 * p.z)) * sin(1.1 * p.y + 1.3 * sin(p.x + p.z));
-}
-
-vec3 Nearby(vec3 at, vec3 facing) {
-  if (glowPlace.z <= 0.0) {
-    return vec3(0.0);
-  }
-  vec2 spot = (at.xz - glowPlace.xy) * glowPlace.z + 0.5;
-  vec4 from = textureLod(glowFrom, spot, 0.0);
-  if (from.w < 1e-4) {
-    return vec3(0.0);
-  }
-  vec3 apart = from.xyz / from.w - vec3(0.0, at.y, 0.0);
-  float turned = dot(facing, apart / max(length(apart), 0.001)) * 0.6 + 0.4;
-  float off = max(abs(apart.y) - 1.5, 0.0);
-  vec2 edge = abs(spot - 0.5);
-  vec4 lamps = textureLod(glowColor, spot, 0.0);
-  float most = max(lamps.r, max(lamps.g, lamps.b));
-  vec3 glow =
-      lamps.rgb * (1.0 - clamp(lamps.a / max(most, 1e-4) - 1.0, 0.0, 1.0));
-  return glow / (1.0 + 0.4 * max(glow.r, max(glow.g, glow.b))) *
-         max(turned, 0.0) * exp(-off * off / 14.0) *
-         (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
 }
 
 void main() {

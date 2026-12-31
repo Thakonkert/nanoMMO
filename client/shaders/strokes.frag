@@ -7,6 +7,7 @@ flat in int style;
 // How bright, how much of what's behind it hides, and its seed.
 flat in vec3 how;
 in float depth;
+in vec3 lamped;
 // The land's light, for what gives off none.
 uniform vec3 light;
 uniform float fogNear;
@@ -28,6 +29,13 @@ const int kDust = 9;
 const int kBend = 10;
 const int kSoot = 11;
 const int kInk = 12;
+
+#include "style.glsl"
+
+// On what gives off no light.
+vec3 Lit() {
+  return light + FlatGlow(lamped);
+}
 
 float Hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -198,7 +206,7 @@ vec4 Dust(float left) {
             0.35 * Noise(along * 5.1 + how.z * 37.0);
   float body = 1.0 - smoothstep(0.35, 1.0, length(along));
   float there = smoothstep(n * 0.7, n * 0.7 + 0.25, body * left * 1.3) * how.y;
-  vec3 lit = color.rgb * light * (0.8 + 0.4 * n) * how.x;
+  vec3 lit = color.rgb * Lit() * (0.8 + 0.4 * n) * how.x;
   return vec4(lit * there, there);
 }
 
@@ -222,7 +230,7 @@ vec4 Soot(float left) {
   float hot = clamp((how.x - 1.0) * 0.5, 0.0, 1.0);
   float glow = hot * smoothstep(0.2 * (1.0 - hot) + 0.45, 0.75, grain) *
                (1.0 - smoothstep(0.0, 0.4, inside));
-  vec3 lit = mix(color.rgb * light, vec3(1.5, 0.5, 0.1), glow);
+  vec3 lit = mix(color.rgb * Lit(), vec3(1.5, 0.5, 0.1), glow);
   return vec4(lit, 1.0) * there * mix(0.86, 1.0, glow);
 }
 
@@ -236,7 +244,7 @@ vec4 Ink(float left) {
   float there = smoothstep(0.02, 0.02 + soft, inside);
   float dry = left * 1.12 - bristle;
   there *= smoothstep(-0.03, 0.03, dry);
-  return vec4(color.rgb * light * how.x, 1.0) * there * how.y;
+  return vec4(color.rgb * Lit() * how.x, 1.0) * there * how.y;
 }
 
 void main() {

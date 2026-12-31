@@ -658,7 +658,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
   pseudo-random numbers seeded per cast. Two casts of a skill differ, while a cast looks the same at
   all frame rates and in captures.
 - What is drawn goes into two batches. `Pieces` (`client/figures/pieces.h`) are solid, low-poly shapes
-  with flat faces, such as petals, crystals, slabs and stones, which are lit, cast shadows, show in the
+  with flat faces, such as petals, crystals, slabs and stones, which are lit, cast shadows, lie in those of the land, show in the
   water and burn away from their edges like paper. Those with a `clear` above 0, such as the spikes of ice, are
   blended over what's behind them, sorted from the camera, with the far walls drawn before the near ones. They
   leave no depth and lower the outline mark of what's behind them, which keeps dark outlines off the ice. Their

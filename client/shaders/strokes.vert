@@ -11,6 +11,10 @@ out vec4 color;
 flat out int style;
 flat out vec3 how;
 out float depth;
+// The light of lamps, for dust, soot and ink.
+out vec3 lamped;
+
+#include "lamps.glsl"
 
 void main() {
   along = vertexTexCoord;
@@ -19,4 +23,5 @@ void main() {
   how = vec3(vertexTangent.y * 4.0, vertexTangent.zw);
   gl_Position = mvp * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;
+  lamped = Nearby(vertexPosition, vec3(0.0, 1.0, 0.0));
 }
