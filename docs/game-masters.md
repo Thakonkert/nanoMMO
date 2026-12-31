@@ -9,6 +9,7 @@ these.
 | `/tp x z` | Teleports them to x metres east and z south of the middle of their land, as the map corner shows. `World::Teleport` refuses an unwalkable place, such as lava or a tree, and a dead player, and cancels a walk under way |
 | `/summon bob`, `/summon bob to carol` | Brings the player of that name to 1.5 m east of the game master, or of the player named after `to`, both playing on this instance. A player in another land goes there as through a gate (`Copies::Summon`), and lands on the spot of the other player when the place beside them is unwalkable. The server refuses a dead player, and tells the game master alone that it worked |
 | `/side bob with carol` | Swears the player of that name to the faction of the player named after `with`, both playing on this instance, whether the first was sworn to another or not (`Townsfolk::Swear`). The first player hears that they joined it, and the server turns the command down when the second is sworn to no faction |
+| `/restart bob` | Starts the quests of the player of that name, playing on this instance, over (`Quests::StartOver`). It forgets the quests under way and done with the flags they set, and gives the starting quest again. Prizes, experience and the cinematics already watched stay. Offline it starts the quests of the player over, whichever name is typed |
 | `/invisible` | Toggles hiding from monsters and players until they leave. A monster fighting them forgets them, as `Spot` skips hidden players, and the server leaves them out of what other players get, though other game masters still see them |
 | `/invincible` | Toggles invincibility, which is on as they join. `World::Hit` and `World::Hurt` skip an invincible player, whether a monster or a player struck |
 | `/battle`, `/battle 10`, `/battle 5 10` | Opens the Campus Martius of the world with the same Redis call as `scripts/campus.sh`. `/battle` gives its usual 30 minutes of lobbies and 30 of fighting, one number sets the minutes of fighting after the usual lobbies, and two set the minutes of lobbies and then of fighting, up to a day each, which makes `/battle 0 10` ten minutes of fighting without lobbies. Sworn players hear it open within a few seconds |
@@ -22,7 +23,7 @@ these.
 
 The server sends the client of a game master `World`'s `game_master` (34) in all datagrams, with
 their invisible and invincible flags, and that client turns the commands into `Input`'s `teleport`,
-`summon` (43), `side` (44), `vanish`, `invincible`, `battle` with `lobby` (42), `time`, `weather`,
+`summon` (43), `side` (44), `start_over` (76), `vanish`, `invincible`, `battle` with `lobby` (42), `time`, `weather`,
 `kick`, `mute`, `ban` and `unban`. For other players the same text goes out as a chat line, and the
 server drops the fields from their clients ([Anti-cheat](anti-cheat.md#what-the-server-checks)). What a
 game master pins over a land stays until a game master releases it or the server restarts. Offline, the

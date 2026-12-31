@@ -582,6 +582,10 @@ class Swarm {
       input.set_battle(minutes);
       input.set_lobby(lobby);
       keeper->Act(input);
+    } else if (command == "restart" && keeper && who == keeper_ &&
+               !streamer_.empty()) {
+      input.set_start_over(streamer_);
+      keeper->Act(input);
     } else if (command == "bring" && keeper && who == keeper_ &&
                !streamer_.empty()) {
       float x = 0.0f;

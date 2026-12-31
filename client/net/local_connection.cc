@@ -211,6 +211,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_teleport()) {
     done.Update(world_->Teleport(kYou, FromProtocol(input.teleport())));
   }
+  if (!input.start_over().empty()) {
+    world_->quests().StartOver(kYou);
+  }
   if (input.has_give()) {
     done.Update(
         world_->GiveItem(kYou, input.give().item(), input.give().count()));

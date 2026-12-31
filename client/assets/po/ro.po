@@ -542,6 +542,10 @@ msgid "/side, a name, with and another name puts the first player in the faction
 msgstr "/side, un nume, with și încă un nume trec primul jucător în facțiunea celui de-al doilea."
 
 #: client/ui/chat_window.cc
+msgid "/restart and a name starts that player's quests over."
+msgstr "/restart și un nume iau de la capăt misiunile acelui jucător."
+
+#: client/ui/chat_window.cc
 msgid "/invisible hides you from monsters and players."
 msgstr "/invisible ascunde personajul de monștri și de jucători."
 
@@ -3005,6 +3009,10 @@ msgstr "$0 nu a jurat credință niciunei facțiuni."
 #: server/net/game_masters.cc
 msgid "You've sworn $0 to $1."
 msgstr "$0 a jurat credință facțiunii $1."
+
+#: server/net/game_masters.cc
+msgid "The quests of $0 start over."
+msgstr "Misiunile lui $0 încep de la capăt."
 
 #: server/net/game_masters.cc
 msgid "You've called Campus Martius open for $0 minute."

@@ -138,6 +138,9 @@ TEST(ChatWindow, PutsAGameMastersCommandIntoTheInput) {
   EXPECT_FLOAT_EQ(input.time().day(), 0.5f);
   EXPECT_TRUE(nanommo::GameMasterLine("/wind 5 north", input));
   EXPECT_TRUE(input.weather().has_wind());
+  EXPECT_TRUE(nanommo::GameMasterLine("/restart Morgan", input));
+  EXPECT_EQ(input.start_over(), "Morgan");
+  EXPECT_FALSE(nanommo::GameMasterLine("/restart", input));
 
   nanommo::protocol::Input said;
   EXPECT_FALSE(nanommo::GameMasterLine("/tme noon", said));

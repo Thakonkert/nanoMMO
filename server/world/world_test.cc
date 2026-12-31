@@ -2783,6 +2783,28 @@ TEST(World, GivesAStartingQuestBackOnlyWhenAsked) {
   EXPECT_TRUE(world.quests().Take(1, people.storyteller, kFaces).ok());
 }
 
+TEST(World, StartsTheQuestsOfAPlayerOver) {
+  nanommo::Content content = *Town();
+  content.quests.at(kFaces).add_sets("bones");
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  world.Join(1, {.quests = {{kFaces, 0b011}},
+                 .quests_done = {1},
+                 .flags = {"bones", "offered_4", nanommo::WatchedFlag(1)}});
+  const uint32_t before = world.players().at(1).quests_revision;
+
+  world.quests().StartOver(1);
+  const nanommo::Player& player = world.players().at(1);
+  EXPECT_EQ(player.quests, (std::map<uint32_t, uint32_t>{{kFaces, 0}}));
+  EXPECT_TRUE(player.quests_done.empty());
+  EXPECT_FALSE(player.flags.contains("bones"));
+  EXPECT_TRUE(player.flags.contains(nanommo::WatchedFlag(1)));
+  EXPECT_GT(player.quests_revision, before);
+
+  world.quests().StartOver(2);
+}
+
 TEST(World, RecordsWhatPlayersDoForTheAnalytics) {
   nanommo::World world(
       1, nanommo::Terrain(),
