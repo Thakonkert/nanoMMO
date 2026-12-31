@@ -59,7 +59,26 @@ The code is in English and translates strings at display time with these calls.
 | `hair`, `build`, `land` | kinds without ids |
 
 Grenze Gotisch, Commissioner and Alegreya have the Romanian letters, and the client merges Alegreya Sans into
-them for the letters they lack (`LoadFonts` in `client/ui/theme.cc`).
+them for the letters they lack, then Noto Sans Thai for Thai (`LoadFonts` in `client/ui/theme.cc`).
+
+## Thai
+
+Thai writes vowels and tone marks above and below a consonant, and a font moves them apart with its layout
+tables. ImGui draws a glyph per code point without those tables, which would put a tone mark on top of the
+vowel under it, as in ตั้งค่า (Settings).
+
+- Noto Sans Thai has the raised and the narrow marks as glyphs without a code point. `scripts/thai_fonts.py`
+  gives them the unassigned code points U+0E5C to U+0E73 and leaves out the letters that aren't Thai, which
+  makes 15 KB per weight.
+- `StackThai` (`client/i18n/thai.h`) writes those code points into the translations as the client reads a PO
+  file. The PO files keep plain Thai.
+- ImGui fits the ascent and descent of a font into the text size, which would draw Thai a fifth smaller than the
+  Latin letters beside it. `LoadFonts` enlarges it by 1.24 in Commissioner and by 1.11 in Alegreya.
+- Marks land within a tenth of the letter size of where the layout tables put them, apart from the rare ฬ.
+- Thai that players type in the chat isn't stacked, and long lines break at spaces or between letters, since
+  Thai has no spaces between words.
+
+![The settings in Thai, with the lines that aren't translated yet in English](screens/settings-thai.webp)
 
 ## The servers' sentences
 
@@ -141,9 +160,10 @@ scripts/po.py check
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.
 3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in its own language.
-4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, and
-   the other fonts take their missing letters from it. Another script needs a font that
-   covers it, merged in `LoadFonts`.
+4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, Noto Sans
+   Thai covers Thai, and the other fonts take their missing letters from them. Another script
+   needs a font that covers it, merged in `LoadFonts`. The test `HasAGlyphForEachLetterOfTheTranslations`
+   checks the languages on its list.
 
 ## Pseudo
 

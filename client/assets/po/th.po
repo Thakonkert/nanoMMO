@@ -12,12 +12,36 @@ msgstr ""
 msgid "Graphics turned down"
 msgstr ""
 
+#. The F key beside a chair at a table, after "Sit".
+#: client/app/hud.cc
+#, fuzzy
+msgid "Chair"
+msgstr "แชท"
+
+#: client/app/hud.cc
+msgid "Throne"
+msgstr ""
+
+#: client/app/hud.cc
+#, fuzzy
+msgid "Bench"
+msgstr "จีบหรือกางสองนิ้ว"
+
 #: client/app/hud.cc
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
+msgstr ""
+
+#. Two guilds, as a war between them starts.
+#: client/app/hud.cc
+msgid "$0 vs $1"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Guild war"
 msgstr ""
 
 #: client/app/hud.cc
@@ -33,6 +57,40 @@ msgstr ""
 #: client/app/hud.cc
 msgid "Standing glass"
 msgstr ""
+
+#. The F key at a bell, which "Bell" follows.
+#: client/app/hud.cc
+msgid "Toll"
+msgstr ""
+
+#: client/app/hud.cc
+#, fuzzy
+msgid "Light"
+msgstr "สูง"
+
+#: client/app/hud.cc
+msgid "Bell"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Brazier"
+msgstr ""
+
+#. The F key beside a cat or a dog, which its name follows.
+#: client/app/hud.cc
+msgid "Pet"
+msgstr ""
+
+#. The F key beside someone, whose name follows, as "Storyteller".
+#: client/app/hud.cc
+msgid "Talk to"
+msgstr ""
+
+#. The F key beside a place to sit, whose name follows.
+#: client/app/hud.cc
+#, fuzzy
+msgid "Sit"
+msgstr "Shift"
 
 #. $0 is a tool, as "a Pickaxe".
 #: client/app/hud.cc
@@ -56,7 +114,7 @@ msgstr ""
 msgid "Lost the connection to the server."
 msgstr ""
 
-#: client/app/session.cc client/ui/login_screen.cc
+#: client/app/session.cc client/ui/friends_page.cc client/ui/login_screen.cc
 msgid "Offline"
 msgstr ""
 
@@ -113,6 +171,14 @@ msgstr ""
 msgid "nowhere"
 msgstr ""
 
+#: client/i18n/names.cc
+msgid "Takes a weapon held in both hands."
+msgstr ""
+
+#: client/i18n/names.cc
+msgid "Takes a weapon in each hand."
+msgstr ""
+
 #: client/i18n/names.cc server/world/professions.cc
 msgid "Weaponsmithing"
 msgstr ""
@@ -161,6 +227,10 @@ msgstr ""
 
 #: client/net/local_connection.cc
 msgid "Guilds are kept by the servers, so there are none offline."
+msgstr ""
+
+#: client/net/local_connection.cc
+msgid "A friends list is kept by the servers, so there is none offline."
 msgstr ""
 
 #: client/net/local_connection.cc
@@ -231,9 +301,9 @@ msgstr ""
 msgid "There's nothing called $0."
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
-msgid "$0 gold"
-msgid_plural "$0 gold"
+#: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/social_page.cc client/ui/trade_window.cc server/world/world_helpers.h
+msgid "$0 aureus"
+msgid_plural "$0 aurei"
 msgstr[0] ""
 
 #: client/ui/bag_window.cc
@@ -246,6 +316,18 @@ msgstr ""
 
 #: client/ui/bag_window.cc client/ui/character_screen.cc
 msgid "armor"
+msgstr ""
+
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "chance of a critical hit"
+msgstr ""
+
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "accuracy"
+msgstr ""
+
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "dodge"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -261,10 +343,15 @@ msgid "$0, rolled"
 msgstr ""
 
 #: client/ui/bag_window.cc
+#, fuzzy
+msgid "Takes both hands"
+msgstr "ชื่อเหนือศีรษะ"
+
+#: client/ui/bag_window.cc
 msgid "Harvests $0% faster"
 msgstr ""
 
-#: client/ui/bag_window.cc
+#: client/ui/bag_window.cc client/ui/hotbar.cc
 msgid "Heals $0, one every $1 s"
 msgstr ""
 
@@ -278,14 +365,6 @@ msgstr ""
 
 #: client/ui/bag_window.cc
 msgid "$0 for $1 s"
-msgstr ""
-
-#: client/ui/bag_window.cc client/ui/character_screen.cc
-msgid "Empty"
-msgstr ""
-
-#: client/ui/bag_window.cc
-msgid "Offered in the trade"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -309,7 +388,7 @@ msgid "Drop"
 msgstr ""
 
 #: client/ui/bag_window.cc
-msgid "Bag"
+msgid "Offered in the trade"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -329,12 +408,23 @@ msgstr[0] ""
 msgid "Keep it"
 msgstr ""
 
+#. Under a number of players in the lobby of a battle.
+#: client/ui/battle_board.cc
+msgid "in the lobby"
+msgstr ""
+
 #: client/ui/battle_board.cc
 msgid "$0 lobby"
 msgstr ""
 
+#. Between the names of two guilds at war, as in a match.
 #: client/ui/battle_board.cc
-msgid "Guild war"
+msgid "vs"
+msgstr ""
+
+#. On the board of a dungeon whose bosses are all defeated.
+#: client/ui/battle_board.cc
+msgid "Cleared"
 msgstr ""
 
 #: client/ui/character_screen.cc
@@ -350,7 +440,7 @@ msgid "Experience"
 msgstr ""
 
 #: client/ui/character_screen.cc client/ui/quest_page.cc
-msgid "Gold"
+msgid "Aurei"
 msgstr ""
 
 #: client/ui/character_screen.cc
@@ -378,6 +468,10 @@ msgid "meters a second, running"
 msgstr ""
 
 #: client/ui/character_screen.cc
+msgid "Empty"
+msgstr ""
+
+#: client/ui/character_screen.cc
 msgid "In your bag, to wear"
 msgstr ""
 
@@ -389,7 +483,7 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: client/ui/chat_window.cc client/ui/social_page.cc
+#: client/ui/chat_window.cc client/ui/game_menu.cc client/ui/social_page.cc
 msgid "Guild"
 msgstr ""
 
@@ -399,10 +493,6 @@ msgstr ""
 
 #: client/ui/chat_window.cc client/ui/login_screen.cc
 msgid "Server"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "/design opens a window to design your own skill."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -478,6 +568,10 @@ msgid "/side, a name, with and another name puts the first player in the faction
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/restart and a name starts that player's quests over."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/invisible hides you from monsters and players."
 msgstr ""
 
@@ -506,7 +600,7 @@ msgid "/give and an item's name, with how many, puts it in your bag."
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "/gold and a number gives you that much gold."
+msgid "/aurei and a number gives you that many aurei."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -535,26 +629,6 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "somewhere"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Whisper"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Trade"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Ask to duel"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Invite to the party"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Report"
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -587,6 +661,21 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "Say something"
+msgstr ""
+
+#. Next to the Enter key while a cinematic plays, for the next line of its text.
+#: client/ui/cinema_screen.cc
+msgid "Next"
+msgstr ""
+
+#. Next to the Escape key while a cinematic plays, to end it.
+#: client/ui/cinema_screen.cc
+#, fuzzy
+msgid "Skip"
+msgstr "สกิล"
+
+#: client/ui/combat_text.cc
+msgid "Miss"
 msgstr ""
 
 #: client/ui/compass.cc client/ui/looks/chart.cc
@@ -655,7 +744,7 @@ msgid "Stop"
 msgstr ""
 
 #: client/ui/death_screen.cc
-msgid "Carpe diem"
+msgid "carpe diem"
 msgstr ""
 
 #: client/ui/death_screen.cc
@@ -664,63 +753,6 @@ msgstr ""
 
 #: client/ui/death_screen.cc
 msgid "Respawn in $0"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "Shape"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "Element"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "Modifier"
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/skills_window.cc
-msgid "Design a skill"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "None"
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "Pick a shape and an element."
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "$0 damage, $1 m reach, ready again after $2 s."
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "It burns for $0 a second, for $1 s."
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "It slows a monster to half speed for $0 s."
-msgstr ""
-
-#: client/ui/design_window.cc client/ui/social_page.cc
-msgid "Its name"
-msgstr ""
-
-#: client/ui/design_window.cc server/world/world_combat.cc
-msgid "You've designed that skill already."
-msgstr ""
-
-#: client/ui/design_window.cc server/world/world_combat.cc
-msgid "You have as many designed skills as you can keep."
-msgstr ""
-
-#: client/ui/design_window.cc
-msgid "You can design $0 more skill."
-msgid_plural "You can design $0 more skills."
-msgstr[0] ""
-
-#: client/ui/design_window.cc
-msgid "Design"
 msgstr ""
 
 #: client/ui/duel_window.cc
@@ -739,7 +771,7 @@ msgstr ""
 msgid "Duel"
 msgstr ""
 
-#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc
+#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc client/ui/trade_window.cc
 msgid "Not now"
 msgstr ""
 
@@ -749,6 +781,34 @@ msgstr ""
 
 #: client/ui/events_window.cc
 msgid "Events"
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Playing"
+msgstr ""
+
+#: client/ui/friends_page.cc client/ui/game_menu.cc
+msgid "Friends"
+msgstr ""
+
+#: client/ui/friends_page.cc client/ui/person_menu.cc
+msgid "Add to friends"
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Added"
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
+msgstr ""
+
+#: client/ui/friends_page.cc client/ui/social_page.cc
+msgid "$0 of $1 playing now."
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Name of a player"
 msgstr ""
 
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
@@ -771,9 +831,9 @@ msgstr "แผนที่"
 msgid "Crafting"
 msgstr "การคราฟต์"
 
-#: client/ui/game_menu.cc
-msgid "Party and guild"
-msgstr "ปาร์ตี้และกิลด์"
+#: client/ui/game_menu.cc client/ui/party_window.cc client/ui/social_page.cc
+msgid "Party"
+msgstr ""
 
 #: client/ui/game_menu.cc client/ui/menu.cc
 msgid "Settings"
@@ -837,6 +897,11 @@ msgid "Disband $0, for everyone in it, for good?"
 msgstr ""
 
 #: client/ui/guild_window.cc
+msgid "The $0 aureus in its bank goes to you."
+msgid_plural "The $0 aurei in its bank go to you."
+msgstr[0] ""
+
+#: client/ui/guild_window.cc
 msgid "Disband"
 msgstr ""
 
@@ -897,7 +962,7 @@ msgid "The magic over a gate leads to another land. Tap it to go through."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "W A S D, or the arrows, walk, and Shift runs."
+msgid "W A S D walk, and Shift runs."
 msgstr ""
 
 #: client/ui/help.cc
@@ -921,7 +986,7 @@ msgid "A mount with wings takes off when you hold Space. Space then climbs, and 
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
+msgid "Drag the open ground, or hold the right button, to turn the camera. The arrows turn it too, as Q and E do, and the mouse wheel zooms in and out."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1123,6 +1188,10 @@ msgstr ""
 msgid "You designed it. Ready again after $0 s."
 msgstr ""
 
+#: client/ui/hotbar.cc client/ui/skill_creator.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
+msgstr ""
+
 #: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr ""
@@ -1210,7 +1279,7 @@ msgstr ""
 msgid "Contributors"
 msgstr ""
 
-#: client/ui/login_screen.cc
+#: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Back"
 msgstr ""
 
@@ -1392,6 +1461,15 @@ msgid "Skin"
 msgstr ""
 
 #: client/ui/login_screen.cc
+msgid "Eyes"
+msgstr ""
+
+#: client/ui/login_screen.cc
+#, fuzzy
+msgid "Mouth"
+msgstr "ปิดเสียง"
+
+#: client/ui/login_screen.cc
 msgid "Hair"
 msgstr ""
 
@@ -1399,11 +1477,7 @@ msgstr ""
 msgid "Hair color"
 msgstr ""
 
-#: client/ui/login_screen.cc
-msgid "Shirt"
-msgstr ""
-
-#: client/ui/login_screen.cc
+#: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Create"
 msgstr ""
 
@@ -1420,16 +1494,12 @@ msgid "Phase $0 of $1"
 msgstr ""
 
 #: client/ui/map.cc
-msgid "Click a place to walk there. Drag the map to move it, and turn the wheel to come closer."
-msgstr ""
-
-#: client/ui/map.cc
 msgid "Nobody has drawn a map of this land."
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "W A S D, or the arrows"
-msgstr "W A S D หรือปุ่มลูกศร"
+msgid "W A S D"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Walk, and dash on a double tap"
@@ -1438,6 +1508,10 @@ msgstr "เดิน กดสองครั้งติดกันเพื�
 #: client/ui/menu.cc client/ui/viewer_window.cc
 msgid "Run"
 msgstr "วิ่ง"
+
+#: client/ui/menu.cc
+msgid "Walk backwards, and with Shift turn round and run"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Space"
@@ -1476,8 +1550,8 @@ msgid "Walk there"
 msgstr "เดินไปยังจุดนั้น"
 
 #: client/ui/menu.cc
-msgid "Click someone"
-msgstr "คลิกตัวละคร"
+msgid "Click someone, or F beside them"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Talk, learn or take a quest"
@@ -1504,12 +1578,17 @@ msgid "Go through it"
 msgstr "ผ่านประตูไป"
 
 #: client/ui/menu.cc
-msgid "Q and E, or hold the right button"
+#, fuzzy
+msgid "Drag the ground, or with the right button"
 msgstr "Q และ E หรือกดปุ่มเมาส์ขวาค้าง"
 
 #: client/ui/menu.cc
 msgid "Turn the camera"
 msgstr "หมุนกล้อง"
+
+#: client/ui/menu.cc
+msgid "The arrows, or Q and E"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Mouse wheel"
@@ -1564,6 +1643,14 @@ msgid "Stats for nerds, and the world as its wires"
 msgstr "ดูสถิติทางเทคนิคและโลกแบบโครงลวด"
 
 #: client/ui/menu.cc
+msgid "Cmd or Ctrl with 1 to 8, in the menu"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Its tabs, from the top"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Enter"
 msgstr "Enter"
 
@@ -1598,6 +1685,15 @@ msgstr "จอยสติ๊กมุมซ้ายล่าง"
 #: client/ui/menu.cc
 msgid "Walk, and pushed far, run"
 msgstr "เดิน ดันจอยออกไปไกลเพื่อวิ่ง"
+
+#: client/ui/menu.cc
+#, fuzzy
+msgid "The stick, a little toward you"
+msgstr "จอยสติ๊กมุมซ้ายล่าง"
+
+#: client/ui/menu.cc client/ui/viewer_window.cc
+msgid "Walk backwards"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Tap the ground"
@@ -1712,15 +1808,11 @@ msgid "Take your time, and tell me what you like."
 msgstr ""
 
 #: client/ui/merchant_window.cc
-msgid "Buy"
-msgstr ""
-
-#: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."
 msgstr ""
 
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
-msgid "You haven't that much gold."
+msgid "You haven't that many aurei."
 msgstr ""
 
 #: client/ui/nerd_window.cc
@@ -1931,10 +2023,6 @@ msgstr ""
 msgid "Anti-aliasing"
 msgstr ""
 
-#: client/ui/party_window.cc client/ui/social_page.cc
-msgid "Party"
-msgstr ""
-
 #: client/ui/party_window.cc
 msgid "Join a party?"
 msgstr ""
@@ -1943,12 +2031,48 @@ msgstr ""
 msgid "$0 asks you to join their party."
 msgstr ""
 
+#: client/ui/person_menu.cc
+msgid "Whisper"
+msgstr ""
+
+#: client/ui/person_menu.cc client/ui/trade_window.cc
+msgid "Trade"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Ask to duel"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Invite to the party"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Invite to the guild"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Remove from friends"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Report"
+msgstr ""
+
 #: client/ui/player_frame.cc
 msgid "$0 of $1, level $2"
 msgstr ""
 
 #: client/ui/player_frame.cc
 msgid "Experience: $0 / $1"
+msgstr ""
+
+#: client/ui/players_near.cc
+msgid "Players nearby"
+msgstr ""
+
+#: client/ui/players_near.cc
+msgid "There's nobody around right now. A town is a good place to meet others."
 msgstr ""
 
 #: client/ui/quest_page.cc client/ui/quest_window.cc
@@ -1962,10 +2086,6 @@ msgstr ""
 
 #: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "Go back to the $0"
-msgstr ""
-
-#: client/ui/quest_page.cc client/ui/quest_window.cc
-msgid "$0 of $1 met"
 msgstr ""
 
 #: client/ui/quest_page.cc
@@ -1985,11 +2105,19 @@ msgid "Turned in."
 msgstr ""
 
 #: client/ui/quest_page.cc
+msgid "Watch again"
+msgstr ""
+
+#: client/ui/quest_page.cc
 msgid "Give up"
 msgstr ""
 
 #: client/ui/quest_page.cc
 msgid "Give up $0? What you've killed for it goes too."
+msgstr ""
+
+#: client/ui/quest_page.cc
+msgid "Give up $0? You'd have to visit the places again."
 msgstr ""
 
 #: client/ui/quest_page.cc
@@ -2006,10 +2134,6 @@ msgid "Take the quest"
 msgstr ""
 
 #: client/ui/quest_window.cc
-msgid "$0 of $1 killed"
-msgstr ""
-
-#: client/ui/quest_window.cc
 msgid "Turn it in"
 msgstr ""
 
@@ -2022,9 +2146,26 @@ msgid "Kill $0"
 msgstr ""
 
 #: client/ui/quest_window.cc
+msgid "Visit $0 place"
+msgid_plural "Visit $0 places"
+msgstr[0] ""
+
+#: client/ui/quest_window.cc
 msgid "Meet $0 person"
 msgid_plural "Meet $0 people"
 msgstr[0] ""
+
+#: client/ui/quest_window.cc
+msgid "$0 of $1 killed"
+msgstr ""
+
+#: client/ui/quest_window.cc
+msgid "$0 of $1 visited"
+msgstr ""
+
+#: client/ui/quest_window.cc
+msgid "$0 of $1 met"
+msgstr ""
 
 #. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
@@ -2058,6 +2199,10 @@ msgstr "หมุนตามกล้อง"
 #: client/ui/settings_page.cc
 msgid "Minimap"
 msgstr "แผนที่ย่อ"
+
+#: client/ui/settings_page.cc
+msgid "Compass"
+msgstr ""
 
 #: client/ui/settings_page.cc
 msgid "Events window"
@@ -2131,12 +2276,139 @@ msgstr "ดนตรี"
 msgid "Mute"
 msgstr "ปิดเสียง"
 
+#: client/ui/skill_creator.cc
+msgid "Throws the target up. The next two moves hit it harder there."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Carries you to the target. The next move lands harder."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Hits all around you, hardest out of the air."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Hits all around you."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Repeats from side to side without losing strength."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Reaches the farthest."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+#, fuzzy
+msgid "In the air"
+msgstr "หมุนกล้อง"
+
+#: client/ui/skill_creator.cc
+msgid "Out of the leap"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Again, weaker"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Finishing blow"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "$0 damage, ready again after $1 s."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "It burns for $0 a second, for $1 s."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "It slows a monster to half speed for $0 s."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Shape"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Element"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Modifier"
+msgstr ""
+
+#: client/ui/skill_creator.cc client/ui/social_page.cc
+msgid "Its name"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "You have it, on $0."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "You have it. It's with your skills."
+msgstr ""
+
+#: client/ui/skill_creator.cc server/world/world_combat.cc
+msgid "You have as many designed skills as you can keep."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "You can design $0 more skill."
+msgid_plural "You can design $0 more skills."
+msgstr[0] ""
+
+#: client/ui/skill_creator.cc
+msgid "Pick two to five moves. Each goes on from the one before."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Take it out"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "A new skill"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "The moves decide how hard it hits and how long it rests."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Moves"
+msgstr ""
+
+#: client/ui/skill_creator.cc
+#, fuzzy
+msgid "Spell"
+msgstr "Space"
+
+#: client/ui/skill_creator.cc
+msgid "Five moves are the most. Click one below the figure to take it out."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "Click a move to add it at the end."
+msgstr ""
+
+#: client/ui/skill_creator.cc
+msgid "None"
+msgstr ""
+
 #: client/ui/skills_window.cc
 msgid "Trainers teach skills, and they go here."
 msgstr ""
 
 #: client/ui/skills_window.cc client/ui/viewer_window.cc
 msgid "Emotes"
+msgstr ""
+
+#: client/ui/skills_window.cc
+msgid "Design a skill"
 msgstr ""
 
 #: client/ui/skills_window.cc
@@ -2152,11 +2424,15 @@ msgid "Drag it to the bar, or press a number to put it there."
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "You're in no party. Asking someone starts one."
+msgid "Ask them to join"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Level $0, leads"
+msgid "Asked"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Leave the party"
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2164,11 +2440,19 @@ msgid "Someone playing here"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Ask them to join"
+msgid "You're in no party. Asking someone starts one."
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Leave the party"
+msgid "You see the health of the others, and where they are on the map."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "You share one copy of a dungeon."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Level $0, leads"
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2180,7 +2464,15 @@ msgid "Found the guild"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "$0 of $1 playing now."
+msgid "A line that starts with /g goes to all members, wherever they are."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "All members can put aurei in the bank, and the leader takes them out."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "The leader can take the guild to war with another one, with /war and its name."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2196,6 +2488,51 @@ msgid "$0 left"
 msgstr ""
 
 #: client/ui/social_page.cc
+msgid "Leave the guild"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Disband the guild"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Bank"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Members"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "How many"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Put in"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Take out"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Nobody has put aurei in yet. All members can, and the leader takes them out."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Someone who is gone"
+msgstr ""
+
+#: client/ui/social_page.cc
+#, fuzzy
+msgid "on its way"
+msgstr "ทิ้งไอเทมลงพื้น"
+
+#: client/ui/social_page.cc
+msgid "Ask them in"
+msgstr ""
+
+#: client/ui/social_page.cc
 msgid "Make an officer"
 msgstr ""
 
@@ -2205,18 +2542,6 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Remove from the guild"
-msgstr ""
-
-#: client/ui/social_page.cc
-msgid "Ask them in"
-msgstr ""
-
-#: client/ui/social_page.cc
-msgid "Leave the guild"
-msgstr ""
-
-#: client/ui/social_page.cc
-msgid "Disband the guild"
 msgstr ""
 
 #: client/ui/talk_window.cc
@@ -2365,6 +2690,14 @@ msgid "Tip"
 msgstr ""
 
 #: client/ui/trade_window.cc
+msgid "Trade?"
+msgstr ""
+
+#: client/ui/trade_window.cc
+msgid "$0 asks to trade."
+msgstr ""
+
+#: client/ui/trade_window.cc
 msgid "Trade with $0"
 msgstr ""
 
@@ -2373,7 +2706,7 @@ msgid "You offer"
 msgstr ""
 
 #: client/ui/trade_window.cc
-msgid "gold"
+msgid "aurei"
 msgstr ""
 
 #: client/ui/trade_window.cc
@@ -2402,10 +2735,6 @@ msgstr ""
 
 #: client/ui/trainer_window.cc
 msgid "Known"
-msgstr ""
-
-#: client/ui/trainer_window.cc
-msgid "Learn"
 msgstr ""
 
 #: client/ui/viewer_window.cc
@@ -2453,10 +2782,6 @@ msgid "Fire"
 msgstr ""
 
 #: client/ui/viewer_window.cc
-msgid "Viewer"
-msgstr ""
-
-#: client/ui/viewer_window.cc
 msgid "Search"
 msgstr ""
 
@@ -2466,6 +2791,10 @@ msgstr ""
 
 #: client/ui/viewer_window.cc
 msgid "Creatures"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Cinematics"
 msgstr ""
 
 #: client/ui/viewer_window.cc
@@ -2613,7 +2942,7 @@ msgstr ""
 msgid "You're talking too fast, so nobody heard that."
 msgstr ""
 
-#: server/net/chat_service.cc server/world/guilds.cc
+#: server/net/chat_service.cc server/net/guild_service.cc server/storage/guilds.cc
 msgid "You're in no guild."
 msgstr ""
 
@@ -2629,7 +2958,7 @@ msgstr ""
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr ""
 
-#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc
+#: server/net/chat_service.cc server/net/friend_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/net/player_actions.cc server/world/inventory.cc
 msgid "You're doing that too fast."
 msgstr ""
 
@@ -2642,6 +2971,26 @@ msgid "You're muted for $0 more minute."
 msgid_plural "You're muted for $0 more minutes."
 msgstr[0] ""
 
+#: server/net/friend_service.cc server/net/guild_service.cc
+msgid "$0 came online."
+msgstr ""
+
+#: server/net/friend_service.cc server/net/guild_service.cc
+msgid "$0 went offline."
+msgstr ""
+
+#: server/net/friend_service.cc server/storage/players.cc
+msgid "Nobody in $0 is called that."
+msgstr ""
+
+#: server/net/friend_service.cc
+msgid "$0 is on your friends list now."
+msgstr ""
+
+#: server/net/friend_service.cc
+msgid "$0 is off your friends list."
+msgstr ""
+
 #: server/net/game_masters.cc
 msgid "You've summoned $0."
 msgstr ""
@@ -2652,6 +3001,10 @@ msgstr ""
 
 #: server/net/game_masters.cc
 msgid "You've sworn $0 to $1."
+msgstr ""
+
+#: server/net/game_masters.cc
+msgid "The quests of $0 start over."
 msgstr ""
 
 #: server/net/game_masters.cc
@@ -2703,6 +3056,10 @@ msgstr ""
 
 #: server/net/guild_service.cc
 msgid "$0 joined $1."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 took $1 out of the guild's bank."
 msgstr ""
 
 #. $2 is who leads the guild after them.
@@ -2761,14 +3118,6 @@ msgid "The war between $0 and $1 is over."
 msgstr ""
 
 #: server/net/guild_service.cc
-msgid "$0 came online."
-msgstr ""
-
-#: server/net/guild_service.cc
-msgid "$0 went offline."
-msgstr ""
-
-#: server/net/guild_service.cc
 msgid "Nobody else in your guild is online."
 msgstr ""
 
@@ -2809,6 +3158,14 @@ msgstr ""
 msgid "$0 left the party."
 msgstr ""
 
+#: server/net/party_service.cc
+msgid "Your guild is at war, and you've left your party for the guild's."
+msgstr ""
+
+#: server/net/party_service.cc
+msgid "Your guild is at war, and you're in its party."
+msgstr ""
+
 #: server/net/player_actions.cc
 msgid "I can't think of a story right now."
 msgstr ""
@@ -2847,8 +3204,125 @@ msgstr ""
 msgid "The duel's off, as the world moves to its next instance."
 msgstr ""
 
-#: server/storage/players.cc
-msgid "Nobody in $0 is called that."
+#: server/storage/friends.cc
+msgid "You can't add yourself to your friends."
+msgstr ""
+
+#: server/storage/friends.cc
+msgid "Your friends list is full, with $0 friend."
+msgid_plural "Your friends list is full, with $0 friends."
+msgstr[0] ""
+
+#: server/storage/friends.cc
+msgid "They're on your friends list already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Your guild is at war already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "$0 is at war already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "They're not in your guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Guild names are 3 to 24 characters long."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Guild names are letters, with one space between words."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's a guild called that in $0 already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "You're in a guild already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only officers and the leader can ask someone in."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "They've been asked to join a guild."
+msgstr ""
+
+#: server/storage/guilds.cc server/world/parties.cc
+msgid "Nobody's asked you, or it's run out."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "That guild is gone."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "$0 is full."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "The leader makes members officers, and officers members."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader changes ranks."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "To go, leave the guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "The leader removes officers and members, and officers members."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Nobody's removed from a guild at war until the war's over."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader disbands the guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "A guild at war can't be disbanded until the war's over."
+msgstr ""
+
+#: server/storage/guilds.cc server/world/bags.cc
+msgid "Say how many aurei."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes aurei out of the bank."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "The bank has $0."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes the guild to war."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's no guild called $0 in $1."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Your guild can't go to war with itself."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "You've asked $0 already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Nobody leaves a guild at war until the war's over."
 msgstr ""
 
 #: server/world/bags.cc
@@ -2872,7 +3346,7 @@ msgstr ""
 msgid "There's nobody to drop it."
 msgstr ""
 
-#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/trades.cc
+#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/seating.cc server/world/trades.cc
 msgid "There's nothing there."
 msgstr ""
 
@@ -2917,6 +3391,14 @@ msgstr ""
 msgid "A delivery from the webshop, $0, for $1."
 msgstr ""
 
+#: server/world/bags.cc
+msgid "You can't carry the $0 from the guild's bank, so it waits until there's room."
+msgstr ""
+
+#: server/world/bags.cc
+msgid "You got $0 from the guild's bank."
+msgstr ""
+
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
 #: server/world/bags.cc
 msgid "The $0 dropped $1."
@@ -2925,6 +3407,11 @@ msgstr ""
 #. $0 is how long, as "30 seconds".
 #: server/world/bags.cc
 msgid "Somebody else earned that. Others can take it in $0."
+msgstr ""
+
+#. $0 is the faction that did it, as "Fortuna", and $1 a standard in Campus Martius, as "Eagle", whose boss was behind it.
+#: server/world/barriers.cc
+msgid "$0 has broken the barrier of the $1."
 msgstr ""
 
 #. $0 is the faction that took it, as "Concordia", and $1 a standard in Campus Martius, as "Eagle".
@@ -2959,12 +3446,36 @@ msgstr ""
 msgid "You're too far away from the gate."
 msgstr ""
 
-#: server/world/copies.cc server/world/townsfolk.cc server/world/world_helpers.h
+#: server/world/copies.cc server/world/delve.cc server/world/townsfolk.cc server/world/world_helpers.h
 msgid "You can't, while you're dead."
 msgstr ""
 
 #: server/world/copies.cc
 msgid "This gate opens once you've reached the land behind it on foot or by air."
+msgstr ""
+
+#: server/world/copies.cc
+msgid "The time in here is over, and you're outside the gate again."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "There's no use for that now."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "You're too far away for that."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "That's done already."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "That was the wrong one. Something wakes up."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "All the doors in here are open now."
 msgstr ""
 
 #: server/world/dueling.cc server/world/trading.cc
@@ -3028,102 +3539,6 @@ msgstr ""
 msgid "You went too far from the flag."
 msgstr ""
 
-#: server/world/guilds.cc
-msgid "Your guild is at war already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "$0 is at war already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "They're not in your guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Guild names are 3 to 24 characters long."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Guild names are letters, with one space between words."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's a guild called that in $0 already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "You're in a guild already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only officers and the leader can ask someone in."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "They've been asked to join a guild."
-msgstr ""
-
-#: server/world/guilds.cc server/world/parties.cc
-msgid "Nobody's asked you, or it's run out."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "That guild is gone."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "$0 is full."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "The leader makes members officers, and officers members."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader changes ranks."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "To go, leave the guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "The leader removes officers and members, and officers members."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Nobody's removed from a guild at war until the war's over."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader disbands the guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "A guild at war can't be disbanded until the war's over."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader takes the guild to war."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's no guild called $0 in $1."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Your guild can't go to war with itself."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "You've asked $0 already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Nobody leaves a guild at war until the war's over."
-msgstr ""
-
 #: server/world/inventory.cc
 msgid "You can't wear that."
 msgstr ""
@@ -3142,6 +3557,10 @@ msgid "There's no such place."
 msgstr ""
 
 #: server/world/inventory.cc
+msgid "There's no room in your bag for the $0."
+msgstr ""
+
+#: server/world/inventory.cc
 msgid "That stack is full."
 msgstr ""
 
@@ -3151,6 +3570,10 @@ msgstr ""
 
 #: server/world/inventory.cc
 msgid "There aren't that many there."
+msgstr ""
+
+#: server/world/inventory.cc
+msgid "The bank is still counting what you put in before."
 msgstr ""
 
 #: server/world/parties.cc
@@ -3234,7 +3657,7 @@ msgstr ""
 msgid "You caught $0."
 msgstr ""
 
-#: server/world/professions.cc server/world/world.cc
+#: server/world/professions.cc server/world/seating.cc server/world/world.cc
 msgid "You can't, while you're using a skill."
 msgstr ""
 
@@ -3333,6 +3756,16 @@ msgstr ""
 msgid "You've met $0 of $1 for $2."
 msgstr ""
 
+#. $0 is the quest, and $1 an NPC, as "Guard".
+#: server/world/quests.cc
+msgid "You've seen what $0 asks for. Go back to the $1."
+msgstr ""
+
+#. $0 is how many places have been visited, $1 how many there are, and $2 the quest.
+#: server/world/quests.cc
+msgid "You've been to $0 of $1 places for $2."
+msgstr ""
+
 #: server/world/quests.cc
 msgid "Nobody here takes that quest."
 msgstr ""
@@ -3340,6 +3773,11 @@ msgstr ""
 #. $0 is the quest, $1 how many people it asks to meet, and $2 how many have been met.
 #: server/world/quests.cc
 msgid "$0 has $1 people to meet, and you've met $2."
+msgstr ""
+
+#. $0 is the quest, $1 how many places it asks to visit, and $2 how many have been visited.
+#: server/world/quests.cc
+msgid "$0 has $1 places to visit, and you've been to $2."
 msgstr ""
 
 #. $0 is the quest, $1 how many kills it asks for, and $2 how many there have been.
@@ -3354,6 +3792,11 @@ msgstr ""
 #. $0 is the quest, and $1 its prizes, as "100 experience and a Bone".
 #: server/world/quests.cc
 msgid "You've done $0, for $1."
+msgstr ""
+
+#. $0 and $1 are quests, of which a player can do one.
+#: server/world/quests.cc
+msgid "You've chosen $0, which closes $1."
 msgstr ""
 
 #: server/world/quests.cc
@@ -3376,6 +3819,18 @@ msgstr ""
 
 #: server/world/scene.cc
 msgid "You stopped making $0."
+msgstr ""
+
+#: server/world/seating.cc server/world/world.cc
+msgid "You can't, while you're riding."
+msgstr ""
+
+#: server/world/seating.cc
+msgid "You're too far away to sit there."
+msgstr ""
+
+#: server/world/seating.cc
+msgid "Somebody sits there already."
 msgstr ""
 
 #: server/world/townsfolk.cc
@@ -3445,7 +3900,7 @@ msgid "The items offered aren't all there any more."
 msgstr ""
 
 #: server/world/trades.cc
-msgid "The gold offered isn't all there any more."
+msgid "The aurei offered aren't all there any more."
 msgstr ""
 
 #: server/world/trades.cc
@@ -3453,7 +3908,7 @@ msgid "There isn't room for the trade in one of the bags."
 msgstr ""
 
 #: server/world/trades.cc server/world/world_helpers.h
-msgid "That's more gold than can be carried."
+msgid "That's more aurei than can be carried."
 msgstr ""
 
 #: server/world/trading.cc
@@ -3513,8 +3968,9 @@ msgstr ""
 msgid "You need a pet in your pet slot for that."
 msgstr ""
 
+#. $0 is a player and $1 an animal of a town, as "Marmalade".
 #: server/world/world.cc
-msgid "You can't, while you're riding."
+msgid "$0 pets $1."
 msgstr ""
 
 #: server/world/world.cc server/world/world_movement.cc
@@ -3530,11 +3986,27 @@ msgid "$0 rolls $1 (1 to $2)."
 msgstr ""
 
 #: server/world/world_combat.cc
+msgid "$0 takes a weapon in each hand."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "$0 takes a weapon held in both hands."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "A skill takes two to five moves, and one of them has to hit."
+msgstr ""
+
+#: server/world/world_combat.cc
 msgid "A skill takes a shape, an element and at most one modifier."
 msgstr ""
 
 #: server/world/world_combat.cc
 msgid "You can design that from level $0."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "You've designed that skill already."
 msgstr ""
 
 #: server/world/world_combat.cc
@@ -3558,6 +4030,21 @@ msgstr ""
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1 and $2 other. It rises again in $3."
 msgid_plural "The $0 has fallen to $1 and $2 others. It rises again in $3."
+msgstr[0] ""
+
+#: server/world/world_combat.cc
+msgid "The $0 has fallen."
+msgstr ""
+
+#. $1 is who took the most of its health.
+#: server/world/world_combat.cc
+msgid "The $0 has fallen to $1."
+msgstr ""
+
+#. $1 is who took the most of its health, and $2 how many others helped.
+#: server/world/world_combat.cc
+msgid "The $0 has fallen to $1 and $2 other."
+msgid_plural "The $0 has fallen to $1 and $2 others."
 msgstr[0] ""
 
 #: server/world/world_combat.cc
@@ -3590,6 +4077,10 @@ msgstr ""
 
 #: server/world/world_helpers.h
 msgid "You can't, while you're flying."
+msgstr ""
+
+#: server/world/world_helpers.h
+msgid "You have to get up first."
 msgstr ""
 
 #. The last two of a list, such as what a monster dropped.
@@ -3707,6 +4198,36 @@ msgctxt "land"
 msgid "Crypt"
 msgstr ""
 
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Speak with the sexton"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Light the braziers in the maze"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Defeat the Bell Ringer"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Toll the bells, from the smallest to the largest"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Defeat the Buried King"
+msgstr ""
+
 #. A land's name, which "The $0" makes a title.
 #: data/world.txtpb
 msgctxt "land"
@@ -3772,6 +4293,180 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 3"
 msgid "by the apothecary"
+msgstr ""
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "on the way to the east gate"
+msgstr ""
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 6"
+msgid "by the armory"
+msgstr ""
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "in the grass past the crossroads"
+msgstr ""
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "behind the gate"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Kindlewick, a week ago"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Osric Penn was plowing the field beyond the lake when the blade struck a patch of black corruption the size of a door."
+msgstr ""
+
+#. Who speaks in a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Osric Penn"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "The corners were too exact for a hand to have made them. I fetched the carpenter, and by evening the two of us agreed that the corner was true and both squares were off."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "The next morning the patch was gone, and the field looked as it had the week before."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "That week a horse at the edge of the wood walked the same small circle for an hour, until it charged the people who had come to look."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "You came down the road to Kindlewick a few days later."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 1"
+msgid "Hello! You've picked a strange week to arrive. Settle in first, and then I'd like to hear what you make of it all."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "Wenfold, on the north road"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "There should have been forty houses here, with a well, an inn, and a dog that slept in the middle of the road."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "Then the light went, and the ground turned black in two rows along the road."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "Each patch was about as wide as a house."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 2"
+msgid "A moment later the grass was back. The hedge of the first field met the hedge of the last, and the road was shorter by the length of a village."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "The standing glass"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "It looked as if it had been broken for centuries, and the ash around it was as smooth as if somebody had put it there that morning."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "The Ash Warden's reflection had raised its hand a moment after the Warden did."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "Yours raised its hand first."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "Then the pane lit up, and for a few seconds all the hills were drawn in thin lines."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 3"
+msgid "When they had faded, the reflection turned to leave a moment before you did."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "The clockmaker wound the carrier in the autumn, and it goes where it was told to go. Forty stops, in the grass, before sunrise."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "At the eleventh one, somebody took the bread."
+msgstr ""
+
+#. Who speaks in a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "Maud Tilling"
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "Good morning! It's early with the bread today. Or I'm late, I can't tell anymore with this road."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "There was grass behind her, and grass in front of her, and she wiped her boots before she stepped back."
+msgstr ""
+
+#. A line of a cinematic.
+#: data/cinematics.txtpb
+msgctxt "cinematic 4"
+msgid "This is my door. It's green. It was there when I went out for candles."
 msgstr ""
 
 #. An item's name.
@@ -3855,27 +4550,27 @@ msgstr[0] ""
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "Ash Buckler"
+msgid "Ash Shield"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 7"
-msgid "an Ash Buckler"
-msgid_plural "$0 Ash Bucklers"
+msgid "an Ash Shield"
+msgid_plural "$0 Ash Shields"
 msgstr[0] ""
 
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "Linen Shirt"
+msgid "Plain Jacket"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 8"
-msgid "a Linen Shirt"
-msgid_plural "$0 Linen Shirts"
+msgid "a Plain Jacket"
+msgid_plural "$0 Plain Jackets"
 msgstr[0] ""
 
 #. An item's name.
@@ -3920,14 +4615,14 @@ msgstr[0] ""
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "Bone Buckler"
+msgid "Bone Shield"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 12"
-msgid "a Bone Buckler"
-msgid_plural "$0 Bone Bucklers"
+msgid "a Bone Shield"
+msgid_plural "$0 Bone Shields"
 msgstr[0] ""
 
 #. An item's name.
@@ -4582,19 +5277,6 @@ msgstr[0] ""
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 63"
-msgid "Olive Wreath"
-msgstr ""
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 63"
-msgid "an Olive Wreath"
-msgid_plural "$0 Olive Wreaths"
-msgstr[0] ""
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 64"
 msgid "Concordia Gambeson"
 msgstr ""
@@ -4643,19 +5325,6 @@ msgstr ""
 msgctxt "item 67"
 msgid "a Concordia Cloak"
 msgid_plural "$0 Concordia Cloaks"
-msgstr[0] ""
-
-#. An item's name.
-#: data/items.txtpb
-msgctxt "item 68"
-msgid "Fortuna Diadem"
-msgstr ""
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 68"
-msgid "a Fortuna Diadem"
-msgid_plural "$0 Fortuna Diadems"
 msgstr[0] ""
 
 #. An item's name.
@@ -4712,19 +5381,6 @@ msgstr[0] ""
 
 #. An item's name.
 #: data/items.txtpb
-msgctxt "item 73"
-msgid "Laurel Wreath"
-msgstr ""
-
-#. So many of an item, as the servers say it: $0 is how many.
-#: data/items.txtpb
-msgctxt "item 73"
-msgid "a Laurel Wreath"
-msgid_plural "$0 Laurel Wreaths"
-msgstr[0] ""
-
-#. An item's name.
-#: data/items.txtpb
 msgctxt "item 74"
 msgid "Victoria Breastplate"
 msgstr ""
@@ -4775,6 +5431,136 @@ msgid "a Victoria Cloak"
 msgid_plural "$0 Victoria Cloaks"
 msgstr[0] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "Linen Shirt"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 78"
+msgid "a Linen Shirt"
+msgid_plural "$0 Linen Shirts"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "Shopkeeper's Apron"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "a Shopkeeper's Apron"
+msgid_plural "$0 Shopkeeper's Aprons"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "Healer's Robe"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "a Healer's Robe"
+msgid_plural "$0 Healer's Robes"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "Scholar's Gown"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "a Scholar's Gown"
+msgid_plural "$0 Scholar's Gowns"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "Storyteller's Gown"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "a Storyteller's Gown"
+msgid_plural "$0 Storyteller's Gowns"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "Steward's Doublet"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "a Steward's Doublet"
+msgid_plural "$0 Steward's Doublets"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "Straw Hat"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "a Straw Hat"
+msgid_plural "$0 Straw Hats"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "Feathered Hat"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "a Feathered Hat"
+msgid_plural "$0 Feathered Hats"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "Scholar's Cap"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "a Scholar's Cap"
+msgid_plural "$0 Scholar's Caps"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "Wool Smock"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "a Wool Smock"
+msgid_plural "$0 Wool Smocks"
+msgstr[0] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -4814,7 +5600,7 @@ msgstr ""
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 8"
-msgid "Searing Arc"
+msgid "Phoenix Arc"
 msgstr ""
 
 #. A skill's name.
@@ -4851,12 +5637,6 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 11"
 msgid "Tempest Flurry"
-msgstr ""
-
-#. A skill's name.
-#: data/skills.txtpb
-msgctxt "skill 13"
-msgid "Cyclone"
 msgstr ""
 
 #. A skill's name.
@@ -5051,6 +5831,12 @@ msgctxt "skill 44"
 msgid "Pick a Plant"
 msgstr ""
 
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 49"
+msgid "Woodpecker"
+msgstr ""
+
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
 msgctxt "part 1"
@@ -5229,6 +6015,18 @@ msgstr ""
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
+msgctxt "monster 31"
+msgid "Barrier"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 32"
+msgid "Small Guardian"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
 msgctxt "monster 8"
 msgid "Spider"
 msgstr ""
@@ -5264,6 +6062,13 @@ msgctxt "monster 10"
 msgid "Wildcat"
 msgstr ""
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 10"
+msgid "$0 Wildcat"
+msgid_plural "$0 Wildcats"
+msgstr[0] ""
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 11"
@@ -5288,6 +6093,13 @@ msgctxt "monster 14"
 msgid "Grove Stag"
 msgstr ""
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 14"
+msgid "$0 Grove Stag"
+msgid_plural "$0 Grove Stags"
+msgstr[0] ""
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 25"
@@ -5299,6 +6111,13 @@ msgstr ""
 msgctxt "monster 15"
 msgid "Tusked Boar"
 msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 15"
+msgid "$0 Tusked Boar"
+msgid_plural "$0 Tusked Boars"
+msgstr[0] ""
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -5323,6 +6142,13 @@ msgstr ""
 msgctxt "monster 19"
 msgid "Magma Beetle"
 msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 19"
+msgid "$0 Magma Beetle"
+msgid_plural "$0 Magma Beetles"
+msgstr[0] ""
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -5372,10 +6198,59 @@ msgctxt "monster 27"
 msgid "Sleepless Scholar"
 msgstr ""
 
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 27"
+msgid "$0 Sleepless Scholar"
+msgid_plural "$0 Sleepless Scholars"
+msgstr[0] ""
+
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 28"
 msgid "Wild Griffin"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 29"
+msgid "Bell Ringer"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 29 skill 1"
+msgid "Passing Bell"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 29 skill 2"
+msgid "Hammer Sweep"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 30"
+msgid "Buried King"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 1"
+msgid "Royal Decree"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 2"
+msgid "Kingsguard Cleave"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 3"
+msgid "Grave Lance"
 msgstr ""
 
 #. An NPC's name.
@@ -5418,6 +6293,12 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 5"
 msgid "Storyteller"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 5"
+msgid "The Librarian at Candlemere is expecting you. Take the gate at the Tapers, and ask about the two copies."
 msgstr ""
 
 #. An NPC's name.
@@ -5468,6 +6349,12 @@ msgctxt "npc 11"
 msgid "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
 msgstr ""
 
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 11"
+msgid "The Ash Warden is waiting for you in the Ashlands. Go back to the Meadows, and take the gate to the Ashlands at the Tapers. Tell the Warden that I've kept all three copies open at the same page."
+msgstr ""
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 12"
@@ -5484,6 +6371,72 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 13"
 msgid "Marmalade"
+msgstr ""
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "Farmer"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 14"
+msgid "I'm plowing again. I go around the line, which makes for a crooked field, and I've decided that I can live with a crooked field."
+msgstr ""
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Villager"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Good morning! I only went out for candles. Is this still the road to Wenfold? It used to be a lot longer."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "Did you ask them? The Merchant is behind the counter at this hour, the Trainer is by the armory, and Osric will be on the way to the east gate, looking at his boots."
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 15"
+msgid "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my own front step, after all."
+msgstr ""
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 16"
+msgid "Bread Carrier"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 16"
+msgid "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
+msgstr ""
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "Sexton"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "I shut the doors below, and I can tell you how they open. Light the four braziers in the maze and the gate to the bells goes up. Get past the Ringer, and then toll the bells from the smallest to the largest. I tried another order once, and the whole floor got up."
 msgstr ""
 
 #. A quest's name.
@@ -5579,7 +6532,7 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Come and have a look, looking is free! The monsters out there carry gold, don't ask me why, and I'll happily take it off your hands."
+msgid "Come and have a look, looking is free! The monsters out there carry aurei, don't ask me why, and I'll happily take them off your hands."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.
@@ -5597,13 +6550,499 @@ msgstr ""
 #. What a quest's giver says once it's done.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "There you are! Now you know who to ask when you need something, and they know your face. Here's a bit of gold to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+msgid "There you are! Now you know who to ask when you need something, and they know your face. Here are a few aurei to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "The Field beyond the Lake"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "I'm Osric Penn, and you'll have heard what I hit with the plow. I haven't been back since, and people have started asking me whether I made it up. Would you walk out past the lake and look at the furrow for me? I'd rather hear it from someone who hasn't seen it before."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "The field beyond the lake"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 5"
+msgid "So the furrow runs straight across, and the grass beyond it stands in rows. That's what I saw as well, and I've been plowing that field since I was ten. People have started to call it the Fault, after that line. I'm glad it isn't just me."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "Two Squares"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "The carpenter still has both squares hanging on the wall, and won't use either. I'd like to know who else has seen the corruption before I go back out there. The Guard keeps a count of it by the gate, and the Healer has been treating people for something."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "Osric sent you? I've got eleven reports on the board, and nine of them are from the last two weeks. They come from the wood, from the pasture and from under a floor in town."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "What bothers me is that they agree with each other. When people make things up, one of them always has a dragon in it. All eleven say black squares, gone by morning."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "I've dressed four of those burns by now. They're cold to the touch, they have a straight edge, and they close by themselves before the next day."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "The shepherd had a scar on that hand since childhood, and I've known that scar for years. It went away with the burn. I don't have a word for a wound that takes an older one with it."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 6"
+msgid "Eleven, and the Healer's four on top of that. I don't know whether that makes me feel better. The carpenter has made a new square by now, and it disagrees with both of the old ones."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 7"
+msgid "What Walks in Circles"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 7"
+msgid "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on its hide, don't fight it alone."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 7"
+msgid "The path is quiet again. One of the hunters told me the stags had worn a ring into the grass, and it was the same size as the one the horse left. I measured both, and I'd have been happier if they had been different."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "Cold Burns"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "The shepherd remembers two places from that night, the pasture south of the river and the spot where the road goes into the southern wood. I'd like to know what the ground looks like there now. Take these potions with you, and please don't touch it if it's still black."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "The pasture south of the river"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "The road into the southern wood"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 8"
+msgid "Green grass in both places, then, and no sign of a fire. I compared the shepherd's hand with my notes this morning. I had written that the scar was on the left, and the shepherd says it was on the right. One of us is wrong, and I was very sure."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The Road to Wenfold"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "I used to tell a story about the baker of Wenfold, and last night I couldn't finish it. Wenfold is a village on the north road, forty houses or so, between the mill bridge and the crossroads. Would you go there and ask how it ends? Start at the crossroads, and you'll see the first roofs from there."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The mill bridge"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The crossroads on the north road"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 9"
+msgid "The bridge, and then the crossroads, with grass in between? I had lunch there in the autumn. There was a well, and a dog that slept in the road, and carts had to go around it. A village doesn't just go away. Sit down for a moment, I think I need to as well."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Names for the Houses"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "I want to write Wenfold down while we still can. Most people in this town have a cousin there. Ask the Merchant who bought from the stall, ask the Trainer about the students, and ask the Farmer who lived in the first house on the left. I'll put the names next to one another."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Wenfold? Of course, I sold them candles for years. There was a woman with a green door who took two dozen at a time, and her name was... give me a moment."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "That's odd. I have her in my book. Two dozen candles, paid in full, and where the name should be the page is just clean. I don't leave names out, it's how I get my money."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Three of my students came from Wenfold. Good kids, always late, because it was an hour on foot. I still set out eight practice swords in the morning, and then I put three of them back."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "I couldn't tell you what they looked like. I can tell you how each of them held a sword."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "First house on the left was my cousin's. I helped build the roof, two summers ago. I could draw you the beams."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Don't ask me for the name, though. I've been standing here all morning, trying to get to it."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 10"
+msgid "Candles, three practice swords and a roof. Everybody remembers what they did for those people, and nobody can say who they were. The Librarian at Candlemere keeps a history of the Meadows. The gate at the Tapers leads there, so please go and see what the book says."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 11"
+msgid "Two Copies"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 11"
+msgid "The Storyteller sent you about Wenfold? Then you should know that I have two copies of A History of the Meadows, from the same press. One lists five villages on the north road, and the other lists four. A third copy went down to the cellar with the Sleepless Scholars, who don't give books back. Get past three of them, and I'll have it."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 11"
+msgid "Thank you. I've read all three side by side now. The third one has five villages and a blank half page, as long as the part about Wenfold in the first. The ink hasn't faded, because there was no ink. The Ash Warden wrote to me about something in the Ashlands that wasn't there last year. I think you should see it."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 12"
+msgid "Beetles on the Trail"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 12"
+msgid "The Librarian writes that you can look at a thing and tell it as it was. Good, because something stands out there, north of the second bend, and I'd like another pair of eyes on it. The beetles have come up out of the rock since then and sit all over the trail. Clear five of them, and we can talk about the rest."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 12"
+msgid "That will do for the trail. I've walked it for twenty years, and those beetles used to run from the heat of a torch. Now they gather on that side of the hill, all of them facing the same way. I've stopped telling people that part."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "Marks in the Ash"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "I left a mark at both bends of the trail when I went out there. I'd like you to walk from the first one to the second and count your steps. I counted sixty-one on the way out, and fifty-four on the way back."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "The mark at the first bend"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "The mark at the second bend"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 13"
+msgid "Fifty-four, both ways? Then it has settled on a number, and I don't know whether that's better. Drink something before you go on, because there's no shade between the second bend and the glass."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "The Standing Glass"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised its hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "The standing glass, north of the second bend"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 14"
+msgid "Before you did? No, don't say it again, I heard you. I'll write it down the way you told me, and I'll send one page to the Librarian and one to Kindlewick. If one of them comes back with a line missing, we'll at least know where to look. You've done more here than anybody had a right to ask."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "Forty Stops"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The Warden's page came this morning with all its lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk its round past the crossroads and see who's out there?"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The first stop of the bread carrier"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "The eleventh stop of the bread carrier"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 15"
+msgid "A woman at the eleventh stop, with a loaf under her arm? And she said good morning, as if it was a Tuesday? I've walked past that spot a dozen times this month. Go back and talk to her, please, before she's gone as well."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Two Dozen Candles"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "I'm Maud Tilling, from the green door. I went out for candles, and when I came home the road was short and my house wasn't there. Nobody in town knows me, and I've known them all for years. Would you ask the Merchant, the Trainer and Osric again for me, and tell them my name?"
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Two dozen candles and a green door, yes, that's in my book. What did you say she was called? Wait. Let me write that down before I lose it."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Maud Tilling. Look, it fits the gap. I'll check again first thing tomorrow, and if it's still there, she gets the next two dozen for free. Don't tell anybody that I said that."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Tilling? She used to walk the boys over when it snowed, and she'd stand at the back and tell them to keep their elbows in. She was right about the elbows, too."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "I still can't get to their faces. But that's one more thing than I had this morning. Tell her that the practice swords are still out."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "Maud brought us soup when we did my cousin's roof. Soup, in that heat! We ate all of it, because you don't say no to Maud."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "And my cousin sat right next to me with the bowl on his knees, and his name was... no. It was nearly there. Ask me again tomorrow, would you?"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 16"
+msgid "It was barley soup, and they asked for more. You see, they do know me, it just takes them a while. Have one of my candles. My mother put one in the window at night, so that they could find their way back. I asked her who, and she said that she'd forgotten to ask her mother."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The Baker of Wenfold"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "She lived next door to the baker? Then she knows how it ends! I've been trying to finish that story since the first snow. I get as far as the big loaf, and then there's nothing there. Go and ask her, please, and try to remember it word for word."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The big loaf, yes. He'd bet the miller that he could bake one the size of a cow. He won, and then it didn't fit through the door. They had to take out the front wall of the bakery to get it into the street."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "It fed all forty houses for a week. He had no wall and no money for a mason, and it was the middle of winter. The next morning there was a stone on his step, and then another one. Everybody who'd had a slice brought him one."
+msgstr ""
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "You can still see it, all the stones are different. Well, you could. He's got my cake tin, by the way. If you run into him, tell him I haven't forgotten."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 17"
+msgid "The stones! They each brought him a stone. I had him moving away at the end, can you imagine? Sit down, it's getting dark, and I'd like to tell it from the beginning while I've still got all of it."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The Night Watch"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "I'd shut the warp gates today, if the other two let me. Until then, I want people on the old watch again. Would you walk round the wall for me, past all four gates? People sleep better when they know that somebody's up."
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The north gate"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The east gate"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The south gate"
+msgstr ""
+
+#. A place that a quest asks to visit.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "The west gate"
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 18"
+msgid "All four, and quiet? Good. My grandmother sat up in this town with a candle, and hers did too. I asked her once what they were watching for, and she told me to eat my dinner. I'll put you down for the watch, then. Thank you."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Still There in the Morning"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "Everything has a price, and I can't find the price of this, and it's keeping me up at night. The black ground is gone by morning. The boars, though, keep their squares until they drop. Bring down five of them, and scrape off whatever you can."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 19"
+msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your aurei, a deal's a deal. I'm going to lock up the table."
+msgstr ""
+
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Torches in the Pasture"
+msgstr ""
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "The fire went out in squares, and half the town laughed. I can live with that. What I can't do is sit here and talk about it for three more evenings. The wildcats that have it come down to the sheep at night. Take down five of them. It won't end the Fault, but the shepherd can sleep."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 20"
+msgid "Five. Good. Did one of them have the squares on it? And it stood there for a moment before it jumped, as if it was waiting to be told? Yes. That's what I saw too, and I haven't told anybody. Keep that sword clean."
 msgstr ""
 
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 1"
-msgid "Carve a Bone Buckler"
+msgid "Carve a Bone Shield"
 msgstr ""
 
 #. A recipe's name.
@@ -5639,7 +7078,7 @@ msgstr ""
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 7"
-msgid "Temper an Ash Buckler"
+msgid "Temper an Ash Shield"
 msgstr ""
 
 #. A recipe's name.
@@ -5771,7 +7210,7 @@ msgstr ""
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 29"
-msgid "Face an Ash Buckler with Obsidian"
+msgid "Face an Ash Shield with Obsidian"
 msgstr ""
 
 #. A recipe's name.
@@ -5918,6 +7357,42 @@ msgctxt "hair"
 msgid "Bald"
 msgstr ""
 
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Bob"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Swept back"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Topknot"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Plait"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Spiky"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Curls"
+msgstr ""
+
 #. A build, a character's shape.
 #: data/rig.txtpb
 msgctxt "build"
@@ -5941,3 +7416,12 @@ msgstr ""
 msgctxt "build"
 msgid "Heavy"
 msgstr ""
+
+#~ msgid "Party and guild"
+#~ msgstr "ปาร์ตี้และกิลด์"
+
+#~ msgid "W A S D, or the arrows"
+#~ msgstr "W A S D หรือปุ่มลูกศร"
+
+#~ msgid "Click someone"
+#~ msgstr "คลิกตัวละคร"

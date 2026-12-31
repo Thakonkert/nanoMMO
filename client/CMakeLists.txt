@@ -92,6 +92,7 @@ add_library(nanommo_client_core
   figures/wings.cc
   i18n/messages.cc
   i18n/names.cc
+  i18n/thai.cc
   i18n/translations.cc
   net/inbox.cc
   net/interpolation.cc
@@ -710,6 +711,7 @@ add_executable(nanommo_client_tests
   figures/weapons_test.cc
   figures/wings_test.cc
   i18n/messages_test.cc
+  i18n/thai_test.cc
   i18n/translations_test.cc
   net/authorities_test.cc
   net/datagrams_test.cc

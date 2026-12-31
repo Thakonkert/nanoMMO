@@ -64,9 +64,10 @@ struct Language {
 /// Generated from nanommo.pot.
 inline constexpr std::string_view kPseudo = "pseudo";
 
-inline constexpr std::array<Language, 3> kLanguages = {{
+inline constexpr std::array<Language, 4> kLanguages = {{
     {"", "English"},
     {"ro", "Română"},
+    {"th", "ไทย"},
     {"pseudo", "Pseudo"},
 }};
 

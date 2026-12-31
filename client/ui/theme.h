@@ -51,9 +51,11 @@ void ShareIcons();
 /// Sets the frame's pixels per point on all fonts. ImGui sets them on a font as
 /// it's pushed, and ImDrawList::AddText() takes fonts that haven't been.
 void ShareDensity();
-/// others fills in missing glyphs. ImGui's font if the file can't be read.
+/// others and thai fill in missing glyphs. ImGui's font if the file can't be
+/// read.
 ImFont* LoadFont(const std::string& folder, const char* file,
-                 const char* others = nullptr);
+                 const char* others = nullptr, const char* thai = nullptr,
+                 float thai_scale = 1.0f);
 
 std::string FontFolder();
 
