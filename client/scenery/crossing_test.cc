@@ -6,6 +6,7 @@
 #include <raylib.h>
 #include "gtest/gtest.h"
 
+#include "client/render/camera.h"
 #include "client/scenery/carpentry.h"
 #include "common/content/crossing.h"
 #include "common/content/world.h"
@@ -112,4 +113,23 @@ TEST(CrossingScene, SwingsTheBannersClearOfTheirPosts) {
     }
   }
   EXPECT_EQ(banners, 2);
+}
+
+TEST(CrossingScene, KeepsTheCameraBeforeTheClothOfABanner) {
+  const nanommo::world::Land meadows = nanommo::LandOf(World(), 0);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(World(), 0));
+  const nanommo::CrossingScene scene = nanommo::RaiseCrossing(terrain, meadows);
+  int banners = 0;
+  for (const nanommo::Raised& piece : scene.pieces) {
+    for (const nanommo::HungLine& line : piece.parts.lines) {
+      ++banners;
+      for (const Vector3 way :
+           {Vector3{1.0f, 0.0f, 0.0f}, Vector3{0.0f, 0.0f, 1.0f}}) {
+        const Vector3 before = {line.from.x - 5.0f * way.x, line.from.y - 0.5f,
+                                line.from.z - 5.0f * way.z};
+        EXPECT_LT(nanommo::ClearFor(before, way, 10.0f, scene.bulks), 6.0f);
+      }
+    }
+  }
+  EXPECT_EQ(banners, 3);
 }
