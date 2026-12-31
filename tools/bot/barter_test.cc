@@ -7,6 +7,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/items.h"
 
 namespace {
 
@@ -73,6 +74,29 @@ TEST(Barter, TakesItsStackBackWhenTheyTakeTheirs) {
   const auto offer = nanommo::Barter(Costs(), Bag(), trade);
   ASSERT_TRUE(offer && offer->has_offer());
   EXPECT_EQ(offer->offer().bag_size(), 0);
+}
+
+TEST(Barter, MakesRoomWithWhatItHasTwice) {
+  nanommo::protocol::Inventory bag;
+  for (uint32_t slot = 0; slot < nanommo::kBagSlots; ++slot) {
+    (*bag.mutable_bag())[slot] = Of(100 + slot);
+  }
+  nanommo::protocol::Trade trade;
+  (*trade.mutable_theirs()->mutable_bag())[3] = Of(kFound);
+  EXPECT_FALSE(nanommo::InTheWayOfTrade(bag, trade));
+
+  for (const uint32_t slot : {4u, 9u, 20u}) {
+    (*bag.mutable_bag())[slot] = Of(kFound);
+  }
+  (*bag.mutable_bag())[30] = Of(105);
+  EXPECT_EQ(nanommo::InTheWayOfTrade(bag, trade), 20u);
+  (*trade.mutable_yours()->mutable_bag())[20] = Of(kFound);
+  EXPECT_FALSE(nanommo::InTheWayOfTrade(bag, trade));
+  (*trade.mutable_theirs()->mutable_bag())[5] = Of(kCheap);
+  EXPECT_EQ(nanommo::InTheWayOfTrade(bag, trade), 9u);
+
+  bag.mutable_bag()->erase(9);
+  EXPECT_FALSE(nanommo::InTheWayOfTrade(bag, trade));
 }
 
 TEST(Barter, KnowsWhatTheMerchantsAsk) {
