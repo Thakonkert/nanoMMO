@@ -584,6 +584,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   std::vector<Figure> figures = animator_.Update(drawn, step_, ground_.get());
   PlaceFigures(figures);
+  attention_.Update(figures, step_);
   UpdateHarvests(connection);
   for (Figure& figure : figures) {
     figure.harvested.reset();

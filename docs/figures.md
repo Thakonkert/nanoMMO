@@ -295,6 +295,25 @@ them, and its clips keep up. The client smooths positions between server ticks.
 
 ![A player runs over the dunes of the Ashlands with a foot on the ground](screens/run.webp)
 
+#### Where people look
+
+People turn their heads to whoever comes near (`Attention`, `client/figures/attention.h`). It runs on the client,
+once a frame after the figures have their places, and adds to `Figure::glance`. A quarter of that turn is the chest's
+and the rest the head's.
+
+| Who | Looks at | While |
+|---|---|---|
+| Townsfolk | The nearest player | Standing or walking |
+| Players | Their target, or else the nearest player or NPC | Standing, without an emote, a harvest or a rod in the water |
+
+- A look begins within 5 m (`kNotices`) and ends past 6.5 m (`kLoses`), or once someone else is 1.5 m closer. Without
+  that gap a head would flick between two people at the same distance.
+- They see 110° to each side (`kSees`) and turn their heads up to 57° (`kTurns`).
+- The first look takes 5 s. After it they look away for 6 s and back for 2.5 s, since being stared at is uncanny. A
+  target is watched all the time.
+- They look up 0.15 to 0.75 s after someone comes near, by their id, and a square full of people doesn't turn
+  as one.
+
 #### Held poses
 
 A figure holds a pose for several frames, which drawn films do to save drawings and which gives a game the
