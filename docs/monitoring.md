@@ -146,6 +146,7 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   least 1.9 m, and the crowd reaches 3.6 m plus 1.55 m times the square root of its size. A group
   whose places are blocked by a wall, a tree or water moves closer or round the player, and a bot
   steps aside where somebody already stands within 0.8 m.
+- A group stands at least 1.6 m from the campfires of the town, which burn within 0.8 m (`CanStand`).
 - A bot that stands faces the center of its group, one of its members, the player or, if it is
   alone, somebody near or the view, and picks anew after 7 to 21 s. Since the server faces a player
   where it moves, a turn is a row of steps of a centimeter (`Turning`). Groups shift by up to half a

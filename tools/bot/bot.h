@@ -241,6 +241,8 @@ class Bot {
   const WorldGround* ground_ = nullptr;
   /// The land's in ground_.
   const Terrain* terrain_ = nullptr;
+  /// Of the town of the land.
+  std::vector<Place> fires_;
   std::optional<Trip> trip_;
   /// End of the last walk_to.
   Place heading_;

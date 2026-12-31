@@ -7,7 +7,9 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <span>
 #include <string_view>
+#include <vector>
 
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
@@ -59,10 +61,17 @@ uint32_t RankOf(uint32_t number, float share,
 /// the players who stand. nullopt if all are taken.
 std::optional<Place> Vacant(Place place, uint32_t you,
                             const std::map<uint32_t, protocol::Player>& players,
-                            const WorldGround* ground);
+                            const WorldGround* ground,
+                            std::span<const Place> fires = {});
 
-/// nullptr counts all ground as walkable.
-bool CanStand(const WorldGround* ground, Place place);
+/// Whether the ground is walkable and out of reach of the fires. nullptr counts
+/// all ground as walkable.
+bool CanStand(const WorldGround* ground, Place place,
+              std::span<const Place> fires = {});
+
+/// The campfires in the town of a land, in world coordinates.
+std::vector<Place> CampfiresOf(const world::World& lands, int land,
+                               const Terrain& terrain);
 
 /// Turns on the spot by steps of a centimeter, since the server faces a player
 /// where it moves.
@@ -98,6 +107,7 @@ class Follower {
     uint32_t you = 0;
     /// For CanStand().
     const WorldGround* ground = nullptr;
+    std::span<const Place> fires = {};
     std::optional<Place> foe = std::nullopt;
     /// The bot sits or strokes its pet, which a turn would end.
     bool still = false;

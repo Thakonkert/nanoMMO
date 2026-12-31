@@ -10,6 +10,7 @@
 #include <map>
 #include <numbers>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -52,6 +53,10 @@ constexpr float kLinger = 2.4f;
 
 // Meters that the followed player gets away before the crowd moves along.
 constexpr float kSlack = 4.5f;
+
+// Meters from the middle of a campfire. It burns within kFireReach (0.8), and a
+// bot shifts its feet.
+constexpr float kClearOfFire = 1.6f;
 
 // Radians. Hysteresis of the facing, and the turn per tick.
 constexpr float kLooksAway = 0.35f;
@@ -243,7 +248,24 @@ uint32_t RankOf(uint32_t number, float share, Clock::time_point now) {
   return rank;
 }
 
-bool CanStand(const WorldGround* ground, Place place) {
+std::vector<Place> CampfiresOf(const world::World& lands, int land,
+                               const Terrain& terrain) {
+  std::vector<Place> fires;
+  if (land < lands.lands_size()) {
+    for (const world::Place& fire : lands.lands(land).town().campfires()) {
+      fires.push_back(terrain.InWorld({.x = fire.x(), .z = fire.z()}));
+    }
+  }
+  return fires;
+}
+
+bool CanStand(const WorldGround* ground, Place place,
+              std::span<const Place> fires) {
+  if (std::ranges::any_of(fires, [&](Place fire) {
+        return Between(place, fire) < kClearOfFire;
+      })) {
+    return false;
+  }
   if (ground == nullptr) {
     return true;
   }
@@ -254,9 +276,10 @@ bool CanStand(const WorldGround* ground, Place place) {
 
 std::optional<Place> Vacant(Place place, uint32_t you,
                             const std::map<uint32_t, protocol::Player>& players,
-                            const WorldGround* ground) {
+                            const WorldGround* ground,
+                            std::span<const Place> fires) {
   const auto free = [&](Place at) {
-    return CanStand(ground, at) &&
+    return CanStand(ground, at, fires) &&
            std::ranges::none_of(players, [&](const auto& other) {
              return other.first != you &&
                     other.second.motion() == protocol::MOTION_IDLE &&
@@ -364,7 +387,7 @@ void Follower::Settle(const Sight& sight) {
     for (const float turn : {0.0f, 0.4f, -0.4f, 0.9f, -0.9f}) {
       const Place middle = middle_at(share, turn);
       fits = std::ranges::all_of(members, [&](const CrowdSpot& member) {
-        return CanStand(sight.ground, at(middle, member));
+        return CanStand(sight.ground, at(middle, member), sight.fires);
       });
       if (fits) {
         middle_ = middle;
@@ -511,8 +534,9 @@ void Follower::Look(const Sight& sight, Place me, float yaw,
                              : kElbows);
         });
     if (taken) {
-      place_ = Vacant(place_, sight.you, sight.players, sight.ground)
-                   .value_or(place_);
+      place_ =
+          Vacant(place_, sight.you, sight.players, sight.ground, sight.fires)
+              .value_or(place_);
       settled_ = false;
     }
   }
