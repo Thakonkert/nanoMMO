@@ -14,7 +14,7 @@
 #include "asio/post.hpp"
 
 #include "common/protocol/nanommo.pb.h"
-#include "server/net/threads.h"
+#include "server/telemetry/threads.h"
 
 namespace nanommo {
 

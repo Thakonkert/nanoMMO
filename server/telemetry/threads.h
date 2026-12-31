@@ -1,5 +1,5 @@
-#ifndef NANOMMO_SERVER_NET_THREADS_H_
-#define NANOMMO_SERVER_NET_THREADS_H_
+#ifndef NANOMMO_SERVER_TELEMETRY_THREADS_H_
+#define NANOMMO_SERVER_TELEMETRY_THREADS_H_
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -29,4 +29,4 @@ inline void NameThisThread(const char* name) {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_SERVER_NET_THREADS_H_
+#endif  // NANOMMO_SERVER_TELEMETRY_THREADS_H_

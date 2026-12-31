@@ -67,9 +67,12 @@ rankings show each player's world. The bots connect to port 7777 of their host a
 A world's rules are the library `nanommo_world`, which needs no database or network. It has `World`,
 with its players, monsters and NPCs and their levels, trades (`server/world/trades.h`), duels
 (`server/world/duels.h`), guild wars (`server/world/wars.h`), where players have been (`server/world/history.h`), who is
-near whom (`server/net/interest.h`), what each player is shown (`server/net/shown.h`) and what inputs do
+near whom (`server/world/cells.h`), what each player is shown (`server/net/shown.h`) and what inputs do
 (`server/world/inputs.h`). The world server links it with MySQL, Redis, Consul and the rest around it, and
 other programs can run a world with the same rules, as the client does [offline](web.md#offline).
+
+Guilds and the openings of Campus Martius go straight to MySQL and Redis, and their code is in `server/storage/`
+with that of the players. The world gets from them what its rules ask for, such as the guild on a `Player`.
 
 | In `server/net/shown.h` | |
 |---|---|
@@ -227,7 +230,7 @@ behind the loading screen.
 
 - It is open on its hours from `data/campus.txtpb`, daily at 19:00 UTC with 30 minutes of lobbies
   and then 30 of fighting, and when an admin or game master opens it until a time held in Redis's
-  `campus:<world>`, which Redis drops as the call ends (`server/world/battles.h`, `scripts/campus.sh`,
+  `campus:<world>`, which Redis drops as the call ends (`server/storage/battles.h`, `scripts/campus.sh`,
   `/battle` in the chat). The value is the closing second, or the closing second and the second the
   fight starts, separated by a space, for a call with lobbies. It works out which once a second in
   its tick (`OpeningAt`, in `common/content/campus.h`) and logs changes as "Campus Martius is open

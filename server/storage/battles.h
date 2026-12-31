@@ -1,5 +1,5 @@
-#ifndef NANOMMO_SERVER_WORLD_BATTLES_H_
-#define NANOMMO_SERVER_WORLD_BATTLES_H_
+#ifndef NANOMMO_SERVER_STORAGE_BATTLES_H_
+#define NANOMMO_SERVER_STORAGE_BATTLES_H_
 
 #include <cstdint>
 #include <string>
@@ -31,4 +31,4 @@ class Battles {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_SERVER_WORLD_BATTLES_H_
+#endif  // NANOMMO_SERVER_STORAGE_BATTLES_H_

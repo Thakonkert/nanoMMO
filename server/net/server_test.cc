@@ -39,10 +39,10 @@
 #include "server/login/accounts.h"
 #include "server/login/characters.h"
 #include "server/net/chat_feed.h"
+#include "server/storage/battles.h"
+#include "server/storage/guilds.h"
 #include "server/testing/test_content.h"
 #include "server/testing/test_services.h"
-#include "server/world/battles.h"
-#include "server/world/guilds.h"
 #include "server/world/inventory.h"
 #include "server/world/walking.h"
 

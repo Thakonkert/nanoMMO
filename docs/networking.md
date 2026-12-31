@@ -81,8 +81,9 @@ Each tick, the server sends a player the players and monsters near them (interes
 Sending the whole world grows with the square of the player count, while most of it would be hidden
 in the fog.
 
-- `server/net/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs as they
-  spawn and when one walks into another cell. A player gets their own cell and two cells out in each direction
+- `Cells` (`server/world/cells.h`) sorts players and monsters into 32 m cells per tick, and the NPCs as they
+  spawn and when one walks into another cell. `Views` (`server/net/interest.h`) puts together what the players of a
+  cell are sent. A player gets their own cell and two cells out in each direction
   (`kInterestCells`), which covers everyone within 64 m and some further out. Units therefore come
   into view beyond the 50 m nameplate range, partly in the fog. A monster in a cell that no player
   receives thinks once a second instead of per tick (`Watched`), and a monster looks for players in
@@ -195,7 +196,7 @@ events, delivered once each, which the client floats over their unit as combat t
   keeping the kinds it counts (`ForAnalytics`) and dropping the blows, which come a second or so apart per
   player in a fight.
 - After the world, the server sends a player the events in their copy of the land from cells near
-  theirs (`Near` in `server/net/interest.h`), the cells they receive units from, in one message a tick
+  theirs (`Near` in `server/world/cells.h`), the cells they receive units from, in one message a tick
   over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the
   world gives a TCP client the units first. Over UDP an event can arrive before its world, and the
   client draws its number once the unit has arrived.

@@ -8,8 +8,8 @@
 
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
-#include "server/net/interest.h"
 #include "server/net/shown.h"
+#include "server/world/cells.h"
 
 namespace nanommo {
 

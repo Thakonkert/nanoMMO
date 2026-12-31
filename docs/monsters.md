@@ -105,7 +105,7 @@ picks, which spreads the far monsters over the twenty ticks
 - A far monster takes a second in one step, in which it can walk up to 2.2 m at once, past a tree
   trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
 - A thinking monster looks for a target among the players in its cell and the eight round it
-  (`Around` in `server/net/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
+  (`Around` in `server/world/cells.h`), since its sight is a few metres and a cell 32 m. A player who has
   hurt it is chased from its threat table wherever they are within its chase.
 - `World::Step` goes through the players and then the monsters and has them act for the time that has
   passed, which is the [Update Method](https://gameprogrammingpatterns.com/update-method.html) pattern

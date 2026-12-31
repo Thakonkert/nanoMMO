@@ -11,10 +11,10 @@
 #include "server/login/tokens.h"
 #include "server/storage/database.h"
 #include "server/storage/friends.h"
+#include "server/storage/guilds.h"
 #include "server/storage/players.h"
 #include "server/storage/redis.h"
 #include "server/telemetry/metrics.h"
-#include "server/world/guilds.h"
 
 namespace nanommo {
 

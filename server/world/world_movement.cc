@@ -11,9 +11,9 @@
 
 #include "common/content/skills.h"
 #include "common/protocol/messages.h"
-#include "server/net/interest.h"
 #include "server/world/air.h"
 #include "server/world/bodies.h"
+#include "server/world/cells.h"
 #include "server/world/field.h"
 #include "server/world/walking.h"
 #include "server/world/world.h"

@@ -14,9 +14,9 @@
 #include "common/protocol/nanommo.pb.h"
 #include "server/login/accounts.h"
 #include "server/login/characters.h"
+#include "server/storage/guilds.h"
 #include "server/storage/players.h"
 #include "server/testing/test_services.h"
-#include "server/world/guilds.h"
 #include "server/world/inventory.h"
 
 namespace nanommo {

@@ -1,4 +1,4 @@
-#include "server/world/storyteller.h"
+#include "server/net/storyteller.h"
 
 #include <latch>
 #include <memory>
@@ -10,7 +10,7 @@
 #include "asio/post.hpp"
 #include "nlohmann/json.hpp"
 
-#include "server/net/threads.h"
+#include "server/telemetry/threads.h"
 
 namespace nanommo {
 
