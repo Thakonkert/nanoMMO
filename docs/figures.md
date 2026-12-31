@@ -144,9 +144,13 @@ a joint the rig lacks.
 - `Lit` in `client/figures/hair.cc` puts light on the hair. Half of the locks have a stretch in the full
   color of the hair, at a height and of a length picked by the lock, and the rest of the hair is at 86% of it.
   It does this in four ways, and the id of a character picks one, for two people with the same hairstyle and
-  color to differ.
+  color to differ. The shader gives it half of its strength.
+- `FlatHair` in `client/shaders/flat.glsl` draws strands on the hair and the beard, in a darker and a lighter tone.
+  They run down on all sides from a crown 3.5 cm behind the middle of the head, as noise over the angle around it
+  that is stretched along the height. The color of the hair picks where they lie, and how far they bend from
+  nearly straight to waves. They fade out from 10 to 24 m from the camera.
 
-  ![Six hairstyles and colors, with lighter patches on other locks for each](screens/hair.webp)
+  ![Six hairstyles and colors from the front and the back, with strands that run down from the crown](screens/hair.webp)
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
@@ -423,7 +427,7 @@ marks still on a figure that moves and as large on a small creature as on a big 
 colors of the light and the shade, and fade out between 14 and 30 m from the camera, past which the shader
 skips the work.
 
-![Four players in cloth, armor and cloaks, and below them a skeleton, a stag and a bone hound, with folds, scratches, stains and strokes of hide](screens/wear.webp)
+![Eight players in steel, mail, cloth and cloaks from the front and the back, and below them a skeleton, a stag and a bone hound, with folds, scratches, stains and strokes of hide](screens/wear.webp)
 
 | Surface | Told by | Marks |
 |---|---|---|
