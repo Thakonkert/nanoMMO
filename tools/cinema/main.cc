@@ -17,6 +17,7 @@
 
 #include "client/cinematics/stage.h"
 #include "client/figures/characters.h"
+#include "client/render/glsl.h"
 #include "common/content/content.h"
 #include "common/content/film.h"
 #include "common/content/world.h"
@@ -208,6 +209,7 @@ int main(int argc, char** argv) {
   options.out = argv[2];
   std::set<std::string> wanted;
   bool sized = false;
+  std::string folder = nanommo::ContentFolder();
   for (int i = 3; i < argc; ++i) {
     const std::vector<std::string> pair = absl::StrSplit(argv[i], '=');
     if (pair.size() != 2) {
@@ -229,6 +231,10 @@ int main(int argc, char** argv) {
       options.tall = value == "1";
     } else if (key == "still") {
       options.still = std::strtof(value.c_str(), nullptr);
+    } else if (key == "content") {
+      folder = value;
+    } else if (key == "shaders") {
+      nanommo::ReadGlslFrom(value);
     } else {
       std::cerr << "nanommo_cinema: unknown key " << key << '\n';
       return 2;
@@ -239,7 +245,7 @@ int main(int argc, char** argv) {
     options.height = 1920;
   }
 
-  const auto content = nanommo::ReadContent(nanommo::ContentFolder());
+  const auto content = nanommo::ReadContent(folder);
   if (!content.ok()) {
     std::cerr << "nanommo_cinema: " << content.status().message() << '\n';
     return 1;
