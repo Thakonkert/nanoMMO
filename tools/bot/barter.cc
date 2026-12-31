@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 
+#include "common/content/items.h"
 #include "common/content/npcs.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -76,6 +77,30 @@ std::optional<protocol::TradeAction> Barter(
     return action;
   }
   return std::nullopt;
+}
+
+std::optional<uint32_t> InTheWayOfTrade(const protocol::Inventory& bag,
+                                        const protocol::Trade& trade) {
+  const int taken =
+      bag.bag_size() - trade.yours().bag_size() + trade.theirs().bag_size();
+  if (taken <= static_cast<int>(kBagSlots)) {
+    return std::nullopt;
+  }
+  std::map<uint32_t, int> stacks;
+  for (const auto& [slot, stack] : bag.bag()) {
+    ++stacks[stack.item()];
+  }
+  std::optional<uint32_t> last;
+  int most = 1;
+  for (const auto& [slot, stack] : bag.bag()) {
+    const int count = stacks.at(stack.item());
+    if (!trade.yours().bag().contains(slot) &&
+        (count > most || (count == most && last && slot > *last))) {
+      last = slot;
+      most = count;
+    }
+  }
+  return last;
 }
 
 }  // namespace nanommo

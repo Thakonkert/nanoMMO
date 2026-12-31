@@ -609,6 +609,9 @@ bool Bot::AnswerPeople() {
   }
   if (std::chrono::steady_clock::now() >= trading_until_) {
     input.mutable_trade()->set_cancel(true);
+  } else if (const std::optional<uint32_t> slot =
+                 InTheWayOfTrade(bag_, trade_)) {
+    *input.mutable_item()->mutable_destroy() = InBag(*slot);
   } else if (std::optional<protocol::TradeAction> action =
                  Barter(prices_, bag_, trade_)) {
     *input.mutable_trade() = *std::move(action);

@@ -204,9 +204,10 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   in the square.
 - A bot takes a trade from anyone who asks within reach, and gives the stack of its bag that is worth the
   most without being worth more than what it gets, by the prices of the merchants (`Barter`,
-  `tools/bot/barter.h`). It stands still meanwhile and cancels after 60 s without a change. An invitation to a
-  party is accepted too, and a bot that follows nobody goes with who invited it for 10 minutes. A duel is
-  accepted at the next step of its stroll.
+  `tools/bot/barter.h`). In a full bag it makes room for what it's offered, by destroying one stack at a
+  time of the item that it has the most stacks of (`InTheWayOfTrade`). It stands still meanwhile and cancels
+  after 60 s without a change. An invitation to a party is accepted too, and a bot that follows nobody goes
+  with who invited it for 10 minutes. A duel is accepted at the next step of its stroll.
 - The bots of the town join a faction battle through their herald from three minutes before its fight
   (`Calls` in `tools/bot/campus.h`), and fight there like the bots of `campus`.
 - While the player fights a monster, the followers fight too, as in the table above, and the server runs them

@@ -20,6 +20,12 @@ std::optional<protocol::TradeAction> Barter(
     const std::map<uint32_t, uint32_t>& prices, const protocol::Inventory& bag,
     const protocol::Trade& trade);
 
+/// The bag slot of a stack to destroy for the bag to have room for what's
+/// offered, which is one of an item that the bot has twice. nullopt if there is
+/// room, or no such stack. A bot would pick up again what it drops.
+std::optional<uint32_t> InTheWayOfTrade(const protocol::Inventory& bag,
+                                        const protocol::Trade& trade);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_TOOLS_BOT_BARTER_H_
