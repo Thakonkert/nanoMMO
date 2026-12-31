@@ -769,14 +769,58 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
   }
 }
 
+/// `share` of the way along a smooth curve through the knots.
+Vector2 Through(std::span<const Vector2> knots, float share) {
+  const float at = share * static_cast<float>(knots.size() - 1);
+  const std::size_t k =
+      std::min(static_cast<std::size_t>(at), knots.size() - 2);
+  return GetSplinePointCatmullRom(
+      knots[k > 0 ? k - 1 : 0], knots[k], knots[k + 1],
+      knots[std::min(k + 2, knots.size() - 1)], at - static_cast<float>(k));
+}
+
+/// The bird that the blade draws in the air, 1 from its middle to where a wing
+/// bends down.
+struct DrawnBird {
+  static constexpr int kFeathers = 6;
+  static constexpr std::array<Vector2, 9> kWings = {{{-1.5f, 0.24f},
+                                                     {-1.1f, 0.5f},
+                                                     {-0.66f, 0.58f},
+                                                     {-0.27f, 0.2f},
+                                                     {0.0f, -0.22f},
+                                                     {0.27f, 0.2f},
+                                                     {0.66f, 0.58f},
+                                                     {1.1f, 0.5f},
+                                                     {1.5f, 0.24f}}};
+  static constexpr std::array<Vector2, 5> kNeck = {{{0.0f, -0.3f},
+                                                    {0.07f, 0.06f},
+                                                    {-0.05f, 0.4f},
+                                                    {0.05f, 0.62f},
+                                                    {0.24f, 0.5f}}};
+  static constexpr std::array<Vector2, 4> kPlume = {
+      {{0.0f, -0.2f}, {0.05f, -0.5f}, {0.2f, -0.74f}, {0.42f, -0.8f}}};
+
+  /// The feather that hangs from `share` of the way along both wings.
+  static std::array<Vector2, 3> Feather(float share) {
+    const Vector2 root = Through(kWings, share);
+    const float side = root.x < 0.0f ? -1.0f : 1.0f;
+    // Straight down at the body, and more to the side the further out.
+    const float turned = side * 0.52f * std::abs(root.x);
+    const float length = 0.42f + 0.36f * std::abs(root.x);
+    const Vector2 way{std::sin(turned), -std::cos(turned)};
+    return {{root,
+             Vector2Add(root, Vector2Scale(way, 0.5f * length)),
+             {root.x + way.x * length + side * 0.1f * length,
+              root.y + way.y * length}}};
+  }
+};
+
 void DrawOutline(const Moment& m, float drawn, Canvas& canvas) {
   constexpr float kFades = 0.16f;
   constexpr float kWide = 1.25f;
-  constexpr std::array<Vector2, 5> kBird = {{{-1.0f, 0.1f},
-                                             {-0.55f, 0.62f},
-                                             {0.0f, -0.3f},
-                                             {0.55f, 0.62f},
-                                             {1.0f, 0.1f}}};
+  constexpr float kGrows = 0.18f;
+  // In meters, back round the player as the blade goes.
+  constexpr float kSwept = 0.36f;
   const float gone = std::max((m.age - drawn) / kFades, 0.0f);
   if (drawn <= 0.0f || gone >= 1.0f) {
     return;
@@ -786,26 +830,72 @@ void DrawOutline(const Moment& m, float drawn, Canvas& canvas) {
   const float pushed = 0.95f + 1.8f * gone;
   const Vector3 middle = OnGround(canvas.terrain, m.at,
                                   {ahead.x * pushed, ahead.z * pushed}, 1.4f);
-  std::array<Vector3, 33> line;
-  for (std::size_t i = 0; i < line.size(); ++i) {
-    const std::size_t k = std::min(i / 8, kBird.size() - 2);
-    const Vector2 at = Vector2Lerp(kBird[k], kBird[k + 1],
-                                   static_cast<float>(i - 8 * k) / 8.0f);
-    line[i] = Along(Along(middle, right, kWide * at.x), kUp, kWide * at.y);
-  }
   const Color gold = m.Main();
+  const Color red = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(gold, 0.6f);
+  const auto flame = [&](std::span<const Vector2> knots, Paint paint) {
+    std::array<Vector3, 6 * (DrawnBird::kWings.size() - 1) + 1> points;
+    const std::span<Vector3> line =
+        std::span(points).first(6 * (knots.size() - 1) + 1);
+    for (std::size_t i = 0; i < line.size(); ++i) {
+      const Vector2 at = Through(
+          knots, static_cast<float>(i) / static_cast<float>(line.size() - 1));
+      line[i] = Along(Along(middle, right, kWide * at.x), kUp, kWide * at.y);
+      line[i] = Along(line[i], ahead, -kSwept * at.x * at.x);
+    }
+    paint.style = Strokes::Style::kFlame;
+    paint.bright *= m.calm;
+    paint.left = 1.0f - gone;
+    paint.flow = -2.0f * m.age;
+    PaintLine(canvas, line, paint);
+  };
+  // The blade goes along both wings, and the rest grows from where it was.
+  const float sweep = 0.66f * drawn;
+  const auto grown = [&](float share) {
+    return Smooth(std::clamp((m.age - sweep * share) / kGrows, 0.0f, 1.0f));
+  };
+  const int feathers =
+      std::max(static_cast<int>(std::lround(DrawnBird::kFeathers * m.many)), 2);
+  for (const float side : {-1.0f, 1.0f}) {
+    const uint32_t wing = side < 0.0f ? 0 : 1;
+    for (int f = 0; f < feathers; ++f) {
+      const float in =
+          std::lerp(0.04f, 0.4f,
+                    static_cast<float>(f) / static_cast<float>(feathers - 1));
+      const float share = side < 0.0f ? in : 1.0f - in;
+      flame(DrawnBird::Feather(share),
+            {.wide = 0.15f,
+             .color = ColorLerp(gold, red, 0.65f),
+             .bright = 1.2f,
+             .seed = m.Random(4 + static_cast<uint32_t>(f), wing),
+             .swell = 0.3f,
+             .to = grown(share)});
+    }
+    std::array<Vector2, DrawnBird::kPlume.size()> plume = DrawnBird::kPlume;
+    for (Vector2& knot : plume) {
+      knot.x *= side;
+    }
+    flame(plume, {.wide = 0.2f,
+                  .color = ColorLerp(gold, red, 0.45f),
+                  .bright = 1.3f,
+                  .seed = m.Random(2, wing),
+                  .swell = 0.3f,
+                  .to = grown(0.5f)});
+  }
+  flame(DrawnBird::kNeck, {.wide = 0.24f,
+                           .color = gold,
+                           .bright = 1.5f,
+                           .seed = m.Random(1, 0),
+                           .swell = 0.25f,
+                           .to = grown(0.5f)});
+  const float along = std::min(m.age / sweep, 1.0f);
   for (const auto& [wide, color] :
-       {std::pair{0.36f, gold}, std::pair{0.15f, Hot(gold, 0.9f)}}) {
-    PaintLine(canvas, line,
-              {.style = Strokes::Style::kFlame,
-               .wide = wide,
-               .color = color,
-               .bright = 1.5f * m.calm,
-               .seed = m.Random(3, 0),
-               .full = 0.4f,
-               .to = Smooth(std::min(m.age / (0.66f * drawn), 1.0f)),
-               .left = 1.0f - gone,
-               .flow = -2.0f * m.age});
+       {std::pair{0.3f, gold}, std::pair{0.12f, Hot(gold, 0.9f)}}) {
+    flame(DrawnBird::kWings, {.wide = wide,
+                              .color = color,
+                              .bright = 1.5f,
+                              .seed = m.Random(3, 0),
+                              .full = 0.4f,
+                              .to = along});
   }
 }
 
