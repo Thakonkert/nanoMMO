@@ -12,6 +12,7 @@ nav:
   - Story: story.md
   - Guide:
       - Getting started: getting-started.md
+      - Design guide: design.md
       - The island: island.md
       - Worlds and lands: worlds.md
       - Gameplay:

@@ -8,7 +8,8 @@ out by clang-format and checked by cpplint. `docker build --target lint .` runs 
 sentences) and each language file are up to date, and that the client can show each translation
 ([Translations](translations.md#the-workflow)), and `scripts/layers.py` ([Layers](#layers)).
 
-The same stage runs `scripts/shop.py`. It checks every id and name in `web/config/shop.php`
+The same stage runs `scripts/palette.py check`, which compares the pictures of the [design guide](design.md) with the
+colors in `data/` and in the interface, and `scripts/shop.py`, which checks every id and name in `web/config/shop.php`
 against `data/items.txtpb`. For items the Merchant also sells, the price in aurei must match
 `data/npcs.txtpb`. The shop can sell items the Merchant doesn't carry.
 
