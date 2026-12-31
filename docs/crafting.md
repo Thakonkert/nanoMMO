@@ -24,15 +24,15 @@ profession at or below their level in it.
 | Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
 | Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
 | Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
-| Forge a Greatsword | Weaponsmithing | An Ash Blade and 40 bones | A Greatsword, with 30 damage, 2.6 m of reach and a slower swing, which rolls up to 8 more damage | 3 | 200 | 20 s |
+| Forge a Greatsword | Weaponsmithing | An Ash Blade and 40 bones | A Greatsword, with 38 damage, 2.6 m of reach and a slower swing, which rolls up to 8 more damage | 3 | 200 | 20 s |
 | Carve a Spear | Weaponsmithing | 15 bones | A Spear, with 16 damage, 2.6 m of reach and 5% [accuracy](combat.md#stats) | 1 | 50 | 8 s |
 | Forge a Sabre | Weaponsmithing | The sword and 25 bones | A Sabre, with 17 damage, 1.7 m of reach and a quicker 1.7 s swing, which rolls up to 3 more damage and adds 5% to the chance of a [critical hit](combat.md) | 2 | 100 | 10 s |
 | Forge a Battle Axe | Weaponsmithing | A Bone Sword and 20 bones | A Battle Axe, with 22 damage, 1.7 m of reach and a 2.2 s swing, which rolls up to 4 more damage | 2 | 100 | 12 s |
-| Carve a Crystal Staff | Weaponsmithing | A Spear and a Pale Eel | A Crystal Staff, with 17 damage and 2 m of reach, which rolls up to 3 more damage | 2 | 100 | 10 s |
+| Carve a Crystal Staff | Weaponsmithing | A Spear and a Pale Eel | A Crystal Staff, with 25 damage and 2 m of reach, which rolls up to 3 more damage | 2 | 100 | 10 s |
 | Forge a War Hammer | Weaponsmithing | A Bone Sword and 30 bones | A War Hammer, with 25 damage, 1.6 m of reach and a 2.4 s swing, which rolls up to 5 more damage | 3 | 150 | 14 s |
 | Forge a Morning Star | Weaponsmithing | A War Hammer and 20 bones | A Morning Star, with 26 damage, 1.6 m of reach and a 2.2 s swing, which rolls up to 5 more damage | 3 | 200 | 16 s |
 | Forge a Crystal Sword | Weaponsmithing | A Sabre and 2 Pale Eels | A Crystal Sword, with 21 damage and 2.2 m of reach, which rolls up to 5 more damage | 3 | 200 | 16 s |
-| Forge a Halberd | Weaponsmithing | A Spear, an Ash Blade and 20 bones | A Halberd, with 28 damage, 2.8 m of reach and a 2.6 s swing, which rolls up to 6 more damage | 3 | 200 | 20 s |
+| Forge a Halberd | Weaponsmithing | A Spear, an Ash Blade and 20 bones | A Halberd, with 36 damage, 2.8 m of reach and a 2.6 s swing, which rolls up to 6 more damage | 3 | 200 | 20 s |
 | Brew a Minor Health Potion | Alchemy | 3 bones | 2 Minor Health Potions, which heal 20 each | 1 | 50 | 4 s |
 | Brew a Strength Potion | Alchemy | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 100 | 6 s |
 | Brew a Greater Health Potion | Alchemy | 2 Health Potions and 5 bones | A Greater Health Potion, which heals 100 | 3 | 150 | 6 s |
