@@ -88,6 +88,9 @@ class Characters {
   /// Half of its width and length, in meters.
   Vector2 half() const { return half_; }
 
+  /// The color of most of a monster's body, without its tint.
+  Color coat() const { return coat_; }
+
   bool winged() const {
     return !characters_.empty() && !characters_.front().wings.empty();
   }
@@ -468,6 +471,7 @@ class Characters {
   std::vector<Character> characters_;
   float height_ = 0.0f;
   Vector2 half_{0.3f, 0.3f};
+  Color coat_ = WHITE;
   mutable Outfits outfits_;
   /// Of the figure posed last, from its own space to the model's.
   mutable std::array<Matrix, 2> carried_{};

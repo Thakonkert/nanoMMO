@@ -287,6 +287,31 @@ std::vector<Vector3> Corners(const Model& weapon,
   return corners;
 }
 
+// The color with the most of the surface.
+Color MainColor(const Mesh& mesh) {
+  if (mesh.colors == nullptr) {
+    return WHITE;
+  }
+  const auto* corners = reinterpret_cast<const Vector3*>(mesh.vertices);
+  const auto corner_of = [&mesh](int i) {
+    return mesh.indices != nullptr ? static_cast<int>(mesh.indices[i]) : i;
+  };
+  std::map<std::array<unsigned char, 3>, float> shades;
+  for (int face = 0; face < mesh.triangleCount; ++face) {
+    const int a = corner_of(3 * face);
+    const Vector3 b = corners[corner_of(3 * face + 1)];
+    const Vector3 c = corners[corner_of(3 * face + 2)];
+    const unsigned char* color = mesh.colors + 4 * a;
+    shades[{color[0], color[1], color[2]}] += Vector3Length(Vector3CrossProduct(
+        Vector3Subtract(b, corners[a]), Vector3Subtract(c, corners[a])));
+  }
+  const auto most = std::ranges::max_element(
+      shades, {}, [](const auto& shade) { return shade.second; });
+  return most == shades.end()
+             ? WHITE
+             : Color{most->first[0], most->first[1], most->first[2], 255};
+}
+
 }  // namespace
 
 std::string ContentFolder() { return AppFolder() + "content"; }
@@ -358,6 +383,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   }
   character.scale = height / HeightOf(rig);
   character.bone = body.material() == monsters::BONE;
+  coat_ = MainColor(character.model.meshes[0]);
   const BoundingBox box = GetMeshBoundingBox(character.model.meshes[0]);
   const Vector3 size =
       Vector3Scale(Vector3Subtract(box.max, box.min), 0.5f * character.scale);
@@ -898,21 +924,7 @@ Color Characters::ShadeOf(int bone) const {
   if (characters_.empty() || !characters_[0].pieces.contains(bone)) {
     return WHITE;
   }
-  const Mesh& mesh = characters_[0].pieces.at(bone).model.meshes[0];
-  // By how much of the surface each color has.
-  std::map<std::array<unsigned char, 3>, float> shades;
-  for (int i = 0; i + 2 < mesh.vertexCount; i += 3) {
-    const Vector3* corner = reinterpret_cast<const Vector3*>(mesh.vertices) + i;
-    const unsigned char* color = mesh.colors + 4 * i;
-    shades[{color[0], color[1], color[2]}] += Vector3Length(
-        Vector3CrossProduct(Vector3Subtract(corner[1], corner[0]),
-                            Vector3Subtract(corner[2], corner[0])));
-  }
-  const auto most = std::ranges::max_element(
-      shades, {}, [](const auto& shade) { return shade.second; });
-  return most == shades.end()
-             ? WHITE
-             : Color{most->first[0], most->first[1], most->first[2], 255};
+  return MainColor(characters_[0].pieces.at(bone).model.meshes[0]);
 }
 
 Placing Characters::BoneAt(const Figure& figure, int bone) const {

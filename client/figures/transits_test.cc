@@ -7,6 +7,7 @@
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
+#include "client/figures/lazy_characters.h"
 #include "client/platform/window.h"
 #include "client/scenery/knots.h"
 #include "client/scenery/weather.h"
@@ -36,9 +37,11 @@ class TransitsTest : public testing::Test {
                                     int frames = 1, float clear = 1.0f) {
     for (int frame = 0; frame < frames; ++frame) {
       std::vector<nanommo::Figure> now = figures;
-      transits_.Follow(
-          drawn_, now,
-          {.clear = clear, .knots = *knots_, .weather = *weather_});
+      transits_.Follow(drawn_, now,
+                       {.clear = clear,
+                        .knots = *knots_,
+                        .weather = *weather_,
+                        .monsters = monsters_});
       drawn_ = std::move(now);
       transits_.Update(kFrame);
     }
@@ -48,6 +51,7 @@ class TransitsTest : public testing::Test {
   std::unique_ptr<nanommo::Window> window_;
   std::unique_ptr<nanommo::Knots> knots_;
   std::unique_ptr<nanommo::Weather> weather_;
+  nanommo::LazyCharacters monsters_;
   nanommo::Transits transits_;
   std::vector<nanommo::Figure> drawn_;
 };

@@ -323,6 +323,36 @@ void Facing(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
        color, glow);
 }
 
+/// `along` and `across` reach from the middle to its ends and its sides.
+struct Flake {
+  Vector3 at{};
+  Vector3 along{};
+  Vector3 across{};
+  uint32_t seed = 0;
+};
+
+// Of a ragged outline, with a fold along its middle that shades one side.
+void Torn(const Flake& flake, Color color, float glow) {
+  const auto point = [&flake](float along, float across, uint32_t die) {
+    const float ragged = 0.36f * (Unit(Hash(flake.seed, die)) - 0.5f);
+    const float wide = 0.7f + 0.6f * Unit(Hash(flake.seed, die + 1));
+    return Vector3Add(flake.at,
+                      Vector3Add(Vector3Scale(flake.along, along + ragged),
+                                 Vector3Scale(flake.across, across * wide)));
+  };
+  const Vector3 tip = point(0.9f, 0.12f, 20);
+  const Vector3 stem = point(-0.9f, -0.12f, 22);
+  const auto side = [&](const Vector3& by, Color shade) {
+    Corner(tip, shade, glow);
+    Corner(by, shade, glow);
+    Corner(stem, shade, glow);
+  };
+  const Vector3 high = point(0.35f, 0.95f, 24);
+  const Vector3 low = point(-0.4f, 0.85f, 26);
+  Quad({tip, high, low, stem}, color, glow);
+  side(point(-0.05f, -0.95f, 28), ColorBrightness(color, -0.24f));
+}
+
 void HeartShape(Vector3 at, float half, Vector3 right, Vector3 up,
                 Color color) {
   constexpr int kSides = 20;
@@ -1400,26 +1430,26 @@ void Weather::DrawFlakes(const Camera3D& camera,
                          AwayFromTheEye(at, camera.position);
       const Color color = Faded(ColorLerp(shaded, edge, hot), fade);
       const float glow = 1.0f + 2.5f * hot;
-      if (flakes.shape() == world::Flakes::LEAF) {
-        const float spin = clock_ * (1.5f + 2.0f * Unit(Hash(h, 9))) + phase;
-        const float flutter =
-            0.15f + 0.35f * std::abs(std::cos(clock_ * 4.0f + phase));
-        const Vector3 along =
-            Vector3Add(Vector3Scale(right, size * std::cos(spin)),
-                       Vector3Scale(up, size * std::sin(spin)));
-        const Vector3 across =
-            Vector3Add(Vector3Scale(right, -size * flutter * std::sin(spin)),
-                       Vector3Scale(up, size * flutter * std::cos(spin)));
-        Quad({Vector3Add(at, along), Vector3Add(at, across),
-              Vector3Subtract(at, along), Vector3Subtract(at, across)},
-             color, glow);
-      } else if (flakes.shape() == world::Flakes::DUST) {
+      if (flakes.shape() == world::Flakes::DUST) {
         Glow(at, size * (1.0f + 1.5f * t), camera.position, right, up, color,
              glow);
-      } else {
-        Facing(at, size * (0.6f + 0.4f * std::sin(clock_ * 2.7f + phase)),
-               right, up, color, glow);
+        continue;
       }
+      const bool leaf = flakes.shape() == world::Flakes::LEAF;
+      const float spin =
+          clock_ * (leaf ? 1.5f + 2.0f * Unit(Hash(h, 9)) : 0.8f) + phase;
+      const float open =
+          std::abs(std::cos(clock_ * (leaf ? 4.0f : 2.7f) + phase));
+      const float half = size * (0.65f + 0.6f * Unit(Hash(h, 10)));
+      const float wide =
+          half * (leaf ? 0.2f + 0.4f * open : 0.3f + 0.6f * open);
+      Torn({.at = at,
+            .along = Vector3Add(Vector3Scale(right, half * std::cos(spin)),
+                                Vector3Scale(up, half * std::sin(spin))),
+            .across = Vector3Add(Vector3Scale(right, -wide * std::sin(spin)),
+                                 Vector3Scale(up, wide * std::cos(spin))),
+            .seed = h},
+           color, glow);
     }
   }
   rlEnd();

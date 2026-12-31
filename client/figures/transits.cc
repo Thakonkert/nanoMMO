@@ -8,6 +8,8 @@
 
 #include <raymath.h>
 
+#include "client/figures/characters.h"
+#include "client/figures/lazy_characters.h"
 #include "client/figures/summons.h"
 #include "client/scenery/knots.h"
 #include "client/scenery/weather.h"
@@ -26,17 +28,24 @@ constexpr float kSeen = 0.3f;
 // Radius of the petals of a standing body, as a share of its height.
 constexpr float kWide = 0.17f;
 
-void SendPetals(const Figure& figure, Weather& weather) {
+Color PetalsOf(const Figure& figure, const LazyCharacters& monsters) {
+  const Characters* body =
+      figure.monster ? monsters.Find(figure.kind) : nullptr;
+  return body != nullptr ? ColorTint(body->coat(), figure.color) : figure.color;
+}
+
+void SendPetals(const Figure& figure, const Transits::Frame& frame) {
   const float height = HeightOf(figure);
+  const Color color = PetalsOf(figure, frame.monsters);
   if (figure.to != protocol::MOTION_DEAD) {
-    weather.Scatter(figure.position, kWide * height, height, figure.color);
+    frame.weather.Scatter(figure.position, kWide * height, height, color);
     return;
   }
   // A dead body lies behind its feet.
   const Vector3 ahead = {std::sin(figure.yaw), 0.0f, std::cos(figure.yaw)};
-  weather.Scatter(
+  frame.weather.Scatter(
       Vector3Subtract(figure.position, Vector3Scale(ahead, 0.15f * height)),
-      0.3f * height, 0.7f * height, figure.color);
+      0.3f * height, 0.7f * height, color);
 }
 
 }  // namespace
@@ -60,11 +69,11 @@ void Transits::Follow(const std::vector<Figure>& before,
         figure.dissolve < 1.0f) {
       leaving_.push_back(figure);
       if (figure.dissolve <= 0.0f && !Swallow(figure, frame)) {
-        SendPetals(figure, frame.weather);
+        SendPetals(figure, frame);
       }
     } else if (found != here.end() && figure.dissolve <= 0.0f &&
                found->second->dissolve > 0.0f) {
-      SendPetals(*found->second, frame.weather);
+      SendPetals(*found->second, frame);
     }
   }
   for (Figure& figure : now) {
@@ -105,7 +114,7 @@ void Transits::Arrive(const std::vector<Figure>& before,
     if (forming->second == 0.0f && frame.clear > kSeen) {
       const float height = HeightOf(figure);
       frame.weather.Gather(figure.position, kWide * height, height,
-                           figure.color);
+                           PetalsOf(figure, frame.monsters));
       forming->second = 1e-3f;
     }
     figure.dissolve = std::max(
