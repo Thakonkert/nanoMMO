@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_FIGURES_COMBAT_TEXT_H_
-#define NANOMMO_CLIENT_FIGURES_COMBAT_TEXT_H_
+#ifndef NANOMMO_CLIENT_UI_COMBAT_TEXT_H_
+#define NANOMMO_CLIENT_UI_COMBAT_TEXT_H_
 
 #include <cstdint>
 #include <string>
@@ -83,4 +83,4 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_CLIENT_FIGURES_COMBAT_TEXT_H_
+#endif  // NANOMMO_CLIENT_UI_COMBAT_TEXT_H_

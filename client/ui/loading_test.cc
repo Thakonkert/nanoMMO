@@ -1,4 +1,4 @@
-#include "client/render/loading.h"
+#include "client/ui/loading.h"
 
 #include "gtest/gtest.h"
 

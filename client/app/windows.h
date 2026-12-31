@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "client/figures/animator.h"
-#include "client/figures/item_previews.h"
 #include "client/net/link.h"
 #include "client/net/predicted_bag.h"
 #include "client/platform/input.h"
@@ -21,6 +20,7 @@
 #include "client/ui/guild_window.h"
 #include "client/ui/herald_window.h"
 #include "client/ui/hotbar.h"
+#include "client/ui/item_previews.h"
 #include "client/ui/layout.h"
 #include "client/ui/map.h"
 #include "client/ui/menu.h"

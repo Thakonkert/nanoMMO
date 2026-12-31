@@ -202,7 +202,7 @@ events, delivered once each, which the client floats over their unit as combat t
   client draws its number once the unit has arrived.
 - A death (`EVENT_DEATH`) goes to the player who died and to nobody else. It carries a sentence with what
   killed them, which the client translates as it does the server's other sentences.
-- `client/figures/combat_text.h` draws your hits beside the monster or the player you struck, other damage
+- `client/ui/combat_text.h` draws your hits beside the monster or the player you struck, other damage
   over the player in red, health given back in green and a new level in gold. Hits by other players on a
   monster are small and white. An event kind from a newer server is ignored.
 - The numbers are upright digits in one flat color with an ink outline and a soft shadow. The number of your hit

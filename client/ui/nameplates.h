@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_FIGURES_NAMEPLATES_H_
-#define NANOMMO_CLIENT_FIGURES_NAMEPLATES_H_
+#ifndef NANOMMO_CLIENT_UI_NAMEPLATES_H_
+#define NANOMMO_CLIENT_UI_NAMEPLATES_H_
 
 #include <cstdint>
 #include <optional>
@@ -45,4 +45,4 @@ bool ShowsName(const Figure& figure, const Noticed& noticed);
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_CLIENT_FIGURES_NAMEPLATES_H_
+#endif  // NANOMMO_CLIENT_UI_NAMEPLATES_H_

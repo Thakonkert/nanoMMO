@@ -1,4 +1,4 @@
-#include "client/figures/bubbles.h"
+#include "client/ui/bubbles.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -18,9 +18,9 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_split.h"
 
-#include "client/figures/nameplates.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
+#include "client/ui/nameplates.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {

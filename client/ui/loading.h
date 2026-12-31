@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_RENDER_LOADING_H_
-#define NANOMMO_CLIENT_RENDER_LOADING_H_
+#ifndef NANOMMO_CLIENT_UI_LOADING_H_
+#define NANOMMO_CLIENT_UI_LOADING_H_
 
 namespace nanommo {
 
@@ -57,4 +57,4 @@ void DrawLoadingScreen(float cover, const char* tip);
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_CLIENT_RENDER_LOADING_H_
+#endif  // NANOMMO_CLIENT_UI_LOADING_H_

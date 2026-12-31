@@ -1,4 +1,4 @@
-#include "client/figures/nameplates.h"
+#include "client/ui/nameplates.h"
 
 #include "gtest/gtest.h"
 

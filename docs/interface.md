@@ -11,7 +11,7 @@ which `App` owns and passes to the HUD and the windows.
 
 ## The loading screen
 
-A loading screen (`client/render/loading.h`) covers the world from entry, plain dark with
+A loading screen (`client/ui/loading.h`) covers the world from entry, plain dark with
 [the logo](#the-logo) standing still in the middle and a tip at the bottom
 (`client/ui/tips.h`). Before it, the login screen froze while connecting and gates built the new
 land mid-frame.
@@ -340,7 +340,7 @@ events have windows over the world as well.
 
 - The pointer says what a click would do. It is a sword over a monster, an arrow with a speech bubble over an
   NPC, a hand over an item, a plant or crystal to harvest, a gate, a terminal, a tab or a name in the chat, a beam in a text field, and
-  arrows where something is dragged. `Cursor` (`client/render/cursor.h`) picks it once per frame.
+  arrows where something is dragged. `Cursor` (`client/ui/cursor.h`) picks it once per frame.
 - `DrawPointer` (`client/ui/looks/pointers.cc`) holds the shapes as paths in a box of 100 by 100, in the inks of
   the windows, and rasterizes one on the CPU with 16 samples per pixel. A dark edge goes around the shapes,
   which keeps them readable on snow and at night. A pointer is drawn when it is first shown, which takes a few

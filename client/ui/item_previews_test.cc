@@ -1,4 +1,4 @@
-#include "client/figures/item_previews.h"
+#include "client/ui/item_previews.h"
 
 #include "gtest/gtest.h"
 

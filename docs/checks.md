@@ -6,7 +6,7 @@ The code follows [Google's C++ style guide](https://google.github.io/styleguide/
 out by clang-format and checked by cpplint. `docker build --target lint .` runs both, as CI does, with
 `scripts/po.py check`, which checks that the translation template (client strings and server
 sentences) and each language file are up to date, and that the client can show each translation
-([Translations](translations.md#the-workflow)).
+([Translations](translations.md#the-workflow)), and `scripts/layers.py` ([Layers](#layers)).
 
 The same stage runs `scripts/shop.py`. It checks every id and name in `web/config/shop.php`
 against `data/items.txtpb`. For items the Merchant also sells, the price in gold must match
@@ -57,6 +57,33 @@ they aren't destroyed at exit while other threads may still read them. Clang's
 State belongs to an object that is passed to its users, and clang-tidy reports a global variable that can
 change (`cppcoreguidelines-avoid-non-const-global-variables`). The few that remain stand under a
 `NOLINTNEXTLINE` with their reason, such as raylib's audio callback, which takes no pointer to the mixer.
+
+## Layers
+
+A file includes headers of its own layer and of those below it. `scripts/layers.py` has a table of the folders that
+each folder leaves out, and the lint stage fails with the file and the line of an include that reaches up. Tests may
+include everything.
+
+```
+  client/app/                                          a frame, the session, the keys
+     |
+  client/ui/                                           windows, the HUD, names and numbers over the figures
+     |
+  client/render/   client/figures/   client/scenery/   the passes of a frame, and what there is to draw
+     |
+     |        server/net/                              sockets, services, what each player is sent
+     |           |
+     |        server/storage/                          MySQL and Redis
+     |           |
+  server/world/                                        the rules of the game
+     |
+  common/                                              the content, the terrain, the protocol
+```
+
+- `server/world/` leaves out the network and the databases, since the client links the same rules for playing
+  [offline](web.md#offline), in a browser and on a phone too (`nanommo_world` in `server/CMakeLists.txt`).
+- Figures and lands leave out the interface. A [film](cinema.md) shows them without a HUD.
+- `client/platform/` isn't in the table, because its touch controls draw with the looks in `client/ui/looks/`.
 
 ## Checking the code
 

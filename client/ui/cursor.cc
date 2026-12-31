@@ -1,4 +1,4 @@
-#include "client/render/cursor.h"
+#include "client/ui/cursor.h"
 
 #include <array>
 #include <cmath>

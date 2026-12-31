@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_FIGURES_BUBBLES_H_
-#define NANOMMO_CLIENT_FIGURES_BUBBLES_H_
+#ifndef NANOMMO_CLIENT_UI_BUBBLES_H_
+#define NANOMMO_CLIENT_UI_BUBBLES_H_
 
 #include <deque>
 #include <functional>
@@ -47,4 +47,4 @@ void DrawBubbles(const Bubbles& bubbles, const std::vector<Figure>& figures,
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_CLIENT_FIGURES_BUBBLES_H_
+#endif  // NANOMMO_CLIENT_UI_BUBBLES_H_

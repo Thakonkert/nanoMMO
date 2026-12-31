@@ -12,9 +12,9 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/emblems.h"
-#include "client/figures/nameplates.h"
 #include "client/figures/telegraphs.h"
 #include "client/ui/layout.h"
+#include "client/ui/nameplates.h"
 
 namespace nanommo::looks {
 

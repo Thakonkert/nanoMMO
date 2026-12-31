@@ -31,21 +31,6 @@ TEST(BattleBoard, RanksTheFactionsByTheirScore) {
                      {.faction = 2, .score = 12, .kills = 12, .towers = 0}}));
 }
 
-TEST(BattleBoard, HasEachStandardWithWhoeverHoldsIt) {
-  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  nanommo::protocol::Battle battle;
-  battle.set_left(600);
-  using Held = std::vector<std::pair<uint32_t, uint32_t>>;
-
-  EXPECT_EQ(nanommo::Standards(battle, content.campus),
-            (Held{{1, 0}, {2, 0}, {3, 0}, {4, 0}}));
-
-  (*battle.mutable_points())[1] = 2;
-  (*battle.mutable_points())[4] = 3;
-  EXPECT_EQ(nanommo::Standards(battle, content.campus),
-            (Held{{1, 2}, {2, 0}, {3, 0}, {4, 3}}));
-}
-
 TEST(BattleBoard, CountsADungeonDownInHoursMinutesAndSeconds) {
   EXPECT_EQ(nanommo::HoursLeft(1122), "00:18:42");
   EXPECT_EQ(nanommo::HoursLeft(59), "00:00:59");

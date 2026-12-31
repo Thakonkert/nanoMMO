@@ -262,7 +262,7 @@ The model of an item comes from the first of these that its look has.
 
 The interface shows an item as a print of its model, in the bag, on the Character page, in the shop, a
 trade, crafting, a quest's rewards, the loot lines and the tooltips. `ItemPreviews`
-(`client/figures/item_previews.cc`) makes the print once from the look above, so a new item gets one
+(`client/ui/item_previews.cc`) makes the print once from the look above, so a new item gets one
 without needing a drawing, and keeps it as a texture of 512 pixels until the content is read again. The prints
 take up to about 4 ms of a frame, and a page with many new items fills up over the next few frames.
 
