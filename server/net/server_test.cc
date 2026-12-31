@@ -2788,8 +2788,9 @@ TEST_F(ServerTest, AGuildAtWarSharesAPartyWithWhoeverLogsInLater) {
   EXPECT_EQ(bob->party().members(0).name(), names_[alice_]);
   EXPECT_EQ(carol.party().members_size(), 0);
 
-  bob.reset();
-  ASSERT_TRUE(RunUntil([&] { return alice.party().members_size() == 0; }));
+  bob->Leave();
+  ASSERT_TRUE(RunUntil(
+      [&] { return bob->closed() && alice.party().members_size() == 0; }));
   bob = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
                                      Token(bob_));
   ASSERT_TRUE(RunUntil(together));
