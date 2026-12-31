@@ -363,17 +363,22 @@ std::vector<PointLight> Knots::Lights(float lamplight) const {
 }
 
 PointLight Knots::LightOf(const Knot& knot, float lamplight) {
-  constexpr float kShine = 0.9f;
-  constexpr float kNight = 1.1f;
+  constexpr float kShine = 0.7f;
+  constexpr float kNight = 0.3f;
   constexpr float kFar = 9.0f;
+  // Of white in the light, which lets stone, skin and cloth keep their colors.
+  constexpr float kWhite = 0.3f;
   const Vector4 color = ColorNormalize(knot.color);
+  const auto lit = [](float channel) {
+    return std::lerp(channel * channel, 1.0f, kWhite);
+  };
   const float shine = (kShine + kNight * lamplight) *
                       (0.8f + 0.5f * knot.anger) *
                       (1.0f + 0.16f * std::sin(5.3f * knot.phase) *
                                   std::sin(2.1f * knot.phase + 1.0f));
   return {.at = knot.at,
-          .color = {shine * color.x * color.x, shine * color.y * color.y,
-                    shine * color.z * color.z},
+          .color = {shine * lit(color.x), shine * lit(color.y),
+                    shine * lit(color.z)},
           .reach = kFar * std::min(knot.size + 0.2f, 1.0f)};
 }
 
