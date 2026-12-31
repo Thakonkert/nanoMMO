@@ -17,7 +17,7 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
 | Flash | Draws the frame in two tones for 50 to 70 ms, in three skills | `blows` |
 | Split colors | Pulls red and blue apart at the edges | `blows` |
 | Zoom | Brings the camera closer during a skill | `zoom` |
-| Lightning | Lights up the sky and the land twice in 0.45 s | `lightning` |
+| Lightning | Lights up the sky and the land twice in 0.45 s, and as [fireworks](sky.md#shows-over-the-lands) burst | `lightning` |
 
 ![Less motion on the Accessibility page of the settings, with a note on what it takes away](screens/less-motion.webp)
 

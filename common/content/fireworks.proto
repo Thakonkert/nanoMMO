@@ -54,7 +54,40 @@ message Firework {
   repeated Layer layers = 4;
 }
 
+// Volleys over a land, which all clients launch at the same seconds of the wall
+// clock.
+message Show {
+  // Name of the land.
+  string land = 1;
+  // The first and the last day of a year in UTC, as month and day, such as 1231
+  // and 106. Both 0 for the whole year.
+  uint32 first = 2;
+  uint32 last = 3;
+  // Whether it goes on by day, for a land with a dark sky.
+  bool by_day = 4;
+  // Seconds from the start of a show to the next, that one lasts, and between
+  // two volleys.
+  float every = 5;
+  float lasts = 6;
+  float apart = 7;
+  // Shells per volley.
+  uint32 volley = 8;
+  // Meters from the middle of the land. Shells rise from a ring around it.
+  float x = 9;
+  float z = 10;
+  float inner = 11;
+  float outer = 12;
+  // Meters over the ground that shells burst at.
+  float low = 13;
+  float high = 14;
+  // Names of fireworks. A shell takes one of `kinds`, and the last volley has
+  // all of `finale`, with its first one in the middle.
+  repeated string kinds = 15;
+  repeated string finale = 16;
+}
+
 // data/fireworks.txtpb.
 message Fireworks {
   repeated Firework fireworks = 1;
+  repeated Show shows = 2;
 }

@@ -215,3 +215,39 @@ fireworks {
     }
   }
 }
+
+# The turn of the year by night, behind the clock tower of Kindlewick as seen
+# from the square.
+shows {
+  land: "Meadows"
+  first: 1231
+  last: 106
+  every: 150
+  lasts: 45
+  apart: 1.8
+  volley: 2
+  z: -95
+  outer: 36
+  low: 40
+  high: 60
+  kinds: ["peony", "peony", "ring", "palm", "willow", "crackle", "heart", "star"]
+  finale: ["year", "willow", "willow", "peony"]
+}
+
+# Its sky is dark at all hours.
+shows {
+  land: "Campus Martius"
+  first: 1231
+  last: 106
+  by_day: true
+  every: 120
+  lasts: 45
+  apart: 1.8
+  volley: 3
+  inner: 15
+  outer: 105
+  low: 36
+  high: 50
+  kinds: ["peony", "peony", "ring", "palm", "willow", "crackle"]
+  finale: ["willow", "palm", "willow"]
+}

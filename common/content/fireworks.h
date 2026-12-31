@@ -13,6 +13,9 @@ namespace nanommo {
 /// Stars of all layers of a firework, which bounds the vertices per frame.
 inline constexpr uint32_t kMostStars = 240;
 
+/// Shells of a volley in a show.
+inline constexpr uint32_t kMostShells = 6;
+
 absl::StatusOr<fireworks::Fireworks> ParseFireworks(std::string_view text);
 
 }  // namespace nanommo

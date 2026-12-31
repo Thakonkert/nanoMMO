@@ -201,6 +201,9 @@ absl::Status CheckLandNames(const Content& content) {
     standing.insert(standing.end(), ground.lands().begin(),
                     ground.lands().end());
   }
+  for (const fireworks::Show& show : content.fireworks.shows()) {
+    standing.push_back(show.land());
+  }
   for (const std::string_view land : standing) {
     if (!lands.contains(std::string(land))) {
       return absl::InvalidArgumentError(

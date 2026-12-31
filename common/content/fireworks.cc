@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <set>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -39,6 +40,49 @@ absl::Status CheckLayer(const fireworks::Layer& layer) {
   return absl::OkStatus();
 }
 
+bool IsDay(uint32_t month_and_day) {
+  const uint32_t month = month_and_day / 100;
+  const uint32_t day = month_and_day % 100;
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31;
+}
+
+absl::Status CheckShow(const fireworks::Show& show,
+                       const std::set<std::string_view>& names) {
+  if ((show.first() != 0 || show.last() != 0) &&
+      (!IsDay(show.first()) || !IsDay(show.last()))) {
+    return absl::InvalidArgumentError(
+        "first and last are a month and a day, such as 1231");
+  }
+  if (show.apart() <= 0.0f || show.lasts() < show.apart() ||
+      show.every() < show.lasts()) {
+    return absl::InvalidArgumentError(
+        "apart has to be over 0, lasts at least apart, and every at least "
+        "lasts");
+  }
+  if (show.inner() < 0.0f || show.outer() < show.inner() ||
+      show.low() <= 0.0f || show.high() < show.low()) {
+    return absl::InvalidArgumentError(
+        "outer has to be at least inner, and high at least low");
+  }
+  if (show.volley() == 0 || show.volley() > kMostShells ||
+      static_cast<uint32_t>(show.finale_size()) > kMostShells) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a volley has 1 to ", kMostShells, " shells"));
+  }
+  if (show.kinds().empty()) {
+    return absl::InvalidArgumentError("it has no kinds");
+  }
+  for (const auto* list : {&show.kinds(), &show.finale()}) {
+    for (const std::string& kind : *list) {
+      if (!names.contains(kind)) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("no firework is called \"", kind, "\""));
+      }
+    }
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::StatusOr<fireworks::Fireworks> ParseFireworks(std::string_view text) {
@@ -68,6 +112,12 @@ absl::StatusOr<fireworks::Fireworks> ParseFireworks(std::string_view text) {
     if (stars == 0 || stars > kMostStars) {
       return refuse(
           absl::StrCat("there are ", stars, " stars, not 1 to ", kMostStars));
+    }
+  }
+  for (const fireworks::Show& show : file.shows()) {
+    if (const absl::Status checked = CheckShow(show, names); !checked.ok()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "in the show over \"", show.land(), "\", ", checked.message()));
     }
   }
   return file;

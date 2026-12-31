@@ -20,6 +20,7 @@
 
 #include "client/render/login_scene.h"
 #include "client/scenery/campfires.h"
+#include "client/scenery/fireworks.h"
 #include "client/scenery/weather.h"
 #include "client/sound/foley.h"
 #include "client/sound/lute.h"
@@ -113,11 +114,17 @@ void Sounds::HearFigures(Renderer& renderer, const Terrain& terrain, int land,
 
 void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
                   Vector3 here, const Camera3D& eye, const protocol::Sky& sky) {
+  // They pile up until they are taken.
+  const std::vector<Fireworks::Report> reports =
+      renderer.fireworks().TakeReports();
   if (!soundboard_) {
     return;
   }
   const Vector3 right = Vector3Normalize(
       Vector3CrossProduct(Vector3Subtract(eye.target, eye.position), eye.up));
+  for (const Fireworks::Report& report : reports) {
+    soundboard_->Firework(report, here, right);
+  }
   HearFigures(renderer, terrain, land, here, right);
   bool by_water = false;
   for (const auto& [dx, dz] : {std::pair{0.0f, 0.0f},
