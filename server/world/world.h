@@ -288,6 +288,8 @@ class World {
   /// Moves a dead swimmer with the current and up to the surface.
   void Drift(Player& player, std::chrono::nanoseconds time);
 
+  /// Direction of a run there, around the scene's columns.
+  Place Towards(const Player& player, Position to) const;
   void Approach(uint32_t id, Player& player, float reach,
                 std::chrono::nanoseconds time);
   void Follow(uint32_t id, Player& player, std::deque<Position>& way,

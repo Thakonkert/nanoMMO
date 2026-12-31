@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -87,7 +88,7 @@ nanommo::MonsterTable Bosses() {
       name: "Tower"
       level: 10
       max_health: 100
-      fight { damage: 5 swing_ms: 1000 hit_ms: 500 reach: 8 }
+      fight { damage: 5 swing_ms: 1000 hit_ms: 500 reach: 8 girth: 1 }
       look { tower: true height: 6 }
     }
     kinds {
@@ -428,25 +429,29 @@ TEST(Field, ABossTakesNoDamageBeforeItsBarrierFalls) {
   EXPECT_EQ(BossAt(world, 1).health, 90);
 }
 
-TEST(Field, ClientsPredictWithTheSameColliderAsTheServer) {
+TEST(Field, ClientsPredictWithTheSameCollidersAsTheServer) {
   Shielded world;
   const nanommo::MonsterTable monsters = Bosses();
-  const nanommo::Field& field = *world.battlefield().field();
-  const entt::entity barrier = field.Barrier(1);
+  const entt::registry& units = world.battlefield().field()->units();
   nanommo::protocol::World seen;
   const auto snapshot = [&](bool broken) {
     seen.clear_monsters();
-    *seen.add_monsters() = nanommo::ToProtocol(
-        5, field.units().get<nanommo::Tower>(barrier), broken);
+    for (const entt::entity unit : units.view<const nanommo::Tower>()) {
+      *seen.add_monsters() =
+          nanommo::ToProtocol(5, units.get<nanommo::Tower>(unit), broken);
+    }
     return nanommo::BarriersIn(seen, monsters).columns;
   };
   const auto standing = snapshot(false);
-  ASSERT_EQ(world.built().columns.size(), 1u);
-  ASSERT_EQ(standing.size(), 1u);
-  EXPECT_EQ(standing[0].at.x, world.built().columns[0].at.x);
-  EXPECT_EQ(standing[0].at.z, world.built().columns[0].at.z);
-  EXPECT_EQ(standing[0].radius, world.built().columns[0].radius);
-  EXPECT_TRUE(snapshot(true).empty());
+  const auto& built = world.built().columns;
+  ASSERT_EQ(built.size(), 3u);
+  ASSERT_EQ(standing.size(), 3u);
+  for (std::size_t k = 0; k < built.size(); ++k) {
+    EXPECT_EQ(standing[k].at.x, built[k].at.x);
+    EXPECT_EQ(standing[k].at.z, built[k].at.z);
+    EXPECT_EQ(standing[k].radius, built[k].radius);
+  }
+  EXPECT_EQ(snapshot(true).size(), 2u);
 }
 
 TEST(Field, ABarrierKeepsPlayersOutUntilItFalls) {
@@ -460,6 +465,37 @@ TEST(Field, ABarrierKeepsPlayersOutUntilItFalls) {
   world.SetInput(1, -1.0f, 0.0f, true);
   RunFor(world, std::chrono::seconds(3));
   EXPECT_LT(world.players().at(1).x, 3.0f);
+}
+
+TEST(Field, PlayersGoAroundATowerAndItsStump) {
+  nanommo::Content content = *Field();
+  content.campus.mutable_towers()->DeleteSubrange(1, 1);
+  content.campus.mutable_towers(0)->set_x(0.0f);
+  content.campus.mutable_towers(0)->set_z(1.6f);
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  world.battlefield().Reset();
+  ASSERT_EQ(world.built().columns.size(), 1u);
+  const nanommo::Column tower = world.built().columns[0];
+  world.Join(1, Sworn(kFortuna, 0.0f, -0.5f));
+  const auto walk = [&](float z) {
+    world.WalkTo(1, {.x = 0.0f, .z = z});
+    for (int tick = 0; tick < 50; ++tick) {
+      world.Step(kTick);
+      const nanommo::Player& player = world.players().at(1);
+      EXPECT_GT(std::hypot(player.x.metres() - tower.at.x,
+                           player.z.metres() - tower.at.z),
+                tower.radius + 0.39f);
+    }
+    EXPECT_NEAR(world.players().at(1).x.metres(), 0.0f, 0.02f);
+    EXPECT_NEAR(world.players().at(1).z.metres(), z, 0.02f);
+  };
+  walk(4.0f);
+  const uint32_t id = TowersOf(world, kConcordia)[0];
+  Strike(world, 1, id, 12);
+  ASSERT_TRUE(Razed(world, id));
+  walk(-0.5f);
 }
 
 TEST(Field, AGuardianRisesBehindABarrierThatItsOwnFactionCantHurt) {

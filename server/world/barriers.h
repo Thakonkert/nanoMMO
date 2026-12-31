@@ -40,17 +40,17 @@ class Barriers {
   /// Closes those whose boss has had full health for Field::kMends.
   void Restore(std::chrono::nanoseconds time);
 
- private:
-  /// Makes the standing ones the scene's colliders, and moves the players in
-  /// them to their edge.
+  /// Makes the standing barriers and the towers, whose stumps stay, the scene's
+  /// colliders. Moves the players in them to their edge.
   void Enclose();
 
+ private:
   Scene& scene_;
   Field& field_;
 };
 
-/// Colliders of the barriers in a snapshot, equal to the server's, for
-/// client-side prediction.
+/// Colliders of the barriers and towers in a snapshot, equal to the server's,
+/// for client-side prediction.
 Built BarriersIn(const protocol::World& seen, const MonsterTable& monsters);
 
 }  // namespace nanommo
