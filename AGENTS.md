@@ -110,6 +110,8 @@ C++ and platforms
   removed.
 - The public compile flags of a library reach the code that links it. The SSE4.2 flag of Jolt changed `absl::Hash`
   between the game and protobuf, and is off for that reason.
+- A `Position` has a storey beside x, z and the height. A unit sent home by x and z alone lands on the ground inside a
+  platform or a tower, where it reaches nobody and nobody reaches it.
 - A field of `World` that goes out in each datagram needs a member in `Parts` (`common/protocol/parts.h`) too, which
   puts the datagrams together and leaves out what it doesn't know. The client then reads the default without an error.
 - Two types with one name in `namespace nanommo` share the template code made for them. The linker on Linux keeps one
@@ -140,6 +142,9 @@ Rendering
   on it.
 - WebGL refuses a struct picked with `a ? b : c`, which desktop drivers take. A browser leaves out what such a shader
   draws. The test `Glsl.NoStructIsChosenByATernary` fails on it.
+- A vertex buffer that is written while the GPU still reads it stops the main thread until the GPU is done, and no
+  timer of ours names that. Write into the next one of a ring, as `Window` has for raylib's batch. `sample` on macOS
+  shows the wait as `semaphore_wait_trap` under `glBufferSubData`.
 - `rlSetBlendMode` draws the pending batch, which unbinds the current shader. Call it before `rlEnableShader`.
 - A vertex attribute at location -1 is a silent error on a desktop and can crash a browser. Open the
   [web build](docs/web.md) after a change to meshes or shaders.
