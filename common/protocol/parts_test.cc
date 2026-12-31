@@ -233,6 +233,17 @@ TEST(Parts, TakesHowTiredYourMountIsFromTheNewestWorld) {
   EXPECT_EQ(assembled.world().tired(), 0.0f);
 }
 
+TEST(Parts, TakesTheSeatYouSitOnFromTheNewestWorld) {
+  nanommo::protocol::World seated = MakeWorld(1, 1);
+  seated.set_seat(3);
+  nanommo::Parts assembled;
+  assembled.Add(seated);
+  EXPECT_EQ(assembled.world().seat(), 3u);
+
+  assembled.Add(MakeWorld(1, 2));
+  EXPECT_EQ(assembled.world().seat(), 0u);
+}
+
 TEST(Parts, TakesWhatYoureMakingFromTheNewestWorld) {
   nanommo::protocol::World making = MakeWorld(1, 1);
   making.mutable_crafting()->set_recipe(2);

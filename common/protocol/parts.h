@@ -169,6 +169,7 @@ class Parts {
   uint32_t respawn_ = 0;
   uint32_t acked_ = 0;
   bool steered_ = false;
+  uint32_t seat_ = 0;
   std::optional<protocol::Air> air_;
   uint32_t jumps_ = 0;
   float tired_ = 0.0f;

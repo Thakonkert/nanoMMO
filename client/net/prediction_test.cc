@@ -21,6 +21,7 @@
 #include "common/content/content.h"
 #include "common/content/continent.h"
 #include "common/content/items.h"
+#include "common/content/seats.h"
 #include "common/content/world.h"
 #include "common/protocol/places.h"
 #include "common/protocol/positions.h"
@@ -689,6 +690,38 @@ TEST(Prediction, FloatsUpBetweenTheTicksWithoutKeys) {
   prediction.Lead(terrain, {.rise = -1.0f}, kTick / 2.0f);
   EXPECT_NEAR(prediction.shown_height(),
               -1.0f - terrain.shape().liquid.dive * kTick / 2.0f, 0.002f);
+}
+
+TEST(Prediction, StaysOnASeatThatTheServerHolds) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1 + nanommo::Lands()[0].seed,
+                                 nanommo::ShapeOf(world, 0));
+  int seats = 0;
+  for (const nanommo::Seat& seat :
+       nanommo::SeatsOf(nanommo::LandAt(world.lands(0), terrain.middle()))) {
+    nanommo::Prediction prediction;
+    prediction.Correct(terrain, {.x = seat.at.x + 1.0f, .z = seat.at.z}, 0,
+                       kTick);
+    prediction.Walk(terrain, 1, {.x = 1.0f}, kTick);
+    prediction.set_held(true);
+    const nanommo::Position at{.x = seat.at.x,
+                               .z = seat.at.z,
+                               .storey = seat.storey,
+                               .height = seat.height};
+    prediction.Correct(terrain, at, 0, kTick);
+    EXPECT_EQ(prediction.pending(), 0u);
+    for (uint32_t tick = 2; tick < 12; ++tick) {
+      prediction.Walk(terrain, tick, {}, kTick);
+      prediction.Settle(kTick);
+      prediction.Lead(terrain, {}, kTick / 2.0f);
+    }
+    EXPECT_NEAR(prediction.shown_x(), seat.at.x, 0.001f);
+    EXPECT_NEAR(prediction.shown_z(), seat.at.z, 0.001f);
+    EXPECT_NEAR(prediction.shown_height(), seat.height, 0.001f);
+    EXPECT_FALSE(prediction.aloft());
+    ++seats;
+  }
+  EXPECT_GT(seats, 5);
 }
 
 TEST(Prediction, JumpsWithTheServerOverLatencyAndLoss) {

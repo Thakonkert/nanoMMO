@@ -81,6 +81,9 @@ class Prediction {
   /// Colliders on top of the terrain, such as the walls of a lobby.
   void set_built(Built built) { built_ = std::move(built); }
   void set_pace(const Pace& pace) { pace_ = pace; }
+  /// The server moves the player onto a seat and off it, through solids that
+  /// Walk() and Lead() would step out of. The drawn position follows it.
+  void set_held(bool held) { held_ = held; }
   /// The other players, and the own body.
   void set_others(std::vector<Body> others, const Body& own) {
     bodies_.Fill(std::move(others));
@@ -114,6 +117,7 @@ class Prediction {
   bool placed_ = false;
   bool aloft_ = false;
   bool backs_ = false;
+  bool held_ = false;
   // Keys::jumps of the last Lead().
   uint32_t led_ = 0;
   Dash dash_;
