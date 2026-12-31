@@ -1,5 +1,14 @@
 add_library(nanommo_protocol
-  nanommo.proto chat.cc drops.cc framing.cc harvests.cc messages.cc parts.cc places.cc settings.cc version.cc
+  chat.cc
+  drops.cc
+  framing.cc
+  harvests.cc
+  messages.cc
+  nanommo.proto
+  parts.cc
+  places.cc
+  settings.cc
+  version.cc
 )
 # Browsers have no raw sockets, which the TLS login needs.
 if(NOT EMSCRIPTEN)
@@ -31,8 +40,17 @@ if(NANOMMO_CLIENT_ONLY)
 endif()
 
 add_executable(nanommo_protocol_tests
-  address_test.cc protocol_test.cc drops_test.cc framing_test.cc parts_test.cc tls_test.cc chat_test.cc login_client_test.cc
-  settings_test.cc version_test.cc messages_test.cc
+  address_test.cc
+  chat_test.cc
+  drops_test.cc
+  framing_test.cc
+  login_client_test.cc
+  messages_test.cc
+  parts_test.cc
+  protocol_test.cc
+  settings_test.cc
+  tls_test.cc
+  version_test.cc
 )
 target_link_libraries(nanommo_protocol_tests PRIVATE nanommo_protocol GTest::gtest_main)
 

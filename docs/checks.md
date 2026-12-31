@@ -29,6 +29,9 @@ the same order. An editor that formats on save with clang-format or clangd reads
 | 4 | Other libraries and platforms, those in angle brackets first (`<imgui.h>`, `<raylib.h>`, `<openssl/ssl.h>`, `<jni.h>`), then those in quotes (`"absl/..."`, `"asio/..."`, `"gtest/..."`) |
 | 5 | The project's own, under `client/`, `server/`, `common/`, `gateway/` and `tools/` |
 
+The `CMakeLists.txt` files list their sources one per line, sorted by folder, which lets two branches that
+add different files merge without a conflict in most cases.
+
 A comment takes a line, or two where the reason needs it, and says what the code can't, such as a
 unit, the thread a function runs on, what happens on an error, or why the code does something odd. It
 is technical, in the present tense, and uses the common name of a technique, such as delta

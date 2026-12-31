@@ -1,5 +1,12 @@
 add_library(nanommo_rl_walker
-  creature.cc spider.cc bone_hound.cc skeleton.cc body.cc gait.cc observation.cc policy.cc
+  body.cc
+  bone_hound.cc
+  creature.cc
+  gait.cc
+  observation.cc
+  policy.cc
+  skeleton.cc
+  spider.cc
   walker.cc
 )
 target_include_directories(nanommo_rl_walker PUBLIC ${PROJECT_SOURCE_DIR})
@@ -29,7 +36,11 @@ add_executable(nanommo_rl_walk walk.cc)
 target_link_libraries(nanommo_rl_walk PRIVATE nanommo_rl_environment)
 
 add_executable(nanommo_rl_tests
-  body_test.cc environment_test.cc gait_test.cc policy_test.cc run_folder_test.cc
+  body_test.cc
+  environment_test.cc
+  gait_test.cc
+  policy_test.cc
+  run_folder_test.cc
 )
 target_link_libraries(nanommo_rl_tests PRIVATE
   nanommo_rl_environment nanommo_rl_run_folder GTest::gmock GTest::gtest_main
