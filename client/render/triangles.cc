@@ -325,6 +325,9 @@ Mesh Triangles::Copied() const {
     mesh.tangents = Copy(extras);
   }
   RoundNormals(&mesh);
+  if (mesh.texcoords2 == nullptr) {
+    return mesh;
+  }
   balls_.Each([&](const auto& round) {
     const auto& [first, ball] = round;
     for (int i = first; i < first + 3; ++i) {
