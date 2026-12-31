@@ -441,8 +441,9 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 
 `TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
 counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.
-It stays solid for half a second, long enough for a player to run past it, and then fades within a quarter of a
-second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
+It stays solid for half a second, long enough for a player to run past it or to turn the view past it, and then
+fades within a quarter of a second. While the camera and the player move at less than 1.5 m/s, as in most fights,
+the wait is a tenth of a second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
 fade at once, those nearest to the middle.
 
 `LandScene::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`

@@ -206,36 +206,49 @@ TEST(TrunkFades, FadesATrunkBeforeThePlayerAndLeavesTheOthers) {
   }
 }
 
-TEST(TrunkFades, WaitsHalfASecondAndTakesAQuarterBothWays) {
-  const Camera3D camera = Following(10.0f);
+TEST(TrunkFades, WaitsLongerForAPlayerWhoRunsAndTakesAQuarterBothWays) {
   constexpr float kStep = 0.01f;
   TrunkFades fades;
-  const auto steps = [&](float aside, float until) {
+  const auto steps = [&](float speed, float aside, float until) {
     int count = 0;
     float left = fades.Left(0);
     while (std::abs(fades.Left(0) - until) > 1e-4f && count < 200) {
-      fades.Update(camera, TrunkAt(aside, 4.0f), kStep);
+      const float ran = speed * kStep * static_cast<float>(count);
+      Camera3D camera = Following(10.0f);
+      camera.position.x += ran;
+      camera.target.x += ran;
+      fades.Update(camera, TrunkAt(ran + aside, 4.0f), kStep);
       EXPECT_LT(std::abs(fades.Left(0) - left), 0.06f);
       left = fades.Left(0);
       ++count;
     }
     return static_cast<float>(count) * kStep;
   };
-  EXPECT_NEAR(steps(0.0f, TrunkFades::kLeft), 0.75f, 0.03f);
-  EXPECT_NEAR(steps(3.0f, 1.0f), 0.25f, 0.02f);
-  fades.Update(camera, TrunkAt(3.0f, 4.0f), 2.0f * kStep);
-  EXPECT_TRUE(fades.fading().empty());
+  for (const float speed : {0.0f, 6.0f}) {
+    const float waits =
+        speed > 0.0f ? TrunkFades::kWaits : TrunkFades::kWaitsAtRest;
+    EXPECT_NEAR(steps(speed, 0.0f, TrunkFades::kLeft), waits + 0.25f, 0.03f);
+    EXPECT_NEAR(steps(speed, 3.0f, 1.0f), 0.25f, 0.02f);
+    fades.Update(Following(10.0f), TrunkAt(3.0f, 4.0f), 2.0f * kStep);
+    EXPECT_TRUE(fades.fading().empty());
+  }
 }
 
-TEST(TrunkFades, KeepsATrunkSolidThatThePlayerRunsPast) {
-  const Camera3D camera = Following(10.0f);
-  TrunkFades fades;
-  for (int pass = 0; pass < 5; ++pass) {
-    for (int step = 0; step < 24; ++step) {
-      fades.Update(camera, TrunkAt(0.0f, 4.0f), 0.02f);
-      EXPECT_FLOAT_EQ(fades.Left(0), 1.0f);
+TEST(TrunkFades, KeepsATrunkSolidThatThePlayerRunsPastOrTurnsPast) {
+  for (const bool runs : {true, false}) {
+    Camera3D camera = Following(10.0f);
+    TrunkFades fades;
+    for (int pass = 0; pass < 5; ++pass) {
+      for (int step = 0; step < 24; ++step) {
+        camera.position.x += 0.04f;
+        camera.target.x += runs ? 0.04f : 0.0f;
+        const float middle =
+            std::lerp(camera.target.x, camera.position.x, 0.46f);
+        fades.Update(camera, TrunkAt(middle, 4.0f), 0.02f);
+        EXPECT_FLOAT_EQ(fades.Left(0), 1.0f);
+      }
+      fades.Update(camera, TrunkAt(camera.target.x + 9.0f, 4.0f), 0.02f);
     }
-    fades.Update(camera, TrunkAt(0.6f, 4.0f), 0.02f);
   }
 }
 

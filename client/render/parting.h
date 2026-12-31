@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_RENDER_PARTING_H_
 
 #include <map>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -67,8 +68,10 @@ class TrunkFades {
  public:
   /// Trunks that fade at the same time.
   static constexpr int kMost = 2;
-  /// Seconds.
+  /// Seconds. A player who runs or turns the view is past most trunks within
+  /// the longer wait. One who stands, as in a fight, gets the shorter one.
   static constexpr float kWaits = 0.5f;
+  static constexpr float kWaitsAtRest = 0.1f;
   static constexpr float kFades = 0.25f;
   static constexpr float kLeft = 0.33f;
 
@@ -76,7 +79,10 @@ class TrunkFades {
   /// the same from call to call.
   void Update(const Camera3D& camera, std::span<const Trunk> trunks,
               float seconds);
-  void Clear() { covering_.clear(); }
+  void Clear() {
+    covering_.clear();
+    last_.reset();
+  }
 
   /// Opacity of a trunk by its index, 1 for index -1.
   float Left(int trunk) const;
@@ -90,7 +96,12 @@ class TrunkFades {
     /// From opaque to kLeft, [0, 1].
     float faded = 0.0f;
   };
+  /// Whether neither the camera nor the player has moved much since the last
+  /// call.
+  bool AtRest(const Camera3D& camera, float seconds) const;
+
   std::map<int, Covering> covering_;
+  std::optional<Camera3D> last_;
 };
 
 }  // namespace nanommo
