@@ -1208,7 +1208,7 @@ void Weather::AddMotes(std::size_t nth, const Camera3D& camera,
                     wander * std::sin(clock_ * 0.19f + b);
     // They come out one after the other as it gets dark, and fly low.
     const bool fly =
-        flies && Unit(Hash(h, 8)) < 1.4f * atmosphere.lamplight - 0.2f;
+        flies && Unit(Hash(h, 8)) < 1.4f * atmosphere.darkness - 0.2f;
     const float high =
         Wrap(kHigh * Unit(Hash(h, 5)) + own.rise() * clock_ +
                  0.5f * wander * std::sin(clock_ * 0.31f + a + b),
@@ -1260,7 +1260,7 @@ void Weather::Lights(const Camera3D& camera, const Atmosphere& atmosphere,
   // In meters.
   constexpr float kReach = 2.6f;
   constexpr float kShine = 0.085f;
-  if (atmosphere.lamplight <= 0.0f) {
+  if (atmosphere.darkness <= 0.0f) {
     return;
   }
   std::vector<Mote> fireflies;
@@ -1270,7 +1270,7 @@ void Weather::Lights(const Camera3D& camera, const Atmosphere& atmosphere,
     }
   }
   for (const Mote& mote : fireflies) {
-    const float shine = kShine * atmosphere.lamplight *
+    const float shine = kShine * atmosphere.darkness *
                         std::min(mote.glow, 2.0f) *
                         static_cast<float>(mote.color.a) / 255.0f;
     if (shine < 0.02f) {

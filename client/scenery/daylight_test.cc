@@ -233,6 +233,21 @@ TEST(Daylight, HangsTheAuroraInTheStarsAlone) {
   EXPECT_FLOAT_EQ(aurora(nanommo::protocol::WEATHER_MIST), 0.0f);
 }
 
+TEST(Daylight, LightsTheLampsInAStormAndLeavesTheFirefliesAway) {
+  const auto noon = [](nanommo::protocol::Weather weather) {
+    nanommo::Atmosphere a =
+        nanommo::AtmosphereUnder(kMeadowsLand, At(0.5f, weather, 1.0f), {});
+    nanommo::Paint(a, nanommo::BiomeOf(kMeadowsLand), 0.0f);
+    return a;
+  };
+  const float rain = noon(nanommo::protocol::WEATHER_RAIN).lamplight;
+  const nanommo::Atmosphere storm = noon(nanommo::protocol::WEATHER_STORM);
+  EXPECT_FLOAT_EQ(noon(nanommo::protocol::WEATHER_CLEAR).lamplight, 0.0f);
+  EXPECT_GT(rain, 0.2f);
+  EXPECT_GT(storm.lamplight, rain + 0.2f);
+  EXPECT_FLOAT_EQ(storm.darkness, 0.0f);
+}
+
 TEST(Daylight, HasARainbowAfterTheRainWithTheSunLow) {
   EXPECT_GT(nanommo::Rainbow(1.0f, 0.0f, 0.3f), 0.9f);
   EXPECT_FLOAT_EQ(nanommo::Rainbow(1.0f, 1.0f, 0.3f), 0.0f);

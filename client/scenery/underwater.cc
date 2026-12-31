@@ -103,6 +103,7 @@ Atmosphere Underwater(Atmosphere air, const Liquid& liquid, float down) {
   air.haze = 0.0f;
   air.sea_glow = {};
   air.lamplight = 0.0f;
+  air.darkness = 0.0f;
   air.wetness = 0.0f;
   air.raining = 0.0f;
   air.cloudiness = 0.0f;

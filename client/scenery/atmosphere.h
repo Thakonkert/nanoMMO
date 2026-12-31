@@ -44,6 +44,8 @@ struct Atmosphere {
   float cloudiness = 0.5f;
   /// How far a ceiling of cloud has closed over the sky, from 0 to 1.
   float overcast = 0.0f;
+  /// How dark rain makes the day, up to 0.5, and a storm, up to 1.
+  float gloom = 0.0f;
   /// How far fog hides the sky low over the horizon, from 0 to 1.
   float veil = 0.0f;
   float stars = 0.0f;
@@ -61,8 +63,10 @@ struct Atmosphere {
   /// The light of a bolt, and the way to it.
   float flash = 0.0f;
   std::array<float, 3> strike = {0.0f, 1.0f, 0.0f};
-  /// How far the windows are lit from inside, from 0 to 1.
+  /// How far the lamps and the windows are lit, from 0 to 1.
   float lamplight = 0.0f;
+  /// From 0 by day to 1 at night.
+  float darkness = 0.0f;
   /// From dry at 0 to soaked at 1.
   float wetness = 0.0f;
   /// A print's colors at this hour and by day, in the order of Ink in

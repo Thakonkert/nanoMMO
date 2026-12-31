@@ -112,9 +112,24 @@ The server ramps its own spells up and down in strength over 90 s, while a game 
 going weather's clouds, fog and light fade into the coming one's over the whole ease, while what
 falls from the old one thins out over the first half before the new one starts in the second, which
 keeps rain from turning into snow in a single frame. Rain into a storm, and weather into or out of a
-clear sky, fade straight across, and the wind eases towards the one sent. The atmosphere turns greyer, darker and nearer under rain, darker in a storm, pale and close in mist,
-which also covers the low sky (`veil` in `sky.frag`), brown under ash and red under fire, with the clouds out and the sun dimmed. `Weather`
+clear sky, fade straight across, and the wind eases towards the one sent. `Weather`
 (`client/scenery/weather.h`) draws what falls and glows, after the sea.
+
+`Overcast` in `client/scenery/daylight.cc` changes the light with the weather, by its strength.
+
+| Weather | Sky and fog | Light on the land |
+|---|---|---|
+| Cloudy | More clouds, with a ceiling half closed | The sun loses 30%, and the shadows about half of their depth |
+| Rain | Gray, with the fog 38% nearer | The sun loses 55%, shadows fade to a sixth, colors turn duller and bluer, and the lamps and windows burn at 40% of their light at night |
+| Storm | Darker, with the fog at half its distance | The sun loses 75%, colors turn duller and darker once more, and the lamps burn at 80% |
+| Mist | Pale and close, over the low sky as well (`veil` in `sky.frag`) | The sun loses 40%, and shadows fade to a sixth |
+| Ash | Brown | The sun loses 40%, and shadows fade to a sixth |
+| Fire | Red | The light turns red |
+
+Shadows fade because clouds spread the light of the sun over the whole sky. The clouds that are still out under a
+closing ceiling take its gray (`FlatCumulus` in `flat.glsl`). [Light and shade](art-styles.md#light-and-shade)
+has the numbers of the shaders. Fireflies go by the hour alone (`Atmosphere::darkness`), and stay away from a
+storm at noon.
 
 - Drops, flakes and embers are computed from the clock alone, falling from the top of a box around
   the camera to the ground, with their landing place per round from a hash of their number and the
