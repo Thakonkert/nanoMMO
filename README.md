@@ -459,6 +459,7 @@ open it.
 
 - [ak5352](https://github.com/ak5352), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Aak5352)
 - [anshii360](https://github.com/anshii360), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Aanshii360)
+- [bugzee567](https://github.com/bugzee567), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Abugzee567)
 - [henilShah110](https://github.com/henilShah110), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3AhenilShah110)
 - [nenuadrian](https://github.com/nenuadrian), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Anenuadrian)
 - [praya-sh](https://github.com/praya-sh), [pull requests](https://github.com/nanoMMO/nanoMMO/pulls?q=is%3Apr+author%3Apraya-sh)
