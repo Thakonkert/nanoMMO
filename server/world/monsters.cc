@@ -257,6 +257,10 @@ float RoomOf(const Monster& monster) {
   return monster.reach * kShareOfReach;
 }
 
+float StopsAt(const Monster& monster) {
+  return std::max(monster.reach * World::kCloseIn, monster.girth);
+}
+
 float DeepestFor(const Monster& monster, const Terrain& terrain) {
   if (monster.swims) {
     return Terrain::kAnyDepth;
@@ -528,9 +532,9 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const float ahead_z = next.z - monster.z;
   const float ahead = std::hypot(ahead_x, ahead_z);
   // Stop inside the reach, or rounding could leave it running in place.
-  const float step = std::min(
-      monster.run_speed * std::chrono::duration<float>(time).count(),
-      next == prey && meets ? ahead - monster.reach * World::kCloseIn : ahead);
+  const float step =
+      std::min(monster.run_speed * std::chrono::duration<float>(time).count(),
+               next == prey && meets ? ahead - StopsAt(monster) : ahead);
   if (ahead > 0.0f) {
     Position at = At(monster);
     Hurry(monster, ground, at, monster.x + ahead_x / ahead * step,

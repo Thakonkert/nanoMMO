@@ -54,7 +54,9 @@ middles of two players is 0.9 m, of two riders 1.6 m, and of a rider and a playe
 - The client's prediction calls the same `PassOthers` with the places of the others in the last snapshot. It leaves the
   move aside to the server, whose correction closes over two ticks.
 - `World::Spread` moves monsters that chase a player apart with `Bodies::Aside` as well
-  ([Room round a monster](monsters.md#room-round-a-monster)). Players walk through monsters.
+  ([Room round a monster](monsters.md#room-round-a-monster)).
+- Players walk through monsters. Whoever stops or fights inside the [girth](monsters.md#girth) of a large one is moved
+  out to its side at the speeds of the table (`OutOf` in `server/world/bodies.h`), since its body would hide them.
 
 In a simulated battle of a minute with 12 players a side, 1.7% of the fighters are within half a meter of another one,
 and 5.7% with 30 a side. Skills that rush or jump to a target still end next to others, who come apart within a few

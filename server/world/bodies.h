@@ -2,6 +2,7 @@
 #define NANOMMO_SERVER_WORLD_BODIES_H_
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include "common/terrain/coordinate.h"
@@ -81,6 +82,16 @@ class Bodies {
   /// Meters. A turn starts within a cell of the other.
   float cell_ = kRoomOnFoot;
 };
+
+/// The body of a large monster. Players walk through it, and don't stay in it.
+struct LargeBody {
+  Position at;
+  /// Meters from its middle to its side.
+  float girth = 0.0f;
+};
+
+/// Meters from a body to the sides of the monsters that it stands in.
+Place OutOf(std::span<const LargeBody> large, const Body& body);
 
 /// Turns the keys of a body on foot past the others. Shared with the client's
 /// prediction.

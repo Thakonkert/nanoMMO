@@ -10,6 +10,8 @@
 
 #include "gtest/gtest.h"
 
+#include "server/testing/test_content.h"
+#include "server/world/monsters.h"
 #include "server/world/units.h"
 #include "server/world/walking.h"
 #include "server/world/world.h"
@@ -197,6 +199,46 @@ TEST(Bodies, RidersTakeMoreRoomAndFloorsKeepBodiesApart) {
   EXPECT_GT(pushed({}, {.at = {.x = 0.3f}}), 0.0f);
   EXPECT_EQ(pushed({}, {.at = {.x = 0.3f, .storey = 1}}), 0.0f);
   EXPECT_EQ(pushed({}, {.at = {.x = 0.3f, .height = 2.0f}}), 0.0f);
+}
+
+uint32_t SpawnLarge(nanommo::World& world, float x, float z) {
+  nanommo::Monster large =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), x, z);
+  large.girth = 2.4f;
+  large.sight = 0.0f;
+  large.wander = 0.0f;
+  return world.Spawn(large);
+}
+
+TEST(Bodies, WhoStopsInALargeMonsterMovesOutOfIt) {
+  nanommo::World world;
+  const uint32_t id = SpawnLarge(world, 0.0f, 0.0f);
+  world.Join(1, {.x = 0.0f, .z = -6.0f});
+  Step(world, 1);
+  const auto apart = [&] {
+    return nanommo::DistanceBetween(nanommo::At(world.players().at(1)),
+                                    nanommo::At(world.monsters().at(id)));
+  };
+  Head(world, 1, 0.0f, 1.0f);
+  float closest = std::numeric_limits<float>::max();
+  Step(world, 100, [&] {
+    closest = std::min(closest, apart());
+    if (closest < 1.6f) {
+      world.SetInput(1, 0.0f, 0.0f, false, false);
+    }
+  });
+
+  EXPECT_LT(closest, 1.6f);
+  EXPECT_NEAR(apart(), 2.4f, 0.1f);
+}
+
+TEST(Bodies, LargeMonstersMoveTheirOwnFloorAlone) {
+  const nanommo::Body own{.id = 1, .at = {.x = 1.0f, .z = 0.0f}};
+  const std::vector<nanommo::LargeBody> here = {{.at = {}, .girth = 2.4f}};
+  const std::vector<nanommo::LargeBody> above = {
+      {.at = {.storey = 1}, .girth = 2.4f}};
+  EXPECT_NEAR(nanommo::OutOf(here, own).x, 1.4f, 0.01f);
+  EXPECT_EQ(nanommo::OutOf(above, own).x, 0.0f);
 }
 
 }  // namespace

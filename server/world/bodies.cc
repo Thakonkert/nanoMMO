@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -175,6 +176,26 @@ Place Bodies::Aside(const Body& body) const {
     }
     way.x += share * overlap * off.x;
     way.z += share * overlap * off.z;
+  }
+  return way;
+}
+
+Place OutOf(std::span<const LargeBody> large, const Body& body) {
+  Place way;
+  for (const LargeBody& other : large) {
+    const float x = body.at.x - other.at.x;
+    const float z = body.at.z - other.at.z;
+    const float apart = std::hypot(x, z);
+    const float inside = other.girth - apart;
+    if (inside < kNear || other.at.storey != body.at.storey ||
+        std::abs(other.at.height - body.at.height) > kOver) {
+      continue;
+    }
+    const Place off = apart < kSamePlace
+                          ? WayOf(body.id)
+                          : Place{.x = x / apart, .z = z / apart};
+    way.x += inside * off.x;
+    way.z += inside * off.z;
   }
   return way;
 }

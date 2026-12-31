@@ -147,13 +147,15 @@ The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/
 | A monster that strolls | Stops short of a player, rests and picks another way |
 | A player who logs in, takes a gate or is teleported | Stands at the nearest free place, on rings 0.5 m apart up to 6 m (`World::Beside`) |
 
-Players on foot aren't held up by monsters, so they can walk through that room to get away.
+Players on foot aren't held up by monsters, so they can walk through that room to get away. Those who stop inside
+the girth of one are [moved out of it](movement.md#soft-collision).
 
 ### Girth
 
 The reach of a player ends at the edge of a monster's body, which is `girth` meters from its middle in the
 kind's `fight`. A kind as slim as a person leaves it out, and the edge is then its middle. The content check
-refuses a girth past the reach of the monster, which couldn't hit back from there.
+refuses a girth past the reach of the monster, which couldn't hit back from there. A monster that runs up to a
+player stops at 80% of its reach, or at its girth where that is more (`StopsAt`).
 
 | Kind | Girth | Its own reach |
 |---|---|---|

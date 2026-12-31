@@ -283,9 +283,10 @@ class World {
   /// see Backs().
   void Go(uint32_t id, Player& player, float x, float z, bool run, bool back,
           std::chrono::nanoseconds time);
-  /// Fills bodies_.
+  /// Fills bodies_ and large_bodies_.
   void Gather();
-  /// Who isn't walking moves aside for those who stood there before.
+  /// Who isn't walking moves aside for those who stood there before, and out of
+  /// large monsters.
   void MakeRoom(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Around the corrupted ground, which shuns it.
   std::vector<Position> WayTo(const Player& player, Position to,
@@ -429,6 +430,8 @@ class World {
   History history_;
   /// The players on their feet, as of the start of the step.
   Bodies bodies_;
+  /// The large monsters alive.
+  std::vector<LargeBody> large_bodies_;
   /// Spreads the AI updates of far monsters over the ticks.
   uint64_t steps_ = 0;
   Thinking thinking_;

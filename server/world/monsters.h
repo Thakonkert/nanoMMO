@@ -46,6 +46,10 @@ std::chrono::nanoseconds RandomRest(std::mt19937& random);
 /// Meters from its middle that others keep clear of.
 float RoomOf(const Monster& monster);
 
+/// Distance from its prey where it stops, inside its reach and with the prey
+/// outside its body. Meters.
+float StopsAt(const Monster& monster);
+
 /// Depth of the water it hunts in. Without swims, as deep as players can stand,
 /// who can fight there. Lava keeps it out. `terrain` is the tile of the place.
 float DeepestFor(const Monster& monster, const Terrain& terrain);
