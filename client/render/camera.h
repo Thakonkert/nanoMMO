@@ -127,6 +127,18 @@ class FollowCamera {
     void Update(float wanted, bool urgent, float in, float out, float seconds);
   };
 
+  /// Lowest pitch from the set one up that keeps kIndoors to the walls of a
+  /// castle, or the one with the most room.
+  ///
+  /// ```
+  ///     ____________ ceiling
+  ///    |     *         raised
+  ///    |    /
+  ///    | * /           set pitch, against the wall
+  ///    |  o  target
+  /// ```
+  float Indoors(Vector3 target, const Storeys& storeys) const;
+
   /// Keeps the camera on its side of the water.
   Vector3 Submerge(Vector3 position, Vector3 target, const WorldGround& ground,
                    float seconds);

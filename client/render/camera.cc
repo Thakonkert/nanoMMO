@@ -49,6 +49,8 @@ constexpr float kLetOut = 4.0f;
 // Meters. Clearance to a castle's walls, and minimum distance to the chest.
 constexpr float kRoom = 0.2f;
 constexpr float kClosest = 0.35f;
+// Meters. Inside a castle the pitch rises until the camera is this far away.
+constexpr float kIndoors = 4.0f;
 
 // Meters of a dive at which the camera goes under and comes up again.
 constexpr float kGoesUnder = 0.9f;
@@ -227,6 +229,9 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   if (roomiest < kRoomy) {
     pitch = pitch_;
   }
+  if (terrain.storeys() != nullptr) {
+    pitch = std::max(pitch, Indoors(target, *terrain.storeys()));
+  }
   raised_.Update(pitch - pitch_, pitch - pitch_ > raised_.goal, kRise, kRecover,
                  seconds);
   pitch = std::min(pitch_ + raised_.at, kHighest);
@@ -274,6 +279,30 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   }
   camera_.position = Submerge(position, target, ground, seconds);
   camera_.target = target;
+}
+
+float FollowCamera::Indoors(Vector3 target, const Storeys& storeys) const {
+  const float enough = std::min(kIndoors, distance_);
+  float best = pitch_;
+  float roomiest = 0.0f;
+  for (float at = pitch_; at <= std::max(pitch_, kSteepest);
+       at += 4.0f * DEG2RAD) {
+    const float across = enough * std::cos(at);
+    const float clear =
+        enough * storeys.Clear({target.x, target.y, target.z},
+                               {target.x + across * std::sin(yaw_),
+                                target.y + enough * std::sin(at),
+                                target.z + across * std::cos(yaw_)},
+                               kRoom, true);
+    if (clear > roomiest + 0.05f) {
+      roomiest = clear;
+      best = at;
+    }
+    if (clear >= enough) {
+      break;
+    }
+  }
+  return best;
 }
 
 Vector3 FollowCamera::Submerge(Vector3 position, Vector3 target,

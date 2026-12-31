@@ -235,8 +235,12 @@ by less than the noise of the measurement.
 
 The camera looks for a clear way from the player's chest to where it wants to be (`Storeys::Clear`), and
 comes in at once to 20 cm short of the first wall, floor or roof on it. It goes back out over about a
-second once there's room (`FollowCamera::Update` in `client/render/camera.cc`). With the player's back to
-a wall it ends up in their head, and the player is left out of the picture from 1.1 m. A ceiling fades
+second once there's room (`FollowCamera::Update` in `client/render/camera.cc`). Where a wall would leave
+it less than 4 m, it first rises in steps of 4 degrees up to 58, and takes the lowest one with 4 m or the
+one with the most room (`FollowCamera::Indoors`). In the maze of the Crypt, whose corridors are 5 m wide
+under a ceiling of 5.4 m, that keeps it 3.4 m or more from a player in the middle of a corridor. With the
+player's back to a wall under a low roof it still ends up in their head, and the player is left out of the
+picture from 1.1 m. A ceiling fades
 out in some games instead, which shows a room from above and hides what makes it one.
 
 ## Tests
