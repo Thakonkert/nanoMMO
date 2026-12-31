@@ -43,6 +43,7 @@
 #include "client/render/graphics.h"
 #include "client/render/instances.h"
 #include "client/render/land_scene.h"
+#include "client/render/land_set.h"
 #include "client/render/reflections.h"
 #include "client/render/render_frame.h"
 #include "client/render/shadows.h"
@@ -94,10 +95,10 @@ namespace nanommo {
 ///   PostProcess::Draw()
 /// ```
 ///
-/// The lands split the plane, see Divide(). SceneAt() is the land of a place.
-/// The world shaders have the ground map of one land at a time. Enter() sets it
-/// before the draws of a land, and before those of the figures and props that
-/// stand in it.
+/// The lands split the plane, see Divide(). LandSet::At() is the land of a
+/// place. The world shaders have the ground map of one land at a time. Enter()
+/// sets it before the draws of a land, and before those of the figures and
+/// props that stand in it.
 ///
 /// The sky, the light, the fog and the weather are the same for the whole
 /// frame. Close to a seam they are between those of both lands, see Skies.
@@ -154,10 +155,10 @@ class Renderer {
   const std::vector<LandShare>& shares() const { return skies_.shares().all(); }
 
   /// Of all lands.
-  std::vector<Vector3> campfires() const;
-  std::vector<Plunge> plunges() const;
+  std::vector<Vector3> campfires() const { return lands_.campfires(); }
+  std::vector<Plunge> plunges() const { return lands_.plunges(); }
   /// Loops of the clockwork figures and the fountains.
-  std::vector<Playing> playing() const;
+  std::vector<Playing> playing() const { return lands_.PlayingAt(clock_); }
   /// Seconds since the Unix epoch, which keep the clockwork figures of all
   /// clients in step. Without it they start with the land.
   void set_wall_clock(double seconds) { wall_clock_ = seconds; }
@@ -215,11 +216,8 @@ class Renderer {
   /// Frees a land. The others stay as they are, up to their borders.
   void Remove(int land);
   /// Whether a land is among them, by its index into Lands().
-  bool Draws(int land) const;
-  /// Of the lands that are drawn.
-  const std::vector<std::unique_ptr<LandScene>>& scenes() const {
-    return scenes_;
-  }
+  bool Draws(int land) const { return lands_.Has(land); }
+  const LandSet& lands() const { return lands_; }
 
   /// Builds one hairstyle or creature of a land that nobody has seen yet, for
   /// up to 0.1 s, while the loading screen hides it. False once they're there.
@@ -347,18 +345,13 @@ class Renderer {
   void Dress();
   void UseShaders();
   static std::array<Shader, 2> LoadCellShaders();
-  /// Shares the plane, the light map, the sky, the weather and the physics out
-  /// among the lands.
+  /// Tells the light map, the sky, the weather and the physics what the lands
+  /// have, after one came or went.
   void ShareOut();
-  /// The land whose territory has the place. Null without lands.
-  LandScene* SceneAt(float x, float z) const;
-  const Terrain* TerrainAt(float x, float z) const;
   /// The land of the camera's target.
   LandScene* Here() const {
-    return SceneAt(camera_.target.x, camera_.target.z);
+    return lands_.At(camera_.target.x, camera_.target.z);
   }
-  /// The lands by the distance of the camera to their tiles.
-  std::vector<LandScene*> Nearest() const;
   bool HasCastle() const;
   /// Whether the camera's land is a buried castle.
   bool Underground() const;
@@ -522,13 +515,9 @@ class Renderer {
   bool soft_light_ = true;
   bool reflections_on_ = true;
   float sight_ = std::numeric_limits<float>::infinity();
-  std::vector<std::unique_ptr<LandScene>> scenes_;
-  /// Of scenes_, in their order.
-  Grounds grounds_;
+  LandSet lands_;
   /// That the shared shaders are set for.
   mutable const LandScene* entered_ = nullptr;
-  /// Of the first land. The clouds keep their places as lands come and go.
-  uint32_t cloud_seed_ = 0;
   /// Whether cubes_ and knots_ have the gates of the lands.
   bool gated_ = false;
   Wake wake_;

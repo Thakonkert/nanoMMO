@@ -1,6 +1,8 @@
 #include "client/render/land_scene.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <set>
@@ -14,6 +16,7 @@
 #include "client/figures/animator.h"
 #include "client/platform/window.h"
 #include "client/render/glow.h"
+#include "client/render/land_set.h"
 #include "client/render/offscreen.h"
 #include "client/render/renderer.h"
 #include "client/scenery/atmosphere.h"
@@ -149,7 +152,7 @@ TEST_F(LandSceneTest, LooksTheSameBesideAnother) {
     const std::vector<std::vector<Color>> alone = pictures();
     // One without floating islands, which would lift the clouds.
     Add(land == kMeadows ? kAshlands : kCampus);
-    ASSERT_EQ(renderer_->scenes().size(), 2u);
+    ASSERT_EQ(renderer_->lands().size(), 2u);
     const std::vector<std::vector<Color>> beside = pictures();
     for (std::size_t k = 0; k < alone.size(); ++k) {
       EXPECT_EQ(Different(beside[k], alone[k]), 0) << land << ", view " << k;
@@ -168,14 +171,14 @@ TEST_F(LandSceneTest, HasItsLightsAndTheirWallsBesideAnotherTown) {
   Night(true);
   EXPECT_EQ(Different(Picture(kTown), alone), 0);
   int before = 0;
-  for (const auto& scene : renderer_->scenes()) {
+  for (const nanommo::LandScene& scene : renderer_->lands().all()) {
     std::vector<nanommo::PointLight> lights;
-    scene->Lights({.lamplight = 1.0f}, {}, 0.0f, lights);
+    scene.Lights({.lamplight = 1.0f}, {}, 0.0f, lights);
     std::set<int> sights;
     std::ranges::transform(lights, std::inserter(sights, sights.end()),
                            &nanommo::PointLight::sight);
     sights.erase(0);
-    const int count = static_cast<int>(scene->sights().size());
+    const int count = static_cast<int>(scene.sights().size());
     ASSERT_GT(count, 0);
     EXPECT_EQ(*sights.begin(), before + 1);
     EXPECT_EQ(*sights.rbegin(), before + count);
@@ -202,7 +205,7 @@ TEST_F(LandSceneTest, IsDrawnInAllPassesAndGoneAfterwards) {
   EXPECT_GT(Objects(), objects);
 
   renderer_->Remove(kAshlands);
-  ASSERT_EQ(renderer_->scenes().size(), 1u);
+  ASSERT_EQ(renderer_->lands().size(), 1u);
   EXPECT_EQ(Different(Picture(kOver), alone), 0);
   EXPECT_EQ(renderer_->knots().size(), knots);
   EXPECT_EQ(Objects(), objects);
@@ -213,10 +216,11 @@ TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
   constexpr View kSouth{{0.0f, 14.0f, 480.0f}, {0.0f, 6.0f, 490.0f}};
   renderer_->set_terrain(Land(kMeadows), kMeadows);
   Add(kAshlands);
-  const auto& scenes = renderer_->scenes();
   std::vector<nanommo::Figure> figures;
   for (const View& view : {kNorth, kSouth}) {
-    const nanommo::LandScene& scene = *scenes[view.to.z < kBorder ? 0 : 1];
+    const nanommo::LandScene& scene =
+        *renderer_->lands().At(view.to.x, view.to.z);
+    EXPECT_EQ(scene.land(), view.to.z < kBorder ? kMeadows : kAshlands);
     nanommo::Figure figure;
     figure.id = 1 + static_cast<unsigned int>(figures.size());
     figure.position = {view.to.x, scene.terrain().Height(view.to.x, view.to.z),
@@ -228,8 +232,25 @@ TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
     renderer_->set_figures(figures);
     EXPECT_GT(Different(Picture(view), empty), 12) << view.to.z;
   }
-  EXPECT_EQ(renderer_->plunges().size(),
-            scenes[0]->plunges().size() + scenes[1]->plunges().size());
+  std::size_t plunges = 0;
+  for (const nanommo::LandScene& scene : renderer_->lands().all()) {
+    plunges += scene.plunges().size();
+  }
+  EXPECT_EQ(renderer_->plunges().size(), plunges);
+}
+
+TEST_F(LandSceneTest, ComesInTheOrderOfItsDistance) {
+  renderer_->set_terrain(Land(kMeadows), kMeadows);
+  Add(kAshlands);
+  const nanommo::LandSet& lands = renderer_->lands();
+  const uint32_t clouds = lands.cloud_seed();
+  EXPECT_EQ(lands.Nearest({0.0f, 10.0f, 0.0f}).front()->land(), kMeadows);
+  EXPECT_EQ(lands.Nearest({0.0f, 10.0f, 500.0f}).front()->land(), kAshlands);
+
+  renderer_->Remove(kMeadows);
+  EXPECT_FALSE(lands.Has(kMeadows));
+  EXPECT_EQ(lands.At(0.0f, 0.0f)->land(), kAshlands);
+  EXPECT_EQ(lands.cloud_seed(), clouds);
 }
 
 TEST_F(LandSceneTest, PrintsLavaInTheInksOfItsLandFromTheMeadows) {

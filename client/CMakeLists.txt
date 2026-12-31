@@ -40,7 +40,7 @@ add_library(nanommo_client_core
   scenery/carpentry.cc scenery/room_walls.cc scenery/doors.cc scenery/fountain.cc scenery/spills.cc scenery/automatons.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc scenery/canyon_fires.cc
-  scenery/canyons.cc scenery/daises.cc ui/death_screen.cc ui/key_prompt.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/cube_batch.cc render/body_batch.cc render/wires.cc render/standing_glass.cc render/tally.cc render/cursor.cc ui/map.cc
+  scenery/canyons.cc scenery/daises.cc ui/death_screen.cc ui/key_prompt.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/cube_batch.cc render/body_batch.cc render/land_set.cc render/wires.cc render/standing_glass.cc render/tally.cc render/cursor.cc ui/map.cc
   render/style.cc render/graphics.cc platform/machine.cc platform/page_storage.cc render/instances.cc
   ui/looks/carve.cc ui/looks/castle_print.cc ui/looks/chart.cc ui/looks/crystal.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc ui/looks/scroll.cc ui/looks/town_print.cc ui/looks/woodblock.cc
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/pointers.cc ui/looks/sight.cc

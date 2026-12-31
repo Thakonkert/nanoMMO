@@ -45,10 +45,12 @@ renderer.Remove(1);                               // frees its GPU memory
 
 ![The Ashlands and the Meadows in one frame, from above the neck between them](screens/lands.webp)
 
+- `LandSet` (`client/render/land_set.h`) has the lands in the order they were added. When one comes or goes, it
+  divides the plane again, and `Renderer::ShareOut` tells the glow map, the sky, the weather and the loose limbs.
 - A pass goes over all lands (`Renderer::ForLands`). Opaque passes start with the closest land, for early
   depth rejection, and transparent ones with the farthest.
 - `Divide` (`client/scenery/territory.h`) splits the plane into one rectangle per land, its territory. The
-  borders follow the edges of the tiles where they touch, and the outer sides are open. `Renderer::SceneAt`
+  borders follow the edges of the tiles where they touch, and the outer sides are open. `LandSet::At`
   looks up the land of a place by it.
 - A terrain with necks and seams ([Necks and seams](island.md#necks-and-seams)) gets the roads and landmarks of
   `JoinedLandOf`.
