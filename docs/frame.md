@@ -123,8 +123,14 @@ fills these two before the passes, which then draw the groups that they have in 
   are the exception ([What gives way to the camera](buildings.md#what-gives-way-to-the-camera)).
 - `Cloaks::Update` works out the cloaks in sight once per frame. With more than six of them it spreads
   them over up to eight threads, and it sends the vertices to the GPU from the main thread afterwards.
-- `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
-  waited for the GPU at each flush, which took over half of the main thread's time.
+- `Window` gives raylib a batch of 64 vertex buffers in turn. A flush into a buffer that the GPU still
+  reads waits for it in the middle of the frame. With one buffer, the interface and the names waited at
+  each flush, which took over half of the main thread's time.
+- `raylib-empty-batches.patch` leaves the turn to a batch that has vertices. raylib flushes at each change of
+  the shader, the blending or the target, which comes to 100 to 130 flushes in a frame with the interface,
+  and at most 28 of them draw. The empty ones took a buffer as well, and a ring of 32 came round several
+  times in a frame. In the Meadows at 1920×996, on an M4 Pro that streamed another game with OBS, the main
+  thread waited for the GPU for 15% of its time. Without those waits it went from 18 to 33 frames a second.
 - `FrameClock` (`client/platform/frame_clock.h`) keeps the average at 60 frames a second on computers.
   A frame that is done early sleeps, and macOS ends a sleep late to wake several threads at once, by
   2.5 to 3.3 ms in the middle case and up to 4.5 ms. raylib gives each frame a fixed length, which adds

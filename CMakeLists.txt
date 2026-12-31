@@ -57,6 +57,8 @@ else()
   set(NANOMMO_PATCH patch)
   set(NANOMMO_SH sh)
 endif()
+set(NANOMMO_APPLY ${CMAKE_COMMAND} -DPATCH=${NANOMMO_PATCH}
+  -P ${PROJECT_SOURCE_DIR}/tools/patches/apply.cmake)
 set(ABSL_PROPAGATE_CXX_STD ON)
 FetchContent_Declare(
   abseil
@@ -115,12 +117,15 @@ FetchContent_Declare(
   raylib
   URL https://github.com/raysan5/raylib/archive/refs/tags/6.2.tar.gz
   URL_HASH SHA256=df7a13129b1bec9e73a6962efff170beba310ee6eab8f94cd000b7316b4db5ee
-  # raylib 6.2 doesn't transpose bone matrices for WebGL, which distorts skinned models.
-  PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-webgl-bone-matrices.patch
-  # raylib 6.2 draws into a quarter of the canvas of a page with FLAG_WINDOW_HIGHDPI.
-    COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-web-density.patch
-  # GLFW draws a pixel of a cursor per point on macOS, which is coarse on Retina screens.
-    COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-cursor-points.patch
+  PATCH_COMMAND ${NANOMMO_APPLY}
+    # raylib 6.2 doesn't transpose bone matrices for WebGL, which distorts skinned models.
+    raylib-webgl-bone-matrices.patch
+    # raylib 6.2 draws into a quarter of the canvas of a page with FLAG_WINDOW_HIGHDPI.
+    raylib-web-density.patch
+    # GLFW draws a pixel of a cursor per point on macOS, which is coarse on Retina screens.
+    raylib-cursor-points.patch
+    # raylib 6.2 takes the next vertex buffer after an empty batch too, which uses up the ring of Window.
+    raylib-empty-batches.patch
   SYSTEM
 )
 FetchContent_Declare(
@@ -132,10 +137,11 @@ FetchContent_Declare(
   rlimgui
   URL https://github.com/raylib-extras/rlImGui/archive/5c17e70e98ae9f50ca94bdcad0e3b3536b46a203.tar.gz
   URL_HASH SHA256=008e1f8012549c561ae00fce52a5b2c81e3d52604f270cd8ade9ee6d299a166d
-  # raylib reports a 0x0 monitor on Android, which rlImGui uses for the display size.
-  PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-android-display.patch
-  # rlImGui has one pixel per point in a browser, without FLAG_WINDOW_HIGHDPI there.
-    COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-web-density.patch
+  PATCH_COMMAND ${NANOMMO_APPLY}
+    # raylib reports a 0x0 monitor on Android, which rlImGui uses for the display size.
+    rlimgui-android-display.patch
+    # rlImGui has one pixel per point in a browser, without FLAG_WINDOW_HIGHDPI there.
+    rlimgui-web-density.patch
 )
 # WebGL 2 corresponds to OpenGL ES 3.0. raylib defaults to ES 2.0 on Android.
 if(EMSCRIPTEN)
@@ -215,7 +221,7 @@ FetchContent_Declare(
   mujoco
   URL https://github.com/google-deepmind/mujoco/archive/refs/tags/4.2.0.tar.gz
   URL_HASH SHA256=b0cb9ba06c00a66ae0b58b86d1ac5558b2b0973f6e84dacba130266da8dbd695
-  PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/mujoco-static.patch
+  PATCH_COMMAND ${NANOMMO_APPLY} mujoco-static.patch
   SYSTEM
 )
 FetchContent_MakeAvailable(mujoco)
@@ -272,7 +278,7 @@ FetchContent_Declare(
   prometheus-cpp
   URL https://github.com/jupp0r/prometheus-cpp/releases/download/v1.3.0/prometheus-cpp-with-submodules.tar.gz
   URL_HASH SHA256=62bc2cc9772db2314dbaae506ae2a75c8ee897dab053d8729e86a637b018fdb6
-  PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/civetweb-stop-flag.patch
+  PATCH_COMMAND ${NANOMMO_APPLY} civetweb-stop-flag.patch
   SYSTEM
 )
 FetchContent_MakeAvailable(prometheus-cpp)

@@ -237,12 +237,13 @@ regions run, and the date measured.
 
 `tools/patches/` holds fixes to fetched libraries that their releases don't have yet, which CMake
 applies on fetch, such as civetweb's fix for a data race on the flag that stops its threads, found by
-ThreadSanitizer. A build folder from before the patches moved from `patches/` already has them
-applied, and CMake applies them again from the new folder, which GNU patch refuses and macOS patch
-reverts. Delete those libraries once, and CMake fetches and patches them afresh.
+ThreadSanitizer. `tools/patches/apply.cmake` applies the list of a library. In a build folder that has
+the library already, it takes off the patches that are in and applies the list again, since GNU patch
+refuses a patch that is in and macOS' patch reverts it. After a patch changes or goes from the list, delete
+the library, and CMake fetches and patches it afresh.
 
 ```bash
-rm -rf build*/_deps/raylib-* build*/_deps/prometheus-cpp-*
+rm -rf build*/_deps/raylib-*
 ```
 
 ## The docs site
