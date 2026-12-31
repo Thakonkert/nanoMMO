@@ -18,6 +18,8 @@ struct Stonework {
   float own;
   float sky;
   vec3 torchlight;
+  // The share of the light of lanterns and torches, in the open.
+  float lanterns;
   float outdoors;
   float gloss;
 };
@@ -102,9 +104,8 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.sky = baked.x;
   work.outdoors = step(0.995, baked.x);
   work.gloss = 0.0;
-  // In the open, torches show once it's dark.
-  work.torchlight = 0.92 * torchTint * baked.y *
-                    mix(1.0, 1.3 * lamplight, work.outdoors);
+  work.torchlight = 0.92 * torchTint * baked.y * (1.0 - work.outdoors);
+  work.lanterns = min(baked.y, 1.0) * work.outdoors;
 
   if (Is(17.0)) {
     // One stone of a mesh, whose joints and tones are in its corners.
@@ -209,6 +210,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
       // Lit from inside once it's dark, behind some windows more than others.
       work.glow = stain * lamplight * (1.0 - lead) * baked.y * (0.75 + 0.4 * grain.g);
       work.torchlight = vec3(0.0);
+      work.lanterns = 0.0;
       work.sky = 1.0;
       work.outdoors = 1.0;
       work.color *= 1.0 - 0.75 * lead;
@@ -218,6 +220,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
       work.own = 0.0;
       work.sky = 1.0;
       work.torchlight = vec3(0.0);
+      work.lanterns = 0.0;
     }
     return work;
   }
@@ -238,6 +241,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
       work.gloss = 1.2;
       work.glow = 1.15 * stain * lamplight * (1.0 - lead) * baked.y;
       work.torchlight = vec3(0.0);
+      work.lanterns = 0.0;
       work.outdoors = 1.0;
     } else {
       // Dim in the light of the torches once it's dark out.
@@ -245,6 +249,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
       work.glow = 0.9 * stain * (1.0 - 0.97 * lead);
       work.own = 0.0;
       work.torchlight = 0.4 * torchTint;
+      work.lanterns = 0.0;
     }
     work.sky = 1.0;
     return work;
@@ -343,6 +348,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   }
   work.color = vec3(0.012);
   work.torchlight = vec3(0.0);
+  work.lanterns = 0.0;
   return work;
 }
 

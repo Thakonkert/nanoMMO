@@ -25,12 +25,15 @@ float FlatCast(vec3 at) {
 }
 #endif
 
+// The share of the sun or the moon that a lamp beside the place leaves.
+float flatLeft = 1.0;
+
 // The light of a fire, a lamp or a glow on a white surface, which thins out
 // evenly over its reach. Close by, past `hot`, it grows as the lamp's own does.
 vec3 FlatGlow(vec3 lamps) {
   float much = StyleLuma(lamps);
   // By night a pool is most of the light there is, and stands out further.
-  float dark = 1.0 - smoothstep(0.35, 0.8, StyleLuma(styleLight));
+  float dark = 1.0 - smoothstep(0.35, 0.8, flatLeft * StyleLuma(styleLight));
   float most = mix(0.15, 1.15, dark);
   // A print lets a lamp's own glass burn.
   float hot = Printed() ? 0.45 : 1.0;

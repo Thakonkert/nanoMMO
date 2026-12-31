@@ -590,7 +590,14 @@ void main() {
   // Eyes used to a lamp see little of the moon beside it.
   float burns = still.x < 0.0 ? max(lamplight, kIndoors) : lamplight;
   float lamps = abs(still.x) * burns;
+#ifdef MASONRY
+  lamps = work.lanterns * lamplight;
+#endif
   float dimmed = max(1.0 - 1.125 * lamps, 0.25);
+#ifdef MASONRY
+  // A land with a bright star has torches that burn all day.
+  flatLeft = dimmed;
+#endif
   // What the fires, the lamps and the surface's glow add.
   vec3 near = Nearby(facing) * nearShare;
   vec3 lamped = emission + kLantern * lamps + near;
