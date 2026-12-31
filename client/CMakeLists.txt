@@ -25,6 +25,7 @@ add_library(nanommo_client_core
   figures/animator.cc
   figures/arts.cc
   figures/attention.cc
+  figures/baldrics.cc
   figures/bamboo.cc
   figures/barrier_shards.cc
   figures/billows.cc
@@ -77,6 +78,7 @@ add_library(nanommo_client_core
   figures/solids.cc
   figures/spider_bodies.cc
   figures/spiders.cc
+  figures/straps.cc
   figures/streaks.cc
   figures/strides.cc
   figures/strokes.cc
@@ -661,6 +663,7 @@ add_executable(nanommo_client_tests
   cinematics/stage_test.cc
   figures/animator_test.cc
   figures/attention_test.cc
+  figures/baldrics_test.cc
   figures/barrier_shards_test.cc
   figures/blasts_test.cc
   figures/blows_test.cc

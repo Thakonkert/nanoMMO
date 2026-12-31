@@ -551,6 +551,14 @@ Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
   return Build(model, parts, metre, 0.0f, head);
 }
 
+Mesh Sewn(std::span<const SkinCorner> corners, bool boned) {
+  Builder out;
+  for (const SkinCorner& corner : corners) {
+    out.Add(corner);
+  }
+  return out.Upload(boned);
+}
+
 Mesh Loosened(const Model& model, const std::vector<figures::Part>& parts,
               float metre, int bone, float scale) {
   Builder out = Shaped(model, parts, metre, 0.0f, {});

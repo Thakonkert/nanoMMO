@@ -472,6 +472,15 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
   test follows each weapon in the items file along the way and checks that it doesn't jump.
 - `OnBack` in `client/figures/slings.cc` places a weapon by the length, the width and the thickness of
   its mesh, which gives a new weapon a place without extra work.
+- A leather strap with a buckle carries the weapon, over the shoulder where the hand takes it and past the
+  other hip, and two bands hold the weapon to it. The strap stays on while the weapon is in the hand. A
+  second weapon has a second strap, which crosses over the first, and a shield hangs without one.
+- `BaldricRound` in `client/figures/baldrics.cc` fits the strap to a build and an outfit. It cuts the
+  triangles of the torso and the clothes with the plane of the strap and lays the leather on the convex
+  outline of the cut, which bridges the hollows of the body as a tight strap does. The bands go around the
+  blade or the haft in the same way. A cloak hangs over the strap.
+- The strap follows the bones of the clothes under it, averaged along its length, and joins the mesh of the
+  outfit in `Outfits`, which draws it in the same call.
 
 | What | Place |
 |---|---|

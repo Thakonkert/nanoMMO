@@ -2,12 +2,14 @@
 #define NANOMMO_CLIENT_FIGURES_FIGURES_H_
 
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
 #include <raylib.h>
 
 #include "client/figures/head.h"
+#include "client/figures/skin.h"
 #include "common/content/figures.h"
 #include "common/content/figures.pb.h"
 #include "common/content/monsters.pb.h"
@@ -27,6 +29,9 @@ monsters::Body Fattened(monsters::Body body, float girth);
 /// The parts' mesh, for what goes over the model's own.
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
            float metre, const HeadShape& head = {});
+
+/// A mesh of corners in the bind pose, three a triangle.
+Mesh Sewn(std::span<const SkinCorner> corners, bool boned = true);
 
 /// The parts as they come off at a bone, without bones. `scale` makes model
 /// units meters, which the mesh is in from the bone's joint.

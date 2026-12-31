@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -15,6 +16,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/baldrics.h"
 #include "client/figures/corruption.h"
 #include "client/figures/crystals.h"
 #include "client/figures/figures.h"
@@ -515,15 +517,28 @@ Characters::~Characters() {
   for (Character& character : characters_) {
     Unload(character);
   }
-  for (auto& [id, weapon] : weapons_) {
-    UnloadModel(weapon.model);
-    if (weapon.glow) {
-      UnloadModel(*weapon.glow);
-    }
-    if (weapon.picture) {
-      UnloadModel(*weapon.picture);
+  for (const auto& [id, weapon] : weapons_) {
+    Unload(weapon);
+  }
+}
+
+void Characters::Unload(const Weapon& weapon) {
+  UnloadModel(weapon.model);
+  for (const std::optional<Model>& more : {weapon.glow, weapon.picture}) {
+    if (more) {
+      UnloadModel(*more);
     }
   }
+  if (weapon.bands) {
+    UnloadMesh(*weapon.bands);
+  }
+}
+
+void Characters::ClearStraps(Character& character) {
+  for (const auto& [key, strap] : character.straps) {
+    UnloadMesh(strap);
+  }
+  character.straps.clear();
 }
 
 void Characters::Unload(Character& character) {
@@ -549,6 +564,7 @@ void Characters::Unload(Character& character) {
   for (const auto& [pick, face] : character.faces) {
     UnloadMesh(face);
   }
+  ClearStraps(character);
   UnloadModelAnimations(character.clips, character.clip_count);
   UnloadModel(character.model);
 }
@@ -601,26 +617,30 @@ void Characters::Hold(uint32_t id, const items::Look& look) {
   const float middle_x = (box.min.x + box.max.x) / 2.0f;
   const float middle_z = (box.min.z + box.max.z) / 2.0f;
   if (const auto old = weapons_.find(id); old != weapons_.end()) {
-    UnloadModel(old->second.model);
-    if (old->second.glow) {
-      UnloadModel(*old->second.glow);
+    Unload(old->second);
+  }
+  const Sling sling =
+      look.has_shield()
+          ? ShieldSlingOf(Corners(weapon, glow, sized))
+          : SlingOf(Corners(weapon, glow, sized),
+                    look.has_polearm() || look.has_staff() || look.has_pole());
+  std::optional<Mesh> bands;
+  if (!sling.flat) {
+    std::vector<SkinSpot> spots = SpotsOf(weapon.meshes[0], {});
+    for (SkinSpot& spot : spots) {
+      spot.at = Vector3Transform(spot.at, sized);
     }
-    if (old->second.picture) {
-      UnloadModel(*old->second.picture);
-    }
+    bands = Sewn(BandsRound(spots, sling), false);
   }
   weapons_[id] = {
       .model = weapon,
       .glow = glow,
       .picture = picture,
+      .bands = bands,
       .light = GlowOf(look),
       .sized = sized,
       .grips = {gripped(-1.0f), gripped(1.0f)},
-      .sling = look.has_shield()
-                   ? ShieldSlingOf(Corners(weapon, glow, sized))
-                   : SlingOf(Corners(weapon, glow, sized),
-                             look.has_polearm() || look.has_staff() ||
-                                 look.has_pole()),
+      .sling = sling,
       .second = look.has_second_grip()
                     ? std::optional((look.second_grip() - look.grip()) *
                                     look.length())
@@ -772,6 +792,7 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
   const std::vector<figures::Part> unfolded = Unfold(look.parts());
   const std::vector<figures::Part> hood = Unfold(look.hood());
   for (Character& character : characters_) {
+    ClearStraps(character);
     auto made = [&](const std::vector<figures::Part>& parts) {
       Model model = character.model;
       model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
@@ -1802,6 +1823,64 @@ Torso Characters::TorsoOf(const Figure& figure) const {
           .slung = slung};
 }
 
+std::vector<const Characters::Garment*> Characters::WornBy(
+    const Character& character, const Figure& figure) {
+  std::vector<const Garment*> worn;
+  const auto add = [&](uint32_t item) {
+    const auto garment = character.garments.find(item);
+    if (garment != character.garments.end()) {
+      worn.push_back(&garment->second);
+    }
+  };
+  std::ranges::for_each(figure.wearing, add);
+  const auto bare = [&](items::Slot slot) {
+    return std::ranges::none_of(
+        worn, [&](const Garment* garment) { return garment->slot == slot; });
+  };
+  if (figure.body && character.dressed && !character.tinted) {
+    const bool legs = bare(items::SLOT_LEGS);
+    if (bare(items::SLOT_BODY)) {
+      add(figure.npc ? kLinenShirt : kPlainJacket);
+    }
+    if (legs) {
+      add(kPlainTrousers);
+    }
+  }
+  return worn;
+}
+
+const Mesh* Characters::StrapOf(const Character& character,
+                                const Figure& figure, std::size_t hand,
+                                const std::vector<const Garment*>& worn) const {
+  const auto hangs = [&](std::size_t in) {
+    const Weapon* weapon = HeldIn(in, figure);
+    return weapon != nullptr && weapon->bands;
+  };
+  if (!figure.body || !character.dressed || character.tinted || figure.npc ||
+      figure.stows[hand].rest < 0.0f || !hangs(hand)) {
+    return nullptr;
+  }
+  StrapKey key{.hand = hand, .layer = hand == 1 && hangs(0) ? 1 : 0};
+  std::ranges::copy_if(worn, std::back_inserter(key.over),
+                       [](const Garment* garment) { return !garment->cloak; });
+  const auto [found, fresh] = character.straps.try_emplace(key);
+  if (fresh) {
+    std::set<int> arms;
+    for (const ArmBones& arm : character.arms) {
+      arms.insert({arm.upper, arm.lower, arm.hand});
+    }
+    std::vector<SkinSpot> torso = SpotsOf(character.model.meshes[0], arms);
+    for (const Garment* garment : key.over) {
+      const std::vector<SkinSpot> cloth =
+          SpotsOf(garment->model.meshes[0], arms);
+      torso.insert(torso.end(), cloth.begin(), cloth.end());
+    }
+    found->second =
+        Sewn(BaldricRound(torso, hand == 0 ? -1.0f : 1.0f, key.layer));
+  }
+  return found->second.vertexCount > 0 ? &found->second : nullptr;
+}
+
 void Characters::Draw(const Figure& figure, Color color) const {
   alone_.Clear();
   Draw(figure, color, alone_);
@@ -1865,28 +1944,17 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
       }
     }
   }
-  bool body = false;
-  bool legs = false;
   const bool hooded = Covered(character, figure, &Garment::covers_hood);
-  for (const uint32_t item : figure.wearing) {
-    const auto worn = character.garments.find(item);
-    if (worn != character.garments.end()) {
-      draw(worn->second.model, worn->second.dyed ? color : WHITE);
-      if (worn->second.hood && !hooded) {
-        draw(*worn->second.hood, worn->second.dyed ? color : WHITE);
-      }
-      body = body || worn->second.slot == items::SLOT_BODY;
-      legs = legs || worn->second.slot == items::SLOT_LEGS;
+  const std::vector<const Garment*> worn = WornBy(character, figure);
+  for (const Garment* garment : worn) {
+    draw(garment->model, garment->dyed ? color : WHITE);
+    if (garment->hood && !hooded) {
+      draw(*garment->hood, garment->dyed ? color : WHITE);
     }
   }
-  if (figure.body && character.dressed && !character.tinted) {
-    for (const auto& [plain, bare] :
-         {std::pair{figure.npc ? kLinenShirt : kPlainJacket, !body},
-          std::pair{kPlainTrousers, !legs}}) {
-      const auto worn = character.garments.find(plain);
-      if (bare && worn != character.garments.end()) {
-        draw(worn->second.model, worn->second.dyed ? color : WHITE);
-      }
+  for (std::size_t hand = 0; hand < figure.stows.size(); ++hand) {
+    if (const Mesh* strap = StrapOf(character, figure, hand, worn)) {
+      parts.push_back({strap, WHITE, true});
     }
   }
 
@@ -1907,6 +1975,10 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
           *held,
           MatrixMultiply(MatrixMultiply(held->sized, carried_[hand]), placed),
           WHITE, figure.dissolve, true, into);
+      if (held->bands && figure.stows[hand].hung()) {
+        into.Add(*held->bands, MatrixMultiply(carried_[hand], placed),
+                 {.dissolve = figure.dissolve, .wear = 1.0f});
+      }
     }
   }
   DrawLoose(character, figure, color, into);
