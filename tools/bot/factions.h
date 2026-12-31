@@ -18,6 +18,13 @@ uint32_t FactionFor(const Content& content, uint32_t seed);
 uint32_t RivalFaction(const Content& content, uint32_t faction,
                       std::size_t turns);
 
+/// The `turns` of RivalFaction for a member of a town's guild, 0 for the
+/// faction of the followed player. `member` is a hash of the name. Each guild
+/// after the first stands for a faction, and an equal share of all members
+/// goes to the factions that are left.
+std::size_t TurnsFor(std::size_t member, std::size_t guild, std::size_t guilds,
+                     std::size_t factions);
+
 /// Errand to the faction's herald. nullopt if there is none in this land.
 std::optional<Errand> Oath(const Content& content, uint32_t faction,
                            const protocol::World& seen, int land);

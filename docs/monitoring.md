@@ -251,8 +251,10 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 - `NANOMMO_TOWN_GUILD` takes several guilds with commas between them, such as
   `PleaseSubscribe I,PleaseSubscribe II`. A character belongs to one of them by a hash of its name, and
   leaves another of the town's for it. The first of its characters to come founds a guild after the
-  first, and the keeper swears its members to the next faction after that of the followed player
-  (`RivalFaction`). Those members leave the followed player's party as well.
+  first. The keeper swears two thirds of a guild's members to one faction, the first guild to that of the
+  followed player and the second to the next one (`RivalFaction`). The last third of both guilds goes to
+  the third faction, which makes the three sides of Campus Martius equal (`TurnsFor`). Those who swear to
+  another faction than the followed player leave that player's party as well.
 - The leader of a town's guild says yes to a guild that asks it to war. While the war lasts, a
   character goes for the nearest enemy within 18 m and follows again once none is left there
   (`Bot::Stroll`).

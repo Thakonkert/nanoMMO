@@ -30,6 +30,15 @@ uint32_t RivalFaction(const Content& content, uint32_t faction,
   return FactionFor(content, static_cast<uint32_t>(place + turns));
 }
 
+std::size_t TurnsFor(std::size_t member, std::size_t guild, std::size_t guilds,
+                     std::size_t factions) {
+  if (guilds < 2 || factions == 0) {
+    return 0;
+  }
+  const std::size_t turns = member % factions;
+  return turns < guilds ? guild : turns;
+}
+
 std::optional<Errand> Oath(const Content& content, uint32_t faction,
                            const protocol::World& seen, int land) {
   const auto found = content.factions.find(faction);

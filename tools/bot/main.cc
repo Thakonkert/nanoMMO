@@ -706,12 +706,12 @@ class Swarm {
             break;
         }
       }
-      const std::size_t guild = guilds_.empty() ? 0 : GuildOf(i);
+      const std::size_t turns = TurnsOf(i);
       const uint32_t rival =
-          guild == 0 ? 0
+          turns == 0 ? 0
                      : nanommo::RivalFaction(content_,
-                                             bot.SeenFaction(streamer_), guild);
-      const bool sides = !sided_.contains(&bot) && (guild == 0 || rival != 0);
+                                             bot.SeenFaction(streamer_), turns);
+      const bool sides = !sided_.contains(&bot) && (turns == 0 || rival != 0);
       if (!sides && !summon) {
         continue;
       }
@@ -719,7 +719,7 @@ class Swarm {
       if (sides) {
         sided_.insert(&bot);
         input.mutable_side()->set_name(bot.name());
-        if (guild == 0) {
+        if (turns == 0) {
           input.mutable_side()->set_with(streamer_);
         } else {
           input.mutable_side()->set_faction(rival);
@@ -736,7 +736,7 @@ class Swarm {
       bots_[0]->Act(input);
       std::cout << "nanommo bot: " << bot.name()
                 << (summon       ? " summoned to "
-                    : guild == 0 ? " sides with "
+                    : turns == 0 ? " sides with "
                                  : " sides against ")
                 << to << std::endl;
     }
@@ -889,6 +889,15 @@ class Swarm {
   // By name hash, so a bot keeps its guild. The keeper is in the first.
   std::size_t GuildOf(std::size_t bot) const {
     return bot == 0 ? 0 : Hash(named_[bot]) % guilds_.size();
+  }
+
+  std::size_t TurnsOf(std::size_t bot) const {
+    if (bot == 0 || guilds_.empty()) {
+      return 0;
+    }
+    // Without the part of the hash that picks the guild.
+    return nanommo::TurnsFor(Hash(named_[bot]) / guilds_.size(), GuildOf(bot),
+                             guilds_.size(), content_.factions.size());
   }
 
   // Called once per second, the server's limit for guild actions.
