@@ -389,7 +389,7 @@ elbows bend `backward`. The walk lands the left hind, then the left front, the r
 right front a quarter of a cycle apart, as a cat walks, with the tail swaying in its `move`, while
 the run lands the hind feet together and then the front feet, which rocks the hips in a gallop. The
 idle sways the tail, the cat sits down, washes a paw and stretches among its [idles](characters.md#idles),
-and the death rolls it onto its side.
+and in its death it sits down, sinks onto its belly and lays its chin on the ground.
 
 ```protobuf
 --8<-- "data/monsters.txtpb:cat-rig"
