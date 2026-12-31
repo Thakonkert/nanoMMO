@@ -584,6 +584,9 @@ vec3 FlatWater(vec3 water, vec3 at) {
   return mix(stepped, min(styleLight * 1.25 + 0.15, vec3(1.6)), glint);
 }
 
+// How far the lumps of a cloud on the horizon swell from its discs, in radians.
+const float kLumps = 0.034;
+
 // How far a point is from the edge of a stack of discs, under 0 inside. `from`
 // is from the middle of the top one. Those further down are wider, and lean out
 // to one side and the other.
@@ -598,6 +601,35 @@ float FlatStack(vec2 from, float radius) {
     nth += 1.0;
   }
   return edge;
+}
+
+// Up to 1 on the middle of a lump of a cloud, and lower in the creases between,
+// with `around` lumps round the horizon.
+float FlatLumps(vec2 at, float around) {
+  vec2 point = at * around / 6.2831853;
+  vec2 cell = floor(point);
+  float nearest = 1.0;
+  for (int k = 0; k < 9; ++k) {
+    vec2 next = cell + vec2(mod(float(k), 3.0), floor(float(k) / 3.0)) - 1.0;
+    vec2 id = vec2(mod(next.x, around), next.y);
+    vec2 middle = next + 0.2 + 0.6 * vec2(FlatDice(id), FlatDice(id + 17.0));
+    vec2 from = point - middle;
+    nearest = min(nearest, dot(from, from));
+  }
+  return 1.0 - sqrt(nearest);
+}
+
+// Swells the edge of a cloud, `edge` radians away, into lumps of two sizes.
+float FlatBillow(float edge, vec2 at) {
+  if (edge > kLumps) {
+    return edge;
+  }
+  // Inside, away from the outline that the lumps cover.
+  if (edge < 0.0) {
+    return edge - kLumps;
+  }
+  return edge -
+         kLumps * (0.65 * FlatLumps(at, 84.0) + 0.35 * FlatLumps(at, 210.0));
 }
 
 // In radians, how far a point of the sky is from the edge of the nearest
@@ -659,6 +691,9 @@ vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
       cloud.y = min(cloud.y, min(FlatStack(from, radius),
                                  max(abs(from.x) - 0.7 * radius, from.y)));
     }
+    // The foot of a cloud is in the shade from side to side.
+    cloud.y = min(cloud.y, max(cloud.x, at.y - foot - 0.1 * tall));
+    cloud = vec2(FlatBillow(cloud.x, at), FlatBillow(cloud.y, at + moved));
     nearest = min(nearest, max(cloud, foot - vec2(at.y, at.y + moved.y)));
   }
   return nearest;

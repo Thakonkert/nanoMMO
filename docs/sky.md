@@ -67,6 +67,10 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
 | Over the land, up to 40 | `Sky`, which shares eight models between them, 55 to 120 m long | 0.4 |
 | Low over the sea, for the view from above | `LowClouds`, nine models of 45 to 105 m | 0.22 |
 
+A cloud of the banks is up to about 45° wide, where a bare disc would show as a circle. `FlatBillow` moves the outline
+and the edge of the shade by up to 0.034 radians, with lumps of 4.3° and 1.7° from a cellular noise that repeats
+round the horizon.
+
 `FlatCumulus` in `flat.glsl` gives the light and the shaded tone to all three. `CumulusLobes`
 (`client/scenery/cumulus.h`) places the balls of a model from a seed, in three rows with towers between low
 ones, and `CumulusMesh` keeps the faces on the outside, about 3,500 triangles. The normals lean from those of
