@@ -27,6 +27,8 @@ bool Writing();
 bool Navigating();
 /// One of the keys that the window takes meanwhile.
 bool ForWindow(int key);
+/// A window that isn't part of the HUD is open, such as the bag or a question.
+bool WindowInFront();
 
 /// Keys in a row of the hotbar.
 inline constexpr int kHotbarKeys = 10;
@@ -89,6 +91,7 @@ bool ClickHeld();
 /// ```
 ///  raylib keys, mouse ----------------------------+
 ///  raylib touch points --> Fingers ---------------+--> Input --> App
+///  raylib gamepads --> ReadPads() --> PlayersPad() +
 ///  browser  OnWheel() ------> turned_ --> wheel_ -+              Hotbar
 ///  Android  android::Keyboard, Back, cancelled ---+              Gui
 /// ```
@@ -199,6 +202,8 @@ class Input {
   StayingKeys staying_;
   Fingers fingers_;
   float wheel_ = 0.0f;
+  /// Notches of a gamepad's stick.
+  float pad_zoom_ = 0.0f;
   bool menu_has_keys_ = false;
   /// Of PressGround().
   Press ground_;

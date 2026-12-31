@@ -7,6 +7,18 @@ still missing. The settings are on the Accessibility page of the menu (O) and ar
 The target is level AA of the [Web Content Accessibility Guidelines](https://www.w3.org/TR/WCAG22/), WCAG 2.2.
 They are written for pages, and the parts on contrast, flashes, motion and keys fit a game as well.
 
+| | On a computer | In a browser, and in the iPhone app | On an Android phone |
+|---|---|---|---|
+| [Less motion](#motion-and-flashes), [more contrast](#text), [colors](#colors) | Yes, and the first two follow the system on macOS and Windows | Yes, and the first two follow the system | Yes, set in the game |
+| [Size of the interface](#text) | Up to 200% | Up to 200%, and 150% on a phone | Up to 150% |
+| [Other keys](#choosing-the-keys) | Yes | Yes | Yes, with a keyboard |
+| [Without a mouse](#the-menu-and-the-windows) | Yes, except for trading and sorting items | The same | Touch does all of it |
+| [A gamepad](#a-gamepad) | Yes | Yes | It should, and I haven't tried one yet |
+| [Read aloud](#read-aloud) | macOS, Windows and Linux | Yes, and through a screen reader | Not yet |
+
+What is missing for all of them is a way through the world for somebody who can't see it, and a mark on the screen for
+what is heard from behind the camera, such as a monster that strikes there.
+
 ## Motion and flashes
 
 A heavy blow moves and lights up the whole picture, which can bring on dizziness, a migraine or a seizure.
@@ -165,6 +177,46 @@ it (`client/ui/control.h`).
   `ImGuiButtonFlags_EnableNav`. A plain `InvisibleButton` is left for what the mouse alone does, such as turning the
   figure on the Character page. A scrolling part needs `ImGuiChildFlags_NavFlattened`, or the arrows stop at its edge.
 - Trading with another player and moving an item to a chosen slot still take the mouse, as both drag the item.
+
+### A gamepad
+
+A gamepad plays the whole game, and with it the devices that reach a computer as one, such as the Xbox Adaptive
+Controller. Up to four are read as one, since a player may use two devices at a time, or play with a helper.
+
+| Button, by its name on an Xbox controller | In the world | In a window |
+|---|---|---|
+| Left stick | Walks, and runs at its edge | Walks, except in the menu |
+| Right stick | Turns the camera, and zooms with LT held | The same, except in the menu |
+| A | Jumps, and rises in water or on wings | Presses the control with the focus |
+| B | Dashes, and dives | Closes the window |
+| X | Talks, picks up, harvests, sits down, goes through a gate | The same |
+| Y | Gets on the mount, or off it | The same |
+| LB | Picks the nearest monster, and the next one | Turns to the page before, in the menu |
+| RB | Slot 2 | Turns to the next page, in the menu |
+| RT | Slot 1, and strikes for as long as it is held | The same |
+| D-pad | Slots 3 to 6, from the top and clockwise | Goes to a control, and moves a slider or a choice |
+| LT with RT, RB, up or right | Slots 7 to 10 | |
+| L3, R3 | Runs, opens the bag | The same |
+| Back, Start | Opens the map, opens the menu | The same, and Start closes the window |
+
+![The hotbar with the names of the buttons, and the bag with the focus on a sword](screens/gamepad.webp)
+
+```
+  raylib            client/platform/gamepad.h         the rest of the game
+  4 gamepads --->   ReadPads(), as one state
+                    Gamepad::Update()          --->   KeyPressed(Action::kJump), as for a key
+                      a button has one role           Input::Movement(), CameraTurn(), CameraTilt()
+                      from press to release    --->   ImGui, as the arrows, Enter, Tab and Escape
+```
+
+- The hotbar, the hints and the help name the buttons as long as the gamepad was used last, and go back to the keys with
+  the next key or move of the mouse (`KeyName`, `client/ui/key_names.h`).
+- A button keeps the role that it had as it went down. A press of A that closes a window doesn't jump, and a slot
+  stays held after LT goes up.
+- Taking the gamepad out, or going to another window of the computer, releases all of it, and the figure stops.
+- The buttons are fixed. The settings of the controller, in the Xbox Accessories app or in Steam, change them for
+  somebody who needs another order.
+- Writing in the chat takes a keyboard.
 
 ### Walking on
 

@@ -103,8 +103,9 @@ std::optional<Action> ActionNamed(std::string_view code);
 const KeyTable& KeysInUse();
 void UseKeys(const KeyTable& keys);
 
-/// The right Shift counts as the left one, and an arrow turns the camera unless
-/// the player gave it to another action.
+/// The key, or the button of a gamepad (PlayersPad()). The right Shift counts
+/// as the left one, and an arrow turns the camera unless the player gave it to
+/// another action.
 bool KeyPressed(Action action);
 bool KeyHeld(Action action);
 

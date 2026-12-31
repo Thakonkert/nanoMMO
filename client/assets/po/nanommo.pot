@@ -702,7 +702,6 @@ msgstr ""
 msgid "Say something"
 msgstr ""
 
-#. Next to the Enter key while a cinematic plays, for the next line of its text.
 #: client/ui/cinema_screen.cc
 msgid "Next"
 msgstr ""
@@ -1307,6 +1306,10 @@ msgstr ""
 
 #: client/ui/key_names.cc
 msgid "Pad"
+msgstr ""
+
+#: client/ui/keys_page.cc
+msgid "The left stick walks, and runs at its edge. The right one turns the camera, and with LT held it zooms. Up, Down, Left and Right are on the d-pad. In a window the d-pad goes to a button, A presses it and B closes the window. Start opens this menu, and LB and RB turn its pages."
 msgstr ""
 
 #: client/ui/keys_page.cc

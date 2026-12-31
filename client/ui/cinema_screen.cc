@@ -10,6 +10,7 @@
 #include <imgui_internal.h>
 
 #include "client/i18n/translations.h"
+#include "client/platform/gamepad.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
@@ -197,9 +198,10 @@ CinemaScreen::Choice CinemaScreen::BuildControls(float shown, bool touch) {
       std::max(kBar * screen.y / 2.0f, Ui(touch ? 26.0f : 18.0f));
   // Translators: Next to the Enter key while a cinematic plays, for the next
   // line of its text.
-  const Hint next{"Enter", Tr("Next"), Choice::kNext};
+  const bool pad = PlayersPad().in_use();
+  const Hint next{pad ? "A" : "Enter", Tr("Next"), Choice::kNext};
   // Translators: Next to the Escape key while a cinematic plays, to end it.
-  const Hint skip{"Esc", Tr("Skip"), Choice::kSkip};
+  const Hint skip{pad ? "Start" : "Esc", Tr("Skip"), Choice::kSkip};
   constexpr float kLeast = 0.45f;
   const float alpha =
       shown *

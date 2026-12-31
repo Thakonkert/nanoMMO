@@ -11,6 +11,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/gamepad.h"
 #include "client/platform/key_table.h"
 #include "client/ui/key_names.h"
 #include "client/ui/looks/dark.h"
@@ -23,12 +24,21 @@ float KeysPage::Build(ImVec2 at, float wide, bool small, KeyTable& keys) {
   Listen(keys);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
-  if (!TouchScreen()) {
-    at.y += looks::Say(draw, fonts.text, Ui(16.0f), at, looks::kAsh,
-                       Tr("Click an action and press its new key. The action "
-                          "that had the key gets the old one in return."),
-                       std::min(wide, Ui(760.0f))) +
-            Ui(18.0f);
+  const bool pad = PlayersPad().in_use();
+  if (pad || !TouchScreen()) {
+    at.y +=
+        looks::Say(
+            draw, fonts.text, Ui(16.0f), at, looks::kAsh,
+            pad ? Tr("The left stick walks, and runs at its edge. The right "
+                     "one turns the camera, and with LT held it zooms. Up, "
+                     "Down, Left and Right are on the d-pad. In a window the "
+                     "d-pad goes to a button, A presses it and B closes the "
+                     "window. Start opens this menu, and LB and RB turn its "
+                     "pages.")
+                : Tr("Click an action and press its new key. The action "
+                     "that had the key gets the old one in return."),
+            std::min(wide, Ui(760.0f))) +
+        Ui(18.0f);
   }
   const std::span<const KeyLine> lines = KeyLines();
   const std::size_t columns = small ? 1 : 2;

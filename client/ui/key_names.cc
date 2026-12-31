@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -13,6 +15,7 @@
 #include "absl/strings/str_replace.h"
 
 #include "client/i18n/translations.h"
+#include "client/platform/gamepad.h"
 #include "client/platform/key_table.h"
 
 namespace nanommo {
@@ -39,6 +42,17 @@ constexpr std::array kNamed = std::to_array<std::pair<int, const char*>>({
     {KEY_PAUSE, N_("Pause")},
 });
 
+// As on an Xbox controller. Up, Down, Left and Right are on the d-pad.
+constexpr std::array<const char*, kPadButtons> kButtons = {
+    "",   N_("Up"), N_("Right"), N_("Down"), N_("Left"), "Y",
+    "B",  "A",      "X",         "LB",       "LT",       "RB",
+    "RT", "Back",   "Xbox",      "Start",    "L3",       "R3"};
+
+std::string ButtonName(int button) {
+  const char* name = kButtons[static_cast<std::size_t>(button)];
+  return button <= GAMEPAD_BUTTON_LEFT_FACE_LEFT ? Tr(name) : name;
+}
+
 }  // namespace
 
 std::string KeyName(int key) {
@@ -64,7 +78,15 @@ std::string KeyName(int key) {
   return absl::StrCat("#", key);
 }
 
-std::string KeyName(Action action) { return KeyName(KeysInUse().Of(action)); }
+std::string KeyName(Action action) {
+  if (PlayersPad().in_use()) {
+    if (const std::optional<PadButton> at = PadButtonOf(action)) {
+      return absl::StrCat(at->left_trigger ? "LT " : "",
+                          ButtonName(at->button));
+    }
+  }
+  return KeyName(KeysInUse().Of(action));
+}
 
 std::string Keyed(const char* text, std::span<const Action> actions) {
   std::vector<std::pair<std::string, std::string>> names;

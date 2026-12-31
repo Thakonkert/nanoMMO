@@ -16,6 +16,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/gamepad.h"
 #include "client/platform/input.h"
 #include "client/platform/key_table.h"
 #include "client/ui/control.h"
@@ -198,6 +199,18 @@ void GameMenu::Keys() {
     keys.insert(KeysInUse().Of(action));
   }
   std::ranges::for_each(keys, read);
+  const Gamepad& pad = PlayersPad();
+  for (const auto& [action, tab] : kTabActions) {
+    if (pad.Pressed(action)) {
+      Toggle(tab);
+    }
+  }
+  if (open_ && pad.KeyPressed(KEY_PAGE_UP)) {
+    Turn(-1);
+  }
+  if (open_ && pad.KeyPressed(KEY_PAGE_DOWN)) {
+    Turn(1);
+  }
 }
 
 void GameMenu::Press(int key) {

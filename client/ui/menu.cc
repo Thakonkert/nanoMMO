@@ -8,6 +8,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/gamepad.h"
 #include "client/platform/key_table.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/theme.h"
@@ -111,8 +112,9 @@ bool DrawnButton(const char* id, std::string_view icon, bool on) {
 }  // namespace
 
 std::span<const KeyLine> KeyLines() {
-  return TouchScreen() ? std::span<const KeyLine>(kTouch)
-                       : std::span<const KeyLine>(kKeys);
+  return TouchScreen() && !PlayersPad().in_use()
+             ? std::span<const KeyLine>(kTouch)
+             : std::span<const KeyLine>(kKeys);
 }
 
 void Menu::BuildTouchButtons(bool* bag, bool* menu, const Box& place) {

@@ -9,6 +9,7 @@
 #include <imgui.h>
 #include <raylib.h>
 
+#include "client/platform/gamepad.h"
 #include "client/platform/input.h"
 
 namespace nanommo {
@@ -142,9 +143,13 @@ const KeyTable& KeysInUse() { return Table(); }
 
 void UseKeys(const KeyTable& keys) { Table() = keys; }
 
-bool KeyPressed(Action action) { return Any(action, IsKeyPressed); }
+bool KeyPressed(Action action) {
+  return Any(action, IsKeyPressed) || PlayersPad().Pressed(action);
+}
 
-bool KeyHeld(Action action) { return Any(action, IsKeyDown); }
+bool KeyHeld(Action action) {
+  return Any(action, IsKeyDown) || PlayersPad().Held(action);
+}
 
 std::optional<int> PressedKey() {
   for (int key = KEY_SPACE; key <= KEY_KB_MENU; ++key) {
