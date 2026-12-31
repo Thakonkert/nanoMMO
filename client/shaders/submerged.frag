@@ -1,26 +1,34 @@
 #version 330
-// A flat silhouette in the water's own color, darker the nearer it is to the
-// surface. Blended by the lesser of the two colors, which keeps the parts of a
-// figure that overlap in one tone.
+// A figure's own colors in light and shade, less what the liquid takes of them.
+// Blended over the sea, which shows through more the deeper a part is.
 
 in vec3 world;
+in vec3 normal;
+in vec3 own;
 in float under;
-uniform vec4 deep;
-uniform vec3 sunlight;
-uniform vec3 ambient;
+// Of red, green and blue, how much goes in a meter of the liquid, as the
+// exponent.
+uniform vec3 taken;
+// In meters, how far down a part shows a third as well as at the surface.
+uniform float clear;
 out vec4 pixel;
 
 #include "style.glsl"
 
-// In meters, how far down it shows by a third.
-const float kClear = 2.6;
+// In meters, added to the depth, since a wave covers what is at the surface.
+const float kWave = 0.45;
+const float kMost = 0.78;
 
 void main() {
   if (under < 0.0) {
     discard;
   }
-  vec3 water = FlatWater(deep.rgb * (ambient + 0.6 * sunlight),
-                         vec3(world.x, 0.0, world.z));
-  float shown = exp(-under / kClear);
-  pixel = vec4(water * mix(1.1, 0.42, shown), 1.0);
+  vec3 light = own * styleLight;
+  vec3 shade = own * StyleShade();
+  if (Printed()) {
+    PrintInks(own, stylePrint.y, light, shade);
+  }
+  float lit = smoothstep(-0.02, 0.02, dot(normalize(normal), styleFrom));
+  pixel = vec4(mix(shade, light, lit) * exp(-(under + kWave) * taken),
+               kMost * exp(-under / clear));
 }

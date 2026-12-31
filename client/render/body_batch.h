@@ -20,7 +20,7 @@ namespace nanommo {
 ///   Send()
 ///     |
 ///     |--> Draw()              the shadow, reflection and main passes
-///     |--> DrawBlended()       the silhouettes of swimmers
+///     |--> DrawBlended()       swimmers under water
 /// ```
 class BodyBatch {
  public:

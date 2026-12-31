@@ -364,7 +364,7 @@ height that the server knows stays the same.
 | Two rows of thin arcs in a V behind a swimmer, along the way they came, and rings around those who tread or wade | `Wake`, `client/scenery/wake.h`, drawn by `sea.frag` |
 | Bubbles that rise from a diver's head to the surface | `Splashes` |
 | Spray behind the claws of a mount that flies at its lowest over deep water, with the V of a swimmer behind it | `Splashes`, `Wake` |
-| A silhouette of what is under the surface, in the color of the water, which wobbles and fades with the depth | `submerged.vert` and `submerged.frag` |
+| What is under the surface in its own colors, in light and shade, which wobbles, takes the tint of the liquid and fades with the depth | `submerged.vert` and `submerged.frag` |
 
 - A splash has a foot in the color of the water and pale tongues of uneven heights over it. A swimmer who
   comes up throws three separate tongues, with a gap before the face. The splashes, drops and bubbles are
@@ -374,11 +374,16 @@ height that the server knows stays the same.
   makes it opaque by degrees, since a line of sight that clears a shoal goes on to a bed far behind it.
 - An arc of the V is the part of a ring where it touches the V. A ring grows at 0.7 m/s, and behind a
   swimmer of speed v it touches at an angle of acos(0.7 / v) off their course.
-- `Float` leaves the surface around a swimmer as a plane in `Figure::water`, by which the shader of the
-  silhouettes tells what is under the waves. The rest keeps its own colors.
-- The silhouettes are drawn after the sea from the matrices that the figures were drawn with. Their vertices
-  keep their places on the screen and take the depth of the surface, which has a bridge or a bank before the
-  water hide them. They blend by the lesser of two colors (`RL_MIN`), and overlapping limbs keep one tone.
+- `Float` leaves the surface around a swimmer as a plane in `Figure::water`, by which `submerged.frag` leaves
+  out what is over the waves.
+- The parts under water are drawn after the sea from the matrices that the figures were drawn with. Their
+  vertices keep their places on the screen and take the depth of the surface, which has a bridge or a bank
+  before the water hide them. The depth is up to 8 cm before the surface, and less for what is farther behind
+  it, for an arm to hide the chest it crosses.
+- They are drawn twice, into the depth buffer alone and then in color, and the nearest part blends over the
+  sea once. The light loses what the deep color of the liquid lacks, which a meter of water in the Meadows
+  does with 57% of the red and 37% of the green, while lava takes the blue. A part shows a third as well as
+  at the surface at 2.6 m in water, and at 0.4 m in lava and ooze (`Renderer::DrawSubmerged`).
 - A mount levels its back as the water rises and swims from a depth of 0.8 m, which keeps its head and back
   out of the water until its rider gets off at 1.3 m.
 - A cloak lies on the surface behind a swimmer, streams along the body of a diver, and hangs down in the water

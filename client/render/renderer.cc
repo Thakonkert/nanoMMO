@@ -91,6 +91,10 @@ constexpr float kDropReach = 0.7f;
 // Meters. The nearest drops alone cast shadows.
 constexpr float kDropsFar = 45.0f;
 constexpr float kDropShades = 9.0f;
+// In meters, how far down a swimmer shows a third as well as at the surface, in
+// water and in lava or ooze.
+constexpr float kWaterClear = 2.6f;
+constexpr float kThickClear = 0.4f;
 // Meters to the player's chest below which the player is hidden.
 constexpr float kOutOfYourHead = 1.1f;
 // Meters. Props and figures beyond this have no reflection.
@@ -2145,7 +2149,12 @@ void Renderer::DrawSubmerged(const LandScene& land,
     return;
   }
   const Liquid sea = land.water().At(camera_.target.z);
+  // Water takes the red first, and lava the blue.
   const Vector4 deep = ColorNormalize(sea.deep);
+  const float most = std::max({deep.x, deep.y, deep.z, 0.01f});
+  const Vector3 taken = {1.0f - deep.x / most, 1.0f - deep.y / most,
+                         1.0f - deep.z / most};
+  const float clear = sea.plate > 0.0f ? kThickClear : kWaterClear;
   const auto set = [this](const char* name, const void* value, int type) {
     SetShaderValue(submerged_shader_,
                    GetShaderLocation(submerged_shader_, name), value, type);
@@ -2153,20 +2162,23 @@ void Renderer::DrawSubmerged(const LandScene& land,
   set("eye", &frame.camera.position, SHADER_UNIFORM_VEC3);
   set("seconds", &clock_, SHADER_UNIFORM_FLOAT);
   set("height", &sea.height, SHADER_UNIFORM_FLOAT);
-  set("deep", &deep, SHADER_UNIFORM_VEC4);
-  set("sunlight", frame.atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
-  set("ambient", frame.atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
+  set("taken", &taken, SHADER_UNIFORM_VEC3);
+  set("clear", &clear, SHADER_UNIFORM_FLOAT);
+  const auto draw = [&] {
+    bodies_drawn_.DrawBlended(submerged_shader_, [&](const Figure& figure) {
+      return swims(figure) &&
+             frame.InView(figure.position,
+                          std::max(kFigureReach, 1.5f * figure.height));
+    });
+  };
+  // The depth first, which leaves the nearest part alone to blend.
   rlDrawRenderBatchActive();
-  rlDisableDepthMask();
-  rlSetBlendFactors(RL_ONE, RL_ONE, RL_MIN);
-  BeginBlendMode(BLEND_CUSTOM);
-  bodies_drawn_.DrawBlended(submerged_shader_, [&](const Figure& figure) {
-    return swims(figure) &&
-           frame.InView(figure.position,
-                        std::max(kFigureReach, 1.5f * figure.height));
-  });
+  rlColorMask(false, false, false, false);
+  draw();
+  const AlphaMask lines(false);
+  BeginBlendMode(BLEND_ALPHA);
+  draw();
   EndBlendMode();
-  rlEnableDepthMask();
 }
 
 void Renderer::Clear() const {
