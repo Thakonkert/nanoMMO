@@ -173,6 +173,10 @@ Input::~Input() = default;
 void Input::Read(const TouchControls& controls,
                  const ControlSettings& settings) {
   settings_ = settings;
+  staying_.Update(
+      MovementKeys(),
+      !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)),
+      settings);
 #ifdef __ANDROID__
   if (keyboard_.TakeCancelled()) {
     fingers_.Cancel();
@@ -207,6 +211,13 @@ void Input::Read(const TouchControls& controls,
   wheel_ = GetMouseWheelMove();
 }
 
+void Input::GiveKeysToMenu(bool given) {
+  menu_has_keys_ = given;
+  if (given) {
+    Halt();
+  }
+}
+
 bool Input::EscapePressed() {
 #ifdef __ANDROID__
   if (keyboard_.TakeBack()) {
@@ -238,6 +249,9 @@ Vector3 Input::Movement() const {
       direction.z += kMovement[key].z;
     }
   }
+  if (staying_.walks() && !down[0]) {
+    direction.z += kMovement[0].z;
+  }
   return direction;
 }
 
@@ -247,7 +261,7 @@ bool Input::Running() const {
       StickRunning(thumb->landed, thumb->at, PixelsPerPoint())) {
     return true;
   }
-  return !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
+  return staying_.runs();
 }
 
 bool Input::AttackDiscHeld() const { return fingers_.Held(kAttackButton); }

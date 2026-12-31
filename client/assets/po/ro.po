@@ -2285,6 +2285,14 @@ msgid "Up lowers the camera"
 msgstr "În sus coboară camera"
 
 #: client/ui/settings_page.cc
+msgid "Run from one press to the next"
+msgstr "Fugă de la o apăsare la alta"
+
+#: client/ui/settings_page.cc
+msgid "Walk on after a press"
+msgstr "Mers continuu după o apăsare"
+
+#: client/ui/settings_page.cc
 msgid "As the system"
 msgstr "Ca în sistem"
 

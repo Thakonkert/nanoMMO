@@ -75,6 +75,9 @@ message Controls {
   // Times the usual speed.
   optional float camera_speed = 1;
   optional bool tilt_turned = 2;
+  // One press starts the run, or the walk ahead.
+  optional bool run_stays = 3;
+  optional bool walk_stays = 4;
 }
 
 message Access {

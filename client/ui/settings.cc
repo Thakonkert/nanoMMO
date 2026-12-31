@@ -167,6 +167,8 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
         std::clamp(controls.camera_speed(), kSlowestCamera, kFastestCamera);
   }
   loaded.controls.tilt_turned = controls.tilt_turned();
+  loaded.controls.run_stays = controls.run_stays();
+  loaded.controls.walk_stays = controls.walk_stays();
   if (file.servers().has_last()) {
     loaded.servers.last = file.servers().last();
   }
@@ -223,6 +225,8 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   settings::Controls& controls = *file.mutable_controls();
   controls.set_camera_speed(player.controls.camera_speed);
   controls.set_tilt_turned(player.controls.tilt_turned);
+  controls.set_run_stays(player.controls.run_stays);
+  controls.set_walk_stays(player.controls.walk_stays);
   if (!player.servers.last.empty()) {
     file.mutable_servers()->set_last(player.servers.last);
   }

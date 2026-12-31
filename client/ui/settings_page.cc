@@ -254,7 +254,7 @@ void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
   rows.Note(GraphicsNote(graphics).c_str());
 }
 
-void BuildCamera(Rows& rows, ControlSettings& controls) {
+void BuildControls(Rows& rows, ControlSettings& controls) {
   constexpr float kRange = kFastestCamera - kSlowestCamera;
   constexpr float kStep = 0.05f;
   float share = (controls.camera_speed - kSlowestCamera) / kRange;
@@ -262,6 +262,10 @@ void BuildCamera(Rows& rows, ControlSettings& controls) {
   controls.camera_speed =
       std::round((kSlowestCamera + share * kRange) / kStep) * kStep;
   rows.Switch(N_("Up lowers the camera"), controls.tilt_turned);
+  if (!TouchScreen()) {
+    rows.Switch(N_("Run from one press to the next"), controls.run_stays);
+    rows.Switch(N_("Walk on after a press"), controls.walk_stays);
+  }
 }
 
 void ChooseOrFollow(Rows& rows, const char* name, std::optional<bool>& on) {
@@ -400,7 +404,7 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
     ImGui::PopFont();
   } else if (page_ == Page::kControls) {
     Rows rows(from, column, page.small);
-    BuildCamera(rows, settings.controls);
+    BuildControls(rows, settings.controls);
     BuildKeyRows({from.x, rows.bottom() + Ui(32.0f)}, across - Ui(16.0f),
                  page.small);
   } else {
