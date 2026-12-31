@@ -20,7 +20,7 @@ add_library(nanommo_client_core
   platform/window.cc platform/full_screen.cc platform/frame_clock.cc platform/mouse_buttons.cc sound/audio.cc sound/jukebox.cc sound/score.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/water.cc sound/bones.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/recordings.cc sound/collapse.cc sound/devices.cc sound/pyrotechnics.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc sound/bowing.cc sound/loops.cc sound/lute.cc sound/tune.cc sound/violin.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/graphics_rows.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
-  render/offscreen.cc render/targets.cc render/skill_preview.cc figures/item_previews.cc render/postprocess.cc
+  render/offscreen.cc render/targets.cc render/finish.cc render/portrait.cc render/skill_preview.cc figures/item_previews.cc render/postprocess.cc
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
   render/camera.cc render/parting.cc render/house_cut.cc render/rock_cut.cc render/render_frame.cc render/land_scene.cc platform/input.cc platform/device.cc platform/touch.cc platform/double_tap.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/page_keys.cc platform/text_bar.cc net/local_connection.cc net/rehearsal.cc net/viewer.cc net/inbox.cc
   ui/login_screen.cc ui/credits.cc ui/drop_names.cc ui/node_name.cc figures/nameplates.cc figures/combat_text.cc figures/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc

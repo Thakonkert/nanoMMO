@@ -49,29 +49,6 @@ Middle MiddleOf(const items::Item& item) {
   return {{0.0f, 0.0f, 0.0f}, 1.8f};
 }
 
-RenderTexture2D LoadWithDepth(int pixels) {
-  RenderTexture2D target{};
-  target.id = rlLoadFramebuffer();
-  target.texture = {.id = rlLoadTexture(nullptr, pixels, pixels,
-                                        PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1),
-                    .width = pixels,
-                    .height = pixels,
-                    .mipmaps = 1,
-                    .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
-  target.depth = {.id = rlLoadTextureDepth(pixels, pixels, false),
-                  .width = pixels,
-                  .height = pixels,
-                  .mipmaps = 1};
-  rlFramebufferAttach(target.id, target.texture.id,
-                      RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
-  rlFramebufferAttach(target.id, target.depth.id, RL_ATTACHMENT_DEPTH,
-                      RL_ATTACHMENT_TEXTURE2D, 0);
-  SetTextureFilter(target.texture, TEXTURE_FILTER_BILINEAR);
-  SetTextureWrap(target.texture, TEXTURE_WRAP_CLAMP);
-  SetTextureWrap(target.depth, TEXTURE_WRAP_CLAMP);
-  return target;
-}
-
 }  // namespace
 
 bool HasPreview(const items::Item& item) {
@@ -109,7 +86,7 @@ ItemPreviews::ItemPreviews(ItemTable items)
       pixels_(OnThePage() ? 256 : 512),
       shader_(LoadGlslFiles(nullptr, "print.frag")),
       small_(LoadRenderTexture(kMeasured, kMeasured)),
-      model_(LoadWithDepth(2 * pixels_)) {}
+      model_(LoadPictureWithDepth(2 * pixels_, 2 * pixels_)) {}
 
 ItemPreviews::~ItemPreviews() {
   Clear();

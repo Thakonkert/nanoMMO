@@ -19,15 +19,22 @@ ground, the figures, the grass, the undergrowth, the sea, the sky and the clouds
 | `spill.frag` | `PrintStrokes` and the inks | The strokes and rings of a fountain's water |
 | `sky.frag` | `FlatSky` | The steps of the sky and its banks of cumulus |
 | `clouds.frag` | `FlatCloud` | A cloud over the land |
-| `combine.frag` | `Finished` | The lines, the paper and the strength of the colors |
+| `combine.frag`, `portrait.frag` | `Finished` | The lines, the paper and the strength of the colors, for the frame and for the figure on the character page |
 
 - `world.frag` hands `FlatSurface` the light of the fires, the lamps and the glow of the surface as
   `lamps`, and what a window, a bulb, a star or an ember shines with as `aglow`.
 - `finish.glsl` has what happens to the whole frame. `combine.frag` calls it as `Finished` after the bloom
-  and the grade of the land, and `PostProcess` keeps the depth of the frame as a texture for it.
+  and the grade of the land, and `PostProcess` keeps the depth of the frame as a texture for it. `ShadeFinish`
+  (`client/render/finish.h`) sets its uniforms from a frame, a camera and an atmosphere.
 - In the view for nerds ([The world as its wires](frame.md#the-world-as-its-wires)), `Finished` leaves a pixel
   as it is where the wires stand alone.
-- The character preview of the bag takes the same light, without the lines and the paper. The strokes and
+- The figure on the character page is a `Portrait` (`client/render/portrait.h`). It draws the figure with the light
+  of the Meadows at twice the size of the picture, gives it lines and paper through `Finished`, and takes the mean
+  of 2x2 pixels, which smooths its edges. The picture is 82% as high as the screen and at most 1200 pixels.
+- Ink can't part a black coat from the dark page, which is why the outline of a `Portrait` is a light contour in the
+  color that `print.frag` gives the items, at 0.22% of the picture's height. The ink stays inside, at half the width
+  it has in the world, since a line on both sides of a blade 1% as wide as the figure would cover its color.
+- The preview of the skill designer takes the same light, without the lines and the paper. The strokes and
   pieces of skills ([Moves and fx](figures.md#moves-and-fx)) keep their separate shaders.
 
 ## Quality

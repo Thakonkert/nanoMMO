@@ -1994,13 +1994,18 @@ void Renderer::LightAlone() const {
   }
 }
 
+Atmosphere Renderer::PreviewAir() const {
+  Atmosphere air = LookOf(0).atmosphere;
+  air.sky = kPreviewBackground;
+  return air;
+}
+
 void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
   // Alpha 0, for the UI's background to show.
   ClearBackground(
       ColorFromNormalized({kPreviewBackground[0], kPreviewBackground[1],
                            kPreviewBackground[2], 0.0f}));
-  Atmosphere preview = LookOf(0).atmosphere;
-  preview.sky = kPreviewBackground;
+  Atmosphere preview = PreviewAir();
   if (!lit) {
     preview = {.sky = kPreviewBackground,
                .fog_near = preview.fog_near,
