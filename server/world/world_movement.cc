@@ -229,6 +229,12 @@ void World::Gather() {
     }
   }
   bodies_.Fill(std::move(bodies));
+  large_bodies_.clear();
+  for (const auto& [id, monster] : monsters_) {
+    if (monster.girth > 0.0f && monster.motion != Motion::kDead) {
+      large_bodies_.push_back({.at = At(monster), .girth = monster.girth});
+    }
+  }
 }
 
 void World::MakeRoom(uint32_t id, Player& player,
@@ -246,7 +252,9 @@ void World::MakeRoom(uint32_t id, Player& player,
       Aloft(at, player.air) || ground().At(at).Swims(at)) {
     return;
   }
-  Place way = bodies_.Aside(body);
+  const Place aside = bodies_.Aside(body);
+  const Place out = OutOf(large_bodies_, body);
+  Place way{.x = aside.x + out.x, .z = aside.z + out.z};
   const float distance = std::hypot(way.x, way.z);
   if (distance == 0.0f) {
     return;

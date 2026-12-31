@@ -98,6 +98,21 @@ TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
   EXPECT_EQ(monster.motion, nanommo::Motion::kAttack);
 }
 
+TEST(Monsters, StopsWithItsPreyOutsideItsBody) {
+  std::mt19937 random(7);
+  nanommo::Monster large =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
+  large.reach = 2.6f;
+  large.girth = 2.4f;
+  const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 2.9f}}};
+  const nanommo::Terrain board;
+  for (int tick = 0; tick < 20; ++tick) {
+    nanommo::Hunt(large, players, {1}, board, kTick, random);
+  }
+  EXPECT_GE(2.9f - large.x, 2.4f - 0.011f);
+  EXPECT_EQ(large.motion, nanommo::Motion::kAttack);
+}
+
 TEST(Monsters, RunsAndWalksAtItsKindsSpeeds) {
   std::mt19937 random(7);
   const nanommo::Monster skeleton =
