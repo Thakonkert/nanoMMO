@@ -427,7 +427,7 @@ skips the work.
 
 | Surface | Told by | Marks |
 |---|---|---|
-| Cloth and leather | Color | Folds in a darker and a lighter tone that run down the body, and mud up to about 30 cm over the feet |
+| Cloth and leather | Color, or a white lighter than steel | Folds in a darker and a lighter tone that run down the body, fainter on white, and mud in tongues up to 25 to 40 cm over the feet |
 | Steel | Little hue, on what is worn or held | Grime on what faces down, and fine scratches across the length |
 | Bone | The `material` of the body in `monsters.txtpb` | Stains in two tones, more of them on what faces down, with thin cracks |
 | Hide | The other colors of a creature | Short strokes in a darker and a lighter tone, darker underneath |
