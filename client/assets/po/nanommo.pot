@@ -15,7 +15,7 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 
@@ -725,6 +725,14 @@ msgstr ""
 msgid "Friends"
 msgstr ""
 
+#: client/ui/friends_page.cc client/ui/person_menu.cc
+msgid "Add to friends"
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Added"
+msgstr ""
+
 #: client/ui/friends_page.cc
 msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
 msgstr ""
@@ -735,10 +743,6 @@ msgstr ""
 
 #: client/ui/friends_page.cc
 msgid "Name of a player"
-msgstr ""
-
-#: client/ui/friends_page.cc client/ui/person_menu.cc
-msgid "Add to friends"
 msgstr ""
 
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
@@ -1998,6 +2002,14 @@ msgstr ""
 msgid "Experience: $0 / $1"
 msgstr ""
 
+#: client/ui/players_near.cc
+msgid "Players nearby"
+msgstr ""
+
+#: client/ui/players_near.cc
+msgid "There's nobody around right now. A town is a good place to meet others."
+msgstr ""
+
 #: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
@@ -2350,7 +2362,11 @@ msgid "Drag it to the bar, or press a number to put it there."
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "You're in no party. Asking someone starts one."
+msgid "Ask them to join"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Asked"
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2362,7 +2378,15 @@ msgid "Someone playing here"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Ask them to join"
+msgid "You're in no party. Asking someone starts one."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "You see the health of the others, and where they are on the map."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "You share one copy of a dungeon."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2375,6 +2399,18 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Found the guild"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "A line that starts with /g goes to all members, wherever they are."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "All members can put gold in the bank, and the leader takes it out."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "The leader can take the guild to war with another one, with /war and its name."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2430,6 +2466,10 @@ msgid "on its way"
 msgstr ""
 
 #: client/ui/social_page.cc
+msgid "Ask them in"
+msgstr ""
+
+#: client/ui/social_page.cc
 msgid "Make an officer"
 msgstr ""
 
@@ -2439,10 +2479,6 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Remove from the guild"
-msgstr ""
-
-#: client/ui/social_page.cc
-msgid "Ask them in"
 msgstr ""
 
 #: client/ui/talk_window.cc

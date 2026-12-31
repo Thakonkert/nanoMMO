@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "client/ui/game_menu.h"
+#include "client/ui/players_near.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -30,7 +31,8 @@ class FriendsPage {
     const protocol::Friend* person = nullptr;
   };
 
-  Choice Build(const MenuPage& page, const protocol::Friends& friends);
+  Choice Build(const MenuPage& page, const protocol::Friends& friends,
+               const std::vector<PlayerNear>& near);
 
  private:
   /// Returns the friend that was clicked, or nullptr.
@@ -40,6 +42,7 @@ class FriendsPage {
   bool Looks();
 
   std::array<char, 17> name_{};
+  PlayersNearList near_;
   int frame_ = -1;
   double looked_ = 0.0;
 };

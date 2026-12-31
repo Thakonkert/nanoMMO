@@ -177,9 +177,9 @@ left.
 | Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
 | Crafting | K | The recipes, with what each takes and what you have of it |
-| Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone |
-| Guild | G | The roster of your [guild](guilds.md) or its bank, and what your rank can do |
-| Friends | L | Your [friends](friends.md), those who play first with the land they are in, and a field to add someone |
+| Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone. Beside them are the [players nearby](#players-nearby) |
+| Guild | G | The roster of your [guild](guilds.md) or its bank, what your rank can do, and the players nearby without a guild |
+| Friends | L | Your [friends](friends.md), those who play first with the land they are in, a field to add someone, and the players nearby |
 | Settings | O, or H for the help | The settings, the help, Log out and Quit |
 
 - The column is as wide as its longest name (`StackTabs`), each with an icon. A screen that is too low for nine
@@ -212,6 +212,25 @@ left.
   | A browser | The page over the display ([The client in a browser](web.md#whats-different-in-a-browser)) |
   | Android, and a browser without it, as on an iPhone | Left out of the settings |
 - A tab comes in over 0.16 s and the menu over 0.18 s.
+
+#### Players nearby
+
+A new player knows few names, and `/invite` asks for one. `PlayersNearList` (`client/ui/players_near.h`) lists the
+players in view on the right half of three tabs, where a click on a row asks that player.
+
+| Tab | A click | Who is left out |
+|---|---|---|
+| Party | Asks them to join, for the leader and for a player without a party | Members of the party |
+| Guild | Asks them in, for officers and the leader | Players in a guild |
+| Friends | Adds them to the friends | Friends |
+
+- The nearest player comes first as the tab opens. The rows keep their places from then on, since they would swap
+  under the pointer while people walk, and those who come into view go to the end.
+- A row says that its player was asked for 8 s (`kAsked`), and takes no click in that time.
+- Players of another faction are left out in Campus Martius, where they are enemies.
+- A party or a guild that needs the second column for its members takes it back, and a phone has one column.
+
+![The Party tab of a player without a party, with eight players nearby at the right](screens/players-nearby.webp)
 
 ### Windows over the world
 
