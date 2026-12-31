@@ -416,9 +416,9 @@ from the distance to the closest way or court, `out`.
                  0  cliff               32 m     58 m
 ```
 
-- Ways are routes with a width, and courts are circles. A court that is `even` is level and round,
-  while noise moves the foot of the other walls by up to `ragged` meters, which has to stay under half
-  the width of a way.
+- Ways are routes with a width, and courts are circles, or rectangles for a [fort](#forts). A court that is `even`
+  is level and round, while noise moves the foot of the other walls by up to `ragged` meters, which has to stay
+  under half the width of a way.
 - `Terrain::OnTheCliff` counts all ground with `out` above 0, which keeps players, monsters and paths
   on the floor. Trees and rocks stay off the canyons and their plateau.
 - The client covers the walls and the first 7.5 m of the plateau with six-sided columns 2.2 m thick
@@ -429,20 +429,18 @@ from the distance to the closest way or court, `out`.
   mirror a little of the sky, and the glow of fires and lamps falls on them as on other stone.
 - The columns go on in the floor as six-sided plates of the same glass (`CanyonPlates`), 2 m across and
   tilted with the ground. They close up within 1.5 m of the walls and thin out to 30% of the cells by 8 m,
-  which blends the walls into the open ground. The bases have a bare floor.
+  which blends the walls into the open ground.
 - `BesideColumns` paints the ground on top of the rock in the middle between `sides` and `tops`, and the
   biome's `floor` paints the ways and the courts.
 - `fires` hangs iron bowls of fire on the walls (`FiresOf` in `client/scenery/canyon_fires.cc`), `height`
   meters over the floor and about `apart` meters from each other, on alternating sides of the ways and
-  round the courts without an emblem. The flames burn all day, and light the walls and the ground while
+  round the courts without a fort. The flames burn all day, and light the walls and the ground while
   the lamps of the land are lit.
-- A court with the `emblem` of a faction gets a wall with battlements, an arch over each way into it,
-  flags and the emblem in its floor (`Strongholds`). `GatewaysOf` finds the ways by walking round the court.
+- A court with a `fort` is a [walled base](#forts).
 - A court with a `dais` has a [platform](#platforms-in-the-courts) in its middle.
-- The walls of a base and the posts of its arches stand on the rock at the edge of the court, where
-  the first columns make room for them (`BuiltOver`), since players walk up to that edge.
+- Columns and plates keep 1.2 m from platforms and forts (`BuiltOver`).
 - The follow camera goes back through the rock, up to 8 m from the player (`kThroughRock` in
-  `client/render/camera.h`). The columns and the walls of the bases are drawn from the front alone, which
+  `client/render/camera.h`). The columns and the side walls of the forts are drawn from the front alone, which
   leaves the player in sight from there. Farther out than that the camera comes in front of the wall.
 
 ![A canyon of Campus Martius at night, with columns of black glass lit by three bowls of fire and plates of the same glass in the floor](screens/canyon-floor.webp)
@@ -484,6 +482,46 @@ each side and a pillar on each corner. The four standards of Campus Martius have
   The rubble of the floor would come through the steps otherwise.
 - `CheckCanyons` refuses a platform whose stairs are steeper than 0.6 m a meter or narrower than 2 m, or run into the
   pillars, and one that leaves less than 3 m to walk round it.
+
+### Forts
+
+The `fort` of a court is a yard cut into the rock as a rectangle, with a wall across its open side and a platform
+over its back. The three bases of Campus Martius are forts of one size.
+
+```
+  seen from above, `ahead` is up         seen from the side
+
+          [T]  [T]        gate towers
+   =======[T]  [T]=======  front wall           _
+   |                    |                      | |  tall
+   |        yard        |                      | |
+   |       ______       |                      | |
+   |______|stairs|______|  run          ______ | |
+   |                    |             _/  rise | |
+   |      platform      |  deep      |_|_______|_|
+   |____________________|             run  yard
+```
+
+| Field | Value |
+|---|---|
+| `wide` and `length` of the yard, between the walls | 44 m and 40 m |
+| `thick` and `tall` of the front wall | 2.4 m and 8 m |
+| `gate`, the width of the way in, and `lintel`, its height | 8 m and 6.2 m |
+| `tower`, a side of a gate tower, and `tower_tall` | 4.6 m and 12 m |
+| `rise` and `deep` of the platform | 2 m and 16 m |
+| `stairs`, their width, and `run`, their length | 10 m and 5 m |
+
+- `PlanOf` in `common/terrain/fort.cc` lays it out as a [storey](castles.md#storeys) for the servers and the clients.
+  The front wall, the gate towers, the platform and the two posts at its stairs are solids, and the rock stops
+  players at the sides and the back. The platform and the stairs are floors of storey 1.
+- The front wall hides the yard from players outside, and the platform is low enough for a fight across its edge.
+- `FortsOf` in `client/scenery/castle/forts.cc` builds it with the stones of the [castles](castles.md), in the `stone`
+  and the `cloth` of the court. It adds battlements, piers, round towers in the far corners, a raised portcullis,
+  torches, braziers and the emblem of the faction over the gate and in the yard. `FortFlags` hangs its flags.
+- The steps cross the slope that players walk on halfway, 0.2 m high each. The cobbles are as high as the floor, and
+  `UnderColumns` draws the ground 0.12 m lower under them.
+- `CheckCanyons` refuses a fort whose gate or stairs are narrower than 3 m, whose lintel is lower than 3 m, whose
+  stairs are steeper than 0.6 m a meter, or whose yard is shorter than 8 m from the wall to the stairs.
 
 ## Falls
 
