@@ -3150,6 +3150,125 @@ items {
     run: 7.4
     jump: 0.85
     wings { ahead: 9 climb: 4 sink: 6 lasts: 90 }
+    # The blanket.
+    tack {
+      shape: SHAPE_SHELL bone: "Spine" color: 0x6E2A30FF
+      shell {
+        facing { y: 1 } sweep: 196 sides: 16 thickness: 0.012 rim: 0.035 rim_color: 0xD9B25AFF mottle: 0.06
+        rings { at { y: -0.03 z: -0.3 } width: 0.364 depth: 0.262 with: "Hips" share: 0.5 }
+        rings { at { y: -0.03 z: -0.16 } width: 0.304 depth: 0.26 }
+        rings { at { y: -0.03 } width: 0.308 depth: 0.272 }
+        rings { at { y: -0.03 z: 0.15 } width: 0.316 depth: 0.283 }
+        rings { at { y: -0.03 z: 0.26 } width: 0.32 depth: 0.302 }
+      }
+    }
+    # The flaps.
+    tack {
+      shape: SHAPE_SHELL bone: "Spine" color: 0x7A4526FF
+      shell {
+        facing { y: 1 } sweep: 180 sides: 14 thickness: 0.014 rim: 0.014 rim_color: 0x2C1810FF
+        rings { at { y: -0.03 z: -0.13 } width: 0.312 depth: 0.282 sweep: 128 }
+        rings { at { y: -0.03 z: -0.1 } width: 0.312 depth: 0.283 sweep: 160 }
+        rings { at { y: -0.03 z: -0.03 } width: 0.316 depth: 0.289 sweep: 178 }
+        rings { at { y: -0.03 z: 0.07 } width: 0.324 depth: 0.297 sweep: 184 }
+        rings { at { y: -0.03 z: 0.16 } width: 0.328 depth: 0.302 sweep: 178 }
+        rings { at { y: -0.03 z: 0.21 } width: 0.328 depth: 0.309 sweep: 160 }
+        rings { at { y: -0.03 z: 0.235 } width: 0.332 depth: 0.316 sweep: 130 }
+      }
+    }
+    # The seat, from the cantle to the pommel.
+    tack {
+      shape: SHAPE_SHELL bone: "Spine" color: 0x4A2A1BFF
+      shell {
+        facing { y: 1 } sweep: 130 sides: 10 thickness: 0.035 rim: 0.012 rim_color: 0x2C1810FF
+        rings { at { y: 0.03 z: -0.22 } width: 0.288 depth: 0.334 sweep: 96 }
+        rings { at { y: 0.03 z: -0.17 } width: 0.288 depth: 0.303 sweep: 116 }
+        rings { at { y: 0.03 z: -0.07 } width: 0.292 depth: 0.255 sweep: 130 }
+        rings { at { y: 0.03 z: 0.07 } width: 0.284 depth: 0.246 sweep: 126 }
+        rings { at { y: 0.03 z: 0.17 } width: 0.276 depth: 0.263 sweep: 104 }
+        rings { at { y: 0.03 z: 0.23 } width: 0.272 depth: 0.332 sweep: 70 }
+      }
+    }
+    # The girth.
+    tack {
+      shape: SHAPE_SHELL bone: "Spine" color: 0x2C1810FF
+      shell {
+        facing { y: -1 } sweep: 200 sides: 14 thickness: 0.008
+        rings { at { y: -0.07 } width: 0.284 depth: 0.299 }
+        rings { at { y: -0.07 z: 0.07 } width: 0.28 depth: 0.291 }
+      }
+    }
+    # The band round the beak, the one behind the crest and the straps between them.
+    tack {
+      shape: SHAPE_SHELL bone: "Head" color: 0x7A4526FF
+      shell {
+        sides: 14 thickness: 0.006
+        rings { at { y: -0.008 z: 0.175 } width: 0.13 depth: 0.14 }
+        rings { at { y: -0.008 z: 0.205 } width: 0.13 depth: 0.14 }
+      }
+    }
+    tack {
+      shape: SHAPE_SHELL bone: "Head" color: 0x7A4526FF
+      shell {
+        facing { y: 1 } sweep: 190 sides: 14 thickness: 0.006
+        rings { at { y: -0.01 z: -0.105 } width: 0.132 depth: 0.145 }
+        rings { at { y: -0.01 z: -0.075 } width: 0.156 depth: 0.16 }
+      }
+    }
+    tack {
+      shape: SHAPE_SHELL bone: "Head" color: 0x7A4526FF mirrored: true
+      shell {
+        facing { x: 1 } sweep: 12 sides: 1 thickness: 0.006
+        rings { at { y: -0.03 z: -0.09 } width: 0.14 depth: 0.17 }
+        rings { at { y: -0.045 } width: 0.168 depth: 0.186 }
+        rings { at { y: -0.05 z: 0.09 } width: 0.156 depth: 0.155 }
+        rings { at { y: -0.05 z: 0.19 } width: 0.134 depth: 0.14 }
+      }
+    }
+    # The rings at the corners of the beak.
+    tack {
+      shape: SHAPE_SHELL bone: "Head" color: 0xC9A34EFF mirrored: true
+      shell {
+        sides: 12 thickness: 0.008
+        rings { at { x: 0.126 y: -0.06 z: 0.19 } width: 0.03 }
+        rings { at { x: 0.138 y: -0.06 z: 0.19 } width: 0.03 }
+      }
+    }
+    # The reins, up through the fists and in a loop between them.
+    tack {
+      shape: SHAPE_SHELL bone: "Head" color: 0x2C1810FF mirrored: true
+      shell {
+        sides: 6
+        rings { at { x: 0.136 y: -0.06 z: 0.17 } width: 0.004 depth: 0.012 }
+        rings { bone: "Neck2" at { x: 0.219 y: 0.12 z: 0.06 } width: 0.004 depth: 0.012 }
+        rings { bone: "Neck" at { x: 0.233 y: 0.2 } width: 0.004 depth: 0.012 }
+        rings { bone: "Spine2" at { x: 0.178 y: 0.352 z: 0.056 } width: 0.004 depth: 0.012 }
+        rings { bone: "Spine2" at { x: 0.172 y: 0.412 z: 0.036 } width: 0.004 depth: 0.012 }
+        rings { bone: "Spine2" at { x: 0.166 y: 0.477 z: 0.016 } width: 0.004 depth: 0.012 }
+        rings { bone: "Spine2" at { x: 0.145 y: 0.474 z: -0.003 } width: 0.004 depth: 0.012 }
+        rings { bone: "Spine2" at { x: 0.105 y: 0.392 z: -0.008 } width: 0.004 depth: 0.012 }
+        rings { bone: "Spine2" at { x: 0.055 y: 0.352 z: -0.008 } width: 0.004 depth: 0.012 }
+        rings { bone: "Spine2" at { y: 0.342 z: -0.008 } width: 0.004 depth: 0.012 }
+      }
+    }
+    # The stirrups, on their leathers.
+    tack {
+      shape: SHAPE_SHELL bone: "Spine" color: 0x4A2A1BFF mirrored: true
+      shell {
+        sides: 6
+        rings { at { x: 0.325 y: 0.042 z: 0.162 } width: 0.02 depth: 0.005 }
+        rings { at { x: 0.335 y: -0.168 z: 0.242 } width: 0.02 depth: 0.005 }
+        rings { at { x: 0.305 y: -0.363 z: 0.347 } width: 0.02 depth: 0.005 }
+      }
+    }
+    tack {
+      shape: SHAPE_SHELL bone: "Spine" color: 0xC9A34EFF mirrored: true
+      shell {
+        sides: 14 thickness: 0.012
+        rings { at { x: 0.289 y: -0.428 z: 0.351 } width: 0.07 depth: 0.078 }
+        rings { at { x: 0.305 y: -0.438 z: 0.372 } width: 0.07 depth: 0.078 }
+      }
+    }
   }
   look { tint: 0xC98A4BFF }
 }
