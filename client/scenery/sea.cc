@@ -440,6 +440,22 @@ void Sea::ShadeMix() const {
   Set(shader_, "band", &kBlendBand, SHADER_UNIFORM_FLOAT);
 }
 
+void Sea::set_plunges(std::span<const Plunge> plunges) {
+  std::vector<Vector4> places;
+  for (const Plunge& plunge : plunges) {
+    if (plunge.at.y <= Terrain::kSeaLevel && places.size() < kMostPlunges) {
+      places.push_back(
+          {plunge.at.x, plunge.at.z, plunge.across.x, plunge.across.z});
+    }
+  }
+  const int count = static_cast<int>(places.size());
+  Set(shader_, "plungeCount", &count, SHADER_UNIFORM_INT);
+  if (count > 0) {
+    SetShaderValueV(shader_, GetShaderLocation(shader_, "plunges"),
+                    places.data(), SHADER_UNIFORM_VEC4, count);
+  }
+}
+
 void Sea::set_territory(const Territory& territory, bool wide) {
   if (wide && !rim_) {
     AddRim();

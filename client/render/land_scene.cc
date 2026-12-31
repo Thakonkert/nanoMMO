@@ -285,6 +285,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   thrown_ =
       std::make_unique<Splashes>(look_.sea, own.liquid().has_burn(), surface);
   falls_ = std::make_unique<Falls>(terrain, look_, brooks);
+  sea_->set_plunges(falls_->plunges());
   if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
     spills_ = std::make_unique<Spills>(water, look_.sea);
   }
