@@ -57,7 +57,8 @@ All three give 700 experience and 150 gold.
 
 An NPC with a quest for the player has a scroll of parchment over its head (`DrawScroll`,
 `client/ui/looks/scroll.h`) with a red `!` for one to take or `?` for one to turn in, which the maps and the
-compass show without the scroll. A click on the NPC opens its quests. An NPC left to meet has a speech bubble
+compass show without the scroll. It hangs at one height, with room under it for the name, which comes and goes
+(`DrawPlates`, `client/ui/looks/plates.cc`). A click on the NPC opens its quests. An NPC left to meet has a speech bubble
 instead, over its head, on the minimap, on the map with its name, and on the compass. Quests in progress are
 tracked under the minimap, with kill counts, with the people left to meet and where they stand, or with the
 places left to visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).

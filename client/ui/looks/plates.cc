@@ -374,9 +374,12 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       DrawBlades(draw, {at.x, top - side * 0.6f}, side,
                  Faded(kTheirSide, plate.shown));
     }
+    // Over the place of the name, also while it is hidden, which keeps the mark
+    // still.
+    const float mark = at.y - plate.extent.y - Ui(1.0f);
     if (figure.npc && figure.mark == kToMeet) {
       const float side = Ui(30.0f);
-      CarvedOver(draw, "chat", {at.x, top - side * 0.62f}, side,
+      CarvedOver(draw, "chat", {at.x, mark - side * 0.62f}, side,
                  {.body = Faded(kOchre, plate.shown), .cut = block}, Ui(3.4f));
     } else if (figure.npc && figure.mark != 0) {
       const float ahead = Vector3DotProduct(
@@ -385,7 +388,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       const float seconds_on =
           static_cast<float>(std::fmod(ImGui::GetTime(), 3600.0)) +
           2.1f * static_cast<float>(figure.id % 16);
-      DrawScroll(draw, {at.x, top - Ui(7.0f)},
+      DrawScroll(draw, {at.x, mark - Ui(7.0f)},
                  Ui(1.15f) * std::clamp(16.0f / ahead, 0.7f, 1.15f),
                  figure.mark, seconds_on, plate.shown);
     }
