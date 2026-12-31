@@ -32,7 +32,7 @@ class Menu {
   void BuildTouchButtons(bool* bag, bool* menu, const Box& place);
 
  private:
-  enum class Page { kInterface, kSound, kGraphics, kKeys };
+  enum class Page { kInterface, kSound, kGraphics, kAccess, kKeys };
 
   Page page_ = Page::kInterface;
   HelpPage help_ = HelpPage::kMoving;

@@ -1,0 +1,39 @@
+# Accessibility
+
+What the game does for players with a disability, on a computer, on a phone and in the browser, with what is
+still missing. The settings are on the Accessibility page of the menu (O) and are kept under `access` in
+`settings.txtpb`.
+
+The target is level AA of the [Web Content Accessibility Guidelines](https://www.w3.org/TR/WCAG22/), WCAG 2.2.
+They are written for pages, and the parts on contrast, flashes, motion and keys fit a game as well.
+
+## Motion and flashes
+
+A heavy blow moves and lights up the whole picture, which can bring on dizziness, a migraine or a seizure.
+
+| Effect | What it does | Strength, `ScreenMotion` |
+|---|---|---|
+| Shake | Moves the camera by up to 0.2 m per `size` of the skill's `SHAKE` | `blows`, the slider Screen shake on the Graphics page |
+| Flash | Draws the frame in two tones for 50 to 70 ms, in three skills | `blows` |
+| Split colors | Pulls red and blue apart at the edges | `blows` |
+| Zoom | Brings the camera closer during a skill | `zoom` |
+| Lightning | Lights up the sky and the land twice in 0.45 s | `lightning` |
+
+![Less motion on the Accessibility page of the settings, with a note on what it takes away](screens/less-motion.webp)
+
+- Less motion on the Accessibility page takes all five away (`MotionOf`, `client/render/graphics.h`). The bolt, the
+  thunder and the marks on the ground stay, as a player reads the fight by them.
+- Until the player sets it, the switch follows the system. `ReadSystemPreferences`
+  (`client/platform/system_preferences.h`) asks at the start and again as the window gets the focus, since the
+  settings of the system are another window.
+
+  | System | The setting |
+  |---|---|
+  | macOS | Reduce motion, under Accessibility and Display |
+  | Windows | Animation effects, turned off |
+  | A browser | `prefers-reduced-motion`, which it takes from the system |
+  | Linux and Android | None yet, and the switch in the game does it |
+
+- WCAG 2.3.1 allows three flashes within a second. Stormcaller, Scorched Earth and Heart of Stone have one
+  each and take 20, 35 and 40 s to be ready again, and a client draws the flashes of its own player alone.
+  A bolt lights the land up twice in 0.45 s, and the next one comes 3.3 s later or more (`Weather::Update`).

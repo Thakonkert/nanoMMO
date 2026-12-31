@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_UI_SETTINGS_H_
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,14 @@ struct InterfaceSettings {
   bool operator==(const InterfaceSettings&) const = default;
 };
 
+/// For players with a disability. The ones that are nullopt follow
+/// SystemPreferences.
+struct AccessSettings {
+  std::optional<bool> less_motion;
+
+  bool operator==(const AccessSettings&) const = default;
+};
+
 struct ServerSettings {
   /// Address and username of the last successful login.
   std::string last;
@@ -61,6 +70,7 @@ struct Settings {
   SoundSettings sound;
   GraphicsSettings graphics;
   InterfaceSettings ui;
+  AccessSettings access;
   ServerSettings servers;
   /// See PrologueDue().
   bool prologue_seen = false;

@@ -190,7 +190,7 @@ class Renderer {
   /// Drawing::sight.
   void set_sight(float sight) { sight_ = sight; }
 
-  void set_heavy_blows(float share) { heavy_blows_ = share; }
+  void set_motion(const ScreenMotion& motion) { motion_ = motion; }
 
   using Parts = DrawnParts;
   void set_parts(const Parts& parts) { parts_ = parts; }
@@ -504,7 +504,7 @@ class Renderer {
   unsigned int heat_ = 0;
   float clock_ = 0.0f;
   Breeze breeze_;
-  float heavy_blows_ = 1.0f;
+  ScreenMotion motion_;
   float jolt_ = 0.0f;
   float jolted_at_ = -10.0f;
   mutable Work work_;

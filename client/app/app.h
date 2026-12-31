@@ -30,6 +30,7 @@
 #include "client/platform/full_screen.h"
 #include "client/platform/input.h"
 #include "client/platform/page_storage.h"
+#include "client/platform/system_preferences.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"
 #include "client/render/graphics.h"
@@ -143,6 +144,8 @@ class App {
   // Lowers the client's own pick while frames are slow.
   void EaseGraphics();
   void FollowFullScreen();
+  void FollowSystem();
+  bool LessMotion() const;
   // A phone has room for the board of Campus Martius alone.
   Board ShownBoard() const;
   // Builds the terrain and its models, unless they're of this seed and land
@@ -304,6 +307,9 @@ class App {
   const bool crashed_ = CrashedLastTime();
   SlowFrames slow_frames_;
   FullScreenSetting full_screen_;
+  // Read at the start and again as the window gets the focus.
+  SystemPreferences system_ = ReadSystemPreferences();
+  bool focused_ = true;
   Sounds sounds_;
   Gui gui_;
   Input input_;

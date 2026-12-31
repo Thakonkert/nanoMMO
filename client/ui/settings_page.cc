@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -252,6 +253,20 @@ void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
   rows.Note(GraphicsNote(graphics).c_str());
 }
 
+void ChooseOrFollow(Rows& rows, const char* name, std::optional<bool>& on) {
+  const std::array<std::string, 3> choices = {
+      Tr("As the system"), Tr("switch", "On"), Tr("switch", "Off")};
+  const int chosen = rows.Choose(name, choices, !on ? 0 : *on ? 1 : 2);
+  on = chosen == 0 ? std::nullopt : std::optional(chosen == 1);
+}
+
+void BuildAccess(Rows& rows, AccessSettings& access) {
+  ChooseOrFollow(rows, N_("Less motion"), access.less_motion);
+  rows.Note(
+      N_("Takes away the shake, the zoom and the flashes of heavy blows, and "
+         "the light of a storm."));
+}
+
 void BuildKeyRows(ImVec2 at, float wide, bool small) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
@@ -287,8 +302,9 @@ void BuildKeyRows(ImVec2 at, float wide, bool small) {
 
 Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
                             bool* helps, bool* reset_hotbar) {
-  constexpr std::array<const char*, 4> kPages = {N_("Interface"), N_("Sound"),
-                                                 N_("Graphics"), N_("Keys")};
+  constexpr std::array<const char*, 5> kPages = {
+      N_("Interface"), N_("Sound"), N_("Graphics"), N_("Accessibility"),
+      N_("Keys")};
   Choice choice = Choice::kNothing;
   const Fonts& fonts = GetFonts();
   const float wide = page.wide() * (page.small ? 0.3f : 0.24f);
@@ -388,6 +404,8 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
       rows.Share(N_("Music"), settings.sound.music);
       rows.Share(N_("Effects"), settings.sound.effects);
       rows.Switch(N_("Mute"), settings.sound.muted);
+    } else if (page_ == Page::kAccess) {
+      BuildAccess(rows, settings.access);
     } else {
       BuildGraphics(rows, settings.graphics);
     }

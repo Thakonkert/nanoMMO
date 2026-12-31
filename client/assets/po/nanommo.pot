@@ -2249,11 +2249,27 @@ msgid "Screen shake"
 msgstr ""
 
 #: client/ui/settings_page.cc
+msgid "As the system"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Less motion"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Takes away the shake, the zoom and the flashes of heavy blows, and the light of a storm."
+msgstr ""
+
+#: client/ui/settings_page.cc
 msgid "Interface"
 msgstr ""
 
 #: client/ui/settings_page.cc
 msgid "Sound"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Accessibility"
 msgstr ""
 
 #: client/ui/settings_page.cc

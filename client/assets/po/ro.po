@@ -2277,12 +2277,28 @@ msgid "Screen shake"
 msgstr "Tremurul imaginii"
 
 #: client/ui/settings_page.cc
+msgid "As the system"
+msgstr "Ca în sistem"
+
+#: client/ui/settings_page.cc
+msgid "Less motion"
+msgstr "Mai puțină mișcare"
+
+#: client/ui/settings_page.cc
+msgid "Takes away the shake, the zoom and the flashes of heavy blows, and the light of a storm."
+msgstr "Oprește tremuratul, apropierea camerei și fulgerările loviturilor grele, precum și lumina furtunii."
+
+#: client/ui/settings_page.cc
 msgid "Interface"
 msgstr "Interfață"
 
 #: client/ui/settings_page.cc
 msgid "Sound"
 msgstr "Sunet"
+
+#: client/ui/settings_page.cc
+msgid "Accessibility"
+msgstr "Accesibilitate"
 
 #: client/ui/settings_page.cc
 msgid "Keys"
@@ -2839,7 +2855,7 @@ msgstr "Repetare"
 
 #: client/ui/viewer_window.cc
 msgid "Pause"
-msgstr "Pauză"
+msgstr "Pause"
 
 #: client/ui/viewer_window.cc
 msgid "Step"
