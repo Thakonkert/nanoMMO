@@ -524,8 +524,6 @@ class Renderer {
   bool gated_ = false;
   Wake wake_;
   std::vector<Blighted> blighted_;
-  float splashed_ = 0.0f;
-  uint32_t splashes_ = 0;
   GrassDetail grass_detail_ = GrassDetail::kHigh;
   LeafDetail leaf_detail_ = LeafDetail::kHigh;
   std::optional<double> wall_clock_;

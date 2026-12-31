@@ -56,6 +56,9 @@ uniform float haze;
 // twice the course of a swimmer added to the last.
 uniform vec4 ripples[96];
 uniform int rippleCount;
+// Where falls come in, in x and z, and from there to their right-hand edges.
+uniform vec4 plunges[4];
+uniform int plungeCount;
 // Above 0, it draws the heat's bend into the heat frame in place of the color.
 uniform float heatPass;
 // What the camera would see in still water, turned left to right.
@@ -96,6 +99,11 @@ const float kRippleLife = 7.0;
 const float kRippleSpeed = 0.7;
 // Wake::kCourses.
 const float kCourses = 64.0;
+// Meters from a fall to the last of its foam, between two lines of it, and how
+// many lines set out in a second.
+const float kChurns = 6.0;
+const float kLinesApart = 1.1;
+const float kLinesOut = 0.5;
 
 // Light left over the deep in the view from above.
 const float kOverTheDeep = 0.62;
@@ -159,6 +167,37 @@ vec3 Glowing(vec2 ground) {
   vec3 glow = texture(glowColor, at).rgb;
   return glow / (1.0 + 0.4 * max(glow.r, max(glow.g, glow.b))) *
          (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
+}
+
+// The foam where falls come in, from 0 to 1. The water churns white under them
+// and sends broken lines out over the pool. `soft` is half the width of an edge.
+float Churned(vec2 at, float soft) {
+  float foam = 0.0;
+  for (int i = 0; i < plungeCount; ++i) {
+    vec2 wide = plunges[i].zw;
+    vec2 off = at - plunges[i].xy;
+    float along = clamp(dot(off, wide) / dot(wide, wide), -1.0, 1.0);
+    float away = length(off - along * wide);
+    if (away > kChurns) {
+      continue;
+    }
+    float turn = atan(off.y, off.x);
+    float lobes = 0.6 * sin(7.0 * turn + 1.1 * seconds) +
+                  0.4 * sin(12.0 * turn - 1.9 * seconds);
+    float white = 0.75 + 0.22 * lobes;
+    foam = max(foam, 1.0 - smoothstep(white - soft, white + soft, away));
+    // Each line keeps its number and its gaps on the way out.
+    float phase = (away + 0.14 * lobes) / kLinesApart - kLinesOut * seconds;
+    float number = floor(phase);
+    float left = 1.0 - away / kChurns;
+    float gaps = sin(3.0 * turn + 2.4 * number) +
+                 0.7 * sin(5.0 * turn - 4.1 * number);
+    float band = 0.075 * left * smoothstep(-0.5, 0.5, gaps + 1.2 * left - 0.4);
+    float line = kLinesApart * abs(phase - number - 0.5);
+    foam = max(foam, step(0.004, band) * smoothstep(0.0, 0.25, left) *
+                         (1.0 - smoothstep(band - soft, band + soft, line)));
+  }
+  return foam;
 }
 
 // Smooth small waves that lean every way, for the light to break up on.
@@ -633,6 +672,7 @@ void main() {
                                                       line.y + ringSoft,
                                                       abs(line.x))));
   }
+  stirred = max(stirred, Churned(world.xz, ringSoft));
   stirred *= smoothstep(0.0, 0.06, under);
   if (plate > 0.0) {
     vec3 cracked = seam.rgb * seamGlow * 0.9 * stirred;

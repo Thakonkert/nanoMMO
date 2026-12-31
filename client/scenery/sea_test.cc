@@ -67,6 +67,26 @@ TEST(Sea, MovesWithTheTime) {
   EXPECT_FALSE(Match(now, Picture(sea, 10.5f)));
 }
 
+TEST(Sea, FoamsWhereAFallComesIn) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Sea sea(
+      nanommo::Terrain(
+          1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT))),
+      {.own = nanommo::LookOf(0).sea});
+  const std::vector<Color> calm = Picture(sea, 10.0f);
+  const Vector3 across = {1.5f, 0.0f, 0.0f};
+
+  sea.set_plunges({{{.at = {0.0f, 4.0f, -210.0f}, .across = across}}});
+  EXPECT_TRUE(Match(calm, Picture(sea, 10.0f)));
+
+  sea.set_plunges({{{.at = {0.0f, nanommo::Terrain::kSeaLevel, -210.0f},
+                     .across = across}}});
+  EXPECT_FALSE(Match(calm, Picture(sea, 10.0f)));
+}
+
 TEST(Sea, ShowsWhatStandsOverItUpsideDown) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

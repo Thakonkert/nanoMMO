@@ -51,9 +51,6 @@ namespace nanommo {
 
 namespace {
 
-// Seconds.
-constexpr float kSplashing = 0.3f;
-
 // Splash of the softest landing in water, as a share of the hardest.
 constexpr float kSmallSplash = 0.3f;
 
@@ -582,21 +579,6 @@ void Renderer::set_figures(std::vector<Figure> figures) {
           land->Splash(figure.position, 0.6f * hard);
         }
       }
-    }
-  }
-  if (!lands_.empty() && clock_ - splashed_ >= kSplashing) {
-    splashed_ = clock_;
-    ++splashes_;
-    for (const Plunge& plunge : lands_.plunges()) {
-      if (plunge.at.y > Terrain::kSeaLevel) {
-        continue;
-      }
-      const float across =
-          2.0f * std::fmod(0.618034f * static_cast<float>(splashes_), 1.0f) -
-          1.0f;
-      const Vector3 at =
-          Vector3Add(plunge.at, Vector3Scale(plunge.across, 0.8f * across));
-      wake_.Splash(at.x, at.z, 0.45f, clock_);
     }
   }
   for (LandScene& scene : lands_.all()) {

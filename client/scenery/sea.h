@@ -10,6 +10,7 @@
 
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
+#include "client/scenery/falls.h"
 #include "client/scenery/territory.h"
 #include "client/scenery/wake.h"
 #include "common/terrain/terrain.h"
@@ -100,6 +101,9 @@ Vector3 WaterAt(const Terrain& terrain, const SeaMix& sea, float x, float z,
 /// ```
 class Sea {
  public:
+  /// As many as sea.frag has room for.
+  static constexpr int kMostPlunges = 4;
+
   Sea(const Terrain& terrain, const SeaMix& sea);
   ~Sea();
 
@@ -108,6 +112,9 @@ class Sea {
 
   /// `wide` adds the sea up to the horizon, for the view from above.
   void set_territory(const Territory& territory, bool wide);
+
+  /// The water foams where those at its level come in, up to kMostPlunges.
+  void set_plunges(std::span<const Plunge> plunges);
 
   /// Also draws into the heat framebuffer, unless that's 0. The reflection is
   /// a texture of what the camera sees in still water, or 0 for the sky alone.

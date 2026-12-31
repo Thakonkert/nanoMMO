@@ -15,6 +15,7 @@
 #include "client/render/renderer.h"
 #include "client/scenery/brooks.h"
 #include "client/scenery/daylight.h"
+#include "client/scenery/sea.h"
 #include "client/scenery/survey.h"
 #include "common/content/content.h"
 #include "common/content/world.h"
@@ -41,6 +42,7 @@ TEST(Falls, LandInWaterDeepEnoughToSplash) {
     const nanommo::Terrain terrain(1, nanommo::ShapeOf(World(), land));
     const nanommo::Falls falls(terrain, nanommo::LookOf(land));
     EXPECT_GE(falls.plunges().size(), terrain.shape().falls.size());
+    EXPECT_LE(falls.plunges().size(), nanommo::Sea::kMostPlunges);
     EXPECT_LT(falls.triangles(), 30000);
     for (const nanommo::Plunge& plunge : falls.plunges()) {
       EXPECT_LT(terrain.Height(plunge.at.x, plunge.at.z),

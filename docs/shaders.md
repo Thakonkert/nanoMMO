@@ -209,11 +209,14 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   by up to 22% as it speeds up and spreads into foam over the last 2.2 m.
 - `Strands` in `fall.glsl` gives the ridges and the clumps of water that come down them, and `fall.vert`
   moves the body in and out along its normals by it. The inks follow [how water runs](#how-water-runs).
-- Where a fall's stream goes in, it drops a ring on its pool each 0.3 s, as wading does, and the
-  weather draws drops and puffs of mist off water, and sparks off lava and ooze, with the weather
-  turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
-  12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing and rain on
-  water, or as louder lava with crackling.
+- Where a fall comes down on the sea or a lake, `Churned` in `sea.frag` draws foam round it. A white
+  patch with surging lobes reaches 0.75 m out from the foot of the fall. Broken lines leave it every
+  2 s, 1.1 m apart, and thin out over 6 m. Lava and ooze crack open along the same shapes. The shader
+  has room for the 4 falls of a land (`Sea::set_plunges`).
+- The weather draws drops and puffs of mist off the water at the foot of a fall, and sparks off lava and
+  ooze, with the weather turned off too. A fall of lava or ooze lights its cliff and its pool with a
+  point light reaching 12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing
+  and rain on water, or as louder lava with crackling.
 - The magic of a gate lights its platform and the ground round it in the color of its strands with
   30% of white, from one point light per gate in the middle of the knot, which reaches 9 m, flickers
   and shines from 0.6 by day to 1.3 beside an angry one by night (`Knots::Lights`).
