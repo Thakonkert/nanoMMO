@@ -194,7 +194,7 @@ wet of the rain and the grit of the ground (`FlatGround` in `flat.glsl`) off the
 All rooms with windows are furnished, on the ground floor and upstairs. The ground floor of a house with a trade is
 set by the `sign` in the content, and the seed of the house picks one of several uses (`HomeOf`) for the other rooms.
 
-![Six rooms of Kindlewick, with their front walls cut away](screens/furniture.webp)
+![Six rooms of Kindlewick in the evening, with the hearth of the inn, walls of books and beds under quilts](screens/furniture.webp)
 
 | `sign` | What stands in the room |
 |---|---|
