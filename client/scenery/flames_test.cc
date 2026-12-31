@@ -29,6 +29,8 @@ TEST(Flames, BurnUntilTheyAreOutAndStartAgainWithEachFrame) {
   EXPECT_EQ(fires.triangles(), 2 * one);
   fires.Start(camera, 1.0f);
   EXPECT_EQ(fires.triangles(), 0);
+  fires.AddHalo({.along = {0.0f, 0.0f, 1.0f}, .reach = 0.5f});
+  EXPECT_GT(fires.triangles(), 0);
 }
 
 TEST(Flames, LightTheLandFartherWhenTheyAreTaller) {

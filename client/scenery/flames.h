@@ -24,15 +24,16 @@ struct Flame {
   float left = 1.0f;
 };
 
-/// Tongues of fire that point away from a middle, all around it, with sparks
-/// between them. It faces the camera, and looks the same from all sides.
-struct FlameRing {
+/// Light around something that shines, such as a quest's scroll, with motes
+/// that rise out of it. It faces the camera, from behind what it is around.
+struct Halo {
+  /// The middle of what shines.
   Vector3 at{};
-  /// Meters from the middle to the foot of the tongues, to the side and up.
-  Vector2 foot{};
-  /// Meters from the foot of a tongue to its point.
-  float tall = 0.0f;
-  Color color = kFireColor;
+  /// Meters from the middle to its end.
+  Vector3 along{};
+  /// Meters from it to where the light ends.
+  float reach = 0.0f;
+  Color color = WHITE;
 };
 
 /// The fires of a frame, in the flame style of `strokes.frag` that the skills
@@ -54,7 +55,7 @@ class Fires {
 
   /// Burns out of step with fires in other places.
   void Add(const Flame& flame);
-  void AddRing(const FlameRing& ring);
+  void AddHalo(const Halo& halo);
 
   /// Inside BeginMode3D and after the opaque scenery.
   void Draw(const Atmosphere& atmosphere);

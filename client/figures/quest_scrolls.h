@@ -30,42 +30,11 @@ struct QuestScroll {
 std::vector<QuestScroll> ScrollsOver(const std::vector<Figure>& figures,
                                      float seconds);
 
-/// Meters from the camera that they are drawn to, with their fire.
+/// Meters from the camera that they are drawn to, with their glow.
 inline constexpr float kScrollsFar = 80.0f;
 
-/// The fire around one that is rolled up.
-FlameRing FireAround(const QuestScroll& scroll);
-
-/// Meters from the foot of a scroll to its top, open or rolled up.
-inline constexpr float kScrollTall = 0.72f;
-
-/// Rolled up from both ends, with a red tie that draws the two rolls together
-/// and gilt cuffs. It lies level along x, and faces z.
-///
-/// ```
-///     ____                  ____
-///    |    |---.___  ___.---|    |
-///    | <> |______ [] ______| <> |     from its end      .-.
-///    |    |       []       |    |                      ( @ )
-///    |____|---'''    '''---|____|                      ( @ )
-///                                                       '-'
-/// ```
-std::vector<Face> ClosedScroll();
-
-/// Unrolled between two rods, with a '?' on both sides. From its end, one sheet
-/// goes through both rolls.
-///
-/// ```
-///     .-.
-///    | @ |      front is to the right, and the sheet hangs behind the rolls
-///    |'-'
-///    |
-///     \
-///    |.-.
-///    | @ |
-///     '-'
-/// ```
-std::vector<Face> OpenScroll();
+/// The light that it gives off.
+Halo GlowOf(const QuestScroll& scroll);
 
 /// Draws them with one mesh for each of the two.
 class QuestScrolls {

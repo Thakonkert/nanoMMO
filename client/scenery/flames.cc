@@ -64,72 +64,57 @@ void Fires::Add(const Flame& flame) {
   strokes_.Strip(ribs);
 }
 
-void Fires::AddRing(const FlameRing& ring) {
-  constexpr int kTongues = 22;
-  constexpr int kSteps = 6;
-  // Of the noise, along a tongue and in a second.
-  constexpr float kNoise = 0.8f;
-  constexpr float kRises = 1.5f;
+void Fires::AddHalo(const Halo& halo) {
   const Vector3 up = Vector3CrossProduct(toward_, right_);
-  const float phase = 1.7f * ring.at.x + 2.3f * ring.at.z;
-  // In the plane of the ring.
-  const auto on = [&](Vector2 at) {
-    return Vector3Add(ring.at, Vector3Add(Vector3Scale(right_, at.x),
-                                          Vector3Scale(up, at.y)));
+  const float phase = 1.7f * halo.at.x + 2.3f * halo.at.z;
+  // What it is around, as the picture has it.
+  const Vector2 seen{Vector3DotProduct(halo.along, right_),
+                     Vector3DotProduct(halo.along, up)};
+  const float half = Vector2Length(seen);
+  const Vector2 way =
+      half > 0.01f ? Vector2Scale(seen, 1.0f / half) : Vector2{1.0f, 0.0f};
+  const auto in_picture = [&](Vector2 at) {
+    return Vector3Add(Vector3Scale(right_, at.x), Vector3Scale(up, at.y));
   };
-  for (int k = 0; k < kTongues; ++k) {
-    const float own = phase + 2.4f * static_cast<float>(k);
-    const float turn = 2.0f * PI * static_cast<float>(k) / kTongues +
-                       0.09f * std::sin(1.3f * clock_ + own);
-    const Vector2 out{std::cos(turn), std::sin(turn)};
-    const Vector2 foot{ring.foot.x * out.x, ring.foot.y * out.y};
-    const float leaps =
-        std::sin(3.1f * clock_ + own) * std::sin(1.7f * clock_ + 2.0f * own);
-    const float tall = ring.tall * (0.72f + 0.28f * leaps);
-    // Its neighbors reach over a part of it.
-    const float wide = 1.7f * PI * ring.foot.x / kTongues;
-    std::array<Strokes::Rib, kSteps + 1> ribs;
-    for (int i = 0; i <= kSteps; ++i) {
-      const float share = static_cast<float>(i) / kSteps;
-      // Fire goes up, whichever way it starts.
-      const float rises = 0.42f * tall * share * share;
-      const float sway =
-          0.12f * tall * share * std::sin(5.0f * clock_ - 3.0f * share + own);
-      const Vector2 at{foot.x + tall * share * out.x - sway * out.y,
-                       foot.y + tall * share * out.y + sway * out.x + rises};
-      const float full = std::lerp(1.0f, 0.3f, share);
-      ribs.at(i) = {
-          .at = on(at),
-          .side = Vector3Scale(
-              Vector3Add(Vector3Scale(right_, -out.y), Vector3Scale(up, out.x)),
-              wide * full),
-          .along = kNoise * share - kRises * clock_ + own,
-          .color = Fade(ring.color, std::min(0.7f + 3.0f * share, 1.0f) *
-                                        (1.0f - 0.85f * share))};
-    }
-    strokes_.Use({.style = Strokes::Style::kFlame,
-                  .bright = 1.4f,
-                  .cover = 0.6f,
-                  .seed = own - std::floor(own),
-                  .hides = over_outlines_});
-    strokes_.Strip(ribs);
+  // Past the end that is turned away from the camera.
+  const float behind = 0.1f + std::abs(Vector3DotProduct(halo.along, toward_));
+  const Vector3 middle =
+      Vector3Subtract(halo.at, Vector3Scale(toward_, behind));
+  const float breath = 0.88f + 0.12f * std::sin(1.7f * clock_ + phase);
+  struct Layer {
+    /// Of the reach.
+    float wide;
+    float left;
+    float cover;
+  };
+  constexpr std::array<Layer, 2> kLayers = {
+      {{.wide = 1.0f, .left = 0.55f, .cover = 0.3f},
+       {.wide = 0.55f, .left = 0.8f, .cover = 0.45f}}};
+  for (const Layer& layer : kLayers) {
+    const float reach = layer.wide * halo.reach;
+    strokes_.Use(
+        {.style = Strokes::Style::kSoft, .bright = 1.6f, .cover = layer.cover});
+    strokes_.Sheet(middle, in_picture(Vector2Scale(way, half + reach)),
+                   in_picture({-reach * way.y, reach * way.x}),
+                   Fade(halo.color, layer.left * breath));
   }
-  constexpr int kSparks = 7;
+  // Motes of light that rise out of it.
+  constexpr int kMotes = 7;
   strokes_.Use({.style = Strokes::Style::kSoft, .bright = 2.2f, .cover = 0.2f});
-  for (int k = 0; k < kSparks; ++k) {
+  for (int k = 0; k < kMotes; ++k) {
     const float own = phase + 1.9f * static_cast<float>(k);
-    const float lasts = 1.3f + 0.17f * static_cast<float>(k);
+    const float lasts = 2.2f + 0.23f * static_cast<float>(k);
     const float age = clock_ / lasts + own;
     const float share = age - std::floor(age);
-    // Another way each time.
-    const float turn = 2.4f * std::floor(age) + 2.0f * own;
-    const float far = std::lerp(0.75f, 1.75f, share);
-    const Vector2 at{
-        far * ring.foot.x * std::cos(turn),
-        far * ring.foot.y * std::sin(turn) + 0.3f * ring.tall * share * share};
-    const float size = 0.075f * ring.tall * std::sin(PI * share);
-    strokes_.Sheet(on(at), Vector3Scale(right_, size), Vector3Scale(up, size),
-                   {255, 244, 214, 255});
+    // From another place each time.
+    const float from = std::sin(2.4f * std::floor(age) + 5.0f * own);
+    const Vector3 at =
+        Vector3Add(Vector3Add(halo.at, Vector3Scale(halo.along, from)),
+                   in_picture({0.05f * std::sin(3.0f * age + own),
+                               halo.reach * (0.9f * share - 0.15f)}));
+    const float size = 0.055f * halo.reach * std::sin(PI * share);
+    strokes_.Sheet(at, Vector3Scale(right_, size), Vector3Scale(up, size),
+                   {255, 240, 196, 255});
   }
 }
 
