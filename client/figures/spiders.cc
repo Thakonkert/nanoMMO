@@ -140,6 +140,13 @@ constexpr float kJump = 3.0f;
 constexpr float kRising = 12.0f;
 constexpr float kTilting = 8.0f;
 constexpr float kMostTilt = 0.5f;
+// In meters, up from the figure to the floors that its feet find, such as a
+// platform from the stairs to it.
+constexpr float kClimb = 0.8f;
+// In meters, how far the ground under the body may be over the plane of the
+// feet, and in the model's meters ahead of the middle, where that is checked.
+constexpr float kBump = 0.1f;
+constexpr std::array<float, 4> kUnderbody = {0.1f, 0.0f, -0.15f, -0.28f};
 // In seconds, the longest frame.
 constexpr float kMostSeconds = 0.1f;
 
@@ -179,11 +186,13 @@ constexpr float kDeadPitch = 0.12f;
 
 struct Ground {
   const Grounds& grounds;
+  /// Where the figure stands, and how far over that a foot may stand.
   float flat = 0.0f;
+  float climb = 0.0f;
 
   float At(float x, float z) const {
     const Terrain* terrain = grounds.At(x, z);
-    return terrain != nullptr ? terrain->HeightUnder(x, flat, z) : flat;
+    return terrain != nullptr ? terrain->HeightUnder(x, flat + climb, z) : flat;
   }
 };
 
@@ -316,7 +325,7 @@ void Stride(WalkingSpider& s, float seconds, bool may_step,
   }
 }
 
-void Settle(WalkingSpider& s, float follow, float tilt) {
+void Settle(WalkingSpider& s, float follow, float tilt, const Ground& ground) {
   const Vector3 ahead = AheadOf(s.yaw);
   const Vector3 left = LeftOf(s.yaw);
   std::array<float, kBoneLegs> x{};
@@ -353,11 +362,19 @@ void Settle(WalkingSpider& s, float follow, float tilt) {
   const float roll =
       std::clamp(std::atan(cy / std::max(yy, 1e-4f)), -kMostTilt, kMostTilt);
   const float scale = kScale * s.size;
+  // On an edge, the feet below it would draw the body into the floor.
+  float plane = mean_z;
+  for (const float share : kUnderbody) {
+    const float x = share * scale;
+    const Vector3 at = Vector3Add(s.last, Vector3Scale(ahead, x));
+    plane = std::max(plane, ground.At(at.x, at.z) + FootAbove(s.size) -
+                                x * std::tan(pitch) - kBump * s.size);
+  }
   const float lift =
       Bites(s) ? kRise * s.rear * (1.0f - s.stab) : kRearHeight * s.rear;
-  float standing = mean_z + kStand * scale + s.size * (lift + s.heave);
+  float standing = plane + kStand * scale + s.size * (lift + s.heave);
   if (s.swinging >= 0) standing -= kBob * s.size * std::sin(kPi * s.through);
-  const float lying = mean_z - FootAbove(s.size) + kLying * scale;
+  const float lying = plane - FootAbove(s.size) + kLying * scale;
   const float height = Lerp(standing, lying, Ease(s.dying));
   s.height += (height - s.height) * follow;
   s.pitch += (pitch - s.pitch) * tilt;
@@ -376,7 +393,7 @@ WalkingSpider Placed(const Figure& figure, const Ground& ground) {
     WalkingSpider::Leg& l = s.legs[leg];
     l.foot = l.from = l.aim = Aim(s, leg, 0.0f, ground);
   }
-  Settle(s, 1.0f, 1.0f);
+  Settle(s, 1.0f, 1.0f, ground);
   return s;
 }
 
@@ -481,7 +498,7 @@ void Walk(WalkingSpider& s, const Figure& figure, float seconds,
   s.twist += (strike.twist - s.twist) * striking;
   Stride(s, seconds, !dead, ground);
   Settle(s, 1.0f - std::exp(-kRising * seconds),
-         1.0f - std::exp(-kTilting * seconds));
+         1.0f - std::exp(-kTilting * seconds), ground);
 }
 
 Frame FrameOf(const WalkingSpider& s, const Figure& figure) {
@@ -964,7 +981,9 @@ void Spiders::Update(const std::vector<Figure>& figures, float seconds,
   for (auto& [id, s] : spiders_) s.seen = false;
   for (const Figure& figure : figures) {
     if (!figure.spider) continue;
-    const Ground ground{.grounds = grounds, .flat = figure.position.y};
+    const Ground ground{.grounds = grounds,
+                        .flat = figure.position.y,
+                        .climb = kClimb * SizeOf(figure)};
     auto [it, fresh] = spiders_.try_emplace(figure.id);
     WalkingSpider& s = it->second;
     const Vector3 moved = Vector3Subtract(figure.position, s.last);

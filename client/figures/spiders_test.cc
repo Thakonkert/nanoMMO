@@ -12,6 +12,7 @@
 #include <raymath.h>
 
 #include "common/content/world.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/world/walking.h"
 
@@ -323,6 +324,30 @@ TEST(Spiders, StandsOnTheSlopeOfTheGround) {
   EXPECT_NEAR(thorax.m13 - feet, 0.61f, 0.05f);
   const Vector3 up = Vector3Normalize({thorax.m8, thorax.m9, thorax.m10});
   EXPECT_LT(Vector3DotProduct(up, uphill), -0.05f);
+}
+
+TEST(Spiders, OfBonesStayOverThePlatformAndItsStairs) {
+  const world::World content = *ReadWorld(NANOMMO_CONTENT);
+  const Terrain court(1, ShapeOf(content, BattleLand()));
+  for (const float z : {0.0f, 7.0f, 9.5f, 11.0f, 12.0f}) {
+    for (const float yaw : {0.0f, 1.5f, 3.1f, 4.0f}) {
+      Figure boss = SpiderFigure();
+      boss.bones = true;
+      boss.height = 2.8f;
+      boss.position = {0.0f, court.HeightUnder(0.0f, 100.0f, z), z};
+      boss.yaw = yaw;
+      Spiders spiders;
+      for (int frame = 0; frame < 60; ++frame) {
+        spiders.Update({boss}, kFrame, nanommo::Grounds(court));
+      }
+      const std::vector<SpiderPart> parts = spiders.Parts(boss);
+      for (std::size_t i = 0; i < parts.size(); ++i) {
+        const Vector3 at = CentreOf(parts[i]);
+        EXPECT_GT(at.y, court.HeightUnder(at.x, 100.0f, at.z) - 0.05f)
+            << "part " << i << " at " << z << " m, facing " << yaw;
+      }
+    }
+  }
 }
 
 TEST(Spiders, BitesOverItsPlantedFeet) {

@@ -23,12 +23,17 @@ turn, which centres the stance on the resting spot, and rises 22 cm over the gro
 lasts as long as the body takes to go 55 cm, from 0.3 s at a walk to 0.18 s at a run, which speeds the
 steps up with the spider.
 
-Each leg reaches its foot by inverse kinematics, in the upright plane through its hip and its foot,
-with the femur and the tibia at the model's lengths of 16 and 24 cm and the knee bent upward. The body
-stands as high over the average of its feet as the model does over flat ground, dips by 1.5 cm while a
-half is up, and tilts with the plane that fits the ground under its feet, at most half a radian, its
-feet on the terrain's heights (`Terrain::Height`). Dead, it sinks onto the ground over 0.8 s with its
-legs folding in one after another, and it stands again when its figure comes back.
+Each leg reaches its foot by inverse kinematics, in the upright plane through its hip and its foot, with
+the femur and the tibia at the model's lengths of 16 and 24 cm and the knee bent upward. The body stands
+as high over the average of its feet as the model does over flat ground, dips by 1.5 cm while a half is
+up, and tilts with the plane that fits the ground under its feet, at most half a radian, its feet on the
+terrain's heights. Dead, it sinks onto the ground over 0.8 s with its legs folding in one after another,
+and it stands again when its figure comes back.
+
+On a flight of stairs or beside a platform, the feet find the highest floor up to 80 cm over the middle
+of the spider for each meter of its height (`kClimb`), which is 2.2 m for a boss of Campus Martius
+beside a platform of 2 m. The average of feet on two floors would leave the body inside the upper one,
+and `Settle` therefore raises it to the ground under four points of the body.
 
 ## The body
 
