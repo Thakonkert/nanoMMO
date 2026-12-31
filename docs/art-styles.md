@@ -158,6 +158,9 @@ mesh.
   less its neighbors' is zero on a face, and large where two faces fold or one thing ends before
   another. The shader turns it into how far the slope turns there, and draws a line past a turn of
   1.15, on the nearer side of a break.
+- On a face seen at a flat angle a pixel covers a long stretch of it, and a turn of a few degrees there counts as
+  much as the corner of a box. `FinishEdge` therefore divides the turn by how far the face leans away, from a lean of
+  about 70° on. Without that, far cobbles and the rims of hills were hatched black.
 - A fold that turns in, such as a wall's foot, takes a fainter line, and the far side of a break
   takes none.
 - A line is a dark of the color under it with more color to it, 1.1 pixels wide on a frame 1,080

@@ -167,12 +167,12 @@ class Mason {
       rim[k] = Over(Vector2Lerp(middle, at, cut.top * gap), sunk + lean);
     }
     Color own = Shade(bed_.StoneAt(middle, stone_),
-                      shade * (0.8f + 0.36f * Roll(kSeed, i, 5)));
+                      shade * (0.87f + 0.22f * Roll(kSeed, i, 5)));
     const float tint = Roll(kSeed, i, 6);
     if (tint < 0.16f) {
-      own = ColorLerp(own, {148, 118, 92, 255}, 0.4f);
+      own = ColorLerp(own, {148, 118, 92, 255}, 0.3f);
     } else if (tint > 0.88f) {
-      own = ColorLerp(own, {96, 104, 122, 255}, 0.45f);
+      own = ColorLerp(own, {96, 104, 122, 255}, 0.35f);
     }
     // Feet polish the middle of a street, and moss takes its edges.
     own = Shade(own, (1.0f + 0.1f * worn) * (1.0f + 3.0f * high));
