@@ -217,6 +217,8 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   player with `/side` as they come in. It summons a follower to their side with `/summon` once the
   follower has lost sight of them for 5 s while alive and out of a hunt, a duel or a turn elsewhere,
   at most once in 20 s per character, which fetches it from another land as well (`Swarm::Gather`).
+  Nine go along into a dungeon (`kMostDelvers`, `tools/bot/follow.h`), the viewers' characters first. The
+  others wait until a bot sees the player outside, or go back to the town.
   Once the player has been out of everybody's sight for a minute, as after a logout, the keeper
   summons those in other lands back to the town, and one character looks for the player every 20 s.
 - With `NANOMMO_TOWN_GUILD` set, the keeper founds a guild of that name and leads it, then asks the

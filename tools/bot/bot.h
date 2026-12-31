@@ -79,6 +79,9 @@ class Bot {
   /// share of 1 it always follows.
   void Roam(float share, std::chrono::steady_clock::time_point from);
   void set_share(float share) { share_ = share; }
+  /// Whether it goes into dungeons with the followed player.
+  void set_delves(bool delves) { delves_ = delves; }
+  bool delves() const { return delves_; }
 
   void Hunt(std::chrono::steady_clock::time_point until);
 
@@ -280,6 +283,7 @@ class Bot {
   /// The current trip leads to the storyteller.
   bool asking_ = false;
   float share_ = 1.0f;
+  bool delves_ = true;
   Turning looking_;
   Gestures gestures_;
   /// The followed player strokes a pet.

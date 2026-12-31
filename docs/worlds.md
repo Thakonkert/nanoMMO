@@ -157,7 +157,7 @@ per party, or per player without a party, made at its gate with separate monster
 - The bots go through one of their land's gates on one trip in five, which spreads them over the lands,
   and each that enters the Crypt without a party gets a separate copy. A bot that follows a player who is
   gone at a gate goes through it as well, into a dungeon if both are in one party (`GateTaken` in
-  `tools/bot/follow.h`).
+  `tools/bot/follow.h`) and it's one of the nine that do (`kMostDelvers`).
 
 With the copies in one process, a trip through a gate is a move from one `World` to another within a
 tick. A server per land would let each land have its own machine, and a trip would hand the player
