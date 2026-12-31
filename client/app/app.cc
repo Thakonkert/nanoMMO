@@ -238,6 +238,7 @@ void App::Frame() {
     windows_.game_menu.set_shut(now_.dead);
     if (!args_.view) {
       Click(connection, terrain);
+      PickNext(connection);
       EaseGraphics();
     }
     // Escape closes a window or nerd_, clears the target or opens the menu.

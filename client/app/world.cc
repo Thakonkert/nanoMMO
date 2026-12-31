@@ -832,6 +832,23 @@ void App::Click(Link& connection, const Terrain& terrain) {
   }
 }
 
+void App::PickNext(const Link& connection) {
+  if (!input_.PickedNext() || now_.dead || cinema_.playing()) {
+    return;
+  }
+  const Figure* next =
+      next_target_.Pick(renderer_.figures(),
+                        {.camera = camera_.camera(),
+                         .aspect = static_cast<float>(GetScreenWidth()) /
+                                   static_cast<float>(GetScreenHeight()),
+                         .hostility = Enemies(connection)},
+                        GetTime());
+  if (next != nullptr) {
+    LetGo();
+    (next->monster ? target_ : target_player_) = next->id;
+  }
+}
+
 bool App::Attacking() const {
   // In deep water and on wings, the attack disc goes down.
   return !threshold_.taken() && !swims_ && !prediction_.flies() &&

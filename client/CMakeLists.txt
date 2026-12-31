@@ -142,6 +142,7 @@ add_library(nanommo_client_core
   render/live_mesh.cc
   render/login_scene.cc
   render/mesh_pass.cc
+  render/next_target.cc
   render/offscreen.cc
   render/parting.cc
   render/picking.cc
@@ -759,6 +760,7 @@ add_executable(nanommo_client_tests
   render/land_scene_test.cc
   render/login_scene_test.cc
   render/parting_test.cc
+  render/next_target_test.cc
   render/picking_test.cc
   render/postprocess_test.cc
   render/reflections_test.cc

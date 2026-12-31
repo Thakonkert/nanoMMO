@@ -87,9 +87,10 @@ std::vector<std::string> HelpLines(HelpPage page) {
         add(Tr("When you die, wait for the count, then tap Respawn."));
         break;
       }
-      add(Tr(
-          "Click a monster to pick it. Its name and health show over it, and "
-          "in the frame at the top."));
+      add(
+          Tr("Click a monster to pick it, or press R for the nearest and again "
+             "for the next. Its name and health show over it, and in the frame "
+             "at the top."));
       add(
           Tr("Strike, on 1 until you move it, swings what you hold at the "
              "monster you picked. Too far away, you run up to it first. A "

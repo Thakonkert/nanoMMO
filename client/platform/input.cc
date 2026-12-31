@@ -274,6 +274,10 @@ bool Input::Dashing() const {
   return fingers_.Held(kDashButton) || (!Typing() && IsKeyDown(KEY_V));
 }
 
+bool Input::PickedNext() const {
+  return !Typing() && !CommandHeld() && IsKeyPressed(KEY_R);
+}
+
 float Input::Rising() const {
   return (Jumping() ? 1.0f : 0.0f) - (Dashing() ? 1.0f : 0.0f);
 }
