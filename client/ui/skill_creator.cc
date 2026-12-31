@@ -386,7 +386,7 @@ void SkillCreator::BuildStrip(const MenuPage& page, const Composed* composed) {
     const bool hovered = ImGui::IsItemHovered();
     ImGui::PopID();
     const bool lit = hovered || i == playing;
-    looks::DrawSkillFigure(draw, beat.icon(), centre,
+    looks::DrawSkillFigure(draw, {.icon = beat.icon()}, centre,
                            figure * (i == playing ? 1.12f : 1.0f),
                            lit ? looks::kChalk : looks::kAsh);
     const float room = cell - Ui(10.0f);
@@ -474,8 +474,9 @@ float SkillCreator::BuildMoves(const MenuPage& page, int level) {
                         : offered ? looks::kAsh
                                   : Faded(looks::kAsh, 0.35f);
     const float middle = at.x + cell / 2.0f;
-    looks::DrawSkillFigure(draw, beat.icon(), {middle, at.y + figure / 2.0f},
-                           figure * 0.92f, color);
+    looks::DrawSkillFigure(draw, {.icon = beat.icon()},
+                           {middle, at.y + figure / 2.0f}, figure * 0.92f,
+                           color);
     SayMiddle(draw, lit ? fonts.bold : fonts.text, Ui(18.0f),
               {middle, at.y + figure}, cell - Ui(6.0f), color, NameOf(beat));
   }

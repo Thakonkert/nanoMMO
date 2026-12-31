@@ -379,7 +379,10 @@ computer and in a browser.
 - The picture over a quest (`DrawScene`) is worked out from the quest, with its land, its monster, how
   many of them it asks for and its id as the seed.
 - A skill's icon is one of the drawings in `icons.cc`, found by the Font Awesome code point of the
-  skill's `icon`, or that glyph where there's no drawing for it.
+  skill's `icon`, or that glyph where there's no drawing for it. A skill that the player made has the icon of its
+  shape or its last move, with the icon of its element in the corner (`mark` and `mark_color` of its `Look`).
+
+  ![Bolt, Nova and Cone in fire, frost and lightning, and three skills made of moves](screens/skill-icons.webp)
 - All fonts get the pixels per point of the screen at the start of a frame (`ShareDensity`). ImGui sets
   them on a font as it's pushed, while `ImDrawList::AddText` also takes a font that hasn't been pushed,
   whose letters would come out at one pixel per point, as on the left of the picture.

@@ -42,7 +42,7 @@ looks::SkillFace FaceOf(const HotbarSlot& slot, std::string key) {
   if (slot.skill == nullptr) {
     return face;
   }
-  face.icon = slot.skill->look().icon();
+  face.figure = looks::FigureOf(slot.skill->look());
   face.waits = slot.no_target;
   if (slot.cooling > 0) {
     face.cooling = std::min(static_cast<float>(slot.cooling) /

@@ -38,6 +38,8 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
   skill.set_name(absl::StrCat(element.name(), " ", shape.name()));
   *skill.mutable_effect() = shape.effect();
   *skill.mutable_look() = shape.look();
+  skill.mutable_look()->set_mark(element.look().icon());
+  skill.mutable_look()->set_mark_color(element.color());
   skills::Effect& effect = *skill.mutable_effect();
   float damage = 1.0f;
   float reach = 1.0f;

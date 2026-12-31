@@ -286,7 +286,8 @@ A move starts from the last key of the one before, and what the one before did c
 - The cooldown is 225 ms for each point of damage, with a quarter more for blows that hit all around, rounded to
   half a second and 4 s at the least. An element changes the damage and the cooldown as it does for a designed skill.
 - A cast ends 380 ms after the last move. With `closes`, its strides stop 1.2 m short of the edge of the target.
-- The skill has the highest level of its moves, and the icon of the last one that hits.
+- The skill has the highest level of its moves, and the icon of the last one that hits, with the icon of its
+  element in the corner.
 
 The id is the whole recipe (`MadeId`), which lets a client draw the skills of the players around it without
 another message.

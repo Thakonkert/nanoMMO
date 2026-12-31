@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -32,7 +33,7 @@ namespace {
 
 constexpr float kLow = 0.3f;
 
-constexpr std::array<std::pair<uint32_t, std::string_view>, 21> kDrawn = {{
+constexpr std::array<std::pair<uint32_t, std::string_view>, 26> kDrawn = {{
     {0xE4DC, "strike"},         {0xF140, "thrust"},
     {0xF54B, "kick"},           {0xF21E, "second wind"},
     {0xF6FC, "earthsplitter"},  {0xF2DC, "frost nova"},
@@ -43,7 +44,9 @@ constexpr std::array<std::pair<uint32_t, std::string_view>, 21> kDrawn = {{
     {0xF3A5, "heart of stone"}, {0xF578, "rod"},
     {0xF55B, "omega cut"},      {0xF5AD, "psi cut"},
     {0xF005, "constellation"},  {0xF773, "skipping stone"},
-    {0xF4D8, "bamboo grove"},
+    {0xF4D8, "bamboo grove"},   {0xF1D8, "bolt"},
+    {0xF185, "nova"},           {0xF1EB, "cone"},
+    {0xF7E4, "flame"},          {0xE0B7, "spark"},
 }};
 
 float Share(int value, int most) {
@@ -52,7 +55,19 @@ float Share(int value, int most) {
 }
 
 bool Ready(const SkillFace& face) {
-  return face.icon != 0 && !face.waits && face.cooling <= 0.0f;
+  return face.figure.icon != 0 && !face.waits && face.cooling <= 0.0f;
+}
+
+// The color of a mark that isn't dimmed is its element's.
+void DrawMark(ImDrawList* draw, const SkillFigure& figure, ImVec2 middle,
+              float side, float lean, std::optional<ImU32> dimmed, ImU32 cut) {
+  if (figure.mark == 0) {
+    return;
+  }
+  const ImU32 color = dimmed.value_or(figure.mark_color);
+  CarvedOver(draw, SkillIcon(figure.mark),
+             {middle.x + side * 0.29f, middle.y + side * 0.27f}, side * 0.42f,
+             {.body = color, .other = color, .cut = cut}, side * 0.05f, lean);
 }
 
 void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
@@ -70,23 +85,24 @@ void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
 
 void DrawFace(ImDrawList* draw, const SkillFace& face, ImVec2 middle,
               float side, float lean) {
-  if (face.waits) {
-    DrawFigure(draw, face.icon, middle, side, lean,
-               {.body = kUncut, .other = kUncut, .cut = kInk});
-    return;
-  }
-  if (face.cooling <= 0.0f) {
-    DrawFigure(draw, face.icon, middle, side, lean,
+  if (!face.waits && face.cooling <= 0.0f) {
+    DrawFigure(draw, face.figure.icon, middle, side, lean,
                OnInk(side > Ui(70.0f) ? 9.0f : 12.0f));
+    DrawMark(draw, face.figure, middle, side, lean, std::nullopt, kInk);
     return;
   }
-  DrawFigure(draw, face.icon, middle, side, lean,
+  DrawFigure(draw, face.figure.icon, middle, side, lean,
              {.body = kUncut, .other = kUncut, .cut = kInk});
+  DrawMark(draw, face.figure, middle, side, lean, kUncut, kInk);
+  if (face.waits) {
+    return;
+  }
   const float half = side / 2.0f;
   draw->PushClipRect({middle.x - half, middle.y - half + side * face.cooling},
                      {middle.x + half, middle.y + half}, true);
-  DrawFigure(draw, face.icon, middle, side, lean,
+  DrawFigure(draw, face.figure.icon, middle, side, lean,
              {.body = kWaiting, .other = kWaiting, .cut = kInk});
+  DrawMark(draw, face.figure, middle, side, lean, kWaiting, kInk);
   draw->PopClipRect();
   const std::string left =
       absl::StrCat(static_cast<int>(std::ceil(face.seconds)));
@@ -136,21 +152,31 @@ std::string_view SkillIcon(uint32_t icon) {
   return found != kDrawn.end() ? found->second : std::string_view();
 }
 
-void DrawSkillFigure(ImDrawList* draw, uint32_t icon, ImVec2 middle, float side,
-                     ImU32 color) {
-  if (const std::string_view drawn = SkillIcon(icon); !drawn.empty()) {
+SkillFigure FigureOf(const skills::Look& look) {
+  const uint32_t color = look.mark_color();
+  return {.icon = look.icon(),
+          .mark = look.mark(),
+          .mark_color = IM_COL32(color >> 24, color >> 16 & 0xFFu,
+                                 color >> 8 & 0xFFu, 255)};
+}
+
+void DrawSkillFigure(ImDrawList* draw, const SkillFigure& figure, ImVec2 middle,
+                     float side, ImU32 color) {
+  if (const std::string_view drawn = SkillIcon(figure.icon); !drawn.empty()) {
     CutOver(draw, drawn, middle, side, color, color == kChalk ? kAsh : color);
-    return;
+  } else {
+    GlyphOver(draw, figure.icon, middle, side * 0.9f, color);
   }
-  GlyphOver(draw, icon, middle, side * 0.9f, color);
+  DrawMark(draw, figure, middle, side, 0.0f,
+           color == kChalk ? std::nullopt : std::optional(color), kSoot);
 }
 
 void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
                     const SkillFace& face, ImU32 edge) {
   const int drawn = draw->VtxBuffer.Size;
   const float side = max.x - min.x;
-  const uint32_t seed =
-      400u + face.icon % 97u + (face.key.empty() ? 0u : face.key.back() * 7u);
+  const uint32_t seed = 400u + face.figure.icon % 97u +
+                        (face.key.empty() ? 0u : face.key.back() * 7u);
   const float lean = 0.022f * (2.0f * Chance(seed + 3u) - 1.0f);
   if ((edge & IM_COL32_A_MASK) != 0) {
     const float out = Ui(3.5f);
@@ -163,7 +189,7 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
     FootLight(draw, {min.x + in, min.y + in}, {max.x - in, max.y - in},
               Outline::kSquare);
   }
-  if (face.icon != 0) {
+  if (face.figure.icon != 0) {
     DrawFace(draw, face, {min.x + side / 2.0f, min.y + side / 2.0f}, side,
              lean);
   }
@@ -173,8 +199,8 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
   const bool cooling = face.cooling > 0.0f && !face.waits;
   if (!cooling && (edge & IM_COL32_A_MASK) == 0) {
     // A quiet slot with a skill stays readable over cobbles and grass.
-    const float quiet = face.icon == 0 ? 0.25f : 0.88f;
-    const float busy = face.icon == 0 ? 0.55f : 1.0f;
+    const float quiet = face.figure.icon == 0 ? 0.25f : 0.88f;
+    const float busy = face.figure.icon == 0 ? 0.55f : 1.0f;
     FadeSince(draw, drawn, std::lerp(quiet, busy, Stirred()));
   }
 }
@@ -212,7 +238,7 @@ void DrawKeyCap(ImDrawList* draw, ImVec2 at, const std::string& key,
 void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
                    const SkillFace& face, bool held) {
   Ring(draw, centre, radius, 0.5f, held);
-  if (face.icon == 0) {
+  if (face.figure.icon == 0) {
     return;
   }
   if (Ready(face)) {
@@ -221,8 +247,10 @@ void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
   }
   const bool cooling = face.cooling > 0.0f && !face.waits;
   const ImU32 body = face.waits || cooling ? kDust : kChalk;
-  DrawFigureOver(draw, face.icon, centre, radius * 1.4f, body,
+  DrawFigureOver(draw, face.figure.icon, centre, radius * 1.4f, body,
                  body == kDust ? kDust : kAsh);
+  DrawMark(draw, face.figure, centre, radius * 1.4f, 0.0f,
+           body == kDust ? std::optional(kDust) : std::nullopt, kSoot);
   if (cooling) {
     constexpr float kTop = -1.5707963f;
     draw->PathArcTo(centre, radius, kTop,
