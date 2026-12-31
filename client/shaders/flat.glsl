@@ -260,6 +260,10 @@ const float kOwnHue = 0.6;
 // How light a creature's color gets.
 const float kMostMatte = 0.86;
 
+// The share of its light that the light side of a figure keeps in a shadow,
+// for it to stand out from the ground there.
+const float kFigureInShade = 0.65;
+
 // How much fresher the green of a crown is.
 const vec3 kFresh = vec3(0.9, 1.06, 0.88);
 
@@ -290,9 +294,9 @@ void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
 // leave of the sun there, `sheen` is a lock's color as a share of the hair's
 // mean on hair and under 0 on paper, by the light it lets through, `dulled` is
 // what a figure's edge of light loses, and `worn` is what FlatWear gave.
-vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
-                 vec3 facing, float sunny, float sheen, float dulled,
-                 vec3 worn, float kind) {
+vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
+                 float sunny, float sheen, float dulled, vec3 worn,
+                 float kind) {
   vec3 sun = normalize(styleFrom);
   vec3 view = normalize(styleEye - at);
   // The light a shape is drawn by, which leans to the camera on a figure and
@@ -357,18 +361,16 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   vec3 light = own * styleLight;
   vec3 shade = own * StyleShade();
   if (Printed()) {
-    // Strokes cut across the edge of the shade, which stay where they are on
-    // what stands still, and at their height on what walks. The land has none,
-    // since the shade of a cloud or an island ends so softly that they'd be
-    // meters long.
-    bool land = kind == kLand || kind == kClimbed || kind == kCreeper;
-    if (kind == kFigure) {
-      form -= PrintCut(anchor.y * 13.0, smoothstep(9.0, 26.0, away));
+    // Strokes cut across the edge of the shade. The land has none, since the
+    // shade of a cloud or an island ends so softly that they'd be meters long,
+    // and a figure has none, since they'd be loose spots on the folds of a
+    // cloak.
+    bool cut = kind != kLand && kind != kClimbed && kind != kCreeper &&
+               kind != kFigure;
 #ifdef BARK
-    } else if (!land && (kind != kBark || barkGrain.x < 0.5)) {
-#else
-    } else if (!land) {
+    cut = cut && (kind != kBark || barkGrain.x < 0.5);
 #endif
+    if (cut) {
       form -= PrintCut(kind == kLeaves ? (at.x + at.z) * 1.9 : at.y * 2.6,
                        smoothstep(30.0, 80.0, away));
     }
@@ -402,6 +404,9 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   shade = mix(shade, light, max(-sheen, 0.0));
   shade = FlatShade(shade, light);
   float open = FlatOpen(sunny);
+  if (kind == kFigure) {
+    open = mix(kFigureInShade, 1.0, open);
+  }
   float tone = smoothstep(-0.012, 0.012, form) * open;
   // Far off, a hill is one color.
   tone = mix(tone, 0.8, 0.85 * smoothstep(90.0, 260.0, away));
