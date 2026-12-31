@@ -31,6 +31,9 @@ const char* NameOf(items::Slot slot);
 
 const char* NameOf(recipes::Profession profession);
 
+/// "Takes a weapon in each hand.", or empty for ANY.
+const char* RuleOf(skills::Skill::Grip grip);
+
 const char* TextOf(const quests::Quest& quest);
 
 /// What the giver says once the goal is reached.

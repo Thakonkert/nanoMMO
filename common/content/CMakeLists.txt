@@ -25,6 +25,7 @@ add_library(nanommo_content
   fireworks.proto
   furniture.cc
   glyphs.cc
+  grip.cc
   guilds.cc
   guilds.proto
   items.cc
@@ -142,6 +143,7 @@ add_executable(nanommo_content_tests
   dungeon_test.cc
   fireworks_test.cc
   furniture_test.cc
+  grip_test.cc
   guilds_test.cc
   lands_test.cc
   made_test.cc

@@ -10,16 +10,16 @@ For now, while they're tried out, all twenty-two in `data/skills.txtpb` are from
 | Return Cut | 1 | none | The same, back the other way, after Strike |
 | Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.3 m back, after Return Cut |
 | Thrust | 1 | 8 s | 35 damage to the target, within 2.4 m, with a 0.7 m lunge |
-| Woodpecker | 1 | 14 s | 60 damage over six blows to the target, within 2.4 m. Five quick stabs land from 0.34 s to 0.78 s, and a last one with a lunge knocks it 0.45 m back |
+| Woodpecker | 1 | 14 s | Takes [a weapon in each hand](#weapons-that-a-skill-takes). 72 damage over six blows to the target, within 2.4 m. Five quick stabs land from 0.34 s to 0.78 s, by the right and the left blade in turn, and a last one with a lunge knocks it 0.45 m back |
 | Kick | 1 | 6 s | 10 damage to the target, within 1.4 m, and knocks it 1.5 m back |
 | Second Wind | 1 | 30 s | Heals 40, up to your most |
-| Earthsplitter | 1 | 15 s | 40 damage to each monster within 3.5 m, and knocks them 0.8 m back |
+| Earthsplitter | 1 | 15 s | Takes [a weapon held in both hands](#weapons-that-a-skill-takes). 48 damage to each monster within 3.5 m, and knocks them 0.8 m back |
 | Frost Nova | 1 | 18 s | 60 damage over two blows to each monster within 4 m. The player draws a snowflake under each of them with the sword and drives it into the ground after 1.9 s, which raises the crystals, and pulls it out 0.6 s later, which breaks them |
 | Phoenix Arc | 1 | 14 s | 35 damage to each monster within 7 m, in a 100° slice in front of you |
 | Stormcaller | 1 | 20 s | 60 damage to the target, within 10 m, 1.8 s in, after three turns that gather the charge |
 | Phantom Rush | 1 | 14 s | Dashes 7.5 m through the target, and 55 damage a moment later |
-| Skyrend | 1 | 18 s | 70 damage over three blows to each monster in a 140° slice, 3 m out. It throws them up, cuts across, and dashes them down |
-| Tempest Flurry | 1 | 16 s | 72 damage over nine blows to the target, within 2.4 m, the last throwing it up |
+| Skyrend | 1 | 18 s | Takes a weapon held in both hands. 84 damage over three blows to each monster in a 140° slice, 3 m out. It throws them up, cuts across, and dashes them down |
+| Tempest Flurry | 1 | 16 s | Takes a weapon in each hand. 86 damage over nine blows to the target, within 2.4 m. The two blades take turns for eight cuts, and thrust together for the last one, which throws it up |
 | Severing Moon | 1 | 22 s | 95 damage over two blows to each monster in a 160° slice, 4.5 m out. The first cuts the moon in two, and knocks them 0.8 m back and 0.6 m up, and the second is the halves landing 0.64 s later |
 | Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 0.5 m back, while it cuts a violet Ω in the air |
 | Psi Cut | 1 | 16 s | 70 damage over three blows to the target, within 2.6 m, the last a cut straight down with a 0.6 m step in, while it cuts a cyan Ψ |
@@ -104,6 +104,26 @@ and the cooldown in the skills file.
   target of the next skill.
 - Cooldowns run down whatever the player does, dead or alive, and aren't saved, which brings a
   returning player back with their skills ready.
+
+## Weapons that a skill takes
+
+A skill with a `grip` in the skills file works with weapons held that way alone, and the narrower choice is worth about
+a fifth more damage. The other skills work with all weapons, and with bare hands.
+
+| `grip` | Weapons | Skills |
+|---|---|---|
+| `TWO_HANDED` | One weapon in both hands, such as the Greatsword, the Halberd or the Crystal Staff ([Two-handed weapons](items.md#two-handed-weapons)) | Earthsplitter, Skyrend |
+| `PAIR` | A one-handed weapon in the main hand and another one in the off hand | Tempest Flurry, Woodpecker |
+
+- `GripOf` in `common/content/grip.h` works the grip out from the worn items. The server, the hotbar and the bots
+  share it.
+- `World::UseSkill` refuses the skill with other weapons and tells the player what it takes. `World::Usable` checks
+  the grip again as the skill starts, because a player can change weapons while a skill waits for a landing.
+- The hotbar dims such a skill, as it does one without a target. A press is still sent, which brings the
+  sentence of the server. The tooltip, the Skills page and the trainer say what the skill takes as well.
+- A bot leaves out the skills that don't fit what it holds (`ChooseSkill` in `tools/bot/bout.h`).
+
+![Tempest Flurry ends in a thrust with the swords of both hands, and Earthsplitter comes down with the Greatsword held over the head](screens/skill-grips.webp)
 
 ## Pushes and throws
 
@@ -320,6 +340,7 @@ A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schem
 | `id`, `name` | both | An id from 1, and the English name, translated as `skill <id>` ([Translations](translations.md)) |
 | `level` | both | The level a trainer teaches it from. It can't be left out, since protobuf reads a missing level as 0 |
 | `cooldown_ms` | both | Counted from the start of the skill |
+| `grip` | both | The [weapons that the skill takes](#weapons-that-a-skill-takes). All, when left out |
 | `effect` | server | Timing, reach, damage, healing, pushes, blows and strides, below |
 | `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `art`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |

@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/content/grip.h"
 #include "common/content/skills.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/positions.h"
@@ -94,6 +95,7 @@ void Scene::Dress(Player& player) const {
     landed = player.cast >= std::chrono::milliseconds(first);
   }
   player.stats = {};
+  player.stats.grip = GripOf(content_->items, player.inventory.items().worn());
   for (const auto& [slot, stack] : player.inventory.items().worn()) {
     const auto item = content_->items.by_id.find(stack.item());
     if (item == content_->items.by_id.end()) {

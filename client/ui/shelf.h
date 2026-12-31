@@ -14,7 +14,8 @@ float ShelfWidth(int count);
 /// on. The rows scroll in a child window, below the title of the panel.
 class Shelf {
  public:
-  explicit Shelf(int count);
+  /// `lines` of facts under a name leave room before the next row.
+  explicit Shelf(int count, int lines = 2);
   Shelf(const Shelf&) = delete;
   Shelf& operator=(const Shelf&) = delete;
   ~Shelf();
@@ -33,6 +34,7 @@ class Shelf {
 
  private:
   const int columns_;
+  const float row_;
   int next_ = 0;
   ImVec2 origin_ = {};
   ImVec2 at_ = {};

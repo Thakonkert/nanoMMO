@@ -37,6 +37,7 @@
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
 #include "common/content/dungeon.h"
+#include "common/content/grip.h"
 #include "common/content/items.h"
 #include "common/content/resources.h"
 #include "common/protocol/drops.h"
@@ -480,6 +481,7 @@ void App::DrawFrames(Link& connection) {
 void App::BuildHotbar(Link& connection) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
+  hotbar_.Hold(GripOf(content_.items, world.inventory().worn()));
   std::optional<uint32_t> skill;
   if (!layout.touch) {
     skill = hotbar_.Build(input_, renderer_.figures(), world, target_,

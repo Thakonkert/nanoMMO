@@ -26,6 +26,7 @@
 #include "asio/write.hpp"
 
 #include "common/content/continent.h"
+#include "common/content/grip.h"
 #include "common/content/world.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
@@ -856,8 +857,10 @@ protocol::Input Bot::StandAbout() {
 }
 
 std::optional<Bout> Bot::BoutWith(const protocol::Input& input) const {
-  Bout bout{
-      .here = {.x = x_, .z = z_}, .health = health_, .max_health = max_health_};
+  Bout bout{.here = {.x = x_, .z = z_},
+            .health = health_,
+            .max_health = max_health_,
+            .grip = GripOf(content_.items, bag_.worn())};
   if (const auto them = parts_.players().find(input.target_player());
       them != parts_.players().end()) {
     bout.foe = {.x = them->second.drawn_x(), .z = them->second.drawn_z()};

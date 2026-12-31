@@ -20,13 +20,15 @@ struct Bout {
   float girth = 0.0f;
   int health = 0;
   int max_health = 0;
+  skills::Skill::Grip grip = skills::Skill::ANY;
 
   /// Meters to the edge of the foe.
   float Away() const;
 };
 
-/// Skill to use now, one of those `known`, or 0. A skill that heals waits for
-/// a wound, and one that hits all around for the foe to be in its reach.
+/// Skill to use now, one of those `known` that fit the grip, or 0. A skill that
+/// heals waits for a wound, and one that hits all around for the foe to be in
+/// its reach.
 /// `cooldowns` are in milliseconds by skill, as in World.cooldowns.
 uint32_t ChooseSkill(const Content& content, std::span<const uint32_t> known,
                      const std::map<uint32_t, uint32_t>& cooldowns,

@@ -164,6 +164,17 @@ const char* NameOf(items::Slot slot) {
   }
 }
 
+const char* RuleOf(skills::Skill::Grip grip) {
+  switch (grip) {
+    case skills::Skill::TWO_HANDED:
+      return Tr("Takes a weapon held in both hands.");
+    case skills::Skill::PAIR:
+      return Tr("Takes a weapon in each hand.");
+    default:
+      return "";
+  }
+}
+
 const char* NameOf(recipes::Profession profession) {
   switch (profession) {
     case recipes::WEAPONSMITHING:

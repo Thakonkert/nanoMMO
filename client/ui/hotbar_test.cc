@@ -105,3 +105,21 @@ TEST(Hotbar, ShowsTheSwingWithoutATargetUntilAMonsterIsPicked) {
   ASSERT_FALSE(picked.empty());
   EXPECT_FALSE(picked.front().no_target);
 }
+
+TEST(Hotbar, MarksTheSkillsThatDontFitTheWeaponsHeld) {
+  nanommo::SkillTable skills;
+  skills.by_id[6].set_id(6);
+  skills.by_id[6].set_grip(nanommo::skills::Skill::TWO_HANDED);
+  nanommo::Hotbar hotbar(skills);
+  hotbar.Arrange({6});
+  nanommo::Figure you;
+  you.you = true;
+  you.level = 1;
+  nanommo::protocol::World world;
+  world.add_skills(6);
+
+  hotbar.Hold(nanommo::skills::Skill::PAIR);
+  EXPECT_TRUE(hotbar.Slots({you}, world, 0).front().wrong_grip);
+  hotbar.Hold(nanommo::skills::Skill::TWO_HANDED);
+  EXPECT_FALSE(hotbar.Slots({you}, world, 0).front().wrong_grip);
+}

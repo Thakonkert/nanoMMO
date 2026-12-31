@@ -57,6 +57,15 @@ TEST_F(ChooseSkillTest, WaitsForACooldown) {
             std::set<uint32_t>{0});
 }
 
+TEST_F(ChooseSkillTest, LeavesOutWhatItsWeaponsDontFit) {
+  constexpr uint32_t kEarthsplitter = 6;
+  const std::vector<uint32_t> known = {kEarthsplitter};
+  Bout bout = kClose;
+  EXPECT_EQ(ChooseSkill(content_, known, {}, bout, random_), 0);
+  bout.grip = skills::Skill::TWO_HANDED;
+  EXPECT_EQ(ChooseSkill(content_, known, {}, bout, random_), kEarthsplitter);
+}
+
 TEST(StepAround, StaysAtArmsLengthOnAWholeRound) {
   constexpr float kStep = 0.26f;
   for (const float turn : {-1.0f, 1.0f}) {

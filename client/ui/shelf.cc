@@ -16,7 +16,8 @@ namespace nanommo {
 namespace {
 
 constexpr float kPicture = 54.0f;
-constexpr float kRow = 72.0f;
+constexpr float kTop = 34.0f;
+constexpr float kLine = 19.0f;
 constexpr float kColumn = 372.0f;
 constexpr float kGap = 26.0f;
 constexpr float kButton = 84.0f;
@@ -43,9 +44,11 @@ float ShelfWidth(int count) {
 
 float Shelf::picture() { return Ui(kPicture); }
 
-Shelf::Shelf(int count) : columns_(Columns(count)) {
+Shelf::Shelf(int count, int lines)
+    : columns_(Columns(count)),
+      row_(Ui(kTop + static_cast<float>(lines) * kLine)) {
   const int rows = (count + columns_ - 1) / columns_;
-  const float tall = static_cast<float>(rows) * Ui(kRow);
+  const float tall = static_cast<float>(rows) * row_;
   const float most = kMost * ImGui::GetIO().DisplaySize.y;
   ImGui::BeginChild("##shelf", {0.0f, std::min(tall, most)},
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
@@ -65,7 +68,7 @@ ImVec2 Shelf::Next() {
   under_price_ = 0.0f;
   at_ = {
       std::round(origin_.x + static_cast<float>(column) * Ui(kColumn + kGap)),
-      std::round(origin_.y + static_cast<float>(row) * Ui(kRow))};
+      std::round(origin_.y + static_cast<float>(row) * row_)};
   ImGui::SetCursorScreenPos(at_);
   return at_;
 }

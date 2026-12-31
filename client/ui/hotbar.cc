@@ -17,6 +17,7 @@
 
 #include <imgui.h>
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_join.h"
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
@@ -29,6 +30,7 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
+#include "common/content/grip.h"
 
 namespace nanommo {
 
@@ -43,7 +45,7 @@ looks::SkillFace FaceOf(const HotbarSlot& slot, std::string key) {
     return face;
   }
   face.figure = looks::FigureOf(slot.skill->look());
-  face.waits = slot.no_target;
+  face.waits = slot.no_target || slot.wrong_grip;
   if (slot.cooling > 0) {
     face.cooling = std::min(static_cast<float>(slot.cooling) /
                                 static_cast<float>(slot.skill->cooldown_ms()),
@@ -68,9 +70,7 @@ std::string KeyLabel(std::size_t slot) {
   return absl::StrCat(Tr("Shift"), " ", number);
 }
 
-}  // namespace
-
-std::string SkillLine(const skills::Skill& skill) {
+std::string FactsOf(const skills::Skill& skill) {
   if (EmoteOf(skill.id()) != 0) {
     return Tr("An emote, which the players nearby see, anywhere.");
   }
@@ -95,6 +95,20 @@ std::string SkillLine(const skills::Skill& skill) {
   return absl::Substitute(
       Tr("From a trainer, at level $0. Ready again after $1 s."), skill.level(),
       rests);
+}
+
+}  // namespace
+
+std::vector<std::string> SkillLines(const skills::Skill& skill) {
+  std::vector<std::string> lines = {FactsOf(skill)};
+  if (skill.grip() != skills::Skill::ANY) {
+    lines.emplace_back(RuleOf(skill.grip()));
+  }
+  return lines;
+}
+
+std::string SkillText(const skills::Skill& skill) {
+  return absl::StrJoin(SkillLines(skill), " ");
 }
 
 Hotbar::Hotbar(const SkillTable& skills,
@@ -330,6 +344,7 @@ HotbarSlot Hotbar::SlotOf(uint32_t id, const protocol::World& world,
     return slot;
   }
   slot.no_target = NeedsTarget(slot.skill->effect()) && !picked;
+  slot.wrong_grip = !FitsGrip(*slot.skill, grip_);
   const auto left = world.cooldowns().find(id);
   if (left != world.cooldowns().end() && slot.skill->cooldown_ms() > 0) {
     slot.cooling = left->second;
@@ -345,7 +360,7 @@ std::optional<uint32_t> Hotbar::Build(const Input& input,
   std::vector<HotbarSlot> shown = Slots(figures, world, target, target_player);
   if (arranged) {
     for (HotbarSlot& slot : shown) {
-      slot.no_target = false;
+      slot.no_target = slot.wrong_grip = false;
       slot.cooling = 0;
     }
   }
@@ -464,7 +479,7 @@ std::optional<uint32_t> Hotbar::Build(const Input& input,
     }
 
     if (hovered && !dragging) {
-      CentredTooltip(NameOf(*skill), {SkillLine(*skill)});
+      CentredTooltip(NameOf(*skill), SkillLines(*skill));
     }
 
     if ((clicked || key == slot) && !here.no_target) {

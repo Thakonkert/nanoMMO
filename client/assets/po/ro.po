@@ -144,6 +144,14 @@ msgstr "montură"
 msgid "nowhere"
 msgstr "nicăieri"
 
+#: client/i18n/names.cc
+msgid "Takes a weapon held in both hands."
+msgstr "Are nevoie de o armă ținută cu ambele mâini."
+
+#: client/i18n/names.cc
+msgid "Takes a weapon in each hand."
+msgstr "Are nevoie de câte o armă în fiecare mână."
+
 # To check: or "Fierăria armelor"?
 #: client/i18n/names.cc server/world/professions.cc
 msgid "Weaponsmithing"
@@ -3977,6 +3985,14 @@ msgstr "Zarul merge de la 1 până la un număr între 2 și $0."
 #: server/world/world.cc
 msgid "$0 rolls $1 (1 to $2)."
 msgstr "$0 a dat $1 cu zarul (de la 1 la $2)."
+
+#: server/world/world_combat.cc
+msgid "$0 takes a weapon in each hand."
+msgstr "$0 are nevoie de câte o armă în fiecare mână."
+
+#: server/world/world_combat.cc
+msgid "$0 takes a weapon held in both hands."
+msgstr "$0 are nevoie de o armă ținută cu ambele mâini."
 
 #: server/world/world_combat.cc
 msgid "A skill takes two to five moves, and one of them has to hit."
