@@ -1,5 +1,6 @@
 #include "client/figures/force_fields.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 
