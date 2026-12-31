@@ -555,8 +555,9 @@ void FlatCumulus(vec3 horizon, vec3 clouds, out vec3 bright, out vec3 shade) {
 vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
              float clear) {
   float up = smoothstep(0.0, 0.6, max(look.y, 0.0));
-  float stepped = 0.4 * smoothstep(0.13, 0.16, up) +
-                  0.6 * smoothstep(0.46, 0.5, up);
+  // Soft enough that a step doesn't show as a ring round the zenith.
+  float stepped = 0.4 * smoothstep(0.04, 0.3, up) +
+                  0.6 * smoothstep(0.26, 0.8, up);
   // A little paler below and deeper above than the sky's own, for the steps
   // to show.
   vec3 own = mix(horizon, zenith, up);

@@ -161,23 +161,6 @@ vec3 PrintSky(vec3 sky, vec3 own, vec3 look, float clear) {
   return color;
 }
 
-// Water in flat bands of the sky's ink, with what's bright on it broken into
-// strokes.
-vec3 PrintBands(vec3 water, vec3 at, float full) {
-  float much = StyleLuma(water) / full;
-  vec3 deep = mix(styleInks[kSky], styleInks[kShadow], 0.35);
-  vec3 band = mix(deep, styleInks[kSky], smoothstep(0.3, 0.32, much));
-  band = mix(band, mix(styleInks[kSky], styleInks[kPaper], 0.45),
-             smoothstep(0.78, 0.84, much));
-  vec3 printed = mix(band, water, 0.36);
-  // What's bright, such as a window or the low sun, in strokes one under
-  // another with gaps between them.
-  float bright = smoothstep(0.8, 0.9, much);
-  float row = at.z * 1.7 + 0.5 * sin(at.x * 0.9);
-  float gap = 1.0 - smoothstep(0.16, 0.2, abs(fract(row) - 0.5));
-  return mix(printed, mix(band, water, 0.92), bright * (1.0 - gap));
-}
-
 // Coverage of strokes that taper at both ends, one to a cell and none in some.
 // `cells` go along the strokes and across them. A stroke is up to `wide` of a
 // cell to each side, and `most` pixels.
@@ -194,6 +177,23 @@ float PrintStrokes(vec2 cells, float share, float wide, float most) {
   float half_wide = clamp(wide * taper, 0.6 * pixel, most * pixel);
   return step(0.001, taper) *
          (1.0 - smoothstep(0.6 * half_wide, half_wide, abs(inside.y)));
+}
+
+// Water in flat bands of the sky's ink, with what's bright on it broken into
+// strokes.
+vec3 PrintBands(vec3 water, vec3 at, float full) {
+  float much = StyleLuma(water) / full;
+  vec3 deep = mix(styleInks[kSky], styleInks[kShadow], 0.35);
+  vec3 band = mix(deep, styleInks[kSky], smoothstep(0.3, 0.32, much));
+  band = mix(band, mix(styleInks[kSky], styleInks[kPaper], 0.45),
+             smoothstep(0.78, 0.84, much));
+  vec3 printed = mix(band, water, 0.36);
+  // What's bright, such as a window or a cloud at sunset, broken up near the
+  // camera, where the strokes are wider than a pixel.
+  float bright = smoothstep(0.8, 0.9, much);
+  float gap = PrintStrokes(vec2(at.x * 0.2, at.z * 0.8), 0.7, 0.24, 7.0) *
+              (1.0 - smoothstep(30.0, 70.0, distance(at, styleEye)));
+  return mix(printed, mix(band, water, 0.92), bright * (1.0 - 0.75 * gap));
 }
 
 // The white on water, which is bare paper in the sun and turns bluer the less
