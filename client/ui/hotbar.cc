@@ -447,6 +447,7 @@ std::optional<uint32_t> Hotbar::Build(const Input& input,
 
     looks::SkillFace face = FaceOf(here, KeyLabel(index));
     face.waits = face.waits || source;
+    face.on_wood = arranged;
     looks::DrawSkillBlock(
         draw, min, max, face,
         edge != 0 ? looks::InkFor(edge, looks::Ground::kInk) : 0);

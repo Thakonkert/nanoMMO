@@ -25,6 +25,35 @@ const std::vector<std::pair<int, MenuTab>> kKeys = {
 constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60, 70, 40, 80,
                                                           55, 58, 72, 85};
 
+class DrawnGameMenu : public testing::Test {
+ protected:
+  DrawnGameMenu() {
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = {1920.0f, 1080.0f};
+    io.DeltaTime = 1.0f / 60.0f;
+    io.IniFilename = nullptr;
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    nanommo::LoadFonts(nanommo::FontFolder());
+    nanommo::ApplyTheme(1.0f);
+  }
+  ~DrawnGameMenu() override { ImGui::DestroyContext(context_); }
+
+  void Draw(int health, int frames) {
+    for (int i = 0; i < frames; ++i) {
+      ImGui::NewFrame();
+      if (menu_.Begin({.health = health, .most = 100})) {
+        menu_.End();
+      }
+      under_ = ImGui::GetBackgroundDrawList()->VtxBuffer.Size;
+      ImGui::Render();
+    }
+  }
+
+  ImGuiContext* context_ = ImGui::CreateContext();
+  GameMenu menu_;
+  int under_ = 0;
+};
+
 }  // namespace
 
 TEST(GameMenu, OpensAtATabByItsKeyAndClosesByTheSameOne) {
@@ -178,44 +207,45 @@ TEST(GameMenu, LeavesTheNamesOutWhereThePageNeedsTheRoom) {
   EXPECT_LE(column.wide, 33.0f);
 }
 
-TEST(GameMenu, CutsAcrossTheScreenOnABlowAndStaysOpen) {
-  ImGuiContext* context = ImGui::CreateContext();
-  ImGuiIO& io = ImGui::GetIO();
-  io.DisplaySize = {1920.0f, 1080.0f};
-  io.IniFilename = nullptr;
-  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-  nanommo::LoadFonts(nanommo::FontFolder());
-  nanommo::ApplyTheme(1.0f);
-  GameMenu menu;
-  int under = 0;
-  const auto frames = [&](int health, int count) {
-    for (int i = 0; i < count; ++i) {
-      io.DeltaTime = 1.0f / 60.0f;
-      ImGui::NewFrame();
-      if (menu.Begin({.health = health, .most = 100})) {
-        menu.End();
-      }
-      under = ImGui::GetBackgroundDrawList()->VtxBuffer.Size;
-      ImGui::Render();
-    }
-  };
-  frames(100, 2);
-  EXPECT_FALSE(menu.showing());
-  EXPECT_FLOAT_EQ(menu.veil(), 0.0f);
-  menu.Press(KEY_M);
-  frames(100, 60);
-  EXPECT_FLOAT_EQ(menu.veil(), 1.0f);
-  EXPECT_EQ(under, 0);
-  frames(80, 10);
-  EXPECT_FLOAT_EQ(menu.veil(), 1.0f);
-  EXPECT_TRUE(menu.open());
-  EXPECT_GT(under, 0);
-  frames(80, 60);
-  EXPECT_EQ(under, 0);
-  frames(90, 1);
-  EXPECT_EQ(under, 0);
-  menu.Close();
-  frames(90, 60);
-  EXPECT_FALSE(menu.showing());
-  ImGui::DestroyContext(context);
+TEST_F(DrawnGameMenu, CutsAcrossTheScreenOnABlowAndStaysOpen) {
+  Draw(100, 2);
+  EXPECT_FALSE(menu_.showing());
+  EXPECT_EQ(under_, 0);
+  menu_.Press(KEY_M);
+  Draw(100, 60);
+  const int board = under_;
+  Draw(80, 10);
+  EXPECT_TRUE(menu_.open());
+  EXPECT_GT(under_, board);
+  Draw(80, 60);
+  EXPECT_EQ(under_, board);
+  menu_.Close();
+  Draw(90, 60);
+  EXPECT_FALSE(menu_.showing());
+}
+
+TEST_F(DrawnGameMenu, CoversTheWorldFromTheEndOfItsFadeUntilItCloses) {
+  Draw(100, 2);
+  EXPECT_FALSE(menu_.covers());
+  menu_.Press(KEY_M);
+  Draw(100, 3);
+  EXPECT_FALSE(menu_.covers());
+  Draw(100, 60);
+  EXPECT_TRUE(menu_.covers());
+  menu_.Close();
+  EXPECT_FALSE(menu_.covers());
+}
+
+TEST_F(DrawnGameMenu, LeavesTheWorldInSightForTheGraphics) {
+  menu_.Press(KEY_O);
+  Draw(100, 60);
+  EXPECT_TRUE(menu_.covers());
+  menu_.set_view(true);
+  EXPECT_FALSE(menu_.covers());
+  Draw(100, 60);
+  EXPECT_FALSE(menu_.covers());
+  menu_.set_view(false);
+  EXPECT_FALSE(menu_.covers());
+  Draw(100, 60);
+  EXPECT_TRUE(menu_.covers());
 }
