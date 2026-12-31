@@ -218,3 +218,18 @@ Ctrl stops the line, as it does in the usual screen readers.
   screen reader running.
 - Text goes to the voice as the player sees it, in the language of the interface. A password is left out.
 - The Android client has no voice yet ([#612](https://github.com/nanoMMO/nanoMMO/issues/612)).
+
+## The pages
+
+The page of the browser client, the website and these docs are HTML, which a screen reader reads on its own.
+
+| Page | What helps |
+|---|---|
+| The browser client, `client/ports/web/shell.html` | The canvas has the role `application` and a name, Tab reaches it, and "Loading" is told as it changes. The page can be zoomed from the menu of the browser, while a pinch on the canvas zooms the camera |
+| The website, `web/resources/views` | Each page has a title with its name, and the keyboard scrolls a table that is wider than a phone |
+| The docs, `docs/theme` | Links in a text are underlined, the search and the progress bar have names, and the arrows scroll wide tables |
+
+`tools/accessibility/check.mjs` runs [axe](https://github.com/dequelabs/axe-core) on eight pages of the docs and on the
+page of the browser client, on the sizes of a computer and a phone, and CI fails on a finding
+([Accessibility checks](checks.md#accessibility)). axe finds what a program can measure, such as a missing name or a weak
+contrast, and leaves the order of the focus and the sense of the words to a person.
