@@ -1,5 +1,22 @@
 # Benchmarking and profiling
 
+| To measure | Run | It needs |
+|---|---|---|
+| The time of a frame in each land and with a crowd | `nanommo_client_bench` ([Frames of the client](#frames-of-the-client)) | A graphics card |
+| The time and memory to load a land | `nanommo_client_bench lands` ([What a land costs the client](#what-a-land-costs-the-client)) | A graphics card |
+| A tick for up to 1,000 players in one field, without sockets | `nanommo_network_bench data crowds` ([Crowds without sockets](#crowds-without-sockets)) | One core |
+| Bandwidth and smoothness over a link with loss | `nanommo_network_bench data 106 30` ([What a crowd costs and how it looks](#what-a-crowd-costs-and-how-it-looks)) | One core |
+| The servers with bots that log in and play | `tools/bench/load.sh` ([Load](#load)) | The stack of `compose.yaml` with Prometheus |
+| Servers that run already, such as hosted ones | `tools/bench/sample.py` ([Running servers](#running-servers)) | Docker and Python 3 on that machine |
+| Packet loss | `tools/bench/loss.sh` ([Networking](networking.md)) | The stack of `compose.yaml` |
+| Faults, such as a Redis that hangs | `tools/bench/chaos.sh` ([Chaos experiments](#chaos-experiments)) | The stack of `compose.yaml` |
+| Which code a tick spends its time in | perf, Pyroscope or Tracy ([Profiling the server](#profiling-the-server)) | The stack of `compose.yaml` |
+
+Build with the `release` preset, since a debug build takes several times as long, and compare runs on one
+otherwise idle machine.
+
+## Load
+
 `tools/bench/load.sh` adds bots to the stack from `compose.yaml` in steps, 250 by default, and after
 each step queries Prometheus over the last 25 seconds. It needs `curl` and `jq`, and prints one JSON
 object per step.
@@ -33,8 +50,74 @@ scripts/campus.sh Ember 30
 tools/bench/load.sh 100 3 campus > tools/bench/results/campus.json
 ```
 
-The server keeps up at 20 ticks a second, and a tick over its 50 ms delays the next. Compare runs
-on one otherwise idle machine.
+The server keeps up at 20 ticks a second, and a tick over its 50 ms delays the next.
+
+## Running servers
+
+`tools/bench/sample.py` reads the CPU time, memory and network of all containers of a Compose project and the
+servers' `/metrics` at the start and at the end, and prints what happened in between as Markdown tables. It
+runs `docker exec` twice per container and leaves the servers as they are.
+
+```bash
+tools/bench/sample.py 900                                     # 15 minutes of the project nanommo
+ssh debian@203.0.113.7 python3 - 900 < tools/bench/sample.py  # the same on a server
+```
+
+| Table | Columns |
+|---|---|
+| Containers | CPU, where one busy core is 100%, memory, and KB received and sent a second |
+| Worlds | Players (the mean of start and end), monsters, ticks a second, the mean, p50 and p99 of a tick, KB sent a second for each player, and the players dropped |
+| A tick | Its mean time spent on the worlds of the clients, on the delta within that, on saving to Redis, on the monsters and on the rest |
+
+The p50 and p99 are interpolated within the buckets of a histogram, whose bounds make them coarse. A sample
+under ten minutes has too few slow ticks for a steady p99.
+
+## Frames of the client
+
+`nanommo_client_bench` draws the game at 1920×1080 in a hidden window, in the morning, and moves the clock by
+1/60 s a frame. In each land it goes to eight places on a spiral from the middle to the edge, and at each the
+view turns once around the player. The town is drawn again with 25 to 200 other players in four outfits, who
+run in circles around the camera.
+
+```bash
+./build/bin/nanommo_client_bench        # 480 frames per land and quality
+./build/bin/nanommo_client_bench 960 7  # 960 frames, with the seed 7
+```
+
+| Column | Meaning |
+|---|---|
+| Low, Medium, High, Median | Median of a frame, from posing the figures until the GPU has finished |
+| p99 | The time that 1% of the frames go over |
+| Main thread | Median of the part on the processor, until the last command is handed to the driver |
+| Of that, animating | Median of posing the figures, within the main thread |
+| Draw calls, Triangles | Mean of a frame on High |
+
+The bench waits for the GPU after each frame, which adds the time of the processor and of the GPU. In the game
+the two overlap, and the longer one sets the frame rate.
+
+## Crowds without sockets
+
+`nanommo_network_bench data crowds` runs a world with 50 to 1,000 players in one field of 70 m and does the
+work of a tick for them in one process and on one thread, with the crowd described in
+[What a crowd costs and how it looks](#what-a-crowd-costs-and-how-it-looks).
+
+```bash
+./build/bin/nanommo_network_bench data crowds     # 15 seconds of the world per crowd
+./build/bin/nanommo_network_bench data crowds 30
+```
+
+| Column | Meaning |
+|---|---|
+| Mean tick, p99 | The four parts below together |
+| The world's step | The rules of the world, with movement, fights and monsters |
+| Serializing | Writing each player and monster once |
+| Choosing for each client | Finding what each client lacks and what fits its budget ([Networking](networking.md#a-budget-for-each-client)) |
+| Cutting into datagrams | Copying the pieces into datagrams |
+| A player a second | Kilobytes of worlds that a client gets |
+
+It leaves out the sockets, saving and the messages over TCP, which `load.sh` includes.
+
+## Profiling the server
 
 `compose.profile.yaml` runs the server from the `profile` image, built with Tracy's client, perf and
 Brendan Gregg's flame graph scripts. perf needs the capabilities `PERFMON` (sampling the server and
