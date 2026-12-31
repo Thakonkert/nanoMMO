@@ -33,7 +33,7 @@ body {
   mirrored: true
   shell {
     sides: 8
-    rings { at { x: -0.05 } width: 0.062 depth: 0.066 with: "Spine2" share: 0.5 }
+    rings { at { x: -0.045 } width: 0.03 depth: 0.034 with: "Spine2" share: 0.5 }
     rings { at { x: 0.03 } width: 0.06 depth: 0.062 }
     rings { at { x: 0.14 } width: 0.052 }
     rings { at { x: 0.25 } width: 0.043 }
