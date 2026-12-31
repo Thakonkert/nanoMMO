@@ -25,6 +25,8 @@ namespace {
 constexpr float kTitleSize = 62.0f;
 constexpr float kUnderSize = 36.0f;
 constexpr ImVec2 kInset{52.0f, 46.0f};
+// Fraction of its size that a line shrinks to before it wraps.
+constexpr float kLeastShare = 0.7f;
 constexpr float kLeastWide = 760.0f;
 constexpr float kTall = 320.0f;
 
@@ -37,6 +39,30 @@ struct Pass {
   int wash_place;
   float wash;
 };
+
+struct Line {
+  float size;
+  /// 0 for a line that fits.
+  float wrap;
+  ImVec2 extent;
+};
+
+Line Fitted(const std::string& text, float size, float room) {
+  ImFont* font = GetFonts().title;
+  const float wide = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str()).x;
+  const float share = room / std::max(wide, 1.0f);
+  const float fitted = size * std::clamp(share, kLeastShare, 1.0f);
+  const float wrap = share < kLeastShare ? room : 0.0f;
+  return {.size = fitted,
+          .wrap = wrap,
+          .extent = font->CalcTextSizeA(fitted, FLT_MAX, wrap, text.c_str())};
+}
+
+void Write(ImDrawList* draw, const Line& line, ImVec2 at, ImU32 ink,
+           const std::string& text) {
+  draw->AddText(GetFonts().title, line.size, at, ink, text.c_str(), nullptr,
+                line.wrap);
+}
 
 ImU32 Of(const std::array<float, 3>& color, float alpha) {
   return ImGui::ColorConvertFloat4ToU32({color[0], color[1], color[2], alpha});
@@ -126,7 +152,7 @@ void Announcements::Set(const char* name, const void* value, int type) {
   SetShaderValue(shader_, place->second, value, type);
 }
 
-void Announcements::Draw(ImVec2 corner) {
+void Announcements::Draw(const Box& place) {
   if (showing().empty()) {
     return;
   }
@@ -137,19 +163,17 @@ void Announcements::Draw(ImVec2 corner) {
   const double since = now_ - notice.since.value_or(now_);
   const double going = notice.goes ? (now_ - *notice.goes) / kGoes : 0.0;
 
-  const Fonts& fonts = GetFonts();
-  const float size = Ui(kTitleSize);
-  const float under_size = Ui(kUnderSize);
-  const float wide =
-      fonts.title->CalcTextSizeA(size, FLT_MAX, 0.0f, notice.title.c_str()).x;
-  const float under_wide =
-      fonts.title
-          ->CalcTextSizeA(under_size, FLT_MAX, 0.0f, notice.under.c_str())
-          .x;
+  const ImVec2 corner{place.min.x, place.min.y};
   const ImVec2 inset = Ui(kInset);
-  const ImVec2 room{
-      std::max(Ui(kLeastWide), 1.9f * (inset.x + std::max(wide, under_wide))),
-      Ui(kTall)};
+  const float across = place.max.x - place.min.x - inset.x;
+  const Line title = Fitted(notice.title, Ui(kTitleSize), across);
+  const Line under = Fitted(notice.under, Ui(kUnderSize), across);
+  const float wide = std::max(title.extent.x, under.extent.x);
+  // Lines that wrap move the foot of the smoke down.
+  const float more =
+      title.extent.y - title.size + std::max(0.0f, under.extent.y - under.size);
+  const ImVec2 room{std::max(Ui(kLeastWide), 1.9f * (inset.x + wide)),
+                    Ui(kTall) + more};
 
   // ImGui works in points, gl_FragCoord in pixels.
   const float pixels = static_cast<float>(GetRenderWidth()) /
@@ -159,12 +183,12 @@ void Announcements::Draw(ImVec2 corner) {
       corner.x * pixels,
       static_cast<float>(GetRenderHeight()) - corner.y * pixels,
       point * pixels};
-  const std::array<float, 2> across{room.x / point, room.y / point};
+  const std::array<float, 2> reach{room.x / point, room.y / point};
   const auto seconds = static_cast<float>(since);
   const std::array<float, 2> mist{Eased(since / kComes), Eased(going)};
   const auto drawn = static_cast<float>((since - 0.35) * kHand);
   Set("corner", from.data(), SHADER_UNIFORM_VEC3);
-  Set("room", across.data(), SHADER_UNIFORM_VEC2);
+  Set("room", reach.data(), SHADER_UNIFORM_VEC2);
   Set("seconds", &seconds, SHADER_UNIFORM_FLOAT);
   Set("mist", mist.data(), SHADER_UNIFORM_VEC2);
   Set("drawn", &drawn, SHADER_UNIFORM_FLOAT);
@@ -174,8 +198,9 @@ void Announcements::Draw(ImVec2 corner) {
   Set("chalk", kChalk.data(), SHADER_UNIFORM_VEC3);
 
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const int place = GetShaderLocation(shader_, "wash");
-  Pass pass{.shader = shader_, .wash_place = place, .wash = 1.0f};
+  Pass pass{.shader = shader_,
+            .wash_place = GetShaderLocation(shader_, "wash"),
+            .wash = 1.0f};
   draw->AddCallback(Begin, &pass, sizeof(pass));
   draw->AddRectFilled(corner, {corner.x + room.x, corner.y + room.y},
                       IM_COL32_WHITE);
@@ -191,15 +216,16 @@ void Announcements::Draw(ImVec2 corner) {
   const float slip = Ui(1.1f);
   const ImVec2 off{slip * std::sin(static_cast<float>(redraw) * 2.4f),
                    slip * std::cos(static_cast<float>(redraw) * 1.7f)};
-  draw->AddText(fonts.title, size, at, ink, notice.title.c_str());
-  draw->AddText(fonts.title, size, {at.x + off.x, at.y + off.y},
-                Of(reached ? kGoldChalk : kChalk, 0.4f), notice.title.c_str());
-  const float rule = at.y + size * 1.12f;
-  Ruled(draw, {at.x - Ui(6.0f), rule}, wide + Ui(38.0f),
+  Write(draw, title, at, ink, notice.title);
+  Write(draw, title, {at.x + off.x, at.y + off.y},
+        Of(reached ? kGoldChalk : kChalk, 0.4f), notice.title);
+  const float rule = at.y + title.extent.y + title.size * 0.12f;
+  Ruled(draw, {at.x - Ui(6.0f), rule},
+        std::min(title.extent.x + Ui(38.0f), across + Ui(6.0f)),
         Of(reached ? kChalk : kGoldChalk, 0.95f), redraw);
   if (!notice.under.empty()) {
-    draw->AddText(fonts.title, under_size, {at.x + Ui(2.0f), rule + Ui(12.0f)},
-                  Of(kChalk, 0.95f), notice.under.c_str());
+    Write(draw, under, {at.x + Ui(2.0f), rule + Ui(12.0f)}, Of(kChalk, 0.95f),
+          notice.under);
   }
   draw->AddCallback(End);
 }

@@ -7,7 +7,6 @@
 #include <vector>
 
 #include <raylib.h>
-#include <raymath.h>
 #include "gtest/gtest.h"
 
 #include "client/platform/device.h"
@@ -84,13 +83,7 @@ TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
             return piece.first == "the minimap";
           });
         }
-        pieces.emplace_back(
-            "the announcements",
-            nanommo::Box{layout.announcements,
-                         Vector2Add(layout.announcements,
-                                    {phone.size.x * 0.25f,
-                                     std::min(150.0f * kPhoneScale,
-                                              phone.size.y * 0.3f)})});
+        pieces.emplace_back("the announcements", layout.announcements);
         pieces.emplace_back("the party",
                             nanommo::Box{layout.party, layout.party});
         pieces.emplace_back("the quests",
@@ -219,12 +212,7 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
       if (!battle) {
         pieces.emplace_back("the minimap", layout.minimap);
       }
-      if (desktop.player <= 1.0f) {
-        pieces.push_back(
-            {"the announcements",
-             {layout.announcements,
-              {560.0f * scale, layout.announcements.y + 200.0f * scale}}});
-      }
+      pieces.emplace_back("the announcements", layout.announcements);
       if (board != nanommo::Board::kNone) {
         pieces.emplace_back("the board", layout.board);
       }
@@ -261,8 +249,8 @@ TEST(Layout, OnAComputerABoardIsInTheCornerAndAnnouncementsUnderIt) {
       size, {}, false, 1.0f, {.board = nanommo::Board::kBattle});
   EXPECT_LT(board.board.max.x, size.x / 3.0f);
   EXPECT_LT(board.board.max.y, size.y / 4.0f);
-  EXPECT_FLOAT_EQ(alone.announcements.y, 0.0f);
-  EXPECT_GE(board.announcements.y, board.board.max.y);
+  EXPECT_FLOAT_EQ(alone.announcements.min.y, 0.0f);
+  EXPECT_GE(board.announcements.min.y, board.board.max.y);
 }
 
 TEST(Layout, TellsAPhoneHeldUprightApart) {
