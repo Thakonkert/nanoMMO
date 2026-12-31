@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <functional>
@@ -10,6 +9,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <set>
 #include <span>
@@ -29,10 +29,8 @@
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
 #include "client/render/targets.h"
-#include "client/scenery/air_shares.h"
 #include "client/scenery/blaze.h"
 #include "client/scenery/chunks.h"
-#include "client/scenery/daylight.h"
 #include "client/scenery/far_land.h"
 #include "client/scenery/foliage.h"
 #include "client/scenery/gate.h"
@@ -629,9 +627,7 @@ void Renderer::Empty() {
   tower_magic_.Clear();
   fireworks_->Clear();
   wake_ = Wake{};
-  blend_.Reset();
-  skies_.clear();
-  shares_.Reset();
+  skies_.Reset();
   gated_ = false;
 }
 
@@ -903,31 +899,10 @@ std::vector<LandShare> Renderer::SharesHere() const {
 
 void Renderer::UpdateWeather(float seconds) {
   const LandScene* here = Here();
-  const int land = here != nullptr ? here->land() : 0;
-  shares_.Update(SharesHere(), {.x = camera_.target.x, .z = camera_.target.z},
-                 seconds);
-  std::erase_if(skies_, [&](const auto& entry) {
-    return entry.first != land && shares_.Of(entry.first) <= 0.0f;
-  });
-  const int most = shares_.Most();
-  if (sky_) {
-    blend_.Update(seconds, *sky_);
-    skies_[land].Update(seconds, *sky_);
-    falling_ = blend_.falling();
-    const auto over = skies_.find(most);
-    const protocol::Sky& own =
-        over != skies_.end() ? over->second.falling() : protocol::Sky();
-    falling_.set_weather(own.weather());
-    falling_.set_strength(own.strength() * WeatherShare(shares_.Of(most)));
-  }
-  // Noon if the day and night cycle is off.
-  protocol::Sky shown = sky_ ? falling_ : protocol::Sky();
-  if (!sky_ || !showing_.day_night) {
-    shown.set_day(0.5f);
-  }
-  weather_->Update(seconds, shown, most, sky_.has_value() && showing_.weather,
-                   camera_);
-  shown_ = std::move(shown);
+  skies_.Update(here != nullptr ? here->land() : 0, SharesHere(),
+                {.x = camera_.target.x, .z = camera_.target.z}, seconds);
+  weather_->Update(seconds, skies_.shown(), skies_.shares().Most(),
+                   skies_.falls(), camera_);
 }
 
 std::vector<Passer> Renderer::Passers() const {
@@ -944,20 +919,20 @@ std::vector<Passer> Renderer::Passers() const {
 }
 
 void Renderer::AnimateScenery(float seconds) {
+  const Vector2 wind = skies_.wind();
   cloaks_->Update(figures_, *characters_, mounts_.backs(), camera_,
-                  {shown_.wind_x(), 0, shown_.wind_z()}, seconds);
+                  {wind.x, 0, wind.y}, seconds);
   if (scenes_.empty()) {
     return;
   }
   const std::vector<Passer> passers = Passers();
   const std::vector<Foot> feet = Feet();
-  const Vector2 wind{shown_.wind_x(), shown_.wind_z()};
   breeze_.Update(seconds, wind);
   const LandScene::Motion motion{.seconds = seconds,
                                  .wall_clock = wall_clock_.value_or(clock_),
                                  .wind = wind,
                                  .breeze = breeze_,
-                                 .day = shown_.day(),
+                                 .day = skies_.shown().day(),
                                  .camera = camera_,
                                  .passers = passers,
                                  .feet = feet,
@@ -967,73 +942,17 @@ void Renderer::AnimateScenery(float seconds) {
   }
 }
 
-float Renderer::DarknessIn(int land) const {
-  return sky_ && showing_.day_night && BiomeOf(land).has_night()
-             ? Darkness(shown_.day())
-             : 0.0f;
-}
-
-Atmosphere Renderer::AirOver(int land) const {
-  const world::Biome& biome = BiomeOf(land);
-  Atmosphere air = LookOf(land).atmosphere;
-  if (sky_) {
-    protocol::Sky coming;
-    protocol::Sky going;
-    if (const auto over = skies_.find(land); over != skies_.end()) {
-      const float out = WeatherShare(shares_.Of(land));
-      coming = over->second.coming();
-      coming.set_strength(coming.strength() * out);
-      going = over->second.going();
-      going.set_strength(going.strength() * out);
-    }
-    coming.set_day(blend_.coming().day());
-    air = AtmosphereUnder(land, coming, showing_, going);
-  }
-  air = Nearer(air, sight_);
-  // Rain doesn't reach past the land that it falls in.
-  const bool dries =
-      shares_.all().size() > 1 && biome.climate() != world::CLIMATE_TEMPERATE;
-  air.wetness = dries ? 0.0f : weather_->wetness();
-  // Wall clock, as for the server's days.
-  air.moon_phase =
-      MoonPhase(std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::system_clock::now().time_since_epoch())
-                    .count());
-  if (adjust_) {
-    adjust_(air);
-  }
-  Paint(air, biome, DarknessIn(land));
-  return air;
-}
-
 void Renderer::UpdateAtmosphere(float seconds) {
-  float mixed = 0.0f;
-  for (const LandShare& one : shares_.all()) {
-    const Atmosphere air = AirOver(one.land);
-    atmosphere_ = mixed > 0.0f
-                      ? Blend(atmosphere_, air, one.share / (mixed + one.share))
-                      : air;
-    mixed += one.share;
-  }
+  atmosphere_ = skies_.Air(weather_->wetness(), sight_);
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
-    scene->AnimateFlocks(seconds, camera_.position, DarknessIn(scene->land()),
-                         figures_);
+    scene->AnimateFlocks(seconds, camera_.position,
+                         skies_.DarknessIn(scene->land()), figures_);
   }
   if (!soft_light_) {
     atmosphere_.haze = 0.0f;
   }
   if (const LandScene* here = Here()) {
     TakeAir(*here, atmosphere_);
-  }
-  const world::Biome& biome = BiomeOf(shares_.Most());
-  const bool rainy = showing_.weather && !biome.has_winter() &&
-                     (shown_.weather() == protocol::WEATHER_RAIN ||
-                      shown_.weather() == protocol::WEATHER_STORM);
-  atmosphere_.raining = rainy ? shown_.strength() : 0.0f;
-  if (sky_ && showing_.day_night && biome.has_night() &&
-      atmosphere_.moon <= 0.0f) {
-    atmosphere_.rainbow =
-        Rainbow(atmosphere_.wetness, atmosphere_.raining, atmosphere_.sun[1]);
   }
 }
 
@@ -1362,8 +1281,8 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
   ForLands(
       frame,
       [&](LandScene& land, const RenderFrame& over) {
-        land.DrawMirroredDetails(over, mirror, shown_, weather_->wetness(),
-                                 *fires_);
+        land.DrawMirroredDetails(over, mirror, skies_.shown(),
+                                 weather_->wetness(), *fires_);
       },
       Order::kFarFirst);
   if (parts_.effects) {
@@ -1638,7 +1557,7 @@ void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
                      [this](Vector3 at) {
                        return SceneAt(at.x, at.z)->LookAt(at.x, at.z);
                      },
-                 .wind = {shown_.wind_x(), shown_.wind_z()}},
+                 .wind = skies_.wind()},
                 camera_);
   fireworks_->Gather(camera_);
 }
@@ -1700,9 +1619,10 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
     ShadeStyle(shader, frame.atmosphere, camera_, clock_);
   }
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
-    if (!scene->sea().mirrors() && shares_.Of(scene->land()) < 1.0f) {
+    if (!scene->sea().mirrors() && skies_.shares().Of(scene->land()) < 1.0f) {
       // The inks of a meadow have no orange for lava.
-      const Atmosphere own = AirOver(scene->land());
+      const Atmosphere own =
+          skies_.AirOver(scene->land(), weather_->wetness(), sight_);
       Atmosphere air = frame.atmosphere;
       air.inks = own.inks;
       air.inks_by_day = own.inks_by_day;
@@ -1724,7 +1644,7 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
                    SHADER_UNIFORM_VEC3);
     shadow_map_->Shade(shader, frame.strength);
   }
-  const float wind = std::hypot(shown_.wind_x(), shown_.wind_z());
+  const float wind = Vector2Length(skies_.wind());
   const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
                          0.35f + 0.1f * std::min(wind, 6.0f)};
   for (const Shader& shader : {cube_shader_, parting_shader_}) {
@@ -1947,7 +1867,8 @@ void Renderer::DrawEffects(const RenderFrame& frame) const {
   ForLands(
       frame,
       [this](const LandScene& land, const RenderFrame& over) {
-        land.DrawFires(over, shown_, weather_->wetness(), figures_, *fires_);
+        land.DrawFires(over, skies_.shown(), weather_->wetness(), figures_,
+                       *fires_);
       },
       Order::kFarFirst);
   const LandScene* here = Here();
