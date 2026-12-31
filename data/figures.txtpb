@@ -197,18 +197,19 @@ body {
   mirrored: true
 }
 
-# Taller than wide, with a flat top, face and chin, and narrower at the jaw.
+# Taller than wide, with a flat top, face and chin, and a jaw 70% as wide as the
+# temples.
 head {
-  width: 0.84 jaw: 0.72
+  width: 0.76 jaw: 0.54
   top: 1.12 chin: 1.02
   face: 0.89 back: 1.01 nape: 0.78
-  flat_top: 2.4 flat_face: 2.8 flat_chin: 4
+  flat_top: 2.4 flat_face: 2.5 flat_chin: 3
   ridge: 0.11
   size: 0.84 raise: 0.12
 }
 
 face {
-  eye { x: 0.34 y: -0.03 }
+  eye { x: 0.3 y: -0.03 }
   eye_color: 0x1C1A24FF
   line_color: 0x6E5E5AFF
   mouth { y: -0.57 }
