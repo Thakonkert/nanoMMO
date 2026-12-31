@@ -53,6 +53,9 @@ constexpr float kNodeNamed = 12.0f;
 constexpr float kNodeFades = 3.0f;
 constexpr float kPromptFades = 0.5f;
 
+// Meters to an NPC for the F key. The server takes kTalkReach.
+constexpr float kGreetReach = 3.0f;
+
 }  // namespace
 
 void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
@@ -278,6 +281,7 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   PickUp(pressed && !to && !near && device == 0);
   ReachForNode(connection);
   ReachForAnimal(connection);
+  const Figure* npc = !to && !near && device == 0 ? NpcBeside() : nullptr;
   uint32_t offered = 0;
   if (to) {
     const Gate* gate = GateBetween(land_, *to);
@@ -310,6 +314,17 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
       use.set_use(device);
       connection.Send(use);
     }
+  } else if (npc != nullptr) {
+    const std::string verb = npc->animal
+                                 // Translators: The F key beside a cat or a
+                                 // dog, which its name follows.
+                                 ? Tr("Pet")
+                                 // Translators: The F key beside someone, whose
+                                 // name follows, as "Storyteller".
+                                 : Tr("Talk to");
+    if (DrawKeyPrompt("Npc", verb, npc->name, over, layout.touch) || pressed) {
+      Greet(connection, *npc);
+    }
   } else if (now_.reached.empty() && !now_.dead) {
     offered = OfferHarvest(connection, pressed);
   }
@@ -318,6 +333,18 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   } else if (now_.pointed_node && now_.pointed_node->node != offered) {
     NameNode(connection, *now_.pointed_node, /*key=*/false);
   }
+}
+
+const Figure* App::NpcBeside() const {
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (you == figures.end() || now_.dead || !now_.reached.empty() ||
+      target_ != 0 || target_player_ != 0 || petting_ != 0 ||
+      windows_.TalksTo() != 0 || you->harvesting != 0 || swims_ ||
+      prediction_.flies()) {
+    return nullptr;
+  }
+  return NearestNpc(figures, *you, kGreetReach);
 }
 
 uint32_t App::DeviceNear(const protocol::World& world) const {

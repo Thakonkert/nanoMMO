@@ -226,6 +226,8 @@ class App {
   void PickUp(bool all);
   /// The clicked plant or crystal, once it's in reach.
   void ReachForNode(Link& connection);
+  /// Opens the window of an NPC, or walks to an animal to pet it.
+  void Greet(Link& connection, const Figure& npc);
   void WalkToAnimal(Link& connection, const Figure& animal);
   void ReachForAnimal(Link& connection);
   void Harvest(Link& connection, uint32_t node);
@@ -244,9 +246,12 @@ class App {
   void DrawTouchControls(float dash_cooling) const;
   /// Nameplates, speech bubbles, damage numbers and names of drops.
   void DrawOverWorld(Link& connection, const Terrain& terrain);
-  /// Gates, standing glass, devices of a dungeon, drops, and plants and
+  /// Gates, standing glass, devices of a dungeon, drops, NPCs, and plants and
   /// crystals share the F key, in this order.
   void OfferKey(Link& connection, const Terrain& terrain);
+  /// The NPC beside you for the F key. Null in a fight, in a conversation and
+  /// with drops in reach.
+  const Figure* NpcBeside() const;
   /// The progress of a harvest, or the name of the nearest plant or crystal
   /// with the F key. Returns its ResourceNode id, 0 if none.
   uint32_t OfferHarvest(Link& connection, bool pressed);

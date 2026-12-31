@@ -56,6 +56,21 @@ TEST(Picking, PicksTheNearestNpcThatTalksOrTeaches) {
   EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 9u);
 }
 
+TEST(Picking, FindsTheNearestNpcOnYourStorey) {
+  nanommo::Figure you;
+  you.position = kHere;
+  std::vector<nanommo::Figure> figures = {Npc(1, -9.0f, true),
+                                          Npc(2, -6.5f, false)};
+  EXPECT_EQ(nanommo::NearestNpc(figures, you, 2.0f), nullptr);
+  ASSERT_NE(nanommo::NearestNpc(figures, you, 3.0f), nullptr);
+  EXPECT_EQ(nanommo::NearestNpc(figures, you, 3.0f)->id, 1u);
+
+  figures.push_back(Npc(3, -4.5f, true));
+  EXPECT_EQ(nanommo::NearestNpc(figures, you, 3.0f)->id, 3u);
+  figures.back().storey = 1;
+  EXPECT_EQ(nanommo::NearestNpc(figures, you, 3.0f)->id, 1u);
+}
+
 TEST(Picking, PicksTheNearestLivingMonster) {
   std::vector<nanommo::Figure> figures(3);
   for (std::size_t i = 0; i < figures.size(); ++i) {

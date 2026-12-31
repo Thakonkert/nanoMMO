@@ -25,7 +25,7 @@ constexpr std::array<KeyLine, 34> kKeys = {{
      N_("The hotbar's two rows of skills, with Strike on 1")},
     {N_("Click a monster"), N_("Pick it, and swing at it in reach")},
     {N_("Double-click the ground"), N_("Walk there")},
-    {N_("Click someone"), N_("Talk, learn or take a quest")},
+    {N_("Click someone, or F beside them"), N_("Talk, learn or take a quest")},
     {"F", N_("Pick up what lies near you")},
     {N_("Click something on the ground"), N_("Pick it up")},
     {N_("F at a gate, or a click on its magic"), N_("Go through it")},
