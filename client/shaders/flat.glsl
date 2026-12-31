@@ -82,24 +82,70 @@ vec3 FlatMoonlight(vec3 light, vec2 at) {
   return light * mix(vec3(1.0), min(drawn, vec3(most)), stylePrint.w);
 }
 
-// Damp and dry patches of bare ground and turf, which multiply their color, and
-// on earth the grit within some meters of the camera. An ink is one tone for
-// the whole land without them. Stone and planks have tones of their own.
-vec3 FlatGround(vec3 own, vec2 at, float away) {
+// How much hue a color of the ground has, from 0 for stone and planks, which
+// have tones of their own, to 1 for turf, earth and sand.
+float FlatHued(vec3 own) {
   float most = max(own.r, max(own.g, own.b));
   float least = min(own.r, min(own.g, own.b));
-  float hued = smoothstep(0.18, 0.4, (most - least) / max(most, 1e-3));
+  return smoothstep(0.18, 0.4, (most - least) / max(most, 1e-3));
+}
+
+// What makes the edges on the ground uneven, from -0.5 to 0.5, as bays some
+// 1.7 m wide and as tongues of 40 cm.
+vec2 FlatEdges(vec2 at) {
+  return vec2(FlatNoise(at / 1.7 + 31.0),
+              FlatNoise(at * vec2(2.3, 3.1) + 3.0)) - 0.5;
+}
+
+// The ground's color without its fades, which are 2 m wide or more since the
+// corners of the mesh hold it. Earth ends on turf at a line, and gets lighter
+// in five steps for each doubling. `away` is in meters from the camera, where
+// the edges are as soft as a pixel is wide.
+vec3 FlatSteps(vec3 own, vec2 edges, float away) {
+  const float kSteps = 5.0;
+  float hued = FlatHued(own);
+  if (hued <= 0.0) {
+    return own;
+  }
+  float luma = max(StyleLuma(own), 0.01);
+
+  // From about -0.4 on turf over 0.2 on sand to 0.6 on earth.
+  float earthy = (own.r - own.g) / luma;
+  float blur = clamp(0.002 * away, 0.006, 0.3);
+  float side = smoothstep(-blur, blur, earthy + 0.16 * (edges.x + edges.y));
+  float fading = hued * max(1.0 - abs(earthy) / 0.16, 0.0);
+  // Red against green, which leaves the lightness as it is.
+  own += 0.1 * luma * fading * (2.0 * side - 1.0) * vec3(1.0, -0.5, 0.0);
+
+  float bare = hued * smoothstep(0.0, 0.08, own.r - own.g);
+  if (bare <= 0.0) {
+    return own;
+  }
+  float light = kSteps * log2(luma);
+  float ragged = light + dot(edges, vec2(0.9, 0.5));
+  float soft = clamp(0.006 * away, 0.01, 0.5);
+  float stepped =
+      floor(ragged) + smoothstep(0.5 - soft, 0.5 + soft, fract(ragged));
+  return own * mix(1.0, exp2((stepped - light) / kSteps), bare);
+}
+
+// Damp and dry patches of bare ground and turf, which multiply their color, and
+// on earth the grit within some meters of the camera. An ink is one tone for
+// the whole land without them.
+vec3 FlatGround(vec3 own, vec2 at, vec2 edges, float away) {
+  float hued = FlatHued(own);
   if (hued <= 0.0) {
     return vec3(1.0);
   }
   float bare = smoothstep(0.0, 0.08, own.r - own.g);
   float broad = FlatNoise(at / 7.3 + 5.0);
-  float small = FlatNoise(at / 1.7 + 31.0);
-  float tone = 0.62 * broad + 0.38 * small;
-  vec3 damp = mix(vec3(0.84, 0.92, 0.9), vec3(0.72, 0.68, 0.7), bare);
-  vec3 dry = mix(vec3(1.14, 1.06, 0.92), vec3(1.16, 1.14, 1.08), bare);
-  vec3 tint = mix(vec3(1.0), damp, 1.0 - smoothstep(0.26, 0.46, tone));
-  tint = mix(tint, dry, smoothstep(0.54, 0.74, tone));
+  float tone = 0.62 * broad + 0.19 + dot(edges, vec2(0.38, 0.1));
+  vec3 damp = mix(vec3(0.87, 0.94, 0.92), vec3(0.78, 0.74, 0.76), bare);
+  vec3 dry = mix(vec3(1.11, 1.05, 0.94), vec3(1.13, 1.11, 1.06), bare);
+  float soft = clamp(away / 900.0, 0.006, 0.1);
+  vec3 tint =
+      mix(damp, vec3(1.0), smoothstep(0.34 - soft, 0.34 + soft, tone));
+  tint = mix(tint, dry, smoothstep(0.66 - soft, 0.66 + soft, tone));
   float near = bare * (1.0 - smoothstep(10.0, 30.0, away));
   if (near > 0.0) {
     // Two noises across each other, whose heights have ragged outlines.
@@ -240,6 +286,10 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   vec3 key = sun;
   vec3 turned = facing;
   float past = 0.02;
+  float away = distance(at, styleEye);
+  // How far it's drawn as ground, which steep land isn't.
+  float level = kind == kLand ? smoothstep(0.6, 0.8, facing.y) : 0.0;
+  vec2 edges = level > 0.0 ? FlatEdges(at.xz) : vec2(0.0);
   if (kind == kFigure) {
     // From the side, which runs the shade down a face and not across it.
     key = normalize(vec3(sun.x, 0.0, sun.z) + 0.75 * vec3(view.x, 0.0, view.z) +
@@ -269,6 +319,9 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     if (facing.y > 0.75) {
       own *= FlatPatch(at.xz);
     }
+    if (level > 0.0) {
+      own = mix(own, FlatSteps(own, edges, away), level);
+    }
     if (Printed()) {
       // The ground is in the light for as long as the sun is up. A moon comes
       // in lower, for hills to have a dark side.
@@ -284,7 +337,6 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     form -= 0.14 * barkHere.tone * stylePrint.x;
   }
 #endif
-  float away = distance(at, styleEye);
   vec3 light = own * styleLight;
   vec3 shade = own * StyleShade();
   if (Printed()) {
@@ -320,9 +372,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     // A figure takes less of it, and stays readable in the dark.
     light = mix(light, FlatMoonlight(light, at.xz), kind == kFigure ? 0.3 : 1.0);
   }
-  if (kind == kLand && facing.y > 0.6) {
-    vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, away),
-                      smoothstep(0.6, 0.8, facing.y));
+  if (level > 0.0) {
+    vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, edges, away), level);
     light *= ground;
     shade *= ground;
   }
