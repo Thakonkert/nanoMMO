@@ -408,6 +408,30 @@ TEST(FollowCamera, StaysOnThePlayersSideOfWallsAndCeilings) {
   EXPECT_LT(nearest, 3.0f);
 }
 
+TEST(FollowCamera, LooksFromHigherBetweenWallsUnderACeiling) {
+  const int land = LandNamed("Crypt");
+  const Terrain crypt(1 + Lands()[land].seed,
+                      ShapeOf(*ReadWorld(NANOMMO_CONTENT), land));
+  int looked = 0;
+  int close = 0;
+  for (float z = -84.6f; z < -44.0f; z += 6.0f) {
+    for (float x = -30.0f; x < 34.0f; x += 6.0f) {
+      for (int k = 0; k < 8; ++k) {
+        FollowCamera camera;
+        for (int frame = 0; frame < 90; ++frame) {
+          camera.Update({x, crypt.Height(x, z), z},
+                        frame == 0 ? 0.785f * static_cast<float>(k) : 0.0f,
+                        0.0f, 0.0f, crypt, {}, 0.033f);
+        }
+        ++looked;
+        close += camera.distance() < 3.4f ? 1 : 0;
+      }
+    }
+  }
+  EXPECT_GT(looked, 500);
+  EXPECT_LT(close, looked / 20);
+}
+
 TEST(FollowCamera, StaysLevelOverAJumpAndFollowsAFall) {
   const nanommo::Terrain flat;
   nanommo::FollowCamera camera;
