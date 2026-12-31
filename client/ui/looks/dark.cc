@@ -12,6 +12,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include "client/ui/control.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
@@ -178,7 +179,7 @@ void SayRight(ImDrawList* draw, ImFont* font, float size, ImVec2 top_right,
 PageRow Row(const char* id, ImVec2 at, ImVec2 size, bool picked) {
   ImGui::SetCursorScreenPos(at);
   PageRow row;
-  row.clicked = ImGui::InvisibleButton(id, size);
+  row.clicked = Control(id, size);
   row.hovered = ImGui::IsItemHovered();
   if (row.hovered) {
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);

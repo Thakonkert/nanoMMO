@@ -18,6 +18,7 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/platform/key_table.h"
+#include "client/ui/control.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
@@ -176,7 +177,9 @@ void GameMenu::Keys() {
     return;
   }
   const auto read = [&](int key) {
-    if (IsKeyPressed(key) && !CommandHeld()) {
+    const bool taken = Navigating() ? key != KEY_TAB && ForWindow(key)
+                                    : key == KEY_TAB && WindowTakesTab();
+    if (IsKeyPressed(key) && !CommandHeld() && !taken) {
       Press(key);
     }
     if (IsKeyReleased(key)) {
@@ -262,11 +265,14 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
   ImGui::Begin("##game menu", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
+                   ImGuiWindowFlags_NoBackground |
                    ImGuiWindowFlags_NoSavedSettings |
                    ImGuiWindowFlags_NoScrollWithMouse |
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
   ImGui::PopStyleVar();
+  if (map_held_) {
+    ImGui::SetKeyOwner(ImGuiKey_Tab, ImGui::GetID("map"));
+  }
   looks::EnterGround(looks::Ground::kSlab);
   const float rise = (1.0f - Eased(turned_)) * side_ * Ui(50.0f) +
                      (1.0f - Eased(shown_)) * Ui(30.0f);
@@ -316,6 +322,7 @@ void GameMenu::End() {
   looks::Reink(ImGui::GetCurrentWindow(), looks::Ground::kSlab);
   const float clear = Eased(shown_);
   FadeWindow(open_ ? clear * (0.25f + 0.75f * Eased(turned_)) : clear);
+  CrossColumns();
   ImGui::End();
   looks::LeaveGround();
 }
@@ -337,8 +344,7 @@ void GameMenu::DrawTabs() {
     const float base = middle + 0.32f * size;
     ImGui::SetCursorScreenPos({left - half, middle - column_.step / 2.0f});
     ImGui::PushID(i);
-    if (ImGui::InvisibleButton("##tab",
-                               {column_.wide + 2.0f * half, column_.step})) {
+    if (Control("##tab", {column_.wide + 2.0f * half, column_.step})) {
       Open(tab);
     }
     ImGui::PopID();
@@ -371,7 +377,7 @@ void GameMenu::DrawTabs() {
   const ImVec2 close{page_.max.x + in, ScreenSafeArea().top + in};
   const float reach = Ui(24.0f);
   ImGui::SetCursorScreenPos({close.x - reach, close.y - reach});
-  if (ImGui::InvisibleButton("##close", {2.0f * reach, 2.0f * reach})) {
+  if (Control("##close", {2.0f * reach, 2.0f * reach})) {
     Close();
   }
   looks::DrawCross(draw, close, Ui(kCross) / 2.0f, ImGui::IsItemHovered(),

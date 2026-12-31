@@ -9,6 +9,8 @@
 #include <imgui.h>
 #include <raylib.h>
 
+#include "client/platform/input.h"
+
 namespace nanommo {
 
 namespace {
@@ -78,8 +80,12 @@ int Left(int key) { return key == KEY_RIGHT_SHIFT ? KEY_LEFT_SHIFT : key; }
 bool Any(Action action, bool (*is)(int key)) {
   const int key = KeysInUse().Of(action);
   const int other = kUsual[static_cast<std::size_t>(action)].other;
+  if (Navigating() && ForWindow(key)) {
+    return false;
+  }
   return is(key) || (key == KEY_LEFT_SHIFT && is(KEY_RIGHT_SHIFT)) ||
-         (other != KEY_NULL && !KeysInUse().ActionOf(other) && is(other));
+         (other != KEY_NULL && !Navigating() && !KeysInUse().ActionOf(other) &&
+          is(other));
 }
 
 }  // namespace

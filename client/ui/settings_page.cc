@@ -15,6 +15,8 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/full_screen.h"
+#include "client/platform/input.h"
+#include "client/ui/control.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/graphics_rows.h"
 #include "client/ui/help.h"
@@ -77,7 +79,11 @@ class Rows {
   int Choose(const char* name, std::span<const std::string> choices,
              int chosen) {
     const auto count = static_cast<int>(choices.size());
-    if (Take(name)) {
+    const bool clicked = Take(name);
+    int by = Nudged();
+    if (clicked && Navigating()) {
+      by = 1;
+    } else if (clicked) {
       const bool back =
           ImGui::GetMousePos().x <
           right() -
@@ -86,8 +92,9 @@ class Rows {
                   .x -
               Ui(26.0f);
       const bool left = back && ImGui::GetMousePos().x > at_.x + wide_ * 0.5f;
-      chosen = (chosen + (left ? count - 1 : 1)) % count;
+      by = left ? -1 : 1;
     }
+    chosen = (chosen + by + count) % count;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const std::string& word = choices[static_cast<std::size_t>(chosen)];
     const float middle = at_.y + tall_ / 2.0f;
@@ -103,17 +110,21 @@ class Rows {
     return chosen;
   }
 
-  bool Slide(const char* name, float& share, const std::string& word) {
+  /// step is the share that an arrow moves it by.
+  bool Slide(const char* name, float& share, const std::string& word,
+             float step = 0.05f) {
     const float line = wide_ * 0.42f;
     const float from = right() - line - Ui(66.0f);
     const float middle = at_.y + tall_ / 2.0f;
     ImGui::SetCursorScreenPos({from - Ui(10.0f), at_.y});
-    ImGui::InvisibleButton(name, {line + Ui(20.0f), tall_});
+    Control(name, {line + Ui(20.0f), tall_});
     hovered_ = ImGui::IsItemHovered() || ImGui::IsItemActive();
-    if (ImGui::IsItemActive()) {
+    if (ImGui::IsItemActive() && !Navigating()) {
       share = std::clamp((ImGui::GetMousePos().x - from) / line, 0.0f, 1.0f);
     }
-    const bool done = ImGui::IsItemDeactivated();
+    const int by = Nudged();
+    share = std::clamp(share + static_cast<float>(by) * step, 0.0f, 1.0f);
+    const bool done = ImGui::IsItemDeactivated() || by != 0;
     if (hovered_) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     }
@@ -148,7 +159,7 @@ class Rows {
 
   bool Take(const char* name) {
     ImGui::SetCursorScreenPos(at_);
-    const bool clicked = ImGui::InvisibleButton(name, {wide_, tall_});
+    const bool clicked = Control(name, {wide_, tall_});
     hovered_ = ImGui::IsItemHovered();
     if (hovered_) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -206,7 +217,8 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
     scale = ui.scale;
   }
   float share = (scale - kLeast) / kRange;
-  const bool done = rows.Slide(N_("Size"), share, Percent(scale));
+  const bool done =
+      rows.Slide(N_("Size"), share, Percent(scale), 0.05f / kRange);
   scale = std::round((kLeast + share * kRange) * 100.0f) / 100.0f;
   if (done) {
     ui.scale = scale;
@@ -258,7 +270,8 @@ void BuildControls(Rows& rows, ControlSettings& controls) {
   constexpr float kRange = kFastestCamera - kSlowestCamera;
   constexpr float kStep = 0.05f;
   float share = (controls.camera_speed - kSlowestCamera) / kRange;
-  rows.Slide(N_("Camera speed"), share, Percent(controls.camera_speed));
+  rows.Slide(N_("Camera speed"), share, Percent(controls.camera_speed),
+             2.0f * kStep / kRange);
   controls.camera_speed =
       std::round((kSlowestCamera + share * kRange) / kStep) * kStep;
   rows.Switch(N_("Up lowers the camera"), controls.tilt_turned);
@@ -295,8 +308,8 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   const float nick = Ui(24.0f);
   const float row = Ui(page.small ? 34.0f : 40.0f);
   ImGui::SetCursorScreenPos({page.min.x - nick, page.min.y});
-  ImGui::BeginChild("##list", {wide + nick, page.tall()}, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoScrollbar);
+  ImGui::BeginChild("##list", {wide + nick, page.tall()},
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImVec2 at = ImGui::GetCursorScreenPos();
   at.x += nick;
   const auto listed = [&](const char* name, bool picked) {
@@ -351,8 +364,8 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   const float across = page.max.x - left;
   ImGui::PushID(title);
   ImGui::SetCursorScreenPos({left, y});
-  ImGui::BeginChild("##page", {across, page.max.y - y}, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoScrollbar);
+  ImGui::BeginChild("##page", {across, page.max.y - y},
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   const ImVec2 from = ImGui::GetCursorScreenPos();
   const float gap = Ui(72.0f);
   const float column =

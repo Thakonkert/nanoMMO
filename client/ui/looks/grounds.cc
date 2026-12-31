@@ -205,7 +205,7 @@ void Dress(ImGuiStyle& style) {
   c[ImGuiCol_TreeLines] = Of(kDust, 0.6f);
   c[ImGuiCol_DragDropTarget] = Of(kRed);
   c[ImGuiCol_DragDropTargetBg] = Of(kOchre, 0.2f);
-  c[ImGuiCol_NavCursor] = Of(kRed);
+  c[ImGuiCol_NavCursor] = Of(kChalk);
   c[ImGuiCol_NavWindowingHighlight] = Of(kRed, 0.7f);
 }
 

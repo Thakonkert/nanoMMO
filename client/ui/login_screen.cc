@@ -27,6 +27,7 @@
 #include "client/platform/full_screen.h"
 #include "client/render/login_scene.h"
 #include "client/ui/character_looks.h"
+#include "client/ui/control.h"
 #include "client/ui/credits.h"
 #include "client/ui/graphics_rows.h"
 #include "client/ui/login_form.h"
@@ -916,11 +917,9 @@ void LoginScreen::BuildQuestion() {
   }
   Space(20.0f);
   const float half = (WidthLeft() - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
-  const bool cancel =
-      GameButton("Cancel", half, false, true, ImGuiButtonFlags_EnableNav);
+  const bool cancel = GameButton("Cancel", half, false, true);
   ImGui::SameLine();
-  const bool trust =
-      GameButton("Trust", half, !changed, true, ImGuiButtonFlags_EnableNav);
+  const bool trust = GameButton("Trust", half, !changed, true);
   if (cancel || trust) {
     answer_ = cancel ? Answer::kCancel : Answer::kTrust;
     question_.reset();
@@ -1164,10 +1163,9 @@ bool LoginScreen::BuildDeletion(const protocol::CharacterListing& character) {
        absl::Substitute(Tr("Delete $0 for good?"), character.name()));
   Space(14.0f);
   const float half = (WidthLeft() - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
-  const bool deletes =
-      GameButton("Delete", half, false, true, ImGuiButtonFlags_EnableNav);
+  const bool deletes = GameButton("Delete", half, false, true);
   ImGui::SameLine();
-  if (GameButton("Keep", half, true, true, ImGuiButtonFlags_EnableNav)) {
+  if (GameButton("Keep", half, true, true)) {
     deleting_ = false;
   }
   return deletes;

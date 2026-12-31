@@ -6,6 +6,7 @@
 
 #include "client/platform/device.h"
 #include "client/platform/touch.h"
+#include "client/ui/control.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -51,6 +52,7 @@ void Gui::Begin(const Fingers& fingers, float player_scale) {
     keys_->Read();
   }
   rlImGuiBegin();
+  KeepArrowsForTheWorld();
   ShareDensity();
 }
 

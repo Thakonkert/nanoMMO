@@ -14,6 +14,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
+#include "client/ui/control.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
@@ -33,8 +34,8 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
   const float foot = page.max.y - (page.small ? 0.0f : Ui(110.0f));
   const float wide = page.wide() * 0.6f;
   ImGui::SetCursorScreenPos(page.min);
-  ImGui::BeginChild("##skills", {wide, foot - page.min.y}, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoScrollbar);
+  ImGui::BeginChild("##skills", {wide, foot - page.min.y},
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   if (learnt.empty()) {
     looks::Say(draw, fonts.text, Ui(21.0f), ImGui::GetCursorScreenPos(),
@@ -58,9 +59,9 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
       ++index;
       ImGui::PushID(static_cast<int>(skill->id()));
       ImGui::SetCursorScreenPos(at);
-      const bool clicked = ImGui::InvisibleButton("##skill", {cell, tall});
+      const bool clicked = Control("##skill", {cell, tall});
       const bool hovered = ImGui::IsItemHovered();
-      if ((clicked && TouchScreen()) ||
+      if ((clicked && (TouchScreen() || Navigating())) ||
           (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))) {
         hotbar.Add(skill->id());
       }

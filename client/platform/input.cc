@@ -68,6 +68,14 @@ bool Writing() {
          WaitingForKey();
 }
 
+bool Navigating() { return ImGui::GetIO().NavVisible; }
+
+bool ForWindow(int key) {
+  constexpr std::array kKeys = {KEY_TAB,  KEY_ENTER, KEY_KP_ENTER, KEY_SPACE,
+                                KEY_LEFT, KEY_RIGHT, KEY_UP,       KEY_DOWN};
+  return std::ranges::contains(kKeys, key);
+}
+
 void Press::Start(Vector2 at) {
   at_ = at;
   dragged_ = false;

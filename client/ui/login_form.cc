@@ -16,6 +16,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/ui/control.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/slab.h"
@@ -43,8 +44,7 @@ bool Focused() { return ImGui::GetIO().NavVisible && ImGui::IsItemFocused(); }
 
 bool Arrow(const char* id, ImVec2 size, float way) {
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-  const bool clicked =
-      ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav);
+  const bool clicked = Control(id, size);
   ImGui::PopStyleColor();
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 middle{min.x + size.x / 2.0f, min.y + size.y / 2.0f};
@@ -106,8 +106,7 @@ bool Field(const char* id, const char* hint, std::span<char> text, bool wrong,
 bool MainButton(const char* id, const std::string& text, bool enabled) {
   const ImVec2 size{WidthLeft(), Ui(Tight() ? 46.0f : 54.0f)};
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-  const bool clicked =
-      ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav) && enabled;
+  const bool clicked = Control(id, size) && enabled;
   ImGui::PopStyleColor();
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
@@ -139,8 +138,7 @@ bool LinkButton(const Link& link) {
   const ImVec2 extent{LinkWidth(link.text), size};
   const float tall = TouchScreen() ? Ui(42.0f) : extent.y + Ui(12.0f);
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-  const bool clicked = ImGui::InvisibleButton(link.id, {extent.x, tall},
-                                              ImGuiButtonFlags_EnableNav);
+  const bool clicked = Control(link.id, {extent.x, tall});
   ImGui::PopStyleColor();
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 at{min.x, min.y + (tall - extent.y) / 2.0f};
@@ -262,8 +260,7 @@ void Swatches(const char* label,
     ImGui::PushID(i);
     ImGui::SetCursorScreenPos({from.x + step * static_cast<float>(n), from.y});
     ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-    if (ImGui::InvisibleButton("##swatch", {step, row.tall},
-                               ImGuiButtonFlags_EnableNav)) {
+    if (Control("##swatch", {step, row.tall})) {
       *at = static_cast<uint32_t>(i);
     }
     ImGui::PopStyleColor();

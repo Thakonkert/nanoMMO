@@ -296,7 +296,7 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
   const float gap = Ui(6.0f);
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {gap, gap});
   ImGui::BeginChild("##to wear", {wide + Ui(10.0f), page.max.y - y},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   const std::map<uint32_t, items::Stack> ordered(bag.bag().begin(),
                                                  bag.bag().end());
   const int across = std::max(1, static_cast<int>((wide + gap) / (side + gap)));

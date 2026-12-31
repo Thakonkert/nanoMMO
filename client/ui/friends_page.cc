@@ -12,6 +12,7 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/ui/control.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/page_parts.h"
@@ -104,14 +105,14 @@ const protocol::Friend* FriendsPage::BuildRows(
   const protocol::Friend* clicked = nullptr;
   ImGui::SetCursorScreenPos(page.min);
   ImGui::BeginChild("##friends", {page.wide(), std::max(page.tall(), row)},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
   const float wide = std::min(page.wide() - Ui(16.0f), Ui(760.0f));
   for (const protocol::Friend* listed : InOrder(friends)) {
     ImGui::PushID(static_cast<int>(listed->id()));
     ImGui::SetCursorScreenPos(at);
-    if (ImGui::InvisibleButton("##row", {wide, row}) ||
+    if (Control("##row", {wide, row}) ||
         ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
       clicked = listed;
     }

@@ -14,6 +14,7 @@
 #include "client/figures/face.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/ui/control.h"
 #include "client/ui/login_form.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
@@ -76,8 +77,7 @@ void FaceSwatches(
     ImGui::PushID(static_cast<int>(i));
     ImGui::SetCursorScreenPos({from.x + step * static_cast<float>(i), from.y});
     ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-    if (ImGui::InvisibleButton("##face", {step, row.tall},
-                               ImGuiButtonFlags_EnableNav)) {
+    if (Control("##face", {step, row.tall})) {
       *at = i;
     }
     ImGui::PopStyleColor();
@@ -180,8 +180,7 @@ const figures::Preset* Presets(const figures::Figures& figures,
     }
     ImGui::PushID(i);
     ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-    if (ImGui::InvisibleButton("##preset", {size, size},
-                               ImGuiButtonFlags_EnableNav)) {
+    if (Control("##preset", {size, size})) {
       clicked = &preset;
     }
     ImGui::PopStyleColor();

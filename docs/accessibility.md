@@ -85,6 +85,30 @@ action.
 - Arrows left and right turn the camera beside Q and E, until the player gives them to another action. Someone who
   walks with the arrows gives the four of them to the four walks.
 
+### The menu and the windows
+
+The menu and the windows work without a mouse. Tab goes into the window in front, and from there these keys belong to
+it (`client/ui/control.h`).
+
+| Key | What it does in a window |
+|---|---|
+| Tab, and with Shift | Goes to the next control, or to the one before |
+| Arrows | Go to the control beside this one, or move a slider and a choice to the left and the right |
+| Enter or Space | Presses it. On an item of the bag this opens its menu, to use, wear, split or drop it |
+| 1 to 9 and 0 | Put the skill with the focus on the hotbar, on the Skills page |
+| Escape | Closes the window |
+
+![The menu of a potion in the bag, opened with Enter, with the outline on Use](screens/keyboard-bag.webp)
+
+- The control with the focus has a light outline, at 14:1 against the windows, and shows what a mouse over it would
+  show, such as the tooltip of an item. A click hides the outline.
+- Until Tab is pressed, the arrows turn the camera and the tabs of the menu, and Space jumps, as before. With a window
+  in front Tab goes into it, and M opens the map there.
+- A part of a window that can be pressed is a `Control`, which is `ImGui::InvisibleButton` with
+  `ImGuiButtonFlags_EnableNav`. A plain `InvisibleButton` is left for what the mouse alone does, such as turning the
+  figure on the Character page. A scrolling part needs `ImGuiChildFlags_NavFlattened`, or the arrows stop at its edge.
+- Trading with another player and moving an item to a chosen slot still take the mouse, as both drag the item.
+
 ### Walking on
 
 A walk that goes on this way (`StayingKeys`) follows the camera, which Q and E turn, and lasts while you write in the

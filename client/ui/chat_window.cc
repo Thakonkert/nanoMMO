@@ -27,6 +27,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/input.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/chat_commands.h"
 #include "client/ui/events_window.h"
@@ -737,7 +738,7 @@ std::optional<std::string> ChatWindow::Build(
     const std::deque<protocol::Chat>& lines, const Content& content,
     const Box& home, const Box& button) {
   Listen(lines);
-  const bool enter = !ImGui::GetIO().WantTextInput &&
+  const bool enter = !ImGui::GetIO().WantTextInput && !Navigating() &&
                      ImGui::IsKeyPressed(ImGuiKey_Enter, false);
   if (!open_) {
     BuildButton(lines, button, enter);
