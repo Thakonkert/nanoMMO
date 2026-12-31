@@ -5,6 +5,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 
 #include "client/figures/characters.h"
 
@@ -20,6 +21,10 @@ class LazyCharacters {
   void clear() { looks_.clear(); }
 
   bool contains(uint32_t id) const { return looks_.contains(id); }
+
+  /// Builds the first of them that nobody has asked for yet. False if there's
+  /// none left.
+  bool BuildNext(const std::set<uint32_t>& ids) const;
 
   /// Null for an unknown id, and for a body that can't be built.
   const Characters* Find(uint32_t id) const;

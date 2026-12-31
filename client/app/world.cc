@@ -251,6 +251,10 @@ void App::Arrive(Link& connection) {
     DrawNeighbor();
   } else if (loading_.covering()) {
     loading_.Lift();
+    // Out of sight, in the time that the screen keeps its tip up.
+    if (loading_.covered()) {
+      renderer_.BuildNext(land_);
+    }
   }
   now_.in_world =
       arrived && arrived_ && terrain_ && terrain_->seed() == world.seed();

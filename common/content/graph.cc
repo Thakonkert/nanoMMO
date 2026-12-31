@@ -243,33 +243,15 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
-  const std::string& battle =
-      content.world.lands(BattleLandOf(content.world)).name();
-  for (const monsters::Spawn& spawn : content.monsters.spawns) {
-    add.Relationship(spawn.land(), "SPAWNS",
-                     content.monsters.kinds.at(spawn.kind()).name());
-  }
-  for (const monsters::Camps& camps : content.monsters.camps) {
-    add.Relationship(camps.land(), "SPAWNS",
-                     content.monsters.kinds.at(camps.kind()).name());
-  }
-  for (const campus::Point& point : content.campus.points()) {
-    add.Relationship(battle, "SPAWNS",
-                     content.monsters.kinds.at(point.warden()).name());
-    add.Relationship(battle, "SPAWNS",
-                     content.monsters.kinds.at(point.guardian()).name());
-    if (point.barrier() != 0) {
-      add.Relationship(battle, "SPAWNS",
-                       content.monsters.kinds.at(point.barrier()).name());
+  for (const world::Land& land : content.world.lands()) {
+    for (const uint32_t kind : MonstersOf(content, land.name())) {
+      add.Relationship(land.name(), "SPAWNS",
+                       content.monsters.kinds.at(kind).name());
     }
-  }
-  for (const campus::Tower& tower : content.campus.towers()) {
-    add.Relationship(battle, "SPAWNS",
-                     content.monsters.kinds.at(tower.kind()).name());
-  }
-  for (const npcs::Spawn& spawn : content.npcs.spawns) {
-    add.Relationship(spawn.land(), "STANDS",
-                     content.npcs.kinds.at(spawn.kind()).name());
+    for (const uint32_t kind : NpcsOf(content, land.name())) {
+      add.Relationship(land.name(), "STANDS",
+                       content.npcs.kinds.at(kind).name());
+    }
   }
 
   for (const auto& [id, kind] : content.monsters.kinds) {
@@ -319,6 +301,8 @@ absl::Status AddContentGraph(const Content& content,
                        content.items.by_id.at(item).name());
     }
   }
+  const std::string& battle =
+      content.world.lands(BattleLandOf(content.world)).name();
   for (const campus::Base& base : content.campus.bases()) {
     add.Relationship(content.factions.at(base.faction()).name(), "FIGHTS_IN",
                      battle);

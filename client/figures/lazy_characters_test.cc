@@ -1,6 +1,9 @@
 #include "client/figures/lazy_characters.h"
 
+#include <cstdint>
 #include <memory>
+#include <set>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -18,4 +21,21 @@ TEST(LazyCharacters, BuildsEachOnceWhenItsFirstAskedFor) {
   EXPECT_EQ(looks.Find(3), nullptr);
   EXPECT_EQ(looks.Find(3), nullptr);
   EXPECT_EQ(built, 1);
+}
+
+TEST(LazyCharacters, BuildsThoseOfALandOneByOne) {
+  std::vector<uint32_t> built;
+  nanommo::LazyCharacters looks;
+  for (const uint32_t id : {3, 5, 8}) {
+    looks.Add(id, [&built, id] {
+      built.push_back(id);
+      return std::unique_ptr<nanommo::Characters>();
+    });
+  }
+  looks.Find(5);
+
+  const std::set<uint32_t> land = {4, 5, 8};
+  EXPECT_TRUE(looks.BuildNext(land));
+  EXPECT_FALSE(looks.BuildNext(land));
+  EXPECT_EQ(built, (std::vector<uint32_t>{5, 8}));
 }

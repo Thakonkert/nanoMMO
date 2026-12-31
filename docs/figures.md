@@ -133,14 +133,15 @@ a joint the rig lacks.
   map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
   and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
   hats are therefore made for a ball and fit all outlines.
-- A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
+- A hairstyle with `locks` is grown by `Grow` in `client/figures/hair.cc`, in units of the head's
   radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
   tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
   thickest build's body, with an optional tail and beard. Surface nets mesh the field on a 0.03 grid,
   sampled closely near the surface and coarsely elsewhere, and meshoptimizer brings it down to the style's
   `triangles`. Triangles are shaded per lock, darker in the seams between locks and near the head,
-  and all corners are bound to the head bone. Each style grows once for all builds, in about 0.25 s
-  for the five styles over eight threads, on one in the browser.
+  and all corners are bound to the head bone. Each style grows once for all builds, behind the
+  [loading screen](interface.md#the-loading-screen). The long one takes 0.1 s on one core of an M4 Pro and the short
+  one half of that, on up to eight threads, or on one in the browser.
 - `Lit` in `client/figures/hair.cc` puts light on the hair. Half of the locks have a stretch in the full
   color of the hair, at a height and of a length picked by the lock, and the rest of the hair is at 86% of it.
   It does this in four ways, and the id of a character picks one, for two people with the same hairstyle and
