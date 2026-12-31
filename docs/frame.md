@@ -68,6 +68,20 @@ renderer.Remove(1);                               // frees its GPU memory
 | Clouds, shade of the floating islands | All lands | `Sky::Gather` gets the islands of all lands, and the seed of the first |
 | Low clouds | A land | Clouds of the ring over another territory are left out |
 
+### Figures between frames
+
+The server sends where the figures are and what they wear. How far a mount has formed and where a pet walks is up to
+the client, and classes beside the renderer keep that from one frame to the next. They get what they need as a
+`Frame`, move the figures and send petals, while the drawing stays in `Renderer::Gather`.
+
+| Class | Keeps | Runs in |
+|---|---|---|
+| `Mounts` (`client/figures/mounts.h`) | The mounts in view from their first petals to the last, and who is how far into a saddle | `Renderer::set_figures`, once the figures are at their height on the ground or in the water |
+| `Pets` (`client/figures/pets.h`) | The pets in view with their way after their owners, and the hearts of stroked animals | `Renderer::Animate`, after the poses, since a pet looks at what its owner does |
+
+Both follow one timeline (`Summons`, `client/figures/summons.h`), in which petals gather, a body forms, and both
+scatter again.
+
 ### Crowds
 
 - What a player wears is joined into one mesh the first time it is drawn (`Outfits`,

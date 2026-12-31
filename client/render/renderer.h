@@ -28,6 +28,8 @@
 #include "client/figures/lazy_characters.h"
 #include "client/figures/limbs.h"
 #include "client/figures/lying_drops.h"
+#include "client/figures/mounts.h"
+#include "client/figures/pets.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
 #include "client/figures/telegraphs.h"
@@ -270,12 +272,8 @@ class Renderer {
   const Work& work() const { return work_; }
 
   const std::vector<Figure>& figures() const { return figures_; }
-  /// By item. Those whose rider is off stay until they have crumbled.
-  const std::vector<std::pair<uint32_t, Figure>>& mounts() const {
-    return mounts_;
-  }
-  /// The pet of a player, or nullptr without one to see.
-  const Figure* PetOf(uint32_t player) const;
+  const Mounts& mounts() const { return mounts_; }
+  const Pets& pets() const { return pets_; }
   /// Offset of a floating island on the move, for a body at `at` in the game's
   /// terrain, where the islands are at rest. figures() have theirs.
   float LiftAt(Vector3 at) const;
@@ -345,19 +343,6 @@ class Renderer {
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
-  /// The pet of a player, or 0 as `item` for one without. It takes the times of
-  /// a mount, see Saddled, and is away while its owner flies or swims.
-  struct Pet {
-    uint32_t item = 0;
-    float since = 0.0f;
-    std::optional<float> left;
-    Figure figure;
-    /// Radians that its owner has turned to it.
-    float turned = 0.0f;
-    /// Risen since its owner began to stroke it.
-    int hearts = 0;
-  };
-
   void Dress();
   void UseShaders();
   static std::array<Shader, 2> LoadCellShaders();
@@ -411,15 +396,6 @@ class Renderer {
   Characters::ItemFaces FacesOf(uint32_t item) const;
   /// The steps of Animate().
   void AnimateFigures(float seconds);
-  void MovePets(float seconds);
-  /// From an animal under a hand, with the number that have risen.
-  void SendHearts(const Figure& animal, const Characters* looks, int& hearts);
-  void RaiseAnimals(const std::set<uint32_t>& petted, float seconds);
-  /// The pet item that `owner` wears, or 0.
-  uint32_t PetWornBy(const Figure& owner) const;
-  /// Of the water at the owner or at the pet, whichever is deeper.
-  float DepthBy(const Figure& owner, const Pet& pet) const;
-  void Follow(Figure& pet, const Figure& owner, float seconds) const;
   /// Figures in arriving_, leaving_ and swallowed_.
   void ComeAndGo(float seconds);
   /// Shares of the lands at the camera's target.
@@ -437,13 +413,6 @@ class Renderer {
   Atmosphere AirOver(int land) const;
   /// Moves swimmers up and down with the waves.
   void Float(std::vector<Figure>& figures) const;
-  void Ride(Figure& rider);
-  /// The mount that a rider wears, or 0.
-  uint32_t MountOf(const Figure& rider) const;
-  /// Puts the rider `seated` of the way into the saddle.
-  void Seat(Figure& rider, uint32_t item, const Figure& mount, float seated);
-  /// Leaves the mounts to the petals whose riders got off or are gone.
-  void Dismount();
   void Scatter(const Figure& figure);
   /// False if no knot is close enough.
   bool Swallow(const Figure& figure);
@@ -648,37 +617,11 @@ class Renderer {
   LazyCharacters monsters_;
   /// Of NPCs with an animal's body, by kind.
   LazyCharacters npc_looks_;
-  LazyCharacters pet_looks_;
-  std::map<uint64_t, Pet> pets_;
-  // By NPC id.
-  std::map<uint32_t, Petting> pettings_;
+  Pets pets_;
+  Mounts mounts_;
   std::unique_ptr<Cloaks> cloaks_;
   std::unique_ptr<DropModels> drop_models_;
-  LazyCharacters mount_looks_;
-  std::vector<std::pair<uint32_t, Figure>> mounts_;
-  /// ```
-  ///  clock_   since       + kGathering       + kMountForming
-  ///  petals   |-- gather --|
-  ///  mount                 |------ forms ------|
-  ///  rider                      |- gets on -|
-  ///
-  ///  clock_   left          + kCrumble
-  ///  petals   |-- scatter ---|
-  ///  mount    |-- crumbles --|
-  ///  rider    |- gets off -|
-  /// ```
-  struct Saddled {
-    uint32_t item = 0;
-    float since = 0.0f;
-    std::optional<float> left;
-    /// As last drawn.
-    Figure mount;
-    bool seen = true;
-  };
-  /// Keyed by Who() of the rider.
-  std::map<uint64_t, Saddled> saddled_;
   std::vector<Contact> contacts_;
-  std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   std::unique_ptr<Fireworks> fireworks_;
   std::unique_ptr<Fires> fires_;
