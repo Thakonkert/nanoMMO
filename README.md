@@ -94,7 +94,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/guild-war.webp"><img src="docs/screens/guild-war.webp" alt="Two guilds at war in the Meadows, with their kills on the board at the top"></a><br><sub>Two guilds at war in the Meadows, with their kills on the board at the top</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/campus-martius.webp"><img src="docs/screens/campus-martius.webp" alt="Two factions fight in front of the towers of Fortuna in Campus Martius"></a><br><sub>Two factions fight in front of the towers of Fortuna in Campus Martius</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/faction-battle.webp"><img src="docs/screens/faction-battle.webp" alt="Fortuna fights its way into the fort of Concordia in Campus Martius, whose towers throw magic"></a><br><sub>Fortuna fights its way into the fort of Concordia in Campus Martius, whose towers throw magic</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/mammoth.webp"><img src="docs/screens/mammoth.webp" alt="A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows"></a><br><sub>A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows</sub></td>
