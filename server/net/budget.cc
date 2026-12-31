@@ -48,8 +48,9 @@ bool InTheFight(uint32_t you, const Player& player, const Serialized& unit,
 // piece may exceed the budget, or a large one would starve.
 void Fit(std::vector<Owed>& owed, std::size_t budget, std::size_t spent) {
   std::vector<std::pair<float, Owed*>> places;
-  std::vector<Owed*> wholes;
+  std::vector<std::pair<float, Owed*>> wholes;
   places.reserve(owed.size());
+  wholes.reserve(owed.size());
   std::size_t owing = 0;
   for (Owed& each : owed) {
     if (each.goes != Goes::kHeld) {
@@ -59,7 +60,7 @@ void Fit(std::vector<Owed>& owed, std::size_t budget, std::size_t spent) {
       places.emplace_back(each.known->place_priority, &each);
     }
     if (each.rest) {
-      wholes.push_back(&each);
+      wholes.emplace_back(each.known->priority, &each);
       owing += each.size;
     }
   }
@@ -76,12 +77,14 @@ void Fit(std::vector<Owed>& owed, std::size_t budget, std::size_t spent) {
     each->goes = Goes::kMoved;
     spent += kMovedSize;
   }
-  std::ranges::sort(wholes, std::ranges::greater(),
-                    [](const Owed* each) { return each->known->priority; });
-  for (Owed* each : wholes) {
-    if (spent >= budget) {
-      break;
-    }
+  // A heap, since a crowd has hundreds and about twenty of them fit.
+  std::ranges::make_heap(wholes, std::ranges::less(),
+                         &std::pair<float, Owed*>::first);
+  while (!wholes.empty() && spent < budget) {
+    std::ranges::pop_heap(wholes, std::ranges::less(),
+                          &std::pair<float, Owed*>::first);
+    Owed* const each = wholes.back().second;
+    wholes.pop_back();
     spent += each->size - (each->goes == Goes::kMoved ? kMovedSize : 0);
     each->goes = Goes::kWhole;
   }
