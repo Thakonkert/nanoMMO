@@ -324,6 +324,17 @@ skill, dying or changing land cancel the walk.
   squares, with a [priority queue](https://algs4.cs.princeton.edu/24pq/) ordered by cost so far plus
   the octile distance left, as far diagonally as possible and then straight. Squares have eight
   neighbours, and the way doesn't cut the corner between two squares that touch at it.
+- The search goes on from the square $n$ with the lowest $f(n)$. Its cost so far $g(n)$ adds up the steps, each at its
+  length of 1 or $\sqrt{2}$ m, three times that in water a swimmer crosses (`kSwimCost`) and eight times on
+  [corrupted ground](gameplay.md#corrupted-ground) (`kShunned`). The estimate $h(n)$ comes from the meters $\Delta x$ and $\Delta z$ to
+  the goal.
+
+$$
+f(n) = g(n) + h(n) \qquad h(n) = \max(\Delta x, \Delta z) + (\sqrt{2} - 1) \min(\Delta x, \Delta z)
+$$
+
+- No way over the squares costs less than $h(n)$, since a step costs at least its length. The first way that no waiting
+  square can beat is therefore a cheapest one over the squares.
 - A search visits 40,000 squares at most, then goes as near as it got. On Ember's Meadows a search from
   the middle to a point on the island takes about a quarter of a millisecond, the slowest about two and
   a half, against a 50 ms tick.

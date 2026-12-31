@@ -93,7 +93,7 @@ and the login screen on the reply.
 | `name` | A name a player gave, a character's, a guild's or a world's, or a version | As it is, in all languages |
 | `phrase` | A phrase inside the sentence, such as a number of aurei, or the rest of a list | Translated on its own |
 | `item`, `monster`, `npc`, `quest`, `skill`, `slot`, `faction`, `point` | The content's, by its id, or a slot of the bag | `NameOf`, in its context, such as `item 8` |
-| `count`, with an `item` or a `monster` | So many of it | A plural written for the item, "a Bone" and "$0 Bones", or for the monster, "$0 Spiders" |
+| `count`, with an `item` or a `monster` | So many of it | A plural written for the item, "a Bone" and `$0 Bones`, or for the monster, `$0 Spiders` |
 
 - Servers build sentences with `Msg` and plurals with `MsgN` (`common/protocol/messages.h`) from the
   English and a part per placeholder (a number, a `Name`, `Of` a content entry, or another sentence),
@@ -104,10 +104,10 @@ and the login screen on the reply.
   unchanged. A MySQL failure in a guild action reaches the player as "That didn't work. Try again."
   and the logs as it is.
 - A plural carries its English for one and for more, and a count that picks the form as `TrN` does
-  ("$0 aurei", "a minute" and "$0 minutes").
-- Lists ("2 Bones, a Sword and 5 aurei") are built from "$0 and $1", with "$0, $1" before the rest,
+  (`$0 aurei`, "a minute" and `$0 minutes`).
+- Lists ("2 Bones, a Sword and 5 aurei") are built from `$0 and $1`, with `$0, $1` before the rest,
   which each language joins its own way.
-- Item counts use a plural per item in its context ("a Bone", "$0 Bones"), which `scripts/po.py`
+- Item counts use a plural per item in its context ("a Bone", `$0 Bones`), which `scripts/po.py`
   generates from the items file as `Counted` does on the servers, letting a language inflect counts
   with the item's gender.
 - A login server reply has `why`, the sentence, and `error`, its English, which clients before
@@ -134,7 +134,7 @@ scripts/po.py check
   built with `Msg` or `MsgN` in `common/protocol/` and `server/`, the sentences of the emotes in
   `data/emotes.txtpb`, and content names with a plural per item, and writes `client/assets/po/nanommo.pot`
   deterministically with source locations. A `// Translators:` comment above a call goes with its
-  string, and on the servers says what fills the placeholders. A sentence shared by servers and client, such as "$0 aurei", is one entry.
+  string, and on the servers says what fills the placeholders. A sentence shared by servers and client, such as `$0 aurei`, is one entry.
 - `update` merges the template into each `client/assets/po/*.po` like gettext's `msgmerge`. A slightly
   changed string keeps its old translation marked fuzzy, and removed strings stay at the end as
   obsolete in case they return.

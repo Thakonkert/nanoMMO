@@ -14,7 +14,19 @@ monster and hit the one beside it.
 | Miss | 5% | 0% | 40% | No damage, push, throw, burn or chill |
 | Critical hit | 5% | 0% | 30% | 1.5 times the damage of the blow, rounded |
 
-A critical hit adds 2.5% to the damage of a player on average at a chance of 5%, and 15% at 30%.
+`RollBlow` draws one number $u$ evenly from 0 up to 1, and compares it with the two chances laid end to end.
+
+$$
+\text{outcome} = \begin{cases} \text{miss} & u < p_\text{miss} \\ \text{critical hit} & p_\text{miss} \le u < p_\text{miss} + p_\text{crit} \\ \text{hit} & \text{otherwise} \end{cases}
+$$
+
+A blow with a damage of $D$ therefore does this much on average, before rounding.
+
+$$
+\mathbb{E}[\text{damage}] = D \left( 1 - p_\text{miss} + 0.5\, p_\text{crit} \right)
+$$
+
+Without items that is $0.975\, D$. Critical hits add 2.5% of $D$ at a chance of 5%, and 15% at 30%.
 
 ## Stats
 
@@ -31,9 +43,15 @@ A monster has `accuracy` and `dodge` in its `fight` ([The monsters file](monster
 makes 15% of the blows at it miss, and the Mossback Tortoise a dodge of −5, which takes the 5% away. The rest have
 0 and 0.
 
-```
-chance to miss = clamp(chance + dodge of the target − accuracy of the attacker, least, most)
-```
+The stats go into the two chances, which `clamp` keeps between the lowest and the highest of the table above.
+
+$$
+p_\text{miss} = \text{clamp}(5\% + \text{dodge}_\text{target} - \text{accuracy}_\text{attacker},\; 0\%,\; 40\%)
+$$
+
+$$
+p_\text{crit} = \text{clamp}(5\% + \text{critical}_\text{attacker},\; 0\%,\; 30\%)
+$$
 
 ## Which blows roll
 

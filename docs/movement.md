@@ -176,6 +176,24 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
       press                landing
 ```
 
+With $h$ for `height`, $g_\uparrow$ for `rising` and $g_\downarrow$ for `falling`, a full jump starts at the speed
+$v_0$ that reaches $h$, and is at its top after $t_\uparrow$ seconds.
+
+$$
+v_0 = \sqrt{2 g_\uparrow h} = 6.07 \text{ m/s} \qquad t_\uparrow = \frac{v_0}{g_\uparrow} = 0.38 \text{ s}
+$$
+
+The height $y$ of the soles over level ground at $t$ seconds after the press is two parabolas that meet at the top.
+
+$$
+y(t) = \begin{cases} v_0 t - \frac{1}{2} g_\uparrow t^2 & t \le t_\uparrow \\ h - \frac{1}{2} g_\downarrow (t - t_\uparrow)^2 & t > t_\uparrow \end{cases}
+$$
+
+The fall takes $\sqrt{2h / g_\downarrow} = 0.33$ s. Once the key is up on the way to the top, `let_go` multiplies
+$g_\uparrow$ by 3, after which a body that rises at $v$ gets $v^2 / (6 g_\uparrow)$ higher. `Climb` in
+`server/world/air.cc` computes a stretch of time from these formulas, whatever its length, which lets the client
+draw a part of a tick on the curve of the whole one.
+
 - A press up to 0.12 s before a landing counts as the player lands (`early`), and so does one up to 0.1 s
   after a walk off an edge (`late`).
 - A jump uses `Position::height`, the number a diver has below 0. `Fly` in `server/world/air.h` is the
@@ -237,13 +255,23 @@ straight ahead without them. The numbers come from the land's `dash` in `data/wo
    46 |.
       |   ' .            2 * distance / lasts at the start
       |        ' .
-    3 |-----------------'.------------ run
+    0 |-----------------'.------------ the walk or run alone
       +-------------------+----------> s
       press              0.22
 ```
 
-- The speed of the dash falls linearly to 0 while the keys walk the player as usual, which leaves the speed
-  of the run, or none, at its end.
+With $D$ for `distance` and $T$ for `lasts`, the speed of the dash falls linearly to 0 while the keys walk the player as
+usual, which leaves the speed of the run, or none, at its end. The dash adds $D$ meters in total, and a tick between the
+moments $t_1$ and $t_2$ moves the player by the difference of two squares.
+
+$$
+v(t) = \frac{2D}{T} \left( 1 - \frac{t}{T} \right)
+$$
+
+$$
+\int_{t_1}^{t_2} v(t)\, dt = D \left[ \left( 1 - \frac{t_1}{T} \right)^2 - \left( 1 - \frac{t_2}{T} \right)^2 \right]
+$$
+
 - `DashAlong` in `server/world/dash.h` moves by the dash in steps of 0.2 m through `Walk`, with the walls,
   solids, slopes, castle floors and edges of a walk. A dash along a wall slides along it, and one in shallow
   water is as much shorter as the walk there is slower. `Move` calls it on the server and in the client's

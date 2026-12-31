@@ -39,6 +39,13 @@ a longer window once Prometheus has watched half of it.
 
 ### Alerts on how fast a budget burns
 
+With an objective $O$, the budget is the share $1 - O$ of the events. The burn rate $b$ of a window compares its share of
+failures $\varepsilon$ with that, and a window of $w$ hours at that rate spends the share $m$ of a month of 720 hours.
+
+$$
+b = \frac{\varepsilon}{1 - O} \qquad m = \frac{b\, w}{720}
+$$
+
 A burn rate of 1 spends a month's budget in the month, and 14.4 in two days. As in the SRE
 Workbook, chapter 5, "Alerting on SLOs", alerts pair a long window with one a twelfth as long, which
 fires on real burning and clears soon after it stops.
