@@ -101,7 +101,7 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
   EXPECT_FLOAT_EQ(ashlands.stretch, 1.0f);
   EXPECT_FLOAT_EQ(ashlands.cone, 42.0f);
   EXPECT_FLOAT_EQ(ashlands.town.radius, 0.0f);
-  EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 2).stretch, 1.6f);
+  EXPECT_FALSE(nanommo::ShapeOf(world, 2).storeys.empty());
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, nanommo::BattleLand()).clearing,
                   140.0f);
 
@@ -839,7 +839,7 @@ TEST(World, GivesEachBiomeItsShoalsAndCatches) {
     EXPECT_GT(meadows.catches(i).experience(), 0u);
   }
   EXPECT_EQ(biomes.at("ashlands").catches_size(), 1);
-  EXPECT_EQ(biomes.at("crypt").catches_size(), 1);
+  EXPECT_TRUE(biomes.at("crypt").catches().empty());
   EXPECT_TRUE(biomes.at("campus").catches().empty());
 }
 

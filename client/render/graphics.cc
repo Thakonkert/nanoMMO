@@ -48,11 +48,13 @@ Drawing DrawingOf(const GraphicsSettings& graphics) {
     drawing.soft_light = false;
     drawing.reflections = false;
     drawing.grass = GrassDetail::kLow;
+    drawing.leaves = LeafDetail::kLow;
     drawing.sight = 240.0f;
   }
   if (graphics.quality == Quality::kLow) {
     drawing.bloom = false;
     drawing.shadows = false;
+    drawing.leaves = LeafDetail::kNone;
     drawing.sight = 180.0f;
   }
   drawing.resolution = graphics.resolution;

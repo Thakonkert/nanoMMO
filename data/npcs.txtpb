@@ -256,6 +256,22 @@ kinds {
   }
   look { color: 0xE4D8BEFF body: "bread carrier" height: 1.7 }
 }
+# --8<-- [start:crypt]
+kinds {
+  id: 17
+  name: "Sexton"
+  lines {
+    text: "I shut the doors below, and I can tell you how they open. Light the four braziers in the maze and the gate to the bells goes up. Get past the Ringer, and then toll the bells from the smallest to the largest. I tried another order once, and the whole floor got up."
+  }
+  look {
+    color: 0x5A5648FF
+    skin: 0xD8B494FF
+    hair_color: 0xB4AEA6FF
+    hair: 3
+    wearing: [4, 78, 9, 11]
+  }
+}
+# --8<-- [end:crypt]
 
 # --8<-- [start:meadows]
 spawns {
@@ -487,3 +503,4 @@ spawns {
     pace: 1
   }
 }
+spawns { kind: 17 land: "Crypt" x: 3 z: -1.8 yaw: -0.5 where: "behind the gate" }

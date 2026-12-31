@@ -64,17 +64,16 @@ std::vector<Raised> CourtTrees(const world::Land& own, Place middle,
                        middle.z + fitting.z};
     GrownTree grown = GrowFull(TreeSeed({.x = fitting.x, .z = fitting.z}),
                                fitting.height, kind);
-    const Matrix transform = TreeTransformAt(foot, 0.0f, fitting.height);
+    Plant(grown, foot, 0.0f, fitting.height);
+    Leafage leafage = LeafageOf(grown, tint);
     for (Face& face : grown.faces) {
-      for (Vector3* corner : {&face.a, &face.b, &face.c}) {
-        *corner = Vector3Transform(*corner, transform);
-      }
       face.color = ColorTint(face.color, tint);
     }
-    trees.push_back(
-        {.at = foot,
-         .parts = {.solid = std::move(grown.faces), .girth = grown.butt.girth},
-         .stands = true});
+    trees.push_back({.at = foot,
+                     .parts = {.solid = std::move(grown.faces),
+                               .girth = grown.butt.girth,
+                               .leafage = std::move(leafage)},
+                     .stands = true});
   }
   return trees;
 }

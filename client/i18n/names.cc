@@ -118,6 +118,10 @@ const char* TextOf(const npcs::Kind& kind, const npcs::Line& line) {
   return Tr(absl::StrCat("npc ", kind.id()), line.text().c_str());
 }
 
+const char* GoalOf(const dungeon::Stage& stage) {
+  return Tr("stage", stage.goal().c_str());
+}
+
 cinematics::Cinematic Translated(cinematics::Cinematic cinematic,
                                  const NpcTable& npcs) {
   const std::string context = absl::StrCat("cinematic ", cinematic.id());

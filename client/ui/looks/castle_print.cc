@@ -18,6 +18,11 @@
 
 namespace nanommo::looks {
 
+float CourtLevel(const Terrain& land) {
+  const Storeys::Bounds& all = land.castle()->bounds();
+  return land.Height((all.x0 + all.x1) / 2.0f, (all.z0 + all.z1) / 2.0f);
+}
+
 namespace {
 
 constexpr float kTau = 2.0f * std::numbers::pi_v<float>;
@@ -44,14 +49,9 @@ struct Mass {
   float roof = 0.0f;
 };
 
-float GroundOf(const Terrain& land) {
-  const Storeys::Bounds& all = land.castle()->bounds();
-  return land.Height((all.x0 + all.x1) / 2.0f, (all.z0 + all.z1) / 2.0f);
-}
-
 std::vector<Mass> MassesOf(const Terrain& land) {
   const Storeys::Site& castle = *land.castle();
-  const float ground = GroundOf(land);
+  const float ground = CourtLevel(land);
   std::vector<Mass> masses;
   for (const Cover& cover : castle.plan().covers) {
     if (cover.eaves < ground + 1.0f) {
@@ -425,7 +425,7 @@ std::optional<float> LevelAt(const Terrain& land, Vector3 at) {
       land.storeys()->Top(at.x, at.z, at.y).value_or(at.y) < at.y + 1.5f) {
     return std::nullopt;
   }
-  const float ground = GroundOf(land);
+  const float ground = CourtLevel(land);
   float level = ground;
   for (const Floor& floor : castle->plan().floors) {
     // Skips low platforms, which belong to the ground floor.

@@ -39,14 +39,14 @@ gates that stand there. The dunes begin at the edge of the clearing. A crossing 
 
 | Field | What it does | Lands |
 |---|---|---|
-| `coast.warp` | Noise pushes the coast up to this many metres in and out, into bays and headlands | Meadows 70, Ashlands 90, Crypt 30, Campus Martius 25 |
-| `coast.stretch` | Longer from north-west to south-east than across | Crypt 1.6 |
+| `coast.warp` | Noise pushes the coast up to this many metres in and out, into bays and headlands | Meadows 70, Ashlands 90, Campus Martius 25 |
+| `coast.stretch` | Longer from north-west to south-east than across | |
 | `channels` | Channels of sea, fjords that the seed winds in from the coast or rivers along a route, with fords where the town's ways cross them ([below](#channels-and-fords)) | Meadows, a river from coast to coast |
 | `coast.skerries` | Rocks and islets off the coast | Meadows |
 | `ridges` | Sharp ridges over the hills, from ridged noise | Ashlands 3 m |
 | `dunes` (`height`, `apart`, `facing`) | Sand dunes in rows across the wind ([below](#dunes)) | Ashlands, up to 10.5 m high and 46 m apart |
 | `volcano` (`height`, `crater`) | A volcano, with a crater whose floor is under the sea, which in the Ashlands is lava | Ashlands, 42 m high at (70, −120) |
-| `terraces` | Level shelves this many metres apart, from above the beach, with steep steps between | Crypt 4 m |
+| `terraces` | Level shelves this many metres apart, from above the beach, with steep steps between | |
 | `ring` | A ridge round the middle at this distance, like an amphitheatre's, with gaps to walk through | Campus Martius 120 m |
 
 The server and the clients have to produce the same heights and trees to the last bit, since the server
@@ -82,7 +82,6 @@ metres across and split as the ground's are, which follows the camera a whole ce
 |---|---|
 | Meadows | Water, with foam at the shore and the sun's glint |
 | Ashlands | Lava, thick and slow, cooling to a crust at the shore, with dark slabs of rock drifting on a melt that opens into rivers and pools, bubbles that burst in sparks, and heat that shimmers over it |
-| Crypt | Green ooze under a dark skin that drifts slower, with a bubble now and then |
 | Campus Martius | Water, under bronze light |
 
 ![The lava sea of the Ashlands with slabs of dark crust, rivers of melt and the ribs of a giant](screens/lava-crust.webp)
@@ -121,7 +120,7 @@ Poly by Google, whose shape and colours the grown ones kept until they took the 
 A land's `wild` species say which kind of tree a square grows, a broad-leaved tree or a fir
 ([Trees and decorations](world.md#trees-and-decorations)), from a separate die roll, which leaves
 each tree's place, facing and size as they were. An old wood can grow different species. A wild fir
-(`AddWildTree`) takes its species' numbers times its size and stands on a bare trunk lifted until
+(`GrowWildTree`) takes its species' numbers times its size and stands on a bare trunk lifted until
 its lowest boughs are 10 m up, out of the camera's view of a player, with its trunk thicker for its
 height. Its five to seven roots are thinner than those of a broad-leaved tree, reach farther out and
 part less often. The server goes by the tree's place and size alone, which keep players a trunk's width
@@ -419,8 +418,7 @@ A land's `falls` ([The world file](world.md#fields-of-an-island)) shape the grou
 channels (`FallHeight`, `common/terrain/terrain.cc`). Each lifts a hill, cuts the bed of a stream across
 its top, cuts a notch back into its cliff for the stream to fall down and digs a pool at the foot of the
 cliff, which the sea fills.
-The water of a fall is the land's sea, which makes the Meadows' fall water, the Ashlands' lava and
-the Crypt's ooze.
+The water of a fall is the land's sea, which makes the Meadows' fall water and the Ashlands' lava.
 
 | Part of a fall | Height |
 |---|---|
@@ -439,7 +437,7 @@ the ground more than 60 m from a lip is the same as without the fall.
 
 The Meadows' fall drops 10 m east, from a hill on the river's west bank at (−33, −117), into a pool
 that runs into the river. The Ashlands' fall drops 12 m from the volcano's flank, 40 m out from its
-middle, towards the land's middle, and the Crypt's drops 8 m off the edge of a terrace.
+middle, towards the land's middle.
 
 ## Floating islands
 
@@ -500,7 +498,7 @@ rain falling and the grass soft below an island.
 
 The client draws shoals of fish in the shallows (`Fish`, `client/scenery/fish.h`) from the land's
 biome, its `shoals` in the [world file](world.md#biomes), which keeps them off the server and the
-network. A biome without colours, as the Ashlands' lava and the Crypt's ooze, has none.
+network. A biome without colours, as the Ashlands', has none.
 
 | | |
 |---|---|

@@ -30,12 +30,15 @@ nanommo::world::World WithoutTowns() {
   return world;
 }
 
-const nanommo::castle::Castle& TheCastle() {
+const nanommo::world::Land& Candlemere() {
   const auto land = std::ranges::find_if(
-      Files().world.lands(),
-      [](const nanommo::world::Land& each) { return each.has_castle(); });
-  return land->castle();
+      Files().world.lands(), [](const nanommo::world::Land& each) {
+        return each.has_castle() && !each.castle().buried();
+      });
+  return *land;
 }
+
+const nanommo::castle::Castle& TheCastle() { return Candlemere().castle(); }
 
 std::string Check(const std::function<void(Automaton&)>& change) {
   nanommo::automatons::Automatons file = Files().automatons;
@@ -195,7 +198,9 @@ TEST(Automatons, BardSitsClearOfTheWaysThroughTheCourt) {
     EXPECT_GT(std::max(beside, before), reach) << other.x << " " << other.z;
   }
   for (const auto& spawn : Files().monsters.spawns) {
-    EXPECT_GT(std::hypot(spawn.x() - bard->x, spawn.z() - bard->z), 10.0f);
+    if (spawn.land() == Candlemere().name()) {
+      EXPECT_GT(std::hypot(spawn.x() - bard->x, spawn.z() - bard->z), 10.0f);
+    }
   }
 }
 

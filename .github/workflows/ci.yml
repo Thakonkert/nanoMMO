@@ -391,6 +391,8 @@ jobs:
           if not exist "%RUNNER_TEMP%\vcpkg" mkdir "%RUNNER_TEMP%\vcpkg"
           set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
           set "VCPKG_BINARY_SOURCES=clear;files,%RUNNER_TEMP%\vcpkg,readwrite"
+          rem The second attempt is for a library that GitHub didn't deliver.
+          cmake --preset windows || cmake --preset windows || exit /b 1
           cmake --workflow --preset windows || exit /b 1
 
       # Also saved after a failed build or test. A pull request saves it when it found none.

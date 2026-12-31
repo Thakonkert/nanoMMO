@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <map>
 #include <optional>
 #include <random>
 #include <string>
@@ -26,6 +27,7 @@
 #include "common/protocol/tls.h"
 #include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
+#include "tools/bot/barter.h"
 #include "tools/bot/campus.h"
 #include "tools/bot/crowd.h"
 #include "tools/bot/escort.h"
@@ -77,6 +79,9 @@ class Bot {
   /// share of 1 it always follows.
   void Roam(float share, std::chrono::steady_clock::time_point from);
   void set_share(float share) { share_ = share; }
+  /// Whether it goes into dungeons with the followed player.
+  void set_delves(bool delves) { delves_ = delves; }
+  bool delves() const { return delves_; }
 
   void Hunt(std::chrono::steady_clock::time_point until);
 
@@ -137,6 +142,9 @@ class Bot {
   /// Answers an invitation or a proposed war, or signs up for one.
   void AnswerGuild();
   bool EarningGuildFee() const;
+  /// Accepts trades and invitations to a party, from anyone. True while it
+  /// trades, which it stands still for.
+  bool AnswerPeople();
   /// Goes to a guild war or a battle of the factions. False without one.
   bool Fight();
   /// Once the side is complete, or after kMuster if some can't log in.
@@ -246,6 +254,11 @@ class Bot {
   Parts parts_;
   protocol::Quests quests_;
   protocol::Duel duel_;
+  protocol::Trade trade_;
+  /// Player who asked to trade, or empty.
+  std::string trader_;
+  std::chrono::steady_clock::time_point trading_until_;
+  std::map<uint32_t, uint32_t> prices_;
   std::optional<Errand> errand_;
   std::optional<protocol::Move> move_;
   std::optional<Side> side_;
@@ -271,6 +284,7 @@ class Bot {
   /// The current trip leads to the storyteller.
   bool asking_ = false;
   float share_ = 1.0f;
+  bool delves_ = true;
   Turning looking_;
   Gestures gestures_;
   /// The followed player strokes a pet.

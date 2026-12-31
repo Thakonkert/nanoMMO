@@ -57,7 +57,7 @@ void AddLights(std::vector<Face>& faces, const world::Lights& lights,
                                                  static_cast<float>(bulbs - 1)
                                     : 0.9f;
       const Vector3 at = Vector3Add(Vector3Lerp(bough.top, bough.tip, along),
-                                    Vector3Scale(out, 0.04f));
+                                    Vector3Scale(out, 0.16f));
       AddBulb(faces, at, 0.075f,
               ColorOf(lights.colors(bulb % lights.colors_size())), bulb);
       ++bulb;
@@ -172,6 +172,10 @@ void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
   }
 }
 
+float SprayOf(const world::Fir& fir) {
+  return std::clamp(0.28f * fir.radius(), 0.4f, 0.9f);
+}
+
 Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
                 const Frame& frame, float under, float solid, uint32_t seed,
                 float lift) {
@@ -219,6 +223,13 @@ Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
                 Shade(needles, tint * (k % 2 == 0 ? 1.06f : 0.92f)));
       AddFacing(faces, from, to, under, top, Shade(needles, 0.62f));
     }
+    dressing.tiers.push_back(
+        {.middle = top,
+         .reach = {reach, 0.0f, reach},
+         .belly = apex - rim + 0.15f * tier,
+         .turn = turn - std::atan2(frame.right.z, frame.right.x),
+         .boughs = boughs,
+         .color = Shade(needles, tint)});
     for (int k = 0; k < boughs; ++k) {
       dressing.boughs.push_back({.top = top,
                                  .tip = edge[2 * k],

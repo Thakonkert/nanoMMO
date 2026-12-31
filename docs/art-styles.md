@@ -36,11 +36,11 @@ The graphics part of the Settings tab has a choice for how much is drawn, which 
 (`client/render/graphics.h`) turns into the parts below. The window for nerds turns single parts off, for a
 comparison of what they cost.
 
-| Quality | Bloom and shadows | Grass | Light shafts, soft light and reflections | The fog is full by |
-|---|---|---|---|---|
-| Low | Off, with a dark disc under a figure | Fewer blades, over a shorter distance | Off | 180 m |
-| Medium | On | Fewer blades, over a shorter distance | Off | 240 m |
-| High | On | Full | On | The distance that the biome sets |
+| Quality | Bloom and shadows | Grass | [Leaves on trees](scenery.md#leaves-on-the-trees) | Light shafts, soft light and reflections | The fog is full by |
+|---|---|---|---|---|---|
+| Low | Off, with a dark disc under a figure | Fewer blades, over a shorter distance | Off | Off | 180 m |
+| Medium | On | Fewer blades, over a shorter distance | Fewer, up to 60 m away | Off | 240 m |
+| High | On | Full | Full, up to 120 m away | On | The distance that the biome sets |
 
 ![The graphics part of the Settings tab, with the quality, the resolution and the frame rate](screens/settings.webp)
 
@@ -93,6 +93,17 @@ hour their pair of colors.
 | Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
+At night the light and the shade are both dark and close to each other, which would leave a hill in one flat
+tone. The shaders bring the contrast back under a moon, by the share of moonlight in `stylePrint.w`.
+
+| Part | By moonlight |
+|---|---|
+| Pools of light | `FlatMoonlight` in `flat.glsl` multiplies the light on the ground and the grass by noise in three steps, from deep blue (0.6, 0.68, 0.84) to silver (1.62, 1.6, 1.5). The pools are some 30 m wide, and drift at 0.6 m a second as if thin clouds passed the moon. Snow and plaster stop at 0.8 in them, short of white |
+| Hillsides | The ground is shaded as if the light came in low, with a height of 0.28 in its direction where the sun stops at 0.45, which gives a hill a dark side |
+| Patches of turf | The light and dark patches of `FlatPatch` are twice as strong |
+| Autumn crowns | They keep 15% of their red (`FlatCrown`), since the ink of the accent glowed yellow against the dark |
+| Figures | They take 30% of the pools, which keeps a player readable in a dark stretch |
+
 ## Rounded normals
 
 The world is lit face by face, which a tone with a crisp edge would follow, one facet at a time. A
@@ -127,11 +138,11 @@ mesh.
 | Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker. Earth and turf have damp and dry patches from two noises, 7 m and 1.7 m across, and earth has grit within 10 to 30 m of the camera (`FlatGround`). Stone and planks, which have little hue or tones already, are left as they are |
 | Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun. Hair is matte, with lighter and darker locks (`Lit` in `client/figures/hair.cc`). Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
 | Clothes, weapons and bone | The figure's colors times the marks of wear (`FlatWear`), within 14 to 30 m of the camera, which leave skin and hair clean ([Wear](figures.md#wear)) |
-| Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. The shadow map's shadows fall from trees and stay off them |
+| Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. Its [leaves](scenery.md#leaves-on-the-trees) are in the same two tones, each lit as a part of its crown (`FlatLeaf`), and an autumn crown has gold among its red. The shadow map's shadows fall from trees and stay off them |
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. Within 9 to 38 m of the camera, tall blades are darker toward the root and lighter toward the tip. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
-| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. They get no brighter than 2.2 times the `clouds` color of the land's sky, which turns them red over the Ashlands at night and dark blue over Campus Martius. A cloud is a mound of twelve stacks of discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
+| Sky | The gradient in three steps with soft edges, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. They get no brighter than 2.2 times the `clouds` color of the land's sky, which turns them red over the Ashlands at night and dark blue over Campus Martius. A cloud is a mound of twelve stacks of discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
 | Clouds over the land and low over the sea | The same mounds as models, in the same two tones and without lines ([One kind of cloud](sky.md#one-kind-of-cloud)) |
 | Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
 | Windows, bulbs, stars and embers | What they shine with stays as it is |
@@ -154,9 +165,9 @@ mesh.
   world, thins to 40% by 45 m and is gone by 90 m, which leaves far trees and clouds bare. In mist and
   rain it goes with the fog, and none is left once the fog hides half of a thing.
 - The frame's alpha says what a pixel is. Grass and undergrowth write 0.25 and take no lines, for
-  which they're drawn without blending. A crown of leaves writes 0.96, and the water at most 0.9
-  blended over its bed, and both take lines where one thing ends before another and none at their
-  folds.
+  which they're drawn without blending. A crown and its leaves write 0.96, down to 0.66 for leaves past
+  45 m, which weakens their lines. The water writes at most 0.9 blended over its bed. Both take lines
+  where one thing ends before another and none at their folds.
 - What's see-through, such as the weather, the fires, the skills' strokes and the shadows under
   feet, is drawn with the alpha's writes off (`rlColorMask`), which keeps the marks under it.
 - The lines come after the frame is whole. A line of something behind a skill's dust or smoke
@@ -205,9 +216,9 @@ of a land is slate by day and violet toward the evening, since its light comes f
 or a floor (`styleIndoors`). The torches and the windows then set how light that gray is, with the
 [shadows of the furniture](castles.md) (`InRoom`).
 
-The outline
-of a crown is the outline of its polygons, since `world.frag` is drawn without `discard` and a fragment
-shader can't draw past the edge of a face.
+The outline of a crown far away is the outline of its polygons, since `world.frag` is drawn without `discard` and a
+fragment shader can't draw past the edge of a face. The [leaves](scenery.md#leaves-on-the-trees) break that outline
+up within 120 m, as geometry and without a texture.
 
 ## What it costs
 

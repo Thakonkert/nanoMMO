@@ -670,7 +670,8 @@ class Builder {
          .half = half,
          .reach = (last - first) / 2.0f + Storeys::kBody + 0.05f,
          .sill = floor,
-         .top = floor + door.height()});
+         .top = floor + door.height(),
+         .after = static_cast<int>(door.after())});
   }
 
   // Whether another part of the castle covers this position outside the wall.
@@ -946,6 +947,14 @@ class Builder {
           return {3.0f, 3.0f, 7.0f};
         case castle::Fitting::AUTOMATON:
           return {1.2f, 1.2f, 1.8f};
+        case castle::Fitting::TOMB:
+          return {1.3f, 2.5f, 1.1f};
+        case castle::Fitting::NICHES:
+          return {4.0f, 0.7f, 2.2f};
+        case castle::Fitting::BONES:
+          return {1.0f, 1.0f, 0.4f};
+        case castle::Fitting::BRAZIER:
+          return {kBrazierAcross, kBrazierAcross, kBrazierTall};
         default:
           return {0.3f, 0.3f, 0.6f};
       }
@@ -1034,6 +1043,7 @@ class Builder {
         case castle::Fitting::GLOBE:
         case castle::Fitting::BARREL:
         case castle::Fitting::AUTOMATON:
+        case castle::Fitting::BRAZIER:
           solid.round = true;
           solid.outer = fitting.width / 2.0f;
           break;
@@ -1043,6 +1053,8 @@ class Builder {
         case castle::Fitting::CARPET:
         case castle::Fitting::BANNER:
         case castle::Fitting::LAWN:
+        case castle::Fitting::NICHES:
+        case castle::Fitting::BONES:
           continue;
         case castle::Fitting::SHELF:
           solid.open = false;

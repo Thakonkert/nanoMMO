@@ -1,7 +1,10 @@
 #include "client/sound/takes.h"
 
+#include <atomic>
+#include <chrono>  // NOLINT(build/c++11)
 #include <cstddef>
 #include <cstdint>
+#include <future>  // NOLINT(build/c++11)
 #include <set>
 #include <vector>
 
@@ -80,6 +83,27 @@ TEST(Takes, WantsTheSameThingOnce) {
   takes.Finish();
 
   EXPECT_EQ(takes.made(), 2);
+}
+
+TEST(Takes, FinishesWhenItsLastTakeWasMadeOnTheSpot) {
+  using std::chrono_literals::operator""ms;
+  using std::chrono_literals::operator""s;
+  Takes takes(Takes::On::kThread);
+  std::atomic<bool> late = false;
+  std::future<void> rounds = std::async(std::launch::async, [&] {
+    for (uint32_t i = 0; i < 500 && !late; ++i) {
+      takes.Want({1, i, 0, 0}, 1, OfSeed);
+      EXPECT_NE(takes.Now({1, i, 0, 0}), nullptr);
+      takes.Finish();
+    }
+  });
+
+  late = rounds.wait_for(20s) != std::future_status::ready;
+  for (uint32_t i = 0; rounds.wait_for(1ms) != std::future_status::ready; ++i) {
+    takes.Want({2, i, 0, 0}, 1, OfSeed);
+  }
+
+  EXPECT_FALSE(late);
 }
 
 TEST(Takes, KeepsBothSidesOfAStereoSound) {

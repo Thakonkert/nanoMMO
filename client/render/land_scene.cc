@@ -255,6 +255,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                  placed, town.pieces, brooks, lamplight, surface, far);
   chunks_ = std::move(scenery.chunks);
   trunks_ = std::move(scenery.trunks);
+  foliage_ = std::make_unique<Foliage>(scenery.leafage);
   built("chunks");
   std::vector<Mesh> meshes;
   meshes.reserve(chunks_.size());
@@ -272,6 +273,10 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   panes_ = std::make_unique<Panes>(terrain, own);
   if (local.has_castle()) {
     castle_ = std::make_unique<Castle>(local.castle(), terrain.middle(), look_);
+    buried_ = local.castle().buried();
+  }
+  if (castle_ && !own.stages().empty()) {
+    mechanisms_ = std::make_unique<Mechanisms>(own, castle_->lamps());
   }
   built("castle");
   sea_ = std::make_unique<Sea>(terrain, water_);
@@ -392,6 +397,15 @@ void LandScene::set_hall(std::unique_ptr<Castle> hall,
   std::ranges::move(bulks, std::back_inserter(bulks_));
 }
 
+void LandScene::set_dungeon(const protocol::Dungeon& dungeon) {
+  dungeon_ = dungeon;
+}
+
+std::span<const Mechanisms::Heard> LandScene::heard() const {
+  return mechanisms_ ? mechanisms_->heard()
+                     : std::span<const Mechanisms::Heard>();
+}
+
 void LandScene::set_lit_pane(int terminal, float share) {
   panes_->Light(terminal, share);
 }
@@ -444,6 +458,10 @@ std::vector<Shader> LandScene::Shaders() const {
   }
   if (undergrowth_) {
     shaders.push_back(undergrowth_->shader());
+  }
+  shaders.push_back(foliage_->shader());
+  if (sky_land_) {
+    shaders.push_back(sky_land_->foliage().shader());
   }
   if (sky_land_ && sky_land_->grass() != nullptr) {
     shaders.push_back(sky_land_->grass()->shader());
@@ -507,6 +525,10 @@ void LandScene::Animate(const Motion& motion) {
   doors_->Update(motion.passers, motion.seconds);
   movers_->Update(motion.seconds, motion.wind, motion.day);
   automatons_->Update(motion.wall_clock, motion.day, motion.camera.position);
+  if (mechanisms_ && dungeon_) {
+    mechanisms_->Update(motion.seconds, *dungeon_, !arranged_);
+    arranged_ = true;
+  }
   const Vector2 middle{motion.camera.target.x, motion.camera.target.z};
   if (grass_) {
     grass_->Update(motion.seconds, motion.wind, middle, motion.feet);
@@ -520,6 +542,7 @@ void LandScene::Animate(const Motion& motion) {
   if (undergrowth_) {
     undergrowth_->Update(motion.seconds, motion.wind);
   }
+  foliage_->Update(motion.seconds, motion.wind);
   if (sky_land_) {
     sky_land_->Update(motion.seconds, motion.wind, middle, motion.feet);
     terrain_.set_drift(sky_land_->Lifts());
@@ -785,6 +808,9 @@ void LandScene::CastleLights(const Atmosphere& atmosphere, Vector3 target,
     castle_->Lights(target, indoors_, storey_, atmosphere.lamplight, clock,
                     lights);
   }
+  if (mechanisms_) {
+    mechanisms_->Lights(target, clock, lights);
+  }
 }
 
 Atmosphere LandScene::Indoors(Atmosphere atmosphere) const {
@@ -818,7 +844,7 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
         ShadowSun(frame.atmosphere.light_from.value_or(frame.atmosphere.sun));
     const Vector4 sun = {toward[0], toward[1], toward[2], 0.0f};
     for (const Chunk& chunk : chunks_) {
-      if (casts(chunk.box)) {
+      if (!buried_ && casts(chunk.box)) {
         DrawRuns(chunk.model, Without(0, chunk.model.meshes[0].triangleCount,
                                       HiddenFaces(chunk, sun)));
         ++draws;
@@ -958,7 +984,22 @@ void LandScene::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
   frame.Count(undergrowth.draws(), undergrowth.triangles());
 }
 
+void LandScene::DrawLeaves(Foliage& foliage, const RenderFrame& frame) const {
+  const Shader shader = foliage.shader();
+  SetAtmosphere(shader, frame.seen);
+  frame.shading.glow->Shade(shader);
+  foliage.Draw(frame.camera, frame.view_projection, frame.atmosphere,
+               gives_ ? &*gives_ : nullptr, frame.leaves);
+  frame.Count(foliage.draws(), foliage.triangles());
+}
+
 void LandScene::DrawVegetation(const RenderFrame& frame) {
+  if (frame.parts.land && !buried_) {
+    DrawLeaves(*foliage_, frame);
+    if (sky_land_) {
+      DrawLeaves(sky_land_->foliage(), frame);
+    }
+  }
   if (!frame.parts.grass) {
     return;
   }
@@ -1060,7 +1101,9 @@ void LandScene::DrawLand(const RenderFrame& frame) {
     if (sky_land_) {
       DrawIslands(frame);
     }
-    DrawChunks(frame);
+    if (!buried_) {
+      DrawChunks(frame);
+    }
     const auto shown = [&frame](const BoundingBox& box) {
       return frame.InView(box);
     };
@@ -1069,6 +1112,14 @@ void LandScene::DrawLand(const RenderFrame& frame) {
                     [&frame](const Mesh& mesh, const Material& material) {
                       DrawCounted(frame, mesh, material);
                     });
+    }
+    if (mechanisms_) {
+      mechanisms_->Draw(castle_->material(), shown,
+                        [&frame](const Mesh& mesh, const Material& material,
+                                 const Matrix& place) {
+                          DrawMesh(mesh, material, place);
+                          frame.Count(1, mesh.triangleCount);
+                        });
     }
     if (!blight_.empty()) {
       const int triangles = blight_.Draw(frame.shading.cells, shown);

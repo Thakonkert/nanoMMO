@@ -126,7 +126,8 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
   const CastlePlan plan = PlanOf(castle);
   const std::vector<Blocker> blockers = BlockersOf(plan);
   CastleModel model;
-  for (int k = 0; k < castle.wings_size(); ++k) {
+  const bool buried = castle.buried();
+  for (int k = 0; k < castle.wings_size() && !buried; ++k) {
     Works outside;
     AddWing(outside, quarry, castle, plan, k);
     AddRoof(outside, quarry, castle, castle.wings(k));
@@ -184,7 +185,9 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
     model.parts.push_back(
         {.works = std::move(bridge), .near = 0.0f, .inside = false});
   }
-  AddCourts(model, quarry, Courts(castle), LevelColor(look));
+  if (!buried) {
+    AddCourts(model, quarry, Courts(castle), LevelColor(look));
+  }
   // Which room each fitting is in, or the open air.
   const auto room_of = [&](const CastleFitting& fitting) {
     for (int k = 0; k < castle.wings_size(); ++k) {
@@ -215,8 +218,11 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
     }
   }
   for (std::size_t k = 0; k < plan.walk.doorways.size(); ++k) {
-    AddPassage(open, quarry, plan.walk.doorways[k],
-               castle.doors(static_cast<int>(k)).kind());
+    const Doorway& door = plan.walk.doorways[k];
+    // Mechanisms draws a portcullis that moves.
+    AddPassage(open, quarry, door,
+               door.after > 0 ? castle::Door::OPEN
+                              : castle.doors(static_cast<int>(k)).kind());
   }
   model.parts.push_back(
       {.works = std::move(open), .near = kFittingsShow, .inside = false});
@@ -272,7 +278,12 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
           ring.z + inner}});
   }
   for (CastleModel::Part& part : model.parts) {
-    if (!part.inside) {
+    if (part.inside) {
+      continue;
+    }
+    if (buried) {
+      Bake(part.works, model.lamps, daylight, plan, blockers, castle.storey());
+    } else {
       BakeWithin(part.works.main, model.lamps, daylight, castle, plan,
                  blockers);
       BakeWithin(part.works.fine, model.lamps, daylight, castle, plan,

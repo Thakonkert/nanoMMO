@@ -6,6 +6,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/terrain/lands.h"
 
 namespace {
 using nanommo::Errand;
@@ -84,6 +85,20 @@ TEST(Quests, GoesForABossNearItFirst) {
   mother->set_drawn_z(-nanommo::kJoinTheFight - 1.0f);
   EXPECT_EQ(nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f)->monster,
             3u);
+}
+
+TEST(Quests, LeavesABossBehindTheGatesOfADungeon) {
+  const nanommo::Content content = Content();
+  nanommo::protocol::World seen;
+  seen.set_land(static_cast<uint32_t>(nanommo::LandNamed("Crypt")));
+  nanommo::protocol::Monster* king = seen.add_monsters();
+  king->set_id(9);
+  king->set_kind(kBroodMother);
+  king->set_phase(1);
+  king->set_drawn_z(-40.0f);
+  EXPECT_FALSE(nanommo::NextErrand(content, {}, seen, 0.0f, 0.0f));
+  king->set_drawn_z(-10.0f);
+  EXPECT_EQ(nanommo::NextErrand(content, {}, seen, 0.0f, 0.0f)->monster, 9u);
 }
 
 TEST(Quests, HuntsTheNearestMonsterItsQuestAsksFor) {

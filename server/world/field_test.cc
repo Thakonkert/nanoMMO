@@ -492,6 +492,7 @@ TEST(Field, ATowerThrowsAtThePlayersWhoHitIt) {
   ASSERT_NE(hurt, events.end());
   EXPECT_EQ(hurt->player_id, 2u);
   EXPECT_EQ(hurt->monster, 3u);
+  EXPECT_EQ(hurt->striker, 0u);
 
   RunFor(world, nanommo::Field::kAnswers + std::chrono::seconds(1));
   EXPECT_EQ(TowerOf(world, tower).target, 0u);

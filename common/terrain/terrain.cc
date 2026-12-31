@@ -815,6 +815,14 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
   }
 }
 
+Terrain Terrain::Opened(int stages) const {
+  Terrain opened = *this;
+  if (storeys_ != nullptr) {
+    opened.storeys_ = std::make_shared<const Storeys>(storeys_->Opened(stages));
+  }
+  return opened;
+}
+
 Terrain::Terrain(uint32_t seed, std::vector<Channel> streams,
                  std::vector<float> corners, std::vector<float> out,
                  std::vector<Tree> trees, std::vector<Rock> rocks, Place middle)

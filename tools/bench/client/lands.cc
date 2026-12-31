@@ -80,6 +80,7 @@ double DrawFrame(Renderer& renderer, PostProcess& post, const Drawing& drawing,
   renderer.set_soft_light(drawing.soft_light);
   renderer.set_reflections(drawing.reflections);
   renderer.set_grass(drawing.grass);
+  renderer.set_leaves(drawing.leaves);
   post.Begin(drawing, kWidth, kHeight);
   post.set_sun(renderer.camera(), renderer.atmosphere());
   renderer.set_heat(post.heat());

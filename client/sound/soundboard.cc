@@ -16,6 +16,7 @@
 #include "client/sound/bones.h"
 #include "client/sound/boom.h"
 #include "client/sound/collapse.h"
+#include "client/sound/devices.h"
 #include "client/sound/pyrotechnics.h"
 #include "client/sound/recordings.h"
 #include "client/sound/strikes.h"
@@ -42,7 +43,8 @@ enum What {
   kBurst,
   kFirework,
   kCollapse,
-  kCrumble
+  kCrumble,
+  kDevice
 };
 
 constexpr int kImpactTakes = 4;
@@ -57,6 +59,7 @@ constexpr int kBurstTakes = 4;
 constexpr int kFireworkTakes = 5;
 constexpr int kCollapseTakes = 3;
 constexpr int kCrumbleTakes = 3;
+constexpr int kDeviceTakes = 2;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -200,6 +203,20 @@ Soundboard::Soundboard(const Content& content, Takes::On on,
 }
 
 void Soundboard::Learn(const Content& content) {
+  for (const world::Land& land : content.world.lands()) {
+    if (land.stages().empty()) {
+      continue;
+    }
+    WantDevice(Mechanisms::Heard::Kind::kGate, 0.0f);
+    for (const dungeon::Stage& stage : land.stages()) {
+      for (const dungeon::Device& device : stage.devices()) {
+        WantDevice(device.kind() == dungeon::Device::BELL
+                       ? Mechanisms::Heard::Kind::kBell
+                       : Mechanisms::Heard::Kind::kFire,
+                   device.size());
+      }
+    }
+  }
   for (const auto& [id, item] : content.items.by_id) {
     if (item.has_weapon()) {
       held_[id] = {.arm = ArmOf(item.look()), .weapon = item.weapon()};
@@ -494,6 +511,34 @@ void Soundboard::Fall(const Scene& scene, const Topple& tower) {
                .role = Role::kHit,
                .volume = 1.0f / (1.0f + away / kHalf),
                .pan = nanommo::Hear(tower.foot, scene.ears, scene.right).pan,
+               .away = 0.5f * away});
+}
+
+Takes::Key Soundboard::WantDevice(Mechanisms::Heard::Kind kind, float size) {
+  const auto centimeters = static_cast<uint32_t>(std::lround(100.0f * size));
+  const Takes::Key key = {kDevice, static_cast<uint32_t>(kind), centimeters, 0};
+  takes_.Want(key, kDeviceTakes, [kind, size](uint32_t seed) {
+    switch (kind) {
+      case Mechanisms::Heard::Kind::kGate:
+        return Stereo{.left = Portcullis(seed, Mechanisms::kRaise)};
+      case Mechanisms::Heard::Kind::kFire:
+        return Stereo{.left = Ignition(seed)};
+      case Mechanisms::Heard::Kind::kBell:
+        break;
+    }
+    return Stereo{.left = Toll(seed, size)};
+  });
+  return key;
+}
+
+void Soundboard::Move(const Scene& scene, const Mechanisms::Heard& device) {
+  // Meters at which it has half its volume.
+  constexpr float kHalf = 14.0f;
+  const float away = Vector3Distance(device.at, scene.ears);
+  mixer_.Play({.take = takes_.Now(WantDevice(device.kind, device.size)),
+               .role = Role::kHit,
+               .volume = 1.0f / (1.0f + away / kHalf),
+               .pan = nanommo::Hear(device.at, scene.ears, scene.right).pan,
                .away = 0.5f * away});
 }
 
@@ -836,6 +881,9 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
   }
   for (const Topple& tower : scene.toppled) {
     Fall(scene, tower);
+  }
+  for (const Mechanisms::Heard& device : scene.devices) {
+    Move(scene, device);
   }
   FallApart(scene, dead);
 }

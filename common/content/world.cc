@@ -24,6 +24,7 @@
 #include "common/content/castle.h"
 #include "common/content/continent.h"
 #include "common/content/crossing.h"
+#include "common/content/dungeon.h"
 #include "common/content/plants.h"
 #include "common/content/roads.h"
 #include "common/content/sky_islands.h"
@@ -145,7 +146,7 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
     if (field->name() == "x" || field->name() == "z" ||
         field->name() == "facing" || field->name() == "lean" ||
         field->name() == "bed" || field->name() == "sea_floor" ||
-        field->name() == "castle") {
+        field->name() == "castle" || field->name() == "stages") {
       continue;
     }
     const std::string name = path.empty()
@@ -373,6 +374,9 @@ absl::Status CheckLand(const world::Land& land) {
     if (absl::Status castle = CheckCastle(land.castle(), name); !castle.ok()) {
       return castle;
     }
+  }
+  if (absl::Status stages = CheckStages(land); !stages.ok()) {
+    return stages;
   }
   // The terrain divides by the bank width and the length of each segment.
   for (const world::Channel& channel : land.channels()) {
@@ -1077,6 +1081,7 @@ IslandShape ShapeFrom(const world::Land& land) {
   std::vector<StoreyPlan> storeys;
   if (land.has_castle()) {
     storeys.push_back(PlanOf(land.castle()).walk);
+    BlockDevices(land, storeys.back());
   }
   std::vector<Bridge> bridges;
   for (const RoadBridge& bridge : BridgesOf(land)) {
@@ -1416,6 +1421,12 @@ world::Land LandAt(world::Land land, Place middle) {
   if (land.has_castle()) {
     // The rest of its plan is from its center.
     move(*land.mutable_castle());
+  }
+  for (dungeon::Stage& stage : *land.mutable_stages()) {
+    move_all(*stage.mutable_devices());
+    if (stage.has_back()) {
+      move(*stage.mutable_back());
+    }
   }
   if (land.has_canyons()) {
     for (world::Canyons::Way& way : *land.mutable_canyons()->mutable_ways()) {

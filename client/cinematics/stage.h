@@ -16,6 +16,9 @@ namespace nanommo::cinema {
 /// Index in Lands().
 int LandOf(const Shot& shot);
 
+/// True if the factions fight each other in the shot.
+bool HasBattle(const Shot& shot);
+
 /// Same terrain as the server's first world.
 Terrain TerrainOf(const world::World& world, int land);
 

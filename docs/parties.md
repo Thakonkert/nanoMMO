@@ -14,13 +14,15 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
   joined next leads, and a party ends once one player is left.
 - A party shares one copy of a dungeon, with the same monsters for all its players (see
   [Worlds and lands](worlds.md#lands)).
+- Players who share a copy of a dungeon without a party are put in one
+  ([In a dungeon](#in-a-dungeon)).
 - Parties live in the memory of the world server (`server/world/parties.h`) while their players stay
   logged in, which means a handover to the next instance or a march to Campus Martius drops them.
 - A row has the player's cloak in its color, the name, with a crown for the leader and faint while
   dead, and a red bar of health, with the level and health in a tooltip. Past five the rows get
   smaller, and the last line counts the ones without a row. A phone shows four cloaks with a bar each.
 
-![A party fights a Plague Rat in the Crypt](screens/crypt.webp)
+![A party fights the Bell Ringer in the Crypt](screens/crypt.webp)
 
 | Field | Message | What it holds |
 |---|---|---|
@@ -36,6 +38,27 @@ at, read once a second (`kPlacesEvery`), which the [maps](interface.md#the-map-a
 others show. A player who left, was asked or whose invitation ran out
 gets a separate `Party`, empty apart from `invited_by`. Offline, a party action gets a notice that
 a party takes another player.
+
+## In a dungeon
+
+`PartyService::ShareDungeons` puts the players of each dungeon copy who are in no party in one, five times a
+second, which shows them the name and health of the others beside the time that is left.
+
+| Case | What happens |
+|---|---|
+| One player is inside | They have no party |
+| Nobody inside has a party | A new one starts, led by the player who made the copy |
+| Somebody inside has a party | The others join it |
+| The party has 40 players | The rest stay out |
+| A player leaves the party inside | They stay out of it for as long as that copy is open |
+| A player goes out by the gate | They keep the party, and find the same copy when they return |
+| The copy closes or goes | The players it put in a party leave it, and a party from before the dungeon stays |
+| An invisible game master is inside | They stay out |
+
+These joins and leaves aren't told in the chat, as a crowd would fill it. `Parties::Share`, `StayOut` and
+`Finished` (`server/world/parties.h`) hold the rules.
+
+## The party of a stream
 
 `NANOMMO_LIVE_PARTY` names a character whose party the world server keeps for a stream. Players join
 it quietly as they log in, the named character at its head once they're in, and game masters stay out

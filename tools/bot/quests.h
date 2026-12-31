@@ -30,6 +30,8 @@ struct Errand {
 
 /// Meters. Range at which a living boss attracts bots.
 inline constexpr float kJoinTheFight = 60.0f;
+/// The same in a dungeon, where a boss waits behind a gate.
+inline constexpr float kJoinInADungeon = 12.0f;
 
 /// roll picks among the suitable monsters and people, to spread the bots.
 std::optional<Errand> NextErrand(const Content& content,

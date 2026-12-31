@@ -167,7 +167,13 @@ struct Build {
   float long_most = 1.4f;
 };
 
-void AddLump(std::vector<Face>& faces, Dice& dice, Vector3 centre, float radius,
+// The faces of a crown and the clumps that they're of.
+struct Leafy {
+  std::vector<Face>& faces;
+  std::vector<LeafClump>& clumps;
+};
+
+void AddLump(const Leafy& crown, Dice& dice, Vector3 centre, float radius,
              Color color, const Build& build = {}) {
   constexpr float kPhi = std::numbers::phi_v<float>;
   static constexpr std::array<Vector3, 12> kCorners{{
@@ -197,20 +203,26 @@ void AddLump(std::vector<Face>& faces, Dice& dice, Vector3 centre, float radius,
   std::array<Vector3, 12> corners{};
   for (std::size_t i = 0; i < kCorners.size(); ++i) {
     Vector3 at = Vector3Scale(Vector3Normalize(kCorners[i]),
-                              radius * dice.Between(0.86f, 1.12f));
+                              radius * dice.Between(0.82f, 1.02f));
     const float y = at.y < 0.0f ? at.y * build.belly : at.y * tall;
     at = Vector3RotateByAxisAngle({at.x * long_way, y, at.z * short_way},
                                   {0.0f, 1.0f, 0.0f}, turn);
     corners[i] = Vector3Add(centre, at);
   }
   for (const auto& [a, b, c] : kFaces) {
-    AddFacing(faces, corners[a], corners[b], corners[c], centre, color);
+    AddFacing(crown.faces, corners[a], corners[b], corners[c], centre, color);
   }
+  crown.clumps.push_back(
+      {.middle = centre,
+       .reach = {radius * long_way, radius * tall, radius * short_way},
+       .belly = radius * build.belly,
+       .turn = turn,
+       .color = color});
 }
 
-void AddCloud(std::vector<Face>& faces, Dice& dice, Vector3 centre,
-              float radius, Color color) {
-  AddLump(faces, dice, centre, radius, color);
+void AddCloud(const Leafy& crown, Dice& dice, Vector3 centre, float radius,
+              Color color) {
+  AddLump(crown, dice, centre, radius, color);
   const int more = dice.Between(0.0f, 1.0f) < 0.55f ? 2 : 1;
   float way = dice.Between(0.0f, kTurn);
   for (int k = 0; k < more; ++k) {
@@ -219,7 +231,7 @@ void AddCloud(std::vector<Face>& faces, Dice& dice, Vector3 centre,
         centre, {std::cos(way) * off, radius * dice.Between(0.0f, 0.3f),
                  std::sin(way) * off});
     const float shade = dice.Between(0.9f, 1.1f);
-    AddLump(faces, dice, at, radius * dice.Between(0.55f, 0.72f),
+    AddLump(crown, dice, at, radius * dice.Between(0.55f, 0.72f),
             {static_cast<unsigned char>(std::min(255.0f, color.r * shade)),
              static_cast<unsigned char>(std::min(255.0f, color.g * shade)),
              static_cast<unsigned char>(std::min(255.0f, color.b * shade)),
@@ -468,7 +480,7 @@ void GrowCrown(Crown& crown, Dice& dice, Habit habit, float big) {
 }
 
 // Lumps round a middle over the limbs, in two rings with one on top.
-void AddDome(std::vector<Face>& faces, Dice& dice, const std::vector<Tip>& tips,
+void AddDome(const Leafy& crown, Dice& dice, const std::vector<Tip>& tips,
              const std::function<Color()>& color) {
   constexpr Build kRound{
       .tall_least = 0.85f, .tall_most = 1.0f, .belly = 0.4f, .long_most = 1.2f};
@@ -480,7 +492,7 @@ void AddDome(std::vector<Face>& faces, Dice& dice, const std::vector<Tip>& tips,
   for (const Tip& tip : tips) {
     across =
         std::max(across, std::hypot(tip.at.x - middle.x, tip.at.z - middle.z));
-    AddLump(faces, dice, tip.at, tip.size * dice.Between(1.0f, 1.2f), color(),
+    AddLump(crown, dice, tip.at, tip.size * dice.Between(1.0f, 1.2f), color(),
             kRound);
   }
   across = std::clamp(across, 0.2f, 0.34f);
@@ -494,7 +506,7 @@ void AddDome(std::vector<Face>& faces, Dice& dice, const std::vector<Tip>& tips,
     const float up = across * (top ? 0.95f : low ? 0.12f : 0.62f);
     const float size =
         across * (low ? dice.Between(0.62f, 0.78f) : dice.Between(0.56f, 0.7f));
-    AddLump(faces, dice,
+    AddLump(crown, dice,
             Vector3Add(middle, {std::cos(way) * out,
                                 up + across * dice.Between(-0.08f, 0.08f),
                                 std::sin(way) * out}),
@@ -505,7 +517,7 @@ void AddDome(std::vector<Face>& faces, Dice& dice, const std::vector<Tip>& tips,
 }
 
 // Lumps up the middle, widest a third of the way.
-void AddColumn(std::vector<Face>& faces, Dice& dice, const Trunk& trunk,
+void AddColumn(const Leafy& crown, Dice& dice, const Trunk& trunk,
                const std::function<Color()>& color) {
   constexpr Build kUpright{.tall_least = 1.25f,
                            .tall_most = 1.5f,
@@ -521,7 +533,7 @@ void AddColumn(std::vector<Face>& faces, Dice& dice, const Trunk& trunk,
     const float girth = wide * (0.68f + 1.4f * up - 1.62f * up * up);
     const float off = 0.42f * girth;
     AddLump(
-        faces, dice,
+        crown, dice,
         Vector3Add(from, {std::cos(way) * off, tall * up, std::sin(way) * off}),
         girth, color(), kUpright);
     way += dice.Between(1.9f, 2.6f);
@@ -529,18 +541,17 @@ void AddColumn(std::vector<Face>& faces, Dice& dice, const Trunk& trunk,
 }
 
 // Two or three small lumps at a limb's end, the lower ones further out.
-void AddSprays(std::vector<Face>& faces, Dice& dice,
-               const std::vector<Tip>& tips,
+void AddSprays(const Leafy& crown, Dice& dice, const std::vector<Tip>& tips,
                const std::function<Color()>& color) {
   constexpr Build kLoose{.tall_least = 0.7f, .tall_most = 1.0f, .belly = 0.6f};
   for (const Tip& tip : tips) {
-    AddLump(faces, dice, tip.at, tip.size * dice.Between(0.72f, 0.88f), color(),
+    AddLump(crown, dice, tip.at, tip.size * dice.Between(0.72f, 0.88f), color(),
             kLoose);
     const int more = dice.Between(0.0f, 1.0f) < 0.6f ? 2 : 1;
     float way = std::atan2(tip.at.z, tip.at.x) + dice.Between(-0.8f, 0.8f);
     for (int k = 0; k < more; ++k) {
       const float off = tip.size * dice.Between(0.8f, 1.15f);
-      AddLump(faces, dice,
+      AddLump(crown, dice,
               Vector3Add(tip.at, {std::cos(way) * off,
                                   tip.size * dice.Between(-0.75f, 0.35f),
                                   std::sin(way) * off}),
@@ -653,6 +664,31 @@ Butt AddTrunk(std::vector<Face>& faces, uint32_t seed, const Trunk& trunk,
   return butt;
 }
 
+// Takes the clumps along to where StandUp() put the faces.
+void StandUp(std::vector<LeafClump>& clumps, const Standing& tree) {
+  const float size = tree.scale * tree.grow;
+  for (LeafClump& clump : clumps) {
+    clump.middle = Vector3Scale(tree.Stand(clump.middle), tree.grow);
+    clump.middle.y += tree.lift;
+    clump.reach = Vector3Scale(clump.reach, size);
+    clump.belly *= size;
+  }
+}
+
+// In meters. The leaves of a loose crown are small and those of a dome large.
+float LeafOf(world::Broadleaf::Crown crown) {
+  switch (crown) {
+    case world::Broadleaf::DOME:
+      return 0.6f;
+    case world::Broadleaf::COLUMN:
+      return 0.46f;
+    case world::Broadleaf::SPRAYS:
+      return 0.42f;
+    default:
+      return 0.54f;
+  }
+}
+
 }  // namespace
 
 GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
@@ -676,25 +712,31 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
                ? leaves.colors[nth % 3]
                : ColorOf(kind.leaves(nth % kind.leaves_size()), kLeafy);
   };
+  std::vector<LeafClump> clumps;
+  const Leafy leafy{.faces = faces, .clumps = clumps};
   if (kind.leafless()) {
     // Trunk and limbs alone.
   } else if (kind.crown() == world::Broadleaf::DOME) {
-    AddDome(faces, dice, crown.tips(), color);
+    AddDome(leafy, dice, crown.tips(), color);
   } else if (kind.crown() == world::Broadleaf::COLUMN) {
-    AddColumn(faces, dice, trunk, color);
+    AddColumn(leafy, dice, trunk, color);
   } else if (kind.crown() == world::Broadleaf::SPRAYS) {
-    AddSprays(faces, dice, crown.tips(), color);
+    AddSprays(leafy, dice, crown.tips(), color);
   } else {
     for (const Tip& tip : crown.tips()) {
       const Color own = color();
-      AddCloud(faces, dice, Vector3Add(tip.at, {0.0f, tip.size * 0.35f, 0.0f}),
+      AddCloud(leafy, dice, Vector3Add(tip.at, {0.0f, tip.size * 0.35f, 0.0f}),
                tip.size, own);
     }
   }
 
   const Standing tree = StandUp(faces, trunk, metres, clear);
+  StandUp(clumps, tree);
   const Butt butt = AddTrunk(faces, seed, trunk, tree, bark, metres);
-  return {.faces = std::move(faces), .butt = butt};
+  return {.faces = std::move(faces),
+          .butt = butt,
+          .clumps = std::move(clumps),
+          .leaf = LeafOf(kind.crown())};
 }
 
 Matrix TreeTransformAt(Vector3 foot, float yaw, float metres) {
@@ -704,42 +746,50 @@ Matrix TreeTransformAt(Vector3 foot, float yaw, float metres) {
       MatrixTranslate(foot.x, foot.y, foot.z));
 }
 
-Butt AddWildTree(std::vector<Face>& faces, const world::Wild& wild,
-                 const Tree& tree, const Terrain& terrain) {
+void Plant(GrownTree& tree, Vector3 foot, float yaw, float metres) {
+  const Matrix transform = TreeTransformAt(foot, yaw, metres);
+  for (Face& face : tree.faces) {
+    for (Vector3* corner : {&face.a, &face.b, &face.c}) {
+      *corner = Vector3Transform(*corner, transform);
+    }
+  }
+  const float tall = kStretch * metres;
+  for (LeafClump& clump : tree.clumps) {
+    clump.middle = Vector3Transform(clump.middle, transform);
+    clump.reach = Vector3Multiply(clump.reach, {metres, tall, metres});
+    clump.belly *= tall;
+    clump.turn += yaw;
+  }
+}
+
+GrownTree GrowWildTree(const world::Wild& wild, const Tree& tree,
+                       const Terrain& terrain) {
   const Vector3 at{tree.x, terrain.Height(tree.x, tree.z), tree.z};
-  std::vector<Face> grown;
-  Butt butt;
+  GrownTree grown;
   if (wild.has_fir()) {
     world::Fir sized = wild.fir();
     sized.set_height(sized.height() * tree.scale);
     sized.set_radius(sized.radius() * tree.scale);
     sized.set_bare(sized.bare() * tree.scale);
-    butt = AddFir(grown, sized, FrameAt(at, tree.yaw), 0.0f,
-                  Terrain::TrunkReach(tree), tree.seed,
-                  std::max(0.0f, kWildClear - sized.bare()))
-               .butt;
+    Dressing fir = AddFir(grown.faces, sized, FrameAt(at, tree.yaw), 0.0f,
+                          Terrain::TrunkReach(tree), tree.seed,
+                          std::max(0.0f, kWildClear - sized.bare()));
+    grown.butt = std::move(fir.butt);
+    grown.clumps = std::move(fir.tiers);
+    grown.leaf = SprayOf(sized);
   } else {
     const float metres = wild.broadleaf().height() * tree.scale;
-    GrownTree broadleaf = GrowTree(tree.seed, metres, wild.broadleaf());
-    butt = broadleaf.butt;
-    butt.yaw = tree.yaw;
-    grown = std::move(broadleaf.faces);
-    const Matrix transform = TreeTransformAt(at, tree.yaw, metres);
-    for (Face& face : grown) {
-      for (Vector3* corner : {&face.a, &face.b, &face.c}) {
-        *corner = Vector3Transform(*corner, transform);
-      }
-    }
+    grown = GrowTree(tree.seed, metres, wild.broadleaf());
+    Plant(grown, at, tree.yaw, metres);
+    grown.butt.yaw = tree.yaw;
   }
-  LayDown(grown, at, butt, terrain);
-  faces.insert(faces.end(), grown.begin(), grown.end());
-  return butt;
+  LayDown(grown.faces, at, grown.butt, terrain);
+  return grown;
 }
 
-void AddFaces(Triangles& triangles, const std::vector<Face>& faces,
-              const Matrix& transform, Color tint) {
-  // The leaves together are one crown, a third of the way up which its
-  // middle is, in the mean of their colors.
+Triangles::Ball CrownOf(const std::vector<Face>& faces, const Matrix& transform,
+                        Color tint) {
+  // Its middle is a third of the way up.
   Vector3 sum{};
   Vector3 paint{};
   float lowest = 1e9f;
@@ -772,6 +822,22 @@ void AddFaces(Triangles& triangles, const std::vector<Face>& faces,
     };
     crown.color = {mean(paint.x), mean(paint.y), mean(paint.z), kLeafy};
   }
+  return crown;
+}
+
+Leafage LeafageOf(const GrownTree& tree, Color tint) {
+  Leafage leafage{.clumps = tree.clumps,
+                  .leaf = tree.leaf,
+                  .crown = CrownOf(tree.faces, MatrixIdentity(), tint)};
+  for (LeafClump& clump : leafage.clumps) {
+    clump.color = ColorTint(clump.color, tint);
+  }
+  return leafage;
+}
+
+void AddFaces(Triangles& triangles, const std::vector<Face>& faces,
+              const Matrix& transform, Color tint) {
+  const Triangles::Ball crown = CrownOf(faces, transform, tint);
   for (const Face& face : faces) {
     const Vector3 a = Vector3Transform(face.a, transform);
     const Vector3 b = Vector3Transform(face.b, transform);

@@ -121,6 +121,10 @@ Crag CragOf(const castle::Castle& castle);
 inline constexpr float kAbutment = 3.5f;
 inline constexpr float kPier = 1.1f;
 
+/// Of a brazier. Meters.
+inline constexpr float kBrazierAcross = 1.0f;
+inline constexpr float kBrazierTall = 1.15f;
+
 /// Meters between the middles of two piers.
 float BayOf(const castle::Bridge& bridge);
 

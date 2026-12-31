@@ -568,8 +568,7 @@ at most, and lights and baubles hang on a fir alone. Colors that it gives, such 
 | `baubles` | `size`, `colors` | 0.12, red, gold and silver | baubles hung under the tips of alternate boughs of a fir, in their colors in turn, from 1 to 16 |
 | `presents` | `count`, `paper`, `ribbon` | 5, red, green, blue and cream, gold | presents round the foot, under a fir's lowest boughs or out past a building's walls, from 1 to 12, wrapped in the papers in turn, from 1 to 16, each tied with a ribbon and a bow |
 
-The Meadows mix six species, by these weights, while the Crypt grows firs alone, which its biome darkens.
-The other lands grow the defaults' broad-leaved trees.
+The Meadows mix six species, by these weights. The other lands grow the defaults' broad-leaved trees.
 
 | | `broadleaf` | `oak` | `birch` | `poplar` | `maple` | `fir` |
 |---|---|---|---|---|---|---|

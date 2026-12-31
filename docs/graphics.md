@@ -34,7 +34,7 @@ Quaternius's skeleton in 0.116.8.
 | Polearms, axes, maces and staffs | `client/figures/weapons.cc` | An item's look in `data/items.txtpb` ([Weapons](figures.md#weapons)) |
 | Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](ai/spiders.md)) |
 | Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](figures.md#fx)) |
-| Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
+| Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `foliage.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Floating islands, their falls and the land seen from them | `client/scenery/sky_land.cc`, `falls.cc`, `far_land.cc`, `low_clouds.cc` | A land's `sky_islands` in `data/world.txtpb` ([Floating islands](scenery.md#floating-islands)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |

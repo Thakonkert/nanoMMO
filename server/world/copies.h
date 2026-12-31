@@ -15,19 +15,13 @@
 
 #include "common/content/content.h"
 #include "common/terrain/coordinate.h"
-#include "common/terrain/paths.h"
 #include "server/net/interest.h"
+#include "server/world/delve.h"
 #include "server/world/drops.h"
 #include "server/world/scene.h"
 #include "server/world/world.h"
 
 namespace nanommo {
-
-/// Shared by the copies of a land, and by joined lands.
-struct CopyGround {
-  Tiles tiles;
-  std::shared_ptr<Paths> paths;
-};
 
 struct Copy {
   Copy(int index, const CopyGround& ground,
@@ -81,6 +75,9 @@ class Copies {
 
   Copy* Of(uint32_t id);
   const Copy* Of(uint32_t id) const;
+
+  /// Of the copy that the player is in, 0 without one.
+  uint32_t IdOf(uint32_t id) const;
 
   /// The world the player is in, nullptr without one.
   World* WorldOf(uint32_t id);
@@ -157,8 +154,8 @@ class Copies {
   void Close(const Copy& copy);
 
   std::shared_ptr<const Content> content_;
-  /// By land.
-  std::vector<CopyGround> grounds_;
+  /// By land. A dungeon with stages has one more for each of them.
+  std::vector<std::shared_ptr<const StageGrounds>> grounds_;
   std::map<uint32_t, Copy> copies_;
   uint32_t next_ = 1;
   std::map<uint32_t, uint32_t> where_;

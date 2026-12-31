@@ -60,6 +60,7 @@ bool StandsBefore(skills::Fx::Kind kind) {
     case skills::Fx::HOLE:
     case skills::Fx::LANCE:
     case skills::Fx::LETTER:
+    case skills::Fx::LIGHT:
     case skills::Fx::LIGHTNING:
     case skills::Fx::PACKET:
     case skills::Fx::POLYGON:

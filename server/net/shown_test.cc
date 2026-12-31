@@ -66,6 +66,17 @@ TEST(Shown, ShowsThePlayersTheBlowsAndNotTheirQuests) {
   EXPECT_EQ(hit->monster(), 9u);
   EXPECT_EQ(hit->amount(), 15u);
 
+  const std::optional<nanommo::protocol::Event> hurt =
+      nanommo::ForPlayers({.kind = nanommo::Event::Kind::kHurt,
+                           .player_id = 4,
+                           .amount = 12,
+                           .striker = 3});
+  ASSERT_TRUE(hurt.has_value());
+  EXPECT_EQ(hurt->kind(), nanommo::protocol::EVENT_HURT);
+  EXPECT_EQ(hurt->player(), 4u);
+  EXPECT_EQ(hurt->striker(), 3u);
+  EXPECT_EQ(hurt->amount(), 12u);
+
   const std::optional<nanommo::protocol::Event> level = nanommo::ForPlayers(
       {.kind = nanommo::Event::Kind::kLevel, .player_id = 3, .level = 7});
   ASSERT_TRUE(level.has_value());

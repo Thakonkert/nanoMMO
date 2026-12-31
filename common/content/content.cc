@@ -293,6 +293,56 @@ absl::Status CheckStandingRoom(const Content& content) {
   return absl::OkStatus();
 }
 
+// Players respawn at the center of a land without stages, which has to be
+// outside the leash radius.
+absl::Status CheckCenters(const Content& content) {
+  for (const monsters::Spawn& spawn : content.monsters.spawns) {
+    const monsters::Kind& kind = content.monsters.kinds.at(spawn.kind());
+    if (std::hypot(spawn.x(), spawn.z()) <= kind.fight().leash() &&
+        std::ranges::none_of(
+            content.world.lands(), [&](const world::Land& land) {
+              return land.name() == spawn.land() && !land.stages().empty();
+            })) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", kind.name(), " at ", spawn.x(), ", ", spawn.z(),
+          " could chase players in the middle of the ", spawn.land()));
+    }
+  }
+  return absl::OkStatus();
+}
+
+// Whom the stages of the dungeons need has to be there.
+absl::Status CheckStageUnits(const Content& content) {
+  for (const world::Land& land : content.world.lands()) {
+    for (const dungeon::Stage& stage : land.stages()) {
+      const auto count = [&](const auto& spawns, uint32_t kind) {
+        return static_cast<uint32_t>(
+            std::ranges::count_if(spawns, [&](const auto& spawn) {
+              return spawn.kind() == kind && spawn.land() == land.name();
+            }));
+      };
+      const auto wrong = [&](const auto&... parts) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            land.name(), "'s stage \"", stage.goal(), "\" ", parts...));
+      };
+      if (stage.meet() != 0 && count(content.npcs.spawns, stage.meet()) == 0) {
+        return wrong("is to meet NPC ", stage.meet(), ", who isn't there");
+      }
+      if (stage.kill() != 0 &&
+          count(content.monsters.spawns, stage.kill()) < stage.count()) {
+        return wrong("is to kill ", stage.count(), " of monster ", stage.kill(),
+                     ", with fewer there");
+      }
+      if (stage.woken() > 0 &&
+          !content.monsters.kinds.contains(stage.wakes())) {
+        return wrong("wakes monster ", stage.wakes(),
+                     ", which isn't in the file");
+      }
+    }
+  }
+  return absl::OkStatus();
+}
+
 // The joints that a figure's parts are on have to be in its rig.
 absl::Status CheckJoints(
     const std::set<std::string>& joints,
@@ -910,7 +960,8 @@ absl::Status CheckContent(const Content& content) {
         CheckRoutes,       CheckStandingRoom, CheckParts,    CheckCasts,
         CheckMonsterKinds, CheckNpcKinds,     CheckPets,     CheckQuests,
         CheckRecipes,      CheckCatches,      CheckHarvests, CheckFactions,
-        CheckBases,        CheckStandards,    CheckTowers,   CheckCinematics}) {
+        CheckBases,        CheckStandards,    CheckTowers,   CheckCinematics,
+        CheckCenters,      CheckStageUnits}) {
     if (absl::Status checked = check(content); !checked.ok()) {
       return checked;
     }

@@ -254,8 +254,8 @@ events have windows over the world as well.
   takes the key.
 - Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
   of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
-  skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar under
-  those who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
+  skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar of
+  health under those who are alive. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
   second once it is full (`DrawDash` in `client/ui/looks/fight.cc`). On a mount with wings, whose rider can't
   dash, the line is the flight time that is left.
@@ -276,11 +276,11 @@ events have windows over the world as well.
   fills their box and fades out within 24 points of it.
   `client/shaders/smoke.frag` shapes and shades it as the smoke of the announcements, from noise that is
   worked out once into a texture of 256 pixels a side.
-- The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks,
-  on the same smoke and with a larger N.
+- The compass (`client/ui/compass.h`) is at the top in all lands, on the same smoke and with a larger N.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
-  the places that quests ask to visit, gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
-  at its ends.
+  the places that quests ask to visit, gates and the walk target, and the distance to the one nearest the
+  middle. Markers behind you wait at its ends. "Compass" on the Interface page of the settings turns it off,
+  and the frame of the target moves up into its place. On a phone, the board of Campus Martius takes its place.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements. On a computer, the smoke of the
   minimap, the quests and the events ends at the same distance from the right edge, and the slots of
@@ -290,12 +290,13 @@ events have windows over the world as well.
   ![The foot of the screen, with the chat, the hotbar and the events at one height](screens/hud-foot.webp)
 
 - The board at the top left (`client/ui/battle_board.cc`) has a title in ochre and a countdown. A phone
-  shows the board of Campus Martius alone.
+  shows the board of Campus Martius alone. `LayOut` keeps 76 points of height free for that one, 150 for a guild
+  war and 232 for a dungeon, whose goal can take two lines, and moves the announcements and the party under it.
 
   | Where | Title | Under it |
   |---|---|---|
   | Campus Martius | Its name and the time to the end of the battle, or of the lobby | Score, kills and towers per faction |
-  | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers |
+  | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers, and the goal of its [stage](dungeons.md#stages) with how much of it is done |
   | Elsewhere, during a guild war | Guild war and the time to its end | The kills of the two guilds |
 
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
@@ -439,11 +440,11 @@ the place of nobody else at that distance.
 
 ![The minimap in Kindlewick, with the N on its rim](screens/minimap.webp)
 
-- "Show the minimap" on the Interface page hides it, moving the quests up into the corner.
+- "Minimap" on the Interface page turns with the camera, stays with north up or hides it, moving the quests up into the corner.
 - A land whose entry in the world file says `minimap: false` hides both maps, as Campus Martius does in
   its lobbies and on its field, where they would give away the other side
   ([Lands and gates](world.md#lands-and-gates)). The Map tab says there that nobody has drawn a map of
-  the land, the quests move up into the corner, and the compass comes up at the top. A phone's battle
-  board takes the minimap's room this way (`LayOut`'s `mapped`).
+  the land, and the quests move up into the corner. A phone's battle board takes the minimap's room this
+  way (`HudParts::minimap` in `client/ui/layout.h`).
 - A double click on the minimap opens the Map tab, and a click on the map walks you there (see
   [Walking by yourself](worlds.md#walking-by-yourself)).

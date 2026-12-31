@@ -217,6 +217,7 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
                                                      : 1);
   ui.minimap = minimap != 0;
   ui.minimap_turns = minimap == 2;
+  rows.Switch(N_("Compass"), ui.compass);
   if (!TouchScreen()) {
     rows.Switch(N_("Events window"), ui.events);
   }

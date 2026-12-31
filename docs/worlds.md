@@ -95,7 +95,7 @@ the order of the file, since the server tells a client its land by its place in 
 |---|---|---|---|
 | Meadows | the world's seed | where players start | On [The Tapers](world.md#crossings), a round platform at (58, 43) outside the wall, with the Ashlands to the south, the Crypt to the west and Candlemere to the east |
 | Ashlands | the world's seed + 1000 | a desert of dunes and charred trees, with lava along the shore and a red haze | 10 metres north of the middle, to the Meadows |
-| Crypt | the world's seed + 2000 | dungeon of grey stone around a green ooze | 10 metres north of the middle, to the Meadows |
+| Crypt | the world's seed + 2000 | a [dungeon](dungeons.md) of vaulted rooms, a maze and a cave under the ground | 8 metres south of the middle, to the Meadows |
 | Candlemere | the world's seed + 4000 | a [castle](castles.md) on a crag over a lake, among firs under a pale sky | 19 metres north of the middle, at the foot of the castle's bridge, to the Meadows |
 | Campus Martius | the world's seed + 3000 | trodden grass and dust, bronze light, where the factions fight | None: players come in at their faction's base, from their herald |
 
@@ -157,7 +157,7 @@ per party, or per player without a party, made at its gate with separate monster
 - The bots go through one of their land's gates on one trip in five, which spreads them over the lands,
   and each that enters the Crypt without a party gets a separate copy. A bot that follows a player who is
   gone at a gate goes through it as well, into a dungeon if both are in one party (`GateTaken` in
-  `tools/bot/follow.h`).
+  `tools/bot/follow.h`) and it's one of the nine that do (`kMostDelvers`).
 
 With the copies in one process, a trip through a gate is a move from one `World` to another within a
 tick. A server per land would let each land have its own machine, and a trip would hand the player

@@ -189,10 +189,11 @@ A new world replaces the last, which gives the client the current state but drop
 between, such as who hit whom and for how much, or a potion drunk as a skeleton struck. Those go as
 events, delivered once each, which the client floats over their unit as combat text.
 
-- The world records hits a player lands, hits a monster lands on a player, health given back by a
-  potion or a skill, and new levels as events (`Event` in `server/world/units.h`), with the player id, the
-  monster id for a hit, and the amount. Analytics uses the same events, keeping the kinds it counts
-  (`ForAnalytics`) and dropping the blows, which come a second or so apart per player in a fight.
+- The world records hits a player lands, damage to a player, health given back by a potion or a skill,
+  and new levels as events (`Event` in `server/world/units.h`), with the player id, the monster id for a
+  hit, the id of the player who struck another (`striker`), and the amount. Analytics uses the same events,
+  keeping the kinds it counts (`ForAnalytics`) and dropping the blows, which come a second or so apart per
+  player in a fight.
 - After the world, the server sends a player the events in their copy of the land from cells near
   theirs (`Near` in `server/net/interest.h`), the cells they receive units from, in one message a tick
   over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the
@@ -200,13 +201,13 @@ events, delivered once each, which the client floats over their unit as combat t
   client draws its number once the unit has arrived.
 - A death (`EVENT_DEATH`) goes to the player who died and to nobody else. It carries a sentence with what
   killed them, which the client translates as it does the server's other sentences.
-- `client/figures/combat_text.h` draws your hits beside the monster, a monster's damage over the player in
-  red, health given back in green and a new level in gold. Hits by other players are small and white. An
-  event kind from a newer server is ignored.
+- `client/figures/combat_text.h` draws your hits beside the monster or the player you struck, other damage
+  over the player in red, health given back in green and a new level in gold. Hits by other players on a
+  monster are small and white. An event kind from a newer server is ignored.
 - The numbers are upright digits in one flat color with an ink outline and a soft shadow. The number of your hit
-  lands beside the monster at 1.5 times its size, settles within 0.13 s, rises by 62 points and is gone at
+  lands beside the target at 1.5 times its size, settles within 0.13 s, rises by 62 points and is gone at
   1.1 s (`PoseOf`). Hits take turns at three places. A hit that takes the place of an earlier one on the same
-  monster has the earlier one leave within 0.1 s, which keeps a flurry readable.
+  target has the earlier one leave within 0.1 s, which keeps a flurry readable.
 - A hit is compared with the running average of your hits (`Popup::heavy`). Between 1.15 and 2.15 times that
   average the number grows from 50 to 80 points. It is white for a usual hit and gold above 1.4 times the average.
 - Damage to you, healing and levels land at 1.25 times their size, settle within 0.18 s and rise from 0.3 s to
@@ -658,7 +659,8 @@ player goes there and back with a `Move`, as in a handover ([Worlds](worlds.md#c
 | `Input` | `lobby`, 42 | Beside a game master's `battle`, the minutes of lobbies before the fight, where 0 opens it without them. Absent, the campus file's `lobby_minutes` |
 | `World` | `move`, 15 | A host, a port and a token, as a handover sends, to Campus Martius from the herald, and back to the world as it closes or as the Campus Martius instance stops |
 | `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your own part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. For an opening with lobbies, `lobby`, 6, holds the seconds to the fight, in the world and in Campus Martius, which are 0 once it has started, and `waiting`, 7, the players in each faction's lobby. Up to 150 bytes, which datagrams leave room for. Absent while closed |
-| `World` | `dungeon`, 61 | In a dungeon that closes, a `Dungeon` in your own part, with `left`, 1, the seconds until it does. Up to 6 bytes. Absent elsewhere |
+| `Input` | `use`, 73 | A device of the dungeon's current stage, from 1, once. The world checks the stage, that the device isn't in use, the distance and the walls between, and that you are alive (`Delve::Use`) |
+| `World` | `dungeon`, 61 | In a dungeon that closes or has [stages](dungeons.md#stages), a `Dungeon` in your own part, with `left`, 1, the seconds until it closes, `cleared`, 2, the stages behind you, `lit`, 3, a bit per device in use, `killed`, 4, the monsters killed for this stage, `used`, 5, the device used last, and `uses`, 6, how many uses there were. Absent elsewhere |
 | `Monster` | `faction`, 15 | The faction a unit of the field fights for, a standard's guardian or a tower, by its id, and none for a warden or other monsters. In all pieces, as it's two bytes on the few that have one |
 | `Arg` | `point`, 12 | A standard in Campus Martius, by its id in the campus file, in a sentence such as "$0 has taken the $1.", which the client names in its player's language |
 

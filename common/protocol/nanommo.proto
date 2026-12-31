@@ -164,6 +164,8 @@ message Input {
   uint32 harvest = 62;
   // Id of the cinematic that starts on the screen, or 0 once it is over.
   optional uint32 watch = 63;
+  // Device of the current stage in reach, from 1.
+  uint32 use = 73;
 }
 
 // Exact state of a player for their own prediction, see Air in
@@ -510,6 +512,8 @@ message Event {
   uint32 amount = 4;
   // What a player died of.
   Message message = 5;
+  // Player id of who struck a hurt player. 0 for a monster.
+  uint32 striker = 6;
 }
 
 message GroundItem {
@@ -929,8 +933,17 @@ message Battle {
 
 // The copy of a dungeon that the player is in.
 message Dungeon {
-  // Seconds until it closes.
+  // Seconds until it closes. Unset for one that stays open.
   uint32 left = 1;
+  // Stages of world.Land.stages that are cleared.
+  uint32 cleared = 2;
+  // Devices of the current stage in use, a bit for each from the lowest.
+  uint32 lit = 3;
+  // Monsters killed for the current stage.
+  uint32 killed = 4;
+  // Device that was used last, from 1, and how many uses there were in total.
+  uint32 used = 5;
+  uint32 uses = 6;
 }
 
 message FishAction {

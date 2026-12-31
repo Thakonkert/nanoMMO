@@ -30,6 +30,7 @@
 #include "client/scenery/borderland.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
+#include "client/scenery/castle/mechanisms.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/crossing.h"
 #include "client/scenery/doors.h"
@@ -38,6 +39,7 @@
 #include "client/scenery/fish.h"
 #include "client/scenery/flames.h"
 #include "client/scenery/flocks.h"
+#include "client/scenery/foliage.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground_map.h"
 #include "client/scenery/lamplight.h"
@@ -127,6 +129,13 @@ class LandScene {
   /// Stands a room in the land in place of its castle, or removes it.
   void set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks);
   bool has_hall() const { return hall_; }
+  /// Whether the land is a castle without an outside, which hides the sky, the
+  /// ground and the sea.
+  bool buried() const { return buried_; }
+  /// The state of its stages. The first one shows without motion.
+  void set_dungeon(const protocol::Dungeon& dungeon);
+  /// What Animate() started in a dungeon, for its sounds.
+  std::span<const Mechanisms::Heard> heard() const;
   /// Lights the pane of a terminal. The share goes from 0 to 1.
   void set_lit_pane(int terminal, float share);
 
@@ -295,6 +304,7 @@ class LandScene {
                  const RenderFrame& frame) const;
   /// nullopt for a node on corrupted ground.
   std::optional<Harvestable> Clear(std::optional<Harvestable> node) const;
+  void DrawLeaves(Foliage& foliage, const RenderFrame& frame) const;
   void DrawPlants(Undergrowth& undergrowth, const Grass* grass,
                   const Blight& blight, const RenderFrame& frame) const;
 
@@ -313,11 +323,17 @@ class LandScene {
   /// nullptr if the biome has no turf.
   std::unique_ptr<Grass> grass_;
   std::unique_ptr<Undergrowth> undergrowth_;
+  std::unique_ptr<Foliage> foliage_;
   Blight blight_;
   std::unique_ptr<Panes> panes_;
   std::unique_ptr<Castle> castle_;
   /// Whether castle_ is from set_hall().
   bool hall_ = false;
+  bool buried_ = false;
+  /// nullptr in a land without stages.
+  std::unique_ptr<Mechanisms> mechanisms_;
+  std::optional<protocol::Dungeon> dungeon_;
+  bool arranged_ = false;
   float indoors_ = 0.0f;
   /// Lowest and highest y of the player's current storey.
   Vector2 storey_{};

@@ -18,6 +18,8 @@ struct Popup {
   /// A monster's id, or else a player's.
   uint32_t unit = 0;
   bool monster = false;
+  /// The damage of one of your hits.
+  bool hit = false;
   Color color = WHITE;
   float scale = 1.0f;
   /// From 0 for a hit like your usual ones or lighter to 1 for one that's more
@@ -30,11 +32,11 @@ struct Popup {
 };
 
 /// How a number is drawn at its age. It lands large, settles and rises. Your
-/// hits on monsters rise at once and are gone after 1.1 s, and the others can
-/// be read before they rise.
+/// hits rise at once and are gone after 1.1 s, and the others can be read
+/// before they rise.
 ///
 /// ```
-///           your hits on monsters      the others
+///           your hits                  the others
 ///  scale    1.5 |.                     1.25 |.  ___
 ///               | '.                        | \/   ''--..
 ///             1 |   '-------.___  0.85    1 |            ''-- 0.85
@@ -47,8 +49,6 @@ struct PopupPose {
   float shown = 1.0f;
 };
 
-bool YourHit(const Popup& popup);
-
 PopupPose PoseOf(const Popup& popup);
 
 /// Apart from the drawing, which lets it be tested without a window.
@@ -56,7 +56,7 @@ class CombatText {
  public:
   /// In seconds.
   static constexpr float kLife = 1.5f;
-  /// Of your hits on monsters.
+  /// Of your hits.
   static constexpr float kYours = 1.1f;
 
   void Add(const protocol::Event& event, uint32_t you);
@@ -69,6 +69,7 @@ class CombatText {
   /// Your hits take turns at a few places, and a quick fourth one would be
   /// written over the first.
   void LeavePlaceTo(const Popup& hit);
+  void AddYourHit(Popup popup, uint32_t amount);
 
   std::vector<Popup> popups_;
   /// The average of your last hits, or 0 before the first.

@@ -97,6 +97,9 @@ Sentence SentenceOf(const absl::Status& status);
 /// Guild that proposes a war in this line of guild chat, or empty.
 std::string AsksToWar(const protocol::Chat& line);
 
+/// Player who asks for a trade in this line of the chat, or empty.
+std::string AsksToTrade(const protocol::Chat& line);
+
 /// Renders a message in English, for tests.
 std::string English(const protocol::Message& message, const Content& content);
 

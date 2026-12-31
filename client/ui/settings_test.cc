@@ -26,6 +26,7 @@ TEST(Settings, KeepsThemBetweenRuns) {
                    .full_screen = true},
       .ui = {.scale = 1.25f,
              .minimap_turns = true,
+             .compass = false,
              .chat_width = 420.0f,
              .chat_height = 260.0f,
              .chat_times = true,

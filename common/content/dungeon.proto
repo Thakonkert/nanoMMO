@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package nanommo.dungeon;
+
+// Offsets from the center of the land in meters, +x east, +z south.
+
+message Place {
+  float x = 1;
+  float z = 2;
+}
+
+// Something that the players inside use with F. It works while its stage is
+// the current one.
+message Device {
+  enum Kind {
+    BRAZIER = 0;
+    BELL = 1;
+  }
+  Kind kind = 1;
+  float x = 2;
+  float z = 3;
+  // Height of a bell in meters. Ignored for a brazier.
+  float size = 4;
+}
+
+// One goal of a dungeon. The stages follow each other, and the castle's doors
+// with an `after` open as they are cleared. Exactly one of `meet`, `kill` and
+// `devices` is set.
+message Stage {
+  // Shown on the board of the dungeon.
+  string goal = 1;
+  // NPC kind to talk to.
+  uint32 meet = 2;
+  // Monster kind, killed `count` times by anybody inside.
+  uint32 kill = 3;
+  uint32 count = 4;
+  // Cleared once all of them have been used.
+  repeated Device devices = 5;
+  // The devices have to be used in the order of the list. A wrong one resets
+  // them and calls `woken` monsters of the kind `wakes` around it.
+  bool in_order = 6;
+  uint32 wakes = 7;
+  uint32 woken = 8;
+  // Where the dead return to in this stage.
+  Place back = 9;
+  // The health of the `kill` monsters grows by this fraction for each player
+  // inside beyond the first, as the stage starts.
+  float per_player = 10;
+}

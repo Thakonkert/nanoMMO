@@ -166,12 +166,14 @@ class ChatWindow {
 
   ChatTab tab() const { return tab_; }
 
-  struct Choice {
-    std::string line;
-    bool send = false;
-  };
-  enum class NameAction { kWhisper, kTrade, kDuel, kInvite, kReport };
-  static Choice ChoiceFor(NameAction action, std::string_view name);
+  /// The player whose name was clicked, for a menu on them.
+  std::optional<std::string> TakeNamedPlayer() {
+    return std::exchange(picked_, std::nullopt);
+  }
+
+  /// Opens the window with `text` in the field, for the player to go on with.
+  void Begin(std::string_view text);
+
   void set_emotes(std::vector<std::string> emotes) {
     emotes_ = std::move(emotes);
   }
@@ -247,10 +249,8 @@ class ChatWindow {
                                         bool enter);
   void DrawLine(const protocol::Chat& line, const Content& content);
   void Tabs(const std::deque<protocol::Chat>& lines);
-  std::string picked_;
-  std::optional<std::string> chosen_;
+  std::optional<std::string> picked_;
 
-  void NameMenu();
   void Fill(std::string_view text);
   std::vector<std::string> emotes_;
 

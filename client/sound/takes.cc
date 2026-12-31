@@ -87,6 +87,8 @@ bool Takes::RunOne(std::unique_lock<std::mutex>& lock) {
   // the lock.
   Set& set = sets_.at(job.key);
   if (set.takes[job.at] != nullptr) {
+    // Finish() may wait for this last job.
+    changed_.notify_all();
     return true;
   }
   const uint32_t seed = set.seed + static_cast<uint32_t>(job.at);

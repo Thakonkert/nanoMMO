@@ -31,8 +31,12 @@ class Pieces {
  public:
   enum class Shape : uint8_t {
     kGem,
-    /// A blade of ice from y = 0 to 1, a unit across.
+    /// A broken spike of ice from y = 0 to 1, a unit across, with splinters
+    /// off its foot, and a thin one without them.
     kCrystal,
+    kIcicle,
+    /// A sliver of ice from y = 0 to 1, pointed at both ends.
+    kShard,
     /// These lie in the plane of x and z, along z, folded down the middle.
     kPetal,
     kLeaf,
@@ -69,7 +73,8 @@ class Pieces {
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color, const How& how = {});
   void Add(const std::array<Vector3, 3>& corners,
            const std::array<Color, 3>& colors, const How& how = {});
-  /// With a finish at each corner, for a face that crumbles from one side.
+  /// With a finish at each corner, for a face that crumbles from one side. A
+  /// clear one has a ridge between the corners whose colors have no alpha.
   void Add(const std::array<Vector3, 3>& corners,
            const std::array<Color, 3>& colors, const std::array<How, 3>& hows);
 
@@ -96,6 +101,9 @@ class Pieces {
     Vector3 normal;
     /// From 0 at the root to 1 at the tip.
     float along = 0.0f;
+    /// From 0 on a sharp ridge to 1 at the corner across from it. Clear pieces
+    /// draw a bright line along their ridges.
+    float off_ridge = 1.0f;
   };
 
   /// Corners of a clear piece in `clear_`.
@@ -108,6 +116,10 @@ class Pieces {
   void DrawStream(const VertexStream& stream) const;
 
   static std::vector<Corner> Corners(std::span<const Face> faces, bool upright);
+  /// Spikes of ice, each of which is a stack of rings that ends in a point.
+  struct Ring;
+  struct Spike;
+  static std::vector<Corner> Ice(std::span<const Spike> spikes);
   static std::vector<VertexStream::Attribute> Attributes();
   static std::array<uint8_t, 4> Bytes(const How& how);
 

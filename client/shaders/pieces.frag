@@ -3,6 +3,7 @@
 
 in vec3 normal;
 in vec3 color;
+in float offRidge;
 in vec4 how;
 in vec3 world;
 in float depth;
@@ -39,6 +40,7 @@ float Noise3(vec3 p) {
 }
 
 void main() {
+  float ridgeWide = max(fwidth(offRidge), 1e-4);
   float hem = 0.0;
   if (how.z < 0.998) {
     float grain = 0.6 * Noise3(world * 7.0) + 0.4 * Noise3(world * 21.0);
@@ -70,16 +72,26 @@ void main() {
   lit = mix(lit, color * 2.4, how.x) + color * 3.0 * hem * min(how.x * 9.0, 1.0);
   float shows = 1.0;
   if (how.w > 0.0) {
-    float edge = pow(1.0 - abs(dot(facing, view)), 1.6);
-    float gleam = pow(max(dot(reflect(-toward, facing), view), 0.0), 24.0);
-    // Veins of white in the ice, and a cloudy foot.
-    float vein = 1.0 - smoothstep(
-        0.0, 0.03, abs(Noise3(world * vec3(6.0, 2.5, 6.0)) - 0.5));
-    vec3 pale = mix(color, vec3(1.0), 0.6) * (0.7 * ambient + 0.75 * sunlight);
-    lit = mix(lit, pale, how.w * clamp(0.8 * edge + 0.55 * vein, 0.0, 1.0)) +
-          how.w * sunlight * gleam;
-    float body = gl_FrontFacing ? 0.34 : 0.22;
-    shows = mix(1.0, clamp(body + 0.6 * edge + 0.35 * vein + gleam, 0.0, 1.0),
+    float edge = pow(1.0 - abs(dot(facing, view)), 2.2);
+    float gleam = pow(max(dot(reflect(-toward, facing), view), 0.0), 40.0);
+    // A ridge is about a pixel and a half wide, and cracks run inside the ice.
+    // The deep color beside it shows it on pale ground.
+    float ridge = 1.0 - smoothstep(0.4, 1.6, offRidge / ridgeWide);
+    float flank = 1.0 - smoothstep(1.8, 4.2, offRidge / ridgeWide);
+    float crack = 1.0 - smoothstep(
+        0.0, 0.018, abs(Noise3(world * vec3(7.0, 2.2, 7.0)) - 0.5));
+    vec3 pale = mix(color, vec3(1.0), 0.7) * (0.75 * ambient + 0.8 * sunlight);
+    vec3 deep = color * color * (0.75 * ambient + 0.6 * sunlight);
+    lit = mix(lit, deep, how.w * 0.85 * max(edge, flank));
+    float white = clamp(0.95 * ridge + 0.4 * crack, 0.0, 1.0);
+    lit = mix(lit, pale, how.w * white) + how.w * sunlight * gleam;
+    float body = gl_FrontFacing ? 0.2 : 0.1;
+    // The far ridges show through the near walls, but fainter.
+    float line = gl_FrontFacing ? 0.75 : 0.35;
+    shows = mix(1.0,
+                clamp(body + max(0.6 * edge, 0.5 * line * flank) +
+                          line * ridge + 0.16 * crack + gleam,
+                      0.0, 1.0),
                 how.w);
   }
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);

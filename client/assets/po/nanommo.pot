@@ -15,7 +15,7 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 
@@ -31,6 +31,23 @@ msgstr ""
 #. The name of a frame of dark metal around a pane of black glass, which stands in the wild.
 #: client/app/hud.cc
 msgid "Standing glass"
+msgstr ""
+
+#. The F key at a bell, which "Bell" follows.
+#: client/app/hud.cc
+msgid "Toll"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Light"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Bell"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Brazier"
 msgstr ""
 
 #. $0 is a tool, as "a Pickaxe".
@@ -285,10 +302,6 @@ msgid "$0 for $1 s"
 msgstr ""
 
 #: client/ui/bag_window.cc
-msgid "Offered in the trade"
-msgstr ""
-
-#: client/ui/bag_window.cc
 msgid "Use"
 msgstr ""
 
@@ -306,6 +319,10 @@ msgstr ""
 
 #: client/ui/bag_window.cc
 msgid "Drop"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "Offered in the trade"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -332,6 +349,11 @@ msgstr ""
 
 #: client/ui/battle_board.cc
 msgid "Guild war"
+msgstr ""
+
+#. On the board of a dungeon whose bosses are all defeated.
+#: client/ui/battle_board.cc
+msgid "Cleared"
 msgstr ""
 
 #: client/ui/character_screen.cc
@@ -535,26 +557,6 @@ msgid "somewhere"
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "Whisper"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Trade"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Ask to duel"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Invite to the party"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "Report"
-msgstr ""
-
-#: client/ui/chat_window.cc
 msgid "[Guild]"
 msgstr ""
 
@@ -689,7 +691,7 @@ msgstr ""
 msgid "Duel"
 msgstr ""
 
-#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc
+#: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc client/ui/trade_window.cc
 msgid "Not now"
 msgstr ""
 
@@ -1922,6 +1924,30 @@ msgstr ""
 msgid "$0 asks you to join their party."
 msgstr ""
 
+#: client/ui/person_menu.cc
+msgid "Whisper"
+msgstr ""
+
+#: client/ui/person_menu.cc client/ui/trade_window.cc
+msgid "Trade"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Ask to duel"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Invite to the party"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Invite to the guild"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Report"
+msgstr ""
+
 #: client/ui/player_frame.cc
 msgid "$0 of $1, level $2"
 msgstr ""
@@ -2057,6 +2083,10 @@ msgstr ""
 
 #: client/ui/settings_page.cc
 msgid "Minimap"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Compass"
 msgstr ""
 
 #: client/ui/settings_page.cc
@@ -2527,6 +2557,14 @@ msgid "Tip"
 msgstr ""
 
 #: client/ui/trade_window.cc
+msgid "Trade?"
+msgstr ""
+
+#: client/ui/trade_window.cc
+msgid "$0 asks to trade."
+msgstr ""
+
+#: client/ui/trade_window.cc
 msgid "Trade with $0"
 msgstr ""
 
@@ -2796,7 +2834,7 @@ msgstr ""
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr ""
 
-#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/world/inventory.cc
+#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/net/player_actions.cc server/world/inventory.cc
 msgid "You're doing that too fast."
 msgstr ""
 
@@ -3148,7 +3186,7 @@ msgstr ""
 msgid "You're too far away from the gate."
 msgstr ""
 
-#: server/world/copies.cc server/world/townsfolk.cc server/world/world_helpers.h
+#: server/world/copies.cc server/world/delve.cc server/world/townsfolk.cc server/world/world_helpers.h
 msgid "You can't, while you're dead."
 msgstr ""
 
@@ -3158,6 +3196,26 @@ msgstr ""
 
 #: server/world/copies.cc
 msgid "The time in here is over, and you're outside the gate again."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "There's no use for that now."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "You're too far away for that."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "That's done already."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "That was the wrong one. Something wakes up."
+msgstr ""
+
+#: server/world/delve.cc
+msgid "All the doors in here are open now."
 msgstr ""
 
 #: server/world/dueling.cc server/world/trading.cc
@@ -3804,6 +3862,22 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: server/world/world_combat.cc
+msgid "The $0 has fallen."
+msgstr ""
+
+#. $1 is who took the most of its health.
+#: server/world/world_combat.cc
+msgid "The $0 has fallen to $1."
+msgstr ""
+
+#. $1 is who took the most of its health, and $2 how many others helped.
+#: server/world/world_combat.cc
+msgid "The $0 has fallen to $1 and $2 other."
+msgid_plural "The $0 has fallen to $1 and $2 others."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/world/world_combat.cc
 msgid "You were slain by a fighter of $0."
 msgstr ""
 
@@ -3952,6 +4026,36 @@ msgctxt "land"
 msgid "Crypt"
 msgstr ""
 
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Speak with the sexton"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Light the braziers in the maze"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Defeat the Bell Ringer"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Toll the bells, from the smallest to the largest"
+msgstr ""
+
+#. What the players in a dungeon have to do next.
+#: data/world.txtpb
+msgctxt "stage"
+msgid "Defeat the Buried King"
+msgstr ""
+
 #. A land's name, which "The $0" makes a title.
 #: data/world.txtpb
 msgctxt "land"
@@ -4035,6 +4139,12 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 15"
 msgid "in the grass past the crossroads"
+msgstr ""
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "behind the gate"
 msgstr ""
 
 #. A line of a cinematic.
@@ -5883,6 +5993,48 @@ msgctxt "monster 28"
 msgid "Wild Griffin"
 msgstr ""
 
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 29"
+msgid "Bell Ringer"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 29 skill 1"
+msgid "Passing Bell"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 29 skill 2"
+msgid "Hammer Sweep"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 30"
+msgid "Buried King"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 1"
+msgid "Royal Decree"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 2"
+msgid "Kingsguard Cleave"
+msgstr ""
+
+#. A monster's skill.
+#: data/monsters.txtpb
+msgctxt "monster 30 skill 3"
+msgid "Grave Lance"
+msgstr ""
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 1"
@@ -6055,6 +6207,18 @@ msgstr ""
 #: data/npcs.txtpb
 msgctxt "npc 16"
 msgid "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
+msgstr ""
+
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "Sexton"
+msgstr ""
+
+#. What an NPC says, over its quests.
+#: data/npcs.txtpb
+msgctxt "npc 17"
+msgid "I shut the doors below, and I can tell you how they open. Light the four braziers in the maze and the gate to the bells goes up. Get past the Ringer, and then toll the bells from the smallest to the largest. I tried another order once, and the whole floor got up."
 msgstr ""
 
 #. A quest's name.

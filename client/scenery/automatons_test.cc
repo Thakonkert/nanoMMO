@@ -205,7 +205,7 @@ TEST(Automatons, BardMovesUpTheNeckForHighNotes) {
 
 TEST(Automatons, CastleTurnsTheBardTowardTheGate) {
   for (const nanommo::world::Land& land : Files().world.lands()) {
-    if (!land.has_castle()) {
+    if (!land.has_castle() || land.castle().buried()) {
       continue;
     }
     const std::vector<nanommo::Placed> placed =

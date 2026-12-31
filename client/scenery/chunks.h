@@ -16,6 +16,7 @@
 #include "client/scenery/carpentry.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/lamplight.h"
+#include "client/scenery/leafage.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
 #include "common/content/world.pb.h"
@@ -106,6 +107,8 @@ struct Chunk {
 struct Scenery {
   std::vector<Chunk> chunks;
   std::vector<Trunk> trunks;
+  /// Of the trees, for Foliage.
+  std::vector<Leafage> leafage;
 };
 
 /// The land's chunks, with what its entry in the world file puts on it.

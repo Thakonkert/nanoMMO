@@ -42,6 +42,15 @@ world::Paving PavingOf(const Quarry& quarry, float cobble) {
   return paving;
 }
 
+void AddCobbles(Masonry& masonry, const CobbleBed& bed,
+                const world::Paving& paving) {
+  for (const Raised& raised : LayCobbles(bed, paving, Paved(paving))) {
+    for (const Face& face : raised.parts.fine) {
+      AddStone(masonry, face);
+    }
+  }
+}
+
 void AddCobbles(CastleModel& model, const CobbleBed& bed,
                 const world::Paving& paving, std::span<const Slab> slabs,
                 bool inside) {

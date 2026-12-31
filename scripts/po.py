@@ -449,6 +449,13 @@ def from_lands():
             entry.references = [LANDS]
             entry.extracted = ["A town's name."]
             found.append(entry)
+        for key, stage in land:
+            if key == "stages" and field(stage, "goal"):
+                entry = Entry(field(stage, "goal"), "stage")
+                entry.references = [LANDS]
+                entry.extracted = [
+                    "What the players in a dungeon have to do next."]
+                found.append(entry)
         crossing = field(field(land, "crossing", []), "name", "")
         if crossing:
             entry = Entry(crossing, "crossing")

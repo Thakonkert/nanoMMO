@@ -132,6 +132,9 @@ class Input {
   /// ```
   float Rising() const;
 
+  /// The right button went up on the world without having turned the camera.
+  bool ClickedMenu() const { return menu_clicked_; }
+
   /// A press of the left button on open ground, or a tap there. The button
   /// turns the camera while it is dragged from there, as the right one does. A
   /// trackpad's drag with three fingers is a drag of the left button.
@@ -181,6 +184,8 @@ class Input {
   /// Of PressGround().
   Press ground_;
   bool ground_clicked_ = false;
+  Press right_;
+  bool menu_clicked_ = false;
 #ifdef __EMSCRIPTEN__
   // Emscripten's GLFW rounds each wheel event up to a whole notch.
   bool listening_ = false;

@@ -123,6 +123,7 @@ kinds {
     low: 0.5
     color: 0xB48CFFFF
   }
+  respawn_ms: 120000
 }
 kinds {
   id: 4
@@ -574,6 +575,7 @@ kinds {
   loot { item: 22 chance: 0.1 }
   loot { item: 15 chance: 0.15 }
   gold { min: 3 max: 11 }
+  respawn_ms: 120000
 }
 # --8<-- [end:bone-hound]
 # --8<-- [start:grove-stag]
@@ -856,6 +858,7 @@ kinds {
   loot { item: 22 chance: 0.1 }
   loot { item: 3 chance: 0.4 }
   gold { min: 3 max: 11 }
+  respawn_ms: 120000
 }
 # --8<-- [end:grave-spider]
 # --8<-- [start:tomb-centipede]
@@ -884,6 +887,7 @@ kinds {
   loot { item: 3 chance: 0.5 }
   loot { item: 15 chance: 0.1 }
   gold { min: 3 max: 12 }
+  respawn_ms: 120000
 }
 # --8<-- [end:tomb-centipede]
 # --8<-- [start:plague-rat]
@@ -912,6 +916,7 @@ kinds {
   loot { item: 14 chance: 0.3 }
   loot { item: 3 chance: 0.3 }
   gold { min: 1 max: 7 }
+  respawn_ms: 120000
 }
 # --8<-- [end:plague-rat]
 
@@ -1021,6 +1026,163 @@ kinds {
 }
 # --8<-- [end:wild-griffin]
 
+# --8<-- [start:crypt-bosses]
+# Both rise again long after the Crypt has closed.
+kinds {
+  id: 29
+  name: "Bell Ringer"
+  level: 7
+  max_health: 1500
+  experience: 900
+  fight {
+    damage: 22
+    swing_ms: 2200
+    hit_ms: 1375
+    reach: 3.2
+    girth: 0.9
+    sight: 11
+    leash: 15
+    wander: 2
+  }
+  look {
+    body: "skeleton"
+    hunch: 30
+    height: 3.4
+    tint: 0xC9B48AFF
+    holds: 26
+    swing: 42
+  }
+  loot { item: 26 chance: 0.35 }
+  loot { item: 15 chance: 1 }
+  loot { item: 3 chance: 1 min: 4 max: 8 }
+  loot { item: 6 chance: 1 min: 1 max: 2 }
+  gold { min: 40 max: 80 }
+  skills {
+    id: 1
+    name: "Passing Bell"
+    shape: CIRCLE
+    size: 6.5
+    telegraph_ms: 2000
+    damage: 38
+    cooldown_ms: 11000
+    range: 4
+    low: 0.5
+    color: 0xE8B45AFF
+  }
+  skills {
+    id: 2
+    name: "Hammer Sweep"
+    shape: CONE
+    size: 6
+    arc: 110
+    telegraph_ms: 1700
+    damage: 34
+    cooldown_ms: 7000
+    range: 4
+    low: 0.5
+    color: 0xB48CFFFF
+  }
+  phases { health: 100 skills: [ 2 ] }
+  phases {
+    health: 65
+    skills: [ 1, 2 ]
+    adds { kind: 24 count: 4 }
+  }
+  phases {
+    health: 30
+    skills: [ 1, 2 ]
+    adds { kind: 3 count: 2 }
+  }
+  respawn_ms: 3600000
+}
+kinds {
+  id: 30
+  name: "Buried King"
+  level: 9
+  max_health: 3000
+  experience: 2400
+  fight {
+    damage: 28
+    swing_ms: 2000
+    hit_ms: 1250
+    reach: 3.8
+    girth: 1
+    sight: 13
+    leash: 30
+    wander: 1
+  }
+  look {
+    body: "skeleton"
+    material: PLATE
+    height: 3.8
+    tint: 0xB9A06AFF
+    holds: 23
+    swing: 42
+  }
+  loot { item: 23 chance: 0.35 }
+  loot { item: 45 chance: 0.2 }
+  loot { item: 46 chance: 0.2 }
+  loot { item: 47 chance: 0.2 }
+  loot { item: 48 chance: 0.2 }
+  loot { item: 7 chance: 1 min: 1 max: 2 }
+  loot { item: 3 chance: 1 min: 6 max: 12 }
+  gold { min: 120 max: 220 }
+  skills {
+    id: 1
+    name: "Royal Decree"
+    shape: CIRCLE
+    size: 9
+    telegraph_ms: 3000
+    damage: 60
+    cooldown_ms: 18000
+    range: 9
+    color: 0xFF3B5CFF
+  }
+  skills {
+    id: 2
+    name: "Kingsguard Cleave"
+    shape: CONE
+    size: 7.5
+    arc: 120
+    telegraph_ms: 1800
+    damage: 42
+    cooldown_ms: 7000
+    range: 4.5
+    low: 0.5
+    color: 0xE8B45AFF
+  }
+  skills {
+    id: 3
+    name: "Grave Lance"
+    shape: CONE
+    size: 15
+    arc: 28
+    telegraph_ms: 2200
+    damage: 50
+    cooldown_ms: 12000
+    range: 15
+    color: 0x4FD6FFFF
+  }
+  phases { health: 100 skills: [ 2 ] }
+  phases {
+    health: 70
+    skills: [ 2, 3 ]
+    adds { kind: 3 count: 3 }
+  }
+  phases {
+    health: 40
+    skills: [ 1, 2, 3 ]
+    adds { kind: 13 count: 4 }
+  }
+  phases {
+    health: 15
+    skills: [ 1, 2, 3 ]
+    adds { kind: 3 count: 4 }
+  }
+  respawn_ms: 3600000
+}
+# --8<-- [end:crypt-bosses]
+
 # --8<-- [start:homes]
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
@@ -1061,15 +1223,87 @@ spawns { kind: 14 land: "Meadows" x: 83.7 z: -75.7 storey: 2 }
 spawns { kind: 14 land: "Meadows" x: 70 z: -104 storey: 2 }
 spawns { kind: 14 land: "Meadows" x: 156.4 z: -115.9 storey: 2 }
 spawns { kind: 14 land: "Meadows" x: -47.6 z: -78 storey: 2 }
+# Of the Crypt, by the rooms from the way in to the king.
+spawns { kind: 24 land: "Crypt" x: -9 z: -14.6 }
+spawns { kind: 24 land: "Crypt" x: -12.8 z: -15.8 }
+spawns { kind: 24 land: "Crypt" x: -9.6 z: -18 }
+spawns { kind: 24 land: "Crypt" x: -13.6 z: -17 }
+spawns { kind: 24 land: "Crypt" x: -3 z: -29 }
+spawns { kind: 22 land: "Crypt" x: 9 z: -14 }
+spawns { kind: 22 land: "Crypt" x: 12.6 z: -15.4 }
+spawns { kind: 22 land: "Crypt" x: 10 z: -17 }
+spawns { kind: 3 land: "Crypt" x: -1.6 z: -17.6 }
+spawns { kind: 3 land: "Crypt" x: 2 z: -22 }
+spawns { kind: 3 land: "Crypt" x: -2.4 z: -33 }
+spawns { kind: 3 land: "Crypt" x: 1.6 z: -38.6 }
+spawns { kind: 3 land: "Crypt" x: 9 z: -37 }
+spawns { kind: 3 land: "Crypt" x: 13 z: -32.6 }
+spawns { kind: 23 land: "Crypt" x: -12 z: -32 }
+spawns { kind: 23 land: "Crypt" x: -19 z: -37 }
+spawns { kind: 3 land: "Crypt" x: -6 z: -75.6 }
+spawns { kind: 3 land: "Crypt" x: -3 z: -60.6 }
+spawns { kind: 3 land: "Crypt" x: 15 z: -72.6 }
+spawns { kind: 3 land: "Crypt" x: 30 z: -51.6 }
+spawns { kind: 24 land: "Crypt" x: -22.93 z: -78.01 }
+spawns { kind: 23 land: "Crypt" x: 17.82 z: -84.86 }
+spawns { kind: 3 land: "Crypt" x: -24.23 z: -53.52 }
+spawns { kind: 23 land: "Crypt" x: -31.1 z: -47.8 }
+spawns { kind: 3 land: "Crypt" x: 19.04 z: -48.4 }
+spawns { kind: 3 land: "Crypt" x: 13.1 z: -61.66 }
+spawns { kind: 3 land: "Crypt" x: 29.31 z: -59.51 }
+spawns { kind: 24 land: "Crypt" x: -11.78 z: -72.43 }
+spawns { kind: 3 land: "Crypt" x: -31.01 z: -67.38 }
+spawns { kind: 22 land: "Crypt" x: -6.13 z: -55.68 }
+spawns { kind: 22 land: "Crypt" x: -17.76 z: -47.87 }
+spawns { kind: 23 land: "Crypt" x: -12.25 z: -49.54 }
+spawns { kind: 24 land: "Crypt" x: -12.64 z: -54.3 }
+spawns { kind: 3 land: "Crypt" x: 10.93 z: -72.89 }
+spawns { kind: 3 land: "Crypt" x: 24.27 z: -73.42 }
+spawns { kind: 24 land: "Crypt" x: -5.81 z: -65.87 }
+spawns { kind: 22 land: "Crypt" x: 29.2 z: -78.85 }
+spawns { kind: 3 land: "Crypt" x: 30.28 z: -85.02 }
+spawns { kind: 24 land: "Crypt" x: 29.4 z: -66.36 }
+spawns { kind: 3 land: "Crypt" x: -29.5 z: -79.35 }
+spawns { kind: 3 land: "Crypt" x: 24.28 z: -84.48 }
+spawns { kind: 3 land: "Crypt" x: -23.59 z: -72.85 }
+spawns { kind: 24 land: "Crypt" x: 23.96 z: -67.53 }
+spawns { kind: 3 land: "Crypt" x: 23 z: -61.46 }
+spawns { kind: 22 land: "Crypt" x: 18.03 z: -67.14 }
+spawns { kind: 24 land: "Crypt" x: -17.47 z: -84.84 }
+spawns { kind: 24 land: "Crypt" x: 5.83 z: -59.71 }
+spawns { kind: 24 land: "Crypt" x: 17.98 z: -54.56 }
+spawns { kind: 24 land: "Crypt" x: -17.06 z: -71.55 }
+spawns { kind: 23 land: "Crypt" x: -18.82 z: -78.65 }
+spawns { kind: 3 land: "Crypt" x: 6.34 z: -78.35 }
+spawns { kind: 3 land: "Crypt" x: -12.94 z: -85.23 }
+spawns { kind: 22 land: "Crypt" x: -11.09 z: -66.05 }
+spawns { kind: 22 land: "Crypt" x: -12.95 z: -78.79 }
+spawns { kind: 23 land: "Crypt" x: -24.55 z: -49.6 }
+spawns { kind: 23 land: "Crypt" x: -12.48 z: -60.53 }
+spawns { kind: 29 land: "Crypt" x: 0 z: -102 }
+spawns { kind: 3 land: "Crypt" x: -9 z: -112 }
+spawns { kind: 3 land: "Crypt" x: 9 z: -112 }
+spawns { kind: 13 land: "Crypt" x: -1.6 z: -122 }
+spawns { kind: 13 land: "Crypt" x: 1.8 z: -125 }
+spawns { kind: 13 land: "Crypt" x: -1.4 z: -130 }
+spawns { kind: 13 land: "Crypt" x: 1.6 z: -133.6 }
+spawns { kind: 13 land: "Crypt" x: -1.8 z: -137 }
+spawns { kind: 3 land: "Crypt" x: -11 z: -156 }
+spawns { kind: 3 land: "Crypt" x: 11 z: -156 }
+spawns { kind: 3 land: "Crypt" x: -11 z: -165 }
+spawns { kind: 3 land: "Crypt" x: 11 z: -165 }
+spawns { kind: 3 land: "Crypt" x: -11 z: -174 }
+spawns { kind: 3 land: "Crypt" x: 11 z: -174 }
+spawns { kind: 13 land: "Crypt" x: -3 z: -152 }
+spawns { kind: 13 land: "Crypt" x: 3 z: -152 }
+spawns { kind: 30 land: "Crypt" x: 0 z: -184 }
 
 camps { kind: 1 land: "Ashlands" count: 28 }
 camps { kind: 2 land: "Ashlands" count: 56 }
-camps { kind: 3 land: "Crypt" count: 36 }
 camps { kind: 8 land: "Meadows" count: 58 }
 camps { kind: 10 land: "Meadows" count: 23 }
 camps { kind: 11 land: "Ashlands" count: 16 }
 camps { kind: 12 land: "Ashlands" count: 16 }
-camps { kind: 13 land: "Crypt" count: 16 }
 camps { kind: 14 land: "Meadows" count: 19 }
 camps { kind: 15 land: "Meadows" count: 19 }
 camps { kind: 16 land: "Meadows" count: 12 }
@@ -1078,9 +1312,6 @@ camps { kind: 18 land: "Meadows" count: 6 }
 camps { kind: 19 land: "Ashlands" count: 14 }
 camps { kind: 20 land: "Ashlands" count: 12 }
 camps { kind: 21 land: "Ashlands" count: 14 }
-camps { kind: 22 land: "Crypt" count: 14 }
-camps { kind: 23 land: "Crypt" count: 12 }
-camps { kind: 24 land: "Crypt" count: 16 }
 camps { kind: 25 land: "Meadows" count: 16 }
 # --8<-- [end:homes]
 

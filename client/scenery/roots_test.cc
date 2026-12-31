@@ -65,10 +65,9 @@ void EachTree(const Visit& visit) {
     const nanommo::Terrain terrain = LandAt(world, land);
     const nanommo::world::Land own = nanommo::LandOf(world, land);
     for (const nanommo::Tree& tree : terrain.trees()) {
-      std::vector<nanommo::Face> faces;
-      const nanommo::Butt butt =
-          nanommo::AddWildTree(faces, WildOf(own, tree), tree, terrain);
-      visit(terrain, tree, butt, faces);
+      const nanommo::GrownTree grown =
+          nanommo::GrowWildTree(WildOf(own, tree), tree, terrain);
+      visit(terrain, tree, grown.butt, grown.faces);
     }
   }
 }

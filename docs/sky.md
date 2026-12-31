@@ -22,7 +22,7 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
 - The stars turn over the night, with the moon, round a pole 30° over the horizon. `sky.frag` turns the way the camera looks
   before it cuts the sky into the stars' cells, and draws the milky way as a band of smooth noise with
   darker lanes through it, on the same turning sky.
-- A biome with an `aurora`, as the Crypt has, gets curtains of light in the sky while the stars are out.
+- A biome with an `aurora` gets curtains of light in the sky while the stars are out.
   The shader steps through 9 heights of a sheet folded by noise, which it does for the pixels of the
   sky alone, and colors them from the biome's `low` to its `high`.
 - A rainbow stands opposite the sun after rain, once the rain has stopped and while the ground is wet,
@@ -98,7 +98,7 @@ the atmosphere from it each frame.
   bring back the warm colors round them.
 - At night stars come out on the sky ball, a few per cell of the sky seen from below, bright enough
   to bloom, twinkling at their own phases. Weather that covers the sky hides them.
-- The Crypt keeps its night and moon, with stars out when the mist allows.
+- The Crypt is under the ground and has no sky ([Dungeons](dungeons.md#on-screen)).
 - The windows, lanterns and arrow slits of a town's buildings light up warm from dusk to dawn
   ([Buildings](buildings.md#buildings)).
 - Day and night, in the Graphics settings, turns it off, fixing the land at its day.
@@ -141,9 +141,9 @@ which also covers the low sky (`veil` in `sky.frag`), brown under ash and red un
   redraw each shade twice.
 - The Ashlands get ash (grey tumbling flakes) and fire (trailing embers that burst into sparks and
   spread a ring of light on lava).
-- Glows are round additive lights fading to zero at the edge. Wisps drift in the Crypt, and sparks rise
-  off the Ashlands' lava, more at night. They sit in ground cells around the camera, placed by a hash
-  of the cell, which keeps them fixed as the camera moves.
+- Glows are round additive lights fading to zero at the edge. Sparks rise off the Ashlands'
+  lava, more at night. They sit in ground cells around the camera, placed by a hash of the cell, which
+  keeps them fixed as the camera moves.
 - Motes drift in the air round the camera in all weathers, from the biome's `motes` in the
   [world file](world.md#biomes), as pollen in the Meadows, sparks rising off the Ashlands, dust in the
   Crypt and blue sparks over Campus Martius. They fill a box 26 m wide a little ahead of the camera,

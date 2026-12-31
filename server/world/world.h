@@ -33,6 +33,7 @@
 #include "server/world/battlefield.h"
 #include "server/world/blights.h"
 #include "server/world/bodies.h"
+#include "server/world/delve.h"
 #include "server/world/dueling.h"
 #include "server/world/guild_wars.h"
 #include "server/world/history.h"
@@ -70,6 +71,7 @@ struct Thinking {
 ///    +-- Quests        taken, counted, turned in
 ///    +-- Audience      cinematics, and the shelter while one plays
 ///    +-- Battlefield   standards and towers of Campus Martius
+///    +-- Delve         stages of a dungeon, which open its doors
 ///    |
 ///    +--> Scene        ground, players, clock, notices, events
 /// ```
@@ -93,6 +95,14 @@ class World {
 
   /// Meters.
   static constexpr float kAddsAround = 3.0f;
+
+  /// Least time until a monster of a dungeon with stages is back.
+  static constexpr std::chrono::seconds kRoomStaysClear{180};
+
+  /// Until the body of a monster that a wrong device woke is gone.
+  static constexpr std::chrono::seconds kWokenLies{20};
+  /// Directions around the device that are tried for them.
+  static constexpr int kPlacesToWake = 24;
 
   /// Percent of a boss's health a player must deal for its rewards.
   static constexpr int kEnoughHelp = 5;
@@ -133,7 +143,14 @@ class World {
   Battlefield& battlefield() { return battlefield_; }
   const Battlefield& battlefield() const { return battlefield_; }
 
+  Delve& delve() { return delve_; }
+  const Delve& delve() const { return delve_; }
+
   void Join(uint32_t id, Player player);
+
+  /// After its monsters have spawned.
+  void SetStages(const world::Land& land,
+                 std::shared_ptr<const StageGrounds> grounds);
 
   void AddFire(Position at) { fires_.push_back(at); }
 
@@ -322,10 +339,16 @@ class World {
 
   void Shift(Monster& monster, float dx, float dz);
   void CallAdds(uint32_t id, std::size_t phase);
+  /// Opens the doors of a cleared stage, and calls what a wrong device wakes.
+  void Explore();
+  /// Gives the monsters to kill in this stage more health for more players.
+  void Toughen();
   /// Rolls the corruption of a monster that spawns, at full health.
   void Corrupt(Monster& monster);
   void Announce(const Monster& boss,
                 const std::function<Sentence(Part boss)>& news);
+  /// The fall of a boss of a dungeon, which closes before the boss is back.
+  void AnnounceLast(const Monster& boss, const Player* most, int helped);
   void Hit(Monster& monster);
   /// Applies armor, at least 1 damage.
   void Hit(uint32_t id, Player& player, uint32_t kind, int blow);
@@ -366,6 +389,7 @@ class World {
   Quests quests_{scene_, townsfolk_};
   Audience audience_{scene_};
   Battlefield battlefield_{scene_};
+  Delve delve_{scene_};
 
   std::vector<Position> fires_;
   std::vector<Blights> blights_;

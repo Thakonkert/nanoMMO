@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <optional>
 
 #include "server/world/walking.h"
 
@@ -53,6 +54,16 @@ const Gate* GateTaken(int land, float x, float z, bool together) {
   const Gate* gate = GateInReach(land, x, z, kPassageReach + kPassageLead);
   return gate != nullptr && (together || !Lands()[gate->to].dungeon) ? gate
                                                                      : nullptr;
+}
+
+Rejoins RejoinsAt(bool delves, std::optional<int> seen_in) {
+  if (delves) {
+    return Rejoins::kPlayer;
+  }
+  if (!seen_in) {
+    return Rejoins::kWaits;
+  }
+  return Lands()[*seen_in].dungeon ? Rejoins::kTown : Rejoins::kPlayer;
 }
 
 KeepingUp AtARun(Place place, float x, float z) {

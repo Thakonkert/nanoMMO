@@ -56,11 +56,30 @@ float FlatNoise(vec2 p) {
 }
 
 // The ground's tone at a place, in broad patches of three, which the grass on
-// it shares.
+// it shares. They're twice as strong by moonlight, where dark tones lie close.
 float FlatPatch(vec2 at) {
   float broad = FlatNoise(at / 13.0) + 0.45 * FlatNoise(at / 4.7 + 11.0);
-  return 1.0 + 0.075 * smoothstep(0.93, 0.95, broad) -
-         0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
+  return 1.0 + (1.0 + stylePrint.w) *
+                   (0.075 * smoothstep(0.93, 0.95, broad) -
+                    0.085 * (1.0 - smoothstep(0.52, 0.54, broad)));
+}
+
+// A color in the light at a place, under thin clouds that pass the moon. Silver
+// pools some 30 m wide drift over a land in deep blue, and snow and plaster get
+// no brighter than kMost in them. No change while the sun is up.
+vec3 FlatMoonlight(vec3 light, vec2 at) {
+  const float kMost = 0.8;
+  if (stylePrint.w <= 0.0) {
+    return light;
+  }
+  vec2 over = at - styleClock * vec2(0.55, 0.25);
+  float broad =
+      0.7 * FlatNoise(over / 34.0) + 0.3 * FlatNoise(over / 11.0 + 7.0);
+  vec3 drawn = mix(vec3(0.6, 0.68, 0.84), vec3(1.0),
+                   smoothstep(0.36, 0.46, broad));
+  drawn = mix(drawn, vec3(1.62, 1.6, 1.5), smoothstep(0.54, 0.6, broad));
+  float most = max(1.0, kMost / max(max(light.r, light.g), max(light.b, 0.01)));
+  return light * mix(vec3(1.0), min(drawn, vec3(most)), stylePrint.w);
 }
 
 // Damp and dry patches of bare ground and turf, which multiply their color, and
@@ -150,6 +169,25 @@ const float kOwnHue = 0.6;
 // How light a creature's color gets.
 const float kMostMatte = 0.86;
 
+// How much fresher the green of a crown is.
+const vec3 kFresh = vec3(0.9, 1.06, 0.88);
+
+// The inks of a crown in the light and in the shade. An autumn crown is the
+// accent's, and the rest are the foliage's.
+void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
+  // By moonlight, which shows little color, it's nearly as dark as they are.
+  float turned_red =
+      smoothstep(0.0, 0.25, own.r - own.g) * (1.0 - 0.85 * stylePrint.w);
+  vec3 red;
+  vec3 red_shade;
+  PrintInk(own, kFoliage, stylePrint.x, light, shade);
+  light = PrintHue(light, own, kFoliage, kOwnHue);
+  shade = PrintHue(shade, own, kFoliage, kOwnHue);
+  PrintInk(own, kAccent, stylePrint.x, red, red_shade);
+  light = mix(light, red, turned_red);
+  shade = mix(shade, red_shade, turned_red);
+}
+
 // `own` is the surface's color unlit, as it is among its neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
@@ -189,15 +227,17 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       // A crown's edge between light and shade is clumped, as its leaves are,
       // and its green is fresher.
       past += 0.55 * (StyleNoise(at * 0.8) - 0.5);
-      own *= vec3(0.9, 1.06, 0.88);
+      own *= kFresh;
     }
   } else {
     if (facing.y > 0.75) {
       own *= FlatPatch(at.xz);
     }
     if (Printed()) {
-      // The ground is in the light for as long as the sun is up.
-      key = normalize(vec3(sun.x, max(sun.y, 0.45), sun.z));
+      // The ground is in the light for as long as the sun is up. A moon comes
+      // in lower, for hills to have a dark side.
+      key = normalize(
+          vec3(sun.x, max(sun.y, mix(0.45, 0.28, stylePrint.w)), sun.z));
     }
   }
   float form = dot(turned, key) + past;
@@ -228,16 +268,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                        smoothstep(30.0, 80.0, away));
     }
     if (kind == kLeaves) {
-      // An autumn crown is the accent's, and the rest are the foliage's.
-      float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
-      vec3 red;
-      vec3 red_shade;
-      PrintInk(own, kFoliage, stylePrint.x, light, shade);
-      light = PrintHue(light, own, kFoliage, kOwnHue);
-      shade = PrintHue(shade, own, kFoliage, kOwnHue);
-      PrintInk(own, kAccent, stylePrint.x, red, red_shade);
-      light = mix(light, red, turned_red);
-      shade = mix(shade, red_shade, turned_red);
+      FlatCrown(own, light, shade);
     } else if (kind == kCreeper) {
       PrintInk(own, kFoliage, stylePrint.x, light, shade);
       light = PrintHue(light, own, kFoliage, kOwnHue);
@@ -249,6 +280,10 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   }
   light *= worn;
   shade *= worn;
+  if (stylePrint.w > 0.0) {
+    // A figure takes less of it, and stays readable in the dark.
+    light = mix(light, FlatMoonlight(light, at.xz), kind == kFigure ? 0.3 : 1.0);
+  }
   if (kind == kLand && facing.y > 0.6) {
     vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, away),
                       smoothstep(0.6, 0.8, facing.y));
@@ -298,6 +333,35 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   return shown + own * FlatGlow(lamps) + aglow;
 }
 
+// A leaf of a crown, in one tone but for its fold. `stands` is as foliage.vert
+// has it, and `snow` is the color of the snow and whether it lies there.
+vec3 FlatLeaf(vec3 own, vec4 stands, vec4 lamps, vec4 snow) {
+  own = mix(own * kFresh, snow.rgb, snow.a);
+  vec3 light = own * styleLight;
+  vec3 shade = own * StyleShade();
+  if (Printed()) {
+    if (snow.a > 0.5) {
+      PrintInks(own, stylePrint.x, light, shade);
+    } else {
+      FlatCrown(own, light, shade);
+    }
+  }
+  float form = stands.x;
+  float tone = smoothstep(-0.02, 0.02, form);
+  // The leaves on top catch the most light, and those underneath the least.
+  light *= 1.0 + 0.15 * smoothstep(0.86, 0.9, form) + 0.35 * stands.w;
+  shade *= 1.0 - 0.18 * smoothstep(0.3, 0.34, -form);
+  vec3 shown = mix(shade, light, tone);
+  // Darker toward the foot, which the leaves above it shade.
+  shown *= mix(0.8, 1.05, smoothstep(0.05, 0.6, stands.z));
+  shown *= stands.y < 0.0 ? 1.05 : 0.95;
+  // An autumn crown has gold among its red.
+  float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
+  shown *= 1.0 + (1.0 - snow.a) * lamps.w *
+                     mix(vec3(0.09, 0.05, -0.06), vec3(0.02, 0.34, 0.1), turned_red);
+  return shown + own * FlatGlow(lamps.rgb);
+}
+
 // How much of the fog's color a place takes, from 0 to 1. `high` is how far
 // over the sea the place is and `away` how far from the camera, in meters.
 // The far land lies in flat layers, each lighter and bluer than the one before
@@ -337,7 +401,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
       light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
       shade = PrintHue(shade, mass.rgb, kFoliage, kOwnHue * leafy);
     }
-    return mix(shade, light, tone) + mass.rgb * FlatGlow(lamps);
+    return mix(shade, FlatMoonlight(light, where), tone) +
+           mass.rgb * FlatGlow(lamps);
   }
   vec3 turf = mass.rgb * FlatPatch(where);
   // The blade's own, which is the same all the way up it.
@@ -371,7 +436,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
     }
 #endif
   }
-  return mix(shade, light, tone) + own * FlatGlow(lamps);
+  return mix(shade, FlatMoonlight(light, where), tone) + own * FlatGlow(lamps);
 }
 
 // `water` is its color lit. Flat steps turn the light on it into shapes, with
@@ -518,8 +583,9 @@ void FlatCumulus(vec3 horizon, vec3 clouds, out vec3 bright, out vec3 shade) {
 vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
              float clear) {
   float up = smoothstep(0.0, 0.6, max(look.y, 0.0));
-  float stepped = 0.4 * smoothstep(0.13, 0.16, up) +
-                  0.6 * smoothstep(0.46, 0.5, up);
+  // Soft enough that a step doesn't show as a ring round the zenith.
+  float stepped = 0.4 * smoothstep(0.04, 0.3, up) +
+                  0.6 * smoothstep(0.26, 0.8, up);
   // A little paler below and deeper above than the sky's own, for the steps
   // to show.
   vec3 own = mix(horizon, zenith, up);

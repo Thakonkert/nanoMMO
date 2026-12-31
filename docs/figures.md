@@ -573,7 +573,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | While the monster moves | `LETTER`, `HOLE`, `PULL`, `ARCS` and `LIGHT` go with it, and the others stay |
 | Pieces | Fewer at each, with 0.89 of `count` for two monsters and 0.63 for six |
 
-![Frost Nova lays a flake of ice with clear crystals under each of four skeletons around the player](screens/frost-nova.webp)
+![Frost Nova lays a clear sheet of ice with broken edges and jagged spikes under each of four skeletons around the player](screens/frost-nova.webp)
 
 ![Strike cuts from right to left, and a wave of air flies on past the skeleton that it hit](screens/strike-wave.webp)
 
@@ -597,7 +597,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `SHOCK` | A wave that bends the picture behind it, leans the grass outward and rings the water | `arts.cc` |
 | `PUFFS`, `FLAMES` | Dust that rolls out over the ground, in the color of the ground at the place (`DustOn`) unless it has a color or `shades`, and small fires spread over the skill's arc | `arts.cc` |
 | `FRACTURE` | The ground in slabs between `count` cracked spokes, tipped `up` meters, or cracks filled with gold where `up` is 0 | `showpieces.cc` |
-| `SNOWFLAKE` | A flake with six equal arms, a different one per cast, whose tips stand up in crystals of clear ice. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each crystal into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
+| `SNOWFLAKE` | A flake with six arms, a different one per cast, on a clear sheet of ice with a broken outline. Its tips stand up in jagged spikes of clear ice, which lean outward and are up to 1.6 times their base height toward the rim. With `drawn_ms`, its lines grow out from the middle as the blade passes over them for that long, and the ice rises after. A `count` breaks each spike into that many shards after `for_ms`, and without one they dissolve | `showpieces.cc` |
 | `FIREBIRD` | A bird of fire that flies `size` meters with its wings beating. With `drawn_ms`, the outline of its wings is drawn in front of the player first, and it flies off after that | `showpieces.cc` |
 | `LIGHTNING`, `ROOTS` | A forked bolt, and the branched figure that lightning burns into the ground | `showpieces.cc` |
 | `THUNDER` | A jagged bolt out of the sky, about `size` meters wide with `count` branches, that strikes three times, with threads of the first of the `shades` wound around it | `thunder.cc` |
@@ -617,7 +617,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, as a `STONE` has without a color, and a `SCRAP` burns with a tail | `blasts.cc` |
 | `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
 | `SHELL`, `GEODE` | Plates of stone that rise out of the ground and close into a ball, and the ball broken open, with the bands of an agate in its edges and `count` crystals standing in it | `geode.cc` |
-| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day | `fx.cc` |
+| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day, with the [rays](#rays) of a heavy blow | `fx.cc`, `rays.cc` |
 | `FLASH` | An impact frame for the caster alone, the whole picture in `color` and the first of the `shades` for `for_ms`, as strong as the Heavy blows setting, and left out at 0% | `combine.frag` |
 
 - An art goes on for `for_ms` and then has `stay_ms` to settle and dissolve. A cast is kept until its
@@ -627,8 +627,11 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
   all frame rates and in captures.
 - What is drawn goes into two batches. `Pieces` (`client/figures/pieces.h`) are solid, low-poly shapes
   with flat faces, such as petals, crystals, slabs and stones, which are lit, cast shadows, show in the
-  water and burn away from their edges like paper. Those with a `clear` above 0, such as the crystals of ice, are
-  blended over what's behind them, sorted from the camera, with the far walls drawn before the near ones. `Strokes` (`client/figures/strokes.h`) are light and
+  water and burn away from their edges like paper. Those with a `clear` above 0, such as the spikes of ice, are
+  blended over what's behind them, sorted from the camera, with the far walls drawn before the near ones. They
+  leave no depth and lower the outline mark of what's behind them, which keeps dark outlines off the ice. Their
+  ridges are bright lines about 1.5 pixels wide at all distances, beside a deeper blue that shows them on pale
+  ground. `Strokes` (`client/figures/strokes.h`) are light and
   ink, drawn last without hiding what's behind them. One shader draws all the styles of a batch, which
   takes a draw call per pass however many skills go off.
 - What lies on the ground has relief from `client/figures/relief.h`, which draws a cross-section out along
@@ -645,8 +648,8 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
   outwards, `Crack` splits a disc into slabs that share their corners, and `StarPolygon` gives the
   corners of {n/k} in the order they're drawn.
 - A shock goes to two places. `Fx::DrawBends` writes it into the heat buffer, where `combine.frag` moves
-  the picture along the wave, and `Fx::TakeShocks` hands it over once per art to the water's ripples or
-  to the flakes of the biome. `Fx::Press` lays the grass down under a snowflake or broken ground.
+  the picture along the wave, and `Fx::TakeShocks` hands it over once per art, within 0.15 s of its start, to
+  the water's ripples or to the flakes of the biome. `Fx::Press` lays the grass down under a snowflake or broken ground.
 - In a crowd the casts further from the camera draw fewer pieces and burn less brightly, except for the
   player's own, and at most four casts light the ground.
 - Swings and skills also leave a thin ribbon of air behind the tip of the weapon while it moves faster
@@ -655,6 +658,21 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 - The strokes of a letter are polylines in a box a unit tall, from `common/content/glyphs.cc`, which has
   Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω. A letter turns sharply where the pen is lifted, and a straight stroke
   bows a little, as a wrist does. `ParseSkills` refuses a letter that the table hasn't got.
+
+#### Rays
+
+A heavy blow throws out light that reaches past its own art (`client/figures/rays.h`), which is what a group sees of
+each other across a fight. It comes from the `LIGHT` art of the skill, in its color and at its place, as the light
+peaks. How heavy the blow is follows from the `stay_ms` in which the light goes out.
+
+| Part | With a `stay_ms` from | What it is | Lasts |
+|---|---|---|---|
+| Rays | 280 | 8 to 18 straight needles in all directions above the ground, 11 m long at the most, with a white core that stays wider than a pixel from afar | 0.4 s |
+| Ribbons | 330 | Two strokes of a brush that swing out to 4.3 m on opposite slopes | 0.55 s |
+| Pillar | 450 | A column of 7.5 to 10 m in two flat tones that narrows to a thread, with five thin ones beside it | 0.55 s |
+
+Thrust, Strike and Overhead Cut stay below these times, since they land about once a second. In a crowd the
+casts of other players throw fewer rays, as their arts have fewer pieces.
 
 #### Hits
 

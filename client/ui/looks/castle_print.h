@@ -18,6 +18,9 @@ struct CastlePrint {
   std::optional<float> level;
 };
 
+/// Of the courts, in meters above the sea.
+float CourtLevel(const Terrain& land);
+
 /// Floor height of the storey, meters above the sea. nullopt outdoors.
 std::optional<float> LevelAt(const Terrain& land, Vector3 at);
 

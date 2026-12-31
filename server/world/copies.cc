@@ -36,13 +36,6 @@ namespace {
 
 constexpr float kSummonOffset = 1.5f;
 
-CopyGround MakeGround(std::vector<Terrain> terrains) {
-  auto tiles =
-      std::make_shared<const std::vector<Terrain>>(std::move(terrains));
-  auto paths = std::make_shared<Paths>(WorldGround(std::span(*tiles)));
-  return {.tiles = std::move(tiles), .paths = std::move(paths)};
-}
-
 // 0 without a limit, and for the empty content of a test.
 uint32_t OpenSeconds(const world::World& world, int land) {
   return land < world.lands_size() ? world.lands(land).open_s() : 0;
@@ -82,19 +75,19 @@ int Copy::LandAt(Position at) const {
 Copies::Copies(uint32_t seed, Content content, bool battle)
     : content_(std::make_shared<const Content>(std::move(content))),
       battle_(battle) {
-  CopyGround joined;
+  std::shared_ptr<const StageGrounds> joined;
   for (int land = 0; land < std::ssize(Lands()); ++land) {
     if (Lands()[land].joined) {
-      if (joined.tiles == nullptr) {
-        joined = MakeGround(JoinedTerrainsOf(content_->world, seed));
+      if (joined == nullptr) {
+        joined = std::make_shared<const StageGrounds>(
+            1, MakeGround(JoinedTerrainsOf(content_->world, seed)));
       }
       grounds_.push_back(joined);
       continue;
     }
-    std::vector<Terrain> alone;
-    alone.emplace_back(seed + Lands()[land].seed,
-                       ShapeOf(content_->world, land));
-    grounds_.push_back(MakeGround(std::move(alone)));
+    grounds_.push_back(std::make_shared<const StageGrounds>(GroundsOf(
+        LandOf(content_->world, land),
+        Terrain(seed + Lands()[land].seed, ShapeOf(content_->world, land)))));
   }
   for (int land = 0; land < std::ssize(Lands()); ++land) {
     if (!Lands()[land].dungeon && Lands()[land].battle == battle_) {
@@ -136,6 +129,11 @@ Copy* Copies::Of(uint32_t id) {
 const Copy* Copies::Of(uint32_t id) const {
   const auto where = where_.find(id);
   return where != where_.end() ? &copies_.at(where->second) : nullptr;
+}
+
+uint32_t Copies::IdOf(uint32_t id) const {
+  const auto where = where_.find(id);
+  return where != where_.end() ? where->second : 0;
 }
 
 World* Copies::WorldOf(uint32_t id) {
@@ -474,7 +472,8 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
   const std::vector<int> lands = LandsWith(land);
   const uint32_t made = next_++;
   Copy& copy =
-      copies_.try_emplace(made, lands.front(), grounds_[land], content_)
+      copies_
+          .try_emplace(made, lands.front(), grounds_[land]->front(), content_)
           .first->second;
   copy.owner = owner;
   if (const uint32_t open = OpenSeconds(content_->world, land); open > 0) {
@@ -493,6 +492,9 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
   if (Lands()[land].battle) {
     copy.world.battlefield().Reset();
   }
+  if (dungeon) {
+    copy.world.SetStages(LandOf(content_->world, land), grounds_[land]);
+  }
   copy.npc_cells = CellsOf(copy.world.townsfolk().all());
   if (owner != 0) {
     LOG(INFO) << "made player " << owner << " a copy of the "
@@ -510,7 +512,8 @@ uint32_t Copies::Lobby(uint32_t faction) {
   const int land = BattleLand();
   const uint32_t made = next_++;
   Copy& copy =
-      copies_.try_emplace(made, land, grounds_[land], content_).first->second;
+      copies_.try_emplace(made, land, grounds_[land]->front(), content_)
+          .first->second;
   copy.lobby = faction;
   copy.world.wars().Set(wars_);
   copy.world.Build(RoomOf(content_->campus.lobby()));

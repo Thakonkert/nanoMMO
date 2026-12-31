@@ -95,6 +95,7 @@ struct RenderFrame {
   /// Seconds.
   float clock = 0.0f;
   GrassDetail grass = GrassDetail::kHigh;
+  LeafDetail leaves = LeafDetail::kHigh;
   DrawnParts parts;
   SharedShading shading;
   DrawWork* work = nullptr;

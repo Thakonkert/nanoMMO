@@ -73,6 +73,66 @@ TEST(StageTest, APlayerWalksToTheNextPoint) {
   EXPECT_FLOAT_EQ(stage.At(8.0f).players(0).drawn_z(), 6.0f);
 }
 
+TEST(StageTest, APlayerTurnsToTheRivalThatTheyStrike) {
+  const Shot shot = ShotOf(R"pb(
+    land: "Meadows"
+    seconds: 9
+    battle: true
+    players {
+      id: 1
+      at { x: 0 z: 0 }
+      faction: 1
+      weapon: 1
+      casts { at: 1 skill: 5 target_player: 2 }
+    }
+    players {
+      id: 2
+      at { x: 2 z: 0 }
+      faction: 3
+    }
+  )pb");
+  Stage stage(shot, GamesContent());
+  EXPECT_FLOAT_EQ(stage.At(0.5f).players(0).yaw(), 0.0f);
+  const protocol::World struck = stage.At(1.2f);
+  EXPECT_EQ(struck.players(0).motion(), protocol::MOTION_SKILL);
+  EXPECT_EQ(struck.players(0).target_player(), 2u);
+  EXPECT_NEAR(struck.players(0).yaw(), PI / 2.0f, 1e-4f);
+}
+
+TEST(StageTest, TheDeadStayWhereTheyFell) {
+  const Shot shot = ShotOf(R"pb(
+    land: "Meadows"
+    seconds: 9
+    players {
+      id: 1
+      at { x: 0 z: 0 }
+      weapon: 1
+      dies: 2
+      legs {
+        at: 1
+        to { x: 0 z: 30 }
+      }
+      casts { at: 3 skill: 5 }
+    }
+  )pb");
+  Stage stage(shot, GamesContent());
+  const protocol::World alive = stage.At(1.9f);
+  EXPECT_GT(alive.players(0).health(), 0u);
+  EXPECT_NE(alive.players(0).motion(), protocol::MOTION_DEAD);
+  const protocol::World fallen = stage.At(2.0f);
+  const protocol::World later = stage.At(3.2f);
+  EXPECT_EQ(later.players(0).health(), 0u);
+  EXPECT_EQ(later.players(0).motion(), protocol::MOTION_DEAD);
+  EXPECT_FLOAT_EQ(later.players(0).drawn_z(), fallen.players(0).drawn_z());
+}
+
+TEST(StageTest, FactionsFightInABattleAndInCampusMartius) {
+  GamesContent();
+  EXPECT_FALSE(HasBattle(ShotOf(R"pb(land: "Meadows")pb")));
+  EXPECT_TRUE(HasBattle(ShotOf(R"pb(land: "Meadows" battle: true)pb")));
+  EXPECT_TRUE(HasBattle(ShotOf(R"pb(land: "Campus Martius")pb")));
+}
+
 TEST(StageTest, AFlightOverTheSeaKeepsItsHeightOverDeepWater) {
   const Shot shot = ShotOf(R"pb(
     land: "Candlemere"

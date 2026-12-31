@@ -5,9 +5,11 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <optional>
 
 #include "gtest/gtest.h"
 
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "server/world/walking.h"
 
@@ -100,6 +102,17 @@ TEST(Follow, GoesThroughTheGateThatTookThem) {
     EXPECT_EQ(nanommo::GateTaken(gate.land, x + 1.0f, z, true), &gate);
     EXPECT_EQ(nanommo::GateTaken(gate.land, x + 5.0f, z), nullptr);
   }
+}
+
+TEST(Follow, SendsAFewIntoADungeonAndTheOthersHome) {
+  ASSERT_TRUE(nanommo::ReadWorld(NANOMMO_CONTENT).ok());
+  const int crypt = nanommo::LandNamed("Crypt");
+  using nanommo::Rejoins;
+  EXPECT_EQ(nanommo::RejoinsAt(true, crypt), Rejoins::kPlayer);
+  EXPECT_EQ(nanommo::RejoinsAt(true, std::nullopt), Rejoins::kPlayer);
+  EXPECT_EQ(nanommo::RejoinsAt(false, crypt), Rejoins::kTown);
+  EXPECT_EQ(nanommo::RejoinsAt(false, 0), Rejoins::kPlayer);
+  EXPECT_EQ(nanommo::RejoinsAt(false, std::nullopt), Rejoins::kWaits);
 }
 
 TEST(Follow, KeepsItsSpeedFromAWalkOverToTheKeys) {
