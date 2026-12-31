@@ -2614,7 +2614,7 @@ lands {
       z: -110
       emblem: EMBLEM_OLIVE
       cloth: 0x4A90E2FF
-      stone: 0xB9A27EFF
+      stone: 0x7E7468FF
       fort {
         ahead { x: 0 z: 110 }
         wide: 44 length: 40
@@ -2630,7 +2630,7 @@ lands {
       z: 55
       emblem: EMBLEM_WHEEL
       cloth: 0xE8C547FF
-      stone: 0xB9A27EFF
+      stone: 0x7E7468FF
       fort {
         ahead { x: -95.3 z: -55 }
         wide: 44 length: 40
@@ -2646,7 +2646,7 @@ lands {
       z: 55
       emblem: EMBLEM_LAUREL
       cloth: 0xD93A49FF
-      stone: 0xB9A27EFF
+      stone: 0x7E7468FF
       fort {
         ahead { x: 95.3 z: -55 }
         wide: 44 length: 40
@@ -3774,6 +3774,7 @@ biomes {
 biomes {
   name: "campus"
   climate: CLIMATE_CALM
+  # Its star leaves the land dark at all hours, for which the lamps stay lit.
   day {
     horizon: [0.17, 0.23, 0.4]
     fog_near: 45
@@ -3787,6 +3788,7 @@ biomes {
     clouds: [0.12, 0.15, 0.26]
     cloudiness: 0.5
     stars: 0.5
+    lamps: 1
   }
   dawn {
     horizon: [0.24, 0.25, 0.44]
@@ -3800,6 +3802,7 @@ biomes {
     clouds: [0.15, 0.15, 0.27]
     cloudiness: 0.55
     stars: 0.6
+    lamps: 1
   }
   dusk {
     horizon: [0.25, 0.2, 0.42]
@@ -3813,6 +3816,7 @@ biomes {
     clouds: [0.15, 0.13, 0.26]
     cloudiness: 0.55
     stars: 0.6
+    lamps: 1
   }
   night {
     horizon: [0.1, 0.14, 0.27]
