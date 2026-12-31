@@ -31,6 +31,7 @@
 #include "tools/bot/bout.h"
 #include "tools/bot/campus.h"
 #include "tools/bot/crowd.h"
+#include "tools/bot/dashing.h"
 #include "tools/bot/escort.h"
 #include "tools/bot/follow.h"
 #include "tools/bot/gather.h"
@@ -195,6 +196,9 @@ class Bot {
   void Write(std::string frame);
   /// Holds the key until the next press.
   void Jump();
+  void Dash(float yaw);
+  /// Of a bot on the run on its own feet. nullopt otherwise.
+  std::optional<Dashing::Run> Running() const;
   void WanderIn(std::chrono::milliseconds wait);
   void Stop();
 
@@ -234,6 +238,9 @@ class Bot {
   /// The land's in ground_.
   const Terrain* terrain_ = nullptr;
   std::optional<Trip> trip_;
+  /// End of the last walk_to.
+  Place heading_;
+  Dashing dashing_;
   /// A place in another land of the joined world, on a path there.
   std::optional<Place> journey_;
   /// Meters to it at the last try for a path.

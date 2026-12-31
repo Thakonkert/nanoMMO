@@ -232,6 +232,7 @@ answer corrects it.
 |---|---|
 | Client | Sends its keys once per server tick, 20 a second, numbered from 1 |
 | Server | Applies a player's numbered inputs in order, one a tick, before the world steps. It keeps a few that arrive together and drops the oldest past five. A slow client frame sends two or three at once, which makes more than three waiting a sign the server has fallen behind the client, and it skips one a tick until caught up. Inputs arrive as fast as they go out, which would keep a queue a burst filled full, and when two or more waited at the start of each tick for a second, it drops one |
+| Server | Starts a walk to a clicked place (`walk_to`) with the first numbered input after the click while movement keys from before it are held or queued, because these would cancel the walk (`Inputs::WalkTo`) |
 | World | Carries, in all datagrams, the last input the server applied (`acked`), whether the server moved you that tick (`steered`), and where you are |
 | Client | Shows the round trip, from sending an input to the world that says it was applied, under the minimap, or in its place with the minimap off |
 

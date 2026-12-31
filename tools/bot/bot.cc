@@ -458,6 +458,12 @@ void Bot::Receive(std::string_view bytes) {
       hunting_ = 0;
       trip_.reset();
       errand_.reset();
+      const float yaw = std::atan2(out->x(), out->z());
+      if (ground_ != nullptr &&
+          dashing_.Escapes(*ground_, {.x = x_, .z = z_, .storey = storey_}, yaw,
+                           std::chrono::steady_clock::now(), random_)) {
+        Dash(yaw);
+      }
       Send(*out);
     }
     stepping_out_ = true;
@@ -1065,9 +1071,11 @@ bool Bot::Accompany(std::chrono::steady_clock::time_point now) {
     keys_.set_target(0);
     keys_.set_target_player(0);
   } else if (flew) {
-    const uint32_t jumps = keys_.jumps();
-    keys_ = protocol::Input();
-    keys_.set_jumps(jumps);
+    protocol::Input presses;
+    presses.set_jumps(keys_.jumps());
+    presses.set_dashes(keys_.dashes());
+    presses.set_dash_yaw(keys_.dash_yaw());
+    keys_ = presses;
   } else if (sight.riding && --hold_ < 0) {
     keys_.set_jump(false);
   }
@@ -1555,6 +1563,11 @@ void Bot::Send(const protocol::Input& input) {
   with.set_jumps(keys_.jumps());
   with.set_jump(keys_.jump());
   with.set_rise(keys_.rise());
+  with.set_dashes(keys_.dashes());
+  with.set_dash_yaw(keys_.dash_yaw());
+  if (input.has_walk_to()) {
+    heading_ = PlaceOf(FromProtocol(input.walk_to()));
+  }
   KeepDry(with);
   parts_.TellSeen(with);
   Write(Frame(with));
@@ -1564,6 +1577,39 @@ void Bot::Jump() {
   keys_.set_jumps(keys_.jumps() + 1);
   keys_.set_jump(true);
   hold_ = kHoldOnAMount;
+}
+
+void Bot::Dash(float yaw) {
+  keys_.set_dashes(keys_.dashes() + 1);
+  keys_.set_dash_yaw(yaw);
+}
+
+std::optional<Dashing::Run> Bot::Running() const {
+  const protocol::Player* self = me();
+  if (self == nullptr || dead_ || RidesOnWings(content_, *self) ||
+      self->motion() != protocol::MOTION_RUN) {
+    return std::nullopt;
+  }
+  const bool keyed = keys_.x() != 0.0f || keys_.z() != 0.0f;
+  std::optional<Place> to;
+  if (beside_) {
+    to = crowd_.place();
+  } else if (!keyed) {
+    to = heading_;
+  } else if (trip_) {
+    to = Place{.x = trip_->to_x, .z = trip_->to_z};
+  }
+  Dashing::Run run{
+      .yaw = keyed ? std::atan2(keys_.x(), keys_.z()) : self->yaw(),
+      .fights = keys_.attack() || Lands()[land_].battle ||
+                !guild_.war().enemy().empty()};
+  if (keys_.attack()) {
+    const std::optional<Bout> bout = BoutWith(keys_);
+    run.left = bout ? bout->Away() : 0.0f;
+  } else if (to) {
+    run.left = std::hypot(to->x - x_, to->z - z_);
+  }
+  return run;
 }
 
 void Bot::KeepDry(protocol::Input& keys) const {
@@ -1596,6 +1642,13 @@ void Bot::Tick() {
       Jump();
     }
     look_ = helps ? kAfterAJump : kLooks;
+  }
+  if (ground_ != nullptr) {
+    const std::optional<Dashing::Run> run = Running();
+    if (dashing_.Update(*ground_, {.x = x_, .z = z_, .storey = storey_}, run,
+                        std::chrono::steady_clock::now(), random_)) {
+      Dash(run->yaw);
+    }
   }
   // Movement and target alone. Actions must not repeat.
   protocol::Input keys = keys_;

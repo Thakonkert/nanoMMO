@@ -122,6 +122,14 @@ In a fight, a bot decides once or twice a second (`Bot::Engage`, `tools/bot/bout
 | One in four of the rest | Uses a skill that is ready. One that heals waits until the bot has less than 60% of its health, and one that hits all around until the target is in its reach |
 | The others | Goes on with its swing |
 
+On the run, a bot dashes over open and dry ground, at varied times (`Dashing`, `tools/bot/dashing.h`).
+
+| When | Dashes |
+|---|---|
+| Over 6.5 m left to run, after half a second in one direction | 7 to 20 s apart |
+| The same in a battle, a war or after a target | 3.5 to 9 s apart |
+| In the area of a monster's skill or on corrupted ground | Out of it, three times in five |
+
 With `town`, one bot logs in per name in the file, 2 s apart, whatever the third and fourth
 arguments say, as that name under an account of `v` and a hash of the name, with a build, skin and
 hair from the same hash. The bots stroll round the first land's town, and names added to the file

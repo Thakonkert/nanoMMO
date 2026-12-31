@@ -8,6 +8,7 @@ add_library(nanommo_bot_core
   bout.cc
   campus.cc
   crowd.cc
+  dashing.cc
   escort.cc
   factions.cc
   follow.cc
@@ -34,6 +35,7 @@ add_executable(nanommo_bot_tests
   bout_test.cc
   campus_test.cc
   crowd_test.cc
+  dashing_test.cc
   escort_test.cc
   factions_test.cc
   follow_test.cc

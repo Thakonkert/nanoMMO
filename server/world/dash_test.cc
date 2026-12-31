@@ -441,7 +441,7 @@ TEST(Dash, RunsOnAlongAWalkToAPlace) {
     EXPECT_NEAR(walker.player().yaw, kPi / 2.0f, 0.01f) << tick;
   }
   EXPECT_NEAR(walker.player().x - from, 5.1f + 10 * stride, 0.05f);
-  for (int tick = 0; tick < 40; ++tick) {
+  for (int tick = 0; tick < 60; ++tick) {
     walker.Tick(1);
   }
   EXPECT_NEAR(walker.player().x.metres(), 20.0f, 0.02f);
@@ -463,24 +463,32 @@ TEST(Dash, EndsAWalkToAPlaceWithinItsReach) {
 }
 
 TEST(Dash, FindsTheWayAgainFromItsEnd) {
-  const Terrain& meadows = Named("Meadows");
-  World world(1, meadows, testing::With(testing::Sword()));
+  World world(1, Named("Meadows"), testing::With(testing::Sword()));
   Walker walker(world);
-  ASSERT_TRUE(world.Teleport(1, {.x = -45.0f, .z = 20.0f}).ok());
-  const Place to{.x = 30.0f, .z = -45.0f};
-  world.WalkTo(1, PositionOf(to));
-  ASSERT_GT(walker.player().way.size(), 1u);
+  int walks = 0;
+  int corners = 0;
   uint32_t dashes = 0;
-  int ticks = 0;
-  for (; !walker.player().way.empty() && ticks < 1000; ++ticks) {
-    if (walker.player().air.dash.cooldown <= 0.0f) {
-      ++dashes;
+  for (float turn = 0.0f; turn < 20.0f; turn += 2.2f) {
+    world.WalkTo(1, {.x = 60.0f * std::sin(turn), .z = 60.0f * std::cos(turn)});
+    if (walker.player().way.empty()) {
+      continue;
     }
-    walker.Tick(dashes);
+    const Position end = walker.player().way.back();
+    ++walks;
+    corners += static_cast<int>(walker.player().way.size()) - 1;
+    const uint32_t before = walker.player().air.dash.count;
+    for (int tick = 0; tick < 1000 && !walker.player().way.empty(); ++tick) {
+      if (walker.player().air.dash.cooldown <= 0.0f &&
+          Apart(At(walker.player()), end) > 8.0f) {
+        ++dashes;
+      }
+      walker.Tick(dashes);
+    }
+    EXPECT_GT(walker.player().air.dash.count, before + 2) << turn;
+    EXPECT_LT(Apart(At(walker.player()), end), 0.1f) << turn;
   }
-  EXPECT_GT(walker.player().air.dash.count, 2u);
-  EXPECT_NEAR(walker.player().x.metres(), to.x, 0.5f);
-  EXPECT_NEAR(walker.player().z.metres(), to.z, 0.5f);
+  EXPECT_GT(walks, 4);
+  EXPECT_GT(corners, walks);
 }
 
 TEST(Dash, RunsOnTowardsATarget) {

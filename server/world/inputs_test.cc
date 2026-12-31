@@ -102,13 +102,13 @@ TEST(Inputs, KeysFromBeforeAWalkDontCancelIt) {
 
   inputs.Take(world, 7, Keys(1, 1.0f));
   tick();
-  inputs.WalkTo(world, 7, {.x = -9.0f, .z = 0.0f});
+  inputs.WalkTo(world, 7, {.x = -4.0f, .z = 0.0f});
   tick();
   EXPECT_FALSE(walks());
 
   inputs.Take(world, 7, Keys(2, 1.0f));
   inputs.Take(world, 7, Keys(3, 1.0f));
-  inputs.WalkTo(world, 7, {.x = -9.0f, .z = 0.0f});
+  inputs.WalkTo(world, 7, {.x = -4.0f, .z = 0.0f});
   inputs.Take(world, 7, Keys(4, 0.0f));
   tick();
   tick();
@@ -117,8 +117,9 @@ TEST(Inputs, KeysFromBeforeAWalkDontCancelIt) {
   EXPECT_TRUE(walks());
 
   inputs.Take(world, 7, Keys(5, 0.0f));
-  inputs.WalkTo(world, 7, {.x = 9.0f, .z = 0.0f});
-  EXPECT_EQ(world.players().at(7).way.back().x, 9.0f);
+  inputs.WalkTo(world, 7, {.x = 4.0f, .z = 0.0f});
+  ASSERT_TRUE(walks());
+  EXPECT_EQ(world.players().at(7).way.back().x, 4.0f);
 }
 
 TEST(Inputs, AWalkGoesAtOnceWithoutAQueue) {
@@ -126,6 +127,6 @@ TEST(Inputs, AWalkGoesAtOnceWithoutAQueue) {
   world.Join(7, {.name = "alice"});
   nanommo::Inputs inputs;
   inputs.Take(world, 7, Keys(0, 1.0f));
-  inputs.WalkTo(world, 7, {.x = 9.0f, .z = 0.0f});
+  inputs.WalkTo(world, 7, {.x = 4.0f, .z = 0.0f});
   EXPECT_FALSE(world.players().at(7).way.empty());
 }
