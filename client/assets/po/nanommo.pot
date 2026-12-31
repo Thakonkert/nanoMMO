@@ -19,6 +19,15 @@ msgstr ""
 msgid "Level $0"
 msgstr ""
 
+#. Two guilds, as a war between them starts.
+#: client/app/hud.cc
+msgid "$0 vs $1"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Guild war"
+msgstr ""
+
 #: client/app/hud.cc
 msgid "New skill"
 msgstr ""
@@ -369,8 +378,9 @@ msgstr ""
 msgid "$0 lobby"
 msgstr ""
 
+#. Between the names of two guilds at war, as in a match.
 #: client/ui/battle_board.cc
-msgid "Guild war"
+msgid "vs"
 msgstr ""
 
 #. On the board of a dungeon whose bosses are all defeated.

@@ -59,7 +59,8 @@ constexpr float kGreetReach = 3.0f;
 
 }  // namespace
 
-void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
+void App::Announce(const protocol::Quests& quests, const protocol::Guild& guild,
+                   ImVec2 corner) {
   using Tone = Announcements::Tone;
   const double now = ImGui::GetTime();
   const std::string land_name = LandTitle(Lands()[land_]);
@@ -107,6 +108,12 @@ void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
       announcements_.Announce(absl::Substitute(Tr("Level $0"), news.level),
                               you->name, Tone::kReached);
     }
+  }
+  if (war_news_.Started(guild.war())) {
+    // Translators: Two guilds, as a war between them starts.
+    announcements_.Announce(
+        absl::Substitute(Tr("$0 vs $1"), guild.name(), guild.war().enemy()),
+        Tr("Guild war"), Tone::kReached);
   }
   announcements_.Update(now);
   announcements_.Draw(corner);
@@ -566,7 +573,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     connection.Send(respawn);
   }
   DrawPinnedCompass(connection.quests());
-  Announce(connection.quests(),
+  Announce(connection.quests(), connection.guild(),
            {layout.announcements.x, layout.announcements.y});
   DrawFrames(connection);
   Learn(world);

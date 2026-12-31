@@ -270,7 +270,8 @@ class App {
   /// Sends the skill or emote that was used.
   void BuildHotbar(Link& connection);
   void DrawMinimapAndQuests(Link& connection);
-  void Announce(const protocol::Quests& quests, ImVec2 corner);
+  void Announce(const protocol::Quests& quests, const protocol::Guild& guild,
+                ImVec2 corner);
   void DrawUnderMenu(Link& connection, const Terrain& terrain);
   void ShareMark();
   void Learn(const protocol::World& world);
@@ -319,6 +320,7 @@ class App {
   DeathScreen death_screen_;
   Announcements announcements_;
   Milestones milestones_;
+  WarNews war_news_;
   TownGate town_gate_;
   TownGate crossing_gate_;
   bool arrival_due_ = false;

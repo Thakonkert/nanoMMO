@@ -169,6 +169,20 @@ TEST(Milestones, QuestsThatComeAfterTheCharacterArentNews) {
             std::vector<uint32_t>{6});
 }
 
+TEST(WarNews, AWarIsNewsOnceUntilTheNextOne) {
+  nanommo::WarNews news;
+  nanommo::protocol::GuildWar war;
+  EXPECT_FALSE(news.Started(war));
+  war.set_enemy("Lake Company");
+  EXPECT_TRUE(news.Started(war));
+  war.set_enemy_kills(1);
+  EXPECT_FALSE(news.Started(war));
+  war.Clear();
+  EXPECT_FALSE(news.Started(war));
+  war.set_enemy("Lake Company");
+  EXPECT_TRUE(news.Started(war));
+}
+
 TEST(TownGate, ComingInIsToldAndCrossingTheGateAgainIsnt) {
   nanommo::TownGate gate;
   EXPECT_FALSE(gate.Entered(false, 0.0));

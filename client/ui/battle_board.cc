@@ -217,54 +217,93 @@ void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   }
 }
 
+// Two names around "vs", their kills around crossed blades, and a bar that the
+// guild ahead pushes back:
+//
+//   Night Watch  vs  Lake Company
+//            12  x  9
+//   ==================-----------
+//              24:58
 void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
                   const Box& place) {
-  constexpr float kScore = 50.0f;
+  constexpr float kPad = 16.0f;
   constexpr float kName = 28.0f;
-  constexpr float kRow = 48.0f;
-  constexpr float kRows = 50.0f;
-  constexpr float kPad = 14.0f;
-  constexpr float kToName = 16.0f;
-  constexpr ImU32 kFriends = IM_COL32(190, 222, 122, 255);
-  constexpr ImU32 kFoes = IM_COL32(255, 122, 92, 255);
-  const protocol::GuildWar& war = yours.war();
-  const Fonts& fonts = GetFonts();
-  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  constexpr float kScore = 72.0f;
+  constexpr float kVersus = 36.0f;
+  constexpr float kClock = 32.0f;
+  // From the middle to a name and to a score.
+  constexpr float kToName = 30.0f;
+  constexpr float kToScore = 34.0f;
+  constexpr float kNarrowest = 130.0f;
+  // Middles of the rows, from the top.
+  constexpr float kNames = 16.0f;
+  constexpr float kScores = 62.0f;
+  constexpr float kBar = 105.0f;
+  constexpr float kClocks = 130.0f;
+
   struct Side {
     std::string score;
     const std::string& name;
     ImU32 color;
+    // Which way it goes from the middle.
+    float way;
   };
+  const protocol::GuildWar& war = yours.war();
   const std::array<Side, 2> sides{
-      Side{absl::StrCat(war.kills()), yours.name(), kFriends},
-      Side{absl::StrCat(war.enemy_kills()), war.enemy(), kFoes}};
-  const std::string title = absl::StrCat(Tr("Guild war"), "  ", TimeLeft(left));
-  float scores = 0.0f;
-  float names = 0.0f;
+      Side{absl::StrCat(war.kills()), yours.name(), looks::kOurSide, -1.0f},
+      Side{absl::StrCat(war.enemy_kills()), war.enemy(), looks::kTheirSide,
+           1.0f}};
+  const Fonts& fonts = GetFonts();
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+
+  float name = Ui(kName);
+  float half = Ui(kNarrowest);
   for (const Side& side : sides) {
-    scores =
-        std::max(scores, looks::Extent(fonts.title, Ui(kScore), side.score).x);
-    names = std::max(names, looks::Extent(fonts.bold, Ui(kName), side.name).x);
+    half = std::max(half,
+                    Ui(kToName) + looks::Extent(fonts.bold, name, side.name).x);
   }
-  const ImVec2 at{place.min.x + Ui(kPad), place.min.y};
-  const float across =
-      std::max(scores + Ui(kToName) + names,
-               looks::Extent(fonts.title, Ui(kTitle), title).x);
+  // Long names shrink to the room.
+  const float most = (place.max.x - place.min.x) / 2.0f - Ui(kPad);
+  if (half > most) {
+    name *= (most - Ui(kToName)) / (half - Ui(kToName));
+    half = most;
+  }
+  const float middle = place.min.x + Ui(kPad) + half;
+  const auto row = [&](float down) { return place.min.y + Ui(down); };
   looks::Dusk({place.min.x, place.min.y},
-              {at.x + across + Ui(kPad), place.max.y}, 0.7f);
-  looks::Write(draw, fonts.title, Ui(kTitle), at, looks::kOchre, title);
-  float line = at.y + Ui(kRows + kRow / 2.0f);
+              {middle + half + Ui(kPad), place.max.y}, 0.7f);
+
+  const auto write = [&](ImFont* font, float size, float way, float away,
+                         float down, ImU32 color, const std::string& text) {
+    const ImVec2 extent = looks::Extent(font, size, text);
+    const float from = way < 0.0f ? -extent.x : 0.0f;
+    looks::Write(draw, font, size,
+                 {middle + way * away + from, row(down) - extent.y / 2.0f},
+                 color, text);
+  };
   for (const Side& side : sides) {
-    const ImVec2 score = looks::Extent(fonts.title, Ui(kScore), side.score);
-    looks::Write(draw, fonts.title, Ui(kScore),
-                 {at.x + scores - score.x, line - score.y / 2.0f}, looks::kBone,
-                 side.score);
-    const ImVec2 name = looks::Extent(fonts.bold, Ui(kName), side.name);
-    looks::Write(draw, fonts.bold, Ui(kName),
-                 {at.x + scores + Ui(kToName), line - name.y / 2.0f},
-                 side.color, side.name);
-    line += Ui(kRow);
+    write(fonts.bold, name, side.way, Ui(kToName), kNames, side.color,
+          side.name);
+    write(fonts.title, Ui(kScore), side.way, Ui(kToScore), kScores,
+          looks::kBone, side.score);
   }
+  const auto centred = [&](float size, float down, const std::string& text) {
+    write(fonts.title, size, -1.0f,
+          -looks::Extent(fonts.title, size, text).x / 2.0f, down, looks::kOchre,
+          text);
+  };
+  // Translators: Between the names of two guilds at war, as in a match.
+  centred(Ui(kVersus), kNames, Tr("vs"));
+  centred(Ui(kClock), kClocks, TimeLeft(left));
+  looks::DrawBlades(draw, {middle, row(kScores)}, Ui(38.0f), looks::kOchre);
+
+  const uint32_t kills = war.kills() + war.enemy_kills();
+  const float ours =
+      kills > 0 ? static_cast<float>(war.kills()) / static_cast<float>(kills)
+                : 0.5f;
+  looks::Balance(draw, {middle - half, row(kBar) - Ui(5.0f)},
+                 {middle + half, row(kBar) + Ui(5.0f)}, ours, 714,
+                 looks::kOurSide, looks::kTheirSide);
 }
 
 std::string ProgressOf(const dungeon::Stage& stage,

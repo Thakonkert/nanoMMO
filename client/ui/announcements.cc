@@ -229,6 +229,14 @@ Milestones::News Milestones::Update(uint32_t character, int level,
   return news;
 }
 
+bool WarNews::Started(const protocol::GuildWar& war) {
+  if (war.enemy() == enemy_) {
+    return false;
+  }
+  enemy_ = war.enemy();
+  return !enemy_.empty();
+}
+
 bool TownGate::Entered(bool in_town, double now) {
   const bool entered = in_town && !in_ && now - left_ >= kAway;
   if (in_ && !in_town) {
