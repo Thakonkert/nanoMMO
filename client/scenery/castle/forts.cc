@@ -459,7 +459,12 @@ class FortMason {
                std::vector<Vector2>{{0.0f, 0.0f}, {0.08f, 0.26f}}, 4, false,
                quarry_.iron);
     }
-    for (float up = foot + 0.3f; up < gap.top - floor_ - 0.3f; up += kApart) {
+    constexpr float kEnds = 0.3f;
+    const float low = foot + kEnds;
+    const int across =
+        static_cast<int>(std::ceil((gap.top - floor_ - kEnds - low) / kApart));
+    for (int k = 0; k < across; ++k) {
+      const float up = low + kApart * static_cast<float>(k);
       const float reach = gap.Reach(floor_ + up);
       AddBeam(works.main, At({-reach, fort_.front()}, up),
               At({reach, fort_.front()}, up), 0.04f, 0.045f, quarry_.iron);
