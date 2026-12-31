@@ -1655,8 +1655,10 @@ void Bot::Tick() {
   }
   if (ground_ != nullptr) {
     const std::optional<Dashing::Run> run = Running();
-    if (dashing_.Update(*ground_, {.x = x_, .z = z_, .storey = storey_}, run,
-                        std::chrono::steady_clock::now(), random_)) {
+    const bool due =
+        dashing_.Update(*ground_, {.x = x_, .z = z_, .storey = storey_}, run,
+                        std::chrono::steady_clock::now(), random_);
+    if (run && due) {
       Dash(run->yaw);
     }
   }
