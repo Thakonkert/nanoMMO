@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <vector>
 
 #include <raymath.h>
@@ -124,10 +126,11 @@ void AddChair(const WallSpot& spot, std::vector<Face>& faces, Color wood,
 void AddQuilt(const WallSpot& spot, std::vector<Face>& faces, Vector3 low,
               Vector3 high, Color cloth) {
   constexpr float kSquare = 0.24f;
-  const int columns =
-      std::max(2, static_cast<int>((high.x - low.x) / kSquare + 0.5f));
-  const int rows =
-      std::max(2, static_cast<int>((high.z - low.z) / kSquare + 0.5f));
+  const auto across = [](float length) {
+    return std::max(2, static_cast<int>(std::lround(length / kSquare)));
+  };
+  const int columns = across(high.x - low.x);
+  const int rows = across(high.z - low.z);
   spot.Box(faces, low, {high.x, high.y - 0.004f, high.z}, Shade(cloth, 0.85f));
   const std::array<Color, 4> patches = {cloth, Shade(cloth, 1.25f),
                                         ColorLerp(cloth, kLinen, 0.55f),
@@ -143,8 +146,9 @@ void AddQuilt(const WallSpot& spot, std::vector<Face>& faces, Vector3 low,
   for (int column = 0; column < columns; ++column) {
     for (int row = 0; row < rows; ++row) {
       const int index = 16 * column + row;
-      const auto pick = static_cast<std::size_t>(
-          ((column + row) % 2) * 2 + (spot.Dice(index, 81) < 0.5f ? 0 : 1));
+      const bool odd = (column + row) % 2 != 0;
+      const std::size_t pick =
+          (odd ? 2U : 0U) + (spot.Dice(index, 81) < 0.5f ? 0U : 1U);
       AddPanel(faces, corner(column, row), corner(column + 1, row),
                corner(column + 1, row + 1), corner(column, row + 1),
                {0.0f, 1.0f, 0.0f},
