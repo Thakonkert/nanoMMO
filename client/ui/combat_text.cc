@@ -19,6 +19,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/nameplates.h"
 #include "client/ui/theme.h"
 
@@ -77,8 +78,6 @@ constexpr ImU32 kUsualInk = IM_COL32(252, 246, 232, 255);
 constexpr ImU32 kLevelInk = IM_COL32(255, 196, 72, 255);
 constexpr ImU32 kCriticalInk = IM_COL32(255, 176, 40, 255);
 constexpr ImU32 kMissInk = IM_COL32(204, 198, 184, 255);
-constexpr ImU32 kHurtInk = IM_COL32(226, 74, 58, 255);
-constexpr ImU32 kHealInk = IM_COL32(150, 206, 104, 255);
 
 bool Critical(const Popup& popup) {
   return popup.result == protocol::HIT_CRITICAL;
@@ -98,10 +97,10 @@ ImU32 InkOf(const Popup& popup) {
     return kMissInk;
   }
   if (ColorIsEqual(popup.color, kHurt)) {
-    return kHurtInk;
+    return looks::InSet(looks::kHurt);
   }
   if (ColorIsEqual(popup.color, kHeal)) {
-    return kHealInk;
+    return looks::InSet(looks::kHealed);
   }
   if (ColorIsEqual(popup.color, kLevel)) {
     return kLevelInk;

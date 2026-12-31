@@ -34,10 +34,6 @@ struct Plate {
   float shown = 1.0f;
 };
 
-/// Guildmates, and players that this one may attack.
-inline constexpr ImU32 kOurSide = IM_COL32(136, 190, 232, 255);
-inline constexpr ImU32 kTheirSide = IM_COL32(240, 92, 62, 255);
-
 /// Names asked ones, then allies, then enemies, then the nearest few, without
 /// overlap. Sorts by distance, farthest first.
 void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken);

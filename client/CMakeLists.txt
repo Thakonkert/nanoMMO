@@ -381,6 +381,7 @@ add_library(nanommo_client_core
   ui/looks/icons.cc
   ui/looks/pages.cc
   ui/looks/parts.cc
+  ui/looks/palette.cc
   ui/looks/plates.cc
   ui/looks/pointers.cc
   ui/looks/shaded.cc
@@ -908,6 +909,7 @@ add_executable(nanommo_client_tests
   ui/looks/fight_test.cc
   ui/looks/grounds_test.cc
   ui/looks/headpiece_test.cc
+  ui/looks/palette_test.cc
   ui/looks/plates_test.cc
   ui/looks/pointers_test.cc
   ui/looks/sight_test.cc

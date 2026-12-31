@@ -69,6 +69,32 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
 - With it on, `Readable` (`client/ui/looks/dark.h`) swaps the three weaker colors, `Dusk` draws a solid ground in place
   of the smoke behind the HUD, and a window no longer fades while you leave it alone.
 
+## Colors
+
+About one man in twelve sees red and green differently. Colors on the Accessibility page has the usual ones, a set for
+red and green (protanopia and deuteranopia) and one for blue and yellow (tritanopia).
+
+| Color | Also told by | Usual | Red and green | Blue and yellow |
+|---|---|---|---|---|
+| Name of an enemy player | Crossed blades over it | `#F05C3E` | `#CE624A` | `#F04E40` |
+| Name of a monster | Its level in front | `#EB7858` | `#F8EC54` | `#C482EC` |
+| Name of an NPC | | `#B2C26E` | `#9884F0` | `#8CAC60` |
+| Damage that you take | A minus in front | `#E24A3A` | `#D65C38` | `#E24A3A` |
+| Healing | A plus in front | `#96CE68` | `#78B0FF` | `#6ECE82` |
+| Guild chat | `[Guild]` in front | `#CCDEB8` | `#88BEE8` | `#82CE78` |
+| Whispers | From or To in front | `#FFBA9E` | `#F4D654` | `#FA96BE` |
+| What the server refuses | | `#FF8268` | `#EC7846` | `#F0604C` |
+
+![The square with the usual colors on the left, and with the set for red and green on the right](screens/color-sets.webp)
+
+- `InSet` (`client/ui/looks/palette.h`) swaps a usual color for the one of the player's set as the interface draws it.
+- `client/ui/looks/palette_test.cc` turns the colors into what each kind of color blindness sees, by the matrices of
+  [Machado, Oliveira and Fernandes](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html),
+  and measures how far apart two of them are in CIE76. It fails under 20. In the usual colors an enemy and a monster are
+  9 apart for someone with protanopia, and 67 in the set for red and green.
+- The colors of the factions stay, as each faction has an emblem on its flags, and the ones for the rarity of an item
+  stay as well.
+
 ## Keys, mouse and touch
 
 The Controls page has how the camera turns, over the list of keys. `ControlSettings`

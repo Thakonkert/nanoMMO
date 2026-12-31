@@ -83,10 +83,18 @@ message Controls {
   map<string, int32> keys = 5;
 }
 
+// See looks::ColorSet.
+enum Colors {
+  COLORS_USUAL = 0;
+  COLORS_RED_GREEN = 1;
+  COLORS_BLUE_YELLOW = 2;
+}
+
 message Access {
   // Unset follows the system, see SystemPreferences.
   optional bool less_motion = 1;
   optional bool more_contrast = 2;
+  optional Colors colors = 3;
 }
 
 message Servers {

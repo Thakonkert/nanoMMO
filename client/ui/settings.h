@@ -12,6 +12,7 @@
 #include "client/platform/controls.h"
 #include "client/render/graphics.h"
 #include "client/sound/sound.h"
+#include "client/ui/looks/palette.h"
 
 namespace nanommo {
 
@@ -53,6 +54,7 @@ struct InterfaceSettings {
 struct AccessSettings {
   std::optional<bool> less_motion;
   std::optional<bool> more_contrast;
+  looks::ColorSet colors = looks::ColorSet::kUsual;
 
   bool operator==(const AccessSettings&) const = default;
 };

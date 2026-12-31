@@ -297,6 +297,13 @@ void BuildAccess(Rows& rows, AccessSettings& access) {
   rows.Note(
       N_("Brightens the quiet texts and lines, and puts a dark ground "
          "behind the words that lie over the world."));
+  constexpr std::array<const char*, 3> kSets = {
+      N_("Usual"), N_("Red and green"), N_("Blue and yellow")};
+  access.colors = static_cast<looks::ColorSet>(
+      rows.Choose(N_("Colors"), kSets, static_cast<int>(access.colors)));
+  rows.Note(
+      N_("Names, numbers and chat lines get colors that stay apart if red "
+         "and green, or blue and yellow, look alike to you."));
 }
 
 }  // namespace

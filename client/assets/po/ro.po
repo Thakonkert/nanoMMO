@@ -2457,6 +2457,26 @@ msgid "Brightens the quiet texts and lines, and puts a dark ground behind the wo
 msgstr "Luminează textele și liniile stinse și pune un fond întunecat în spatele cuvintelor de peste lume."
 
 #: client/ui/settings_page.cc
+msgid "Usual"
+msgstr "Obișnuite"
+
+#: client/ui/settings_page.cc
+msgid "Red and green"
+msgstr "Roșu și verde"
+
+#: client/ui/settings_page.cc
+msgid "Blue and yellow"
+msgstr "Albastru și galben"
+
+#: client/ui/settings_page.cc
+msgid "Colors"
+msgstr "Culori"
+
+#: client/ui/settings_page.cc
+msgid "Names, numbers and chat lines get colors that stay apart if red and green, or blue and yellow, look alike to you."
+msgstr "Numele, numerele și replicile din chat primesc culori care se deosebesc și pentru cine vede la fel roșul și verdele sau albastrul și galbenul."
+
+#: client/ui/settings_page.cc
 msgid "Interface"
 msgstr "Interfață"
 
@@ -8082,9 +8102,6 @@ msgstr "Masiv"
 
 #~ msgid "The fight in Campus Martius has started, so the heralds send nobody until it opens again."
 #~ msgstr "Lupta din Câmpul lui Marte a început, așa că vestitorii nu mai trimit pe nimeni până la redeschidere."
-
-#~ msgid "Dive and rise"
-#~ msgstr "Scufundare și ridicare"
 
 #~ msgid "Register"
 #~ msgstr "Înregistrare"
