@@ -56,11 +56,30 @@ float FlatNoise(vec2 p) {
 }
 
 // The ground's tone at a place, in broad patches of three, which the grass on
-// it shares.
+// it shares. They're twice as strong by moonlight, where dark tones lie close.
 float FlatPatch(vec2 at) {
   float broad = FlatNoise(at / 13.0) + 0.45 * FlatNoise(at / 4.7 + 11.0);
-  return 1.0 + 0.075 * smoothstep(0.93, 0.95, broad) -
-         0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
+  return 1.0 + (1.0 + stylePrint.w) *
+                   (0.075 * smoothstep(0.93, 0.95, broad) -
+                    0.085 * (1.0 - smoothstep(0.52, 0.54, broad)));
+}
+
+// A color in the light at a place, under thin clouds that pass the moon. Silver
+// pools some 30 m wide drift over a land in deep blue, and snow and plaster get
+// no brighter than kMost in them. No change while the sun is up.
+vec3 FlatMoonlight(vec3 light, vec2 at) {
+  const float kMost = 0.8;
+  if (stylePrint.w <= 0.0) {
+    return light;
+  }
+  vec2 over = at - styleClock * vec2(0.55, 0.25);
+  float broad =
+      0.7 * FlatNoise(over / 34.0) + 0.3 * FlatNoise(over / 11.0 + 7.0);
+  vec3 drawn = mix(vec3(0.6, 0.68, 0.84), vec3(1.0),
+                   smoothstep(0.36, 0.46, broad));
+  drawn = mix(drawn, vec3(1.62, 1.6, 1.5), smoothstep(0.54, 0.6, broad));
+  float most = max(1.0, kMost / max(max(light.r, light.g), max(light.b, 0.01)));
+  return light * mix(vec3(1.0), min(drawn, vec3(most)), stylePrint.w);
 }
 
 // Damp and dry patches of bare ground and turf, which multiply their color, and
@@ -156,7 +175,9 @@ const vec3 kFresh = vec3(0.9, 1.06, 0.88);
 // The inks of a crown in the light and in the shade. An autumn crown is the
 // accent's, and the rest are the foliage's.
 void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
-  float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
+  // By moonlight, which shows little color, it's nearly as dark as they are.
+  float turned_red =
+      smoothstep(0.0, 0.25, own.r - own.g) * (1.0 - 0.85 * stylePrint.w);
   vec3 red;
   vec3 red_shade;
   PrintInk(own, kFoliage, stylePrint.x, light, shade);
@@ -213,8 +234,10 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       own *= FlatPatch(at.xz);
     }
     if (Printed()) {
-      // The ground is in the light for as long as the sun is up.
-      key = normalize(vec3(sun.x, max(sun.y, 0.45), sun.z));
+      // The ground is in the light for as long as the sun is up. A moon comes
+      // in lower, for hills to have a dark side.
+      key = normalize(
+          vec3(sun.x, max(sun.y, mix(0.45, 0.28, stylePrint.w)), sun.z));
     }
   }
   float form = dot(turned, key) + past;
@@ -257,6 +280,10 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   }
   light *= worn;
   shade *= worn;
+  if (stylePrint.w > 0.0) {
+    // A figure takes less of it, and stays readable in the dark.
+    light = mix(light, FlatMoonlight(light, at.xz), kind == kFigure ? 0.3 : 1.0);
+  }
   if (kind == kLand && facing.y > 0.6) {
     vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, away),
                       smoothstep(0.6, 0.8, facing.y));
@@ -374,7 +401,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
       light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
       shade = PrintHue(shade, mass.rgb, kFoliage, kOwnHue * leafy);
     }
-    return mix(shade, light, tone) + mass.rgb * FlatGlow(lamps);
+    return mix(shade, FlatMoonlight(light, where), tone) +
+           mass.rgb * FlatGlow(lamps);
   }
   vec3 turf = mass.rgb * FlatPatch(where);
   // The blade's own, which is the same all the way up it.
@@ -408,7 +436,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
     }
 #endif
   }
-  return mix(shade, light, tone) + own * FlatGlow(lamps);
+  return mix(shade, FlatMoonlight(light, where), tone) + own * FlatGlow(lamps);
 }
 
 // `water` is its color lit. Flat steps turn the light on it into shapes, with
