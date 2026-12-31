@@ -888,6 +888,7 @@ add_executable(nanommo_client_tests
   ui/nameplates_test.cc
   ui/nerd_window_test.cc
   ui/page_letters_test.cc
+  ui/party_window_test.cc
   ui/person_menu_test.cc
   ui/players_near_test.cc
   ui/quest_window_test.cc

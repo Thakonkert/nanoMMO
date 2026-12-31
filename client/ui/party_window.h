@@ -23,15 +23,18 @@ namespace nanommo {
 
 class PartyWindow {
  public:
+  /// At most, and fewer where less room is left.
   static constexpr std::size_t kShown = 10;
 
   /// Seconds to hide the invitation after an answer, like in a duel.
   static constexpr double kAnswering = 1.0;
 
-  /// rows draws the list, hoods the compact portraits of a phone.
+  /// rows draws the list, which ends above foot and scrolls, and hoods the
+  /// compact portraits of a phone.
   std::optional<protocol::PartyAction> Build(const protocol::Party& party,
                                              uint32_t you, Vector2 corner,
-                                             bool rows, bool hoods = true);
+                                             float foot, bool rows,
+                                             bool hoods = true);
 
   std::optional<protocol::PartyAction> BuildPage(
       const MenuPage& page, const protocol::Party& party, uint32_t you,
@@ -53,6 +56,9 @@ class PartyWindow {
   looks::MemberFace FaceOf(const protocol::PartyMember& member,
                            bool leader) const;
 
+  /// Where the layout has the list, which follows it until the player drags it.
+  Vector2 home_{};
+  bool moved_ = false;
   std::map<uint32_t, ImU32> cloths_;
   std::array<char, 17> asked_{};
   PlayersNearList near_;

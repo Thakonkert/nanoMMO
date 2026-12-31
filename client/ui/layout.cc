@@ -78,6 +78,8 @@ constexpr float kSaidMostOnTouch = 0.34f;
 constexpr float kSaidWideOnTouch = 0.3f;
 // Between the words and the target, whose smoke reaches 24 points out.
 constexpr float kSaidBeside = 34.0f;
+// Width of the announcements beside the party list, at least.
+constexpr float kLeastSaid = 280.0f;
 
 Box At(Vector2 min, Vector2 size) {
   return {.min = min, .max = {min.x + size.x, min.y + size.y}};
@@ -132,6 +134,7 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   layout.minimap = At({right - map, margin * 0.75f}, {map, map});
   layout.chat = {{chat - pad, std::max(foot - ui(kChat.y), under)},
                  {chat + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
+  layout.party_foot = raised ? foot : layout.chat.min.y - ui(kGap);
   layout.chat_button = {{chat - ui(kRim), foot - ui(kChatButton.y)},
                         {chat + ui(kChatButton.x), foot}};
   const float events = raised ? ui(kEvents) : std::min(ui(kEvents), beside);
@@ -158,7 +161,7 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   layout.board =
       At({margin, ui(kBoardTop)},
          {std::min(ui(kBoardWide), room), ui(HeightOf(parts.board, false))});
-  if (parts.board != Board::kNone) {
+  if (!alone) {
     layout.announcements.min.y = layout.board.max.y;
     layout.chat.min.y =
         std::max(layout.chat.min.y, layout.board.max.y + ui(kGap));
@@ -168,6 +171,14 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
       std::min(layout.party.y, layout.chat.min.y) - ui(kGap);
   layout.announcements.max = {layout.target_frame.min.x - ui(kSaidBeside),
                               std::max(said_foot, layout.announcements.min.y)};
+  // The list goes right under the board and the announcements beside it, where
+  // their words have the room.
+  const float listed = margin + ui(looks::kMemberWide);
+  if (!alone && parts.party &&
+      layout.announcements.max.x - listed >= ui(kLeastSaid)) {
+    layout.party.y = layout.board.max.y + ui(2.0f * kGap);
+    layout.announcements.min.x = listed;
+  }
   layout.hotbar = {middle, display.y - ui(kHotbarFoot)};
 }
 

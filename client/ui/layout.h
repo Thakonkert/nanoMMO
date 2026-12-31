@@ -17,6 +17,8 @@ struct HudParts {
   /// Of the land. Its room stays free when the player turns it off.
   bool minimap = true;
   bool compass = true;
+  /// Whether there are others to list.
+  bool party = false;
 };
 
 /// Positions of the HUD elements in screen coordinates, scaled by the interface
@@ -54,6 +56,8 @@ struct Layout {
   /// Empty on a computer, where it marks the position of party.
   Box player_frame;
   Vector2 party{};
+  /// The lower end of the party list on a computer.
+  float party_foot = 0.0f;
   Box chat_button;
   Box chat;
   Box buttons;

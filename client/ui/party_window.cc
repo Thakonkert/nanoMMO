@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -73,8 +74,8 @@ void PartyWindow::Follow(const protocol::Party& party,
 }
 
 std::optional<protocol::PartyAction> PartyWindow::Build(
-    const protocol::Party& party, uint32_t you, Vector2 corner, bool rows,
-    bool hoods) {
+    const protocol::Party& party, uint32_t you, Vector2 corner, float foot,
+    bool rows, bool hoods) {
   std::optional<protocol::PartyAction> action =
       BuildQuestion(party.invited_by());
   std::vector<const protocol::PartyMember*> others;
@@ -91,7 +92,10 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   }
   corner.x -= ImGui::GetStyle().WindowPadding.x;
   corner.y -= Ui(20.0f);
-  ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_FirstUseEver);
+  const bool goes = !moved_ && (corner.x != home_.x || corner.y != home_.y);
+  home_ = corner;
+  ImGui::SetNextWindowPos({corner.x, corner.y},
+                          goes ? ImGuiCond_Always : ImGuiCond_FirstUseEver);
   // "###" keeps the ImGui id constant while the member count changes.
   const std::string title =
       absl::StrCat(Tr("Party"), " (", party.members_size(), ")###Party");
@@ -102,11 +106,20 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
                  ImGuiWindowFlags_NoBringToFrontOnFocus,
              0.0f);
   const ImGuiStyle& style = ImGui::GetStyle();
-  const auto rows_shown = static_cast<float>(std::min(others.size(), kShown));
+  const ImVec2 place = ImGui::GetWindowPos();
+  // ImGui rounds the place of a window to whole points.
+  moved_ = std::abs(place.x - corner.x) > 1.0f ||
+           std::abs(place.y - corner.y) > 1.0f;
   const float width = Ui(looks::kMemberWide);
-  const float rows_tall =
-      rows_shown * Ui(looks::kMember) + (rows_shown - 1) * style.ItemSpacing.y;
   const ImVec2 at = ImGui::GetCursorScreenPos();
+  // From the corner, also for a window that was moved.
+  const float room = foot - corner.y - (at.y - place.y);
+  const float row = Ui(looks::kMember) + style.ItemSpacing.y;
+  const float fit =
+      std::max(1.0f, std::floor((room + style.ItemSpacing.y) / row));
+  const float rows_shown =
+      std::min(fit, static_cast<float>(std::min(others.size(), kShown)));
+  const float rows_tall = rows_shown * row - style.ItemSpacing.y;
   looks::Dusk({at.x - Ui(14.0f), ImGui::GetWindowPos().y + Ui(14.0f)},
               {at.x + width, at.y + rows_tall}, 0.8f);
   ImGui::BeginChild("Rows", {width, rows_tall}, ImGuiChildFlags_None,

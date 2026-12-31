@@ -188,15 +188,21 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
       {{2560.0f, 1440.0f}, 1.0f},  {{3440.0f, 1440.0f}, 1.25f},
       {{3840.0f, 2160.0f}, 1.25f}, {{1280.0f, 720.0f}, 2.0f},
       {{1920.0f, 1080.0f}, 2.0f},  {{2560.0f, 1440.0f}, 2.0f}};
+  std::vector<std::pair<nanommo::Board, bool>> boards;
+  for (const nanommo::Board board :
+       {nanommo::Board::kNone, nanommo::Board::kBattle,
+        nanommo::Board::kGuildWar, nanommo::Board::kDungeon}) {
+    boards.emplace_back(board, false);
+    boards.emplace_back(board, true);
+  }
   for (const Desktop& desktop : desktops) {
-    for (const nanommo::Board board :
-         {nanommo::Board::kNone, nanommo::Board::kBattle,
-          nanommo::Board::kGuildWar, nanommo::Board::kDungeon}) {
+    for (const auto& [board, party] : boards) {
       const bool battle = board == nanommo::Board::kBattle;
       const float scale =
           nanommo::InterfaceScale(desktop.size.y, desktop.player, 1.0f);
-      const nanommo::Layout layout = nanommo::LayOut(
-          desktop.size, {}, false, scale, {.board = board, .minimap = !battle});
+      const nanommo::Layout layout =
+          nanommo::LayOut(desktop.size, {}, false, scale,
+                          {.board = board, .minimap = !battle, .party = party});
       const float half = 358.0f * scale;
       std::vector<std::pair<std::string, nanommo::Box>> pieces = {
           {"the hotbar",
@@ -208,8 +214,7 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
           {"the events", layout.events},
           {"the party",
            {layout.party,
-            {layout.party.x + 214.0f * scale,
-             desktop.size.y - 300.0f * scale}}}};
+            {layout.party.x + 214.0f * scale, layout.party_foot}}}};
       if (!battle) {
         pieces.emplace_back("the minimap", layout.minimap);
       }
@@ -227,7 +232,8 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
         for (std::size_t j = i + 1; j < pieces.size(); ++j) {
           EXPECT_FALSE(Overlap(box, pieces[j].second))
               << name << " and " << pieces[j].first << " at " << desktop.size.x
-              << ", with board " << static_cast<int>(board);
+              << ", with board " << static_cast<int>(board)
+              << (party ? " and a party" : "");
         }
       }
     }
@@ -241,6 +247,20 @@ TEST(Layout, OnAComputerTheMinimapEndsWhereTheEventsDo) {
     EXPECT_FLOAT_EQ(layout.minimap.max.x, layout.events.max.x);
     EXPECT_LT(layout.minimap.max.x, size.x);
   }
+}
+
+TEST(Layout, OnAComputerAPartyIsRightUnderTheBoardOfAWar) {
+  const Vector2 size{1920.0f, 1080.0f};
+  const nanommo::HudParts war{.board = nanommo::Board::kGuildWar,
+                              .party = true};
+  const nanommo::Layout layout = nanommo::LayOut(size, {}, false, 1.0f, war);
+  EXPECT_NEAR(layout.party.y, layout.board.max.y, 24.0f);
+  EXPECT_GT(layout.party_foot - layout.party.y, 460.0f);
+  EXPECT_GE(layout.announcements.min.x, layout.party.x + 214.0f);
+
+  const nanommo::Layout large = nanommo::LayOut(size, {}, false, 1.5f, war);
+  EXPECT_FLOAT_EQ(large.announcements.min.x, 0.0f);
+  EXPECT_GT(large.party.y, large.announcements.max.y);
 }
 
 TEST(Layout, OnAComputerABoardIsInTheCornerAndAnnouncementsUnderIt) {
