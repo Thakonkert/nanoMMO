@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -171,12 +172,15 @@ TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
 }
 
 TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
-  const nanommo::Terrain meadows = Island(1, nanommo::LandNamed("Meadows"));
   std::array<int, 9> grown{};
-  for (const nanommo::Tree& tree : meadows.trees()) {
-    ASSERT_GE(tree.wild, 0);
-    ASSERT_LT(tree.wild, 9);
-    ++grown[static_cast<std::size_t>(tree.wild)];
+  for (uint32_t seed = 1; seed <= 6; ++seed) {
+    const nanommo::Terrain meadows =
+        Island(seed, nanommo::LandNamed("Meadows"));
+    for (const nanommo::Tree& tree : meadows.trees()) {
+      ASSERT_GE(tree.wild, 0);
+      ASSERT_LT(tree.wild, 9);
+      ++grown[static_cast<std::size_t>(tree.wild)];
+    }
   }
   const auto share = [](int some, int other) {
     return static_cast<float>(some) / static_cast<float>(some + other);
@@ -195,6 +199,20 @@ TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
   const nanommo::Terrain bare(1, plain);
   EXPECT_TRUE(std::ranges::all_of(
       bare.trees(), [](const nanommo::Tree& tree) { return tree.wild == -1; }));
+}
+
+TEST(Terrain, GrowsMostTreesBesideOneOfTheirSpecies) {
+  const nanommo::Terrain meadows = Island(1, nanommo::LandNamed("Meadows"));
+  const std::vector<nanommo::Tree>& trees = meadows.trees();
+  int alike = 0;
+  for (const nanommo::Tree& tree : trees) {
+    const auto away = [&tree](const nanommo::Tree& other) {
+      return &other == &tree ? std::numeric_limits<float>::max()
+                             : std::hypot(other.x - tree.x, other.z - tree.z);
+    };
+    alike += std::ranges::min_element(trees, {}, away)->wild == tree.wild;
+  }
+  EXPECT_GT(static_cast<float>(alike) / static_cast<float>(trees.size()), 0.5f);
 }
 
 TEST(Terrain, HasRoomOverATreeFromItsTipOn) {

@@ -32,6 +32,10 @@ uint32_t Hash(uint32_t seed, int32_t x, int32_t z) {
   return hash;
 }
 
+float Fraction(uint32_t hash) {
+  return static_cast<float>(hash >> 8) / 16777215.0f;
+}
+
 float Noise(uint32_t seed, float x, float z) {
   const float left = std::floor(x);
   const float top = std::floor(z);
