@@ -141,7 +141,7 @@ class LandMap {
     looks::ChartSite site;
     float half = 0.0f;
     /// Unset for a land under the ground, which shows its rooms alone.
-    RenderTexture2D print{};
+    looks::LandPrint print;
   };
 
   /// The full map on the screen.
@@ -188,10 +188,13 @@ class LandMap {
 
   void ShowCastle(const Terrain& terrain, std::optional<float> level);
   void DropCastles(std::size_t kept);
+  /// The color of the water, which goes under DrawSheets().
+  void DrawWaters(ImDrawList* draw, const MapView& view, ImVec2 min,
+                  ImVec2 max) const;
   void DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                   ImVec2 max) const;
   /// Fades out at the sides that no other sheet continues.
-  void DrawSheet(ImDrawList* draw, const Sheet& sheet,
+  void DrawSheet(ImDrawList* draw, const Sheet& sheet, const Texture2D& layer,
                  const MapView& view) const;
 
   std::vector<Sheet> sheets_;
