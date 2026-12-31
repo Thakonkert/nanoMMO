@@ -59,6 +59,7 @@ class Link {
   virtual const protocol::Trade& trade() const = 0;
   virtual const protocol::Duel& duel() const = 0;
   virtual const protocol::Party& party() const = 0;
+  virtual const protocol::Friends& friends() const = 0;
 
   virtual const SeenDrops& drops() const = 0;
 

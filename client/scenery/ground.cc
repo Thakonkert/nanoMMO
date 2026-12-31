@@ -49,6 +49,18 @@ float RockShare(float height, float up, const Belts& belts) {
                   1.0f - Band(up, kSteep, 0.1f));
 }
 
+float RockShare(float height, float up, const Belts& belts, Layer layer) {
+  switch (layer) {
+    case Layer::kTurf:
+      return 0.0f;
+    case Layer::kRock:
+      return 1.0f;
+    case Layer::kMixed:
+      break;
+  }
+  return RockShare(height, up, belts);
+}
+
 float SandShare(float height) { return 1.0f - Band(height, kBeach, 0.8f); }
 
 }  // namespace
@@ -57,14 +69,19 @@ float SnowShare(float height, const Belts& belts) {
   return Band(height, belts.snow, 1.5f);
 }
 
-float GrassShare(float height, float up, const Belts& belts) {
-  return (1.0f - RockShare(height, up, belts)) *
+float GrassShare(float height, float up, const Belts& belts, Layer layer) {
+  return (1.0f - RockShare(height, up, belts, layer)) *
          (1.0f - SnowShare(height, belts)) * (1.0f - SandShare(height));
 }
 
-Color GroundColor(const Look& look, float height, float up) {
-  Color color =
-      ColorLerp(look.grass, look.rock, RockShare(height, up, look.belts));
+float BareShare(float height, float up, const Belts& belts) {
+  return RockShare(height, up, belts) * (1.0f - SnowShare(height, belts)) *
+         (1.0f - SandShare(height));
+}
+
+Color GroundColor(const Look& look, float height, float up, Layer layer) {
+  Color color = ColorLerp(look.grass, look.rock,
+                          RockShare(height, up, look.belts, layer));
   color = ColorLerp(color, look.snow, SnowShare(height, look.belts));
   return ColorLerp(color, look.sand, SandShare(height));
 }
@@ -84,6 +101,37 @@ Color Trodden(Color ground, Color earth, float inside) {
   const float share = std::clamp(1.0f + inside / kVerge, 0.0f, 1.0f);
   const Color dust = ColorLerp(earth, {150, 134, 108, 255}, 0.45f);
   return ColorLerp(ground, dust, 0.85f * share);
+}
+
+// As kBareFrom and kBareTo of crag.glsl.
+unsigned char BareAlpha(float bare) {
+  return static_cast<unsigned char>(186 + std::lround(60.0f * bare));
+}
+
+// A triangle of the ground, whose rock and turf crag.glsl parts. One without
+// rock keeps its colors.
+void AddLayers(Triangles& triangles, const std::array<Vector3, 3>& at,
+               const std::array<Vector3, 3>& normals,
+               std::array<Color, 3> colors,
+               const std::array<Slope, 3>& slopes) {
+  // A corner of turf alone takes the rock of this one, which has rock of one
+  // color up to the edge of the turf.
+  const Slope& barest = *std::ranges::max_element(slopes, {}, &Slope::bare);
+  if (barest.bare <= 0.0f) {
+    triangles.Add(at, normals, colors);
+    return;
+  }
+  std::array<Color, 3> turf = colors;
+  for (std::size_t k = 0; k < 3; ++k) {
+    const bool bare = slopes[k].bare > 0.0f;
+    if (bare) {
+      turf[k] = slopes[k].turf;
+    }
+    colors[k] = bare ? slopes[k].rock : barest.rock;
+    colors[k].a = BareAlpha(slopes[k].bare);
+  }
+  triangles.Add(at, normals, colors);
+  triangles.Cover(turf);
 }
 
 }  // namespace
@@ -116,11 +164,11 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
 }
 
 Color PatchyGroundColor(const Terrain& terrain, const NoiseOrigin& origin,
-                        const Look& look, Vector3 at, float up) {
+                        const Look& look, Vector3 at, float up, Layer layer) {
   const auto [x, z] = origin.Local(at.x, at.z);
   const float shade =
       1.0f + 0.04f * Fractal(origin.seed + 77, x / 9.0f, z / 9.0f, 2);
-  return Vary(GroundColor(look, BeltHeight(terrain, at.y), up), shade);
+  return Vary(GroundColor(look, BeltHeight(terrain, at.y), up, layer), shade);
 }
 
 void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
@@ -143,12 +191,15 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
     const Vector3 flat = FaceNormal(at[0], at[1], at[2]);
     std::array<Vector3, 3> normals;
     std::array<Color, 3> colors;
+    std::array<Slope, 3> slopes;
     for (std::size_t k = 0; k < 3; ++k) {
-      const Vector3 own = soil.CornerUp(ij[k].first, ij[k].second);
-      normals[k] = Vector3Normalize(Vector3Lerp(flat, own, kGroundSmooth));
-      colors[k] = Vary(soil.CornerColor(ij[k].first, ij[k].second), own_shade);
+      const auto [i, j] = ij[k];
+      normals[k] = Vector3Normalize(
+          Vector3Lerp(flat, soil.CornerUp(i, j), kGroundSmooth));
+      colors[k] = Vary(soil.CornerColor(i, j), own_shade);
+      slopes[k] = soil.CornerSlope(i, j);
     }
-    triangles.Add(at, normals, colors);
+    AddLayers(triangles, at, normals, colors, slopes);
   };
   for (int j = top; j < std::min(top + cells, last); ++j) {
     for (int i = left; i < std::min(left + cells, last); ++i) {
@@ -169,11 +220,17 @@ Soil::Soil(const Terrain& terrain, const GroundPaint& paint, const Paved& paved,
            Color earth)
     : terrain_(terrain), earth_(earth), across_(terrain.cells() + 1) {
   colors_.reserve(static_cast<std::size_t>(across_) * across_);
+  slopes_.reserve(static_cast<std::size_t>(across_) * across_);
   ups_.reserve(static_cast<std::size_t>(across_) * across_);
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
       const auto [x, z] = terrain.CornerAt(i, j);
-      colors_.push_back(Trodden(paint.At(i, j), earth, paved.Inside(x, z)));
+      const float inside = paved.Inside(x, z);
+      colors_.push_back(Trodden(paint.At(i, j), earth, inside));
+      Slope slope = paint.SlopeAt(i, j);
+      slope.turf = Trodden(slope.turf, earth, inside);
+      slope.rock = Trodden(slope.rock, earth, inside);
+      slopes_.push_back(slope);
       ups_.push_back(GroundNormal(terrain, i, j));
     }
   }

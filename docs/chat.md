@@ -16,11 +16,13 @@ name. While the field is open the game keys are off.
 - Server lines without a name, such as that warning, a refusal or guild news, are sentences the
   client translates into the player's language, with names as players gave them (see
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
-- A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set
-  on its `Chat`. The chat shows it in red in the All and Server tabs, as well as in the events
-  window, where loot and what a full bag left behind stay while that window is open. The client drops a
-  refusal that repeats one of the last ten seconds, unless another kind of line has come between them
-  (`RepeatsRefusal`), since a key held at a rock without a pickaxe asks again and again.
+- A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set on its
+  `Chat`. The chat shows it in red in the All and Server tabs for ten seconds (`Lapsed`), and the events
+  window shows it in its place while the chat is closed. The full-screen menu covers both and has the newest
+  refusal under its page, such as one for the name of a player who doesn't exist. Loot and what a full bag
+  left behind go to the events window while that is open. The client drops a refusal that repeats one of the
+  last ten seconds, unless another kind of line has come between them (`RepeatsRefusal`), since a key held at
+  a rock without a pickaxe asks again and again.
 - The client keeps the last hundred lines. The server prints the lines and counts them, said,
   whispered, nearby, rolled and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 
@@ -49,29 +51,31 @@ arrives.
 
 #### The menu on a player
 
-A click on another player opens a menu on them (`PersonMenu`), in the world as well as on their name in the
-chat. On a whisper the player sent, the menu is on who it went to.
+A click on another player opens a menu on them (`PersonMenu`), in the world, on their name in the chat and on
+their row in the [friends list](friends.md). On a whisper the player sent, the menu is on who it went to.
 
 | Line | What it does |
 |---|---|
 | Whisper, Report | Fills the field of the chat with `/w Name ` or `/report Name ` for the rest of the line (`PersonMenu::Begun`) |
 | Trade, Ask to duel, Invite to the party | Sends the request at once (`PersonMenu::Ask`) |
 | Invite to the guild | The same, for officers and the leader of a guild |
+| Add to friends, Remove from friends | The one that applies, by the list (`PersonMenu::Standing`) |
 
 | Where | What opens it |
 |---|---|
 | In the world | A left click with nothing targeted, a right click that didn't turn the camera, or a tap, up to 30 m away (`PickPlayer`) |
 | In the chat | A click, a right click, or a long press on a touch screen |
+| In the friends list | A click or a right click. Trades, duels and invitations are left out for a friend who is offline |
 
 Enemies in a guild war are targets in the world, and their menu opens from the chat. In Campus Martius, where
 players are anonymous, a click on one opens no menu.
 
-![The menu on Ada in Kindlewick, with lines to whisper, trade, duel, invite to the party or the guild, and report](screens/person-menu.webp)
+![The menu on Ada in Kindlewick, with lines to whisper, trade, duel, invite to the party or the guild, add to friends, and report](screens/person-menu.webp)
 
 Up and Down in the field bring back the last 20 lines sent, as a shell does, and Down past the
 newest returns what was being typed (`FieldHistory`). Tab finishes the last word, a command or an
 emote after a slash at the start, with the game master commands for a game master, and otherwise
-the name of a player nearby or in the guild, in either case (`Completed`). A word that one of them
+the name of a player nearby, in the guild or among the friends, in either case (`Completed`). A word that one of them
 starts with gets a space after it, and with several Tab goes as far as they agree.
 
 ## Whispers

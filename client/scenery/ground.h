@@ -10,25 +10,33 @@
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/castle/courts.h"
+#include "client/scenery/ground_paint.h"
 #include "client/scenery/paving.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
-class GroundPaint;
-
 /// up is the y of the ground's normal.
 enum class Surface { kSand, kGrass, kRock, kSnow };
 Surface SurfaceAt(float height, float up, const Belts& belts = {});
 
+/// What crag.glsl parts by a ragged edge, or both of them mixed.
+enum class Layer { kMixed, kTurf, kRock };
+
 /// The surface's color, mixed with the next one's where the two meet.
-Color GroundColor(const Look& look, float height, float up);
+Color GroundColor(const Look& look, float height, float up,
+                  Layer layer = Layer::kMixed);
 
 /// From 0 under the snow line to 1 over it.
 float SnowShare(float height, const Belts& belts = {});
 
 /// How much of that color is the grass's, from 0 to 1.
-float GrassShare(float height, float up, const Belts& belts = {});
+float GrassShare(float height, float up, const Belts& belts = {},
+                 Layer layer = Layer::kMixed);
+
+/// How much of the ground is bare rock, from 0 to 1, by its height and by how
+/// steep it is.
+float BareShare(float height, float up, const Belts& belts);
 
 /// The share of the corners' own normals in a face's, which softens its facets.
 inline constexpr float kGroundSmooth = 0.4f;
@@ -42,7 +50,8 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
                         float up);
 /// For the look and the origin of a neighbor.
 Color PatchyGroundColor(const Terrain& terrain, const NoiseOrigin& origin,
-                        const Look& look, Vector3 at, float up);
+                        const Look& look, Vector3 at, float up,
+                        Layer layer = Layer::kMixed);
 
 /// An oval that fades out to its rim, along and across in meters.
 void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
@@ -78,6 +87,9 @@ class Soil {
 
   /// From 0 to the terrain's cells() along each side.
   Color CornerColor(int i, int j) const { return colors_[j * across_ + i]; }
+  const Slope& CornerSlope(int i, int j) const {
+    return slopes_[j * across_ + i];
+  }
   Vector3 CornerUp(int i, int j) const { return ups_[j * across_ + i]; }
 
   const Terrain& terrain() const { return terrain_; }
@@ -88,6 +100,7 @@ class Soil {
   Color earth_;
   int across_ = 0;
   std::vector<Color> colors_;
+  std::vector<Slope> slopes_;
   std::vector<Vector3> ups_;
 };
 

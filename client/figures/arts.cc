@@ -15,6 +15,7 @@
 #include "client/figures/bamboo.h"
 #include "client/figures/blasts.h"
 #include "client/figures/moon.h"
+#include "client/figures/rays.h"
 #include "client/figures/showpieces.h"
 #include "client/figures/sigil.h"
 #include "client/figures/thunder.h"
@@ -410,7 +411,7 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
 /// went by, leans outward and falls over.
 ///
 ///        crest __        a part of it, from the side
-///             /  \
+///             /  \     falls over
 ///       body |
 ///   player   |  ~ ~ foam
 class Swell {
@@ -639,46 +640,6 @@ void DrawBurst(const Moment& m, Canvas& canvas) {
   }
 }
 
-// Two circles of torn air around the hit, one across the blow and one level.
-void DrawBlast(const Moment& m, Canvas& canvas) {
-  constexpr int kSides = 40;
-  constexpr float kApart = 0.035f;
-  const Vector3 ahead = AheadOf(m.yaw);
-  const Vector3 right = RightOf(m.yaw);
-  for (uint32_t k = 0; k < 2; ++k) {
-    const float t = m.age - kApart * static_cast<float>(k);
-    const float u = t / (m.span + m.stay);
-    if (u <= 0.0f || u >= 1.0f) {
-      continue;
-    }
-    const Vector3 over = k == 0 ? kUp : ahead;
-    const Vector3 through = k == 0 ? ahead : kUp;
-    const float radius =
-        m.fx.size() * (k == 0 ? 0.55f : 0.75f) * (0.15f + 0.85f * EaseOut(u));
-    const float half = 0.075f * m.fx.size() * std::pow(1.0f - u, 1.3f);
-    const float begin = 2.0f * PI * m.Random(k, 11);
-    std::array<Strokes::Rib, kSides + 1> ribs;
-    for (int i = 0; i <= kSides; ++i) {
-      const float turn = 2.0f * PI * static_cast<float>(i) / kSides;
-      const Vector3 way =
-          Vector3Add(Vector3Scale(right, std::cos(begin + turn)),
-                     Vector3Scale(over, std::sin(begin + turn)));
-      const float swell = 0.65f + 0.35f * std::sin(2.0f * turn + begin);
-      ribs[i] = {.at = Vector3Add(m.at, Vector3Scale(way, radius)),
-                 .side = Vector3Scale(Vector3Normalize(Vector3Add(
-                                          way, Vector3Scale(through, 0.5f))),
-                                      half * swell),
-                 .along = radius * turn,
-                 .color = Fade(m.Shade(k), std::pow(1.0f - u, 0.8f))};
-    }
-    canvas.strokes.Use({.style = Strokes::Style::kWind,
-                        .bright = 1.8f * m.calm,
-                        .cover = 0.8f,
-                        .seed = m.Random(k, 12)});
-    canvas.strokes.Strip(ribs);
-  }
-}
-
 // Spikes with two faces to the light and two in the shade. The strokes have no
 // depth among themselves, which is why the farthest go first.
 void DrawStarburst(const Moment& m, Canvas& canvas) {
@@ -690,7 +651,6 @@ void DrawStarburst(const Moment& m, Canvas& canvas) {
     float far = 0.0f;
     float wide = 0.0f;
   };
-  DrawBlast(m, canvas);
   const float size = m.fx.size();
   const float open = Overshoot(std::min(m.Done() / kOpen, 1.0f));
   const float out =
@@ -1328,6 +1288,9 @@ void PaintLine(Canvas& canvas, std::span<const Vector3> points,
 
 void DrawArt(const Moment& m, Canvas& canvas) {
   switch (m.fx.kind()) {
+    case skills::Fx::LIGHT:
+      DrawRays(m, canvas);
+      break;
     case skills::Fx::SPLASH:
       DrawSplash(m, canvas);
       break;

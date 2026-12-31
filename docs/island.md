@@ -58,9 +58,9 @@ differ between standard libraries. A fjord's direction takes its sine from a Tay
 (`SineOfTurn`), a volcano's slope a square root, which IEEE rounds the same everywhere. The terrain test pins a fingerprint of the heights and trees, which fails
 on a machine that builds another island.
 
-The client colours faces by height and slope, sand on beaches, grass, rock on steep slopes and high
-ground, snow on peaks, each face slightly lighter or darker than its neighbours. Triangles don't share
-corners, which gives each the normal of its face and flat shading. Blades of grass stand on the ground
+The client colours faces by height and slope, sand on beaches, grass, [rock](scenery.md#rock-on-the-hills)
+on steep slopes and high ground, snow over 40 m, each face slightly lighter or darker than its neighbours.
+Triangles don't share corners, which gives each the normal of its face and flat shading. Blades of grass stand on the ground
 that has the color of grass ([Grass](scenery.md#grass)). The biome's `floor` and
 the land's roads tint the ground, and plants, logs and crystals stand on it
 ([Undergrowth](scenery.md#undergrowth)).
@@ -404,6 +404,7 @@ from the distance to the closest way or court, `out`.
   the lamps of the land are lit.
 - A court with the `emblem` of a faction gets a wall with battlements, an arch over each way into it,
   flags and the emblem in its floor (`Strongholds`). `GatewaysOf` finds the ways by walking round the court.
+- A court with a `dais` has a [platform](#platforms-in-the-courts) in its middle.
 - The walls of a base and the posts of its arches stand on the rock at the edge of the court, where
   the first columns make room for them (`BuiltOver`), since players walk up to that edge.
 - The follow camera goes back through the rock, up to 8 m from the player (`kThroughRock` in
@@ -411,6 +412,43 @@ from the distance to the closest way or court, `out`.
   leaves the player in sight from there. Farther out than that the camera comes in front of the wall.
 
 ![A canyon of Campus Martius at night, with columns of black glass lit by three bowls of fire and plates of the same glass in the floor](screens/canyon-floor.webp)
+
+### Platforms in the courts
+
+The `dais` of a court is a square platform of the glass of the walls, with a flight of stairs in the middle of
+each side and a pillar on each corner. The four standards of Campus Martius have one.
+
+```
+  from above                         from the side
+
+        |=====|                      []            []
+    [] ------- []                    []            []   pillar_height
+     |         |                     []            []
+  == |         | ==                 _[]____________[]_
+  == |    .    | ==  stairs      _/                   \_   rise
+  == |         | ==             <-->                 <-->
+     |         |                 run  <---- half ---->
+    [] ------- []
+        |=====|
+```
+
+| Field | Eagle | Wolf, Horse and Boar |
+|---|---|---|
+| `half`, from the middle to a side | 11 m | 9 m |
+| `rise` | 2 m | 2 m |
+| `stairs`, the width of a flight, and `run`, its length | 6 m and 4 m | 6 m and 4 m |
+| `pillar` and `pillar_height` | 2.6 m and 10 m | 2.6 m and 10 m |
+
+- `PlanOf` in `common/terrain/dais.cc` lays it out as a [storey](castles.md#storeys) over the ground, which
+  the servers and the clients walk on alike. The square and the flights are floors of storey 1 over holes in the
+  ground, and the pillars and the sides are solids. A flight is a slope for players, and the client draws steps of
+  0.2 m across it (`client/scenery/daises.cc`).
+- Storey 1 matters to a fight, because `Scene::Reaches` asks for the same storey. Players on the ground can't hit a
+  boss on the platform, and it can't hit them.
+- The ground under a platform is level up to 0.5 m past its stairs, and rises to its own height over the next 2 m.
+  The rubble of the floor would come through the steps otherwise.
+- `CheckCanyons` refuses a platform whose stairs are steeper than 0.6 m a meter or narrower than 2 m, or run into the
+  pillars, and one that leaves less than 3 m to walk round it.
 
 ## Falls
 

@@ -114,6 +114,11 @@ uint32_t NearestTower(const Content& content, uint32_t faction,
 
 namespace {
 
+bool IsBarrier(const Content& content, const protocol::Monster& monster) {
+  const auto kind = content.monsters.kinds.find(monster.kind());
+  return kind != content.monsters.kinds.end() && kind->second.look().barrier();
+}
+
 // The base with the fewest towers left, or the next one after the faction's of
 // those with as few. The whole faction comes to the same one, since a tower
 // outlasts the few bots that come alone.
@@ -178,18 +183,26 @@ uint32_t Objective(const Content& content, uint32_t faction,
                ? NearestTower(content, faction, seen, x, z, kAtABase)
                : 0;
   }
-  uint32_t boss = 0;
-  float best = kAtAStandard;
-  for (const protocol::Monster& monster : seen.monsters()) {
-    const float away = std::hypot(monster.drawn_x() - ground.at.x,
-                                  monster.drawn_z() - ground.at.z);
-    if (monster.phase() != 0 && monster.faction() != faction &&
-        monster.motion() != protocol::MOTION_DEAD && away < best) {
-      best = away;
-      boss = monster.id();
+  const auto nearest = [&](auto&& wanted) {
+    uint32_t found = 0;
+    float best = kAtAStandard;
+    for (const protocol::Monster& monster : seen.monsters()) {
+      const float away = std::hypot(monster.drawn_x() - ground.at.x,
+                                    monster.drawn_z() - ground.at.z);
+      if (wanted(monster) && monster.faction() != faction &&
+          monster.motion() != protocol::MOTION_DEAD && away < best) {
+        best = away;
+        found = monster.id();
+      }
     }
-  }
-  return boss;
+    return found;
+  };
+  const uint32_t barrier = nearest([&](const protocol::Monster& monster) {
+    return IsBarrier(content, monster);
+  });
+  return barrier != 0 ? barrier : nearest([](const protocol::Monster& monster) {
+    return monster.phase() != 0;
+  });
 }
 
 }  // namespace nanommo

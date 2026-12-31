@@ -103,11 +103,15 @@ class CaveBuilder {
 
   void Walls() {
     const Rectangle& in = shape_.room;
+    constexpr float kFirst = 0.4f;
     constexpr float kApart = 1.35f;
     constexpr float kDoor = 2.7f;
     int k = 0;
     const auto line = [&](Vector2 from, Vector2 way, float length) {
-      for (float along = 0.4f; along < length; along += kApart) {
+      const int stones =
+          static_cast<int>(std::ceil((length - kFirst) / kApart));
+      for (int stone = 0; stone < stones; ++stone) {
+        const float along = kFirst + kApart * static_cast<float>(stone);
         ++k;
         const Vector2 at{from.x + way.x * (along + Roll(k, 31) - 0.5f),
                          from.y + way.y * (along + Roll(k, 31) - 0.5f)};

@@ -3,10 +3,13 @@
 #include <algorithm>
 #include <cstdint>
 #include <deque>
+#include <ranges>
 #include <string>
 
 #include <imgui.h>
 #include "absl/strings/substitute.h"
+#include "absl/time/clock.h"
+#include "absl/time/time.h"
 
 #include "client/i18n/messages.h"
 #include "client/i18n/translations.h"
@@ -37,6 +40,18 @@ uint32_t ItemOf(const protocol::Chat& line) {
 bool IsEvent(const protocol::Chat& line) {
   return line.name().empty() && line.npc() == 0 &&
          line.channel() != protocol::CHANNEL_NEARBY;
+}
+
+bool Lapsed(const protocol::Chat& line, int64_t now) {
+  constexpr int64_t kStays = 10;
+  return line.refused() && line.at() != 0 && line.at() + kStays < now;
+}
+
+const protocol::Chat* LastRefusal(const std::deque<protocol::Chat>& lines,
+                                  int64_t now) {
+  const auto newest = lines | std::views::reverse;
+  const auto last = std::ranges::find_if(newest, &protocol::Chat::refused);
+  return last != newest.end() && !Lapsed(*last, now) ? &*last : nullptr;
 }
 
 void DrawEvent(const protocol::Chat& line, const Content& content) {
@@ -78,8 +93,17 @@ void DrawEvent(const protocol::Chat& line, const Content& content) {
   ImGui::PopFont();
 }
 
+void DrawLastRefusal(const std::deque<protocol::Chat>& lines,
+                     const Content& content) {
+  if (const protocol::Chat* refused =
+          LastRefusal(lines, absl::ToUnixSeconds(absl::Now()))) {
+    DrawEvent(*refused, content);
+  }
+}
+
 void BuildEvents(const std::deque<protocol::Chat>& lines,
-                 const Content& content, const Box& place, bool* open) {
+                 const Content& content, const Box& place, bool refusals,
+                 bool* open) {
   ImGui::SetNextWindowPos({place.min.x, place.min.y}, ImGuiCond_Always);
   ImGui::SetNextWindowSize(
       {place.max.x - place.min.x, place.max.y - place.min.y});
@@ -90,8 +114,10 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
              0.25f);
   ImGui::BeginChild("Lines", {0.0f, 0.0f}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);
+  const int64_t now = absl::ToUnixSeconds(absl::Now());
   for (const protocol::Chat& line : lines) {
-    if (IsEvent(line)) {
+    if (IsEvent(line) &&
+        (!line.refused() || (refusals && !Lapsed(line, now)))) {
       DrawEvent(line, content);
     }
   }

@@ -1294,9 +1294,14 @@ void Characters::PoseBody(const Character& character,
     PoseIdle(character, figure, false, figure.blend);
   }
   if (figure.glance != 0.0f) {
+    // Of the turn, which the shoulders follow.
+    constexpr float kChest = 0.25f;
+    constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
     Bend glance;
+    glance.turns[skills::CHEST] =
+        QuaternionFromAxisAngle(kUp, kChest * figure.glance);
     glance.turns[skills::HEAD] =
-        QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, figure.glance);
+        QuaternionFromAxisAngle(kUp, (1.0f - kChest) * figure.glance);
     Turn(glance, character.joints, metre, model.skeleton, model.currentPose);
   }
   if (figure.flinch > 0.0f) {

@@ -35,7 +35,8 @@ ImFont* AddFont(const std::string& folder, const char* file, bool merge) {
     return nullptr;
   }
   ImFontConfig config;
-  config.PixelSnapH = true;
+  // Whole points would squeeze some of the spaces between words shut.
+  config.PixelSnapH = false;
   config.MergeMode = merge;
   return ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(), kTextSize,
                                                   &config);

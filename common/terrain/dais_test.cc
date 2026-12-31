@@ -1,0 +1,132 @@
+#include "common/terrain/dais.h"
+
+#include <cmath>
+#include <numbers>
+#include <vector>
+
+#include "gtest/gtest.h"
+
+#include "common/content/world.h"
+#include "common/terrain/ground.h"
+#include "common/terrain/paths.h"
+#include "common/terrain/storey_paths.h"
+#include "common/terrain/terrain.h"
+
+namespace {
+
+using nanommo::Dais;
+using nanommo::Place;
+using nanommo::Position;
+using nanommo::Terrain;
+
+constexpr Dais kDais{.middle = {.x = 40.0f, .z = -30.0f},
+                     .half = 9.0f,
+                     .rise = 2.0f,
+                     .stairs = 6.0f,
+                     .run = 4.0f,
+                     .pillar = 2.6f,
+                     .pillar_height = 10.0f};
+constexpr float kFloor = 3.0f;
+
+const Terrain& Land() {
+  static const Terrain* const kLand = [] {
+    const auto world = nanommo::ReadWorld(NANOMMO_CONTENT);
+    nanommo::IslandShape shape = nanommo::PlainShape(*world);
+    shape.pads.push_back({.x = kDais.middle.x,
+                          .z = kDais.middle.z,
+                          .radius = 20.0f,
+                          .height = kFloor,
+                          .fade = 4.0f});
+    shape.storeys.push_back(nanommo::PlanOf(kDais, kFloor));
+    return new Terrain(1, shape);
+  }();
+  return *kLand;
+}
+
+Position On(float x, float z, int storey = Dais::kStorey) {
+  return {.x = kDais.middle.x + x, .z = kDais.middle.z + z, .storey = storey};
+}
+
+TEST(Dais, LeadsUpByItsFourStairs) {
+  const float out = kDais.reach() + 1.0f;
+  for (const auto& [x, z] :
+       {Place{out, 0.0f}, {-out, 0.0f}, {0.0f, out}, {0.0f, -out}}) {
+    for (const float aside : {-2.4f, 0.0f, 2.4f}) {
+      const float across_x = x == 0.0f ? aside : 0.0f;
+      const float across_z = z == 0.0f ? aside : 0.0f;
+      const Position foot = On(x + across_x, z + across_z, 0);
+      const Position top = On(across_x, across_z);
+      EXPECT_TRUE(nanommo::StraightWalk(Land(), foot, top)) << x << ", " << z;
+      EXPECT_TRUE(nanommo::StraightWalk(Land(), top, foot)) << x << ", " << z;
+    }
+  }
+}
+
+TEST(Dais, IsLevelOnTop) {
+  for (float x = -kDais.half; x <= kDais.half; x += 1.5f) {
+    for (float z = -kDais.half; z <= kDais.half; z += 1.5f) {
+      EXPECT_FLOAT_EQ(Land().Height(On(x, z)), kFloor + kDais.rise);
+    }
+  }
+}
+
+TEST(Dais, StopsAWalkerBesideItsStairsAndAtItsPillars) {
+  for (int way = 0; way < 4; ++way) {
+    const float turn = std::numbers::pi_v<float> * way / 2.0f;
+    const auto turned = [turn](float ahead, float across, int storey) {
+      return On(ahead * std::cos(turn) - across * std::sin(turn),
+                ahead * std::sin(turn) + across * std::cos(turn), storey);
+    };
+    EXPECT_FALSE(nanommo::StraightWalk(Land(), turned(14.0f, 5.0f, 0),
+                                       turned(5.0f, 5.0f, Dais::kStorey)));
+    EXPECT_FALSE(nanommo::StraightWalk(Land(),
+                                       turned(5.0f, 5.0f, Dais::kStorey),
+                                       turned(8.0f, 8.0f, Dais::kStorey)));
+  }
+}
+
+TEST(Dais, IsReachedByPathsFromAllSides) {
+  nanommo::Paths paths(Land());
+  for (int way = 0; way < 12; ++way) {
+    const float turn = std::numbers::pi_v<float> * way / 6.0f;
+    const Position from = On(17.0f * std::cos(turn), 17.0f * std::sin(turn), 0);
+    const Position to = On(1.0f, -2.0f);
+    const std::vector<Position> route = paths.Route(Land(), from, to);
+    ASSERT_FALSE(route.empty()) << turn;
+    EXPECT_EQ(route.back(), to) << turn;
+  }
+}
+
+TEST(Dais, HidesWhoStandsBehindAPillar) {
+  const nanommo::WorldGround ground(Land());
+  EXPECT_TRUE(ground.Sees(On(0.0f, 0.0f), On(5.0f, 0.0f)));
+  EXPECT_FALSE(ground.Sees(On(5.5f, 5.5f), On(13.0f, 13.0f, 0)));
+}
+
+TEST(Dais, StandsUnderTheStandardsOfCampusMartius) {
+  const auto world = nanommo::ReadWorld(NANOMMO_CONTENT);
+  ASSERT_TRUE(world.ok());
+  const int land = nanommo::BattleLandOf(*world);
+  const Terrain field(3001, nanommo::ShapeOf(*world, land));
+  int platforms = 0;
+  for (const auto& court : nanommo::LandOf(*world, land).canyons().courts()) {
+    const Dais dais = nanommo::DaisOf(court);
+    if (dais.empty()) {
+      continue;
+    }
+    ++platforms;
+    const Position top{
+        .x = dais.middle.x, .z = dais.middle.z, .storey = Dais::kStorey};
+    for (int way = 0; way < 4; ++way) {
+      const float turn = std::numbers::pi_v<float> * way / 2.0f;
+      const float out = dais.reach() + 1.0f;
+      const Position foot{.x = dais.middle.x + out * std::cos(turn),
+                          .z = dais.middle.z + out * std::sin(turn)};
+      EXPECT_TRUE(nanommo::StraightWalk(field, foot, top))
+          << court.x() << ", " << court.z() << " from way " << way;
+    }
+  }
+  EXPECT_EQ(platforms, 4);
+}
+
+}  // namespace

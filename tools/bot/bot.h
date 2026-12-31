@@ -285,11 +285,11 @@ class Bot {
   bool asking_ = false;
   float share_ = 1.0f;
   bool delves_ = true;
-  Turning looking_;
-  Gestures gestures_;
   /// The followed player strokes a pet.
   bool they_pet_ = false;
   bool made_room_ = false;
+  Turning looking_;
+  Gestures gestures_;
   std::chrono::steady_clock::time_point sat_;
   std::chrono::steady_clock::time_point walked_;
   std::chrono::steady_clock::time_point by_path_until_;
@@ -298,8 +298,8 @@ class Bot {
   std::optional<Outing> outing_;
   /// Land of the outings of this turn.
   uint32_t roams_ = 0;
-  std::size_t stop_ = 0;
   uint32_t outings_ = 0;
+  std::size_t stop_ = 0;
   std::optional<std::chrono::steady_clock::time_point> arrived_;
   int tries_ = 0;
   uint32_t prey_ = 0;

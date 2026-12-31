@@ -676,8 +676,8 @@ void Rigging::Grip(std::span<const PlayedMove> moves, Model& model) const {
 // wrist on the side that the move has it.
 //
 //   shoulder ---- wrist
-//          \         \
-//           \         \  blade
+//          \         \  blade, from
+//           \         \  the wrist
 //            +-------- tip, on its way to the target
 void Rigging::Strike(const PlayedMove& played, const Mark& mark,
                      Model& model) const {

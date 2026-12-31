@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <optional>
-#include <span>
 #include <string>
 #include <utility>
 
@@ -17,29 +16,13 @@
 #include "client/ui/guild_window.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/page_parts.h"
 #include "client/ui/party_window.h"
 #include "client/ui/pop_menu.h"
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
-
-namespace {
-
-float Head(const MenuPage& page) { return Ui(page.small ? 30.0f : 46.0f); }
-
-bool Asks(const char* id, const char* hint, std::span<char> text,
-          const char* button, ImVec2 at, float wide, bool enabled = true) {
-  ImGui::SetCursorScreenPos(at);
-  ImGui::SetNextItemWidth(wide);
-  const bool entered =
-      TextBox(id, hint, text, ImGuiInputTextFlags_EnterReturnsTrue);
-  const bool ready = enabled && text[0] != '\0';
-  ImGui::SetCursorScreenPos({at.x, at.y + TextBoxHeight() + Ui(10.0f)});
-  return (GameButton(button, wide, false, ready) || entered) && ready;
-}
-
-}  // namespace
 
 std::optional<protocol::PartyAction> PartyWindow::BuildPage(
     const MenuPage& page, const protocol::Party& party) {
@@ -48,7 +31,7 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
   const float left = page.min.x;
   std::optional<protocol::PartyAction> action;
   float y = page.min.y;
-  y += looks::Say(draw, fonts.title, Head(page), {left, y}, looks::kChalk,
+  y += looks::Say(draw, fonts.title, PageHead(page), {left, y}, looks::kChalk,
                   Tr("Party")) +
        Ui(page.small ? 10.0f : 26.0f);
   if (party.members().empty()) {
@@ -68,8 +51,8 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
       action.emplace().set_leave(true);
     }
   }
-  if (Asks("##asked", Tr("Someone playing here"), asked_,
-           N_("Ask them to join"), {left, y}, Ui(300.0f))) {
+  if (AskBox("##asked", Tr("Someone playing here"), asked_,
+             N_("Ask them to join"), {left, y}, Ui(300.0f))) {
     action.emplace().set_invite(asked_.data());
     asked_.fill('\0');
   }
@@ -133,7 +116,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
   const float field = Ui(300.0f);
   float y = page.min.y;
   if (yours.name().empty()) {
-    y += looks::Say(draw, fonts.title, Head(page), {left, y}, looks::kChalk,
+    y += looks::Say(draw, fonts.title, PageHead(page), {left, y}, looks::kChalk,
                     Tr("Guild")) +
          Ui(page.small ? 6.0f : 18.0f);
     y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kAsh,
@@ -148,8 +131,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
         page.wide() - looks::Extent(fonts.text, Ui(19.0f), price).x - Ui(12.0f);
     const bool beside = room >= Ui(120.0f);
     const float wide = std::min(field, beside ? room : page.wide());
-    if (Asks("##name", Tr("Its name"), name_, N_("Found the guild"), {left, y},
-             wide, gold >= fee)) {
+    if (AskBox("##name", Tr("Its name"), name_, N_("Found the guild"),
+               {left, y}, wide, gold >= fee)) {
       action.emplace().set_create(name_.data());
     }
     const ImVec2 at = ImGui::GetItemRectMin();
@@ -160,7 +143,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                looks::kAsh, price);
     return action;
   }
-  y += looks::Say(draw, fonts.title, Head(page), {left, y}, looks::kChalk,
+  y += looks::Say(draw, fonts.title, PageHead(page), {left, y}, looks::kChalk,
                   yours.name());
   const auto online = std::ranges::count_if(
       yours.members(),
@@ -383,8 +366,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
   ImGui::Dummy({1.0f, 1.0f});
   looks::ShowMore();
   ImGui::EndChild();
-  if (asks && Asks("##player", Tr("Someone playing here"), player_,
-                   N_("Ask them in"), {left, foot + Ui(12.0f)}, Ui(300.0f))) {
+  if (asks && AskBox("##player", Tr("Someone playing here"), player_,
+                     N_("Ask them in"), {left, foot + Ui(12.0f)}, Ui(300.0f))) {
     action.emplace().set_invite(player_.data());
     player_.fill('\0');
   }

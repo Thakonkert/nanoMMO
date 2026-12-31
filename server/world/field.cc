@@ -4,16 +4,37 @@
 #include <cstdint>
 #include <map>
 #include <numbers>
+#include <utility>
 
 #include "common/content/campus.h"
 #include "common/protocol/positions.h"
 
 namespace nanommo {
 
+Tower TowerOf(const monsters::Kind& kind, Position at) {
+  const auto health = static_cast<int>(kind.max_health());
+  return {.kind = kind.id(),
+          .level = static_cast<int>(kind.level()),
+          .x = at.x,
+          .z = at.z,
+          .storey = at.storey,
+          .girth = kind.fight().girth(),
+          .health = health,
+          .max_health = health};
+}
+
 entt::entity Field::Make(uint32_t id) {
   const entt::entity unit = units_.create();
   units_.emplace<Unit>(unit, id);
   by_id_[id] = unit;
+  return unit;
+}
+
+entt::entity Field::Add(uint32_t id, Tower tower, uint32_t faction) {
+  const entt::entity unit = Make(id);
+  units_.emplace<Tower>(unit, std::move(tower));
+  units_.emplace<Side>(unit, faction);
+  units_.emplace<Contest>(unit);
   return unit;
 }
 
@@ -34,18 +55,49 @@ uint32_t Field::Holder(uint32_t point) const {
 
 std::map<uint32_t, uint32_t> Field::Standing() const {
   std::map<uint32_t, uint32_t> standing;
-  units_.view<const Tower, const Side>().each(
-      [&](entt::entity unit, const Tower&, const Side& side) {
+  units_.view<const Tower, const Side>(entt::exclude<Shields>)
+      .each([&](entt::entity unit, const Tower&, const Side& side) {
         standing[side.faction] += units_.all_of<Razed>(unit) ? 0 : 1;
       });
   return standing;
+}
+
+const Monster* Field::Boss(uint32_t point) const {
+  for (const auto& [unit, boss, holds] :
+       units_.view<const Monster, const Holds>().each()) {
+    if (holds.point == point) {
+      return &boss;
+    }
+  }
+  return nullptr;
+}
+
+entt::entity Field::Barrier(uint32_t point) const {
+  for (const auto& [unit, tower, shields] :
+       units_.view<const Tower, const Shields>(entt::exclude<Razed>).each()) {
+    if (shields.point == point) {
+      return unit;
+    }
+  }
+  return entt::null;
+}
+
+uint32_t Field::InFrontOf(uint32_t id) const {
+  const entt::entity unit = Find(id);
+  const Holds* holds =
+      unit != entt::null ? units_.try_get<Holds>(unit) : nullptr;
+  if (holds == nullptr) {
+    return id;
+  }
+  const entt::entity barrier = Barrier(holds->point);
+  return barrier != entt::null ? units_.get<Unit>(barrier).id : id;
 }
 
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed) {
   protocol::Monster sent;
   sent.set_id(id);
   sent.set_kind(tower.kind);
-  Put(sent, {.x = tower.x, .z = tower.z});
+  Put(sent, At(tower));
   sent.set_yaw(tower.yaw);
   sent.set_motion(razed               ? protocol::MOTION_DEAD
                   : tower.target != 0 ? protocol::MOTION_ATTACK

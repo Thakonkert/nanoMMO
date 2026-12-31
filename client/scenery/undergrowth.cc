@@ -455,15 +455,8 @@ void Undergrowth::Set(const char* name, const void* value, int type) {
   SetShaderValue(shader_, place->second, value, type);
 }
 
-void Undergrowth::Update(float seconds, Vector2 wind) {
-  clock_ += seconds;
-  const float speed = Vector2Length(wind);
-  if (speed > 0.05f) {
-    way_ = Vector2Scale(wind, 1.0f / speed);
-  }
-  force_ = 1.0f - std::exp(-speed / 3.5f);
-  // Kept as a sum, as the grass keeps its own.
-  drift_ += (0.6f + speed) * seconds;
+void Undergrowth::Update(float seconds, const Breeze& breeze) {
+  breeze_ = breeze;
   std::erase_if(changing_, [&](uint32_t id) {
     Node& node = nodes_.at(id);
     const float to = node.gone ? node.stub : 1.0f;
@@ -622,9 +615,12 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
     return;
   }
   Set("eye", &camera.position, SHADER_UNIFORM_VEC3);
-  Set("clock", &clock_, SHADER_UNIFORM_FLOAT);
-  const Vector4 wind{way_.x, way_.y, force_, drift_};
-  Set("wind", &wind, SHADER_UNIFORM_VEC4);
+  const float clock = breeze_.clock();
+  Set("clock", &clock, SHADER_UNIFORM_FLOAT);
+  const Vector3 wind = breeze_.wind();
+  Set("wind", &wind, SHADER_UNIFORM_VEC3);
+  const Vector2 drift = breeze_.drift();
+  Set("drift", &drift, SHADER_UNIFORM_VEC2);
   SetShaderValueMatrix(shader_, GetShaderLocation(shader_, "mvp"),
                        view_projection);
 

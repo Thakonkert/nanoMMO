@@ -15,7 +15,7 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 
@@ -72,7 +72,7 @@ msgstr ""
 msgid "Lost the connection to the server."
 msgstr ""
 
-#: client/app/session.cc client/ui/login_screen.cc
+#: client/app/session.cc client/ui/friends_page.cc client/ui/login_screen.cc
 msgid "Offline"
 msgstr ""
 
@@ -177,6 +177,10 @@ msgstr ""
 
 #: client/net/local_connection.cc
 msgid "Guilds are kept by the servers, so there are none offline."
+msgstr ""
+
+#: client/net/local_connection.cc
+msgid "A friends list is kept by the servers, so there is none offline."
 msgstr ""
 
 #: client/net/local_connection.cc
@@ -285,7 +289,7 @@ msgstr ""
 msgid "Harvests $0% faster"
 msgstr ""
 
-#: client/ui/bag_window.cc
+#: client/ui/bag_window.cc client/ui/hotbar.cc
 msgid "Heals $0, one every $1 s"
 msgstr ""
 
@@ -703,6 +707,30 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
+#: client/ui/friends_page.cc
+msgid "Playing"
+msgstr ""
+
+#: client/ui/friends_page.cc client/ui/game_menu.cc
+msgid "Friends"
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
+msgstr ""
+
+#: client/ui/friends_page.cc client/ui/social_page.cc
+msgid "$0 of $1 playing now."
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Name of a player"
+msgstr ""
+
+#: client/ui/friends_page.cc client/ui/person_menu.cc
+msgid "Add to friends"
+msgstr ""
+
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Character"
 msgstr ""
@@ -1081,6 +1109,10 @@ msgstr ""
 
 #: client/ui/hotbar.cc
 msgid "You designed it. Ready again after $0 s."
+msgstr ""
+
+#: client/ui/hotbar.cc client/ui/skill_creator.cc
+msgid "$0 damage, $1 m reach, ready again after $2 s."
 msgstr ""
 
 #: client/ui/hotbar.cc
@@ -1697,10 +1729,6 @@ msgid "Take your time, and tell me what you like."
 msgstr ""
 
 #: client/ui/merchant_window.cc
-msgid "Buy"
-msgstr ""
-
-#: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."
 msgstr ""
 
@@ -1942,6 +1970,10 @@ msgstr ""
 
 #: client/ui/person_menu.cc
 msgid "Invite to the guild"
+msgstr ""
+
+#: client/ui/person_menu.cc
+msgid "Remove from friends"
 msgstr ""
 
 #: client/ui/person_menu.cc
@@ -2206,10 +2238,6 @@ msgid "$0 damage, ready again after $1 s."
 msgstr ""
 
 #: client/ui/skill_creator.cc
-msgid "$0 damage, $1 m reach, ready again after $2 s."
-msgstr ""
-
-#: client/ui/skill_creator.cc
 msgid "It burns for $0 a second, for $1 s."
 msgstr ""
 
@@ -2337,10 +2365,6 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Found the guild"
-msgstr ""
-
-#: client/ui/social_page.cc
-msgid "$0 of $1 playing now."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2604,10 +2628,6 @@ msgstr ""
 msgid "Known"
 msgstr ""
 
-#: client/ui/trainer_window.cc
-msgid "Learn"
-msgstr ""
-
 #: client/ui/viewer_window.cc
 msgid "Idle"
 msgstr ""
@@ -2834,7 +2854,7 @@ msgstr ""
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr ""
 
-#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/net/player_actions.cc server/world/inventory.cc
+#: server/net/chat_service.cc server/net/friend_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/net/player_actions.cc server/world/inventory.cc
 msgid "You're doing that too fast."
 msgstr ""
 
@@ -2847,6 +2867,26 @@ msgid "You're muted for $0 more minute."
 msgid_plural "You're muted for $0 more minutes."
 msgstr[0] ""
 msgstr[1] ""
+
+#: server/net/friend_service.cc server/net/guild_service.cc
+msgid "$0 came online."
+msgstr ""
+
+#: server/net/friend_service.cc server/net/guild_service.cc
+msgid "$0 went offline."
+msgstr ""
+
+#: server/net/friend_service.cc server/storage/players.cc
+msgid "Nobody in $0 is called that."
+msgstr ""
+
+#: server/net/friend_service.cc
+msgid "$0 is on your friends list now."
+msgstr ""
+
+#: server/net/friend_service.cc
+msgid "$0 is off your friends list."
+msgstr ""
 
 #: server/net/game_masters.cc
 msgid "You've summoned $0."
@@ -2975,14 +3015,6 @@ msgid "The war between $0 and $1 is over."
 msgstr ""
 
 #: server/net/guild_service.cc
-msgid "$0 came online."
-msgstr ""
-
-#: server/net/guild_service.cc
-msgid "$0 went offline."
-msgstr ""
-
-#: server/net/guild_service.cc
 msgid "Nobody else in your guild is online."
 msgstr ""
 
@@ -3062,8 +3094,18 @@ msgstr ""
 msgid "The duel's off, as the world moves to its next instance."
 msgstr ""
 
-#: server/storage/players.cc
-msgid "Nobody in $0 is called that."
+#: server/storage/friends.cc
+msgid "You can't add yourself to your friends."
+msgstr ""
+
+#: server/storage/friends.cc
+msgid "Your friends list is full, with $0 friend."
+msgid_plural "Your friends list is full, with $0 friends."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/storage/friends.cc
+msgid "They're on your friends list already."
 msgstr ""
 
 #: server/world/bags.cc
@@ -3152,6 +3194,11 @@ msgstr ""
 #. $0 is how long, as "30 seconds".
 #: server/world/bags.cc
 msgid "Somebody else earned that. Others can take it in $0."
+msgstr ""
+
+#. $0 is the faction that did it, as "Fortuna", and $1 a standard in Campus Martius, as "Eagle", whose boss was behind it.
+#: server/world/barriers.cc
+msgid "$0 has broken the barrier of the $1."
 msgstr ""
 
 #. $0 is the faction that took it, as "Concordia", and $1 a standard in Campus Martius, as "Eagle".
@@ -5799,6 +5846,12 @@ msgstr ""
 #: data/monsters.txtpb
 msgctxt "monster 7"
 msgid "Tower"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 31"
+msgid "Barrier"
 msgstr ""
 
 #. A kind of monster's name.

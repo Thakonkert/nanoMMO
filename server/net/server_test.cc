@@ -103,6 +103,10 @@ class TestPlayer {
     return invite_;
   }
 
+  const std::optional<nanommo::protocol::Friends>& friends() const {
+    return friends_;
+  }
+
   const std::optional<nanommo::protocol::Trade>& trade() const {
     return trade_;
   }
@@ -204,6 +208,8 @@ class TestPlayer {
               guild_ = world.guild();
             } else if (world.has_invite()) {
               invite_ = world.invite();
+            } else if (world.has_friends()) {
+              friends_ = world.friends();
             } else if (world.has_quests()) {
               quests_ = world.quests();
             } else if (world.has_trade()) {
@@ -247,6 +253,7 @@ class TestPlayer {
   std::optional<nanommo::protocol::Quests> quests_;
   std::optional<nanommo::protocol::Guild> guild_;
   std::optional<nanommo::protocol::GuildInvite> invite_;
+  std::optional<nanommo::protocol::Friends> friends_;
   std::optional<nanommo::protocol::Trade> trade_;
   std::optional<nanommo::protocol::Duel> duel_;
   nanommo::protocol::Party party_;
@@ -2900,6 +2907,75 @@ TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
     return heard(bob,
                  absl::StrCat(names_[alice_], " of your guild is online."));
   }));
+}
+
+TEST_F(ServerTest, AFriendIsAddedByNameAndShowsWhereTheyAre) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  auto bob = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
+                                          Token(bob_));
+  ASSERT_TRUE(RunUntil([&] { return alice.friends() && bob->friends(); }));
+  EXPECT_EQ(alice.friends()->friends_size(), 0);
+  nanommo::protocol::Input input;
+  input.mutable_friends()->set_add(absl::AsciiStrToUpper(names_[bob_]));
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return alice.friends()->friends_size() == 1; }));
+  EXPECT_EQ(alice.friends()->friends(0).id(), bob_);
+  EXPECT_EQ(alice.friends()->friends(0).name(), names_[bob_]);
+  EXPECT_EQ(alice.friends()->friends(0).level(), 1u);
+  EXPECT_TRUE(alice.friends()->friends(0).online());
+  EXPECT_TRUE(alice.friends()->friends(0).has_land());
+  EXPECT_EQ(bob->friends()->friends_size(), 0);
+
+  bob->Leave();
+  EXPECT_TRUE(RunUntil([&] { return !alice.friends()->friends(0).online(); }));
+  EXPECT_FALSE(alice.friends()->friends(0).has_land());
+  const auto heard = [&](const std::string& news) {
+    return std::ranges::find(alice.notices(), news) != alice.notices().end();
+  };
+  EXPECT_TRUE(RunUntil(
+      [&] { return heard(absl::StrCat(names_[bob_], " went offline.")); }));
+  bob = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
+                                     Token(bob_));
+  EXPECT_TRUE(RunUntil(
+      [&] { return heard(absl::StrCat(names_[bob_], " came online.")); }));
+  EXPECT_TRUE(RunUntil([&] { return alice.friends()->friends(0).online(); }));
+
+  input.mutable_friends()->set_remove(names_[bob_]);
+  alice.Send(input);
+  EXPECT_TRUE(RunUntil([&] { return alice.friends()->friends_size() == 0; }));
+}
+
+TEST_F(ServerTest, AFriendsListIsThereAtTheNextLogin) {
+  auto alice = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
+                                            Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice->friends().has_value(); }));
+  nanommo::protocol::Input input;
+  input.mutable_friends()->set_add(names_[bob_]);
+  alice->Send(input);
+  ASSERT_TRUE(RunUntil([&] { return alice->friends()->friends_size() == 1; }));
+  EXPECT_FALSE(alice->friends()->friends(0).online());
+  alice->Leave();
+  ASSERT_TRUE(RunUntil([&] { return LeasedTo(alice_).empty(); }));
+
+  TestPlayer back(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return back.friends().has_value(); }));
+  ASSERT_EQ(back.friends()->friends_size(), 1);
+  EXPECT_EQ(back.friends()->friends(0).name(), names_[bob_]);
+}
+
+TEST_F(ServerTest, RefusesAFriendWhoDoesNotExistAndThePlayerThemself) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.friends().has_value(); }));
+  nanommo::protocol::Input nobody;
+  nobody.mutable_friends()->set_add("nobody_at_all");
+  nanommo::protocol::Input myself;
+  myself.mutable_friends()->set_add(names_[alice_]);
+  alice.SendTogether({nobody, myself});
+  ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
+  EXPECT_EQ(alice.notices()[0],
+            absl::StrCat("Nobody in ", world_, " is called that."));
+  EXPECT_EQ(alice.notices()[1], "You can't add yourself to your friends.");
+  EXPECT_EQ(alice.friends()->friends_size(), 0);
 }
 
 TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {

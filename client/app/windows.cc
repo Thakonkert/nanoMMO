@@ -148,7 +148,8 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   const bool under = game_menu.open();
   const bool events_apart = settings.ui.events && !layout.touch;
   if (events_apart && !under) {
-    BuildEvents(connection.chat(), content, layout.events, &settings.ui.events);
+    BuildEvents(connection.chat(), content, layout.events, !chat.open(),
+                &settings.ui.events);
   }
   chat.set_events(!events_apart);
   chat.set_times(settings.ui.chat_times);
@@ -170,6 +171,11 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
       if (member.id() != world.you() &&
           std::ranges::find(names, member.name()) == names.end()) {
         names.push_back(member.name());
+      }
+    }
+    for (const protocol::Friend& listed : connection.friends().friends()) {
+      if (std::ranges::find(names, listed.name()) == names.end()) {
+        names.push_back(listed.name());
       }
     }
     chat.set_names(std::move(names));
@@ -209,7 +215,6 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   }
   if (!under) {
     BuildMeetings(connection, sent, figures);
-    BuildPersonMenu(connection, sent);
   }
   // Includes actions the server hasn't acked yet.
   const protocol::Inventory shown =
@@ -272,8 +277,10 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     *ask.mutable_party() = *answer;
     connection.Send(ask);
   }
-  const Menu::Choice choice = BuildMenu(connection, sent, figures, shown,
-                                        settings, reset_hotbar, hotbar, input);
+  const Menu::Choice choice =
+      BuildMenu(connection, sent, figures, content, shown, settings,
+                reset_hotbar, hotbar, input);
+  BuildPersonMenu(connection, sent);
   if (layout.touch && !under) {
     bool opens = false;
     menu.BuildTouchButtons(bag.mutable_visible(), &opens, layout.buttons);
@@ -289,8 +296,14 @@ void Windows::BuildPersonMenu(Link& connection, const protocol::Input& sent) {
     person.Open(*std::move(name));
   }
   const protocol::Guild& yours = connection.guild();
-  const std::optional<PersonMenu::Action> action = person.Build(
-      !yours.name().empty() && yours.rank() != protocol::RANK_MEMBER);
+  const auto& listed = connection.friends().friends();
+  const auto them =
+      std::ranges::find(listed, person.name(), &protocol::Friend::name);
+  const std::optional<PersonMenu::Action> action =
+      person.Build({.recruits = !yours.name().empty() &&
+                                yours.rank() != protocol::RANK_MEMBER,
+                    .listed = them != listed.end(),
+                    .away = them != listed.end() && !them->online()});
   if (!action) {
     return;
   }
@@ -298,6 +311,7 @@ void Windows::BuildPersonMenu(Link& connection, const protocol::Input& sent) {
   if (PersonMenu::Ask(*action, person.name(), ask)) {
     connection.Send(ask);
   } else {
+    game_menu.Close();
     chat.Begin(PersonMenu::Begun(*action, person.name()));
   }
 }
@@ -344,6 +358,7 @@ void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
 
 Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
                                 const std::vector<Figure>& figures,
+                                const Content& content,
                                 const protocol::Inventory& shown,
                                 Settings& settings, bool* reset_hotbar,
                                 Hotbar& hotbar, const Input& input) {
@@ -414,6 +429,18 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
         *asks().mutable_guild() = *asked;
       }
       break;
+    case MenuTab::kFriends: {
+      const FriendsPage::Choice picked =
+          friends.Build(*page, connection.friends());
+      if (picked.action) {
+        *asks().mutable_friends() = *picked.action;
+      }
+      if (picked.person != nullptr) {
+        person.Open(picked.person->name(),
+                    absl::Substitute(Tr("Level $0"), picked.person->level()));
+      }
+      break;
+    }
     case MenuTab::kSettings: {
       bool helps = game_menu.helps();
       choice = menu.BuildTab(*page, settings, &helps, reset_hotbar);
@@ -424,6 +451,8 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       break;
     }
   }
+  ImGui::SetCursorScreenPos({page->min.x, page->max.y + Ui(12.0f)});
+  DrawLastRefusal(connection.chat(), content);
   game_menu.End();
   if (ask) {
     connection.Send(*ask);

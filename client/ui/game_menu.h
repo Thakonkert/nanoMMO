@@ -19,10 +19,11 @@ enum class MenuTab : uint8_t {
   kCrafting,
   kParty,
   kGuild,
+  kFriends,
   kSettings,
 };
 
-inline constexpr int kMenuTabs = 8;
+inline constexpr int kMenuTabs = 9;
 
 /// Content area of a tab, in screen coordinates.
 struct MenuPage {

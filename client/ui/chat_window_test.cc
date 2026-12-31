@@ -8,11 +8,36 @@
 
 #include "gtest/gtest.h"
 
+#include "client/ui/events_window.h"
+
 TEST(ChatWindow, SendsALineThatStartsWithSlashGToTheGuild) {
   EXPECT_EQ(nanommo::GuildLine("/g meet at the gate"), "meet at the gate");
   EXPECT_EQ(nanommo::GuildLine("meet at the gate"), std::nullopt);
   EXPECT_EQ(nanommo::GuildLine("/g "), "");
   EXPECT_EQ(nanommo::GuildLine("/go away"), std::nullopt);
+}
+
+TEST(ChatWindow, ARefusalLeavesAfterTenSecondsAndOtherLinesStay) {
+  nanommo::protocol::Chat line;
+  line.set_at(1000);
+  EXPECT_FALSE(nanommo::Lapsed(line, 5000));
+  line.set_refused(true);
+  EXPECT_FALSE(nanommo::Lapsed(line, 1010));
+  EXPECT_TRUE(nanommo::Lapsed(line, 1011));
+  line.clear_at();
+  EXPECT_FALSE(nanommo::Lapsed(line, 5000));
+}
+
+TEST(ChatWindow, HasTheNewestRefusalForTheMenu) {
+  std::deque<nanommo::protocol::Chat> lines;
+  EXPECT_EQ(nanommo::LastRefusal(lines, 1000), nullptr);
+  for (const int64_t at : {1000, 1004}) {
+    lines.emplace_back().set_at(at);
+    lines.back().set_refused(true);
+  }
+  lines.emplace_back().set_at(1005);
+  EXPECT_EQ(nanommo::LastRefusal(lines, 1006), &lines[1]);
+  EXPECT_EQ(nanommo::LastRefusal(lines, 1015), nullptr);
 }
 
 TEST(ChatWindow, KeepsTheHelpWhereItWasAskedFor) {

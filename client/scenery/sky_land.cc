@@ -509,15 +509,15 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
   }
 }
 
-void SkyLand::Update(float seconds, Vector2 wind, Vector2 middle,
+void SkyLand::Update(float seconds, const Breeze& breeze, Vector2 middle,
                      std::span<const Foot> feet) {
   clock_ += seconds;
-  foliage_->Update(seconds, wind);
+  foliage_->set_breeze(breeze);
   if (undergrowth_) {
-    undergrowth_->Update(seconds, wind);
+    undergrowth_->Update(seconds, breeze);
   }
   if (grass_) {
-    grass_->Update(seconds, wind, middle, feet);
+    grass_->Update(seconds, breeze, middle, feet);
   }
 }
 

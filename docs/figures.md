@@ -295,6 +295,25 @@ them, and its clips keep up. The client smooths positions between server ticks.
 
 ![A player runs over the dunes of the Ashlands with a foot on the ground](screens/run.webp)
 
+#### Where people look
+
+People turn their heads to whoever comes near (`Attention`, `client/figures/attention.h`). It runs on the client,
+once a frame after the figures have their places, and adds to `Figure::glance`. A quarter of that turn is the chest's
+and the rest the head's.
+
+| Who | Looks at | While |
+|---|---|---|
+| Townsfolk | The nearest player | Standing or walking |
+| Players | Their target, or else the nearest player or NPC | Standing, without an emote, a harvest or a rod in the water |
+
+- A look begins within 5 m (`kNotices`) and ends past 6.5 m (`kLoses`), or once someone else is 1.5 m closer. Without
+  that gap a head would flick between two people at the same distance.
+- They see 110° to each side (`kSees`) and turn their heads up to 57° (`kTurns`).
+- The first look takes 5 s. After it they look away for 6 s and back for 2.5 s, since being stared at is uncanny. A
+  target is watched all the time.
+- They look up 0.15 to 0.75 s after someone comes near, by their id, and a square full of people doesn't turn
+  as one.
+
 #### Held poses
 
 A figure holds a pose for several frames, which drawn films do to save drawings and which gives a game the
@@ -588,7 +607,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `BRUSH` | The way of the blade as one stroke of a brush, `angle` degrees round the player, which dries into its bristles | `arts.cc` |
 | `CUT` | A stroke across the place, slanted by `angle` | `arts.cc` |
 | `BURST` | `count` splinters of light out of a blow, full for a frame or two and then drawn out from the middle | `arts.cc` |
-| `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade, with two circles of air that spread from it. The spikes the way of the blow are the longest | `arts.cc` |
+| `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade. The spikes the way of the blow are the longest | `arts.cc` |
 | `SWELL` | A wave that stands up behind the path of the blade, `size` meters tall, and breaks outward over `stay_ms`, with `count` pieces thrown off its crest | `arts.cc` |
 | `CRESCENT` | An arc of air that leaves the blade, tilted by `angle`, and flies `size` meters ahead with two fainter ones behind it. It bends the picture behind it and dissolves over `stay_ms`, from its ends inward | `arts.cc` |
 | `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones. A `STONE` without a color and `shades` has four tones of the land's rock, mixed with the ground at the place (`StoneOn`) | `arts.cc` |
@@ -617,7 +636,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, as a `STONE` has without a color, and a `SCRAP` burns with a tail | `blasts.cc` |
 | `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
 | `SHELL`, `GEODE` | Plates of stone that rise out of the ground and close into a ball, and the ball broken open, with the bands of an agate in its edges and `count` crystals standing in it | `geode.cc` |
-| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day | `fx.cc` |
+| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day, with the [rays](#rays) of a heavy blow | `fx.cc`, `rays.cc` |
 | `FLASH` | An impact frame for the caster alone, the whole picture in `color` and the first of the `shades` for `for_ms`, as strong as the Heavy blows setting, and left out at 0% | `combine.frag` |
 
 - An art goes on for `for_ms` and then has `stay_ms` to settle and dissolve. A cast is kept until its
@@ -658,6 +677,21 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 - The strokes of a letter are polylines in a box a unit tall, from `common/content/glyphs.cc`, which has
   Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω. A letter turns sharply where the pen is lifted, and a straight stroke
   bows a little, as a wrist does. `ParseSkills` refuses a letter that the table hasn't got.
+
+#### Rays
+
+A heavy blow throws out light that reaches past its own art (`client/figures/rays.h`), which is what a group sees of
+each other across a fight. It comes from the `LIGHT` art of the skill, in its color and at its place, as the light
+peaks. How heavy the blow is follows from the `stay_ms` in which the light goes out.
+
+| Part | With a `stay_ms` from | What it is | Lasts |
+|---|---|---|---|
+| Rays | 280 | 8 to 18 straight needles in all directions above the ground, 11 m long at the most, with a white core that stays wider than a pixel from afar | 0.4 s |
+| Ribbons | 330 | Two strokes of a brush that swing out to 4.3 m on opposite slopes | 0.55 s |
+| Pillar | 450 | A column of 7.5 to 10 m in two flat tones that narrows to a thread, with five thin ones beside it | 0.55 s |
+
+Thrust, Strike and Overhead Cut stay below these times, since they land about once a second. In a crowd the
+casts of other players throw fewer rays, as their arts have fewer pieces.
 
 #### Hits
 

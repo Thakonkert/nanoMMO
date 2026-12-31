@@ -30,6 +30,7 @@
 #include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/barriers.h"
 #include "server/world/bodies.h"
 #include "server/world/inventory.h"
 
@@ -371,7 +372,6 @@ void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
     lobby_.reset();
     renderer_.set_hall(nullptr);
   }
-  prediction_.set_built(lobby_ ? lobby_->built() : Built{});
 }
 
 void App::Correct(const protocol::World& world) {
@@ -379,6 +379,8 @@ void App::Correct(const protocol::World& world) {
     return;
   }
   corrected_at_ = world.sent();
+  prediction_.set_built(lobby_ ? lobby_->built()
+                               : BarriersIn(world, content_.monsters));
   std::vector<Body> others;
   Body own;
   for (const protocol::Player& player : world.players()) {
@@ -438,7 +440,7 @@ void App::Fit(const Figure& shown) {
   }
 }
 
-void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
+void App::FollowWithCamera(const Figure& you) {
   camera_.set_dive(you.swim == Swim::kUnder && !you.lava ? -you.elevation
                                                          : 0.0f);
   // The view goes along with wings.
@@ -582,6 +584,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   std::vector<Figure> figures = animator_.Update(drawn, step_, ground_.get());
   PlaceFigures(figures);
+  attention_.Update(figures, step_);
   UpdateHarvests(connection);
   for (Figure& figure : figures) {
     figure.harvested.reset();
@@ -606,7 +609,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     if (viewer != nullptr) {
       Fit(*you);
     }
-    FollowWithCamera(*you, terrain);
+    FollowWithCamera(*you);
     now_.here = you->position;
     if (!now_.dead) {
       storey = you->storey;
@@ -615,7 +618,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     Figure& shown = figures.front();
     shown.variant = viewer->variant();
     Fit(shown);
-    FollowWithCamera(shown, terrain);
+    FollowWithCamera(shown);
     now_.here = shown.position;
   }
   KeepWalking(connection, you);

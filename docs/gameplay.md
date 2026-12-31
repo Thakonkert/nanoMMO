@@ -15,6 +15,7 @@ ground, while the other rules of the game have a page per topic.
 | [Quests](quests.md) | Who gives them, what they ask for and what they give |
 | [Crafting, harvesting and fishing](crafting.md) | The recipes, the professions, the crystals and plants to harvest, and the fish |
 | [Chat](chat.md) | The channels, whispers, speech bubbles, emotes, links and dice |
+| [Friends](friends.md) | The list of friends, and who of them plays |
 | [Parties](parties.md) | Playing together, in up to 40 players |
 | [Guilds](guilds.md) | Founding and running a guild, and wars between guilds |
 | [Trading](trading.md) | Trades of items and gold between two players |

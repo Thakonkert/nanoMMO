@@ -32,9 +32,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - The light, the clouds' shade, the shadow map, the light map of the fires and windows, the haze and the
   fog are worked out per corner of a blade as `world.frag` does per pixel, from the same textures. The sun shines through blades that stand between it
   and the camera, by the turf's `shine`. Grass casts no shadow, and the water doesn't mirror it.
-- The weather's wind bends it, in gusts that roll across the land along the wind. It hardly moves in
-  calm air and lies almost flat in a storm. The gusts move by a distance that adds up from frame to
-  frame, since a turn of the wind would otherwise throw them across the land.
+- The [wind](#wind) bends it as a gust passes. It hardly moves in calm air and lies almost flat in a storm.
 - Players, monsters, mounts and pets lean it aside by about a third of the way to the ground, and it rises
   again behind them over about a second. Toward the edge of the map that keeps this, 11.5 to 15.5 m from
   the player, the lean fades out.
@@ -53,6 +51,33 @@ The Grass setting has Off, Low, Medium and High.
 | Low, the default on phones and in the browser | 40% | 7.5 m | 40 m |
 | Medium | 70% | 9 m | 58 m |
 | High, the default on computers | 100% | 10 m | 78 m |
+
+## Wind
+
+The server sends the wind of a land with its [sky](sky.md), in m/s along x and z. `Breeze`
+(`client/scenery/breeze.h`) turns it into gusts for all that grows, once a frame for all lands on the screen.
+A gust that runs over a meadow goes on into the plants and the crowns of the trees behind it.
+
+```
+Sky.wind_x, wind_z
+      |
+Breeze::Update       wind    the way it blows, and its force from 0 in calm air to 1 in a storm
+      |              drift   how far the gusts have run, at 1 m/s + 1.3 times the wind
+      |              clock   seconds, for what flutters
+gusts.glsl           Gust(at)   0 between the gusts, 1 in one
+      |
+      +-- grass.vert      a blade bends
+      +-- plants.vert     a flower, a fern or a bush bows from its root
+      +-- foliage.vert    a crown leans up to 40 cm at its top and swings back, and its leaves flutter
+```
+
+- `Gust` is value noise in cells of 18 m, moved by `drift`. Two waves bend the cells, without which the sides of the
+  gusts are straight and show the grid.
+- The drift is a sum over the frames. Worked out as the time times the wind, a turn of the wind would throw the gusts
+  across the land.
+- The gusts repeat after 1,152 m, which is where the drift starts again from 0 (`Breeze::kRepeats`). Floats
+  stay exact enough that way after days of play.
+- Flags, lamps, sails and smoke take the wind of the sky without the gusts.
 
 ## Corruption
 
@@ -135,7 +160,7 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 - The 48 plants with a `light`, such as candles, that are nearest to the player within 48 m join the
   lights of the world. The light of the furthest fades as another gets as near.
 - Bushes, logs and crystals darken the ground under them with the same marks as boulders.
-- Flowers, ferns, reeds and bushes sway in the same gusts as the grass. They lean away from the feet that
+- Flowers, ferns, reeds and bushes bow to the same [gusts](#wind) as the grass. They lean away from the feet that
   the grass's `Tread` keeps, by about a tenth of their height, and keep their size.
 - The Grass setting covers plants too. Medium draws 80% of them from 80% of the distance, Low 50% from
   60%, and Off none.
@@ -185,8 +210,8 @@ foliage.frag         FlatLeaf       two tones, a crease and a dark foot, in the 
   rim that follows the ends of the boughs.
 - A leaf that shows its edge turns toward the camera, where it would be a dark line of a pixel. The
   [outlines](art-styles.md#lines) go round single leaves up to 14 m away and thin out by 45 m.
-- Leaves flutter with the wind and lean with its gusts, by a few centimeters. Between the camera and the player
-  they give way together with the crown ([What gives way to the camera](buildings.md#what-gives-way-to-the-camera)).
+- Leaves flutter with the [wind](#wind) by a few centimeters, and a crown bows to a gust as a whole. Between the
+  camera and the player they give way together with the crown ([What gives way to the camera](buildings.md#what-gives-way-to-the-camera)).
 
 | Quality | Leaves up close | Fewer from | Ends at |
 |---|---|---|---|
@@ -205,6 +230,31 @@ On an M4 Pro at 1920 by 1080, beside another program on the same graphics card, 
 
 The CPU spends about 0.1 ms of a frame on them. The table compares the leaves alone, with everything else of High in
 all columns.
+
+## Rock on the hills
+
+Rock takes over from turf 12 m over the sea, or from the biome's `rock_from`, and on slopes of more
+than 37° at all heights. `crag.glsl` draws it in blocks and parts it from the turf by a ragged edge.
+
+![A hill of the Meadows, with moss in the cracks of its rock](screens/crags.webp)
+
+| Step | Where | What it does |
+|---|---|---|
+| Paint | `GroundPaint`, `client/scenery/ground_paint.h` | Gives a corner of the land two colors, the turf's and the rock's, and the share of rock (`Slope`) |
+| Mesh | `AddGround`, `client/scenery/ground.cc` | Puts the rock into the color of the corner, the share into its alpha (186 for turf to 246 for rock) and the turf into the second color of the [rounded normals](art-styles.md#rounded-normals) |
+| Edge | `CragAt`, `client/shaders/crag.glsl` | Adds noise to the share, which ends the turf in tongues some meters long |
+| Blocks | The same | Cuts the rock into cells of 3.4 by 1.7 by 2.6 m around random points, which lean at random and take the sun's light as a whole |
+
+- The cells are cut from the space around the hill, not from its surface, which keeps them in place
+  on a slope of any direction and without a seam where it turns.
+- On level rock the turf grows along the cracks, up to 25 cm wide near a patch of turf and narrower
+  away from it. A steep side has dark cracks of 1 to 5 cm.
+- Triangles without rock keep one color a corner and skip the shader's part for it.
+- Blades of grass, dust and stones off the ground go by the mix of both colors (`GroundPaint::At`), as they
+  did before.
+
+A frame at 1920 by 1080 with rock over half of it takes 0.7 ms longer on an Apple M4 Pro than with the
+flat color.
 
 ## Where wood and stone meet the ground
 

@@ -160,6 +160,11 @@ struct Figure {
   float cast = 0.0f;
   float cast_arc = 0.0f;
   bool tower = false;
+  /// Drawn by BarrierShards.
+  bool barrier = false;
+  /// Of a boss, while a barrier stands around it. The barrier takes the clicks
+  /// and has the nameplate.
+  bool enclosed = false;
   bool spider = false;
   /// Of a spider, whose skeleton it is.
   bool bones = false;
@@ -178,7 +183,8 @@ struct Figure {
   Vector3 position{0.0f, 0.0f, 0.0f};
   int storey = 0;
   float yaw = 0.0f;
-  /// Radians that the head of an NPC is ahead of its body in a turn.
+  /// Radians that the head is turned to the left, ahead of the body in a turn
+  /// and by Attention.
   float glance = 0.0f;
   /// From 0 to 1, for an NPC that has stopped for a player.
   float heed = 0.0f;

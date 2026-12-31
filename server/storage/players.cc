@@ -838,6 +838,29 @@ bool PlayerCache::Playing(const std::string& world, uint32_t id) {
   return redis_.Command({"GET", LeaseKey(world, id)}).ok();
 }
 
+std::set<uint32_t> PlayerCache::Playing(const std::string& world,
+                                        const std::vector<uint32_t>& ids) {
+  if (ids.empty()) {
+    return {};
+  }
+  std::vector<std::string> get = {"MGET"};
+  for (const uint32_t id : ids) {
+    get.push_back(LeaseKey(world, id));
+  }
+  const absl::StatusOr<std::vector<std::vector<std::string>>> leases =
+      redis_.Pipeline({get});
+  if (!leases.ok() || leases->front().size() != ids.size()) {
+    return {};
+  }
+  std::set<uint32_t> playing;
+  for (std::size_t i = 0; i < ids.size(); ++i) {
+    if (!leases->front()[i].empty()) {
+      playing.insert(ids[i]);
+    }
+  }
+  return playing;
+}
+
 absl::StatusOr<std::set<uint32_t>> PlayerCache::Renew(
     const std::string& world, const std::map<uint32_t, std::string>& leases) {
   if (leases.empty()) {

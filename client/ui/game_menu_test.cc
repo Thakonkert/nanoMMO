@@ -19,11 +19,11 @@ const std::vector<std::pair<int, MenuTab>> kKeys = {
     {KEY_C, MenuTab::kCharacter}, {KEY_P, MenuTab::kSkills},
     {KEY_T, MenuTab::kQuests},    {KEY_M, MenuTab::kMap},
     {KEY_K, MenuTab::kCrafting},  {KEY_Y, MenuTab::kParty},
-    {KEY_G, MenuTab::kGuild},     {KEY_O, MenuTab::kSettings},
-    {KEY_H, MenuTab::kSettings}};
+    {KEY_G, MenuTab::kGuild},     {KEY_L, MenuTab::kFriends},
+    {KEY_O, MenuTab::kSettings},  {KEY_H, MenuTab::kSettings}};
 
-constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60, 70, 40,
-                                                          80, 55, 58, 85};
+constexpr std::array<float, nanommo::kMenuTabs> kNames = {90, 60, 70, 40, 80,
+                                                          55, 58, 72, 85};
 
 }  // namespace
 
@@ -79,7 +79,7 @@ TEST(GameMenu, TurnsTheTabsAndGoesRoundAtTheEnds) {
   menu.Press(KEY_UP);
   EXPECT_EQ(menu.tab(), MenuTab::kSettings);
   menu.Press(KEY_UP);
-  EXPECT_EQ(menu.tab(), MenuTab::kGuild);
+  EXPECT_EQ(menu.tab(), MenuTab::kFriends);
   menu.Press(KEY_DOWN);
   menu.Press(KEY_DOWN);
   EXPECT_EQ(menu.tab(), MenuTab::kCharacter);
@@ -98,8 +98,7 @@ TEST(GameMenu, GoesToATabByItsNumberWhileOpen) {
   menu.Pick(1);
   menu.Pick(1);
   EXPECT_TRUE(menu.open());
-  menu.Pick(9);
-  EXPECT_EQ(menu.tab(), MenuTab::kSettings);
+  EXPECT_EQ(menu.tab(), MenuTab::kCharacter);
 }
 
 TEST(GameMenu, ClosesOnAWalkingKeyAndOpensAgainWhereItWas) {
@@ -166,9 +165,9 @@ TEST(GameMenu, StacksTheTabsAsWideAsTheLongestName) {
 }
 
 TEST(GameMenu, ShrinksTheTabsOfAShortScreen) {
-  const nanommo::TabColumn column =
-      nanommo::StackTabs(kNames, 33.0f, 66.0f, {1688.0f, 264.0f}, 960.0f);
-  EXPECT_FLOAT_EQ(column.step * nanommo::kMenuTabs, 264.0f);
+  const nanommo::TabColumn column = nanommo::StackTabs(
+      kNames, 33.0f, 66.0f, {1688.0f, 33.0f * nanommo::kMenuTabs}, 960.0f);
+  EXPECT_FLOAT_EQ(column.step, 33.0f);
   EXPECT_FLOAT_EQ(column.size, 16.5f);
 }
 

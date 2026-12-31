@@ -70,7 +70,9 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `wires.glsl` | The world as its triangles, for [Stats for nerds](frame.md#stats-for-nerds) | The shaders of the world, the sky, the sea and the plants |
 | `instances.glsl` | The matrices and looks of what's drawn many times | The `instanced` shaders, `cells_instanced.vert` and `submerged.vert` |
 | `waves.glsl` | The three waves of the sea, and the shares of the waters of joined lands | `sea.vert`, `sea.frag` |
+| `gusts.glsl` | The gusts of the [wind](scenery.md#wind) | `grass.vert`, `plants.vert`, `foliage.vert` |
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
+| `crag.glsl` | The [rock of the hills](scenery.md#rock-on-the-hills) and the edge of the turf over it | `world.frag` |
 | `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
 | `stained.glsl` | The [stained glass](castles.md#drawing) of the castle | `masonry.glsl` |
 

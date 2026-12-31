@@ -8,6 +8,7 @@
 #include "absl/status/statusor.h"
 
 #include "common/content/world.pb.h"
+#include "common/terrain/dais.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -36,6 +37,9 @@ world::Land LandOf(const world::World& world, int land);
 world::Land LandAt(world::Land land, Place middle);
 
 IslandShape ShapeOf(const world::World& world, int land);
+
+/// The platform of a court, empty without one.
+Dais DaisOf(const world::Canyons::Court& court);
 
 /// Meters from the middle between which the wall of a town passes on any seed.
 struct WallRange {

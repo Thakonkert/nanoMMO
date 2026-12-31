@@ -28,6 +28,7 @@
 #include "client/scenery/automatons.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/borderland.h"
+#include "client/scenery/breeze.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/castle/mechanisms.h"
@@ -187,7 +188,10 @@ class LandScene {
     float seconds = 0.0f;
     /// Of the clockwork figures.
     double wall_clock = 0.0;
+    /// In m/s, +x and +z, for what it turns, such as a mill's sails.
     Vector2 wind{};
+    /// Of the grass, the plants and the leaves.
+    const Breeze& breeze;
     float day = 0.0f;
     Camera3D camera{};
     std::span<const Passer> passers;

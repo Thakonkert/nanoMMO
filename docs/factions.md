@@ -137,9 +137,10 @@ boss, a [spider of bones](ai/spiders.md#spiders-of-bones) with ten legs and a pe
 heart and the stain of its bones have the color of the faction that it fights for, and a warden's glow
 like embers. The Eagle is at the center, while the Wolf (between Concordia and Fortuna), the Horse
 (Fortuna and Victoria) and the Boar (Victoria and Concordia) are 78 m out. The compass and the map
-mark each one.
+mark each one. The boss stands on a [platform](island.md#platforms-in-the-courts) with stairs on its four sides, and
+players have to be up there with it to fight.
 
-![The Guardian, a spider of bones with ten legs, in a canyon of Campus Martius](screens/guardian.webp)
+![The Warden of Mars behind its barrier on the platform of the Eagle, with players on the stairs](screens/guardian.webp)
 
 | Boss | Health | Skills | Behaviour |
 |---|---|---|---|
@@ -151,16 +152,51 @@ the last blow, and a tie goes to the tied faction that struck last. Players who 
 count. Beating another faction's guardian the same way takes the standard over. The bosses give no
 experience or loot.
 
+### Barriers
+
+A boss rises inside a barrier (`barrier` of the standard in `campus.txtpb`), a ring of glass with a radius of 5 m.
+While the barrier stands, the boss takes no damage and doesn't act, and players can't walk through. A blow or a skill
+aimed at the boss lands on the barrier (`Field::InFrontOf`).
+
+```
+                     health at 0
+   standing  ----------------------->  broken
+   5 m collider                        the boss fights and can be hurt
+      ^      <-----------------------
+      |       boss at full health for 60 s (kMends)
+      |
+   a new boss, 5 s after a capture
+```
+
+| Value | Where | Now |
+|---|---|---|
+| Health | `max_health` of the Barrier in `monsters.txtpb` | 2,400 |
+| Radius | `girth` | 5 m |
+| Healing without a hit | `Field::kMends` | all of it after 60 s |
+
+- The barrier belongs to the holder of the standard, whose own players can't hurt it. The one of a warden is open to
+  all factions.
+- Breaking it gives no points and doesn't count toward the standard, which goes by the damage to the boss. A faction
+  that breaks the barrier still loses the standard to one that hurts the boss more.
+- `Barriers` (`server/world/barriers.cc`) raises, breaks and restores them. A barrier is a `Tower` in the `Field` with
+  the tag `Shields`, which gives it health and damage by faction from the code of the towers. It has no swing, and
+  stays out of the tower counts.
+- The collider is part of the scene (`Built`), as the columns of a lobby are. Clients make the same one from the
+  snapshot (`BarriersIn`), since prediction would walk players through it and the server would pull them back. A
+  player who is inside as a barrier rises is moved to its edge.
+- The client draws 20 shards (`BarrierShards`), one for each 5% of the health, and those lost shatter. The barrier
+  takes the clicks and has the nameplate until the boss is free (`Figure::enclosed`).
+
 ### Towers
 
 Five towers stand in each base (`towers` in `campus.txtpb`), two by the front arch, one by each side
 arch and one in front of the place where the base's dead come back to defend them. A tower has 9,000
-health and takes damage
-from other factions' players alone, by a swing or a skill. It heals fully 60 s (`kMends`) after its last hit. Once its health runs out it falls to the faction that dealt the most
-damage since it was last whole, with the standards' tie rule, and stays a stump until the next
-opening. The client drops stones off it on the way there ([Buildings](buildings.md#towers-of-campus-martius)). The last tower to fall breaks its base, which adds to the score and has no other effect. The map
-and minimap draw towers as squares in their faction's colour, and a fallen one as an outline.
-Players walk through towers.
+health and takes damage from other factions' players alone, by a swing or a skill. It heals fully 60 s (`kMends`)
+after its last hit. Once its health runs out it falls to the faction that dealt the most damage since it was last
+whole, with the standards' tie rule, and stays a stump until the next opening. The client drops stones off it on the
+way there ([Buildings](buildings.md#towers-of-campus-martius)). The last tower to fall breaks its base, which adds to
+the score and has no other effect. The map and minimap draw towers as squares in their faction's color, and a fallen
+one as an outline. Players walk through towers.
 
 A tower throws balls of energy at the players who hit it (`Battlefield::Defend`), one at a time.
 
@@ -181,7 +217,7 @@ A tower throws balls of energy at the players who hit it (`Battlefield::Defend`)
 
 ### Code and decisions
 
-The standards' bosses and the towers are EnTT entities in the battle land's `Field`, beside its
+The standards' bosses, their barriers and the towers are EnTT entities in the battle land's `Field`, beside its
 players and monsters, and clients get them as monsters
 ([Networking](networking.md#campus-martiuss-messages)). The client's `Enemy` takes your faction into
 account there.
@@ -243,7 +279,7 @@ The battlefield is in `data/campus.txtpb`, shown whole here. How its servers run
 | `lobby` | The room of each faction's lobby, a `Room` with `sides` walls of `wall_thickness` whose corners are `size` metres from the middle, and `columns` pillars in rows along the walls, `ring` metres from the middle, `column_thickness` across and `column_height` tall, as the walls are. Over the columns are the windows of the `drum_height` and the vault of the `dome_height`, with an opening of the `oculus` |
 | `lobby_look` | The colours of the room's `wall`, `floor` and `column`, as `0xRRGGBBAA` |
 | `bases` | A `faction` id, and `x`, `z` in metres from the middle of the field, where its players enter and respawn |
-| `points` | Standards, with `id`, `name`, `x`, `z`, the `warden` boss kind that holds it at the opening and the `guardian` boss kind that holds it for a faction that takes it |
+| `points` | Standards, with `id`, `name`, `x`, `z`, the `storey` that the boss stands on, the `warden` boss kind that holds it at the opening, the `guardian` boss kind that holds it for a faction that takes it, and the kind of the `barrier` round either, or 0 |
 | `towers` | A `faction`, `x`, `z` and its `kind`, the Tower, whose `fight` has the damage, reach and timing of its throws |
 | `tower_look` | The `stone` of the towers' bases and caps, as `0xRRGGBBAA`, or the land's rock for 0, and how far the towers show `cut` stone, from 0 to 1, which the client draws as courses of blocks |
 
@@ -266,7 +302,7 @@ a faction. Standards have an id and a name, with ids
 unique (`common/content/campus.cc`). Across files, bases and towers are for factions in the factions
 file, and all bases, standards and towers stand inside the clearing of the field (`clearing` of
 Campus Martius in the [world file](world.md)). A standard has a warden and a guardian that are boss
-kinds without adds, since adds are monsters of the world and the bosses of the standards aren't,
-and a tower is of a kind whose look is a tower.
+kinds without adds, since adds are monsters of the world and the bosses of the standards aren't.
+A tower is of a kind whose look is a `tower`, and a barrier of one whose look is a `barrier`.
 
 Both files go into the content hash in full ([Content](content.md#client-hash)).

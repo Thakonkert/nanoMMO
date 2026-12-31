@@ -273,6 +273,10 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_guild()) {
     Refuse(Tr("Guilds are kept by the servers, so there are none offline."));
   }
+  if (input.friends().has_add()) {
+    Refuse(
+        Tr("A friends list is kept by the servers, so there is none offline."));
+  }
   // Gates lead to other lands, which this process doesn't simulate.
   if (input.has_through()) {
     Refuse(

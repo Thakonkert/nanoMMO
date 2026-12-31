@@ -84,9 +84,10 @@ constexpr std::array<TabLook, kMenuTabs> kTabs = {
      {N_("Crafting"), "craft"},
      {N_("Party"), "party"},
      {N_("Guild"), "guild"},
+     {N_("Friends"), "friends"},
      {N_("Settings"), "settings"}}};
 
-constexpr std::array<std::pair<int, MenuTab>, 7> kTabKeys = {{
+constexpr std::array<std::pair<int, MenuTab>, 8> kTabKeys = {{
     {KEY_C, MenuTab::kCharacter},
     {KEY_P, MenuTab::kSkills},
     {KEY_T, MenuTab::kQuests},
@@ -94,6 +95,7 @@ constexpr std::array<std::pair<int, MenuTab>, 7> kTabKeys = {{
     {KEY_K, MenuTab::kCrafting},
     {KEY_Y, MenuTab::kParty},
     {KEY_G, MenuTab::kGuild},
+    {KEY_L, MenuTab::kFriends},
 }};
 constexpr std::array<int, 13> kOtherKeys = {
     KEY_H,     KEY_O,    KEY_TAB, KEY_Q, KEY_UP, KEY_LEFT, KEY_E,
@@ -217,8 +219,8 @@ void GameMenu::Press(int key) {
 }
 
 void GameMenu::Pick(int number) {
-  if (open_ && (number <= kMenuTabs || number == 9)) {
-    Open(static_cast<MenuTab>(std::min(number, kMenuTabs) - 1));
+  if (open_ && number <= kMenuTabs) {
+    Open(static_cast<MenuTab>(number - 1));
   }
 }
 

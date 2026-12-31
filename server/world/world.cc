@@ -228,9 +228,13 @@ void World::Step(std::chrono::nanoseconds time) {
   if (battlefield_.field() != nullptr) {
     ZoneScopedN("field");
     const auto start = std::chrono::steady_clock::now();
-    battlefield_.field()->units().view<Monster, const Side, Contest>().each(
-        [&](Monster& boss, const Side& side, Contest& contest) {
-          if (boss.motion == Motion::kDead) {
+    battlefield_.field()
+        ->units()
+        .view<Monster, const Holds, const Side, Contest>()
+        .each([&](Monster& boss, const Holds& holds, const Side& side,
+                  Contest& contest) {
+          if (boss.motion == Motion::kDead ||
+              battlefield_.field()->Barrier(holds.point) != entt::null) {
             return;
           }
           std::vector<uint32_t> around =

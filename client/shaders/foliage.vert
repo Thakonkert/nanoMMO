@@ -19,9 +19,6 @@ in vec4 leaf;
 uniform mat4 mvp;
 uniform vec3 eye;
 uniform float clock;
-// The way it blows, and from 0 to 1, how hard.
-uniform vec3 wind;
-uniform vec2 drift;
 
 // These are as in world.frag.
 uniform vec3 sun;
@@ -55,6 +52,7 @@ out vec2 where;
 
 #define PLACING
 #include "parting.glsl"
+#include "gusts.glsl"
 
 float Dice(float seed, float die) {
   return fract(sin(seed * 91.7 + die * 37.3) * 4375.85);
@@ -64,15 +62,6 @@ float Dice(float seed, float die) {
 // between them. `p` is in tufts.
 float Tuft(vec3 p) {
   return sin(p.x + 1.7 * sin(0.8 * p.z)) * sin(1.1 * p.y + 1.3 * sin(p.x + p.z));
-}
-
-float Noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  vec4 dice = fract(sin(dot(i, vec2(12.9898, 78.233)) +
-                        vec4(0.0, 12.9898, 78.233, 91.2228)) * 43758.5453);
-  return mix(mix(dice.x, dice.y, f.x), mix(dice.z, dice.w, f.x), f.y);
 }
 
 vec3 Nearby(vec3 at, vec3 facing) {
@@ -145,6 +134,14 @@ void main() {
            outward * leaf.w * mix(0.24 + 0.3 * raised, 0.1, crest);
   }
 
+  // The crown bows to a gust as a whole and swings back, higher leaves further.
+  float bowed = Gust(crown.xz);
+  float swing = sin(1.7 * clock + 0.35 * dot(crown.xz, vec2(0.8, 0.6)));
+  vec3 bow = vec3(wind.x, 0.0, wind.y) *
+             (wind.z * (0.2 * bowed + 0.035 * (0.4 + bowed) * swing) *
+              clamp(1.0 + 0.25 * (root.y - crown.y), 0.3, 1.7));
+  root += bow;
+
   float left = Left(root, vec4(1.0));
   float size = leaf.x * (0.72 + 0.56 * Dice(dice, 1.0)) * grown * left;
   if (size < 0.02) {
@@ -160,8 +157,7 @@ void main() {
                       : 0.25 + 0.5 * Dice(dice, 3.0) + 0.15 * raised;
   lifted *= 1.0 - 0.6 * crest;
   vec3 along = cos(spin) * down + sin(spin) * level + outward * lifted;
-  // The wind lifts them in gusts that run over the crowns.
-  float gust = smoothstep(0.45, 0.85, Noise((root.xz - 2.0 * drift) / 9.0));
+  float gust = Gust(root.xz);
   float sway = clock * (2.4 + 2.2 * Dice(dice, 4.0)) + 6.2831853 * dice;
   along += wind.z * ((0.03 + 0.12 * gust) * sin(sway) * outward +
                      (0.03 + 0.08 * gust) * cos(1.3 * sway) * level +
@@ -184,7 +180,7 @@ void main() {
                               face * (0.09 * abs(corner.x) + 0.2 * t * t));
 
   // A clump is lit as a ball and as a part of its crown.
-  vec3 round = normalize(root - crown.xyz);
+  vec3 round = normalize(root - bow - crown.xyz);
   vec3 facing = normalize(mix(round, outward, 0.45));
   vec3 key = normalize(0.6 * lightFrom + 0.35 * view + vec3(0.0, 1.0, 0.0));
   float form = dot(facing, key) + 0.2 + 0.25 * (Dice(dice, 5.0) - 0.5) +

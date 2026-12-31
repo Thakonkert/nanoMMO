@@ -28,6 +28,12 @@ message Point {
   // Monsters.kinds ids of the boss, first while neutral, then while captured.
   uint32 warden = 5;
   uint32 guardian = 6;
+  // Of the land's storeys, where the boss stands.
+  int32 storey = 7;
+  // Monsters.kinds id of what shields the boss, or 0. Its look needs `barrier`.
+  // The boss takes no damage and stays where it is until the barrier has fallen.
+  // Players can't get closer than its `girth`.
+  uint32 barrier = 8;
 }
 
 // Doesn't respawn until the next opening.

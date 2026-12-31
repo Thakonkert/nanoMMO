@@ -196,7 +196,8 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | I | The bag |
 | Shift and a click on an item in the bag | Links it in the chat line |
 | T | The quests |
-| G or Y | The party and the guild |
+| G or Y | The guild and the party |
+| L | The friends |
 | K | Crafting |
 | P | The skills, which a number or a drag puts on the hotbar |
 | H | Help |
@@ -205,9 +206,9 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | Z | Photo mode, which hides the interface and shows the world alone, and Z again brings it back |
 | N | Stats for nerds, a window with the numbers of the frame and of the network, which also shows the world as its wires ([Stats for nerds](frame.md#stats-for-nerds)) |
 | Enter | The chat, with `/g` and a space first for the guild |
-| Escape | Closes what's open, or opens the menu, whose tabs have the character, the skills, the quests, the map, crafting, the party and guild, and the settings with Log out |
+| Escape | Closes what's open, or opens the menu, whose tabs have the character, the skills, the quests, the map, crafting, the party, the guild, the friends and the settings with Log out |
 | Q and E, or the arrows, in the menu | Turn its tabs |
-| Cmd or Ctrl with 1 to 8, in the menu | Its tabs by number, from the top |
+| Cmd or Ctrl with 1 to 9, in the menu | Its tabs by number, from the top |
 | Dragging an item out of the bag | Throws it away |
 
 On a phone, or in a page opened with `?touch=1`, the client switches to touch controls

@@ -491,6 +491,15 @@ that to the two who accepted, and checks the rest as it does a trade.
 | `Player` | `target_player`, 16 | During a skill in a duel, the player it's aimed at, which lands its fx on them on all screens, as `target` does for a monster |
 | `Input` | `drawn`, 21 | With each numbered input, the server-clock time in microseconds at which the client was drawing everyone else. A blow on the opponent is checked against where they were then (below) |
 
+## A friends list's messages
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `friends`, 74 | A `FriendAction`, to add or remove someone by name or to read the list again, once, over TCP |
+| `World` | `friends`, 62 | The list, sent alone, over TCP, at login and as it changes. A client from before it takes the message for a world older than the one it has, and drops it |
+
+[Friends](friends.md#from-a-click-to-the-list) has what happens in between.
+
 ## A guild bank's messages
 
 | Message | Field | What |

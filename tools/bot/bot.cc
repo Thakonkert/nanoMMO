@@ -382,6 +382,9 @@ void Bot::Receive(std::string_view bytes) {
     party_ = world.party();
     return;
   }
+  if (world.has_friends()) {
+    return;
+  }
   if (world.has_trade()) {
     trade_ = world.trade();
     trading_until_ = std::chrono::steady_clock::now() + kPatience;

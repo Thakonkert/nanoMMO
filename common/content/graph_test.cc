@@ -78,6 +78,7 @@ TEST(ContentGraph, FindsALandNobodyFightsIn) {
   content.campus.clear_bases();
   EXPECT_EQ(Problems(content), (std::vector<std::string>{
                                    "Campus Martius, a land",
+                                   "Barrier, a monster",
                                    "Guardian, a monster",
                                    "Tower, a monster",
                                    "Warden of Mars, a monster",

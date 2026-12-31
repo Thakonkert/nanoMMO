@@ -42,6 +42,7 @@ class Inbox {
   const protocol::Trade& trade() const { return trade_; }
   const protocol::Duel& duel() const { return duel_; }
   const protocol::Party& party() const { return party_; }
+  const protocol::Friends& friends() const { return friends_; }
   const SeenDrops& drops() const { return drops_; }
   std::vector<SeenDrops::Taken> TakeTaken() { return drops_.TakeTaken(); }
   const SeenHarvests& harvests() const { return harvests_; }
@@ -62,6 +63,7 @@ class Inbox {
   protocol::Trade trade_;
   protocol::Duel duel_;
   protocol::Party party_;
+  protocol::Friends friends_;
   SeenDrops drops_;
   SeenHarvests harvests_;
   std::optional<protocol::GuildInvite> invite_;

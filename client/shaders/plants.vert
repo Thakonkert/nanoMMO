@@ -18,8 +18,6 @@ uniform vec3 eye;
 uniform float clock;
 // Its usual height, whether it bends, and its glow.
 uniform vec3 nature;
-// The way it blows, from 0 to 1, how hard, and how far it has blown.
-uniform vec4 wind;
 
 // These are as in world.frag.
 uniform highp sampler2DShadow shadowMap;
@@ -69,6 +67,8 @@ out vec3 rise;
 // How high over the sea it is and how far from the camera, in meters.
 out vec2 placed;
 out vec2 grain;
+
+#include "gusts.glsl"
 
 vec3 Unpacked(float color) {
   return vec3(floor(color / 65536.0), mod(floor(color / 256.0), 256.0),
@@ -128,14 +128,10 @@ void main() {
   // Shadows are looked up here, since a swaying corner would cross their edges.
   vec3 still = place.xyz + local + vec3(0.0, dot(lay.xy, local.xz), 0.0);
   if (nature.y > 0.0) {
-    // Gusts roll along the wind, with the flutter of each plant on top.
-    float along = dot(place.xz, wind.xy);
-    float over = dot(place.xz, vec2(-wind.y, wind.x));
-    float gust = 0.5 + 0.5 * sin(0.21 * (along - wind.w) +
-                                 1.3 * sin(0.13 * over + 0.05 * wind.w));
+    float gust = Gust(place.xz);
     float flutter = sin(clock * (2.4 + 2.6 * wind.z) + 6.2831853 * own.y +
                         1.7 * local.x + 1.3 * local.z);
-    vec2 bend = wind.xy * wind.z * (0.1 + 0.42 * gust * gust) +
+    vec2 bend = wind.xy * wind.z * (0.1 + 0.36 * gust) +
                 vec2(-wind.y, wind.x) * flutter * (0.02 + 0.07 * wind.z);
     float tall = nature.x * place.w;
     bend += 0.4 * lay.zw;

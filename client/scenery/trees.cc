@@ -774,7 +774,7 @@ GrownTree GrowWildTree(const world::Wild& wild, const Tree& tree,
     Dressing fir = AddFir(grown.faces, sized, FrameAt(at, tree.yaw), 0.0f,
                           Terrain::TrunkReach(tree), tree.seed,
                           std::max(0.0f, kWildClear - sized.bare()));
-    grown.butt = std::move(fir.butt);
+    grown.butt = fir.butt;
     grown.clumps = std::move(fir.tiers);
     grown.leaf = SprayOf(sized);
   } else {

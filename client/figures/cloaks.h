@@ -19,9 +19,9 @@ namespace nanommo {
 /// rest hangs along a curve that three damped springs bend.
 ///
 /// ```
-///   air, turn -> lift   angle at the shoulders     \
-///                trail  angle at the hem, behind it -> points -> mesh
-///                sway   angle to the side          /
+///   air, turn -> lift   angle at the shoulders      |
+///                trail  angle at the hem, behind it |-> points -> mesh
+///                sway   angle to the side           |
 /// ```
 class Cloth {
  public:
