@@ -20,6 +20,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | Guild founding | The server reserves the fee from the character's bag and accepts one founding request per character until MySQL answers | [Guilds](guilds.md) |
 | Gold for a guild's bank | A deposit up to the gold in the bag. A withdrawal by the leader, up to the gold in the bank, with the rank and the gold read under a lock on the guild | [The bank](guilds.md#the-bank) |
 | A friend by name | Refused unless a character of the world has the name, for the player's own, for one listed already and past 100. A list shows whether someone plays and their land, which a player can't opt out of | [Friends](friends.md) |
+| A seat to sit down on | Refused past 2 m or behind a wall, on a seat that somebody has, and for a player who rides, flies, swims or uses a skill | [Sitting down](movement.md#sitting-down) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
 | Commands of a game master, such as `teleport`, `give` and `ban` | Dropped silently unless the character is one of the world's game masters (`GameMasters::Act`) | [Game masters](game-masters.md) |
 | Hello to Campus Martius with a token from the login server | Turned away with its lease released unless the character is sworn to a faction. A sworn one lands at its faction's base, as a march would put it, and is saved by its herald | [Campus Martius](networking.md#campus-martiuss-messages) |
@@ -43,6 +44,7 @@ the player is told in the chat. Logins have two buckets on the login server.
 | Friends added, removed or looked up | 3 | one a second |
 | Duel and party actions, from one bucket | 3 | one a second |
 | Crafting, fishing, harvesting and the [devices of a dungeon](dungeons.md#devices), from one bucket | 3 | one a second |
+| Requests to [sit down](movement.md#sitting-down) | 3 | one a second |
 | The start and the end of [cinematics](cinematics.md#while-it-plays) | 3 | one a second |
 | Reports | 3 | one a minute |
 | Stories | 1 | one per 10 s |

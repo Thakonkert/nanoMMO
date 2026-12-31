@@ -60,6 +60,7 @@ the rest of the rules are in classes that `World` holds, and a service reaches t
 | `GuildWars` | Tells whether two players are at war | The wars of the guilds, and the kills in them until the server takes them | [Guild wars](guilds.md#guild-wars) |
 | `Bags` | Moves, wears, uses, throws away and picks up items | What lies on the ground | [The bag](items.md#the-bag), [loot and gold](items.md#loot-and-gold) |
 | `Professions` | Crafting, harvesting and fishing | What a player makes, harvests or fishes for, in their `Player`, and the harvested crystals and plants of the land | [Crafting](crafting.md), [harvesting](crafting.md#harvesting), [fishing](crafting.md#fishing) |
+| `Seating` | Sits players down on benches, chairs and thrones | The seats of a land, and who is on one, in their `Player` | [Sitting down](movement.md#sitting-down) |
 | `Townsfolk` | Walks the NPCs, teaches skills, sells items and swears players to a faction | The NPCs | [NPCs](npcs.md) |
 | `Quests` | Gives quests, counts the kills and the people met, and hands out the prizes | The quests a player is on and has done, in their `Player` | [Quests](quests.md) |
 | `Battlefield` | Hands over the standards and towers of Campus Martius | The field, the captures and the towers that fell | [Campus Martius](factions.md#campus-martius) |

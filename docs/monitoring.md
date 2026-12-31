@@ -140,7 +140,7 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 (`tools/bot/main.cc`).
 
 - Bots follow the player that `NANOMMO_TOWN_FOLLOW` names from their login, in a loose crowd of
-  groups of two to four, a few who stand alone and a few who sit at the edge (`SeatOf`,
+  groups of two to four, a few who stand alone and a few who sit at the edge (`CrowdSpotOf`,
   `tools/bot/crowd.h`). The layout comes from a hash of the bot number, which gives the members of a
   group the same center without a message between them. Members stand about 1.2 m apart, groups at
   least 1.9 m, and the crowd reaches 3.6 m plus 1.55 m times the square root of its size. A group
@@ -156,6 +156,10 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 
   ![The player kneels by a brook under a row of hearts, while the chat tells who else pets their pet](screens/town-pets.webp)
 
+- When the player sits down on a bench, a chair or a throne, the followers take the free seats within 16 m on the same
+  floor (`SeatSearch`, `tools/bot/seat_search.h`). A bot begins at its number in the list by distance, which spreads
+  them without a message, and goes on to the next seat when somebody else is on it or after 15 s on the way. Those left
+  without one stay in the crowd. They get up when the player walks off.
 - The crowd stays while the player moves within 4.5 m. Past that, bots set off after 0.1 to 2.5 s,
   each at its own pace between 82% and 100% of the full speed, on a line that bends and sways, and
   walk until they fall 3 to 7 m behind. They take their places again once the player has stood for

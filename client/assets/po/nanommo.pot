@@ -11,6 +11,19 @@ msgstr ""
 msgid "Graphics turned down"
 msgstr ""
 
+#. The F key beside a chair at a table, after "Sit".
+#: client/app/hud.cc
+msgid "Chair"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Throne"
+msgstr ""
+
+#: client/app/hud.cc
+msgid "Bench"
+msgstr ""
+
 #: client/app/hud.cc
 msgid "Quest complete"
 msgstr ""
@@ -67,6 +80,11 @@ msgstr ""
 #. The F key beside someone, whose name follows, as "Storyteller".
 #: client/app/hud.cc
 msgid "Talk to"
+msgstr ""
+
+#. The F key beside a place to sit, whose name follows.
+#: client/app/hud.cc
+msgid "Sit"
 msgstr ""
 
 #. $0 is a tool, as "a Pickaxe".
@@ -3317,7 +3335,7 @@ msgstr ""
 msgid "There's nobody to drop it."
 msgstr ""
 
-#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/trades.cc
+#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/seating.cc server/world/trades.cc
 msgid "There's nothing there."
 msgstr ""
 
@@ -3628,7 +3646,7 @@ msgstr ""
 msgid "You caught $0."
 msgstr ""
 
-#: server/world/professions.cc server/world/world.cc
+#: server/world/professions.cc server/world/seating.cc server/world/world.cc
 msgid "You can't, while you're using a skill."
 msgstr ""
 
@@ -3792,6 +3810,18 @@ msgstr ""
 msgid "You stopped making $0."
 msgstr ""
 
+#: server/world/seating.cc server/world/world.cc
+msgid "You can't, while you're riding."
+msgstr ""
+
+#: server/world/seating.cc
+msgid "You're too far away to sit there."
+msgstr ""
+
+#: server/world/seating.cc
+msgid "Somebody sits there already."
+msgstr ""
+
 #: server/world/townsfolk.cc
 msgid "Nobody here teaches that."
 msgstr ""
@@ -3927,10 +3957,6 @@ msgstr ""
 msgid "You need a pet in your pet slot for that."
 msgstr ""
 
-#: server/world/world.cc
-msgid "You can't, while you're riding."
-msgstr ""
-
 #. $0 is a player and $1 an animal of a town, as "Marmalade".
 #: server/world/world.cc
 msgid "$0 pets $1."
@@ -4042,6 +4068,10 @@ msgstr ""
 
 #: server/world/world_helpers.h
 msgid "You can't, while you're flying."
+msgstr ""
+
+#: server/world/world_helpers.h
+msgid "You have to get up first."
 msgstr ""
 
 #. The last two of a list, such as what a monster dropped.

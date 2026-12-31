@@ -14,6 +14,19 @@ msgstr ""
 msgid "Graphics turned down"
 msgstr "Grafica a fost redusă"
 
+#. The F key beside a chair at a table, after "Sit".
+#: client/app/hud.cc
+msgid "Chair"
+msgstr "Scaun"
+
+#: client/app/hud.cc
+msgid "Throne"
+msgstr "Tron"
+
+#: client/app/hud.cc
+msgid "Bench"
+msgstr "Bancă"
+
 #: client/app/hud.cc
 msgid "Quest complete"
 msgstr "Misiune încheiată"
@@ -71,6 +84,11 @@ msgstr "Mângâiere pentru"
 #: client/app/hud.cc
 msgid "Talk to"
 msgstr "Discuție cu"
+
+#. The F key beside a place to sit, whose name follows.
+#: client/app/hud.cc
+msgid "Sit"
+msgstr "Așezare pe"
 
 # To check: "Făurit:" before the item, as "S-a făcut" would agree with its count.
 #. $0 is a tool, as "a Pickaxe".
@@ -3369,7 +3387,7 @@ msgstr "Nu e nimeni care să-l arunce."
 msgid "There's nobody to drop it."
 msgstr "Nu e nimeni care să-l lase pe jos."
 
-#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/trades.cc
+#: server/world/bags.cc server/world/inventory.cc server/world/professions.cc server/world/seating.cc server/world/trades.cc
 msgid "There's nothing there."
 msgstr "Acolo nu e nimic."
 
@@ -3689,7 +3707,7 @@ msgstr "Rucsacul e plin, așa că a fost lăsat liber: $0."
 msgid "You caught $0."
 msgstr "Prins: $0."
 
-#: server/world/professions.cc server/world/world.cc
+#: server/world/professions.cc server/world/seating.cc server/world/world.cc
 msgid "You can't, while you're using a skill."
 msgstr "Nu se poate în timpul unei abilități."
 
@@ -3854,6 +3872,18 @@ msgstr "Pescuitul s-a oprit."
 msgid "You stopped making $0."
 msgstr "Făurirea s-a oprit: $0."
 
+#: server/world/seating.cc server/world/world.cc
+msgid "You can't, while you're riding."
+msgstr "Nu se poate în timpul călăritului."
+
+#: server/world/seating.cc
+msgid "You're too far away to sit there."
+msgstr "Prea departe pentru a sta acolo."
+
+#: server/world/seating.cc
+msgid "Somebody sits there already."
+msgstr "Locul e deja ocupat."
+
 #: server/world/townsfolk.cc
 msgid "Nobody here teaches that."
 msgstr "Nimeni de aici nu predă asta."
@@ -3990,10 +4020,6 @@ msgstr "Gestul acesta nu există."
 msgid "You need a pet in your pet slot for that."
 msgstr "E nevoie de un companion purtat pentru asta."
 
-#: server/world/world.cc
-msgid "You can't, while you're riding."
-msgstr "Nu se poate în timpul călăritului."
-
 #. $0 is a player and $1 an animal of a town, as "Marmalade".
 #: server/world/world.cc
 msgid "$0 pets $1."
@@ -4114,6 +4140,10 @@ msgstr "Nu se poate în timpul înotului."
 #: server/world/world_helpers.h
 msgid "You can't, while you're flying."
 msgstr "Nu se poate în timpul zborului."
+
+#: server/world/world_helpers.h
+msgid "You have to get up first."
+msgstr "Mai întâi trebuie părăsit locul."
 
 #. The last two of a list, such as what a monster dropped.
 #: server/world/world_helpers.h
@@ -7621,9 +7651,6 @@ msgstr "Masiv"
 
 #~ msgid "Learn"
 #~ msgstr "Învățare"
-
-#~ msgid "Shirt"
-#~ msgstr "Cămașă"
 
 #~ msgctxt "item 8"
 #~ msgid "Linen Shirt"

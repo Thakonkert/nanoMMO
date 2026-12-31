@@ -201,6 +201,8 @@ tap, to be struck with a number key, a click or a finger anywhere.
   for the name, a `move` with keys over the stance of the human rig as a skill has, and an `ending` of
   `ONCE`, `HOLD` or `LOOP`. `ParseEmotes` refuses a missing or shared name, an empty `says`, and a move
   without keys or going back in time. A new emote needs no code.
+- An emote with `seated` is the pose on a kind of seat ([Sitting down](movement.md#sitting-down)). It has no command, and
+  `World::Emote` refuses it.
 - An emote with `needs_pet` takes a worn pet, whose name is `$1` in the sentence, or an
   [animal of a town](npcs.md#petting-an-animal) in reach. `World::Emote` refuses it without either and on
   a mount.

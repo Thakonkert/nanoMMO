@@ -340,6 +340,7 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | `automaton` | `name` | | a clockwork figure of `automatons.txtpb` ([Automatons](#automatons)) |
 | | `lift` | 0 | the height of its feet above the ground, where one above 0 hangs on a wall and has no footprint |
 | | `across`, `deep` | 1.6, 0 | its footprint, a circle without `deep` |
+| | `chair` | none | a place to sit `ahead` of the figure, facing it, with the seat at `height` ([Sitting down](movement.md#sitting-down)) |
 | `gatehouse` | `way` | `NONE` | `NORTH`, `EAST`, `SOUTH` or `WEST` for one of the town's ways in, or `NONE` to stand at its building's place, as an arch over a street |
 | | `span`, `height`, `arch` | 3.5, 5.2, 3.4 | the passage's width away from a way in, the towers' height, and the arch's height at its top, lower than the towers |
 | | `tower`, `depth`, `roof` | 2.4, 3.2, 2.2 | each tower's width, the depth from front to back, and the pyramid roofs on the towers, 0 for merlons |
@@ -404,7 +405,8 @@ An automaton is a clockwork figure that repeats a program, such as a violinist o
 them as buildings of the kind `automaton`, and a castle as fittings of the kind `AUTOMATON`
 ([The schema](castles.md#the-schema)). The client alone draws and plays them
 ([Clockwork figures](buildings.md#clockwork-figures)), while their footprints are in the terrain as those of other
-buildings and fittings are. Players don't fight or talk to them.
+buildings and fittings are. Players don't fight or talk to them, and can sit down across from the chess player
+([Sitting down](movement.md#sitting-down)).
 
 ```protobuf
 --8<-- "data/automatons.txtpb:sweeper"
