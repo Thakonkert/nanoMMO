@@ -611,7 +611,7 @@ void main() {
   vec3 lit = FlatSurface(
       own, lamped + work.torchlight,
       aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own), world,
-      local, facing,
+      facing,
       min(min(shade, dimmed),
           Indoors(work, face, world, lightSpace, shadowStrength)),
       0.0, matte, vec3(1.0), kind);
@@ -646,7 +646,7 @@ void main() {
   float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);
 #endif
   vec3 lit =
-      FlatSurface(mass, lamped, aglow, world, local, facing,
+      FlatSurface(mass, lamped, aglow, world, facing,
                   min(shade, dimmed), sheen - through, matte, worn, kind);
 #endif
   if (underwater > 0.0) {

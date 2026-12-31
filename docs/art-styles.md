@@ -161,7 +161,7 @@ mesh.
 | Part | How it's drawn |
 |---|---|
 | Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker. The corners of the mesh hold its color 2 m apart, and the fade between two of them is drawn as shapes (`FlatSteps`), with earth ending on turf at one ragged line and getting lighter in five steps for each doubling. Earth and turf have damp and dry patches from two noises, 7 m and 1.7 m across, and earth has grit within 10 to 30 m of the camera (`FlatGround`). Stone and planks, which have little hue or tones already, are left as they are |
-| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun. Hair is matte, with lighter and darker locks (`ToneOf` in `client/figures/hair.cc`) and a line between them. Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
+| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. In a shadow, its light side keeps 65% of the way from the shade to the light (`kFigureInShade`), which sets it off from the ground there. A thin edge of light is on the sun's side and wider against the sun. Hair is matte, with lighter and darker locks (`ToneOf` in `client/figures/hair.cc`) and a line between them. Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
 | Clothes, weapons and bone | The figure's colors times the marks of wear (`FlatWear`), within 14 to 30 m of the camera, which leave skin and hair clean ([Wear](figures.md#wear)) |
 | Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. Its [leaves](scenery.md#leaves-on-the-trees) are in the same two tones, each lit as a part of its crown (`FlatLeaf`), and an autumn crown has gold among its rust. It is printed in the ink of the accent with 85% of the hue of its leaves, since the bare ink is as red as a flag. The shadow map's shadows fall from trees and stay off them |
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. Within 9 to 38 m of the camera, tall blades are darker toward the root and lighter toward the tip. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
@@ -221,17 +221,16 @@ window or a bulb, stays as the game lights it.
 
 ![The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file](screens/high-street.webp)
 
-`PrintCut` cuts the edge of a shade into tapered strokes. On a figure the strokes are placed by the
-height of the corner before the bones move it, on a crown by the place in the world and on a trunk by
-its [bark](scenery.md#bark), which keeps them still on the surface from frame to frame. The land has no
-strokes, since the shade of a cloud or a floating island fades out over several meters and would
-stretch them into wedges. `PrintSky` wipes the sky from its deep ink at the top of the picture down to pale
-at the horizon, with the grain of the block in it, a band of the accent while the sun is low and a
-wide moon by night. `StyledAir` turns the fog's color to the paper's, and the far land lies in four
-steps with mist at the foot of what's far. `PrintWater` lays the water in bands of the sky's ink
-with ripples cut across it, which are fixed to the water. The line is the key ink's and changes
-its width along its way, and the frame takes a trace of paper, which is fixed to the screen as the
-paper is.
+`PrintCut` cuts the edge of a shade into tapered strokes. On a crown the strokes are placed by the place in the
+world and on a trunk by its [bark](scenery.md#bark), which keeps them still on the surface from frame to frame.
+The land has no strokes, since the shade of a cloud or a floating island fades out over several meters and would
+stretch them into wedges. Figures have none either, since the folds of a cloak are too shallow for an edge and
+would show the strokes as loose spots. `PrintSky` wipes the sky from its deep ink at the top of the picture down
+to pale at the horizon, with the grain of the block in it, a band of the accent while the sun is low and a wide
+moon by night. `StyledAir` turns the fog's color to the paper's, and the far land lies in four steps with mist
+at the foot of what's far. `PrintWater` lays the water in bands of the sky's ink with ripples cut across it,
+which are fixed to the water. The line is the key ink's and changes its width along its way, and the frame takes
+a trace of paper, which is fixed to the screen as the paper is.
 
 A land without inks is drawn in flat color with the lines, the cuts, the paper and the clouds of the sky. The
 Meadows have inks by day, at dusk and by night, and the other lands wait for theirs.
