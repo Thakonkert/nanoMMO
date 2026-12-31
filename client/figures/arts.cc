@@ -407,8 +407,8 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
   }
 }
 
-/// A wave behind the path of the blade. Each part of it rises where the blade
-/// went by, leans outward and falls over.
+/// A wave behind the path of the blade, or a stroke of one all around. Each
+/// part of it rises, leans outward and falls over.
 ///
 ///        crest __        a part of it, from the side
 ///             /  \     falls over
@@ -416,7 +416,9 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
 ///   player   |  ~ ~ foam
 class Swell {
  public:
-  explicit Swell(const Moment& m, const Canvas& canvas) {
+  /// Its parts rise where the blade went by.
+  static Swell Behind(const Moment& m, const Canvas& canvas) {
+    Swell swell;
     const float start = m.now - m.age;
     const float finish = std::min(start + m.span, m.now);
     float along = 0.0f;
@@ -445,12 +447,90 @@ class Swell {
       }
       before = part.foot;
       part.along = along;
-      parts_.push_back(part);
+      swell.parts_.push_back(part);
     }
+    return swell;
+  }
+
+  /// The number of strokes in a wave all around, and one of them. It gets
+  /// farther out along its way, past the start of the next one, and thins at
+  /// both ends.
+  static constexpr int kStrokes = 3;
+  static Swell Around(const Moment& m, const Canvas& canvas, uint32_t stroke) {
+    constexpr int kSteps = 60;
+    // Seconds.
+    constexpr float kApart = 0.06f;
+    Swell swell;
+    const float age = m.age - kApart * static_cast<float>(stroke);
+    if (age <= 0.0f) {
+      return swell;
+    }
+    const float gone = std::min(age / (m.span + m.stay), 1.0f);
+    const float front = FrontOf(m, gone);
+    const float begin = 2.0f * PI *
+                        (m.Random(0, 62) + static_cast<float>(stroke) /
+                                               static_cast<float>(kStrokes));
+    const float sweep = 2.0f * PI * (0.38f + 0.1f * m.Random(stroke, 63));
+    const float bumps = 2.0f * PI * m.Random(stroke, 64);
+    for (int j = 0; j <= kSteps; ++j) {
+      const float u = static_cast<float>(j) / kSteps;
+      const float turn = begin + sweep * u;
+      const float far =
+          front * (0.8f + 0.2f * u + 0.05f * std::sin(5.0f * turn + bumps));
+      const float along = 0.6f * m.fx.size() * sweep * u;
+      const float rolls = 0.6f + 0.22f * std::sin(1.4f * along + bumps) +
+                          0.2f * std::sin(3.3f * along + 2.0f * bumps) +
+                          0.08f * std::sin(8.7f * along + 5.0f * bumps);
+      Part part;
+      part.out = {std::sin(turn), 0.0f, std::cos(turn)};
+      part.gone = gone;
+      part.along = along;
+      part.tall = m.fx.up() * RiseOf(gone) * rolls * Smooth(u / 0.3f) *
+                  Smooth((1.0f - u) / 0.35f);
+      const float x = m.feet.x + far * part.out.x;
+      const float z = m.feet.z + far * part.out.z;
+      part.foot = {x, canvas.terrain.HeightUnder(x, m.feet.y, z) + 0.03f, z};
+      swell.parts_.push_back(part);
+    }
+    return swell;
+  }
+
+  /// Of a wave all around, by the share of its time that has gone. Meters from
+  /// the middle, and the height as a share of the full one.
+  static float FrontOf(const Moment& m, float gone) {
+    return m.fx.size() * (0.12f + 0.88f * EaseOut(gone));
+  }
+  static float RiseOf(float gone) {
+    return std::sin(PI * std::pow(gone, 0.45f));
   }
 
   bool empty() const { return parts_.size() < 3; }
 
+  /// Its body in the wind's threads, and the crest with a brush from a share of
+  /// its height on. A thin one leaves more of the color, since the brush is
+  /// white in the middle.
+  void Draw(const Moment& m, Canvas& canvas, float seed, float crest) const {
+    if (empty()) {
+      return;
+    }
+    const Color pale = m.Main();
+    const Color deep =
+        m.fx.shades_size() > 0 ? m.Shade(0) : ColorLerp(pale, BLACK, 0.5f);
+    Lay(canvas, 0.0f, 1.05f, ColorLerp(deep, pale, 0.6f * crest), 0.8f,
+        {.style = Strokes::Style::kWind,
+         .bright = 1.2f * m.calm,
+         .cover = 0.8f,
+         .seed = seed,
+         .hides = true});
+    Lay(canvas, crest, 1.1f, pale, 0.75f,
+        {.style = Strokes::Style::kBrush,
+         .bright = 1.2f * m.calm,
+         .cover = 1.0f,
+         .seed = seed + 0.57f,
+         .hides = true});
+  }
+
+ private:
   /// A strip along the wave from one height to another, as shares of it.
   void Lay(Canvas& canvas, float low, float high, Color color, float wet,
            const Strokes::How& how) const {
@@ -471,7 +551,6 @@ class Swell {
     canvas.strokes.Strip(ribs);
   }
 
- private:
   struct Part {
     Vector3 foot;
     Vector3 out;
@@ -544,24 +623,49 @@ void DrawSpray(const Moment& m, Canvas& canvas) {
 }
 
 void DrawSwell(const Moment& m, Canvas& canvas) {
-  const Swell swell(m, canvas);
-  if (!swell.empty()) {
-    const Color pale = m.Main();
-    const Color deep =
-        m.fx.shades_size() > 0 ? m.Shade(0) : ColorLerp(pale, BLACK, 0.5f);
-    const float seed = m.Random(0, 61);
-    swell.Lay(canvas, 0.0f, 1.05f, ColorLerp(deep, pale, 0.35f), 0.8f,
-              {.style = Strokes::Style::kWind,
-               .bright = 1.2f * m.calm,
-               .cover = 0.8f,
-               .seed = seed});
-    swell.Lay(canvas, 0.62f, 1.1f, pale, 0.75f,
-              {.style = Strokes::Style::kBrush,
-               .bright = 1.2f * m.calm,
-               .cover = 1.0f,
-               .seed = seed + 0.57f});
-  }
+  Swell::Behind(m, canvas).Draw(m, canvas, m.Random(0, 61), 0.62f);
   DrawSpray(m, canvas);
+}
+
+// Pieces that a wave all around carries on its crest and lets go of, one after
+// another.
+void DrawCarried(const Moment& m, Canvas& canvas) {
+  constexpr float kGolden = 2.39996f;
+  const Kind kind = KindOf(m.fx.piece());
+  const float life = m.span + m.stay;
+  const float gone = m.age / life;
+  const int count = m.Count();
+  for (int k = 0; k < count; ++k) {
+    const auto i = static_cast<uint32_t>(k);
+    const float let_go = 0.1f + 0.5f * m.Random(i, 70);
+    const float ends = let_go + 0.25f + 0.15f * m.Random(i, 71);
+    if (gone >= ends) {
+      continue;
+    }
+    const float on = std::min(gone, let_go);
+    const float since = life * (gone - on);
+    const float turn = kGolden * static_cast<float>(k) + 0.5f * m.Random(i, 72);
+    const float far = Swell::FrontOf(m, on) * (0.8f + 0.25f * m.Random(i, 73)) +
+                      0.8f * (1.0f - std::exp(-2.0f * since));
+    const float crest =
+        m.fx.up() * Swell::RiseOf(on) * (0.3f + 0.9f * m.Random(i, 74));
+    const float high = crest + 0.9f * since - 2.4f * since * since;
+    const Vector3 at = OnGround(canvas.terrain, m.feet,
+                                {far * std::sin(turn), far * std::cos(turn)},
+                                0.06f + std::max(high, 0.0f));
+    const float left = std::clamp((ends - gone) / 0.15f, 0.0f, 1.0f);
+    AddPiece(m, canvas, i, kind, at, m.age, 7.0f * m.age,
+             std::min(m.age / 0.12f, 1.0f) * std::sqrt(left),
+             std::min(1.0f, 0.35f + left));
+  }
+}
+
+void DrawSurge(const Moment& m, Canvas& canvas) {
+  for (uint32_t stroke = 0; stroke < Swell::kStrokes; ++stroke) {
+    Swell::Around(m, canvas, stroke)
+        .Draw(m, canvas, m.Random(stroke, 61), 0.88f);
+  }
+  DrawCarried(m, canvas);
 }
 
 void DrawCut(const Moment& m, Canvas& canvas) {
@@ -1305,6 +1409,9 @@ void DrawArt(const Moment& m, Canvas& canvas) {
       break;
     case skills::Fx::SWELL:
       DrawSwell(m, canvas);
+      break;
+    case skills::Fx::SURGE:
+      DrawSurge(m, canvas);
       break;
     case skills::Fx::CUT:
       DrawCut(m, canvas);

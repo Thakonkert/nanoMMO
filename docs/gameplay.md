@@ -80,7 +80,7 @@ lava.
 
 Levels and health are public. Experience goes to its player alone, as the progress into the level
 and the cost of the next, in the message with their id after the world, or with all parts over UDP.
-Going up a level fills health to the new maximum.
+Going up a level fills health to the new maximum, and [gold goes up around the player](figures.md#celebrations).
 
 | Per level (`server/world/levels.cc`) | Formula |
 |---|---|

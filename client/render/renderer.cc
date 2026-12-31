@@ -783,6 +783,29 @@ void Renderer::AnimateFigures(float seconds) {
   }
 }
 
+void Renderer::LeveledUp(uint32_t player) {
+  const auto figure = std::ranges::find_if(figures_, [&](const Figure& f) {
+    return f.id == player && !f.monster && !f.npc;
+  });
+  if (figure != figures_.end()) {
+    fx_->Celebrate(content_.skills.new_level, *figure);
+  }
+}
+
+void Renderer::QuestDone(uint32_t kind, Vector3 here) {
+  const Figure* taker = nullptr;
+  for (const Figure& figure : figures_) {
+    if (figure.npc && figure.kind == kind &&
+        (taker == nullptr || Vector3Distance(figure.position, here) <
+                                 Vector3Distance(taker->position, here))) {
+      taker = &figure;
+    }
+  }
+  if (taker != nullptr) {
+    fx_->Celebrate(content_.skills.quest_done, *taker);
+  }
+}
+
 std::vector<LandShare> Renderer::SharesHere() const {
   const LandScene* here = Here();
   if (here == nullptr || here->terrain().shape().join.empty()) {

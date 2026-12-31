@@ -79,6 +79,8 @@ absl::StatusOr<std::string> PackContent(const Content& content,
                                  content.skills.starting.end());
   skills.set_attack(content.skills.attack);
   *skills.mutable_fishing() = content.skills.fishing;
+  *skills.mutable_new_level() = content.skills.new_level;
+  *skills.mutable_quest_done() = content.skills.quest_done;
   AddAll(content.skills.parts, *skills.mutable_parts());
   if (content.skills.made != nullptr) {
     AddAll(content.skills.made->beats(), *skills.mutable_beats());
@@ -151,6 +153,8 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
                              .parts = Indexed(pack.skills().parts()),
                              .designs = Indexed(pack.designs()),
                              .fishing = pack.skills().fishing(),
+                             .new_level = pack.skills().new_level(),
+                             .quest_done = pack.skills().quest_done(),
                              .made = std::make_shared<const MadeSkills>(
                                  Indexed(pack.skills().beats()),
                                  Indexed(pack.skills().parts()))},

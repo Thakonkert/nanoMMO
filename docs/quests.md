@@ -87,7 +87,8 @@ places left to visit, and T opens the Quests tab of the menu (`QuestLog`, `clien
   loot.
 - Turning in gives the experience, which heals at a new level as a kill does, and the gold and prizes
   into the bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
-  all of them gets none and the quest waits. A quest turned in is done and can't be taken again.
+  all of them gets none and the quest waits. A quest turned in is done and can't be taken again, and a wave of gold
+  goes out [around the NPC](figures.md#celebrations).
 - A flag is a short name set on a player. Turning a quest in sets the flags in its `sets`, and a
   giver gives a quest to a player with the flags in its `needs` and none of those in its `unless`,
   which `Quests::Take` checks, while the client follows the same rule for the `!` and the quest

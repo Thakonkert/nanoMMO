@@ -118,6 +118,7 @@ void App::Announce(const protocol::Quests& quests, const protocol::Guild& guild,
           quest != content_.quests.end()) {
         announcements_.Announce(NameOf(quest->second), Tr("Quest complete"),
                                 Tone::kReached);
+        renderer_.QuestDone(quest->second.giver(), now_.here);
       }
     }
     if (news.level > 0) {

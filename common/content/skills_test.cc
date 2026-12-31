@@ -161,6 +161,19 @@ TEST(Skills, RefusesArtThatIsOverAtOnce) {
             "the Nova has an art that's over at once");
 }
 
+TEST(Skills, RefusesACelebrationWithArtOnABlade) {
+  EXPECT_TRUE(
+      nanommo::ParseSkills(
+          "quest_done { art { kind: SURGE at: TARGET for_ms: 9 size: 4 } }")
+          .ok());
+  EXPECT_EQ(
+      nanommo::ParseSkills(
+          "quest_done { art { kind: SURGE at: BLADE for_ms: 9 size: 4 } }")
+          .status()
+          .message(),
+      "the finished quest has an art at a place that it doesn't have");
+}
+
 TEST(Skills, RefusesALetterOfArtTheTableHasnt) {
   auto with = [](std::string_view letter) {
     return nanommo::ParseSkills(absl::StrCat(

@@ -628,6 +628,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `BURST` | `count` splinters of light out of a blow, full for a frame or two and then drawn out from the middle | `arts.cc` |
 | `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade. The spikes the way of the blow are the longest | `arts.cc` |
 | `SWELL` | A wave that stands up behind the path of the blade, `size` meters tall, and breaks outward over `stay_ms`, with `count` pieces thrown off its crest | `arts.cc` |
+| `SURGE` | The same wave all around, in three strokes that overlap without closing into a ring. It rolls out to `size` meters over `for_ms` and `stay_ms`, stands up to `up` meters tall and carries `count` pieces on its crest, which it lets go of one after another | `arts.cc` |
 | `CRESCENT` | An arc of air that leaves the blade, tilted by `angle`, and flies `size` meters ahead with two fainter ones behind it. It bends the picture behind it and dissolves over `stay_ms`, from its ends inward | `arts.cc` |
 | `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones. A `STONE` without a color and `shades` has four tones of the land's rock, mixed with the ground at the place (`StoneOn`) | `arts.cc` |
 | `PULL`, `WHIRL` | `count` of a `piece` drawn in from `size` away, or carried round the player by a wind and let go | `arts.cc` |
@@ -817,6 +818,24 @@ fast frame for the others.
   outline of 1.5 m behind the start. Its color is that of the ground made lighter, with earth for grass.
 - The strokes and the dust blend over what is behind them and lower the outline mark of it by the same share
   (`How::hides` in `client/figures/strokes.h`), which keeps the lines of what they cover from showing through.
+
+#### Celebrations
+
+A new level and a finished quest are drawn in gold, from the arts of `new_level` and `quest_done` in
+`data/skills.txtpb` (`Fx::Celebrate`, `client/figures/fx.cc`).
+
+| | Around | Arts | Seen by |
+|---|---|---|---|
+| New level | The player | Light that runs together at the feet, a pillar with rays, a `SURGE` of 7 m, ribbons and feathers that go up around the player, and flowers that stay on the ground for 3 s | All players nearby |
+| Finished quest | The NPC who takes it, the nearest one of the kind of its giver | A `SURGE` of 4.6 m, leaves that whirl up and flakes of gold leaf | The player alone |
+
+- An art at `PLAYER` goes with the figure and one at `TARGET` stays where it began. Other places are refused as the
+  content loads.
+- The wave leans the grass outward and rings the water, as that of a skill does.
+- A new level is an event of the server (`EVENT_LEVEL`). A finished quest is the client's comparison of the quests that
+  are done with those of the last update (`Milestones`, `client/ui/announcements.h`), which leaves out what was done
+  before the login.
+- The arts change the picture alone and stay out of the [client hash](content.md#client-hash).
 
 #### Pieces that fall off monsters
 
