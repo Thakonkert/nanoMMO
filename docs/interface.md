@@ -255,6 +255,9 @@ events have windows over the world as well.
   down to their item.
 - A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there
   takes the key.
+- F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
+  (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
+  of an NPC is open, and as long as drops are in reach.
 - Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
   of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
   skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar of

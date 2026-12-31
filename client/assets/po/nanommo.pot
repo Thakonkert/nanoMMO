@@ -50,6 +50,16 @@ msgstr ""
 msgid "Brazier"
 msgstr ""
 
+#. The F key beside a cat or a dog, which its name follows.
+#: client/app/hud.cc
+msgid "Pet"
+msgstr ""
+
+#. The F key beside someone, whose name follows, as "Storyteller".
+#: client/app/hud.cc
+msgid "Talk to"
+msgstr ""
+
 #. $0 is a tool, as "a Pickaxe".
 #: client/app/hud.cc
 msgid "You need $0"
@@ -1473,7 +1483,7 @@ msgid "Walk there"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Click someone"
+msgid "Click someone, or F beside them"
 msgstr ""
 
 #: client/ui/menu.cc

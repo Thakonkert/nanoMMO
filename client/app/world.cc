@@ -772,10 +772,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
       target_player_ = monster->monster ? 0 : monster->id;
       // One swing for a click, and more while the button is down.
       attack_due_ = click_attacks_ = InReach(*monster);
-    } else if (npc != nullptr && npc->animal) {
-      WalkToAnimal(connection, *npc);
     } else if (npc != nullptr) {
-      windows_.Open(*npc, connection.quests());
+      Greet(connection, *npc);
     }
   }
   if (open && person == nullptr && input_.WalkHere()) {
@@ -872,6 +870,14 @@ void App::ReachForNode(Link& connection) {
   if (!destination_ ||
       std::hypot(destination_->x - at.x, destination_->z - at.z) > kThere) {
     gathering_ = 0;
+  }
+}
+
+void App::Greet(Link& connection, const Figure& npc) {
+  if (npc.animal) {
+    WalkToAnimal(connection, npc);
+  } else {
+    windows_.Open(npc, connection.quests());
   }
 }
 

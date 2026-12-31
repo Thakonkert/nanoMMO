@@ -53,6 +53,16 @@ msgstr "Clopot"
 msgid "Brazier"
 msgstr "Vas cu jar"
 
+#. The F key beside a cat or a dog, which its name follows.
+#: client/app/hud.cc
+msgid "Pet"
+msgstr "Mângâiere pentru"
+
+#. The F key beside someone, whose name follows, as "Storyteller".
+#: client/app/hud.cc
+msgid "Talk to"
+msgstr "Discuție cu"
+
 # To check: "Făurit:" before the item, as "S-a făcut" would agree with its count.
 #. $0 is a tool, as "a Pickaxe".
 #: client/app/hud.cc
@@ -1493,8 +1503,8 @@ msgid "Walk there"
 msgstr "Mers până acolo"
 
 #: client/ui/menu.cc
-msgid "Click someone"
-msgstr "Clic pe cineva"
+msgid "Click someone, or F beside them"
+msgstr "Clic pe cineva, sau F alături"
 
 #: client/ui/menu.cc
 msgid "Talk, learn or take a quest"
