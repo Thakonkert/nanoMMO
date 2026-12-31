@@ -143,6 +143,7 @@ class Bot {
   void Wander();
   /// Answers an invitation or a proposed war, or signs up for one.
   void AnswerGuild();
+  bool EarningGuildFee() const;
   /// Accepts trades and invitations to a party, from anyone. True while it
   /// trades, which it stands still for.
   bool AnswerPeople();

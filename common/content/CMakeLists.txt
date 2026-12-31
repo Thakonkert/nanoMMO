@@ -25,6 +25,8 @@ add_library(nanommo_content
   fireworks.proto
   furniture.cc
   glyphs.cc
+  guilds.cc
+  guilds.proto
   items.cc
   items.proto
   looks.cc
@@ -68,6 +70,7 @@ set_source_files_properties(
   ${CMAKE_CURRENT_BINARY_DIR}/figures.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/film.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/fireworks.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/guilds.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/items.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/looks.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/monsters.pb.cc
@@ -139,6 +142,7 @@ add_executable(nanommo_content_tests
   dungeon_test.cc
   fireworks_test.cc
   furniture_test.cc
+  guilds_test.cc
   lands_test.cc
   made_test.cc
   plants_test.cc

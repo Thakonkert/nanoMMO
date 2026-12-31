@@ -31,11 +31,12 @@ constexpr std::chrono::seconds kSettleEvery{1};
 }  // namespace
 
 GuildService::GuildService(std::string world, StorageThread& storage,
-                           Copies& copies, Clients& clients)
+                           Copies& copies, Clients& clients, HeldPlayers& held)
     : world_(std::move(world)),
       storage_(storage),
       copies_(copies),
-      clients_(clients) {}
+      clients_(clients),
+      held_(held) {}
 
 void GuildService::Add(uint32_t id,
                        const absl::StatusOr<Membership>& membership) {
@@ -98,14 +99,7 @@ void GuildService::Act(uint32_t id, const protocol::GuildAction& action) {
   }
   switch (action.action_case()) {
     case protocol::GuildAction::kCreate:
-      Run(
-          id,
-          [world = world_, id, name = action.create()](Guilds& guilds) {
-            return guilds.Create(world, id, name);
-          },
-          [this](const Actor& actor, const Membership& founded) {
-            Founded(actor, founded);
-          });
+      Create(id, action.create());
       break;
     case protocol::GuildAction::kInvite:
       Ask(id, action.invite());
@@ -184,6 +178,32 @@ void GuildService::Act(uint32_t id, const protocol::GuildAction& action) {
     case protocol::GuildAction::ACTION_NOT_SET:
       break;
   }
+}
+
+void GuildService::Create(uint32_t id, const std::string& name) {
+  if (!held_.BeginFounding(id)) {
+    clients_.Refuse(id, Msg("You're doing that too fast."));
+    return;
+  }
+  const absl::Status reserved = copies_.WorldOf(id)->bags().ReserveGuildFee(id);
+  if (!reserved.ok()) {
+    held_.EndFounding(id);
+    clients_.Refuse(id, reserved);
+    return;
+  }
+  storage_.Run(
+      [world = world_, id, name](Stores& stores) {
+        return stores.guilds.Create(world, id, name);
+      },
+      [this, id](const absl::StatusOr<Membership>& founded) {
+        copies_.WorldOf(id)->bags().SettleGuildFee(id, founded.ok());
+        if (founded.ok()) {
+          Founded({.id = id, .name = copies_.PlayerOf(id).name}, *founded);
+        } else {
+          clients_.Refuse(id, founded.status());
+        }
+        held_.EndFounding(id);
+      });
 }
 
 void GuildService::Founded(const Actor& actor, const Membership& founded) {

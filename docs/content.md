@@ -24,9 +24,10 @@ name its schema for editors and tools that check text protos and complete their 
 | `fireworks.txtpb` | `fireworks.proto` | kinds of fireworks, with the shape, the colors and the timing of their stars | [Fireworks](sky.md#fireworks) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
+| `guilds.txtpb` | `guilds.proto` | the price of founding a guild | [The guilds file](guilds.md#the-guilds-file) |
 
 The pages show each schema in full, an entry taken from the file as the docs build, the fields and
-the checks that refuse a bad entry. The files of the quests, recipes, factions and the campus are shown
+the checks that refuse a bad entry. The files of the quests, recipes, factions, guilds and the campus are shown
 whole.
 
 A kind of monster and an item are entries that the code points to by id, which is the
@@ -138,7 +139,7 @@ serialization of what the client reads, which covers the following.
   the idles, and so does the `material` of a body or a look
   ([Monsters](monsters.md#what-a-monster-is-made-of)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
-- Quests, recipes, resources, factions and the campus file in full.
+- Quests, recipes, resources, factions, the guilds file and the campus file in full.
 - Cinematics without their shots, their song and its volume, which the client alone plays.
 - Skills and parts without their `effect` and `art`, and skills without the `move`, the `variants` and
   the `casts` of their look, which change the picture alone, with the skills' `fishing` poses.
@@ -199,6 +200,7 @@ which shows a saved file's changes without a restart.
 | `resources.txtpb` | What a harvest takes and gives | Which plants and crystals can be harvested |
 | `automatons.txtpb` | | The clockwork figures |
 | `figures.txtpb`, `rig.txtpb` | The figures | |
+| `guilds.txtpb` | The price of founding a guild | |
 
 Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the
 client, which looks them up by id, while changing and adding entries is safe.

@@ -15,9 +15,10 @@ namespace nanommo {
 float PageHead(const MenuPage& page);
 
 /// A TextBox with a button of the same width under it. True once Enter or the
-/// button sends a text, which stays in the box.
+/// button sends a text, which stays in the box. Neither does while it isn't
+/// enabled.
 bool AskBox(const char* id, const char* hint, std::span<char> text,
-            const char* button, ImVec2 at, float wide);
+            const char* button, ImVec2 at, float wide, bool enabled = true);
 
 /// A line of help with an icon of looks::IconNamed() before it. Returns the
 /// height, with the gap to the next one.

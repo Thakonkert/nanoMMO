@@ -28,5 +28,10 @@ cmake --preset release && cmake --build --preset release --target nanommo_cheat
 `swap` down, along with `take`, `duel` and `feed`, take the name of a partner. The partner runs `take`
 for a trade, `duel` for a duel and `feed` for a war.
 
+A fresh `farm` or `feed` character needs the founding fee from `data/guilds.txtpb`. Before the run,
+log into each test character in Ember with the game client and trade it the fee from a funded
+character, then log out. Both test characters fight with ordinary player permissions. A character
+already in its guild needs no further funding.
+
 `nanommo_cheat_tests` has the tests.
 [Anti-cheat](../../docs/anti-cheat.md#the-red-team-client) has the result of each cheat.

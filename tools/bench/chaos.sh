@@ -231,9 +231,16 @@ before=$(wait_steady) || {
   exit 1
 }
 
-# A minute for the guilds to fill and the first kills.
+# New leaders earn the founding fee before the guilds can go to war.
 if [[ $experiment == war-replay ]]; then
-  sleep 60
+  deadline=$((SECONDS + ${WAR_READY_TIMEOUT:-3600}))
+  until (( $(scored) > scored_from )); do
+    if ((SECONDS >= deadline)); then
+      say "no war kill was scored before the preparation timeout"
+      exit 1
+    fi
+    sleep 5
+  done
 fi
 if ((probes > 0)) && [[ $experiment != saver-kill && $experiment != war-replay ]]; then
   start_bots "$probes" "$seconds" 1001 probes

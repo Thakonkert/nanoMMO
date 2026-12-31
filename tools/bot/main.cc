@@ -953,6 +953,16 @@ class Swarm {
       if (now - guild.founded < kFoundAgain) {
         return;
       }
+      if (!recruiter->has_bag()) {
+        return;
+      }
+      const uint32_t price = content_.guilds.founding_gold();
+      if (recruiter->bag().gold() < price) {
+        if (recruiter->name() != keeper_) {
+          return;
+        }
+        input.set_gold(price - recruiter->bag().gold());
+      }
       guild.founded = now;
       input.mutable_guild()->set_create(guild.name);
     } else if (recruiter->guild().members_size() >= kMostMembers) {

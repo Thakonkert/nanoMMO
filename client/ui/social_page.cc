@@ -160,7 +160,7 @@ float PartyWindow::BuildMembers(const MenuPage& page,
 
 std::optional<protocol::GuildAction> GuildWindow::BuildPage(
     const MenuPage& page, const protocol::Guild& yours, uint32_t you,
-    const std::vector<PlayerNear>& near) {
+    const std::vector<PlayerNear>& near, uint32_t gold) {
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   std::optional<protocol::GuildAction> action;
@@ -176,25 +176,38 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                                     "of 3 to 24 letters.")),
                     page.wide()) +
          Ui(18.0f);
+    const uint32_t fee = rules_.founding_gold();
+    const std::string price =
+        absl::Substitute(TrN("$0 gold", "$0 gold", fee), fee);
+    const float room =
+        page.wide() - looks::Extent(fonts.text, Ui(19.0f), price).x - Ui(12.0f);
+    const bool beside = room >= Ui(120.0f);
+    const float wide = std::min(field, beside ? room : page.wide());
     if (AskBox("##name", Tr("Its name"), name_, N_("Found the guild"),
-               {left, y}, field)) {
+               {left, y}, wide, gold >= fee)) {
       action.emplace().set_create(name_.data());
     }
+    const ImVec2 at = ImGui::GetItemRectMin();
+    looks::Say(draw, fonts.text, Ui(19.0f),
+               beside ? ImVec2{at.x + wide + Ui(12.0f),
+                               at.y + Ui((kButtonHeight - 19.0f) / 2.0f)}
+                      : ImVec2{at.x, at.y + Ui(kButtonHeight + 4.0f)},
+               looks::kAsh, price);
     if (!page.small) {
-      y += TextBoxHeight() + Ui(kButtonHeight + 40.0f);
-      const float wide = std::min(page.wide(), Ui(620.0f));
+      y += TextBoxHeight() + Ui(kButtonHeight + (beside ? 40.0f : 64.0f));
+      const float lines = std::min(page.wide(), Ui(620.0f));
       y += SayWithIcon("chat",
                        Tr("A line that starts with /g goes to all members, "
                           "wherever they are."),
-                       {left, y}, wide);
+                       {left, y}, lines);
       y += SayWithIcon("coin",
                        Tr("All members can put gold in the bank, and the "
                           "leader takes it out."),
-                       {left, y}, wide);
+                       {left, y}, lines);
       SayWithIcon("sword",
                   Tr("The leader can take the guild to war with another one, "
                      "with /war and its name."),
-                  {left, y}, wide);
+                  {left, y}, lines);
     }
     return action;
   }

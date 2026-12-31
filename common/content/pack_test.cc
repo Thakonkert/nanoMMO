@@ -89,6 +89,8 @@ TEST(Pack, HoldsTheContentAsTheFolderHasIt) {
             content->skills.fishing.SerializeAsString());
   EXPECT_EQ(packed->world.SerializeAsString(),
             content->world.SerializeAsString());
+  EXPECT_EQ(packed->guilds.SerializeAsString(),
+            content->guilds.SerializeAsString());
 }
 
 TEST(Pack, RefusesAPackSealedWithAnotherKeyOrChanged) {

@@ -11,6 +11,7 @@
 
 #include "client/ui/game_menu.h"
 #include "client/ui/players_near.h"
+#include "common/content/guilds.pb.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -41,6 +42,8 @@ class WarClock {
 
 class GuildWindow {
  public:
+  explicit GuildWindow(const guilds::Guilds& guilds) : rules_(guilds) {}
+
   void Invited(protocol::GuildInvite invite);
 
   /// Seconds.
@@ -53,7 +56,7 @@ class GuildWindow {
 
   std::optional<protocol::GuildAction> BuildPage(
       const MenuPage& page, const protocol::Guild& yours, uint32_t you,
-      const std::vector<PlayerNear>& near);
+      const std::vector<PlayerNear>& near, uint32_t gold);
 
  private:
   std::optional<protocol::GuildAction> BuildDisband(
@@ -65,6 +68,7 @@ class GuildWindow {
   std::optional<protocol::GuildAction> BuildBank(const MenuPage& page,
                                                  const protocol::Guild& yours);
 
+  const guilds::Guilds& rules_;
   std::array<char, 25> name_{};
   std::array<char, 17> player_{};
   PlayersNearList near_;

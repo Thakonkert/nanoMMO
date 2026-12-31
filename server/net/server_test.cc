@@ -408,6 +408,14 @@ class ServerTest : public ::testing::Test {
     return token.value_or("");
   }
 
+  void SetGold(uint32_t id, uint32_t gold) {
+    ASSERT_TRUE(database_
+                    ->Run("UPDATE players SET gold = ?, items_revision = 1 "
+                          "WHERE id = ?",
+                          {absl::StrCat(gold), absl::StrCat(id)})
+                    .ok());
+  }
+
   std::string LeaseKey(uint32_t id) const {
     return absl::StrCat("playing:", world_, ":", id);
   }
@@ -1307,8 +1315,12 @@ TEST_F(ServerTest, TheWorldGoesOnWhileMySqlTakesItsTime) {
 }
 
 TEST_F(ServerTest, AFounderWhoLeavesBeforeMySqlAnswersHasTheGuildLater) {
-  auto alice = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
-                                            Token(alice_));
+  nanommo::Content content;
+  content.guilds.set_founding_gold(37);
+  auto town = Start(content);
+  SetGold(alice_, 37);
+  auto alice = std::make_unique<TestPlayer>(io_, *client_tls_, town->port(),
+                                            Token(alice_), content);
   ASSERT_TRUE(RunUntil([&] { return alice->guild().has_value(); }));
   const std::unique_ptr<std::promise<void>> storage = HoldStorage();
   nanommo::protocol::Input found;
@@ -1316,12 +1328,99 @@ TEST_F(ServerTest, AFounderWhoLeavesBeforeMySqlAnswersHasTheGuildLater) {
   alice->Send(found);
   Settle();
   alice->Leave();
-  ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
+  Settle();
   storage->set_value();
+  ASSERT_TRUE(RunUntil([&] { return town->players() == 0; }));
 
-  TestPlayer back(io_, *client_tls_, server_->port(), Token(alice_));
+  TestPlayer back(io_, *client_tls_, town->port(), Token(alice_), content);
   EXPECT_TRUE(RunUntil(
       [&] { return back.guild() && back.guild()->name() == "Iron Wolves"; }));
+  ASSERT_TRUE(RunUntil([&] { return back.bag().revision() >= 2; }));
+  EXPECT_EQ(back.bag().gold(), 0u);
+}
+
+TEST_F(ServerTest, HandsAFounderOverOnceMySqlHasAnswered) {
+  nanommo::Content content;
+  content.guilds.set_founding_gold(37);
+  auto first = Start(content);
+  auto next = Start(content);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(next, nullptr);
+  SetGold(alice_, 50);
+  TestPlayer alice(io_, *client_tls_, first->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
+  const std::string here = Instance(*first);
+  auto storage = HoldStorage();
+  nanommo::protocol::Input found;
+  found.mutable_guild()->set_create("Iron Wolves");
+  alice.Send(found);
+  Settle();
+  EXPECT_EQ(first->HandOver("localhost", next->port()), 0);
+  Settle();
+  EXPECT_FALSE(alice.move().has_value());
+  EXPECT_EQ(LeasedTo(alice_), here);
+  storage->set_value();
+  ASSERT_TRUE(RunUntil([&] { return alice.move().has_value(); }));
+  EXPECT_EQ(LeasedTo(alice_), Instance(*next));
+  TestPlayer moved(io_, *client_tls_, next->port(), alice.move()->token(),
+                   content);
+  ASSERT_TRUE(RunUntil([&] {
+    return moved.guild() && moved.guild()->name() == "Iron Wolves" &&
+           moved.bag().revision() >= 2;
+  }));
+  EXPECT_EQ(moved.bag().gold(), 13u);
+}
+
+TEST_F(ServerTest, FailedFoundingKeepsTheGoldThroughLogout) {
+  nanommo::Content content;
+  content.guilds.set_founding_gold(37);
+  auto town = Start(content);
+  SetGold(alice_, 55);
+  ASSERT_TRUE(guilds_->Create(world_, bob_, "Iron Wolves").ok());
+  TestPlayer alice(io_, *client_tls_, town->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
+  auto storage = HoldStorage();
+  nanommo::protocol::Input found;
+  found.mutable_guild()->set_create("Iron Wolves");
+  alice.SendTogether({found, found});
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices().back(), "You're doing that too fast.");
+  alice.Leave();
+  Settle();
+  storage->set_value();
+  ASSERT_TRUE(RunUntil([&] { return town->players() == 0; }));
+  TestPlayer back(io_, *client_tls_, town->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return back.guild() && back.bag().revision(); }));
+  EXPECT_TRUE(back.guild()->name().empty());
+  EXPECT_EQ(back.bag().gold(), 55u);
+}
+
+TEST_F(ServerTest, FoundingChargesOnceAndRefusesAnUnaffordableGuild) {
+  nanommo::Content content;
+  content.guilds.set_founding_gold(37);
+  auto town = Start(content);
+  SetGold(alice_, 80);
+  SetGold(bob_, 36);
+  TestPlayer alice(io_, *client_tls_, town->port(), Token(alice_), content);
+  TestPlayer bob(io_, *client_tls_, town->port(), Token(bob_), content);
+  ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
+  nanommo::protocol::Input found;
+  found.mutable_guild()->set_create("Iron Wolves");
+  nanommo::protocol::Input second;
+  second.mutable_guild()->set_create("Stone Bears");
+  auto storage = HoldStorage();
+  alice.SendTogether({found, second});
+  bob.Send(second);
+  ASSERT_TRUE(RunUntil(
+      [&] { return !alice.notices().empty() && !bob.notices().empty(); }));
+  EXPECT_EQ(alice.notices().back(), "You're doing that too fast.");
+  EXPECT_EQ(bob.notices().back(), "You haven't that much gold.");
+  storage->set_value();
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.guild()->name() == "Iron Wolves" && alice.bag().gold() == 43;
+  }));
+  EXPECT_EQ(bob.bag().gold(), 36u);
+  EXPECT_TRUE(absl::IsNotFound(guilds_->Of(bob_).status()));
 }
 
 TEST_F(ServerTest, ALoginDuringAHandoverIsTurnedAwayWithoutItsLease) {
@@ -1737,8 +1836,14 @@ TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
 }
 
 TEST_F(ServerTest, FoundsAGuildFromTheGame) {
-  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
-  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  nanommo::Content content;
+  content.guilds.set_founding_gold(500);
+  auto town = Start(content);
+  ASSERT_NE(town, nullptr);
+  SetGold(alice_, 500);
+  SetGold(bob_, 500);
+  TestPlayer alice(io_, *client_tls_, town->port(), Token(alice_), content);
+  TestPlayer bob(io_, *client_tls_, town->port(), Token(bob_), content);
   ASSERT_TRUE(RunUntil([&] { return alice.guild() && bob.guild(); }));
   EXPECT_EQ(alice.guild()->name(), "");
 
@@ -1751,7 +1856,11 @@ TEST_F(ServerTest, FoundsAGuildFromTheGame) {
 
   found.mutable_guild()->set_create("Iron Wolves");
   alice.Send(found);
-  ASSERT_TRUE(RunUntil([&] { return alice.guild()->name() == "Iron Wolves"; }));
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.guild()->name() == "Iron Wolves" &&
+           alice.bag().revision() >= 2;
+  }));
+  EXPECT_EQ(alice.bag().gold(), 0u);
   EXPECT_EQ(alice.guild()->rank(), nanommo::protocol::RANK_LEADER);
 
   found.mutable_guild()->set_create("iron wolves");
@@ -1761,6 +1870,14 @@ TEST_F(ServerTest, FoundsAGuildFromTheGame) {
       bob.notices().back(),
       absl::StrCat("There's a guild called that in ", world_, " already."));
   EXPECT_EQ(bob.guild()->name(), "");
+  EXPECT_EQ(bob.bag().gold(), 500u);
+
+  found.mutable_guild()->set_create("Stone Bears");
+  bob.Send(found);
+  ASSERT_TRUE(RunUntil([&] {
+    return bob.guild()->name() == "Stone Bears" && bob.bag().revision() >= 2;
+  }));
+  EXPECT_EQ(bob.bag().gold(), 0u);
 }
 
 TEST_F(ServerTest, GoldGoesThroughTheGuildsBank) {

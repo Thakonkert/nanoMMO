@@ -77,6 +77,10 @@ class Inventory {
 
   absl::Status TakeGold(uint32_t amount);
 
+  /// Keeps gold in the bag but unavailable to spend until the result arrives.
+  absl::Status ReserveGold(uint32_t amount);
+  void SettleGold(bool spent);
+
   /// Takes the gold and keeps the move, which the saver adds to the guild's
   /// bank as it writes this bag.
   absl::Status PutInBank(uint32_t guild, uint32_t gold);
@@ -106,6 +110,7 @@ class Inventory {
   void Changed() { items_.set_revision(items_.revision() + 1); }
 
   protocol::Inventory items_;
+  uint32_t reserved_gold_ = 0;
 };
 
 }  // namespace nanommo

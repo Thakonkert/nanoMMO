@@ -1,0 +1,4 @@
+# proto-file: common/content/guilds.proto
+# proto-message: nanommo.guilds.Guilds
+
+founding_gold: 500

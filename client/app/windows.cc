@@ -41,6 +41,7 @@ Windows::Windows(const Content& content)
     : character(content.items, content.factions, content.skills),
       bag(content.items),
       item_previews(content.items),
+      guild(content.guilds),
       trade(content.items),
       // Closed by default on a phone, where it covers most of the screen.
       chat(!TouchScreen()),
@@ -429,8 +430,8 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       }
       break;
     case MenuTab::kGuild:
-      if (const std::optional<protocol::GuildAction> asked =
-              guild.BuildPage(*page, connection.guild(), world.you(), near())) {
+      if (const std::optional<protocol::GuildAction> asked = guild.BuildPage(
+              *page, connection.guild(), world.you(), near(), shown.gold())) {
         *asks().mutable_guild() = *asked;
       }
       break;

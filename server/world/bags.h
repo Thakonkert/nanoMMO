@@ -44,6 +44,9 @@ class Bags {
 
   absl::Status Use(uint32_t id, uint32_t slot);
 
+  absl::Status ReserveGuildFee(uint32_t id);
+  void SettleGuildFee(uint32_t id, bool founded);
+
   absl::Status Deliver(uint32_t id, uint32_t item, uint32_t count,
                        uint32_t price);
 

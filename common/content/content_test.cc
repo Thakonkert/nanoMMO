@@ -124,6 +124,15 @@ TEST(Content, RefusesAPresetPastTheEndOfItsLists) {
   }
 }
 
+TEST(Content, HashesTheGuildFoundingPrice) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  EXPECT_GT(content.guilds.founding_gold(), 0u);
+  content.guilds.set_founding_gold(content.guilds.founding_gold() + 1);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
 TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);

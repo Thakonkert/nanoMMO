@@ -13,6 +13,11 @@
 
 namespace nanommo {
 
+bool NeedsFoundingGold(const Side& side, const protocol::Guild& guild,
+                       uint32_t carried, uint32_t price) {
+  return side.leads && guild.name().empty() && carried < price;
+}
+
 std::optional<protocol::GuildAction> Enlist(const Side& side,
                                             const protocol::Guild& guild,
                                             std::size_t& next) {

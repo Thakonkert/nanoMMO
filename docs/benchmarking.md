@@ -377,6 +377,7 @@ tools/bench/chaos.sh redis-pause 5 > tools/bench/results/redis-pause.json
 | `RAMP` | 30 | Seconds to spread their arrival over |
 | `PROBES` | 10 | Bots logging in during the fault |
 | `DELAY` | per experiment | MySQL delay in ms, for `mysql-slow` and `war-replay` |
+| `WAR_READY_TIMEOUT` | 3600 | Seconds `war-replay` waits for the first new scored kill, including time for fresh leaders to earn the guild fee |
 | `KEEP_BOTS` | | `1` leaves the bots running for the next experiment, saving their ramp |
 
 Steady means both worlds at 20 ticks a second, the bots' newest worlds under 200 ms old, all bots
@@ -407,7 +408,7 @@ scraped all services again, frozen ones included.
 | `mysql-pause` | MySQL hangs | 15 |
 | `mysql-slow` | MySQL answers `DELAY` milliseconds late, 50, through netem in its network | 60 |
 | `saver-kill` | MySQL hangs, the bots leave, and the saver is killed as it waits with them. The report counts the bots whose rows in MySQL differ from Redis, `stale_in_mysql` | 8 |
-| `war-replay` | The bots go to war in two guilds for a minute, MySQL answers `DELAY` milliseconds late (200), the bots leave, and Redis hangs once the saver has taken a batch with kills, before it can remove them from the stream. The report has `war_kills`, the kills the worlds counted in the run, and what the war scores came to | 10 |
+| `war-replay` | Once the two guilds have scored a kill, MySQL answers `DELAY` milliseconds late (200), the bots leave, and Redis hangs once the saver has taken a batch with kills, before it can remove them from the stream. The report has `war_kills`, the kills the worlds counted in the run, and what the war scores came to | 10 |
 | `login-pause` | The login server hangs | 20 |
 | `consul-down` | Consul stops, and starts again | 30 |
 | `telemetry-pause` | Alloy hangs, which stops logs and spans | 60 |

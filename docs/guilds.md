@@ -3,6 +3,13 @@
 G opens the Guild tab of the menu. A guild belongs to one world, like its characters,
 and a character is in one guild at most.
 
+Founding a guild costs 500 gold, set by `founding_gold` in `data/guilds.txtpb`.
+The guild page shows the price beside the founding button. The button requires enough gold in
+the character's bag. A failed founding costs nothing, including when the name is taken and the
+character signs out before the request finishes. Town bots pay the same fee. Joining an
+existing guild is free. If the world server stops after MySQL commits the guild but before the
+founder's bag is saved, the guild survives and the founder can keep the fee.
+
 | Who | Can |
 |---|---|
 | Anyone in no guild | Found one, with a name of 3 to 24 letters, one space between words, which nobody else in the world has, whatever its case |
@@ -100,3 +107,24 @@ last half an hour and kill is
 [decision 41](decisions/0041-guilds-at-war-hurt-each-other-anywhere.md), and why a kill counts once,
 a victim scores once per five minutes, and nobody leaves a war is
 [decision 42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md).
+
+## The guilds file
+
+`data/guilds.txtpb` sets the price of founding a guild, shown whole here with its schema in
+`common/content/guilds.proto`. The world servers and the client read it. It is part of
+[the content pack](content.md#the-content-pack) and goes into the
+[client hash](content.md#client-hash) in full.
+
+??? note "common/content/guilds.proto"
+
+    ```protobuf
+    --8<-- "common/content/guilds.proto"
+    ```
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `founding_gold` | gold | Taken from the founder when the guild is founded; above 0 |
+
+```protobuf
+--8<-- "data/guilds.txtpb"
+```

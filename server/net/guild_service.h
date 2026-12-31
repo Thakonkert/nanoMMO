@@ -13,6 +13,7 @@
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "server/net/clients.h"
+#include "server/net/held_players.h"
 #include "server/storage/guilds.h"
 #include "server/storage/storage_thread.h"
 #include "server/world/copies.h"
@@ -35,7 +36,7 @@ namespace nanommo {
 class GuildService {
  public:
   GuildService(std::string world, StorageThread& storage, Copies& copies,
-               Clients& clients);
+               Clients& clients, HeldPlayers& held);
 
   /// At login. NotFound for a player without a guild.
   void Add(uint32_t id, const absl::StatusOr<Membership>& membership);
@@ -88,6 +89,7 @@ class GuildService {
   void Run(uint32_t id, Change change, Done done);
 
   void Ask(uint32_t id, const std::string& name);
+  void Create(uint32_t id, const std::string& name);
   void Founded(const Actor& actor, const Membership& founded);
   void Joined(const Actor& actor, const Membership& joined);
   void Quit(const Actor& actor, const Left& left);
@@ -122,6 +124,7 @@ class GuildService {
   StorageThread& storage_;
   Copies& copies_;
   Clients& clients_;
+  HeldPlayers& held_;
   std::map<uint32_t, Membership> members_;
   std::set<uint32_t> news_;
   std::vector<War> wars_;
