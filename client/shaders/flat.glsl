@@ -125,7 +125,9 @@ vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
   float most = max(own.r, max(own.g, own.b));
   float least = min(own.r, min(own.g, own.b));
   float plain = 1.0 - smoothstep(0.14, 0.3, (most - least) / max(most, 1e-3));
-  float steel = plain * smoothstep(0.1, 0.2, least);
+  // White cloth has as little hue as steel, and is lighter.
+  float white = smoothstep(0.54, 0.64, least);
+  float steel = plain * smoothstep(0.1, 0.2, least) * (1.0 - white);
   float small = StyleNoise(at.zxy * 23.0 + 19.0);
   vec3 worn = vec3(1.0);
   if (bone) {
@@ -144,13 +146,17 @@ vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
     worn *= 1.0 - 0.13 * (1.0 - smoothstep(0.33, 0.37, tone));
     worn *= 1.0 + 0.1 * smoothstep(0.7, 0.74, tone);
   } else {
-    // Folds run down cloth and leather, and scratches along steel.
-    float fold = StyleNoise(at * vec3(15.0, 3.2, 15.0) + 3.0) + 0.1 * up;
-    float dark = 1.0 - smoothstep(0.34, 0.37, fold);
-    float pale = smoothstep(0.68, 0.71, fold);
-    vec3 cloth = vec3(1.0) - vec3(0.2, 0.22, 0.17) * dark + 0.09 * pale;
-    // Mud on the hems.
-    float mud = 1.0 - smoothstep(0.0, 0.05, at.y - 0.3 - 0.35 * (small - 0.5));
+    // Folds run down cloth and leather, and scratches along steel. They are
+    // fainter on white, where they would read as stains.
+    float fold = StyleNoise(at * vec3(19.0, 1.9, 19.0) + 3.0) + 0.1 * up;
+    float dark = 1.0 - smoothstep(0.32, 0.36, fold);
+    float pale = smoothstep(0.68, 0.72, fold);
+    vec3 cloth = vec3(1.0) + (0.09 * pale - vec3(0.18, 0.2, 0.15) * dark) *
+                                 (1.0 - 0.6 * white);
+    // Mud on the hems, splashed up in tongues.
+    float splash = 0.7 * StyleNoise(vec3(at.x * 13.0, 2.0, at.z * 13.0)) +
+                   0.3 * StyleNoise(vec3(at.x * 37.0, at.y * 9.0, at.z * 37.0));
+    float mud = 1.0 - smoothstep(0.0, 0.02, at.y - 0.12 - 0.42 * splash);
     cloth *= mix(vec3(1.0), vec3(0.8, 0.74, 0.68), mud);
     float scratch = StyleNoise(at * vec3(7.0, 43.0, 7.0) + 7.0);
     float tone = 0.6 * small + 0.4 * scratch + 0.14 * up;
