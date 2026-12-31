@@ -8,6 +8,9 @@
 
 namespace nanommo {
 
+/// What the board at the top left counts, see battle_board.h.
+enum class Board { kNone, kBattle, kGuildWar, kDungeon };
+
 /// Positions of the HUD elements in screen coordinates, scaled by the interface
 /// scale. In a wide window on a computer, where mapped lands have the minimap
 /// instead of the compass, they are as follows.
@@ -51,6 +54,7 @@ struct Layout {
   bool compass_shown = true;
   Box compass;
   Box target_frame;
+  /// With room for the tallest board of its kind.
   Box board;
   Box boss_bar;
   /// minimap_radius is in points at scale 1.
@@ -63,7 +67,7 @@ struct Layout {
 };
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool board, bool mapped = true, float pixels_per_point = 1.0f);
+              Board board, bool mapped = true, float pixels_per_point = 1.0f);
 
 /// Full-screen prompt to rotate the phone. time in seconds.
 void DrawSideways(float time);

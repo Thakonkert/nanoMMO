@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <cfloat>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -34,6 +33,9 @@ namespace nanommo {
 namespace {
 
 constexpr float kFactionWidth = 162.0f;
+
+// Points of the title of a guild war and of a dungeon.
+constexpr float kTitle = 38.0f;
 
 uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
                  uint32_t faction) {
@@ -130,6 +132,32 @@ void DrawFaction(ImDrawList* draw, float left, float right, float top,
   }
 }
 
+struct Line {
+  ImFont* font = nullptr;
+  float size = 0.0f;
+  ImU32 color = 0;
+  std::string text;
+};
+
+// A line for each that `text` breaks into at `widest`.
+void Wrap(const Line& text, float widest, std::vector<Line>& lines) {
+  const char* at = text.text.c_str();
+  const char* end = at + text.text.size();
+  while (at < end) {
+    const char* stop =
+        text.font->CalcWordWrapPosition(text.size, at, end, widest);
+    stop = stop == at ? end : stop;
+    lines.push_back({.font = text.font,
+                     .size = text.size,
+                     .color = text.color,
+                     .text = std::string(at, stop)});
+    at = stop;
+    while (at < end && *at == ' ') {
+      ++at;
+    }
+  }
+}
+
 }  // namespace
 
 std::string HoursLeft(uint32_t seconds) {
@@ -202,9 +230,12 @@ void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
 
 void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
                   const Box& place) {
-  constexpr float kScore = 34.0f;
-  constexpr float kName = 20.0f;
-  constexpr float kRow = 34.0f;
+  constexpr float kScore = 50.0f;
+  constexpr float kName = 28.0f;
+  constexpr float kRow = 48.0f;
+  constexpr float kRows = 50.0f;
+  constexpr float kPad = 14.0f;
+  constexpr float kToName = 16.0f;
   constexpr ImU32 kFriends = IM_COL32(190, 222, 122, 255);
   constexpr ImU32 kFoes = IM_COL32(255, 122, 92, 255);
   const protocol::GuildWar& war = yours.war();
@@ -226,15 +257,14 @@ void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
         std::max(scores, looks::Extent(fonts.title, Ui(kScore), side.score).x);
     names = std::max(names, looks::Extent(fonts.bold, Ui(kName), side.name).x);
   }
-  const ImVec2 at{place.min.x + Ui(10.0f), place.min.y};
-  const float across = std::max(scores + Ui(12.0f) + names,
-                                looks::Extent(fonts.title, Ui(27.0f), title).x);
-  looks::Dusk({place.min.x, at.y},
-              {at.x + across + Ui(10.0f), at.y + Ui(36.0f + 2.0f * kRow)},
-              0.7f);
-  looks::Write(draw, fonts.title, Ui(27.0f), {at.x, at.y + Ui(2.0f)},
-               looks::kOchre, title);
-  float line = at.y + Ui(36.0f + kRow / 2.0f);
+  const ImVec2 at{place.min.x + Ui(kPad), place.min.y};
+  const float across =
+      std::max(scores + Ui(kToName) + names,
+               looks::Extent(fonts.title, Ui(kTitle), title).x);
+  looks::Dusk({place.min.x, place.min.y},
+              {at.x + across + Ui(kPad), place.max.y}, 0.7f);
+  looks::Write(draw, fonts.title, Ui(kTitle), at, looks::kOchre, title);
+  float line = at.y + Ui(kRows + kRow / 2.0f);
   for (const Side& side : sides) {
     const ImVec2 score = looks::Extent(fonts.title, Ui(kScore), side.score);
     looks::Write(draw, fonts.title, Ui(kScore),
@@ -242,8 +272,8 @@ void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
                  side.score);
     const ImVec2 name = looks::Extent(fonts.bold, Ui(kName), side.name);
     looks::Write(draw, fonts.bold, Ui(kName),
-                 {at.x + scores + Ui(12.0f), line - name.y / 2.0f}, side.color,
-                 side.name);
+                 {at.x + scores + Ui(kToName), line - name.y / 2.0f},
+                 side.color, side.name);
     line += Ui(kRow);
   }
 }
@@ -263,68 +293,57 @@ std::string ProgressOf(const dungeon::Stage& stage,
 
 void DrawDungeonBoard(const protocol::Dungeon& dungeon, const world::Land& land,
                       const Box& place) {
-  constexpr float kTitle = 27.0f;
-  constexpr float kTime = 40.0f;
-  constexpr float kGoal = 18.0f;
-  constexpr float kPad = 12.0f;
-  constexpr float kWidest = 250.0f;
+  constexpr float kTime = 60.0f;
+  constexpr float kGoal = 26.0f;
+  constexpr float kPad = 16.0f;
+  constexpr float kWidest = 360.0f;
   const Fonts& fonts = GetFonts();
-  ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const std::string title = LandName(land.name());
-  const std::string time = HoursLeft(dungeon.left());
+  std::vector<Line> lines{{.font = fonts.title,
+                           .size = Ui(kTitle),
+                           .color = looks::kOchre,
+                           .text = LandName(land.name())},
+                          {.font = fonts.bold,
+                           .size = Ui(kTime),
+                           .color = looks::kBone,
+                           .text = HoursLeft(dungeon.left())}};
+  Line goal{
+      .font = fonts.bold, .size = Ui(kGoal), .color = looks::kBone, .text = {}};
+  Line progress{.font = fonts.title,
+                .size = Ui(kGoal),
+                .color = looks::kOchre,
+                .text = {}};
   const auto cleared = static_cast<int>(dungeon.cleared());
-  std::string goal;
-  std::string progress;
   if (cleared < land.stages_size()) {
-    goal = GoalOf(land.stages(cleared));
-    progress = ProgressOf(land.stages(cleared), dungeon);
+    goal.text = GoalOf(land.stages(cleared));
+    progress.text = ProgressOf(land.stages(cleared), dungeon);
   } else if (land.stages_size() > 0) {
     // Translators: On the board of a dungeon whose bosses are all defeated.
-    goal = Tr("Cleared");
+    goal.text = Tr("Cleared");
   }
-  const ImVec2 named = looks::Extent(fonts.title, Ui(kTitle), title);
-  const ImVec2 numbers = looks::Extent(fonts.bold, Ui(kTime), time);
-  const ImVec2 asked = goal.empty()
-                           ? ImVec2()
-                           : fonts.bold->CalcTextSizeA(
-                                 Ui(kGoal), FLT_MAX, Ui(kWidest), goal.c_str());
-  const ImVec2 counted = progress.empty()
-                             ? ImVec2()
-                             : looks::Extent(fonts.title, Ui(kGoal), progress);
+  Wrap(goal, std::min(Ui(kWidest), place.max.x - place.min.x - 2 * Ui(kPad)),
+       lines);
+  if (!progress.text.empty()) {
+    lines.push_back(progress);
+  }
+
   // Of the widest time, which keeps the smoke still while the numbers change.
-  const float across = std::max(
-      {named.x, looks::Extent(fonts.bold, Ui(kTime), "00:00:00").x, asked.x});
-  const float below = goal.empty() ? 0.0f : asked.y + counted.y + Ui(6.0f);
-  const ImVec2 min{place.min.x, place.min.y};
-  const ImVec2 max{min.x + across + 2.0f * Ui(kPad),
-                   min.y + named.y + numbers.y + below + Ui(kPad)};
-  looks::Dusk(min, max, 0.7f);
-  const float middle = (min.x + max.x) / 2.0f;
-  float line = min.y + Ui(kPad / 2.0f);
-  looks::Write(draw, fonts.title, Ui(kTitle), {middle - named.x / 2.0f, line},
-               looks::kOchre, title);
-  line += named.y;
-  looks::Write(draw, fonts.bold, Ui(kTime), {middle - numbers.x / 2.0f, line},
-               looks::kBone, time);
-  line += numbers.y + Ui(4.0f);
-  const char* at = goal.c_str();
-  const char* end = at + goal.size();
-  while (at < end) {
-    const char* stop =
-        fonts.bold->CalcWordWrapPosition(Ui(kGoal), at, end, Ui(kWidest));
-    const std::string words(at, stop == at ? end : stop);
-    const ImVec2 size = looks::Extent(fonts.bold, Ui(kGoal), words);
-    looks::Write(draw, fonts.bold, Ui(kGoal), {middle - size.x / 2.0f, line},
-                 looks::kBone, words);
-    line += size.y;
-    at += words.size();
-    while (at < end && *at == ' ') {
-      ++at;
-    }
+  float across = looks::Extent(fonts.bold, Ui(kTime), "00:00:00").x;
+  float down = 0.0f;
+  for (const Line& line : lines) {
+    const ImVec2 size = looks::Extent(line.font, line.size, line.text);
+    across = std::max(across, size.x);
+    down += size.y;
   }
-  if (!progress.empty()) {
-    looks::Write(draw, fonts.title, Ui(kGoal),
-                 {middle - counted.x / 2.0f, line}, looks::kOchre, progress);
+  across += 2.0f * Ui(kPad);
+  looks::Dusk({place.min.x, place.min.y},
+              {place.min.x + across, place.min.y + down + Ui(kPad)}, 0.7f);
+  float top = place.min.y + Ui(kPad / 2.0f);
+  for (const Line& line : lines) {
+    const ImVec2 size = looks::Extent(line.font, line.size, line.text);
+    looks::Write(ImGui::GetBackgroundDrawList(), line.font, line.size,
+                 {place.min.x + (across - size.x) / 2.0f, top}, line.color,
+                 line.text);
+    top += size.y;
   }
 }
 

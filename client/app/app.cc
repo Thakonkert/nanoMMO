@@ -143,24 +143,34 @@ void App::FollowFullScreen() {
   }
 }
 
+Board App::ShownBoard() const {
+  const Link* connection = session_.connection();
+  if (connection == nullptr) {
+    return Board::kNone;
+  }
+  if (Lands()[land_].battle && connection->world().battle().left() > 0) {
+    return Board::kBattle;
+  }
+  if (TouchScreen()) {
+    return Board::kNone;
+  }
+  if (connection->world().dungeon().left() > 0) {
+    return Board::kDungeon;
+  }
+  return connection->guild().war().left() > 0 ? Board::kGuildWar : Board::kNone;
+}
+
 void App::Frame() {
   now_ = Now();
   window_.set_rate(settings_.graphics.frame_rate);
   FollowFullScreen();
-  bool board = false;
-  if (const Link* connection = session_.connection()) {
-    now_.board =
-        Lands()[land_].battle && connection->world().battle().left() > 0;
-    board = now_.board ||
-            (!TouchScreen() && (connection->guild().war().left() > 0 ||
-                                connection->world().dungeon().left() > 0));
-  }
+  now_.board = ShownBoard();
   const float height = static_cast<float>(GetScreenHeight());
   now_.layout =
       LayOut({static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
              TouchScreen(),
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
-             board, Lands()[land_].minimap, PixelsPerPoint());
+             now_.board, Lands()[land_].minimap, PixelsPerPoint());
   input_.Read(now_.layout.controls);
   const double began = GetTime();
   ReadTextFields(input_);

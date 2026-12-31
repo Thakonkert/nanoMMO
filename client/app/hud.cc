@@ -429,14 +429,20 @@ void App::DrawFrames(Link& connection) {
   } else if (boss != nullptr) {
     DrawBossBar(*boss, content_.monsters, layout.target_frame);
   }
-  if (now_.board) {
-    DrawBattleBoard(world.battle(), content_, layout.board);
-  } else if (world.dungeon().left() > 0 && !layout.touch) {
-    DrawDungeonBoard(world.dungeon(), own_land_, layout.board);
-  } else if (connection.guild().war().left() > 0 && !layout.touch) {
-    DrawWarBoard(connection.guild(),
-                 windows_.guild.WarLeft(connection.guild().war()),
-                 layout.board);
+  switch (now_.board) {
+    case Board::kNone:
+      break;
+    case Board::kBattle:
+      DrawBattleBoard(world.battle(), content_, layout.board);
+      break;
+    case Board::kDungeon:
+      DrawDungeonBoard(world.dungeon(), own_land_, layout.board);
+      break;
+    case Board::kGuildWar:
+      DrawWarBoard(connection.guild(),
+                   windows_.guild.WarLeft(connection.guild().war()),
+                   layout.board);
+      break;
   }
 }
 
