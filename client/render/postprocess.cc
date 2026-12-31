@@ -316,6 +316,8 @@ void PostProcess::Combine(float width, float height) {
                        static_cast<float>(std::max(frame_.texture.height, 1));
   SetShaderValue(combine_, GetShaderLocation(combine_, "aspect"), &aspect,
                  SHADER_UNIFORM_FLOAT);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "corners"),
+                 &kStyle.corners, SHADER_UNIFORM_FLOAT);
   ShadeFinish(combine_, frame_, camera_, atmosphere_, kStyle.line_width,
               aloft_);
   wires_.Shade(combine_, frame_.texture.height);

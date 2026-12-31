@@ -16,6 +16,9 @@ uniform vec3 styleEye;
 uniform float styleClock;
 // How far clouds or mist spread the light over the sky, from 0 to 1.
 uniform float styleSoft;
+// How far light and shade are apart under broken clouds, from 0 to 1, by day and
+// by moonlight.
+uniform vec2 stylePools;
 
 // What a surface is.
 const float kLand = 0.0;

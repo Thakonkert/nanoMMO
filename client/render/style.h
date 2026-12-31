@@ -16,7 +16,7 @@ struct Style {
   float sun = 0.8f;
   /// Brightness of shaded areas relative to lit ones. They blend to `shade` by
   /// shade_turn, and `shade` to the zenith color by shade_sky, [0, 1].
-  float shade_depth = 0.7f;
+  float shade_depth = 0.62f;
   std::array<float, 3> shade = {0.42f, 0.36f, 0.92f};
   /// The same under a high sun, and the fraction of the hue of the shadow ink
   /// that stone and snow keep there, [0, 1].
@@ -48,6 +48,8 @@ struct Style {
 
   /// Neutral at 1.
   float saturation = 1.1f;
+  /// How much darker the corners of the frame are, [0, 1].
+  float corners = 0.3f;
 };
 
 inline constexpr Style kStyle;

@@ -1280,6 +1280,11 @@ message Sky {
   float stars = 12;
   // For the print style, optional. Dawn falls back to dusk.
   Inks inks = 13;
+  // How far lamps and windows are lit at this hour, [0, 1]. Night and storms
+  // light them further.
+  float lamps = 14;
+  // Contrast between sun and shade under broken clouds, [0, 1].
+  float pools = 15;
 }
 
 message Sea {
@@ -1699,6 +1704,10 @@ message Biome {
   repeated Flyers flyers = 42;
   // Excluded from ClientHash().
   Winter winter = 43;
+  // What the colors of the land are matched to, each of which is printed in the
+  // ink of the hour with the same name. Without them the day's inks. Excluded
+  // from ClientHash().
+  Inks hues = 44;
   Underfoot underfoot = 13;
   // Knots above the gates that lead here.
   Magic magic = 19;

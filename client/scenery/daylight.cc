@@ -54,6 +54,8 @@ Atmosphere Mix(const Atmosphere& a, const Atmosphere& b, float t) {
   m.overcast = Mix(a.overcast, b.overcast, t);
   m.veil = Mix(a.veil, b.veil, t);
   m.stars = Mix(a.stars, b.stars, t);
+  m.lamplight = Mix(a.lamplight, b.lamplight, t);
+  m.pools = Mix(a.pools, b.pools, t);
   for (std::size_t i = 0; i < m.inks.size(); ++i) {
     m.inks[i] = Mix(a.inks[i], b.inks[i], t);
   }
@@ -211,7 +213,7 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
     a.moon = 1.0f;
     a.darkness = 1.0f;
   }
-  a.lamplight = std::max(a.darkness, kLampsInStorms * a.gloom);
+  a.lamplight = std::max({a.lamplight, a.darkness, kLampsInStorms * a.gloom});
   const Rgb sun_low =
       Or(discs.sun_low(), {a.disc[0], a.disc[1] * 0.5f, a.disc[2] * 0.25f});
   const Rgb moon_low =
@@ -286,7 +288,6 @@ Atmosphere Blend(const Atmosphere& a, const Atmosphere& b, float share) {
     m.snowed[c] = Mix(a.snowed[c], b.snowed[c], snow);
   }
   m.snowed[3] = Mix(a.snowed[3], b.snowed[3], t);
-  m.lamplight = Mix(a.lamplight, b.lamplight, t);
   m.darkness = Mix(a.darkness, b.darkness, t);
   m.gloom = Mix(a.gloom, b.gloom, t);
   m.wetness = Mix(a.wetness, b.wetness, t);
@@ -335,15 +336,23 @@ float Darkness(float day) {
 }
 
 std::array<float, 3> SunAt(float day) {
+  // Noon is 55 degrees high and 8 degrees east of south. Lower or further west,
+  // the shadow of a floating island crosses the squares of the town.
+  constexpr std::array<float, 3> kRise = {0.990f, 0.0f, -0.139f};
+  constexpr std::array<float, 3> kNoon = {0.080f, 0.819f, 0.568f};
   const float turn = 6.2831853f * (day - 0.25f);
-  return Normalized({std::cos(turn), std::sin(turn), 0.5f});
+  std::array<float, 3> sun{};
+  for (std::size_t i = 0; i < sun.size(); ++i) {
+    sun[i] = std::cos(turn) * kRise[i] + std::sin(turn) * kNoon[i];
+  }
+  return Normalized(sun);
 }
 
 Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
                            const Showing& showing, const protocol::Sky& going) {
   const world::Biome& biome = BiomeOf(land);
   const world::Winter& winter = biome.winter();
-  const Atmosphere day = AtmosphereOf(biome.day(), winter.day_paper());
+  const Atmosphere day = DayOf(biome);
   Atmosphere a = day;
   if (biome.has_night() && showing.day_night) {
     Times times = {.dawn = AtmosphereOf(biome.dawn(), winter.dusk_paper()),
@@ -354,11 +363,10 @@ Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
       times.dawn.inked = times.dusk.inked;
     }
     a = Through(day, times, sky.day());
-    a.inks_by_day = day.inks;
+    a.inks_by_day = day.inks_by_day;
     // Hides the change from the sun to the moon.
     const Rgb sun = SunAt(sky.day());
-    const Rgb light =
-        sun[1] >= 0.0f ? sun : Normalized({-sun[0], -sun[1], sun[2]});
+    const Rgb light = sun[1] >= 0.0f ? sun : Scale(sun, -1.0f);
     a.sun = light;
     a.moon = sun[1] >= 0.0f ? 0.0f : 1.0f;
     const float up = Smooth(0.0f, 0.08f, light[1]);

@@ -145,6 +145,7 @@ TEST(Content, HashesWhatTheClientsRead) {
 
   nanommo::Content winter = *nanommo::ReadContent(NANOMMO_CONTENT);
   winter.world.mutable_biomes(0)->mutable_winter()->set_crowns(0.1f);
+  winter.world.mutable_biomes(0)->clear_hues();
   EXPECT_EQ(nanommo::ClientHash(winter), hash);
 
   nanommo::Content stronger = *nanommo::ReadContent(NANOMMO_CONTENT);

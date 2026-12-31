@@ -84,7 +84,7 @@ std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink) {
   const float gloom = atmosphere.gloom * (1.0f - atmosphere.moon);
   const float gray = Luma(shown);
   const float dull = 0.15f * atmosphere.overcast + 0.25f * gloom;
-  const float left = 1.0f - 0.2f * atmosphere.overcast - 0.2f * gloom;
+  const float left = 1.0f - 0.2f * atmosphere.overcast - 0.1f * gloom;
   for (std::size_t i = 0; i < shown.size(); ++i) {
     shown[i] = std::lerp(shown[i], gray, dull) * left *
                std::lerp(1.0f, kStormy[i], gloom);
@@ -132,6 +132,14 @@ void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
   Set(shader, "styleEye", {eye.x, eye.y, eye.z});
   Set(shader, "styleClock", clock);
   Set(shader, "styleSoft", std::max(atmosphere.overcast, atmosphere.veil));
+  // Silver pools fade with the moon near the horizon, where dawn is in the inks
+  // already.
+  const Vector2 pools = {
+      atmosphere.pools * (1.0f - atmosphere.overcast) *
+          (1.0f - atmosphere.moon),
+      atmosphere.moon * Eased(0.04f, 0.28f, atmosphere.sun[1])};
+  SetShaderValue(shader, GetShaderLocation(shader, "stylePools"), &pools,
+                 SHADER_UNIFORM_VEC2);
   const std::array<float, 4> print = {kStyle.inks * atmosphere.inked,
                                       kStyle.figure_inks * atmosphere.inked,
                                       kStyle.cuts, atmosphere.moon};

@@ -529,18 +529,37 @@ absl::Status CheckLand(const world::Land& land) {
 }
 
 absl::Status CheckRgb(const google::protobuf::RepeatedField<float>& rgb,
-                      std::string_view biome, std::string_view sky,
+                      std::string_view biome, std::string_view part,
                       std::string_view field, bool required) {
   if (rgb.size() == 3 || (rgb.empty() && !required)) {
     return absl::OkStatus();
   }
   return absl::InvalidArgumentError(
-      absl::StrCat("the ", biome, " biome's ", sky, " sky has ", rgb.size(),
+      absl::StrCat("the ", biome, " biome's ", part, " has ", rgb.size(),
                    " numbers for its ", field, ", where a colour has three"));
+}
+
+absl::Status CheckInks(const world::Inks& inks, std::string_view biome,
+                       std::string_view part) {
+  for (const auto& [rgb, field] : {std::pair{&inks.paper(), "paper ink"},
+                                   std::pair{&inks.key(), "key ink"},
+                                   std::pair{&inks.ground(), "ground ink"},
+                                   std::pair{&inks.earth(), "earth ink"},
+                                   std::pair{&inks.foliage(), "foliage ink"},
+                                   std::pair{&inks.shadow(), "shadow ink"},
+                                   std::pair{&inks.accent(), "accent ink"},
+                                   std::pair{&inks.sky(), "sky ink"}}) {
+    if (const absl::Status checked = CheckRgb(*rgb, biome, part, field, true);
+        !checked.ok()) {
+      return checked;
+    }
+  }
+  return absl::OkStatus();
 }
 
 absl::Status CheckSky(const world::Sky& sky, std::string_view biome,
                       std::string_view when) {
+  const std::string part = absl::StrCat(when, " sky");
   // `sun` is the direction of the sun, which the other times of day compute.
   const bool day = when == "day";
   for (const auto& [rgb, field, required] :
@@ -552,25 +571,23 @@ absl::Status CheckSky(const world::Sky& sky, std::string_view biome,
         std::tuple{&sky.disc(), "disc", true},
         std::tuple{&sky.clouds(), "clouds", true}}) {
     if (const absl::Status checked =
-            CheckRgb(*rgb, biome, when, field, required);
+            CheckRgb(*rgb, biome, part, field, required);
         !checked.ok()) {
       return checked;
     }
   }
   if (sky.has_inks()) {
-    const world::Inks& inks = sky.inks();
-    for (const auto& [rgb, field] : {std::pair{&inks.paper(), "paper ink"},
-                                     std::pair{&inks.key(), "key ink"},
-                                     std::pair{&inks.ground(), "ground ink"},
-                                     std::pair{&inks.earth(), "earth ink"},
-                                     std::pair{&inks.foliage(), "foliage ink"},
-                                     std::pair{&inks.shadow(), "shadow ink"},
-                                     std::pair{&inks.accent(), "accent ink"},
-                                     std::pair{&inks.sky(), "sky ink"}}) {
-      if (const absl::Status checked = CheckRgb(*rgb, biome, when, field, true);
-          !checked.ok()) {
-        return checked;
-      }
+    if (const absl::Status checked = CheckInks(sky.inks(), biome, part);
+        !checked.ok()) {
+      return checked;
+    }
+  }
+  for (const auto& [share, field] :
+       {std::pair{sky.lamps(), "lamps"}, std::pair{sky.pools(), "pools"}}) {
+    if (share < 0.0f || share > 1.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", biome, " biome's ", part, " has ", field, " of ",
+                       share, ", which go from 0 to 1"));
     }
   }
   if (sky.fog_near() < 0.0f || sky.fog_far() <= sky.fog_near()) {
@@ -594,6 +611,13 @@ absl::Status CheckColor(const google::protobuf::RepeatedField<float>& rgb,
 // Checks the values used by rendering.
 absl::Status CheckLight(const world::Biome& biome) {
   const std::string& name = biome.name();
+  if (biome.has_hues()) {
+    if (const absl::Status checked =
+            CheckInks(biome.hues(), name, "set of hues");
+        !checked.ok()) {
+      return checked;
+    }
+  }
   for (const auto& [rgb, field] :
        {std::pair{&biome.glow().under(), "glow.under"},
         std::pair{&biome.grade().lift(), "grade.lift"},

@@ -95,10 +95,10 @@ hour their pair of colors.
 | Part | What it is |
 |---|---|
 | Light | `sun` of the sun's light, 80%, with what the sky gives a face turned up |
-| Shade | `shade_depth` of the light, 70%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
+| Shade | `shade_depth` of the light, 62%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
 | Under a high sun | The violet gives way to slate (0.44, 0.46, 0.58) as the sun climbs from 12° to 30° (`HighSun`), and comes back toward the evening |
 | Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks. `styleSoft` tells the shaders, and `FlatOpen` leaves 16% of a shadow and `FlatShade` 45% of the step between the light and the shade, while `PrintHue` lets the greens keep 55% as much of their own hue |
-| In the rain, by day | `gloom` is 0.5 in rain and 1 in a storm, where `InkOf` takes another 25% of the color and 20% of the brightness and turns the inks toward blue |
+| In the rain, by day | `gloom` is 0.5 in rain and 1 in a storm, where `InkOf` takes another 25% of the color and 10% of the brightness and turns the inks toward blue |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
 At night the light and the shade are both dark and close to each other, which would leave a hill in one flat
@@ -106,11 +106,28 @@ tone. The shaders bring the contrast back under a moon, by the share of moonligh
 
 | Part | By moonlight |
 |---|---|
-| Pools of light | `FlatMoonlight` in `flat.glsl` multiplies the light on the ground and the grass by noise in three steps, from deep blue (0.6, 0.68, 0.84) to silver (1.62, 1.6, 1.5). The pools are some 30 m wide, and drift at 0.6 m a second as if thin clouds passed the moon. Snow and plaster stop at 0.8 in them, short of white |
+| Pools of light | `FlatPools` in `flat.glsl` multiplies the light on the ground and the grass by noise in three steps, from deep blue (0.6, 0.68, 0.84) to silver (1.62, 1.6, 1.5). The pools are some 30 m wide, and drift at 0.6 m a second as if thin clouds passed the moon. Snow and plaster stop at 0.8 in them, short of white. They fade as the moon goes down, from 16° to 2° over the horizon |
 | Hillsides | The ground is shaded as if the light came in low, with a height of 0.28 in its direction where the sun stops at 0.45, which gives a hill a dark side |
 | Patches of turf | The light and dark patches of `FlatPatch` are twice as strong |
 | Autumn crowns | They keep 15% of their red (`FlatCrown`), since the ink of the accent glowed yellow against the dark |
 | Figures | They take 30% of the pools, which keeps a player readable in a dark stretch |
+
+## Dark days
+
+Noon is dim enough for a lit window or a break in the clouds to stand out. A land sets its colors, its fog, its
+lamps and its pools of sun in its biome ([Biomes](world.md#biomes)), while the sun, the shade and the corners of the
+frame are the same everywhere.
+
+| Part | By day |
+|---|---|
+| Inks | Those of the Meadows are 17% to 27% darker than the `hues` they print, under a sky of steel blue. A color finds its ink by the bright `hues`, because two dark inks lie so close to each other that a teal shop front would be printed in the blue of the sky |
+| Sun | `SunAt` takes it no higher than 55°, where a shadow is 70% as long as what casts it is tall. Noon is 8° east of south, which keeps the shadows of the floating islands off the squares of the town |
+| Pools of sun | `FlatPools` tints the light between broken clouds from a cool (0.66, 0.75, 0.86) to a warm (1.17, 1.11, 1.0), in the shapes of the pools of moonlight. They close as the sky clouds over, and a figure takes 30% of them |
+| Lamps | Lanterns and windows burn at 45% of their light at night, and brighter in a storm |
+| Fog | It begins 40 to 45 m from the camera and is full at 260 to 310 m |
+| Corners | `corners` in `Style` takes 30% of the red and 21% of the blue out of the corners of the frame, which `combine.frag` fades in from the middle |
+
+![The meadow north of Kindlewick at noon, with pools of sun on the grass, a hill in shade and mist toward the sea](screens/dark-day.webp)
 
 ## Rounded normals
 
@@ -188,8 +205,8 @@ mesh.
 
 The print adds inks, cuts, a sky and water to the flat color, in `print.glsl`. A land that has
 `inks` in its biome (`docs/world.md`) hands them to the atmosphere, which carries them through the
-day as it does the sky, and `PrintInks` pulls a surface's color to the ink whose hue by day is
-nearest, as that ink is at this hour. A color with little hue, such as stone, plaster and
+day as it does the sky, and `PrintInks` pulls a surface's color to the ink of this hour whose color
+in the `hues` of the biome is nearest. A color with little hue, such as stone, plaster and
 snow, is printed from the shadow's block, thinned to bare paper for white. The block has the shadow's ink at
 sunrise, at sunset and by moonlight, and is slate under a high sun, with 15% of the hue of that ink (`StoneInk`).
 A color much darker than its ink has a little of the key ink over it. `PrintShade` makes the dark side of an ink. A color
@@ -200,7 +217,7 @@ two species or two patches of grass come through one ink. Figures take less of t
 than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
 window or a bulb, stays as the game lights it.
 
-![The square of Kindlewick at noon, with slate shade on the stones and the plaster, snow as bare paper and trees in deep green](screens/shade.webp)
+![The high street of Kindlewick at noon, with slate shade on the cobbles and the plaster, and lamps and shop windows lit](screens/shade.webp)
 
 ![The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file](screens/high-street.webp)
 

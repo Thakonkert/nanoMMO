@@ -89,8 +89,8 @@ the atmosphere from it each frame.
 - A land's own look is its day. A biome with a `dawn`, `dusk` and `night`, as the Meadows, the
   Ashlands and Campus Martius have, blends night to dawn to day between 0.18 and 0.33 and day to
   dusk to night between 0.67 and 0.82, across all colours, the fog, the sun disc and the clouds.
-- The sun rises in the east, passes a little south of overhead and sets in the west (`SunAt`). While
-  it's down the moon lights the land from the opposite side, with a pale disc. Both lights fade out
+- The sun rises in the east, stands 55° high in the south at noon and sets in the west (`SunAt`). While
+  it's down the moon lights the land from the opposite side of the sky, with a pale disc. Both lights fade out
   at the horizon, which hides the switch.
 - A sun or a moon under 27° lights the land from 27° up on the same way across the ground
   (`light_from` in the `Atmosphere`), as its shadows are cast ([Post-processing](shaders.md#post-processing)).
@@ -103,8 +103,8 @@ the atmosphere from it each frame.
 - At night stars come out on the sky ball, a few per cell of the sky seen from below, bright enough
   to bloom, twinkling at their own phases. Weather that covers the sky hides them.
 - The Crypt is under the ground and has no sky ([Dungeons](dungeons.md#on-screen)).
-- The windows, lanterns and arrow slits of a town's buildings light up warm from dusk to dawn
-  ([Buildings](buildings.md#buildings)).
+- The windows, lanterns and arrow slits of a town's buildings burn at the `lamps` of the
+  day's sky, 45%, and light up in full from dusk to dawn ([Buildings](buildings.md#buildings)).
 - Day and night, in the Graphics settings, turns it off, fixing the land at its day.
 
 ## The weather
@@ -124,7 +124,7 @@ clear sky, fade straight across, and the wind eases towards the one sent. `Weath
 | Weather | Sky and fog | Light on the land |
 |---|---|---|
 | Cloudy | More clouds, with a ceiling half closed | The sun loses 30%, and the shadows about half of their depth |
-| Rain | Gray, with the fog 38% nearer | The sun loses 55%, shadows fade to a sixth, colors turn duller and bluer, and the lamps and windows burn at 40% of their light at night |
+| Rain | Gray, with the fog 38% nearer | The sun loses 55%, shadows fade to a sixth, colors turn duller and bluer, and the lamps and windows burn as on a clear day |
 | Storm | Darker, with the fog at half its distance | The sun loses 75%, colors turn duller and darker once more, and the lamps burn at 80% |
 | Mist | Pale and close, over the low sky as well (`veil` in `sky.frag`) | The sun loses 40%, and shadows fade to a sixth |
 | Ash | Brown | The sun loses 40%, and shadows fade to a sixth |

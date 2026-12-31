@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 #include "gtest/gtest.h"
 
@@ -42,12 +43,15 @@ TEST(Daylight, RisesInTheEastAndSetsInTheWest) {
   const std::array<float, 3> rising = nanommo::SunAt(0.25f);
   const std::array<float, 3> noon = nanommo::SunAt(0.5f);
   const std::array<float, 3> setting = nanommo::SunAt(0.75f);
-  EXPECT_GT(rising[0], 0.85f);
+  EXPECT_GT(rising[0], 0.98f);
   EXPECT_NEAR(rising[1], 0.0f, 1e-5f);
-  EXPECT_GT(noon[1], 0.85f);
-  EXPECT_LT(setting[0], -0.85f);
+  EXPECT_LT(setting[0], -0.98f);
   EXPECT_NEAR(setting[1], 0.0f, 1e-5f);
-  EXPECT_LT(nanommo::SunAt(0.0f)[1], -0.85f);
+
+  const float degrees = std::asin(noon[1]) * 57.29578f;
+  EXPECT_NEAR(degrees, 55.0f, 0.5f);
+  EXPECT_GT(noon[2], 0.5f);
+  EXPECT_FLOAT_EQ(nanommo::SunAt(0.0f)[1], -noon[1]);
 }
 
 TEST(Daylight, KeepsTheLandsOwnLookAtNoon) {
@@ -68,7 +72,7 @@ TEST(Daylight, IsDarkerAtNightWithTheMoonUpAndTheStarsOut) {
   EXPECT_LT(Brightness(night.ambient), Brightness(noon.ambient));
   EXPECT_LT(Brightness(night.sunlight), Brightness(noon.sunlight));
   EXPECT_FLOAT_EQ(night.stars, 1.0f);
-  EXPECT_GT(night.sun[1], 0.85f);
+  EXPECT_FLOAT_EQ(night.sun[1], noon.sun[1]);
 }
 
 TEST(Daylight, GreysAndDarkensTheSkyInTheRain) {
@@ -233,18 +237,18 @@ TEST(Daylight, HangsTheAuroraInTheStarsAlone) {
   EXPECT_FLOAT_EQ(aurora(nanommo::protocol::WEATHER_MIST), 0.0f);
 }
 
-TEST(Daylight, LightsTheLampsInAStormAndLeavesTheFirefliesAway) {
+TEST(Daylight, LightsTheLampsFurtherInAStormAndLeavesTheFirefliesAway) {
   const auto noon = [](nanommo::protocol::Weather weather) {
     nanommo::Atmosphere a =
         nanommo::AtmosphereUnder(kMeadowsLand, At(0.5f, weather, 1.0f), {});
     nanommo::Paint(a, nanommo::BiomeOf(kMeadowsLand), 0.0f);
     return a;
   };
-  const float rain = noon(nanommo::protocol::WEATHER_RAIN).lamplight;
+  const float clear = noon(nanommo::protocol::WEATHER_CLEAR).lamplight;
   const nanommo::Atmosphere storm = noon(nanommo::protocol::WEATHER_STORM);
-  EXPECT_FLOAT_EQ(noon(nanommo::protocol::WEATHER_CLEAR).lamplight, 0.0f);
-  EXPECT_GT(rain, 0.2f);
-  EXPECT_GT(storm.lamplight, rain + 0.2f);
+  EXPECT_FLOAT_EQ(clear, nanommo::BiomeOf(kMeadowsLand).day().lamps());
+  EXPECT_GT(clear, 0.2f);
+  EXPECT_GT(storm.lamplight, clear + 0.2f);
   EXPECT_FLOAT_EQ(storm.darkness, 0.0f);
 }
 
@@ -264,10 +268,27 @@ TEST(Daylight, HandsAPrintTheLandsInksByTheHour) {
   constexpr std::size_t kSky = 7;
 
   EXPECT_FLOAT_EQ(noon.inked, 1.0f);
-  EXPECT_EQ(noon.inks, noon.inks_by_day);
+  EXPECT_LT(Brightness(noon.inks[kSky]), Brightness(noon.inks_by_day[kSky]));
   EXPECT_FLOAT_EQ(night.inked, 1.0f);
-  EXPECT_EQ(night.inks_by_day, noon.inks);
-  EXPECT_LT(Brightness(night.inks[kSky]), 0.5f * Brightness(noon.inks[kSky]));
+  EXPECT_EQ(night.inks_by_day, noon.inks_by_day);
+  EXPECT_LT(Brightness(night.inks[kSky]), 0.6f * Brightness(noon.inks[kSky]));
+}
+
+TEST(Daylight, MatchesTheColorsOfALandWithoutHuesToTheInksOfItsDay) {
+  nanommo::world::Biome biome = nanommo::BiomeOf(kMeadowsLand);
+  biome.clear_hues();
+  const nanommo::Atmosphere day = nanommo::DayOf(biome);
+
+  EXPECT_EQ(day.inks_by_day, day.inks);
+}
+
+TEST(Daylight, HasPoolsOfSunByDayAlone) {
+  const auto pools = [](float day) {
+    return nanommo::AtmosphereUnder(kMeadowsLand, At(day), {}).pools;
+  };
+  EXPECT_FLOAT_EQ(pools(0.5f), 1.0f);
+  EXPECT_FLOAT_EQ(pools(0.75f), 0.0f);
+  EXPECT_FLOAT_EQ(pools(0.0f), 0.0f);
 }
 
 TEST(Daylight, PrintsADawnInTheInksOfTheDusk) {
