@@ -17,6 +17,7 @@
 #include "client/app/windows.h"
 #include "client/cinematics/cinema.h"
 #include "client/figures/animator.h"
+#include "client/figures/attention.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
 #include "client/figures/footing.h"
@@ -299,6 +300,7 @@ class App {
   LyingDrops lying_drops_;
   Footing footing_;
   Animator animator_;
+  Attention attention_;
   Telegraphs telegraphs_;
   CombatText combat_text_;
   looks::Crystal crystal_;
