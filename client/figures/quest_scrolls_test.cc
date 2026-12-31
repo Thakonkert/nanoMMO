@@ -9,6 +9,7 @@
 #include "gtest/gtest.h"
 
 #include "client/figures/animator.h"
+#include "client/figures/scroll_models.h"
 #include "common/content/content.h"
 
 namespace nanommo {
@@ -57,12 +58,14 @@ TEST(QuestScrolls, FitTheirHeightAndTheirReach) {
   }
 }
 
-TEST(QuestScrolls, FitIntoTheirFire) {
-  const BoundingBox box = BoxOf(ClosedScroll());
-  const FlameRing fire = FireAround({});
-  EXPECT_LT(box.max.x - fire.at.x, fire.foot.x);
-  EXPECT_LT(box.max.y - fire.at.y, fire.foot.y);
-  EXPECT_LT(fire.at.y - box.min.y, fire.foot.y);
+TEST(QuestScrolls, GlowAlongTheirLength) {
+  const Halo closed = GlowOf({.yaw = 0.5f * PI});
+  EXPECT_NEAR(closed.along.x, 0.0f, 1e-3f);
+  EXPECT_NEAR(std::abs(closed.along.z), kRolledHalf, 1e-3f);
+  EXPECT_NEAR(closed.at.y, kRolledMiddle, 1e-3f);
+  const Halo open = GlowOf({.open = true});
+  EXPECT_GT(open.along.y, 0.2f);
+  EXPECT_NEAR(open.at.y, 0.5f * kScrollTall, 1e-3f);
 }
 
 TEST(QuestScrolls, KeepTheirDirectionWhileTheNpcTurnsToAPlayer) {

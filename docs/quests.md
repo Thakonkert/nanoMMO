@@ -55,18 +55,20 @@ All three give 700 experience and 150 aurei.
 
 ## Taking and turning in
 
-An NPC with a quest for the player has a scroll over its head, of cream paper with gold.
+An NPC with a quest for the player has a scroll over its head, of parchment on gilt rods, which glows.
 
 | Quest | Scroll | On the maps and the compass |
 |---|---|---|
-| To take | Rolled up, with gilt cuffs and a red tie, in a ring of golden fire | `!` |
-| To turn in | Unrolled between two gilt rods, with a red `?` on both sides | `?` |
+| To take | Rolled up, with two gilt bands around it and a red ribbon under a wax seal | `!` |
+| To turn in | Unrolled between two rods, with a red `?` on both sides | `?` |
 
 - The scrolls are two meshes in the world (`QuestScrolls`, `client/figures/quest_scrolls.h`), which houses hide and
   which cast a shadow. They are drawn up to 80 m away (`kScrollsFar`), with light of 0.27 (`kOwnLight`) that keeps
   them readable at night.
-- The fire is a `FlameRing` (`client/scenery/flames.h`) of 22 tongues and 7 sparks, 278 triangles in the draw call
-  of the campfires. The ring faces the camera, and the scroll in it doesn't.
+- Their shapes come from code (`client/figures/scroll_models.cc`). A rolled up scroll is a sheet that winds 2.6 times
+  around its rod, drawn in by 30% under the ribbon. The gold, the parchment and the wax have their light in their
+  colors, by how far a surface faces up.
+- The glow is a `Halo` (`client/scenery/flames.h`), two soft sheets  past it, with seven motes that rise out of it. Its strength changes by 12% over 3.7 s.
 - A scroll keeps the direction its NPC stands in. The NPC turns to a player it talks to, and the scroll stays
   (`Figure::bearing`).
 - It hangs 0.78 m over the head (`kOverHead`), which leaves room for the name, and moves up and down by 2 cm. A star
@@ -77,7 +79,7 @@ the minimap, on the map with its name, and on the compass. Quests in progress ar
 counts, with the people left to meet and where they stand, or with the places left to visit, and T opens the Quests tab
 of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
-![Two townspeople in Kindlewick with a scroll over each of them, one rolled up in a ring of golden fire and one open with a question mark](screens/quest-scrolls.webp)
+![Two townspeople in Kindlewick with a scroll over each of them, one rolled up under a wax seal and one open with a question mark, both in a golden glow](screens/quest-scrolls.webp)
 
 ![The guard offers a quest, with its goal, its experience and its prize](screens/quest-offer.webp)
 

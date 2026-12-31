@@ -71,6 +71,7 @@ add_library(nanommo_client_core
   figures/rig.cc
   figures/rigged.cc
   figures/sheets.cc
+  figures/scroll_models.cc
   figures/shells.cc
   figures/shields.cc
   figures/showpieces.cc

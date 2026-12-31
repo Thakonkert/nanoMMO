@@ -1530,9 +1530,9 @@ void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
     }
   }
   for (const QuestScroll& scroll : ScrollsOver(figures, frame.clock)) {
-    if (!scroll.open && territory_.Has(scroll.at.x, scroll.at.z) &&
+    if (territory_.Has(scroll.at.x, scroll.at.z) &&
         Vector3Distance(scroll.at, frame.camera.position) < kScrollsFar) {
-      fires.AddRing(FireAround(scroll));
+      fires.AddHalo(GlowOf(scroll));
     }
   }
   fires.Draw(frame.atmosphere);
