@@ -393,7 +393,7 @@ const Seat* App::SeatBeside(const protocol::World& world) const {
   }
   std::set<uint32_t> taken;
   for (const Figure& figure : figures) {
-    if (Sits(content_.emotes, figure.emote)) {
+    if (SitsOnSeat(content_.emotes, figure.emote)) {
       taken.insert(SeatAt(seats_,
                           {.x = figure.position.x, .z = figure.position.z},
                           figure.storey));

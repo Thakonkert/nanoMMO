@@ -16,7 +16,7 @@ namespace nanommo {
 uint32_t SeatUnder(const std::vector<Seat>& seats,
                    const SeatSearch::Emotes& emotes,
                    const protocol::Player& player) {
-  return Sits(emotes, player.emote())
+  return SitsOnSeat(emotes, player.emote())
              ? SeatAt(seats, {.x = player.drawn_x(), .z = player.drawn_z()},
                       player.storey())
              : 0;
