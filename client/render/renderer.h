@@ -182,6 +182,7 @@ class Renderer {
   int inside() const;
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
+  void set_leaves(LeafDetail detail) { leaf_detail_ = detail; }
   /// Drawing::sight.
   void set_sight(float sight) { sight_ = sight; }
 
@@ -639,6 +640,7 @@ class Renderer {
   float splashed_ = 0.0f;
   uint32_t splashes_ = 0;
   GrassDetail grass_detail_ = GrassDetail::kHigh;
+  LeafDetail leaf_detail_ = LeafDetail::kHigh;
   std::optional<double> wall_clock_;
   std::unique_ptr<Characters> characters_;
   LazyCharacters monsters_;

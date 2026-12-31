@@ -212,13 +212,11 @@ TEST_P(MiddleTest, HasTheSamePlants) {
 TEST_P(MiddleTest, HasTheSameTreesAndRocks) {
   const auto grown = [](const Scene& scene, const Tree& tree) {
     const int kinds = static_cast<int>(scene.own.wild().size());
-    std::vector<Face> faces;
-    AddWildTree(faces,
-                tree.wild < kinds
-                    ? scene.own.wild(tree.wild)
-                    : scene.own.old_wood().wild(tree.wild - kinds),
-                tree, scene.terrain);
-    return faces;
+    return GrowWildTree(tree.wild < kinds
+                            ? scene.own.wild(tree.wild)
+                            : scene.own.old_wood().wild(tree.wild - kinds),
+                        tree, scene.terrain)
+        .faces;
   };
   for (std::size_t k = 0; k < home_.terrain.trees().size(); k += 20) {
     const Tree& tree = home_.terrain.trees()[k];

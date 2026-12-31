@@ -52,6 +52,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `sea.vert`, `sea.frag` | The sea, colored by its depth. `sea_joined.vert` and `sea_joined.frag` are the same with `JOINED` defined, for the waters of [joined lands](island.md#from-one-land-to-the-next) | `client/scenery/sea.cc` |
 | `fall.vert`, `fall.frag` with `fall.glsl`, `spill.vert`, `spill.frag` | Waterfalls, brooks, and the water of fountains | `client/scenery/falls.cc`, `spills.cc` |
 | `grass.vert`, `grass.frag`, `plants.vert`, `plants.frag` | Blades of grass, and the undergrowth. `grass_joined.vert` and `grass_joined.frag` have the grass of joined lands | `client/scenery/grass.cc`, `undergrowth.cc` |
+| `foliage.vert`, `foliage.frag` | The [leaves on the trees](scenery.md#leaves-on-the-trees) | `client/scenery/foliage.cc` |
 | `castle.vert`, `castle.frag` | Castles, whose walls take their stones from `masonry.glsl` | `client/scenery/castle/castle.cc` |
 | `knot.vert`, `knot.frag` | The magic of a gate | `client/scenery/knots.cc` |
 | `strokes.vert`, `strokes.frag` | Brush strokes, flames, sparks and tears of the skills | `client/figures/strokes.cc` |

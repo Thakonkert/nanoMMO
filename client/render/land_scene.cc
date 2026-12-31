@@ -255,6 +255,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                  placed, town.pieces, brooks, lamplight, surface, far);
   chunks_ = std::move(scenery.chunks);
   trunks_ = std::move(scenery.trunks);
+  foliage_ = std::make_unique<Foliage>(scenery.leafage);
   built("chunks");
   std::vector<Mesh> meshes;
   meshes.reserve(chunks_.size());
@@ -458,6 +459,10 @@ std::vector<Shader> LandScene::Shaders() const {
   if (undergrowth_) {
     shaders.push_back(undergrowth_->shader());
   }
+  shaders.push_back(foliage_->shader());
+  if (sky_land_) {
+    shaders.push_back(sky_land_->foliage().shader());
+  }
   if (sky_land_ && sky_land_->grass() != nullptr) {
     shaders.push_back(sky_land_->grass()->shader());
   }
@@ -537,6 +542,7 @@ void LandScene::Animate(const Motion& motion) {
   if (undergrowth_) {
     undergrowth_->Update(motion.seconds, motion.wind);
   }
+  foliage_->Update(motion.seconds, motion.wind);
   if (sky_land_) {
     sky_land_->Update(motion.seconds, motion.wind, middle, motion.feet);
     terrain_.set_drift(sky_land_->Lifts());
@@ -978,7 +984,22 @@ void LandScene::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
   frame.Count(undergrowth.draws(), undergrowth.triangles());
 }
 
+void LandScene::DrawLeaves(Foliage& foliage, const RenderFrame& frame) const {
+  const Shader shader = foliage.shader();
+  SetAtmosphere(shader, frame.seen);
+  frame.shading.glow->Shade(shader);
+  foliage.Draw(frame.camera, frame.view_projection, frame.atmosphere,
+               gives_ ? &*gives_ : nullptr, frame.leaves);
+  frame.Count(foliage.draws(), foliage.triangles());
+}
+
 void LandScene::DrawVegetation(const RenderFrame& frame) {
+  if (frame.parts.land && !buried_) {
+    DrawLeaves(*foliage_, frame);
+    if (sky_land_) {
+      DrawLeaves(sky_land_->foliage(), frame);
+    }
+  }
   if (!frame.parts.grass) {
     return;
   }

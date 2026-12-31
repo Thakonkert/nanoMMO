@@ -346,6 +346,7 @@ void App::Draw() {
     renderer_.set_soft_light(drawing.soft_light);
     renderer_.set_reflections(drawing.reflections);
     renderer_.set_grass(drawing.grass);
+    renderer_.set_leaves(drawing.leaves);
     renderer_.set_sight(drawing.sight);
     renderer_.set_heavy_blows(graphics.heavy_blows);
     renderer_.set_clear(login_scene_ ? 1.0f : loading_.clear());

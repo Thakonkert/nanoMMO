@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/leafage.h"
 #include "client/scenery/room_walls.h"
 #include "client/scenery/shapes.h"
 #include "common/content/world.pb.h"
@@ -113,8 +114,9 @@ struct BuiltParts {
   std::vector<Hung> signs;
   std::vector<Hung> lamps;
   std::vector<HungLine> lines;
-  /// Radius of the trunk, of a tree.
+  /// Radius of the trunk, of a tree, and its leaves.
   float girth = 0.0f;
+  Leafage leafage;
   /// The top of the rod on a spire, which leans away from the middle.
   std::optional<Vector3> tip;
   /// Lets the lamplight by, as a lamp's own post and a lit tree's boughs do.

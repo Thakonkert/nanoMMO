@@ -166,6 +166,7 @@ class Looks : public testing::Test {
   Frame Draw(nanommo::Quality quality) {
     const nanommo::Drawing drawing = nanommo::DrawingOf({.quality = quality});
     renderer_->set_grass(drawing.grass);
+    renderer_->set_leaves(drawing.leaves);
     post_->Begin(drawing, kSide, kSide);
     post_->set_sun(renderer_->camera(), renderer_->atmosphere());
     post_->set_wires(renderer_->wires());

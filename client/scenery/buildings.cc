@@ -650,33 +650,31 @@ void AddStall(std::vector<Face>& faces, const Placed& placed) {
   }
 }
 
-Dressing AddTree(std::vector<Face>& faces, const Placed& placed) {
+Dressing AddTree(BuiltParts& parts, const Placed& placed) {
+  std::vector<Face>& faces = parts.solid;
   const world::Tree& tree = placed.building.tree();
   const uint32_t seed = 900u + static_cast<uint32_t>(placed.index);
   if (tree.has_fir()) {
-    return AddFir(faces, tree.fir(), placed.frame, -placed.foot, placed.half_x,
-                  seed);
+    GrownTree fir{.leaf = SprayOf(tree.fir())};
+    Dressing dressing = AddFir(fir.faces, tree.fir(), placed.frame,
+                               -placed.foot, placed.half_x, seed);
+    fir.clumps = std::move(dressing.tiers);
+    parts.leafage = LeafageOf(fir, WHITE);
+    faces.insert(faces.end(), fir.faces.begin(), fir.faces.end());
+    return dressing;
   }
   const float metres = tree.broadleaf().height();
-  const Matrix transform =
-      TreeTransformAt(placed.frame.origin, YawOf(placed), metres);
-  const std::size_t from = faces.size();
-  const GrownTree grown = GrowTree(seed, metres, tree.broadleaf());
-  for (const Face& face : grown.faces) {
-    faces.push_back({.a = Vector3Transform(face.a, transform),
-                     .b = Vector3Transform(face.b, transform),
-                     .c = Vector3Transform(face.c, transform),
-                     .color = face.color,
-                     .grain = face.grain});
-  }
-  const std::vector<Face> own(faces.begin() + static_cast<std::ptrdiff_t>(from),
-                              faces.end());
   const Vector3& at = placed.frame.origin;
+  GrownTree grown = GrowTree(seed, metres, tree.broadleaf());
+  Plant(grown, at, YawOf(placed), metres);
+  parts.leafage = LeafageOf(grown, WHITE);
+  faces.insert(faces.end(), grown.faces.begin(), grown.faces.end());
   const float reach = Terrain::TrunkReach({.scale = metres / kTreeHeight});
-  return {.top = {at.x, HighestOver(own, at.x, at.z, at.y + metres), at.z},
-          .presents = reach + 0.25f,
-          .spread = 0.5f,
-          .butt = grown.butt};
+  return {
+      .top = {at.x, HighestOver(grown.faces, at.x, at.z, at.y + metres), at.z},
+      .presents = reach + 0.25f,
+      .spread = 0.5f,
+      .butt = grown.butt};
 }
 
 void AddFlag(std::vector<Face>& faces, std::vector<Mover>& movers,
@@ -792,7 +790,7 @@ BuiltParts Build(const Placed& placed, float span, float snow,
       AddFlag(faces, movers, placed);
       break;
     case world::Building::kTree:
-      dressing = AddTree(faces, placed);
+      dressing = AddTree(parts, placed);
       parts.girth = dressing.butt.girth;
       for (const Vector3& lit : TreeLights({placed})) {
         parts.lights.push_back({.at = lit, .reach = 9.5f, .strength = 0.9f});

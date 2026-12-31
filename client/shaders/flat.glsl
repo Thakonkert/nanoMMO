@@ -150,6 +150,23 @@ const float kOwnHue = 0.6;
 // How light a creature's color gets.
 const float kMostMatte = 0.86;
 
+// How much fresher the green of a crown is.
+const vec3 kFresh = vec3(0.9, 1.06, 0.88);
+
+// The inks of a crown in the light and in the shade. An autumn crown is the
+// accent's, and the rest are the foliage's.
+void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
+  float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
+  vec3 red;
+  vec3 red_shade;
+  PrintInk(own, kFoliage, stylePrint.x, light, shade);
+  light = PrintHue(light, own, kFoliage, kOwnHue);
+  shade = PrintHue(shade, own, kFoliage, kOwnHue);
+  PrintInk(own, kAccent, stylePrint.x, red, red_shade);
+  light = mix(light, red, turned_red);
+  shade = mix(shade, red_shade, turned_red);
+}
+
 // `own` is the surface's color unlit, as it is among its neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
@@ -189,7 +206,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       // A crown's edge between light and shade is clumped, as its leaves are,
       // and its green is fresher.
       past += 0.55 * (StyleNoise(at * 0.8) - 0.5);
-      own *= vec3(0.9, 1.06, 0.88);
+      own *= kFresh;
     }
   } else {
     if (facing.y > 0.75) {
@@ -228,16 +245,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                        smoothstep(30.0, 80.0, away));
     }
     if (kind == kLeaves) {
-      // An autumn crown is the accent's, and the rest are the foliage's.
-      float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
-      vec3 red;
-      vec3 red_shade;
-      PrintInk(own, kFoliage, stylePrint.x, light, shade);
-      light = PrintHue(light, own, kFoliage, kOwnHue);
-      shade = PrintHue(shade, own, kFoliage, kOwnHue);
-      PrintInk(own, kAccent, stylePrint.x, red, red_shade);
-      light = mix(light, red, turned_red);
-      shade = mix(shade, red_shade, turned_red);
+      FlatCrown(own, light, shade);
     } else if (kind == kCreeper) {
       PrintInk(own, kFoliage, stylePrint.x, light, shade);
       light = PrintHue(light, own, kFoliage, kOwnHue);
@@ -296,6 +304,35 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                 smoothstep(0.03, 0.15, StyleLuma(aglow)));
   }
   return shown + own * FlatGlow(lamps) + aglow;
+}
+
+// A leaf of a crown, in one tone but for its fold. `stands` is as foliage.vert
+// has it, and `snow` is the color of the snow and whether it lies there.
+vec3 FlatLeaf(vec3 own, vec4 stands, vec4 lamps, vec4 snow) {
+  own = mix(own * kFresh, snow.rgb, snow.a);
+  vec3 light = own * styleLight;
+  vec3 shade = own * StyleShade();
+  if (Printed()) {
+    if (snow.a > 0.5) {
+      PrintInks(own, stylePrint.x, light, shade);
+    } else {
+      FlatCrown(own, light, shade);
+    }
+  }
+  float form = stands.x;
+  float tone = smoothstep(-0.02, 0.02, form);
+  // The leaves on top catch the most light, and those underneath the least.
+  light *= 1.0 + 0.15 * smoothstep(0.86, 0.9, form) + 0.35 * stands.w;
+  shade *= 1.0 - 0.18 * smoothstep(0.3, 0.34, -form);
+  vec3 shown = mix(shade, light, tone);
+  // Darker toward the foot, which the leaves above it shade.
+  shown *= mix(0.8, 1.05, smoothstep(0.05, 0.6, stands.z));
+  shown *= stands.y < 0.0 ? 1.05 : 0.95;
+  // An autumn crown has gold among its red.
+  float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
+  shown *= 1.0 + (1.0 - snow.a) * lamps.w *
+                     mix(vec3(0.09, 0.05, -0.06), vec3(0.02, 0.34, 0.1), turned_red);
+  return shown + own * FlatGlow(lamps.rgb);
 }
 
 // How much of the fog's color a place takes, from 0 to 1. `high` is how far
