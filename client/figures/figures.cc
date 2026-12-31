@@ -16,6 +16,7 @@
 #include <raymath.h>
 #include "absl/base/no_destructor.h"
 
+#include "client/figures/corner_marks.h"
 #include "client/figures/face.h"
 #include "client/figures/fingers.h"
 #include "client/figures/hair.h"
@@ -60,7 +61,7 @@ class Builder {
 
   // By the shape's normals, as the corners can come in either order.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc,
-           Color color, int bone) {
+           Color color, int bone, figures::Surface surface = figures::BARE) {
     // A corner on a crease takes the normal of its own side.
     constexpr float kAside = 0.1f;
     const Vector3 middle =
@@ -84,12 +85,13 @@ class Builder {
       colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
       bones_.insert(bones_.end(), {static_cast<unsigned char>(bone), 0, 0, 0});
       weights_.insert(weights_.end(), {1.0f, 0.0f, 0.0f, 0.0f});
+      surfaces_.push_back(surface);
       Round(corner, round, color);
     }
   }
 
   void Add(const SkinCorner& corner) {
-    const auto& [from, was, color, bones, weights] = corner;
+    const auto& [from, was, color, bones, weights, surface] = corner;
     const Vector3 at = head_.At(from);
     const Vector3 normal = head_.NormalAt(from, was);
     positions_.insert(positions_.end(), {at.x, at.y, at.z});
@@ -97,6 +99,7 @@ class Builder {
     colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
     bones_.insert(bones_.end(), bones.begin(), bones.end());
     weights_.insert(weights_.end(), weights.begin(), weights.end());
+    surfaces_.push_back(surface);
     Round(at, normal, color);
   }
 
@@ -147,11 +150,26 @@ class Builder {
       mesh.boneWeights = Copy(weights_);
     }
     mesh.texcoords2 = Copy(rounded_);
+    if (std::ranges::any_of(surfaces_, [](figures::Surface surface) {
+          return surface != figures::BARE;
+        })) {
+      mesh.tangents = Marked();
+    }
     UploadMesh(&mesh, false);
     return mesh;
   }
 
  private:
+  float* Marked() const {
+    std::vector<Vector4> marks;
+    marks.reserve(surfaces_.size());
+    for (const figures::Surface surface : surfaces_) {
+      marks.push_back(
+          CornerMark(static_cast<int>(marks.size() % 3), MarkOf(surface)));
+    }
+    return reinterpret_cast<float*>(Copy(marks));
+  }
+
   // The shape's own normal there, which lights its faces as one round shape
   // under the looks of style.h.
   void Round(Vector3 at, Vector3 normal, Color color) {
@@ -171,6 +189,7 @@ class Builder {
   std::vector<unsigned char> bones_;
   std::vector<float> weights_;
   std::vector<float> rounded_;
+  std::vector<figures::Surface> surfaces_;
   Vector3 middle_{};
   float bent_ = 0.0f;
   Color mass_ = WHITE;
@@ -183,8 +202,15 @@ struct Ring {
   float lean;
 };
 
-void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
-             float flatten, Color color, int bone) {
+void AddLimb(Builder& out, const Solid& solid) {
+  const Vector3 a = solid.start;
+  const Vector3 b = solid.end;
+  const float ra = solid.size.x;
+  const float rb = solid.size.y;
+  const auto add = [&](Vector3 p, Vector3 q, Vector3 r, Vector3 np, Vector3 nq,
+                       Vector3 nr) {
+    out.Add(p, q, r, np, nq, nr, solid.color, solid.bone, solid.surface);
+  };
   const Vector3 axis = Vector3Normalize(Vector3Subtract(b, a));
   // clang-tidy's analyzer loses a structured binding in the lambda.
   const std::pair<Vector3, Vector3> across = Across(axis);
@@ -205,10 +231,11 @@ void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
     const Vector3 out_u = Vector3Scale(u, std::cos(turn));
     const Vector3 out_v = Vector3Scale(v, std::sin(turn));
     const Vector3 at = Vector3Add(
-        ring.middle, Vector3Add(Vector3Scale(out_u, ring.radius),
-                                Vector3Scale(out_v, ring.radius * flatten)));
+        ring.middle,
+        Vector3Add(Vector3Scale(out_u, ring.radius),
+                   Vector3Scale(out_v, ring.radius * solid.flatten)));
     const Vector3 around = Vector3Normalize(
-        Vector3Add(out_u, Vector3Scale(out_v, 1.0f / flatten)));
+        Vector3Add(out_u, Vector3Scale(out_v, 1.0f / solid.flatten)));
     const Vector3 normal = Vector3Add(Vector3Scale(around, std::sin(ring.lean)),
                                       Vector3Scale(axis, -std::cos(ring.lean)));
     return std::pair{at, normal};
@@ -220,12 +247,12 @@ void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
       const auto [b0, m0] = corner(rings[r + 1], i);
       const auto [b1, m1] = corner(rings[r + 1], (i + 1) % kSides);
       if (r == 0) {
-        out.Add(a0, b1, b0, n0, m1, m0, color, bone);
+        add(a0, b1, b0, n0, m1, m0);
       } else if (r + 2 == rings.size()) {
-        out.Add(a0, a1, b0, n0, n1, m0, color, bone);
+        add(a0, a1, b0, n0, n1, m0);
       } else {
-        out.Add(a0, a1, b1, n0, n1, m1, color, bone);
-        out.Add(a0, b1, b0, n0, m1, m0, color, bone);
+        add(a0, a1, b1, n0, n1, m1);
+        add(a0, b1, b0, n0, m1, m0);
       }
     }
   }
@@ -274,8 +301,9 @@ std::vector<Triangle> Cut(const std::vector<Triangle>& faces,
 
 // Each level of detail splits the faces of an icosahedron in four. `half` is
 // multiplied into the front of the left half.
-void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
-             int detail, std::optional<Color> half = std::nullopt) {
+void AddBall(Builder& out, const Solid& solid, Vector3 middle, int detail,
+             std::optional<Color> half = std::nullopt) {
+  const Vector3 radii = solid.size;
   const float t = (1.0f + std::sqrt(5.0f)) / 2.0f;
   std::array<Vector3, 12> corners = {{{-1, t, 0},
                                       {1, t, 0},
@@ -307,7 +335,8 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
     const bool halved =
         half && a.x + b.x + c.x > 0.0f && a.z + b.z + c.z > 0.0f;
     out.Add(place(a), place(b), place(c), normal(a), normal(b), normal(c),
-            halved ? ColorTint(color, *half) : color, bone);
+            halved ? ColorTint(solid.color, *half) : solid.color, solid.bone,
+            solid.surface);
   };
   std::vector<Triangle> faces;
   faces.reserve(kFaces.size());
@@ -355,11 +384,9 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& given,
       const Vector3 at =
           flesh.Covers(solid.start) ? flesh.OntoSkin(solid.start) : solid.start;
       const bool face = head.Shapes(at);
-      AddBall(out, at, solid.size, solid.color, solid.bone, face ? 2 : 1,
-              face ? half : std::nullopt);
+      AddBall(out, solid, at, face ? 2 : 1, face ? half : std::nullopt);
     } else {
-      AddLimb(out, solid.start, solid.end, solid.size.x, solid.size.y,
-              solid.flatten, solid.color, solid.bone);
+      AddLimb(out, solid);
     }
   }
   for (const figures::Part& part : parts) {

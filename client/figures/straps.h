@@ -32,7 +32,7 @@ class SkinSheet {
   void Add(int a, int b, int c, int d, Vector3 out, Color color);
 
   /// Adds three corners a triangle, with smooth normals short of a crease.
-  void Take(std::vector<SkinCorner>& corners) const;
+  void Take(figures::Surface surface, std::vector<SkinCorner>& corners) const;
 
  private:
   struct Face {
@@ -59,7 +59,8 @@ struct StrapPlace {
 /// A strap through the places, `width` wide and `height` off the surface. With
 /// `loop` the last place joins the first.
 void LayStrap(std::span<const StrapPlace> places, float width, float height,
-              Color color, std::vector<SkinCorner>& corners, bool loop = false);
+              Color color, figures::Surface surface,
+              std::vector<SkinCorner>& corners, bool loop = false);
 
 /// A frame across the strap, with a prong. `metre` is a meter in model units.
 void AddBuckle(const StrapPlace& place, float width, float height, float metre,

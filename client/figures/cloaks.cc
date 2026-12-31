@@ -12,6 +12,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/corner_marks.h"
 #include "client/figures/emblems.h"
 #include "client/render/spread.h"
 
@@ -502,26 +503,20 @@ std::shared_ptr<Mesh> ClothMesh(std::span<const Stitch> emblem,
   mesh->indices = static_cast<uint16_t*>(
       MemAlloc(static_cast<unsigned int>(corners.size() * sizeof(uint16_t))));
   std::ranges::copy(corners, mesh->indices);
-  // 1 at one corner of each triangle, which the view for nerds draws its wires
-  // by, and a 2 that tells world.vert they're there. The two faces are wound
-  // opposite ways.
   mesh->tangents = static_cast<float*>(MemAlloc(count * sizeof(Vector4)));
-  const auto mark = [&mesh](int at, int nth) {
-    mesh->tangents[4 * at] = nth == 0 ? 1.0f : 0.0f;
-    mesh->tangents[4 * at + 1] = nth == 1 ? 1.0f : 0.0f;
-    mesh->tangents[4 * at + 2] = nth == 2 ? 1.0f : 0.0f;
-    mesh->tangents[4 * at + 3] = 2.0f;
+  auto* marks = reinterpret_cast<Vector4*>(mesh->tangents);
+  const auto mark = [marks](int at, int nth) {
+    marks[at] = CornerMark(nth, kCleanMark);
   };
-  // The cloth has its place on the cut in meters there, by which it shows wear,
-  // and the corner in the last number, from 4.
+  // In meters on the cut.
   const std::array<float, kColumns> across = ColumnsOf(cloak);
   const std::array<float, kRows> down = RowsOf(cloak);
   const auto lay = [&](int at, int row, int column, int nth) {
-    mesh->tangents[4 * at] = across[column] * cloak.width();
-    mesh->tangents[4 * at + 1] = kHem + (1.0f - down[row]) * cloak.length();
-    mesh->tangents[4 * at + 2] = 0.0f;
-    mesh->tangents[4 * at + 3] = 4.0f + static_cast<float>(nth);
+    marks[at] = {across[column] * cloak.width(),
+                 kHem + (1.0f - down[row]) * cloak.length(), 0.0f,
+                 static_cast<float>(kCloakMark + nth)};
   };
+  // The two faces are wound opposite ways.
   for (int i = 0; i < kFace; ++i) {
     const int row = i / kColumns;
     const int column = i % kColumns;

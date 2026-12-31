@@ -253,6 +253,8 @@ The model of an item comes from the first of these that its look has.
 - `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword.
 - Worn parts have to cover the body on all four builds. `KeepsTheBodyInsideAllClothesOnEachBuild` in
   `client/figures/characters_test.cc` looks for skin on the chest and the legs, from the front and the back.
+- `surface` is what the parts are made of, `CLOTH`, `LEATHER` or `STEEL`, by which they show
+  [wear](figures.md#wear). A part can have another one than the rest.
 - `dyed` draws worn parts in the color of who wears them, which the Linen Shirt of the townspeople
   takes from the `color` of their kind.
 - `covers_hair` draws an item for the head in place of the hair, as a closed helm is worn, while

@@ -176,65 +176,8 @@ vec3 FlatGround(vec3 own, vec2 at, vec2 edges, float away) {
   return mix(vec3(1.0), tint, hued);
 }
 
-// Wear on what a figure is made of, wears and holds, which multiplies its
-// color. `at` is in meters on the mesh before the bones move it, `up` is how
-// far the mesh faces up there, from -1 to 1, and `away` is in meters from the
-// camera.
-vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
-              float away) {
-  float near = 1.0 - smoothstep(14.0, 30.0, away);
-  if (near <= 0.0) {
-    return vec3(1.0);
-  }
-  float most = max(own.r, max(own.g, own.b));
-  float least = min(own.r, min(own.g, own.b));
-  float plain = 1.0 - smoothstep(0.14, 0.3, (most - least) / max(most, 1e-3));
-  // White cloth has as little hue as steel, and is lighter.
-  float white = smoothstep(0.54, 0.64, least);
-  float steel = plain * smoothstep(0.1, 0.2, least) * (1.0 - white);
-  float small = StyleNoise(at.zxy * 23.0 + 19.0);
-  vec3 worn = vec3(1.0);
-  if (bone) {
-    // Stained where it faces down, in two tones, with pits and cracks.
-    float tone = 0.55 * StyleNoise(at * 9.0 + 3.0) + 0.45 * small + 0.13 * up;
-    worn = mix(worn, vec3(0.84, 0.77, 0.68),
-               1.0 - smoothstep(0.48, 0.51, tone));
-    worn = mix(worn, vec3(0.54, 0.46, 0.43),
-               1.0 - smoothstep(0.36, 0.38, tone));
-    float crack = abs(StyleNoise(at * vec3(17.0, 7.0, 17.0) + 7.0) - 0.5);
-    worn *= 1.0 - 0.38 * (1.0 - smoothstep(0.012, 0.024, crack)) *
-                      smoothstep(0.52, 0.58, small);
-  } else if (creature) {
-    // Hide in short strokes of two tones, darker underneath.
-    float tone = StyleNoise(at * vec3(26.0, 26.0, 9.0) + 3.0) + 0.16 * up;
-    worn *= 1.0 - 0.13 * (1.0 - smoothstep(0.33, 0.37, tone));
-    worn *= 1.0 + 0.1 * smoothstep(0.7, 0.74, tone);
-  } else {
-    // Folds run down cloth and leather, and scratches along steel. They are
-    // fainter on white, where they would read as stains.
-    float fold = StyleNoise(at * vec3(19.0, 1.9, 19.0) + 3.0) + 0.1 * up;
-    float dark = 1.0 - smoothstep(0.32, 0.36, fold);
-    float pale = smoothstep(0.68, 0.72, fold);
-    vec3 cloth = vec3(1.0) + (0.09 * pale - vec3(0.18, 0.2, 0.15) * dark) *
-                                 (1.0 - 0.6 * white);
-    // Mud on the hems, splashed up in tongues.
-    float splash = 0.7 * StyleNoise(vec3(at.x * 13.0, 2.0, at.z * 13.0)) +
-                   0.3 * StyleNoise(vec3(at.x * 37.0, at.y * 9.0, at.z * 37.0));
-    float mud = 1.0 - smoothstep(0.0, 0.02, at.y - 0.12 - 0.42 * splash);
-    cloth *= mix(vec3(1.0), vec3(0.8, 0.74, 0.68), mud);
-    float scratch = StyleNoise(at * vec3(7.0, 43.0, 7.0) + 7.0);
-    float tone = 0.6 * small + 0.4 * scratch + 0.14 * up;
-    vec3 plate = mix(vec3(1.0), vec3(0.84, 0.8, 0.8),
-                     1.0 - smoothstep(0.32, 0.4, tone));
-    plate += 0.2 * (1.0 - smoothstep(0.015, 0.03, abs(scratch - 0.5))) *
-             smoothstep(0.55, 0.62, small);
-    worn = mix(cloth, plate, steel);
-  }
-  return mix(vec3(1.0), worn, near);
-}
-
 // The strands of hair in two tones, which multiply its color `own`. `at` and
-// `away` are as FlatWear takes them, `lock` is the brightness of the lock there
+// `away` are as Wear takes them, `lock` is the brightness of the lock there
 // and `across` goes from 0 at one edge of the lock to 1 at the other.
 vec3 FlatHair(vec3 own, vec3 at, float lock, float across, float away) {
   float seed = dot(own, vec3(61.0, 37.0, 23.0));
@@ -293,7 +236,7 @@ void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
 // leave of the sun there, `sheen` is a lock's color as a share of the hair's
 // mean on hair and under 0 on paper, by the light it lets through, `dulled` is
-// what a figure loses of what blooms, and `worn` is what FlatWear gave.
+// what a figure loses of what blooms, and `worn` is what Wear gave.
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
                  float sunny, float sheen, float dulled, vec3 worn,
                  float kind) {

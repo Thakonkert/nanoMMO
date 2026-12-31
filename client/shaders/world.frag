@@ -24,6 +24,8 @@ flat in vec4 washed;
 in vec3 rest;
 // Meters to a unit of `rest` on what shows wear, under 0 on bone, or 0.
 in float wears;
+// Surface in figures.proto.
+flat in float made;
 // How far the mesh faces up, before the bones.
 in float upward;
 #define emission max(traits.x, 0.0)
@@ -117,6 +119,9 @@ out vec4 pixel;
 #include "wires.glsl"
 #define STYLE_CASTS
 #include "style.glsl"
+#ifdef INSTANCED
+#include "wear.glsl"
+#endif
 
 // In meters, half a shadow's soft edge. A phone's map has wider texels.
 const float kSoftness = 0.08;
@@ -641,8 +646,8 @@ void main() {
                     distance(eye, world));
     sheen = 0.0;
   } else if (wears != 0.0) {
-    worn = FlatWear(mass, rest * abs(wears), upward, wears < 0.0, matte > 0.5,
-                    distance(eye, world));
+    worn = Wear(mass, rest * abs(wears), upward, made, wears < 0.0,
+                matte > 0.5, facing, view, distance(eye, world));
   }
 #else
   float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);

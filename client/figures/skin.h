@@ -16,6 +16,7 @@ struct SkinCorner {
   Color color{};
   std::array<unsigned char, 4> bones{};
   std::array<float, 4> weights{};
+  figures::Surface surface = figures::BARE;
 };
 
 /// Solids that flow into one another under one skin. The density at a place is

@@ -395,6 +395,8 @@ message Look {
   Shield shield = 28;
   // Position of the left hand, as `grip`, for an item held with both.
   optional float second_grip = 29;
+  // Of the `parts` and the `hood` without one. BARE for cloth.
+  figures.Surface surface = 30;
 }
 
 message Item {

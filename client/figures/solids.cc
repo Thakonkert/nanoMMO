@@ -44,7 +44,8 @@ std::vector<Solid> SolidsOf(const Model& model,
     Solid solid{.start = Vector3Add(rest[from].translation,
                                     Metres(part.from_offset(), metre)),
                 .color = GetColor(part.color()),
-                .bone = bone};
+                .bone = bone,
+                .surface = part.surface()};
     if (part.shape() == figures::Part::SHAPE_BALL) {
       solid.ball = true;
       solid.end = solid.start;

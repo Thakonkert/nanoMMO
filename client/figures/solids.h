@@ -20,6 +20,7 @@ struct Solid {
   float flatten = 1.0f;
   Color color{};
   int bone = 0;
+  figures::Surface surface = figures::BARE;
 };
 
 int BoneNamed(const Model& model, const char* name);

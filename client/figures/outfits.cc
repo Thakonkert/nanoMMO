@@ -13,6 +13,7 @@
 
 #include <meshoptimizer.h>
 
+#include "client/figures/corner_marks.h"
 #include "client/render/triangles.h"
 
 namespace nanommo {
@@ -50,9 +51,7 @@ Skinned Unwelded(const Skinned& welded) {
     loose.bones.push_back(welded.bones[corner]);
     loose.weights.push_back(welded.weights[corner]);
     loose.nths.push_back(welded.nths[corner]);
-    if (!welded.worn.empty()) {
-      loose.worn.push_back(welded.worn[corner]);
-    }
+    loose.marks.push_back(welded.marks[corner]);
     if (!welded.rounded.empty()) {
       loose.rounded.push_back(welded.rounded[corner]);
     }
@@ -88,6 +87,7 @@ Skinned Numbered(const Skinned& welded) {
         numbered.bones.push_back(welded.bones[corners[i]]);
         numbered.weights.push_back(welded.weights[corners[i]]);
         numbered.nths.push_back(way[i]);
+        numbered.marks.push_back(welded.marks[corners[i]]);
         if (!welded.rounded.empty()) {
           numbered.rounded.push_back(welded.rounded[corners[i]]);
         }
@@ -98,16 +98,11 @@ Skinned Numbered(const Skinned& welded) {
   return numbered;
 }
 
-// As world.vert reads them, by the 2 at the end, or a 3 on what shows wear in
-// instanced.vert.
 std::vector<Vector4> Tangents(const Skinned& skinned) {
   std::vector<Vector4> tangents;
   tangents.reserve(skinned.nths.size());
   for (std::size_t i = 0; i < skinned.nths.size(); ++i) {
-    const unsigned char nth = skinned.nths[i];
-    const bool worn = i < skinned.worn.size() && skinned.worn[i] != 0;
-    tangents.push_back({nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
-                        nth == 2 ? 1.0f : 0.0f, worn ? 3.0f : 2.0f});
+    tangents.push_back(CornerMark(skinned.nths[i], skinned.marks[i]));
   }
   return tangents;
 }
@@ -140,12 +135,19 @@ Mesh Uploaded(const Skinned& welded) {
 
 Skinned Weld(const Mesh& mesh) {
   const auto corners = static_cast<std::size_t>(mesh.vertexCount);
-  const std::array<meshopt_Stream, 5> streams = {
+  std::vector<unsigned char> marks(corners, kWornMark);
+  if (mesh.tangents != nullptr) {
+    for (std::size_t i = 0; i < corners; ++i) {
+      marks[i] = static_cast<unsigned char>(mesh.tangents[4 * i + 3]);
+    }
+  }
+  const std::array<meshopt_Stream, 6> streams = {
       {{mesh.vertices, sizeof(Vector3), sizeof(Vector3)},
        {mesh.normals, sizeof(Vector3), sizeof(Vector3)},
        {mesh.colors, sizeof(Color), sizeof(Color)},
        {mesh.boneIndices, 4, 4},
-       {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)}}};
+       {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)},
+       {marks.data(), 1, 1}}};
   std::vector<unsigned int> kept(corners);
   const std::size_t count = meshopt_generateVertexRemapMulti(
       kept.data(), nullptr, corners, corners, streams.data(), streams.size());
@@ -160,6 +162,7 @@ Skinned Weld(const Mesh& mesh) {
   keep(welded.colors, mesh.colors);
   keep(welded.bones, mesh.boneIndices);
   keep(welded.weights, mesh.boneWeights);
+  keep(welded.marks, marks.data());
   // Corners that are one by the rest have one rounded normal too, and the
   // weld stays as it is without them.
   if (mesh.texcoords2 != nullptr) {
@@ -214,7 +217,9 @@ const Mesh& Outfits::Of(const std::vector<Part>& parts) {
     Append(joined.bones, part.bones);
     Append(joined.weights, part.weights);
     Append(joined.nths, part.nths);
-    joined.worn.resize(joined.nths.size(), worn ? 1 : 0);
+    for (const unsigned char mark : part.marks) {
+      joined.marks.push_back(mark == kWornMark && !worn ? kCleanMark : mark);
+    }
     if (rounded) {
       for (const Vector2& corner : part.rounded) {
         joined.rounded.push_back({corner.x, TintRounded(corner.y, color)});

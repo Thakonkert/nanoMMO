@@ -296,7 +296,7 @@ std::vector<SkinCorner> BaldricRound(std::span<const SkinSpot> torso,
   if (places.empty()) {
     return corners;
   }
-  LayStrap(places, kWide, kThick, kLeather, corners, true);
+  LayStrap(places, kWide, kThick, kLeather, figures::LEATHER, corners, true);
   // On the chest, below the collarbone.
   constexpr float kBuckleAt = 1.33f;
   const auto buckled =
@@ -324,7 +324,8 @@ std::vector<SkinCorner> BandsRound(std::span<const SkinSpot> weapon,
                            .width = kBandWide,
                            .off = kOff,
                            .step = kBandStep});
-    LayStrap(places, kBandWide, kThick, kLeather, corners, true);
+    LayStrap(places, kBandWide, kThick, kLeather, figures::LEATHER, corners,
+             true);
   }
   return corners;
 }

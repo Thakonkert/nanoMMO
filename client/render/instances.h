@@ -42,7 +42,7 @@ class Instances {
     float charred = 0.0f;
     /// How much of a figure's edge of light is left out, [0, 1].
     float matte = 0.0f;
-    /// Meters to a unit of the mesh, by which FlatWear() in flat.glsl marks
+    /// Meters to a unit of the mesh, by which Wear() in wear.glsl marks
     /// cloth, steel and bone, or 0 for a mesh without marks. On an outfit they
     /// go on the parts that ask for them.
     float wear = 0.0f;

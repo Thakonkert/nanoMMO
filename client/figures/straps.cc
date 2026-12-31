@@ -67,7 +67,8 @@ void SkinSheet::Add(int a, int b, int c, int d, Vector3 out, Color color) {
   Add(a, c, d, out, color);
 }
 
-void SkinSheet::Take(std::vector<SkinCorner>& corners) const {
+void SkinSheet::Take(figures::Surface surface,
+                     std::vector<SkinCorner>& corners) const {
   const float alike = std::cos(kCrease);
   for (const Face& face : faces_) {
     for (const int corner : face.corners) {
@@ -83,13 +84,15 @@ void SkinSheet::Take(std::vector<SkinCorner>& corners) const {
                          .normal = Vector3Normalize(normal),
                          .color = face.color,
                          .bones = spot.bones,
-                         .weights = spot.weights});
+                         .weights = spot.weights,
+                         .surface = surface});
     }
   }
 }
 
 void LayStrap(std::span<const StrapPlace> places, float width, float height,
-              Color color, std::vector<SkinCorner>& corners, bool loop) {
+              Color color, figures::Surface surface,
+              std::vector<SkinCorner>& corners, bool loop) {
   if (places.size() < 2) {
     return;
   }
@@ -121,7 +124,7 @@ void LayStrap(std::span<const StrapPlace> places, float width, float height,
               Vector3Negate(places.front().along), flank);
     sheet.Add(last[0], last[1], last[2], last[3], places.back().along, flank);
   }
-  sheet.Take(corners);
+  sheet.Take(surface, corners);
 }
 
 void AddStud(const StrapPlace& place, float radius, float height, Color color,
@@ -143,7 +146,7 @@ void AddStud(const StrapPlace& place, float radius, float height, Color color,
   for (int i = 0; i < kCorners; ++i) {
     sheet.Add(tip, ring[i], ring[(i + 1) % kCorners], place.normal, color);
   }
-  sheet.Take(corners);
+  sheet.Take(figures::STEEL, corners);
 }
 
 void AddBuckle(const StrapPlace& place, float width, float height, float metre,
@@ -184,7 +187,7 @@ void AddBuckle(const StrapPlace& place, float width, float height, float metre,
   sheet.Add(corner(-along, slim, top), corner(along, slim, top),
             corner(along, -slim, top), corner(-along, -slim, top), place.normal,
             color);
-  sheet.Take(corners);
+  sheet.Take(figures::STEEL, corners);
 }
 
 }  // namespace nanommo

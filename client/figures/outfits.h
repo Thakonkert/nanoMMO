@@ -19,8 +19,8 @@ struct Skinned {
   std::vector<Vector4> weights;
   /// Which corner of its faces each is, from 0 to 2.
   std::vector<unsigned char> nths;
-  /// 1 for a corner that shows wear, as Instances::Look has it.
-  std::vector<unsigned char> worn;
+  /// As corner_marks.h has them.
+  std::vector<unsigned char> marks;
   /// A rounded normal and a color among its neighbors, as PackRounded in
   /// triangles.h packs them, or empty for a mesh without them.
   std::vector<Vector2> rounded;
@@ -36,7 +36,7 @@ class Outfits {
   struct Part {
     const Mesh* mesh = nullptr;
     Color color = WHITE;
-    /// Cloth, armor and bone, but not skin and hair.
+    /// For a mesh without marks. Off for the skin and the hair of a person.
     bool worn = false;
   };
 

@@ -2029,6 +2029,57 @@ TEST(Content, CutsAnItemLikeAnotherInOtherColors) {
             "the Livery is cut like item 2, which can't be copied");
 }
 
+TEST(Content, FillsInWhatTheClothesAreMadeOf) {
+  const absl::StatusOr<nanommo::ItemTable> items = nanommo::ParseItems(R"pb(
+    items {
+      id: 1
+      name: "Livery"
+      equip { slot: SLOT_BODY }
+      look { cut: 2 }
+    }
+    items {
+      id: 2
+      name: "Coat"
+      equip { slot: SLOT_BODY }
+      look {
+        surface: LEATHER
+        parts {
+          shape: SHAPE_BALL
+          bone: "Spine2"
+          size { x: 0.1 y: 0.1 z: 0.1 }
+        }
+        parts {
+          shape: SHAPE_BALL
+          bone: "Head"
+          size { x: 0.1 y: 0.1 z: 0.1 }
+          surface: STEEL
+        }
+      }
+    }
+    items {
+      id: 3
+      name: "Shirt"
+      equip { slot: SLOT_BODY }
+      look {
+        parts {
+          shape: SHAPE_BALL
+          bone: "Spine2"
+          size { x: 0.1 y: 0.1 z: 0.1 }
+        }
+      }
+    }
+  )pb");
+  ASSERT_TRUE(items.ok()) << items.status();
+  for (const uint32_t id : {1, 2}) {
+    const nanommo::items::Look& look = items->by_id.at(id).look();
+    ASSERT_EQ(look.parts_size(), 2);
+    EXPECT_EQ(look.parts(0).surface(), nanommo::figures::LEATHER);
+    EXPECT_EQ(look.parts(1).surface(), nanommo::figures::STEEL);
+  }
+  EXPECT_EQ(items->by_id.at(3).look().parts(0).surface(),
+            nanommo::figures::CLOTH);
+}
+
 TEST(Content, CutsAnItemLikeOneThatIsCutItself) {
   const auto cut = [](int second, int third) {
     return nanommo::ParseItems(absl::Substitute(
