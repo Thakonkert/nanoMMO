@@ -323,7 +323,7 @@ class ServerTest : public ::testing::Test {
  protected:
   void SetUp() override {
     database_ = nanommo::testing::TestDatabase();
-    redis_ = nanommo::testing::TestRedis(nanommo::RedisTimeouts{});
+    redis_ = nanommo::testing::TestRedis();
     if (!database_ || !redis_) {
       GTEST_SKIP() << "set NANOMMO_MYSQL_HOST and NANOMMO_REDIS_HOST to test "
                       "the server";
@@ -333,7 +333,7 @@ class ServerTest : public ::testing::Test {
     tokens_ = std::make_unique<nanommo::Tokens>(*redis_);
     players_ = std::make_unique<nanommo::PlayerCache>(*redis_);
     storage_database_ = nanommo::testing::TestDatabase();
-    storage_redis_ = nanommo::testing::TestRedis(nanommo::RedisTimeouts{});
+    storage_redis_ = nanommo::testing::TestRedis();
     ASSERT_TRUE(storage_database_ && storage_redis_);
     storage_ = std::make_unique<nanommo::StorageThread>(
         io_, *storage_database_, *storage_redis_, metrics_);
@@ -2426,8 +2426,15 @@ TEST_F(ServerTest, ASwordWhoseThrowIsntSavedLeavesTheGround) {
 
 TEST_F(ServerTest, ATradeRedisCantTakeIsCalledOff) {
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
+  const std::unique_ptr<nanommo::Redis> hasty =
+      nanommo::testing::TestRedis(nanommo::RedisTimeouts{});
+  nanommo::PlayerCache players(*hasty);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> market =
-      Create(gear, Services());
+      Create(gear, {.metrics = metrics_,
+                    .tokens = *tokens_,
+                    .players = players,
+                    .events = *events_,
+                    .storage = *storage_});
   ASSERT_TRUE(market.ok()) << market.status();
   TestPlayer alice(io_, *client_tls_, (*market)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*market)->port(), Token(bob_));
