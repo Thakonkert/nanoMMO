@@ -326,6 +326,10 @@ message Mount {
     float lasts = 4;
   }
   Wings wings = 6;
+  // Worn over the body, such as a saddle and its reins. A body with a `blend`
+  // takes limbs and balls into its skin, which leaves shells, sheets and
+  // plumes.
+  repeated figures.Part tack = 7;
 }
 
 message Cloak {

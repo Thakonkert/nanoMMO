@@ -115,7 +115,8 @@ absl::Status CheckParts(const items::Item& item) {
           absl::StrCat("the ", name, " adds to no stat"));
     }
   }
-  for (const auto& parts : {item.look().parts(), item.look().hood()}) {
+  for (const auto& parts :
+       {item.look().parts(), item.look().hood(), item.mount().tack()}) {
     for (const figures::Part& part : parts) {
       const absl::Status checked = CheckPart(part);
       if (!checked.ok()) {

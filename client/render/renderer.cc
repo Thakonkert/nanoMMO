@@ -403,7 +403,7 @@ void Renderer::Dress() {
     const items::Mount& mount = item.mount();
     if (content_.monsters.bodies.contains(mount.body())) {
       mounts_.Learn(id, [this, mount] {
-        return LooksOf(content_.monsters.bodies.at(mount.body()),
+        return LooksOf(Tacked(content_.monsters.bodies.at(mount.body()), mount),
                        mount.height(), mount.walk(), mount.run());
       });
     }

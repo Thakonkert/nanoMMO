@@ -47,6 +47,11 @@ float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
 
 }  // namespace
 
+monsters::Body Tacked(monsters::Body body, const items::Mount& mount) {
+  body.mutable_parts()->MergeFrom(mount.tack());
+  return body;
+}
+
 void Mounts::Forget() {
   looks_.clear();
   Clear();
