@@ -62,7 +62,8 @@ std::string FontFolder();
 /// Points at scale 1.
 inline constexpr float kTextSize = 18.0f;
 
-/// 1 on a screen 1080 points high, times the player's setting.
+/// 1 on a screen 1080 points high, times the player's setting, which can be 2
+/// where 540 points of the height are left.
 float InterfaceScale(float height, float player, float pixels_per_point = 1.0f);
 
 float UiScale();

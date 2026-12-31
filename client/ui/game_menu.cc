@@ -75,6 +75,9 @@ constexpr Arrangement kSmall = {.left = 20.0f,
                                 .gap = 30.0f,
                                 .least = 760.0f};
 
+// A screen with fewer points gets the arrangement of a phone.
+constexpr float kShort = 760.0f;
+
 struct TabLook {
   const char* name;
   const char* icon;
@@ -300,7 +303,7 @@ void GameMenu::DrawBoard() const {
 void GameMenu::Arrange() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const SafeArea safe = ScreenSafeArea();
-  const bool small = TouchScreen();
+  const bool small = TouchScreen() || screen.y < Ui(kShort);
   const Arrangement& by = small ? kSmall : kRoomy;
   const float left = safe.left + Ui(by.left);
   page_ = {.min = {left, safe.top + Ui(by.top)},

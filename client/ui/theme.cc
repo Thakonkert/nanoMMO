@@ -156,9 +156,15 @@ std::string FontFolder() { return AppFolder() + "fonts"; }
 float InterfaceScale(float height, float player, float pixels_per_point) {
   constexpr float kReference = 1080.0f;
   constexpr float kSmallest = 0.75f;
-  const float screen =
-      std::max(height / pixels_per_point / kReference, kSmallest);
-  return std::clamp(screen * std::clamp(player, 0.5f, 2.0f), 0.5f, 4.0f) *
+  // Points that the windows need of the height, and the player's setting that
+  // applies on a screen with fewer.
+  constexpr float kNeeded = 540.0f;
+  constexpr float kAlways = 1.5f;
+  const float points = height / pixels_per_point;
+  const float screen = std::max(points / kReference, kSmallest);
+  const float most = std::max(kAlways * screen, points / kNeeded);
+  return std::clamp(screen * std::max(player, 0.5f), 0.5f,
+                    std::min(most, 4.0f)) *
          pixels_per_point;
 }
 
@@ -329,6 +335,7 @@ float CloseSize() { return Ui(20.0f); }
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                 float alpha) {
   const bool movable = (flags & ImGuiWindowFlags_NoMove) == 0;
+  alpha = looks::MoreContrast() ? 1.0f : alpha;
   KeepSmall();
   const bool shown = ImGui::Begin(
       name, nullptr,
@@ -457,7 +464,8 @@ void FadeWhenLeftAlone() {
   }
   // The ink style is unreadable at half opacity.
   const float faded = State().faded;
-  if (faded >= 1.0f || looks::GroundNow() == looks::Ground::kInk) {
+  if (faded >= 1.0f || looks::MoreContrast() ||
+      looks::GroundNow() == looks::Ground::kInk) {
     return;
   }
   constexpr float kLeast = 0.95f;

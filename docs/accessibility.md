@@ -38,6 +38,37 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
   each and take 20, 35 and 40 s to be ready again, and a client draws the flashes of its own player alone.
   A bolt lights the land up twice in 0.45 s, and the next one comes 3.3 s later or more (`Weather::Update`).
 
+## Text
+
+| Setting | Page | What it does |
+|---|---|---|
+| Size | Interface | 75% to 200% of all texts, buttons and windows, 95% at the start |
+| More contrast | Accessibility | Brightens the quiet texts and lines, and puts a dark ground behind the words over the world |
+| Speech bubbles, Names over heads | Interface | Choose what is written over the world at all |
+
+![The settings at 178% in a window of 1280 by 720](screens/large-text.webp)
+
+- The windows need 540 points of height, which leaves the full 200% to a window of 810 points or more. On a lower one
+  the size stops earlier, at 178% with 720 points, and a phone keeps the 150% that it had (`InterfaceScale`,
+  `client/ui/theme.cc`).
+- With fewer than 760 points left, the menu takes the arrangement of a phone, with one column on the settings pages,
+  and with fewer than 640 the minimap shrinks and lists the first quest alone (`GameMenu::Arrange`, `PlaceOnDesk`).
+- Small text has 4.5:1 or more against the dark wood of the windows, and a test computes it from the colors in the code
+  (`client/ui/looks/contrast_test.cc`).
+
+  | Color | Used for | On the darkest wood | With More contrast |
+  |---|---|---|---|
+  | `kChalk` | Text | 14.3 | 14.3 |
+  | `kAsh` | Descriptions | 8.9 | 8.9 |
+  | `kOchre` | Prices, names, marks | 8.4 | 11.7 |
+  | `kDust` | Hints and small labels | 6.1 | 8.9 |
+  | `kVermilion` | Warnings, and what is missing | 5.0 | 8.8 |
+
+- More contrast follows the system in the same way as Less motion. macOS calls it Increase contrast, Windows has
+  contrast themes, and a browser answers `prefers-contrast`.
+- With it on, `Readable` (`client/ui/looks/dark.h`) swaps the three weaker colors, `Dusk` draws a solid ground in place
+  of the smoke behind the HUD, and a window no longer fades while you leave it alone.
+
 ## Keys, mouse and touch
 
 The Controls page has how the camera turns, over the list of keys. `ControlSettings`

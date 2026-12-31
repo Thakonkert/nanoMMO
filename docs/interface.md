@@ -164,8 +164,9 @@ are in `client/assets/fonts` with their licenses, and the build copies them next
 | Ember | The light under a skill that is ready |
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
-  interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
-  it, with text rasterised at the drawn size, and our own drawing takes sizes in points through `Ui()`.
+  interface size (75 to 200 percent, on the Interface page), as long as 540 points of the height are
+  left. ImGui's padding, spacing and text follow it, with text rasterised at the drawn size, and our own
+  drawing takes sizes in points through `Ui()`.
 
 ### The menu
 

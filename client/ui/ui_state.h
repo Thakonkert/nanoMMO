@@ -73,6 +73,9 @@ struct UiState {
   float faded = 1.0f;
   std::unordered_map<ImGuiID, double> touched;
 
+  /// See looks::SetMoreContrast().
+  bool more_contrast = false;
+
   /// The HUD brightens in a fight. Seconds without one, and the share, [0, 1].
   float quiet_for = 0.0f;
   float stirred = 1.0f;

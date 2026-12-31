@@ -595,12 +595,12 @@ void App::DrawMinimapAndQuests(Link& connection) {
   const float right = layout.minimap.max.x - Ui(15.0f);
   if (!layout.touch) {
     if (DrawQuestTracker(content_, connection.quests(), land_, {right, under},
-                         false)) {
+                         false, layout.one_quest)) {
       windows_.game_menu.Open(MenuTab::kQuests);
     }
   } else if (!windows_.chat.open() &&
              DrawQuestTracker(content_, connection.quests(), land_,
-                              layout.quests, true)) {
+                              layout.quests, true, layout.one_quest)) {
     windows_.game_menu.Open(MenuTab::kQuests);
   }
 }

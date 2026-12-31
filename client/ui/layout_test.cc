@@ -186,7 +186,8 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
       {{1280.0f, 720.0f}, 1.0f},   {{1920.0f, 1080.0f}, 1.0f},
       {{1920.0f, 1080.0f}, 1.25f}, {{1920.0f, 1200.0f}, 1.5f},
       {{2560.0f, 1440.0f}, 1.0f},  {{3440.0f, 1440.0f}, 1.25f},
-      {{3840.0f, 2160.0f}, 1.25f}};
+      {{3840.0f, 2160.0f}, 1.25f}, {{1280.0f, 720.0f}, 2.0f},
+      {{1920.0f, 1080.0f}, 2.0f},  {{2560.0f, 1440.0f}, 2.0f}};
   for (const Desktop& desktop : desktops) {
     for (const nanommo::Board board :
          {nanommo::Board::kNone, nanommo::Board::kBattle,

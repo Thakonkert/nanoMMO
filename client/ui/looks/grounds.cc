@@ -144,7 +144,7 @@ void Reink(ImGuiWindow* window, Ground ground) {
     ImDrawVert& vertex = vertices[i];
     if (vertex.col != last) {
       last = vertex.col;
-      ink = InkFor(last, ground);
+      ink = Readable(InkFor(last, ground));
     }
     vertex.col = ink;
   }

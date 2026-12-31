@@ -116,9 +116,9 @@ std::vector<Place> PlacesToVisit(const Content& content,
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours);
 
-/// Shows a single quest on touch. Returns true on a click.
+/// single shows the first quest alone. Returns true on a click.
 bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
-                      int land, Vector2 at, bool touch);
+                      int land, Vector2 at, bool touch, bool single);
 
 }  // namespace nanommo
 

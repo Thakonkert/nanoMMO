@@ -163,6 +163,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (access.has_less_motion()) {
     loaded.access.less_motion = access.less_motion();
   }
+  if (access.has_more_contrast()) {
+    loaded.access.more_contrast = access.more_contrast();
+  }
   const settings::Controls& controls = file.controls();
   if (controls.has_camera_speed() && !std::isnan(controls.camera_speed())) {
     loaded.controls.camera_speed =
@@ -228,6 +231,9 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   settings::Access& access = *file.mutable_access();
   if (player.access.less_motion) {
     access.set_less_motion(*player.access.less_motion);
+  }
+  if (player.access.more_contrast) {
+    access.set_more_contrast(*player.access.more_contrast);
   }
   settings::Controls& controls = *file.mutable_controls();
   controls.set_camera_speed(player.controls.camera_speed);

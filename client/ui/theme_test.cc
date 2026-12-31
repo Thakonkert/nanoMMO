@@ -35,8 +35,16 @@ TEST(Theme, ScalesTheInterfaceByAScreensPointsWhereItsMeasuredInPixels) {
                   0.75f * 2.625f);
   EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1800.0f, 1.0f, 2.0f),
                   900.0f / 1080.0f * 2.0f);
+}
+
+TEST(Theme, KeepsTheHeightThatAWindowNeedsOnASmallScreen) {
+  EXPECT_FLOAT_EQ(nanommo::InterfaceScale(720.0f, 1.5f), 1.125f);
+  EXPECT_FLOAT_EQ(nanommo::InterfaceScale(720.0f, 2.0f), 720.0f / 540.0f);
+  EXPECT_FLOAT_EQ(nanommo::InterfaceScale(810.0f, 2.0f), 1.5f);
+  EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1080.0f, 1.5f, 2.625f),
+                  1.125f * 2.625f);
   EXPECT_FLOAT_EQ(nanommo::InterfaceScale(1080.0f, 2.0f, 2.625f),
-                  1.5f * 2.625f);
+                  1.125f * 2.625f);
 }
 
 TEST(Theme, KeepsTheTextCursorAndTheBordersUnderAScaleOfOne) {

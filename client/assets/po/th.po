@@ -2412,6 +2412,14 @@ msgid "Takes away the shake, the zoom and the flashes of heavy blows, and the li
 msgstr ""
 
 #: client/ui/settings_page.cc
+msgid "More contrast"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Brightens the quiet texts and lines, and puts a dark ground behind the words that lie over the world."
+msgstr ""
+
+#: client/ui/settings_page.cc
 msgid "Interface"
 msgstr "หน้าตาเกม"
 

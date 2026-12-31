@@ -35,7 +35,7 @@ TEST(Settings, KeepsThemBetweenRuns) {
              .chat_times = true,
              .hotbar = {3, 1, 2},
              .language = "ro"},
-      .access = {.less_motion = false},
+      .access = {.less_motion = false, .more_contrast = true},
       .controls = {.camera_speed = 1.5f,
                    .tilt_turned = true,
                    .run_stays = true,

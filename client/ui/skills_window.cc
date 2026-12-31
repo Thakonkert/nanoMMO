@@ -31,7 +31,8 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     front_ = learnt.empty() ? 0 : learnt.front()->id();
   }
   // The hotbar is below, except on a phone.
-  const float foot = page.max.y - (page.small ? 0.0f : Ui(110.0f));
+  const float foot =
+      page.max.y - (TouchScreen() ? 0.0f : Ui(page.small ? 150.0f : 110.0f));
   const float wide = page.wide() * 0.6f;
   ImGui::SetCursorScreenPos(page.min);
   ImGui::BeginChild("##skills", {wide, foot - page.min.y},

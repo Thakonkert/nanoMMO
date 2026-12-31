@@ -10,19 +10,28 @@
 namespace nanommo::looks {
 
 /// Final colors, which Reink() leaves unchanged. The blue of kSoot and kChalk
-/// is one step off kInk and kBone, to tell them apart.
+/// is one step off kInk and kBone, to tell them apart. Text needs 4.5:1 on
+/// kSoot, and kDust also on kPeat, see contrast_test.cc.
 inline constexpr ImU32 kSoot = IM_COL32(22, 17, 15, 255);
 inline constexpr ImU32 kPeat = IM_COL32(46, 37, 31, 255);
-inline constexpr ImU32 kDust = IM_COL32(138, 119, 98, 255);
+inline constexpr ImU32 kDust = IM_COL32(166, 143, 118, 255);
 inline constexpr ImU32 kAsh = IM_COL32(194, 176, 146, 255);
 inline constexpr ImU32 kChalk = IM_COL32(236, 224, 199, 255);
-inline constexpr ImU32 kVermilion = IM_COL32(214, 72, 44, 255);
+inline constexpr ImU32 kVermilion = IM_COL32(226, 84, 56, 255);
 /// The main button and the first letter of a story, and the button hovered.
 inline constexpr ImU32 kBlood = IM_COL32(122, 28, 22, 255);
 inline constexpr ImU32 kFreshBlood = IM_COL32(158, 38, 27, 255);
 /// The foot of the light under a ready skill, and where it dies away.
 inline constexpr ImU32 kFlame = IM_COL32(242, 138, 48, 255);
 inline constexpr ImU32 kCoal = IM_COL32(176, 44, 16, 255);
+
+/// For players who read badly in low contrast. Text gets 7:1 on kSoot, lines
+/// get darker or lighter than what is under them, and the text of the HUD
+/// stands on a solid ground.
+void SetMoreContrast(bool more);
+bool MoreContrast();
+/// The color of a text, or with MoreContrast() a brighter one.
+ImU32 Readable(ImU32 color);
 
 /// wide is in points at scale 1.
 void Hairline(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
