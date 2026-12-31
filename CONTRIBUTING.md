@@ -127,7 +127,8 @@ docker build --target lint .
 | `monitoring/` | The dashboards and alerts | [Monitoring](docs/monitoring.md) |
 
 The style is in [Code style and checks](docs/checks.md), and the reasons behind the larger choices are
-in the [decision records](docs/decisions/README.md).
+in the [decision records](docs/decisions/README.md). The [design guide](docs/design.md) has the direction of the
+look and the sound, the palettes, and what to check for a new land, monster, item, skill or window.
 
 ## Open the pull request
 

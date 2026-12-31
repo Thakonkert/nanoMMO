@@ -48,6 +48,8 @@ paths:
         anchor: with-a-coding-agent
       - label: Code style and checks
         page: checks.md
+      - label: Design guide
+        page: design.md
       - label: Ask on Discord
         url: https://discord.gg/VN4FYCXth5
       - label: Ask on Reddit

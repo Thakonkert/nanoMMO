@@ -5,6 +5,7 @@ code. These pages have the parts.
 
 | Page | What's in it |
 |---|---|
+| [Design guide](design.md) | The direction of the look, the palettes, and the limits for light and color |
 | [A frame of the client](frame.md) | The order of a frame, crowds, and the window with the numbers of a frame |
 | [Figures and moves](figures.md) | People, monsters, their weapons and cloaks, how they move, and the effects of skills |
 | [Buildings and streets](buildings.md) | Towns, with their walls, houses, fountains, bridges and gates |
