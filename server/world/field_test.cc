@@ -15,6 +15,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/testing/test_content.h"
@@ -388,6 +389,33 @@ TEST(Field, ABossThatGoesHomeStartsItsContestAgain) {
 
   Smite(world, 2, 10);
   EXPECT_EQ(world.battlefield().field()->Holder(1), kFortuna);
+}
+
+TEST(Field, ABossGoesHomeToTheTopOfItsPlatform) {
+  const nanommo::world::World map = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const int land = nanommo::BattleLand();
+  nanommo::Content content = *Field();
+  content.campus.clear_towers();
+  content.campus.mutable_points(0)->set_storey(1);
+  nanommo::World world(
+      1,
+      nanommo::Terrain(nanommo::Lands()[land].seed,
+                       nanommo::ShapeOf(map, land)),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  world.battlefield().Reset();
+  nanommo::Player attacker = Sworn(kConcordia, 4.5f);
+  attacker.storey = 1;
+  world.Join(1, attacker);
+  Smite(world, 1, 2);
+  ASSERT_LT(BossAt(world, 1).health, 100);
+
+  world.Leave(1);
+  RunFor(world, std::chrono::seconds(3));
+  EXPECT_EQ(BossAt(world, 1).health, 100);
+  EXPECT_EQ(BossAt(world, 1).storey, 1);
+  world.Join(1, attacker);
+  Smite(world, 1);
+  EXPECT_LT(BossAt(world, 1).health, 100);
 }
 
 TEST(Field, StartsAgainWithEachOpening) {

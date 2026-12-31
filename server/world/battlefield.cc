@@ -258,6 +258,7 @@ void Battlefield::Raise(const campus::Point& point, uint32_t faction) {
   Monster boss = MonsterOf(kind->second, point.x(), point.z(), point.storey());
   boss.home_x = boss.x;
   boss.home_z = boss.z;
+  boss.home_storey = boss.storey;
   boss.health = boss.max_health;
   boss.rest = RandomRest(scene_.rng());
   entt::registry& units = field_->units();
