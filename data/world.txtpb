@@ -2335,6 +2335,7 @@ lands {
     fittings { kind: TOMB x: 11.2 z: -34.8 facing: 90 }
     fittings { kind: BONES x: 14.2 z: -37.6 }
     fittings { kind: BONES x: 8.6 z: -31.8 }
+    fittings { kind: CANDLES x: 11.2 z: -34.8 up: 3.2 width: 1.2 depth: 2 }
     # The maze
     fittings { kind: TORCH x: -2.5 z: -48.6 facing: 90 up: 2.2 }
     fittings { kind: TORCH x: -12 z: -52.1 facing: 0 up: 2.2 }
