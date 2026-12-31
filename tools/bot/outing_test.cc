@@ -71,7 +71,7 @@ TEST_F(OutingTest, KeepsAGroupTogether) {
   const Terrain terrain = TerrainOf("Meadows");
   const Sights sights = In("Meadows", terrain);
   for (uint32_t number = 3; number < 102; ++number) {
-    if (SeatOf(number).group != SeatOf(number - 1).group) {
+    if (CrowdSpotOf(number).group != CrowdSpotOf(number - 1).group) {
       continue;
     }
     for (uint32_t turn = 0; turn < 20; ++turn) {
@@ -100,7 +100,7 @@ TEST_F(OutingTest, SpendsTurnsInTheLandsNextToItsOwn) {
     for (uint32_t turn = 0; turn < 30; ++turn) {
       const int land = LandOfTurn(meadows, number, turn);
       ++turns[land];
-      if (SeatOf(number).group == SeatOf(number + 1).group) {
+      if (CrowdSpotOf(number).group == CrowdSpotOf(number + 1).group) {
         EXPECT_EQ(LandOfTurn(meadows, number + 1, turn), land);
       }
     }

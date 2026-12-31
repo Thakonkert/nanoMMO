@@ -21,6 +21,7 @@
 #include "asio/steady_timer.hpp"
 
 #include "common/content/content.h"
+#include "common/content/seats.h"
 #include "common/protocol/framing.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
@@ -37,6 +38,7 @@
 #include "tools/bot/gather.h"
 #include "tools/bot/outing.h"
 #include "tools/bot/quests.h"
+#include "tools/bot/seat_search.h"
 #include "tools/bot/wander.h"
 #include "tools/bot/war.h"
 
@@ -165,6 +167,7 @@ class Bot {
   void Stroll();
   void GoToWar(const protocol::World& seen);
   void Beside(const protocol::Player& them);
+  void TakeSeat(const Seat& seat);
   /// False during a guild war or a faction battle, which need all followers.
   bool GoesAbout(std::chrono::steady_clock::time_point now) const;
   void GoAbout();
@@ -284,6 +287,7 @@ class Bot {
   Place last_seen_;
   uint32_t last_land_ = 0;
   Follower crowd_;
+  SeatSearch seat_search_;
   Escort escort_;
   /// Place in the wing of those who fly along.
   std::optional<uint32_t> wing_;

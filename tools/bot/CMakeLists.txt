@@ -15,6 +15,7 @@ add_library(nanommo_bot_core
   gather.cc
   outing.cc
   quests.cc
+  seat_search.cc
   wander.cc
   war.cc
 )
@@ -42,6 +43,7 @@ add_executable(nanommo_bot_tests
   gather_test.cc
   outing_test.cc
   quests_test.cc
+  seat_search_test.cc
   town_commands_test.cc
   wander_test.cc
   war_test.cc

@@ -14,7 +14,8 @@
 namespace nanommo {
 
 /// Sunflower spiral, golden angle between places, for the even crowd of
-/// tools/bench/network. The hundredth is 15 m out. See SeatOf() for the bots.
+/// tools/bench/network. The hundredth is 15 m out. See CrowdSpotOf() for the
+/// bots.
 Place FollowPlace(uint32_t number, float x, float z);
 
 struct KeepingUp {
