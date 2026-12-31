@@ -393,6 +393,10 @@ else()
   add_compile_options(-Wall -Wextra -Wpedantic)
   # Designated initializers omit fields on purpose.
   add_compile_options(-Wno-missing-field-initializers)
+  # An error with GCC, where Clang only warns.
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Werror=reorder-init-list>)
+  endif()
 endif()
 
 option(NANOMMO_COVERAGE "Count the lines the tests run, with Clang" OFF)
