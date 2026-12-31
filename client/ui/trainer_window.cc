@@ -46,7 +46,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
   ImGui::Separator();
   std::optional<protocol::Learn> learn;
   {
-    Shelf shelf(count);
+    Shelf shelf(count, 3);
     for (const uint32_t id : teaches_) {
       const skills::Skill& skill = skills_.by_id.at(id);
       ImGui::PushID(static_cast<int>(id));
@@ -55,7 +55,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
       looks::DrawSkillBlock(ImGui::GetWindowDrawList(), at,
                             {at.x + side, at.y + side},
                             {.figure = looks::FigureOf(skill.look())}, 0);
-      shelf.Describe(NameOf(skill), SkillLine(skill));
+      shelf.Describe(NameOf(skill), SkillText(skill));
       if (std::ranges::find(world.skills(), id) != world.skills().end()) {
         shelf.Note(Tr("Known"));
       } else if (level < static_cast<int>(skill.level())) {

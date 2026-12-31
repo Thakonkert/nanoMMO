@@ -154,7 +154,7 @@ float SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
                   {page.min.x, y}, looks::kChalk, NameOf(*skill), page.wide());
   y += Ui(6.0f);
   y += looks::Say(draw, fonts.text, Ui(19.0f), {page.min.x, y}, looks::kChalk,
-                  SkillLine(*skill), page.wide());
+                  SkillText(*skill), page.wide());
   const std::optional<std::string> key = hotbar.KeyOf(front_);
   if (page.small) {
     if (key) {

@@ -410,6 +410,13 @@ message Cast {
 }
 
 message Skill {
+  // How the weapons are held, see GripOf().
+  enum Grip {
+    ANY = 0;
+    TWO_HANDED = 1;
+    // A one-handed weapon in each hand.
+    PAIR = 2;
+  }
   // From 1. Stored in saves, not to be reused.
   uint32 id = 1;
   string name = 2;
@@ -422,6 +429,8 @@ message Skill {
   uint32 window_ms = 8;
   // Ids of removed skills. A player who knew one has this skill instead.
   repeated uint32 replaces = 9;
+  // The server refuses the skill with other weapons.
+  Grip grip = 10;
 }
 
 // Multipliers of a designed skill. 0 means 1.

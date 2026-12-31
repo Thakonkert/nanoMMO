@@ -39,6 +39,8 @@ An item with `two_handed` in its `equip` is worn in the main hand and takes the 
   two-handed weapon there (`Inventory::Move`). The move is refused when the bag has no slot for it.
 - The empty slot of the off hand shows the weapon faded, and its tooltip says that it takes both hands.
 - The other weapons are one-handed and go with a shield or a second weapon, the Spear among them.
+- Two skills work with a two-handed weapon alone, and two with a weapon in each hand
+  ([Weapons that a skill takes](skills.md#weapons-that-a-skill-takes)).
 - A character saved with a shield or a second weapon beside one of the three has it moved to the bag on joining
   (`Inventory::FreeOffHand`). It stays worn until the bag has a slot for it.
 - The left hand holds the weapon at the `second_grip` of its look ([Weapons](figures.md#weapons)).

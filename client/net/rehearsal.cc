@@ -13,7 +13,9 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 
+#include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "common/content/grip.h"
 #include "common/content/skills.h"
 #include "common/protocol/places.h"
 #include "server/net/shown.h"
@@ -164,6 +166,9 @@ absl::Status Rehearsal::Begin(Place at, uint32_t target,
   if (fights && strikes && held == nullptr) {
     return absl::FailedPreconditionError(
         Tr("That takes a weapon in the main hand."));
+  }
+  if (casts && skill != nullptr && !FitsGrip(*skill, character().stats.grip)) {
+    return absl::FailedPreconditionError(RuleOf(skill->grip()));
   }
   if (casts) {
     world_->UseSkill(kId, which);

@@ -28,7 +28,12 @@ struct DraggedSkill {
   ImVec2 grab;
 };
 
-std::string SkillLine(const skills::Skill& skill);
+/// What the skill does, and then the weapons that it takes, if it asks for
+/// some.
+std::vector<std::string> SkillLines(const skills::Skill& skill);
+
+/// The lines as one paragraph.
+std::string SkillText(const skills::Skill& skill);
 
 /// skill is nullptr for an empty slot or a skill the character doesn't have.
 struct HotbarSlot {
@@ -36,6 +41,8 @@ struct HotbarSlot {
   /// The basic attack.
   bool swing = false;
   bool no_target = false;
+  /// The server would refuse it with the weapons held.
+  bool wrong_grip = false;
   /// Remaining cooldown in milliseconds, 0 if ready.
   uint32_t cooling = 0;
 };
@@ -75,6 +82,9 @@ class Hotbar {
   void Add(uint32_t skill);
 
   void Remove(int slot);
+
+  /// How the character holds its weapons, for the next Slots().
+  void Hold(skills::Skill::Grip grip) { grip_ = grip; }
 
   /// All kMostSlots. A hostile player counts as a target.
   std::vector<HotbarSlot> Slots(const std::vector<Figure>& figures,
@@ -124,6 +134,7 @@ class Hotbar {
   const SkillTable* skills_;
   std::set<uint32_t> barred_;
   uint32_t attack_ = 0;
+  skills::Skill::Grip grip_ = skills::Skill::ANY;
   // The slot.
   std::optional<int> attack_key_;
   std::array<uint32_t, kMostSlots> slots_{};

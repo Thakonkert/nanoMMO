@@ -139,6 +139,14 @@ msgstr ""
 msgid "nowhere"
 msgstr ""
 
+#: client/i18n/names.cc
+msgid "Takes a weapon held in both hands."
+msgstr ""
+
+#: client/i18n/names.cc
+msgid "Takes a weapon in each hand."
+msgstr ""
+
 #: client/i18n/names.cc server/world/professions.cc
 msgid "Weaponsmithing"
 msgstr ""
@@ -3912,6 +3920,14 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "$0 rolls $1 (1 to $2)."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "$0 takes a weapon in each hand."
+msgstr ""
+
+#: server/world/world_combat.cc
+msgid "$0 takes a weapon held in both hands."
 msgstr ""
 
 #: server/world/world_combat.cc

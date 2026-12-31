@@ -31,6 +31,7 @@ struct Stats {
   int health = 0;
   int armour = 0;
   const items::Weapon* weapon = nullptr;
+  skills::Skill::Grip grip = skills::Skill::ANY;
   Pace pace;
 };
 

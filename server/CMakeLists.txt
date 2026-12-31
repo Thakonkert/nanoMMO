@@ -182,6 +182,7 @@ add_executable(nanommo_server_tests
   world/field_test.cc
   world/fishing_test.cc
   world/flight_test.cc
+  world/grip_test.cc
   world/harvest_test.cc
   world/history_test.cc
   world/houses_test.cc

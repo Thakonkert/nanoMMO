@@ -400,11 +400,12 @@ skills {
   name: "Earthsplitter"
   level: 1
   cooldown_ms: 15000
+  grip: TWO_HANDED
   effect {
     cast_ms: 2020
     hit_ms: 1100
     reach: 3.5
-    damage: 40
+    damage: 48
     all: true
     push: 0.8
   }
@@ -1748,10 +1749,11 @@ skills {
   name: "Skyrend"
   level: 1
   cooldown_ms: 18000
+  grip: TWO_HANDED
   effect {
     cast_ms: 2300
     reach: 3
-    damage: 70
+    damage: 84
     all: true
     arc: 140
     blows { at_ms: 430 push: 0.1 lift: 2.4 }
@@ -1960,10 +1962,11 @@ skills {
   name: "Tempest Flurry"
   level: 1
   cooldown_ms: 16000
+  grip: PAIR
   effect {
     cast_ms: 2400
     reach: 2.4
-    damage: 72
+    damage: 86
     blows { at_ms: 300 }
     blows { at_ms: 430 }
     blows { at_ms: 560 }
@@ -1991,7 +1994,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -150 roll: -35 }
         turns { joint: RIGHT_FOREARM pitch: -40 }
         turns { joint: RIGHT_HAND pitch: 70 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 25 }
+        turns { joint: LEFT_ARM pitch: -60 roll: -25 }
+        turns { joint: LEFT_FOREARM pitch: -50 }
+        turns { bone: "LeftHand" pitch: 60 }
         turns { joint: RIGHT_LEG pitch: -25 }
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_LEG pitch: 10 }
@@ -2005,7 +2010,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -45 roll: 55 }
         turns { joint: RIGHT_FOREARM pitch: -15 }
         turns { joint: RIGHT_HAND pitch: 75 }
-        turns { joint: LEFT_ARM pitch: 20 roll: 35 }
+        turns { joint: LEFT_ARM pitch: -150 roll: 35 }
+        turns { joint: LEFT_FOREARM pitch: -40 }
+        turns { bone: "LeftHand" pitch: 70 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 55 }
         turns { joint: LEFT_LEG pitch: 30 }
@@ -2019,7 +2026,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -150 roll: -35 }
         turns { joint: RIGHT_FOREARM pitch: -40 }
         turns { joint: RIGHT_HAND pitch: 70 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 25 }
+        turns { joint: LEFT_ARM pitch: -45 roll: -55 }
+        turns { joint: LEFT_FOREARM pitch: -15 }
+        turns { bone: "LeftHand" pitch: 75 }
         turns { joint: RIGHT_LEG pitch: -25 }
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_LEG pitch: 10 }
@@ -2033,7 +2042,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -72 roll: 72 }
         turns { joint: RIGHT_FOREARM pitch: -20 }
         turns { joint: RIGHT_HAND pitch: 80 }
-        turns { joint: LEFT_ARM pitch: 10 roll: 35 }
+        turns { joint: LEFT_ARM pitch: -75 roll: 85 }
+        turns { joint: LEFT_FOREARM pitch: 0 }
+        turns { bone: "LeftHand" pitch: 80 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 55 }
         turns { joint: LEFT_LEG pitch: 30 }
@@ -2047,7 +2058,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -75 roll: -85 }
         turns { joint: RIGHT_FOREARM }
         turns { joint: RIGHT_HAND pitch: 80 }
-        turns { joint: LEFT_ARM roll: 45 }
+        turns { joint: LEFT_ARM pitch: -72 roll: -72 }
+        turns { joint: LEFT_FOREARM pitch: -20 }
+        turns { bone: "LeftHand" pitch: 80 }
         turns { joint: RIGHT_LEG pitch: -25 }
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_LEG pitch: 10 }
@@ -2061,7 +2074,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -45 roll: 55 }
         turns { joint: RIGHT_FOREARM pitch: -15 }
         turns { joint: RIGHT_HAND pitch: 75 }
-        turns { joint: LEFT_ARM pitch: 20 roll: 35 }
+        turns { joint: LEFT_ARM pitch: -150 roll: 35 }
+        turns { joint: LEFT_FOREARM pitch: -40 }
+        turns { bone: "LeftHand" pitch: 70 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 55 }
         turns { joint: LEFT_LEG pitch: 30 }
@@ -2075,7 +2090,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -150 roll: -35 }
         turns { joint: RIGHT_FOREARM pitch: -40 }
         turns { joint: RIGHT_HAND pitch: 70 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 25 }
+        turns { joint: LEFT_ARM pitch: -45 roll: -55 }
+        turns { joint: LEFT_FOREARM pitch: -15 }
+        turns { bone: "LeftHand" pitch: 75 }
         turns { joint: RIGHT_LEG pitch: -25 }
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_LEG pitch: 10 }
@@ -2089,7 +2106,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -72 roll: 72 }
         turns { joint: RIGHT_FOREARM pitch: -20 }
         turns { joint: RIGHT_HAND pitch: 80 }
-        turns { joint: LEFT_ARM pitch: 10 roll: 35 }
+        turns { joint: LEFT_ARM pitch: -75 roll: 85 }
+        turns { joint: LEFT_FOREARM pitch: 0 }
+        turns { bone: "LeftHand" pitch: 80 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 55 }
         turns { joint: LEFT_LEG pitch: 30 }
@@ -2103,7 +2122,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -75 roll: -85 }
         turns { joint: RIGHT_FOREARM }
         turns { joint: RIGHT_HAND pitch: 80 }
-        turns { joint: LEFT_ARM roll: 45 }
+        turns { joint: LEFT_ARM pitch: -72 roll: -72 }
+        turns { joint: LEFT_FOREARM pitch: -20 }
+        turns { bone: "LeftHand" pitch: 80 }
         turns { joint: RIGHT_LEG pitch: -25 }
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_LEG pitch: 10 }
@@ -2113,10 +2134,12 @@ skills {
         at_ms: 1400
         ease: GATHER
         lift: -0.1
-        turns { joint: CHEST yaw: -40 }
+        turns { joint: CHEST pitch: -4 }
         turns { joint: RIGHT_ARM pitch: 30 }
         turns { joint: RIGHT_FOREARM pitch: -100 }
-        turns { joint: LEFT_ARM pitch: -50 }
+        turns { joint: LEFT_ARM pitch: 30 }
+        turns { joint: LEFT_FOREARM pitch: -100 }
+        turns { bone: "LeftHand" pitch: 0 }
         turns { joint: RIGHT_LEG pitch: -25 }
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_LEG pitch: 10 }
@@ -2126,11 +2149,13 @@ skills {
         at_ms: 1520
         ease: SNAP
         lift: -0.16
-        turns { joint: CHEST pitch: 15 yaw: 20 }
-        turns { joint: RIGHT_ARM pitch: -88 }
+        turns { joint: CHEST pitch: 18 }
+        turns { joint: RIGHT_ARM pitch: -88 roll: 10 }
         turns { joint: RIGHT_FOREARM pitch: -5 }
         turns { joint: RIGHT_HAND pitch: 78 }
-        turns { joint: LEFT_ARM pitch: 45 }
+        turns { joint: LEFT_ARM pitch: -88 roll: -10 }
+        turns { joint: LEFT_FOREARM pitch: -5 }
+        turns { bone: "LeftHand" pitch: 78 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 55 }
         turns { joint: LEFT_LEG pitch: 30 }
@@ -2139,11 +2164,13 @@ skills {
       keys {
         at_ms: 1900
         lift: -0.14
-        turns { joint: CHEST pitch: 12 yaw: 15 }
-        turns { joint: RIGHT_ARM pitch: -82 }
+        turns { joint: CHEST pitch: 14 }
+        turns { joint: RIGHT_ARM pitch: -82 roll: 10 }
         turns { joint: RIGHT_FOREARM pitch: -10 }
         turns { joint: RIGHT_HAND pitch: 72 }
-        turns { joint: LEFT_ARM pitch: 35 }
+        turns { joint: LEFT_ARM pitch: -82 roll: -10 }
+        turns { joint: LEFT_FOREARM pitch: -10 }
+        turns { bone: "LeftHand" pitch: 72 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 55 }
         turns { joint: LEFT_LEG pitch: 30 }
@@ -7792,10 +7819,11 @@ skills {
   name: "Woodpecker"
   level: 1
   cooldown_ms: 14000
+  grip: PAIR
   effect {
     cast_ms: 2370
     reach: 2.4
-    damage: 60
+    damage: 72
     blows { at_ms: 340 }
     blows { at_ms: 450 }
     blows { at_ms: 560 }
@@ -7820,8 +7848,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: 32 yaw: 45 }
         turns { joint: RIGHT_FOREARM pitch: -108 }
         turns { joint: RIGHT_HAND pitch: 74 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 35 }
-        turns { joint: LEFT_FOREARM pitch: -40 }
+        turns { joint: LEFT_ARM pitch: -60 roll: -20 }
+        turns { joint: LEFT_FOREARM pitch: -60 }
+        turns { bone: "LeftHand" pitch: 70 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 60 }
         turns { joint: LEFT_LEG pitch: 28 }
@@ -7836,24 +7865,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -106 yaw: 1 }
         turns { joint: RIGHT_FOREARM pitch: -4 }
         turns { joint: RIGHT_HAND pitch: 105 }
-        turns { joint: LEFT_ARM pitch: -10 roll: 40 }
-        turns { joint: LEFT_FOREARM pitch: -30 }
-        turns { joint: RIGHT_LEG pitch: -50 }
-        turns { joint: RIGHT_KNEE pitch: 60 }
-        turns { joint: LEFT_LEG pitch: 28 }
-        turns { joint: LEFT_KNEE pitch: 30 }
-      }
-      keys {
-        at_ms: 395
-        ease: SNAP
-        lift: -0.2
-        ahead: 0.0
-        turns { joint: CHEST pitch: 10 yaw: -18 }
-        turns { joint: RIGHT_ARM pitch: 32 yaw: 33 }
-        turns { joint: RIGHT_FOREARM pitch: -108 }
-        turns { joint: RIGHT_HAND pitch: 73 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 35 }
-        turns { joint: LEFT_FOREARM pitch: -40 }
+        turns { joint: LEFT_ARM pitch: 32 yaw: -33 }
+        turns { joint: LEFT_FOREARM pitch: -108 }
+        turns { bone: "LeftHand" pitch: 73 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 60 }
         turns { joint: LEFT_LEG pitch: 28 }
@@ -7864,28 +7878,13 @@ skills {
         ease: SNAP
         lift: -0.22
         ahead: 0.16
-        turns { joint: CHEST pitch: 12 yaw: 26 }
-        turns { joint: RIGHT_ARM pitch: -114 yaw: 1 }
-        turns { joint: RIGHT_FOREARM pitch: -4 }
-        turns { joint: RIGHT_HAND pitch: 113 }
-        turns { joint: LEFT_ARM pitch: -10 roll: 40 }
-        turns { joint: LEFT_FOREARM pitch: -30 }
-        turns { joint: RIGHT_LEG pitch: -50 }
-        turns { joint: RIGHT_KNEE pitch: 60 }
-        turns { joint: LEFT_LEG pitch: 28 }
-        turns { joint: LEFT_KNEE pitch: 30 }
-      }
-      keys {
-        at_ms: 505
-        ease: SNAP
-        lift: -0.2
-        ahead: 0.0
-        turns { joint: CHEST pitch: 10 yaw: -18 }
+        turns { joint: CHEST pitch: 12 yaw: -26 }
         turns { joint: RIGHT_ARM pitch: 32 yaw: 33 }
         turns { joint: RIGHT_FOREARM pitch: -108 }
         turns { joint: RIGHT_HAND pitch: 73 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 35 }
-        turns { joint: LEFT_FOREARM pitch: -40 }
+        turns { joint: LEFT_ARM pitch: -114 yaw: -1 }
+        turns { joint: LEFT_FOREARM pitch: -4 }
+        turns { bone: "LeftHand" pitch: 113 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 60 }
         turns { joint: LEFT_LEG pitch: 28 }
@@ -7900,24 +7899,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -99 yaw: 1 }
         turns { joint: RIGHT_FOREARM pitch: -4 }
         turns { joint: RIGHT_HAND pitch: 98 }
-        turns { joint: LEFT_ARM pitch: -10 roll: 40 }
-        turns { joint: LEFT_FOREARM pitch: -30 }
-        turns { joint: RIGHT_LEG pitch: -50 }
-        turns { joint: RIGHT_KNEE pitch: 60 }
-        turns { joint: LEFT_LEG pitch: 28 }
-        turns { joint: LEFT_KNEE pitch: 30 }
-      }
-      keys {
-        at_ms: 615
-        ease: SNAP
-        lift: -0.2
-        ahead: 0.0
-        turns { joint: CHEST pitch: 10 yaw: -18 }
-        turns { joint: RIGHT_ARM pitch: 32 yaw: 33 }
-        turns { joint: RIGHT_FOREARM pitch: -108 }
-        turns { joint: RIGHT_HAND pitch: 73 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 35 }
-        turns { joint: LEFT_FOREARM pitch: -40 }
+        turns { joint: LEFT_ARM pitch: 32 yaw: -33 }
+        turns { joint: LEFT_FOREARM pitch: -108 }
+        turns { bone: "LeftHand" pitch: 73 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 60 }
         turns { joint: LEFT_LEG pitch: 28 }
@@ -7928,28 +7912,13 @@ skills {
         ease: SNAP
         lift: -0.22
         ahead: 0.16
-        turns { joint: CHEST pitch: 12 yaw: 26 }
-        turns { joint: RIGHT_ARM pitch: -111 yaw: 1 }
-        turns { joint: RIGHT_FOREARM pitch: -4 }
-        turns { joint: RIGHT_HAND pitch: 110 }
-        turns { joint: LEFT_ARM pitch: -10 roll: 40 }
-        turns { joint: LEFT_FOREARM pitch: -30 }
-        turns { joint: RIGHT_LEG pitch: -50 }
-        turns { joint: RIGHT_KNEE pitch: 60 }
-        turns { joint: LEFT_LEG pitch: 28 }
-        turns { joint: LEFT_KNEE pitch: 30 }
-      }
-      keys {
-        at_ms: 725
-        ease: SNAP
-        lift: -0.2
-        ahead: 0.0
-        turns { joint: CHEST pitch: 10 yaw: -18 }
+        turns { joint: CHEST pitch: 12 yaw: -26 }
         turns { joint: RIGHT_ARM pitch: 32 yaw: 33 }
         turns { joint: RIGHT_FOREARM pitch: -108 }
         turns { joint: RIGHT_HAND pitch: 73 }
-        turns { joint: LEFT_ARM pitch: -30 roll: 35 }
-        turns { joint: LEFT_FOREARM pitch: -40 }
+        turns { joint: LEFT_ARM pitch: -111 yaw: -1 }
+        turns { joint: LEFT_FOREARM pitch: -4 }
+        turns { bone: "LeftHand" pitch: 110 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 60 }
         turns { joint: LEFT_LEG pitch: 28 }
@@ -7964,8 +7933,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: -103 yaw: 1 }
         turns { joint: RIGHT_FOREARM pitch: -4 }
         turns { joint: RIGHT_HAND pitch: 102 }
-        turns { joint: LEFT_ARM pitch: -10 roll: 40 }
-        turns { joint: LEFT_FOREARM pitch: -30 }
+        turns { joint: LEFT_ARM pitch: 32 yaw: -33 }
+        turns { joint: LEFT_FOREARM pitch: -108 }
+        turns { bone: "LeftHand" pitch: 73 }
         turns { joint: RIGHT_LEG pitch: -50 }
         turns { joint: RIGHT_KNEE pitch: 60 }
         turns { joint: LEFT_LEG pitch: 28 }
@@ -7980,7 +7950,9 @@ skills {
         turns { joint: RIGHT_ARM pitch: 45 yaw: 66 }
         turns { joint: RIGHT_FOREARM pitch: -110 }
         turns { joint: RIGHT_HAND pitch: 56 }
-        turns { joint: LEFT_ARM pitch: -80 roll: 10 }
+        turns { joint: LEFT_ARM pitch: -80 roll: -10 }
+        turns { joint: LEFT_FOREARM pitch: -30 }
+        turns { bone: "LeftHand" pitch: 80 }
         turns { joint: RIGHT_LEG pitch: -30 }
         turns { joint: RIGHT_KNEE pitch: 60 }
         turns { joint: LEFT_LEG pitch: 20 }
@@ -7997,6 +7969,8 @@ skills {
         turns { joint: RIGHT_FOREARM pitch: -4 }
         turns { joint: RIGHT_HAND pitch: 106 }
         turns { joint: LEFT_ARM pitch: 50 roll: 30 }
+        turns { joint: LEFT_FOREARM pitch: -10 }
+        turns { bone: "LeftHand" pitch: 40 }
         turns { joint: RIGHT_LEG pitch: -70 }
         turns { joint: RIGHT_KNEE pitch: 75 }
         turns { joint: LEFT_LEG pitch: 45 }

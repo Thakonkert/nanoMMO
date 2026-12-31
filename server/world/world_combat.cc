@@ -9,6 +9,7 @@
 
 #include "absl/strings/ascii.h"
 
+#include "common/content/grip.h"
 #include "common/content/skills.h"
 #include "common/protocol/messages.h"
 #include "server/world/field.h"
@@ -36,6 +37,12 @@ bool InArc(const Player& player, const Unit& unit, float arc) {
 bool FallenTo(const Monster& monster, const monsters::Phase& phase) {
   return monster.health * 100 <=
          monster.max_health * static_cast<int>(phase.health());
+}
+
+Sentence GripAsked(const skills::Skill& skill) {
+  return skill.grip() == skills::Skill::PAIR
+             ? Msg("$0 takes a weapon in each hand.", Of(skill))
+             : Msg("$0 takes a weapon held in both hands.", Of(skill));
 }
 
 }  // namespace
@@ -95,6 +102,12 @@ void World::UseSkill(uint32_t id, uint32_t skill) {
   if (const absl::Status stands = Stands(ground(), found->second);
       skill != 0 && !stands.ok()) {
     scene_.Refuse(id, SentenceOf(stands));
+    return;
+  }
+  const skills::Skill* wanted = FindSkill(scene_.content().skills, skill);
+  if (wanted != nullptr && found->second.skills.contains(skill) &&
+      !FitsGrip(*wanted, found->second.stats.grip)) {
+    scene_.Refuse(id, GripAsked(*wanted));
     return;
   }
   found->second.input_skill = skill;
@@ -168,7 +181,8 @@ const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
     return nullptr;
   }
   const skills::Effect& effect = found->effect();
-  if ((effect.weapon() && player.stats.weapon == nullptr) ||
+  if (!FitsGrip(*found, player.stats.grip) ||
+      (effect.weapon() && player.stats.weapon == nullptr) ||
       (NeedsTarget(effect) && !Target(player, kAnyDistance).has_value())) {
     return nullptr;
   }

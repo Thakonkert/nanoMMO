@@ -9,6 +9,7 @@
 #include <span>
 #include <vector>
 
+#include "common/content/grip.h"
 #include "common/content/skills.h"
 
 namespace nanommo {
@@ -44,7 +45,7 @@ uint32_t ChooseSkill(const Content& content, std::span<const uint32_t> known,
   for (const uint32_t id : known) {
     const skills::Skill* skill = FindSkill(content.skills, id);
     if (skill != nullptr && !cooldowns.contains(id) &&
-        Suits(skill->effect(), bout)) {
+        FitsGrip(*skill, bout.grip) && Suits(skill->effect(), bout)) {
       ready.push_back(id);
     }
   }
