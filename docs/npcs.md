@@ -64,7 +64,8 @@ silhouette and two or three colors, in place of one shirt in different dyes.
 | Farmer | Straw Hat, Linen Shirt | A yellow brim |
 | Villager | Wool Smock | A blue skirt with a pinafore |
 
-- The clothes are items 79 to 87 in `data/items.txtpb`. They have no place in a shop or among the loot yet.
+- The clothes are items 79 to 87 in `data/items.txtpb`. They have no place in a shop or among the loot yet,
+  and the [content graph](content.md#checked-as-a-graph) accepts them because an NPC wears them.
 - The long ones are shells whose rings follow the thighs and the shins (`with` and `split` of a `Ring`), which
   opens a robe with each step.
 - The centers of a shell's rings set the direction it stands in, and rings lie across it. A slant between two
