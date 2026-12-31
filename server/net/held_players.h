@@ -38,6 +38,9 @@ Progress ProgressOf(const Player& player, const Return* back);
 /// leases and passes them to another instance.
 class HeldPlayers {
  public:
+  /// A second of ticks, which is how often Redis writes its log to the disk.
+  static constexpr uint32_t kPlaceTicks = 20;
+
   HeldPlayers(std::string world, PlayerCache& players, Tokens& tokens,
               Copies& copies, Clients& clients, Metrics& metrics);
 
@@ -62,7 +65,12 @@ class HeldPlayers {
       const std::optional<Traded>& traded = std::nullopt,
       const std::vector<WarKill>& kills = {});
 
-  void SaveChanged(const std::vector<WarKill>& kills = {});
+  /// Saves what a tick changed. A change of place alone waits for the
+  /// turn of the player, which comes once in kPlaceTicks.
+  void SaveTick(const std::vector<WarKill>& kills);
+
+  /// Saves all changes, as before a handover.
+  void SaveAll();
 
   void RenewLeases();
 
@@ -75,7 +83,14 @@ class HeldPlayers {
            uint16_t port);
 
  private:
+  enum class Places { kNow, kInTurn };
+
   const Return* ReturnOf(uint32_t id) const;
+  absl::StatusOr<std::set<uint32_t>> SaveIf(Places places,
+                                            const std::vector<uint32_t>& ids,
+                                            const std::optional<Traded>& traded,
+                                            const std::vector<WarKill>& kills);
+  void SaveEveryone(Places places, const std::vector<WarKill>& kills);
 
   std::string world_;
   PlayerCache& players_;
@@ -87,6 +102,7 @@ class HeldPlayers {
   std::map<uint32_t, Progress> saved_;
   std::map<uint32_t, std::function<void()>> founding_;
   std::map<uint32_t, Return> returns_;
+  uint32_t tick_ = 0;
   std::chrono::steady_clock::time_point renewed_;
 };
 

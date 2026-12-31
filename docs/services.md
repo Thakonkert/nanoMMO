@@ -38,7 +38,7 @@ them the monsters, the storage and the programs that run beside the worlds.
 3. `Copies::Step` moves the lands on, which is where movement, fights and monsters happen, by the rules in
    [the parts of a world](#the-parts-of-a-world).
 4. The notices that came out of the step go to their players, and the events go to Redis.
-5. `HeldPlayers::SaveChanged` saves the players who changed, and `RenewLeases` keeps them on this instance.
+5. `HeldPlayers::SaveTick` saves the players who changed, and `RenewLeases` keeps them on this instance.
 6. `Snapshots` sends the units in view, before the messages of `Updates`, `ChatService`, `GuildService`,
    `FriendService` and `PartyService`, because a client has to know a unit before it hears of what happened to it.
 

@@ -26,6 +26,16 @@ namespace {
 // The lease TTL is 10 s, which leaves room for failed renewals.
 constexpr std::chrono::seconds kRenewEvery{1};
 
+bool OnlyMoved(Progress& now, const Progress& saved) {
+  // In place, since a copy of the skills and quests costs more.
+  const Coordinate x = std::exchange(now.x, saved.x);
+  const Coordinate z = std::exchange(now.z, saved.z);
+  const bool same = now == saved;
+  now.x = x;
+  now.z = z;
+  return same;
+}
+
 }  // namespace
 
 Progress ProgressOf(const Player& player, const Return* back) {
@@ -132,7 +142,15 @@ std::vector<uint32_t> HeldPlayers::Ids() const {
   return ids;
 }
 
-void HeldPlayers::SaveChanged(const std::vector<WarKill>& kills) {
+void HeldPlayers::SaveTick(const std::vector<WarKill>& kills) {
+  ++tick_;
+  SaveEveryone(Places::kInTurn, kills);
+}
+
+void HeldPlayers::SaveAll() { SaveEveryone(Places::kNow, {}); }
+
+void HeldPlayers::SaveEveryone(Places places,
+                               const std::vector<WarKill>& kills) {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
   std::vector<uint32_t> everyone;
@@ -143,9 +161,9 @@ void HeldPlayers::SaveChanged(const std::vector<WarKill>& kills) {
   }
   // Save writes nothing if a lease is lost. Drop those players and retry.
   for (absl::StatusOr<std::set<uint32_t>> lost =
-           Save(everyone, std::nullopt, kills);
+           SaveIf(places, everyone, std::nullopt, kills);
        lost.ok() && !lost->empty();
-       lost = Save(everyone, std::nullopt, kills)) {
+       lost = SaveIf(places, everyone, std::nullopt, kills)) {
     for (const uint32_t id : *lost) {
       Drop(id, "lease", "their lease isn't this instance's any more");
     }
@@ -181,6 +199,12 @@ void HeldPlayers::RenewLeases() {
 absl::StatusOr<std::set<uint32_t>> HeldPlayers::Save(
     const std::vector<uint32_t>& ids, const std::optional<Traded>& traded,
     const std::vector<WarKill>& kills) {
+  return SaveIf(Places::kNow, ids, traded, kills);
+}
+
+absl::StatusOr<std::set<uint32_t>> HeldPlayers::SaveIf(
+    Places places, const std::vector<uint32_t>& ids,
+    const std::optional<Traded>& traded, const std::vector<WarKill>& kills) {
   std::map<uint32_t, Progress> changed;
   std::map<uint32_t, protocol::Inventory> bags;
   std::map<uint32_t, std::string> leases;
@@ -190,15 +214,19 @@ absl::StatusOr<std::set<uint32_t>> HeldPlayers::Save(
       continue;
     }
     const Player& player = copies_.PlayerOf(id);
-    const Progress progress = ProgressOf(player, ReturnOf(id));
-    if (progress != saved_[id]) {
-      // Skip the bag unless its revision changed.
-      if (progress.items_revision != saved_[id].items_revision) {
-        bags[id] = player.inventory.items();
-      }
-      changed[id] = progress;
-      leases[id] = lease->second;
+    const Progress& saved = saved_[id];
+    Progress progress = ProgressOf(player, ReturnOf(id));
+    const bool waits =
+        places == Places::kInTurn && (tick_ + id) % kPlaceTicks != 0;
+    if (progress == saved || (waits && OnlyMoved(progress, saved))) {
+      continue;
     }
+    // Skip the bag unless its revision changed.
+    if (progress.items_revision != saved.items_revision) {
+      bags[id] = player.inventory.items();
+    }
+    changed[id] = std::move(progress);
+    leases[id] = lease->second;
   }
   const absl::StatusOr<std::set<uint32_t>> lost =
       players_.Save(world_, changed, bags, leases, traded, kills);

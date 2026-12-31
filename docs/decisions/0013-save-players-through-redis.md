@@ -36,8 +36,8 @@ crash, and took the tick past its 50 ms at about fifty players.
 
 ## Consequences
 
-- A crash of the game server costs at most the tick it happened in, and one of Redis, or of the
-  machine, about a second ([Saving players](../saving.md)).
+- A crash of the game server costs at most the tick it happened in and a second of walking, and one
+  of Redis, or of the machine, about a second ([Saving players](../saving.md)).
 - Saving takes a few milliseconds a tick with hundreds of players, and the server keeps up with as
   many as it did without saving.
 - MySQL, and the website's rankings, are up to about five seconds behind the game.

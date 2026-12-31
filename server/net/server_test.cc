@@ -22,6 +22,7 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
+#include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
@@ -709,6 +710,40 @@ TEST_F(ServerTest, PlayersWhoShareADungeonAreInAParty) {
   }));
   Settle();
   EXPECT_EQ(bob.party().members_size(), 0);
+}
+
+TEST_F(ServerTest, SavesAWalkOnceASecondAndWhenThePlayerLeaves) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  const auto saved_x = [&] {
+    int millimetres = 0;
+    EXPECT_TRUE(absl::SimpleAtoi(
+        redis_
+            ->Command(
+                {"HGET", absl::StrCat("player:", world_, ":", alice_), "x_mm"})
+            .value_or("0"),
+        &millimetres));
+    return millimetres;
+  };
+
+  nanommo::protocol::Input east;
+  east.set_x(1.0f);
+  alice.Send(east);
+  std::set<int> saved;
+  std::set<float> seen;
+  ASSERT_TRUE(RunUntil([&] {
+    seen.insert(PlaceOf(alice, alice_)->x);
+    if (seen.size() > 1) {
+      saved.insert(saved_x());
+    }
+    return seen.size() > 45;
+  }));
+  EXPECT_GE(saved.size(), 2u);
+  EXPECT_LE(saved.size(), 4u);
+
+  alice.Leave();
+  ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
+  EXPECT_GE(saved_x(), static_cast<int>(1000.0f * *seen.rbegin()) - 10);
 }
 
 TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
@@ -1501,12 +1536,13 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
   alice.Send(input);
   ASSERT_TRUE(RunUntil([&] { return alice.world().land() == kCrypt; }));
   const nanommo::Place outside = nanommo::Arrival(nanommo::Twin(gate), 0.0f);
-  const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
-      redis_->Pipeline({{"HMGET", key, "land", "x_mm", "z_mm"}});
-  ASSERT_TRUE(kept.ok()) << kept.status();
-  EXPECT_EQ(kept->front(),
-            (std::vector<std::string>{"Meadows", Millimetres(outside.x),
-                                      Millimetres(outside.z)}));
+  const std::vector<std::string> expected = {"Meadows", Millimetres(outside.x),
+                                             Millimetres(outside.z)};
+  EXPECT_TRUE(RunUntil([&] {
+    const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
+        redis_->Pipeline({{"HMGET", key, "land", "x_mm", "z_mm"}});
+    return kept.ok() && kept->front() == expected;
+  }));
 
   alice.Leave();
   ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
