@@ -37,6 +37,29 @@ TEST(Style, TheInksOfAPrintAreGrayerAndDarkerUnderACeilingOfCloud) {
   EXPECT_GT(dull[0], dull[2]);
 }
 
+TEST(Style, TheInksOfAPrintAreDarkerAndBluerInAStormByDay) {
+  nanommo::Atmosphere rain;
+  rain.overcast = 1.0f;
+  rain.gloom = 0.5f;
+  rain.inks[static_cast<std::size_t>(nanommo::Ink::kPaper)] = {0.9f, 0.9f,
+                                                               0.9f};
+  nanommo::Atmosphere storm = rain;
+  storm.gloom = 1.0f;
+  nanommo::Atmosphere night = rain;
+  night.moon = 1.0f;
+  nanommo::Atmosphere stormy_night = storm;
+  stormy_night.moon = 1.0f;
+
+  const auto paper = [](const nanommo::Atmosphere& a) {
+    return nanommo::InkOf(a, nanommo::Ink::kPaper);
+  };
+
+  EXPECT_LT(paper(storm)[1], 0.95f * paper(rain)[1]);
+  EXPECT_GT(paper(storm)[2] / paper(storm)[0],
+            1.05f * paper(rain)[2] / paper(rain)[0]);
+  EXPECT_EQ(paper(stormy_night), paper(night));
+}
+
 TEST(Style, TheAirOfAPrintFadesToItsPaperAndALandWithoutInksIsLeftAlone) {
   nanommo::Atmosphere air = {.sky = {0.6f, 0.77f, 0.92f}};
   air.inks[static_cast<std::size_t>(nanommo::Ink::kPaper)] = {0.96f, 0.92f,

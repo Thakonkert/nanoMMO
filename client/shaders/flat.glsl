@@ -55,6 +55,20 @@ float FlatNoise(vec2 p) {
              f.y);
 }
 
+// The share of the light in the open that a place gets, from what the shadows
+// leave of the sun there. Under a ceiling of cloud a sixth of a shadow is left,
+// while a room stays in its own.
+float FlatOpen(float sunny) {
+  return mix(smoothstep(0.42, 0.58, sunny), 1.0,
+             0.84 * styleSoft * (1.0 - styleIndoors));
+}
+
+// The shade of a color next to its light, which is closer to it the less of the
+// light comes from one side.
+vec3 FlatShade(vec3 shade, vec3 light) {
+  return mix(shade, 0.9 * light, 0.55 * styleSoft * (1.0 - styleIndoors));
+}
+
 // The ground's tone at a place, in broad patches of three, which the grass on
 // it shares. They're twice as strong by moonlight, where dark tones lie close.
 float FlatPatch(vec2 at) {
@@ -386,7 +400,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     light *= mix(1.0, min(1.0, kMostMatte / max(most, 1e-3)), dulled);
   }
   shade = mix(shade, light, max(-sheen, 0.0));
-  float open = smoothstep(0.42, 0.58, sunny);
+  shade = FlatShade(shade, light);
+  float open = FlatOpen(sunny);
   float tone = smoothstep(-0.012, 0.012, form) * open;
   // Far off, a hill is one color.
   tone = mix(tone, 0.8, 0.85 * smoothstep(90.0, 260.0, away));
@@ -436,6 +451,7 @@ vec3 FlatLeaf(vec3 own, vec4 stands, vec4 lamps, vec4 snow) {
       FlatCrown(own, light, shade);
     }
   }
+  shade = FlatShade(shade, light);
   float form = stands.x;
   float tone = smoothstep(-0.02, 0.02, form);
   // The leaves on top catch the most light, and those underneath the least.
@@ -479,7 +495,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   if (mass.a < 0.0) {
     return shown;
   }
-  float tone = smoothstep(0.42, 0.58, lightly);
+  float tone = FlatOpen(lightly);
   // A plant among the grass, in its own color.
   if (mass.a > 1.5) {
     vec3 light = mass.rgb * styleLight;
@@ -491,7 +507,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
       light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
       shade = PrintHue(shade, mass.rgb, kFoliage, kOwnHue * leafy);
     }
-    return mix(shade, FlatMoonlight(light, where), tone) +
+    return mix(FlatShade(shade, light), FlatMoonlight(light, where), tone) +
            mass.rgb * FlatGlow(lamps);
   }
   vec3 turf = mass.rgb * FlatPatch(where);
@@ -526,7 +542,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
     }
 #endif
   }
-  return mix(shade, FlatMoonlight(light, where), tone) + own * FlatGlow(lamps);
+  return mix(FlatShade(shade, light), FlatMoonlight(light, where), tone) +
+         own * FlatGlow(lamps);
 }
 
 // `water` is its color lit. Flat steps turn the light on it into shapes, with
@@ -665,6 +682,9 @@ void FlatCumulus(vec3 horizon, vec3 clouds, out vec3 bright, out vec3 shade) {
                  smoothstep(0.2, 0.8, StyleLuma(styleLight)));
     shade = mix(bright, styleInks[kShadow], 0.36);
   }
+  // Close to the gray of the ceiling, as far as that has closed.
+  bright = mix(bright, 0.95 * horizon, 0.9 * styleSoft);
+  shade = mix(shade, 0.8 * horizon, 0.9 * styleSoft);
 }
 
 // `clear` is the share of the sky that a ceiling of cloud leaves open.

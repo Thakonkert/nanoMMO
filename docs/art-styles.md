@@ -97,7 +97,8 @@ hour their pair of colors.
 | Light | `sun` of the sun's light, 80%, with what the sky gives a face turned up |
 | Shade | `shade_depth` of the light, 70%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
 | Under a high sun | The violet gives way to slate (0.44, 0.46, 0.58) as the sun climbs from 12° to 30° (`HighSun`), and comes back toward the evening |
-| Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks |
+| Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks. `styleSoft` tells the shaders, and `FlatOpen` leaves 16% of a shadow and `FlatShade` 45% of the step between the light and the shade, while `PrintHue` lets the greens keep 55% as much of their own hue |
+| In the rain, by day | `gloom` is 0.5 in rain and 1 in a storm, where `InkOf` takes another 25% of the color and 20% of the brightness and turns the inks toward blue |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
 At night the light and the shade are both dark and close to each other, which would leave a hill in one flat

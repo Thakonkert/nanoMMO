@@ -14,6 +14,8 @@ uniform vec3 styleFrom;
 uniform vec3 styleEye;
 // In seconds.
 uniform float styleClock;
+// How far clouds or mist spread the light over the sky, from 0 to 1.
+uniform float styleSoft;
 
 // What a surface is.
 const float kLand = 0.0;

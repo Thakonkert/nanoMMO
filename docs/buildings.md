@@ -19,7 +19,7 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
 - Wood has the alpha 254, which gives it the world shader's grain, as the palisade's logs have.
   Windows and arrow slits have the alpha 251 (`kLamplit`), and the shader mixes them towards a warm
   lamp's light as night falls, from the atmosphere's `lamplight`, which `Paint` raises from 0 by day
-  to 1 at night. The windows of houses are openings with [rooms](#rooms-behind-the-windows) behind
+  to 1 at night, and to 0.8 in a storm. The windows of houses are openings with [rooms](#rooms-behind-the-windows) behind
   them. `WindowLights` (`client/scenery/ground_map.h`) finds the panes of each window in a chunk's
   mesh by that alpha and puts one warm point light 0.9 m outside of it, which lights the street in
   front of a house at night.
