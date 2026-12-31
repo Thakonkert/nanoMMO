@@ -7,6 +7,7 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -22,6 +23,7 @@
 #include "client/render/picking.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/terminals.h"
+#include "client/sound/loot.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -580,10 +582,11 @@ void App::UpdateDrops(Link& connection, const Terrain& terrain) {
                       renderer_.figures(), terrain, connection.world().you(),
                       SeenDrops::Clock::now(), step_);
   renderer_.set_drops(lying_drops_.shown());
-  if (const std::vector<bool> gathered = lying_drops_.TakeGathered();
-      !gathered.empty()) {
-    sounds_.PickUp(std::ranges::find(gathered, true) != gathered.end());
+  std::set<Loot> taken;
+  for (const uint32_t item : lying_drops_.TakeGathered()) {
+    taken.insert(LootOf(content_.items, item));
   }
+  sounds_.PickUp(taken);
 }
 
 void App::UpdateHarvests(Link& connection) {

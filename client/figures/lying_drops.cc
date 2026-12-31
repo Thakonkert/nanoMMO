@@ -111,7 +111,7 @@ void LyingDrops::Update(const SeenDrops& drops,
                        .time = -kBetweenFlights * static_cast<float>(flights)});
     ++flights;
     if (took.taker == you) {
-      gathered_.push_back(drop.item == 0);
+      gathered_.push_back(drop.item);
     }
   }
   std::erase_if(resting_, [&](const auto& rested) {
@@ -244,7 +244,7 @@ std::optional<LyingDrop> LyingDrops::Pick(const Ray& ray, Vector3 here,
   return picked;
 }
 
-std::vector<bool> LyingDrops::TakeGathered() {
+std::vector<uint32_t> LyingDrops::TakeGathered() {
   return std::exchange(gathered_, {});
 }
 

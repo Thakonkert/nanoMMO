@@ -269,6 +269,7 @@ add_library(nanommo_client_core
   sound/jukebox.cc
   sound/layers.cc
   sound/loops.cc
+  sound/loot.cc
   sound/lute.cc
   sound/matter.cc
   sound/mixer.cc
@@ -822,6 +823,7 @@ add_executable(nanommo_client_tests
   sound/impacts_test.cc
   sound/jukebox_test.cc
   sound/loops_test.cc
+  sound/loot_test.cc
   sound/lute_test.cc
   sound/mixer_test.cc
   sound/pyrotechnics_test.cc
