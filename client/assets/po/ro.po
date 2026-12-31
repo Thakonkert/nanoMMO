@@ -2449,6 +2449,14 @@ msgid "Takes away the shake, the zoom and the flashes of heavy blows, and the li
 msgstr "Oprește tremuratul, apropierea camerei și fulgerările loviturilor grele, precum și lumina furtunii."
 
 #: client/ui/settings_page.cc
+msgid "More contrast"
+msgstr "Contrast mai mare"
+
+#: client/ui/settings_page.cc
+msgid "Brightens the quiet texts and lines, and puts a dark ground behind the words that lie over the world."
+msgstr "Luminează textele și liniile stinse și pune un fond întunecat în spatele cuvintelor de peste lume."
+
+#: client/ui/settings_page.cc
 msgid "Interface"
 msgstr "Interfață"
 
@@ -8004,9 +8012,6 @@ msgstr "Masiv"
 #~ msgstr[0] "$0 Schelet"
 #~ msgstr[1] "$0 Schelete"
 #~ msgstr[2] "$0 de Schelete"
-
-#~ msgid "other content"
-#~ msgstr "alt conținut"
 
 #~ msgid "$0 has other content than this client, so they can't play together."
 #~ msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreună."

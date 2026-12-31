@@ -16,6 +16,7 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/ui/control.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
@@ -243,7 +244,8 @@ std::optional<protocol::Design> SkillCreator::BuildPage(
     return std::nullopt;
   }
   // The hotbar is below, except on a phone.
-  const float foot = page.max.y - (page.small ? 0.0f : Ui(110.0f));
+  const float foot =
+      page.max.y - (TouchScreen() ? 0.0f : Ui(page.small ? 150.0f : 110.0f));
   MenuPage strip = page;
   strip.max = {page.min.x + page.wide() * kStage, foot};
   strip.min.y = spell_ ? foot : foot - Ui(page.small ? 78.0f : 134.0f);

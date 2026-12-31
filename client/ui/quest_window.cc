@@ -368,7 +368,7 @@ void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
 }
 
 bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
-                      int land, Vector2 at, bool touch) {
+                      int land, Vector2 at, bool touch, bool single) {
   if (yours.on().empty()) {
     return false;
   }
@@ -396,7 +396,7 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   };
 
   bool first = true;
-  for (const TrackerLine& shown : TrackerLines(content, yours, land, touch)) {
+  for (const TrackerLine& shown : TrackerLines(content, yours, land, single)) {
     switch (shown.kind) {
       case TrackerLine::Kind::kTitle:
         y += first ? 0.0f : Ui(6.0f);

@@ -45,7 +45,7 @@ class ControlTest : public testing::Test {
           value_ += nanommo::Nudged();
         }
       }
-      ImGui::SetCursorPos({220.0f, 50.0f});
+      ImGui::SameLine();
       nanommo::Control("beside", {100.0f, 40.0f});
       if (ImGui::IsItemFocused() && nanommo::Navigating()) {
         focused_ = "beside";

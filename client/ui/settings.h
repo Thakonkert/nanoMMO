@@ -52,6 +52,7 @@ struct InterfaceSettings {
 /// SystemPreferences.
 struct AccessSettings {
   std::optional<bool> less_motion;
+  std::optional<bool> more_contrast;
 
   bool operator==(const AccessSettings&) const = default;
 };

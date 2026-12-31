@@ -903,6 +903,7 @@ add_executable(nanommo_client_tests
   ui/looks/castle_print_test.cc
   ui/looks/chart_test.cc
   ui/looks/crystal_test.cc
+  ui/looks/contrast_test.cc
   ui/looks/dark_test.cc
   ui/looks/fight_test.cc
   ui/looks/grounds_test.cc

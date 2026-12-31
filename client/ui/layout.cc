@@ -59,6 +59,11 @@ constexpr float kBossOnTouch = 46.0f;
 // From map.cc.
 constexpr float kMinimapRadius = 110.0f;
 constexpr float kMinimapOnTouch = 56.0f;
+// On a screen with fewer points of height than kShort, which has one quest
+// under the minimap and the events under that.
+constexpr float kShort = 640.0f;
+constexpr float kMinimapOnShort = 80.0f;
+constexpr float kFirstQuest = 96.0f;
 // From hotbar.cc. The feet of the slots are level with those of the panels.
 constexpr float kHotbarFoot = 14.0f;
 constexpr float kHotbarHalf = 358.0f;
@@ -116,8 +121,9 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   const float most_said = display.y * (alone ? kSaidMost : kSaidMostUnderBoard);
   layout.party = {margin, std::min(ui(said), most_said) + ui(kGap)};
   layout.player_frame = {{margin, layout.party.y}, {margin, layout.party.y}};
-  layout.minimap_radius = kMinimapRadius;
-  const float map = ui(2.0f * kMinimapRadius);
+  layout.one_quest = display.y < ui(kShort);
+  layout.minimap_radius = layout.one_quest ? kMinimapOnShort : kMinimapRadius;
+  const float map = ui(2.0f * layout.minimap_radius);
   // At twice the text size there's little height left below the boss.
   const float under = ui(kTargetTop + 2.0f * (looks::kTargetRow + kGap));
   const float pad = ui(kPad);
@@ -132,6 +138,11 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   layout.events = {{display.x - margin - events,
                     raised ? foot - ui(kEventsOver) : layout.chat.min.y},
                    {right, foot + pad * 0.6f}};
+  if (parts.minimap) {
+    layout.events.min.y = std::max(
+        layout.events.min.y,
+        layout.minimap.max.y + ui(layout.one_quest ? kFirstQuest : kGap));
+  }
   const auto centred = [&](Vector2 size, float top) {
     const float half = std::min(ui(size.x), display.x * 0.38f) / 2.0f;
     return Box{{middle - half, ui(top)}, {middle + half, ui(top + size.y)}};
@@ -149,6 +160,8 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
          {std::min(ui(kBoardWide), room), ui(HeightOf(parts.board, false))});
   if (parts.board != Board::kNone) {
     layout.announcements.min.y = layout.board.max.y;
+    layout.chat.min.y =
+        std::max(layout.chat.min.y, layout.board.max.y + ui(kGap));
   }
   // At a large text size the chat comes up to them.
   const float said_foot =
@@ -206,6 +219,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                     std::min(ui(kChatOnTouch.y),
                              layout.controls.stick_rest.centre.y -
                                  layout.controls.stick_rest.radius - under)});
+  layout.one_quest = true;
   layout.quests = {layout.party.x, under + ui(looks::kHood.y + 2.0f * kGap)};
   const float from = layout.controls.stick.max.x + gap;
   float to = screen.max.x;

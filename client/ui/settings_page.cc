@@ -212,7 +212,7 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
   language = rows.Choose(N_("Language"), languages, language);
   ui.language = kLanguages[static_cast<std::size_t>(language)].code;
   constexpr float kLeast = 0.75f;
-  constexpr float kRange = 0.75f;
+  constexpr float kRange = 1.25f;
   if (!ImGui::IsAnyItemActive() || scale == 0.0f) {
     scale = ui.scale;
   }
@@ -293,6 +293,10 @@ void BuildAccess(Rows& rows, AccessSettings& access) {
   rows.Note(
       N_("Takes away the shake, the zoom and the flashes of heavy blows, and "
          "the light of a storm."));
+  ChooseOrFollow(rows, N_("More contrast"), access.more_contrast);
+  rows.Note(
+      N_("Brightens the quiet texts and lines, and puts a dark ground "
+         "behind the words that lie over the world."));
 }
 
 }  // namespace

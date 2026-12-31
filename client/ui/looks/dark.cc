@@ -51,8 +51,36 @@ ImU32 Shade(ImU32 color, float share) {
 
 }  // namespace
 
+void SetMoreContrast(bool more) { State().more_contrast = more; }
+
+bool MoreContrast() { return State().more_contrast; }
+
+ImU32 Readable(ImU32 color) {
+  // None of the new ones is in the list, which makes a second call harmless.
+  constexpr std::array<std::pair<ImU32, ImU32>, 3> kBrighter = {{
+      {kDust, kAsh},
+      {kVermilion, IM_COL32(255, 150, 122, 255)},
+      {kOchre, IM_COL32(250, 196, 104, 255)},
+  }};
+  if (!MoreContrast()) {
+    return color;
+  }
+  for (const auto& [from, to] : kBrighter) {
+    if ((color | IM_COL32_A_MASK) == from) {
+      return (to & ~IM_COL32_A_MASK) | (color & IM_COL32_A_MASK);
+    }
+  }
+  return color;
+}
+
 void Hairline(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
               float wide) {
+  if (MoreContrast()) {
+    constexpr ImU32 kLeast = 150;
+    const ImU32 alpha = (color >> IM_COL32_A_SHIFT) & 0xFFu;
+    color = (color & ~IM_COL32_A_MASK) |
+            (std::max(alpha, kLeast) << IM_COL32_A_SHIFT);
+  }
   const float thick = std::max(1.0f, std::round(Ui(wide)));
   if (from.y == to.y) {
     const float y = std::round(from.y);
@@ -90,8 +118,10 @@ void WriteOver(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
       {{1.2f, 0.5f}, {3.0f, 0.17f}}};
   constexpr int kAround = 8;
   const float grown = std::clamp(size / Ui(20.0f), 1.0f, 1.8f);
+  const float darker = MoreContrast() ? 2.0f : 1.0f;
+  color = Readable(color);
   for (const auto& [reach, dark] : kRings) {
-    const ImU32 shade = Shade(color, dark);
+    const ImU32 shade = Shade(color, darker * dark);
     for (int i = 0; i < kAround; ++i) {
       const float turn = 6.2831853f * (static_cast<float>(i) + 0.5f) /
                          static_cast<float>(kAround);
@@ -148,6 +178,12 @@ void Dusk(ImVec2 min, ImVec2 max, float strength) {
     return;
   }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  if (MoreContrast()) {
+    const float past = Ui(8.0f);
+    draw->AddRectFilled({min.x - past, min.y - past},
+                        {max.x + past, max.y + past}, Faded(kSoot, 0.92f));
+    return;
+  }
   const float out = Ui(24.0f);
   Smoke smoke{.min = {min.x - out, min.y - out},
               .max = {max.x + out, max.y + out}};
@@ -165,8 +201,8 @@ void FadeSince(ImDrawList* draw, int vertex, float alpha) {
 float Say(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,
           const std::string& text, float wrap) {
   size = std::round(size);
-  draw->AddText(font, size, {std::floor(at.x), std::floor(at.y)}, color,
-                text.c_str(), nullptr, wrap);
+  draw->AddText(font, size, {std::floor(at.x), std::floor(at.y)},
+                Readable(color), text.c_str(), nullptr, wrap);
   return font->CalcTextSizeA(size, FLT_MAX, wrap, text.c_str()).y;
 }
 
@@ -257,6 +293,9 @@ void Stir(bool busy, float seconds) {
 }
 
 float Stirred() {
+  if (MoreContrast()) {
+    return 1.0f;
+  }
   const float stirred = State().stirred;
   return stirred * stirred * (3.0f - 2.0f * stirred);
 }
