@@ -45,6 +45,14 @@ constexpr std::array<Color, 4> kClay = {{{170, 104, 72, 255},
                                          {92, 112, 126, 255},
                                          {150, 128, 88, 255}}};
 
+constexpr Color kSoil = {74, 54, 42, 255};
+constexpr Color kLogBark = {104, 78, 58, 255};
+constexpr Color kSplit = {196, 156, 104, 255};
+constexpr std::array<Color, 4> kLeafGreens = {{{84, 122, 66, 255},
+                                               {62, 108, 82, 255},
+                                               {118, 134, 62, 255},
+                                               {74, 98, 58, 255}}};
+
 template <std::size_t kCount>
 Color Pick(const std::array<Color, kCount>& colors, float dice) {
   return colors.at(std::min(
@@ -193,6 +201,20 @@ void AddPile(const WallSpot& spot, std::vector<Face>& faces, int count) {
   }
 }
 
+void AddOpenBook(const WallSpot& spot, std::vector<Face>& faces, Color cover) {
+  for (const float hand : {-1.0f, 1.0f}) {
+    const auto page = [&](float drop, float grow) {
+      return std::vector<Vector3>{
+          spot.At(0.0f, 0.015f + drop, -0.1f - grow),
+          spot.At(hand * (0.15f + grow), 0.03f + drop, -0.1f - grow),
+          spot.At(hand * (0.15f + grow), 0.03f + drop, 0.1f + grow),
+          spot.At(0.0f, 0.015f + drop, 0.1f + grow)};
+    };
+    AddSolid(faces, page(-0.012f, 0.012f), page(0.0f, 0.012f), cover, cover);
+    AddSolid(faces, page(0.0f, 0.0f), page(0.014f, 0.0f), kPaper, kPaper);
+  }
+}
+
 void AddBottle(const WallSpot& spot, std::vector<Face>& faces, float tall) {
   const float radius = tall * (0.2f + 0.14f * spot.Dice(0, 21));
   const float neck = 0.5f + 0.2f * spot.Dice(0, 22);
@@ -292,6 +314,80 @@ void AddCandle(const WallSpot& spot, std::vector<Face>& faces) {
   const float tall = 0.1f + 0.08f * spot.Dice(0, 71);
   spot.Turned(faces, {{0.05f, 0.0f}, {0.062f, 0.018f}}, 8, kHoop, kHoop);
   spot.Turned(faces, {{0.02f, 0.018f}, {0.018f, tall}}, 6, kWax, kWax);
+}
+
+void AddPotPlant(const WallSpot& spot, std::vector<Face>& faces, float radius,
+                 float tall) {
+  const float pot = std::min(0.36f * tall, 1.5f * radius);
+  const Color clay = Pick(kClay, spot.Dice(0, 91));
+  spot.Turned(faces,
+              {{0.62f * radius, 0.0f},
+               {0.86f * radius, 0.82f * pot},
+               {0.96f * radius, 0.84f * pot},
+               {0.94f * radius, pot}},
+              9, clay, kSoil);
+  constexpr int kLeaves = 13;
+  const Color green = Pick(kLeafGreens, spot.Dice(0, 92));
+  for (int k = 0; k < kLeaves; ++k) {
+    // Inner leaves stand and outer ones bow over the rim.
+    const float out = static_cast<float>(k) / kLeaves;
+    const float turn = 2.4f * static_cast<float>(k) + spot.Dice(k, 93);
+    const float reach = radius * (0.35f + 1.05f * out);
+    const float rise = (tall - pot) * (1.0f - 0.45f * out) *
+                       (0.85f + 0.15f * spot.Dice(k, 94));
+    const Vector2 way = {std::cos(turn), std::sin(turn)};
+    const float wide = 0.05f + 0.035f * spot.Dice(k, 95);
+    const auto at = [&](float along, float up, float aside) {
+      return spot.At(along * reach * way.x - aside * wide * way.y,
+                     pot + up * rise,
+                     along * reach * way.y + aside * wide * way.x);
+    };
+    const Color own = Shade(green, 0.8f + 0.45f * spot.Dice(k, 96));
+    const Vector3 root = at(0.12f, -0.05f, 0.0f);
+    const Vector3 left = at(0.55f, 0.75f, -1.0f);
+    const Vector3 right = at(0.55f, 0.75f, 1.0f);
+    const Vector3 rib = at(0.62f, 0.7f, 0.0f);
+    const Vector3 tip = at(1.1f, 0.95f - 0.2f * out, 0.0f);
+    // Both sides, folded along the rib.
+    const std::array<std::array<Vector3, 3>, 4> halves = {{{root, left, rib},
+                                                           {root, rib, right},
+                                                           {left, tip, rib},
+                                                           {rib, tip, right}}};
+    for (std::size_t half = 0; half < halves.size(); ++half) {
+      const auto& [a, b, c] = halves.at(half);
+      const Color lit = Shade(own, half % 2 == 0 ? 1.0f : 0.82f);
+      faces.push_back({.a = a, .b = b, .c = c, .color = lit});
+      faces.push_back({.a = a, .b = c, .c = b, .color = Shade(lit, 0.8f)});
+    }
+  }
+}
+
+void AddLogs(const WallSpot& spot, std::vector<Face>& faces, float half,
+             float deep, float high) {
+  constexpr float kRadius = 0.065f;
+  const float each = 2.05f * kRadius;
+  const int rows = std::max(1, static_cast<int>(high / (0.9f * each)));
+  for (int row = 0; row < rows; ++row) {
+    const float shift = row % 2 == 0 ? 0.0f : 0.5f * each;
+    const float y = kRadius + 0.9f * each * static_cast<float>(row);
+    const int logs =
+        1 + static_cast<int>((2.0f * (half - kRadius) - shift) / each);
+    for (int k = 0; k < logs; ++k) {
+      const float x = -half + kRadius + shift + each * static_cast<float>(k);
+      const int index = 16 * row + k;
+      const float radius = kRadius * (0.8f + 0.2f * spot.Dice(index, 97));
+      const float from = 0.02f + 0.04f * spot.Dice(index, 98);
+      const float to = deep - 0.05f * spot.Dice(index, 99);
+      const std::array<float, 2> radii = {radius, 0.96f * radius};
+      const Color bark = Shade(kLogBark, 0.8f + 0.4f * spot.Dice(index, 100));
+      AddTurned(faces, spot.At(x, y, from), spot.At(x, y, to), radii, 6,
+                {0.0f, 1.0f, 0.0f}, 1.0f, bark);
+      const std::array<float, 2> cut = {0.86f * radius, 0.84f * radius};
+      AddTurned(faces, spot.At(x, y, to), spot.At(x, y, to + 0.006f), cut, 6,
+                {0.0f, 1.0f, 0.0f}, 1.0f,
+                Shade(kSplit, 0.85f + 0.3f * spot.Dice(index, 101)));
+    }
+  }
 }
 
 }  // namespace nanommo

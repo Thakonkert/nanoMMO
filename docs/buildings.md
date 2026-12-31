@@ -191,37 +191,58 @@ wet of the rain and the grit of the ground (`FlatGround` in `flat.glsl`) off the
 
 ### Furniture
 
-The ground floor of a house is furnished for its trade, by the `sign` in the content. A house without a sign is a
-home, and its seed picks a bedroom, a kitchen or a study.
+All rooms with windows are furnished, on the ground floor and upstairs. The ground floor of a house with a trade is
+set by the `sign` in the content, and the seed of the house picks one of several uses (`HomeOf`) for the other rooms.
 
-![The bookshop, the inn, the armory and a home, with their front walls cut away](screens/furniture.webp)
+![Six rooms of Kindlewick in the evening, with the hearth of the inn, walls of books and beds under quilts](screens/furniture.webp)
 
 | `sign` | What stands in the room |
 |---|---|
-| `TRADE_BOOK` | Shelves of books along three walls, a table with piles of books and an open one |
+| `TRADE_BOOK` | Shelves of books along three walls, a table with piles of books and an open one, a bench |
 | `TRADE_SWORD` | Racks with swords under shields, a counter, a chest |
-| `TRADE_POTION` | Shelves of bottles, a counter, a barrel |
-| `TRADE_TANKARD` | A bar with mugs between barrels, tables with stools |
+| `TRADE_POTION` | A hearth with a kettle, shelves of bottles, a counter |
+| `TRADE_TANKARD` | A hearth, a bar with mugs between barrels, tables with stools |
 | `TRADE_SACK` | Shelves of jars and plates, a counter, barrels and sacks |
-| `TRADE_LOAF` | Shelves and a counter with loaves, sacks of flour |
-| `TRADE_FISH` | A counter with fish, barrels |
+| `TRADE_LOAF` | A hearth, shelves and a counter with loaves, sacks of flour |
+| `TRADE_FISH` | Counters with fish, barrels |
 | `TRADE_BOOT` | Shelves of boots, a table with stools, a chest |
-| `TRADE_HAMMER` | An anvil on a stump, a rack of hammers, a chest and barrels |
-| None | A bed, or a kitchen table, or shelves of books beside a table |
+| `TRADE_HAMMER` | A forge, an anvil on a stump, a rack of hammers |
 
-`FurnitureOf` (`common/content/furniture.cc`) has a list of pieces for each trade, in the order of their claim to the
-floor. A piece names its wall and how far along it stands, which makes one list fit rooms from 4 to 6.6 m wide.
+| Home | Storey | What stands in the room |
+|---|---|---|
+| Cottage | Ground | A hearth, a bed under a quilt, a wardrobe, a table |
+| Kitchen | Ground | A hearth with a kettle, a dresser with plates, a table, barrels |
+| Parlor | Ground | A hearth, a dresser, a table, a bench with a cushion |
+| Garden room | Ground | A hearth, a table, pots of plants on the floor and the shelves |
+| Study | Both | Shelves of books, a desk with a chair |
+| Weaver | Both | A loom, a spinning wheel, shelves of folded cloth |
+| Nursery | Both | A bunk bed, a cradle, a wardrobe |
+| Bedroom | Upstairs | A bed, a wardrobe, a desk, a dresser |
+| Store | Upstairs | Shelves, barrels, sacks and chests |
+
+`FurnitureOf` and `UpstairsOf` (`common/content/furniture.cc`) have a list of pieces for each use, in the order of
+their claim to the floor. A piece names its wall and how far along it stands, which makes one list fit rooms from 4 to
+6.6 m wide.
 
 - The lists say near and far in place of left and right, for the side with the door and the one away from it. A
   room is a mirror image of its list when the door is on the other side.
-- A piece at a side wall slides past what already stands in its corner. One that is still in the way of another
+- A piece slides along its wall past what already stands there. One that is still in the way of another
   piece is left out, as it is when it would stand in the door or within 0.9 m of the middle of the room.
-- The server and the clients work out the same list. `PlanOf` makes a collider of each piece except the rug, and
-  bodies walk around it, stand on it after a jump and see over it.
+- The server and the clients work out the same list for the ground floor. `PlanOf` makes a collider of each piece
+  except the rug. Bodies walk around it and stand on it after a jump, while it leaves the view free (`open`). The
+  storeys above are seen through their windows alone, by the clients.
 
-`AddFurniture` (`client/scenery/furniture.cc`) draws the pieces, and `client/scenery/wares.cc` what lies on them.
-The windows are known to the client alone. A shelf or a rack that would stand before one ends under its sill, with
-goods on top. The boards take the color of the beams, while rugs, blankets and shields take the color of the door.
+The client draws a room in three steps, with the windows in its walls.
+
+| Step | Files in `client/scenery/` | What it adds |
+|---|---|---|
+| `AddFurniture` | `furniture.cc`, `joinery.cc`, `weaving.cc`, `hearths.cc`, `wares.cc` | The pieces and what lies on them. One that would stand before a window ends under its sill (`HighOf`) |
+| `HangOnWall` | `hangings.cc` | Pictures, maps, mirrors, tapestries, pans, herbs, tools or a clock, by the use of the room, where neither a window nor a tall piece takes the wall |
+| `HangCurtains` and `HangFromBeam` | `hangings.cc` | Cloth beside the windows, and herbs, onions and hams under a beam |
+
+The boards take the color of the beams, while rugs, quilts, cushions and shields take the color of the door. A hearth
+is of the stone of the house. Its fire is one of the land's `fires`, burns by day and night, and is drawn within 37 m of
+the camera (`kHearthsFar`), where the panes stop hiding the room.
 
 ### Doors
 

@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/flames.h"
 #include "client/scenery/leafage.h"
 #include "client/scenery/room_walls.h"
 #include "client/scenery/shapes.h"
@@ -111,6 +112,8 @@ struct BuiltParts {
   /// The tops of the chimneys that smoke.
   std::vector<Vector3> smoke;
   std::vector<StillLight> lights;
+  /// Of the fires in its rooms.
+  std::vector<Flame> flames;
   std::vector<Hung> signs;
   std::vector<Hung> lamps;
   std::vector<HungLine> lines;

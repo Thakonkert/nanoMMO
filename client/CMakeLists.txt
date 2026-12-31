@@ -207,7 +207,10 @@ add_library(nanommo_client_core
   scenery/ground.cc
   scenery/ground_map.cc
   scenery/ground_paint.cc
+  scenery/hangings.cc
+  scenery/hearths.cc
   scenery/houses.cc
+  scenery/joinery.cc
   scenery/knots.cc
   scenery/lamplight.cc
   scenery/landmarks.cc
@@ -245,6 +248,7 @@ add_library(nanommo_client_core
   scenery/wall_line.cc
   scenery/wares.cc
   scenery/weather.cc
+  scenery/weaving.cc
   scenery/castle/atrium.cc
   scenery/castle/castle.cc
   scenery/castle/cave.cc
@@ -814,6 +818,7 @@ add_executable(nanommo_client_tests
   scenery/grass_test.cc
   scenery/ground_map_test.cc
   scenery/ground_test.cc
+  scenery/hangings_test.cc
   scenery/houses_test.cc
   scenery/knots_test.cc
   scenery/landmarks_test.cc
