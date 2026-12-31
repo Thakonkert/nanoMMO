@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -11,6 +12,7 @@ namespace {
 
 using nanommo::Furniture;
 using nanommo::FurnitureOf;
+using nanommo::Home;
 using nanommo::HouseRoom;
 using nanommo::world::Trade;
 
@@ -34,7 +36,8 @@ template <typename Check>
 void ForEachRoom(const Check& check) {
   for (int trade = 0; trade < nanommo::world::Trade_ARRAYSIZE; ++trade) {
     for (const HouseRoom& room : Rooms()) {
-      for (const uint32_t quirks : {3u, 4u, 9u, 73u}) {
+      const uint32_t homes = trade == nanommo::world::TRADE_NONE ? 24 : 3;
+      for (uint32_t quirks = 0; quirks < homes; ++quirks) {
         check(room, FurnitureOf(room, static_cast<Trade>(trade), quirks));
       }
     }
@@ -57,8 +60,9 @@ TEST(Furniture, StandsAtItsWallInTheRoom) {
       EXPECT_GE(beside, 0.0f);
       EXPECT_GE(behind, 0.0f);
       if (Stands(piece)) {
-        const bool back = piece.wall == Furniture::Wall::kBack;
-        EXPECT_NEAR(back ? behind : beside, 0.02f, 1e-4f);
+        const bool along_x = piece.wall == Furniture::Wall::kBack ||
+                             piece.wall == Furniture::Wall::kFront;
+        EXPECT_NEAR(along_x ? behind : beside, 0.02f, 1e-4f);
       }
     }
   });
@@ -110,6 +114,48 @@ TEST(Furniture, FitsTheTrade) {
   EXPECT_EQ(count(nanommo::world::TRADE_HAMMER, Furniture::Kind::kAnvil), 1);
   EXPECT_GE(count(nanommo::world::TRADE_TANKARD, Furniture::Kind::kTable), 1);
   EXPECT_GE(count(nanommo::world::TRADE_SWORD, Furniture::Kind::kRack), 1);
+}
+
+TEST(Furniture, ComesInManyKindsOfHomes) {
+  // The seeds of a town are often a dozen apart.
+  std::map<Home, int> homes;
+  for (uint32_t quirks = 11; quirks < 11 + 12 * 40; quirks += 12) {
+    ++homes[nanommo::HomeOf(quirks, 0)];
+  }
+  EXPECT_EQ(homes.size(), 7u);
+  for (const auto& [home, count] : homes) {
+    EXPECT_LT(count, 14);
+  }
+}
+
+TEST(Furniture, HasItsHearthInACornerOnTheGround) {
+  int hearths = 0;
+  ForEachRoom([&](const HouseRoom& room, const std::vector<Furniture>& pieces) {
+    for (const Furniture& piece : pieces) {
+      if (piece.kind == Furniture::Kind::kHearth) {
+        ++hearths;
+        // A side wall has its window in the middle, at most 0.95 m wide.
+        EXPECT_LT(piece.ahead + piece.half_wide, -0.475f)
+            << "in a room " << 2.0f * room.half_z << " m deep";
+      }
+    }
+  });
+  EXPECT_GT(hearths, 0);
+}
+
+TEST(Furniture, FillsTheStoreysAboveWithoutADoor) {
+  for (const HouseRoom& room : Rooms()) {
+    for (uint32_t quirks = 0; quirks < 12; ++quirks) {
+      for (const int storey : {1, 2}) {
+        const std::vector<Furniture> pieces =
+            nanommo::UpstairsOf(room, quirks, storey);
+        EXPECT_GE(std::ranges::count_if(pieces, Stands), 4);
+        for (const Furniture& piece : pieces) {
+          EXPECT_NE(piece.kind, Furniture::Kind::kHearth);
+        }
+      }
+    }
+  }
 }
 
 }  // namespace
