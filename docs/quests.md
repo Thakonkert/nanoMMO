@@ -55,15 +55,29 @@ All three give 700 experience and 150 aurei.
 
 ## Taking and turning in
 
-An NPC with a quest for the player has a scroll of parchment over its head (`DrawScroll`,
-`client/ui/looks/scroll.h`) with a red `!` for one to take or `?` for one to turn in, which the maps and the
-compass show without the scroll. It hangs at one height, with room under it for the name, which comes and goes
-(`DrawPlates`, `client/ui/looks/plates.cc`). A click on the NPC opens its quests. An NPC left to meet has a speech bubble
-instead, over its head, on the minimap, on the map with its name, and on the compass. Quests in progress are
-tracked under the minimap, with kill counts, with the people left to meet and where they stand, or with the
-places left to visit, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
+An NPC with a quest for the player has a scroll over its head, of cream paper with gold.
 
-![The guard and the storyteller in Kindlewick with a scroll over each of them, one with an exclamation mark and one with a question mark](screens/quest-scrolls.webp)
+| Quest | Scroll | On the maps and the compass |
+|---|---|---|
+| To take | Rolled up, with gilt cuffs and a red tie, in a ring of golden fire | `!` |
+| To turn in | Unrolled between two gilt rods, with a red `?` on both sides | `?` |
+
+- The scrolls are two meshes in the world (`QuestScrolls`, `client/figures/quest_scrolls.h`), which houses hide and
+  which cast a shadow. They are drawn up to 80 m away (`kScrollsFar`), with light of 0.27 (`kOwnLight`) that keeps
+  them readable at night.
+- The fire is a `FlameRing` (`client/scenery/flames.h`) of 22 tongues and 7 sparks, 278 triangles in the draw call
+  of the campfires. The ring faces the camera, and the scroll in it doesn't.
+- A scroll keeps the direction its NPC stands in. The NPC turns to a player it talks to, and the scroll stays
+  (`Figure::bearing`).
+- It hangs 0.78 m over the head (`kOverHead`), which leaves room for the name, and moves up and down by 2 cm. A star
+  runs along it once in 4.2 s.
+
+A click on the NPC opens its quests. An NPC left to meet has a speech bubble in place of the scroll, over its head, on
+the minimap, on the map with its name, and on the compass. Quests in progress are tracked under the minimap, with kill
+counts, with the people left to meet and where they stand, or with the places left to visit, and T opens the Quests tab
+of the menu (`QuestLog`, `client/ui/quest_window.h`).
+
+![Two townspeople in Kindlewick with a scroll over each of them, one rolled up in a ring of golden fire and one open with a question mark](screens/quest-scrolls.webp)
 
 ![The guard offers a quest, with its goal, its experience and its prize](screens/quest-offer.webp)
 

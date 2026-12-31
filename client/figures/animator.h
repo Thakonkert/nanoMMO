@@ -186,6 +186,8 @@ struct Figure {
   /// Radians that the head is turned to the left, ahead of the body in a turn
   /// and by Attention.
   float glance = 0.0f;
+  /// Of an NPC, its yaw without its turns to the players that talk to it.
+  float bearing = 0.0f;
   /// From 0 to 1, for an NPC that has stopped for a player.
   float heed = 0.0f;
   /// An NPC that walked or turned before it stood.

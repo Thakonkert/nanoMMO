@@ -24,6 +24,17 @@ struct Flame {
   float left = 1.0f;
 };
 
+/// Tongues of fire that point away from a middle, all around it, with sparks
+/// between them. It faces the camera, and looks the same from all sides.
+struct FlameRing {
+  Vector3 at{};
+  /// Meters from the middle to the foot of the tongues, to the side and up.
+  Vector2 foot{};
+  /// Meters from the foot of a tongue to its point.
+  float tall = 0.0f;
+  Color color = kFireColor;
+};
+
 /// The fires of a frame, in the flame style of `strokes.frag` that the skills
 /// use. Each one is a strip that faces the camera, and noise that runs up the
 /// strip parts it into tongues toward its top.
@@ -43,6 +54,7 @@ class Fires {
 
   /// Burns out of step with fires in other places.
   void Add(const Flame& flame);
+  void AddRing(const FlameRing& ring);
 
   /// Inside BeginMode3D and after the opaque scenery.
   void Draw(const Atmosphere& atmosphere);

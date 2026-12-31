@@ -410,4 +410,12 @@ Mesh Triangles::UploadStill() const {
   return mesh;
 }
 
+Mesh UploadFaces(const std::vector<Face>& faces) {
+  Triangles triangles;
+  for (const Face& face : faces) {
+    triangles.Add(face.a, face.b, face.c, face.color);
+  }
+  return triangles.Upload();
+}
+
 }  // namespace nanommo

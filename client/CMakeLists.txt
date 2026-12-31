@@ -46,6 +46,7 @@ add_library(nanommo_client_core
   figures/force_fields.cc
   figures/fx.cc
   figures/geode.cc
+  figures/glint.cc
   figures/growth.cc
   figures/hair.cc
   figures/head.cc
@@ -63,6 +64,7 @@ add_library(nanommo_client_core
   figures/pets.cc
   figures/pieces.cc
   figures/plumes.cc
+  figures/quest_scrolls.cc
   figures/rays.cc
   figures/reactions.cc
   figures/relief.cc
@@ -137,6 +139,7 @@ add_library(nanommo_client_core
   render/land_set.cc
   render/live_mesh.cc
   render/login_scene.cc
+  render/mesh_pass.cc
   render/offscreen.cc
   render/parting.cc
   render/picking.cc
@@ -373,7 +376,6 @@ add_library(nanommo_client_core
   ui/looks/parts.cc
   ui/looks/plates.cc
   ui/looks/pointers.cc
-  ui/looks/scroll.cc
   ui/looks/shaded.cc
   ui/looks/sight.cc
   ui/looks/slab.cc
@@ -699,6 +701,7 @@ add_executable(nanommo_client_tests
   figures/moves_test.cc
   figures/outfits_test.cc
   figures/plumes_test.cc
+  figures/quest_scrolls_test.cc
   figures/reactions_test.cc
   figures/rig_test.cc
   figures/rigged_test.cc

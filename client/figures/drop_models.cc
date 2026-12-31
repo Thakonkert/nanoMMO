@@ -7,11 +7,11 @@
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include <raymath.h>
-#include <rlgl.h>
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/swords.h"
@@ -34,8 +34,6 @@ constexpr std::array<int, 3> kCoins = {5, 13, 26};
 constexpr float kCoin = 0.062f;
 constexpr float kCoinThick = 0.017f;
 
-// Marks a surface that shines by day and night in world.frag.
-constexpr unsigned char kStarAlpha = 249;
 constexpr float kStarSize = 0.13f;
 
 void Transform(std::vector<Face>& faces, const Matrix& to) {
@@ -250,32 +248,6 @@ int HeapOf(uint32_t gold) {
       kHeaps, [&](uint32_t from) { return gold >= from; }));
 }
 
-std::vector<Face> Star() {
-  constexpr float kWaist = 0.13f;
-  constexpr Color kWhite{255, 250, 235, kStarAlpha};
-  std::vector<Face> faces;
-  for (int i = 0; i < 4; ++i) {
-    const auto spoke = [&](float eighths, float out) {
-      const float turn = 2.0f * PI * (static_cast<float>(i) + eighths) / 4.0f;
-      return Vector3{out * std::sin(turn), out * std::cos(turn), 0.0f};
-    };
-    AddFacing(faces, {0.0f, 0.0f, 0.0f}, spoke(-0.5f, kWaist),
-              spoke(0.0f, i % 2 == 0 ? 1.0f : 0.62f), {0.0f, 0.0f, -1.0f},
-              kWhite);
-    AddFacing(faces, {0.0f, 0.0f, 0.0f}, spoke(0.0f, i % 2 == 0 ? 1.0f : 0.62f),
-              spoke(0.5f, kWaist), {0.0f, 0.0f, -1.0f}, kWhite);
-  }
-  return faces;
-}
-
-Mesh Upload(const std::vector<Face>& faces) {
-  Triangles triangles;
-  for (const Face& face : faces) {
-    triangles.Add(face.a, face.b, face.c, face.color);
-  }
-  return triangles.Upload();
-}
-
 int CopiesOf(const LyingDrop& drop) {
   return static_cast<int>(std::clamp<uint32_t>(drop.count, 1, kMostCopies));
 }
@@ -388,15 +360,9 @@ std::vector<Face> CoinHeap(uint32_t gold) {
 }
 
 DropModels::DropModels(ItemTable items, FacesOf faces, Shader shader)
-    : items_(std::move(items)),
-      faces_(std::move(faces)),
-      shader_(shader),
-      emission_(GetShaderLocation(shader, "emission")),
-      rimmed_(GetShaderLocation(shader, "rimmed")),
-      star_(Upload(Star())) {}
+    : items_(std::move(items)), faces_(std::move(faces)), program_(shader) {}
 
 DropModels::~DropModels() {
-  UnloadMesh(star_);
   for (auto& [key, shape] : shapes_) {
     UnloadMesh(shape.mesh);
     if (shape.glowing) {
@@ -426,7 +392,7 @@ const DropModels::Shape& DropModels::Of(const LyingDrop& drop) const {
   if (faces.faces.empty()) {
     AddSlab(faces.faces, {0.0f, 0.1f, 0.0f}, {0.2f, 0.2f, 0.2f}, BROWN);
   }
-  Shape shape{.mesh = Upload(faces.faces),
+  Shape shape{.mesh = UploadFaces(faces.faces),
               .light = faces.light,
               .box = BoxOf(faces),
               .planted = MatrixIdentity()};
@@ -438,7 +404,7 @@ const DropModels::Shape& DropModels::Of(const LyingDrop& drop) const {
         Vector3Transform({0.0f, 0.0f, shape.box.min.z}, shape.planted).y;
   }
   if (!faces.glowing.empty()) {
-    shape.glowing = Upload(faces.glowing);
+    shape.glowing = UploadFaces(faces.glowing);
   }
   return shapes_.emplace(key, shape).first->second;
 }
@@ -456,47 +422,8 @@ Matrix DropModels::At(const LyingDrop& drop, const Shape& shape) {
   return drop.soft ? MatrixMultiply(shape.planted, placed) : placed;
 }
 
-void DropModels::Begin() const {
-  constexpr std::array<float, 4> kWhite = {1.0f, 1.0f, 1.0f, 1.0f};
-  constexpr std::array<float, 4> kNone{};
-  rlDrawRenderBatchActive();
-  rlEnableShader(shader_.id);
-  rlSetUniform(shader_.locs[SHADER_LOC_COLOR_DIFFUSE], kWhite.data(),
-               SHADER_UNIFORM_VEC4, 1);
-  rlSetVertexAttributeDefault(RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT,
-                              kNone.data(), RL_SHADER_ATTRIB_VEC4, 4);
-  rlActiveTextureSlot(0);
-  rlEnableTexture(rlGetTextureIdDefault());
-  // Shaded as a held item is, which keeps more of its color in a print.
-  constexpr float kFigure = 1.0f;
-  rlSetUniform(rimmed_, &kFigure, SHADER_UNIFORM_FLOAT, 1);
-}
-
-void DropModels::Place(const Matrix& at) const {
-  const Matrix view =
-      MatrixMultiply(rlGetMatrixTransform(), rlGetMatrixModelview());
-  rlSetUniformMatrix(
-      shader_.locs[SHADER_LOC_MATRIX_MVP],
-      MatrixMultiply(MatrixMultiply(at, view), rlGetMatrixProjection()));
-  rlSetUniformMatrix(shader_.locs[SHADER_LOC_MATRIX_MODEL], at);
-  rlSetUniformMatrix(shader_.locs[SHADER_LOC_MATRIX_NORMAL],
-                     MatrixTranspose(MatrixInvert(at)));
-}
-
-void DropModels::Light(float emission) const {
-  rlSetUniform(emission_, &emission, SHADER_UNIFORM_FLOAT, 1);
-}
-
-void DropModels::End() const {
-  constexpr float kLand = 0.0f;
-  rlSetUniform(rimmed_, &kLand, SHADER_UNIFORM_FLOAT, 1);
-  rlDisableVertexArray();
-  rlDisableTexture();
-  rlDisableShader();
-}
-
-DropModels::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
-                                  const Filter& shown) const {
+MeshPass::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
+                                const Filter& shown) const {
   // Kept, since it is filled several times a frame.
   static thread_local absl::NoDestructor<
       std::vector<std::pair<const Shape*, const LyingDrop*>>>
@@ -508,46 +435,33 @@ DropModels::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
       seen.emplace_back(&Of(drop), &drop);
     }
   }
-  Work work;
   if (seen.empty()) {
-    return work;
+    return {};
   }
   std::ranges::sort(seen);
-  Begin();
-  const Mesh* bound = nullptr;
-  const auto draw = [&](const Mesh& mesh) {
-    if (bound != &mesh) {
-      rlEnableVertexArray(mesh.vaoId);
-      bound = &mesh;
-    }
-    rlDrawVertexArray(0, mesh.vertexCount);
-    ++work.draws;
-    work.triangles += mesh.triangleCount;
-  };
+  MeshPass pass(program_);
   for (const auto& [shape, drop] : seen) {
-    Place(At(*drop, *shape));
-    draw(shape->mesh);
+    pass.Place(At(*drop, *shape));
+    pass.Draw(shape->mesh);
     if (shape->glowing) {
-      Light(shape->light);
-      draw(*shape->glowing);
-      Light(0.0f);
+      pass.Light(shape->light);
+      pass.Draw(*shape->glowing);
+      pass.Light(0.0f);
     }
   }
-  End();
-  return work;
+  return pass.work();
 }
 
-DropModels::Work DropModels::DrawGlints(const std::vector<LyingDrop>& drops,
-                                        const Camera3D& camera,
-                                        const Filter& shown) const {
-  Work work;
+MeshPass::Work DropModels::DrawGlints(const std::vector<LyingDrop>& drops,
+                                      const Camera3D& camera,
+                                      const Filter& shown) const {
+  std::optional<MeshPass> pass;
   for (const LyingDrop& drop : drops) {
     if (drop.glint < 0.0f || !shown(drop.at)) {
       continue;
     }
-    if (work.draws == 0) {
-      Begin();
-      rlEnableVertexArray(star_.vaoId);
+    if (!pass) {
+      pass.emplace(program_);
     }
     const Shape& shape = Of(drop);
     const BoundingBox& box = shape.box;
@@ -556,23 +470,9 @@ DropModels::Work DropModels::DrawGlints(const std::vector<LyingDrop>& drops,
         Vector3Transform({std::lerp(box.min.x, box.max.x, 0.5f), box.max.y,
                           std::lerp(box.min.z, box.max.z, along)},
                          At(drop, shape));
-    const Vector3 to = Vector3Normalize(Vector3Subtract(camera.position, over));
-    const Vector3 right =
-        Vector3Normalize(Vector3CrossProduct({0.0f, 1.0f, 0.0f}, to));
-    const Vector3 up = Vector3CrossProduct(to, right);
-    const float size = kStarSize * std::sin(PI * drop.glint);
-    const Vector3 at = Vector3Add(over, Vector3Scale(to, 0.05f));
-    Place({right.x * size, up.x * size, to.x * size, at.x, right.y * size,
-           up.y * size, to.y * size, at.y, right.z * size, up.z * size,
-           to.z * size, at.z, 0.0f, 0.0f, 0.0f, 1.0f});
-    rlDrawVertexArray(0, star_.vertexCount);
-    ++work.draws;
-    work.triangles += star_.triangleCount;
+    glint_.Draw(*pass, over, camera, drop.glint, kStarSize);
   }
-  if (work.draws > 0) {
-    End();
-  }
-  return work;
+  return pass ? pass->work() : MeshPass::Work{};
 }
 
 }  // namespace nanommo

@@ -30,6 +30,7 @@
 #include "client/figures/lying_drops.h"
 #include "client/figures/mounts.h"
 #include "client/figures/pets.h"
+#include "client/figures/quest_scrolls.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spider_bodies.h"
 #include "client/figures/spiders.h"
@@ -45,6 +46,7 @@
 #include "client/render/instances.h"
 #include "client/render/land_scene.h"
 #include "client/render/land_set.h"
+#include "client/render/mesh_pass.h"
 #include "client/render/reflections.h"
 #include "client/render/render_frame.h"
 #include "client/render/shadows.h"
@@ -464,6 +466,7 @@ class Renderer {
   void DrawProps(const RenderFrame& frame) const;
   void DrawFigures(const RenderFrame& frame) const;
   void DrawDrops(const RenderFrame& frame) const;
+  void DrawScrolls(const RenderFrame& frame) const;
 
   /// Water, weather and effects, after everything opaque.
   void DrawTransparent(const RenderFrame& frame) const;
@@ -548,6 +551,7 @@ class Renderer {
   Mounts mounts_;
   std::unique_ptr<Cloaks> cloaks_;
   std::unique_ptr<DropModels> drop_models_;
+  std::unique_ptr<QuestScrolls> scrolls_;
   std::vector<Contact> contacts_;
   std::unique_ptr<Fx> fx_;
   std::unique_ptr<Fireworks> fireworks_;

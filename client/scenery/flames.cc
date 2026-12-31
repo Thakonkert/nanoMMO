@@ -64,6 +64,75 @@ void Fires::Add(const Flame& flame) {
   strokes_.Strip(ribs);
 }
 
+void Fires::AddRing(const FlameRing& ring) {
+  constexpr int kTongues = 22;
+  constexpr int kSteps = 6;
+  // Of the noise, along a tongue and in a second.
+  constexpr float kNoise = 0.8f;
+  constexpr float kRises = 1.5f;
+  const Vector3 up = Vector3CrossProduct(toward_, right_);
+  const float phase = 1.7f * ring.at.x + 2.3f * ring.at.z;
+  // In the plane of the ring.
+  const auto on = [&](Vector2 at) {
+    return Vector3Add(ring.at, Vector3Add(Vector3Scale(right_, at.x),
+                                          Vector3Scale(up, at.y)));
+  };
+  for (int k = 0; k < kTongues; ++k) {
+    const float own = phase + 2.4f * static_cast<float>(k);
+    const float turn = 2.0f * PI * static_cast<float>(k) / kTongues +
+                       0.09f * std::sin(1.3f * clock_ + own);
+    const Vector2 out{std::cos(turn), std::sin(turn)};
+    const Vector2 foot{ring.foot.x * out.x, ring.foot.y * out.y};
+    const float leaps =
+        std::sin(3.1f * clock_ + own) * std::sin(1.7f * clock_ + 2.0f * own);
+    const float tall = ring.tall * (0.72f + 0.28f * leaps);
+    // Its neighbors reach over a part of it.
+    const float wide = 1.7f * PI * ring.foot.x / kTongues;
+    std::array<Strokes::Rib, kSteps + 1> ribs;
+    for (int i = 0; i <= kSteps; ++i) {
+      const float share = static_cast<float>(i) / kSteps;
+      // Fire goes up, whichever way it starts.
+      const float rises = 0.42f * tall * share * share;
+      const float sway =
+          0.12f * tall * share * std::sin(5.0f * clock_ - 3.0f * share + own);
+      const Vector2 at{foot.x + tall * share * out.x - sway * out.y,
+                       foot.y + tall * share * out.y + sway * out.x + rises};
+      const float full = std::lerp(1.0f, 0.3f, share);
+      ribs.at(i) = {
+          .at = on(at),
+          .side = Vector3Scale(
+              Vector3Add(Vector3Scale(right_, -out.y), Vector3Scale(up, out.x)),
+              wide * full),
+          .along = kNoise * share - kRises * clock_ + own,
+          .color = Fade(ring.color, std::min(0.7f + 3.0f * share, 1.0f) *
+                                        (1.0f - 0.85f * share))};
+    }
+    strokes_.Use({.style = Strokes::Style::kFlame,
+                  .bright = 1.4f,
+                  .cover = 0.6f,
+                  .seed = own - std::floor(own),
+                  .hides = over_outlines_});
+    strokes_.Strip(ribs);
+  }
+  constexpr int kSparks = 7;
+  strokes_.Use({.style = Strokes::Style::kSoft, .bright = 2.2f, .cover = 0.2f});
+  for (int k = 0; k < kSparks; ++k) {
+    const float own = phase + 1.9f * static_cast<float>(k);
+    const float lasts = 1.3f + 0.17f * static_cast<float>(k);
+    const float age = clock_ / lasts + own;
+    const float share = age - std::floor(age);
+    // Another way each time.
+    const float turn = 2.4f * std::floor(age) + 2.0f * own;
+    const float far = std::lerp(0.75f, 1.75f, share);
+    const Vector2 at{
+        far * ring.foot.x * std::cos(turn),
+        far * ring.foot.y * std::sin(turn) + 0.3f * ring.tall * share * share};
+    const float size = 0.075f * ring.tall * std::sin(PI * share);
+    strokes_.Sheet(on(at), Vector3Scale(right_, size), Vector3Scale(up, size),
+                   {255, 244, 214, 255});
+  }
+}
+
 void Fires::Draw(const Atmosphere& atmosphere) {
   if (strokes_.triangles() == 0) {
     return;

@@ -428,6 +428,11 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   figure.storey = npc.storey();
   if (found == figures.end()) {
     figure.yaw = npc.yaw();
+    figure.bearing = npc.yaw();
+  }
+  if (npc.heeds() == 0) {
+    figure.bearing =
+        Turn(figure.bearing, npc.yaw(), Animator::kNpcTurnRate * seconds);
   }
   Stride(figure, npc, seconds);
   const Holding held = HoldingOf(figure);

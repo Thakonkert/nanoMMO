@@ -148,6 +148,9 @@ class Triangles {
   PagedList<std::pair<int, std::array<Vector3, 3>>> normals_;
 };
 
+/// Flat faces as a mesh, without the color of a ball or the ground.
+Mesh UploadFaces(const std::vector<Face>& faces);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_RENDER_TRIANGLES_H_
