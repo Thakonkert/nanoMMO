@@ -8002,12 +8002,11 @@ rigs {
     }
     keys {
       at_ms: 800
-      turns { joint: HIPS roll: 170 }
+      turns { joint: HIPS roll: 170 yaw: -16 }
       turns { joint: HEAD pitch: 10 }
       turns { bone: "Neck" yaw: 16 }
       turns { bone: "Spine2" yaw: -16 }
       turns { bone: "Spine" yaw: 16 }
-      turns { bone: "Hips" yaw: -16 }
       turns { bone: "Tail1" yaw: 16 }
       turns { bone: "Tail2" yaw: -16 }
       turns { bone: "Tail3" yaw: 16 }
@@ -8034,12 +8033,11 @@ rigs {
     }
     keys {
       at_ms: 1200
-      turns { joint: HIPS roll: 178 }
+      turns { joint: HIPS roll: 178 yaw: -12.8 }
       turns { joint: HEAD pitch: 14 }
       turns { bone: "Neck" yaw: 12.8 }
       turns { bone: "Spine2" yaw: -12.8 }
       turns { bone: "Spine" yaw: 12.8 }
-      turns { bone: "Hips" yaw: -12.8 }
       turns { bone: "Tail1" yaw: 12.8 }
       turns { bone: "Tail2" yaw: -12.8 }
       turns { bone: "Tail3" yaw: 12.8 }
@@ -8448,33 +8446,80 @@ rigs {
       }
     }
   }
+  # It sits down on its haunches, sinks onto its belly and lays its chin down.
   death {
     keys { at_ms: 0 }
     keys {
-      at_ms: 180
+      at_ms: 90
       ease: SNAP
+      turns { joint: HIPS pitch: -5 }
       turns { joint: HEAD pitch: -20 }
-      lift: 0.02
+      turns { bone: "Tail1" pitch: 14 }
+      lift: -0.02 ahead: -0.02
     }
     keys {
-      at_ms: 700
-      turns { joint: HIPS roll: 82 }
-      turns { joint: HEAD pitch: 15 yaw: 20 }
-      turns { bone: "LeftFrontUpLeg" pitch: -30 }
-      turns { bone: "RightFrontUpLeg" pitch: -40 }
-      turns { bone: "LeftHindUpLeg" pitch: 20 }
-      turns { bone: "RightHindUpLeg" pitch: 30 }
-      lift: -0.18
+      at_ms: 320
+      turns { joint: HIPS pitch: -27 }
+      turns { joint: SPINE pitch: 4 }
+      turns { bone: "Neck" pitch: 10 }
+      turns { joint: HEAD pitch: 14 }
+      turns { bone: "Tail1" pitch: 45 }
+      turns { bone: "Tail2" pitch: 6 yaw: 8 }
+      turns { bone: "Tail3" pitch: -5 yaw: 10 }
+      turns { bone: "Tail4" pitch: -8 yaw: 10 }
+      lift: -0.165 ahead: -0.05
     }
     keys {
-      at_ms: 1100
-      turns { joint: HIPS roll: 88 }
-      turns { joint: HEAD pitch: 18 yaw: 24 }
-      turns { bone: "LeftFrontUpLeg" pitch: -30 }
-      turns { bone: "RightFrontUpLeg" pitch: -40 }
-      turns { bone: "LeftHindUpLeg" pitch: 20 }
-      turns { bone: "RightHindUpLeg" pitch: 30 }
-      lift: -0.18
+      at_ms: 560
+      turns { joint: HIPS pitch: -24 roll: 2 }
+      turns { joint: SPINE pitch: 7 }
+      turns { bone: "Neck" pitch: 20 }
+      turns { joint: HEAD pitch: 24 yaw: 5 }
+      turns { bone: "Tail1" pitch: 42 }
+      turns { bone: "Tail2" pitch: 6 yaw: 14 }
+      turns { bone: "Tail3" pitch: -5 yaw: 18 }
+      turns { bone: "Tail4" pitch: -8 yaw: 18 }
+      lift: -0.17 ahead: -0.05
+    }
+    keys {
+      at_ms: 820
+      turns { joint: HIPS pitch: 2 roll: 4 }
+      turns { joint: SPINE roll: 1 }
+      turns { bone: "Neck" pitch: 2 }
+      turns { joint: HEAD pitch: -4 yaw: 8 }
+      turns { bone: "Tail1" pitch: 1 }
+      turns { bone: "Tail2" pitch: 18 yaw: 18 }
+      turns { bone: "Tail3" pitch: 1 yaw: 24 }
+      turns { bone: "Tail4" pitch: 5 yaw: 24 }
+      lift: -0.154
+    }
+    keys {
+      at_ms: 1060
+      turns { joint: HIPS pitch: 3 roll: 6 }
+      turns { joint: SPINE roll: 2 }
+      turns { bone: "Neck" pitch: 6 }
+      turns { joint: HEAD pitch: 0 yaw: 12 roll: 8 }
+      turns { bone: "Tail1" }
+      turns { bone: "Tail2" pitch: 18 yaw: 20 }
+      turns { bone: "Tail3" pitch: 3 yaw: 27 }
+      turns { bone: "Tail4" pitch: 9 yaw: 27 }
+      lift: -0.16
+    }
+    tracks {
+      joint: "LeftHindFoot"
+      mirrored: true
+      places { at_ms: 90 }
+      places { at_ms: 320 at { x: 0.03 z: 0.07 } yaw: 18 arc: 0.01 }
+    }
+    tracks {
+      joint: "LeftFrontFoot"
+      places { at_ms: 560 }
+      places { at_ms: 820 at { x: 0.06 } yaw: 10 }
+    }
+    tracks {
+      joint: "RightFrontFoot"
+      places { at_ms: 520 }
+      places { at_ms: 790 at { x: -0.08 z: 0.02 } yaw: -18 }
     }
   }
   idles {

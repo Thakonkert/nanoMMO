@@ -177,6 +177,36 @@ TEST(Rig, DiesLyingOnTheGroundNotUnderIt) {
   UnloadModel(model);
 }
 
+TEST(Rig, SitsARatDownOnItsHaunchesAsItDies) {
+  const nanommo::Content content = GamesContent();
+  const Baked baked(content.monsters.rigs.at("rat"));
+  ASSERT_EQ(baked.count, 4);
+  const ModelAnimation& death = baked.clips[3];
+  const Transform* stands = death.keyframePoses[0];
+  const Transform* sits = death.keyframePoses[26];
+  const Transform* lies = death.keyframePoses[death.keyframeCount - 1];
+
+  const int hips = BoneNamed(baked.model, "Hips");
+  const int neck = BoneNamed(baked.model, "Neck");
+  EXPECT_LT(sits[hips].translation.y, stands[hips].translation.y - 0.1f);
+  EXPECT_GT(sits[neck].translation.y, sits[hips].translation.y + 0.05f);
+  EXPECT_LT(lies[neck].translation.y, sits[neck].translation.y - 0.05f);
+  for (const char* foot :
+       {"LeftHindFoot", "RightHindFoot", "LeftFrontFoot", "RightFrontFoot"}) {
+    const int bone = BoneNamed(baked.model, foot);
+    ASSERT_GE(bone, 0) << foot;
+    EXPECT_NEAR(sits[bone].translation.y, stands[bone].translation.y, 0.03f)
+        << foot;
+    EXPECT_NEAR(lies[bone].translation.y, stands[bone].translation.y, 0.03f)
+        << foot;
+  }
+  for (int frame = 0; frame < death.keyframeCount; ++frame) {
+    const Vector3 side = Vector3RotateByQuaternion(
+        {1.0f, 0.0f, 0.0f}, death.keyframePoses[frame][hips].rotation);
+    EXPECT_LT(std::fabs(side.y), 0.2f) << "frame " << frame;
+  }
+}
+
 TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
   for (const auto& [name, rig] : GamesContent().monsters.rigs) {
     const Baked baked(rig);
