@@ -1386,9 +1386,12 @@ void Renderer::AnimateScenery(float seconds) {
   }
   const std::vector<Passer> passers = Passers();
   const std::vector<Foot> feet = Feet();
+  const Vector2 wind{shown_.wind_x(), shown_.wind_z()};
+  breeze_.Update(seconds, wind);
   const LandScene::Motion motion{.seconds = seconds,
                                  .wall_clock = wall_clock_.value_or(clock_),
-                                 .wind = {shown_.wind_x(), shown_.wind_z()},
+                                 .wind = wind,
+                                 .breeze = breeze_,
                                  .day = shown_.day(),
                                  .camera = camera_,
                                  .passers = passers,

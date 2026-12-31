@@ -112,12 +112,14 @@ class FoliageTest : public testing::Test {
 
   void Blow(Vector2 wind) {
     for (int k = 0; k < 40; ++k) {
-      foliage_->Update(1.0f / 60.0f, wind);
+      breeze_.Update(1.0f / 60.0f, wind);
     }
+    foliage_->set_breeze(breeze_);
   }
 
   std::unique_ptr<nanommo::Window> window_;
   std::unique_ptr<nanommo::Foliage> foliage_;
+  nanommo::Breeze breeze_;
 };
 
 TEST_F(FoliageTest, CoversACrownAndATierOfAFir) {

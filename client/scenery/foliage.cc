@@ -255,17 +255,6 @@ void Foliage::Set(const char* name, const void* value, int type) {
   SetShaderValue(shader_, place->second, value, type);
 }
 
-void Foliage::Update(float seconds, Vector2 wind) {
-  clock_ += seconds;
-  const float speed = Vector2Length(wind);
-  if (speed > 0.05f) {
-    way_ = Vector2Scale(wind, 1.0f / speed);
-  }
-  force_ = 1.0f - std::exp(-speed / 3.5f);
-  // A sum, since a turn of the wind would throw clock * wind about.
-  drift_ = Vector2Add(drift_, Vector2Scale(way_, (1.0f + speed) * seconds));
-}
-
 void Foliage::Gather(const Camera3D& camera, const Matrix& view_projection,
                      const Atmosphere& atmosphere, LeafDetail detail) {
   for (Pile& pile : shown_) {
@@ -332,10 +321,12 @@ void Foliage::Draw(const Camera3D& camera, const Matrix& view_projection,
     Set("leavesGive", &kClose, SHADER_UNIFORM_VEC4);
   }
   Set("eye", &camera.position, SHADER_UNIFORM_VEC3);
-  Set("clock", &clock_, SHADER_UNIFORM_FLOAT);
-  const Vector3 wind{way_.x, way_.y, force_};
+  const float clock = breeze_.clock();
+  Set("clock", &clock, SHADER_UNIFORM_FLOAT);
+  const Vector3 wind = breeze_.wind();
   Set("wind", &wind, SHADER_UNIFORM_VEC3);
-  Set("drift", &drift_, SHADER_UNIFORM_VEC2);
+  const Vector2 drift = breeze_.drift();
+  Set("drift", &drift, SHADER_UNIFORM_VEC2);
   SetShaderValueMatrix(shader_, GetShaderLocation(shader_, "mvp"),
                        view_projection);
 

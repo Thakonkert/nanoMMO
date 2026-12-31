@@ -531,7 +531,7 @@ void LandScene::Animate(const Motion& motion) {
   }
   const Vector2 middle{motion.camera.target.x, motion.camera.target.z};
   if (grass_) {
-    grass_->Update(motion.seconds, motion.wind, middle, motion.feet);
+    grass_->Update(motion.seconds, motion.breeze, middle, motion.feet);
   }
   std::vector<Blighted> patches;
   std::ranges::copy_if(motion.blighted, std::back_inserter(patches),
@@ -540,11 +540,11 @@ void LandScene::Animate(const Motion& motion) {
                        });
   blight_.Update(motion.seconds, terrain_, patches);
   if (undergrowth_) {
-    undergrowth_->Update(motion.seconds, motion.wind);
+    undergrowth_->Update(motion.seconds, motion.breeze);
   }
-  foliage_->Update(motion.seconds, motion.wind);
+  foliage_->set_breeze(motion.breeze);
   if (sky_land_) {
-    sky_land_->Update(motion.seconds, motion.wind, middle, motion.feet);
+    sky_land_->Update(motion.seconds, motion.breeze, middle, motion.feet);
     terrain_.set_drift(sky_land_->Lifts());
   }
 }

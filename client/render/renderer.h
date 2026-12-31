@@ -47,6 +47,7 @@
 #include "client/scenery/air_shares.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/blight.h"
+#include "client/scenery/breeze.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
@@ -569,6 +570,7 @@ class Renderer {
   float clear_ = 1.0f;
   unsigned int heat_ = 0;
   float clock_ = 0.0f;
+  Breeze breeze_;
   float heavy_blows_ = 1.0f;
   float jolt_ = 0.0f;
   float jolted_at_ = -10.0f;
