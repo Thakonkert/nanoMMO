@@ -68,7 +68,10 @@ class Repository:
     """The files and folders of the repository, by path and by name."""
 
     def __init__(self, root):
-        self.files = set(self.listed(root))
+        listed = self.listed(root)
+        # A build in Docker without the list has no files that .dockerignore names.
+        self.complete = listed is not None
+        self.files = set(listed or self.present(root))
         self.folders = {str(folder) for file in self.files for folder in PurePosixPath(file).parents} - {"."}
         self.named = defaultdict(list)
         for file in self.files:
@@ -82,8 +85,15 @@ class Repository:
             if LISTED.exists():
                 found = LISTED.read_text(encoding="utf-8")
             else:
-                return [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()]
+                return None
         return found.splitlines()
+
+    @staticmethod
+    def present(root):
+        return [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()]
+
+    def has(self, path):
+        return path in self.files or path in self.folders
 
     def find(self, text, beside):
         """The path that a page means by text, or None. A name that several files have is the one in the
@@ -172,6 +182,9 @@ def on_page_markdown(markdown, page, config, files):
         if file is not None and not file.inclusion.is_excluded():
             return match.group(0)
         repository = posixpath.normpath(posixpath.join("docs", inside))
+        # MkDocs warns about a link that stays as it is.
+        if not FILES.has(repository) and (FILES.complete or not inside.startswith("../")):
+            return match.group(0)
         return match.group(1) + GITHUB + repository + hash_ + anchor
 
     return LINK.sub(outside, markdown)

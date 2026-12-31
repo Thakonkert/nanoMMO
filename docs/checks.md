@@ -272,10 +272,11 @@ The path of a file or a folder in backticks, such as `server/net/session.h`, lin
 new tab, as long as it exists. A name without its folder, such as `session.h`, does too when one file
 has that name, or when one is in the folder of the file named before it on the page.
 
-A broken link, to a page or a heading, fails the build. `docker build --target docs --output site .`
-builds the site with the coverage report left out. The build in Docker has no git and leaves some
-folders out, which is why CI writes the list of files to `docs/theme/files.txt` before it, with
-`git ls-files`. To preview while writing, run MkDocs from its own virtual environment, with Doxygen
+A broken link, to a page, a heading, a picture or a file of the repository, fails the build.
+`docker build --target docs --output site .` builds the site with the coverage report left out. The build
+in Docker has no git and leaves some folders out, which is why CI writes the list of files to
+`docs/theme/files.txt` before it, with `git ls-files`. Without that list, links to files outside `docs/`
+go unchecked. To preview while writing, run MkDocs from its own virtual environment, with Doxygen
 installed for the API reference.
 
 ```bash
