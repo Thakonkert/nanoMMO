@@ -93,6 +93,17 @@ hour their pair of colors.
 | Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
+At night the light and the shade are both dark and close to each other, which would leave a hill in one flat
+tone. The shaders bring the contrast back under a moon, by the share of moonlight in `stylePrint.w`.
+
+| Part | By moonlight |
+|---|---|
+| Pools of light | `FlatMoonlight` in `flat.glsl` multiplies the light on the ground and the grass by noise in three steps, from deep blue (0.6, 0.68, 0.84) to silver (1.62, 1.6, 1.5). The pools are some 30 m wide, and drift at 0.6 m a second as if thin clouds passed the moon. Snow and plaster stop at 0.8 in them, short of white |
+| Hillsides | The ground is shaded as if the light came in low, with a height of 0.28 in its direction where the sun stops at 0.45, which gives a hill a dark side |
+| Patches of turf | The light and dark patches of `FlatPatch` are twice as strong |
+| Autumn crowns | They keep 15% of their red (`FlatCrown`), since the ink of the accent glowed yellow against the dark |
+| Figures | They take 30% of the pools, which keeps a player readable in a dark stretch |
+
 ## Rounded normals
 
 The world is lit face by face, which a tone with a crisp edge would follow, one facet at a time. A
