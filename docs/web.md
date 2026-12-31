@@ -183,6 +183,13 @@ the browser and ImGui.
 | The focus goes to another window | All keys are released |
 | Keys in the text bar of a touch screen | Left to the bar ([Phones](phones.md#typing)) |
 
+### A gamepad
+
+The page gets a gamepad from the browser with the first press of a button, and raylib reads it with the names of an
+Xbox controller ([A gamepad](accessibility.md#a-gamepad)). `node tools/accessibility/play.mjs build-web/bin` plays the
+client offline in Chrome with a pretend one. It opens the bag and the menu, turns the camera, walks and takes the
+gamepad out, and it reads the two live regions to check what a screen reader would say.
+
 ### Input methods
 
 An input method, a dead key and the character panel of the system write into an element of the page that takes

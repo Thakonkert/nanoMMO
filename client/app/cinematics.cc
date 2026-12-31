@@ -16,6 +16,7 @@
 #include "client/cinematics/prologue.h"
 #include "client/i18n/names.h"
 #include "client/net/viewer.h"
+#include "client/platform/gamepad.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -144,7 +145,8 @@ void App::DirectCinematic(Link& connection) {
 void App::SteerCinematic(bool hurt) {
   if (now_.escape || hurt) {
     cinema_.Skip();
-  } else if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
+  } else if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
+             PlayersPad().Pressed(Action::kJump)) {
     cinema_.Next();
   }
   now_.escape = false;

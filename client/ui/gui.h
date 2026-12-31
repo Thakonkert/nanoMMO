@@ -1,8 +1,10 @@
 #ifndef NANOMMO_CLIENT_UI_GUI_H_
 #define NANOMMO_CLIENT_UI_GUI_H_
 
+#include <array>
 #include <optional>
 
+#include "client/platform/gamepad.h"
 #include "client/platform/page_keys.h"
 #include "client/platform/touch.h"
 #include "client/ui/gui_renderer.h"
@@ -25,9 +27,13 @@ class Gui {
  private:
   /// Must run before rlImGuiBegin(), which reads the first finger as the mouse.
   void Touch(const Fingers& fingers);
+  /// Hands the keys of PlayersPad() to ImGui.
+  void PressPadKeys();
 
   std::optional<GuiRenderer> renderer_;
   std::optional<PageKeys> keys_;
+  /// In the order of Gamepad::kKeys.
+  std::array<bool, Gamepad::kKeys.size()> pad_keys_{};
   float applied_ = 0.0f;
   bool lifted_ = false;
 };

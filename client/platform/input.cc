@@ -14,6 +14,7 @@
 #include <raymath.h>
 
 #include "client/platform/device.h"
+#include "client/platform/gamepad.h"
 #include "client/platform/key_table.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
@@ -33,6 +34,11 @@ constexpr float kDragsFrom = 5.0f;
 
 // Fraction of the distance per notch.
 constexpr float kZoomStep = 0.1f;
+// Notches a second of a gamepad's stick at its edge.
+constexpr float kPadZoom = 9.0f;
+
+// Points in a frame. A knock on the desk moves a mouse as well.
+constexpr float kMouseMoves = 3.0f;
 
 struct MovementKey {
   Action action = Action::kWalkAhead;
@@ -61,6 +67,24 @@ std::vector<Box> Windows() {
   return windows;
 }
 
+bool KeysOrMouse() {
+  if (Vector2Length(GetMouseDelta()) > kMouseMoves ||
+      GetMouseWheelMove() != 0.0f || GetTouchPointCount() > 0) {
+    return true;
+  }
+  for (const int button : {MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT}) {
+    if (IsMouseButtonDown(button)) {
+      return true;
+    }
+  }
+  for (int key = KEY_SPACE; key <= KEY_KB_MENU; ++key) {
+    if (IsKeyDown(key)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 bool Writing() {
@@ -74,6 +98,17 @@ bool ForWindow(int key) {
   constexpr std::array kKeys = {KEY_TAB,  KEY_ENTER, KEY_KP_ENTER, KEY_SPACE,
                                 KEY_LEFT, KEY_RIGHT, KEY_UP,       KEY_DOWN};
   return std::ranges::contains(kKeys, key);
+}
+
+bool WindowInFront() {
+  constexpr ImGuiWindowFlags kOther =
+      ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip |
+      ImGuiWindowFlags_NoNavInputs | ImGuiWindowFlags_NoFocusOnAppearing;
+  return std::ranges::any_of(ImGui::GetCurrentContext()->Windows,
+                             [](const ImGuiWindow* window) {
+                               return window->Active && !window->Hidden &&
+                                      (window->Flags & kOther) == 0;
+                             });
 }
 
 void Press::Start(Vector2 at) {
@@ -181,6 +216,15 @@ Input::~Input() = default;
 void Input::Read(const TouchControls& controls,
                  const ControlSettings& settings) {
   settings_ = settings;
+  Gamepad& pad = PlayersPad();
+  if (KeysOrMouse()) {
+    pad.GiveWay();
+  }
+  pad.Update(IsWindowFocused() ? ReadPads() : std::nullopt,
+             {.window = menu_has_keys_ || WindowInFront(),
+              .focus = Navigating(),
+              .menu = menu_has_keys_});
+  pad_zoom_ = Typing() ? 0.0f : pad.Zoom() * kPadZoom * GetFrameTime();
   staying_.Update(MovementKeys(), !Typing() && KeyHeld(Action::kRun), settings);
 #ifdef __ANDROID__
   if (keyboard_.TakeCancelled()) {
@@ -229,7 +273,7 @@ bool Input::EscapePressed() {
     return true;
   }
 #endif
-  return IsKeyPressed(KEY_ESCAPE);
+  return IsKeyPressed(KEY_ESCAPE) || PlayersPad().KeyPressed(KEY_ESCAPE);
 }
 
 std::array<bool, DoubleTap::kKeys> Input::MovementKeys() const {
@@ -257,6 +301,11 @@ Vector3 Input::Movement() const {
   if (staying_.walks() && !down[0]) {
     direction.z += kMovement[0].z;
   }
+  if (!Typing()) {
+    const Vector2 walk = PlayersPad().Walk();
+    direction.x += walk.x;
+    direction.z += walk.y;
+  }
   return direction;
 }
 
@@ -266,7 +315,7 @@ bool Input::Running() const {
       StickRunning(thumb->landed, thumb->at, PixelsPerPoint())) {
     return true;
   }
-  return staying_.runs();
+  return staying_.runs() || (!Typing() && PlayersPad().Runs());
 }
 
 bool Input::AttackDiscHeld() const { return fingers_.Held(kAttackButton); }
@@ -349,6 +398,9 @@ float Input::CameraTurn(float seconds) const {
   } else {
     turn -= Dragged().x * kDragTurn;
   }
+  if (!Typing()) {
+    turn -= PlayersPad().Look().x * kTurnSpeed * seconds;
+  }
   return Turned(turn, settings_);
 }
 
@@ -365,6 +417,9 @@ float Input::CameraTilt(float seconds) const {
   } else {
     tilt += Dragged().y * kDragTurn;
   }
+  if (!Typing()) {
+    tilt -= PlayersPad().Look().y * kTiltSpeed * seconds;
+  }
   return Tilted(tilt, settings_);
 }
 
@@ -375,14 +430,12 @@ Vector2 Input::Dragged() const {
 }
 
 float Input::CameraZoom() const {
-  if (TouchScreen()) {
+  if (TouchScreen() && pad_zoom_ == 0.0f) {
     return 1.0f - 1.0f / fingers_.pinch();
   }
-  if (ImGui::GetIO().WantCaptureMouse) {
-    return 0.0f;
-  }
+  const float wheel = ImGui::GetIO().WantCaptureMouse ? 0.0f : wheel_;
   // Exponential, for equal notches in and out to cancel.
-  return 1.0f - std::pow(1.0f - kZoomStep, wheel_);
+  return 1.0f - std::pow(1.0f - kZoomStep, wheel + pad_zoom_);
 }
 
 }  // namespace nanommo

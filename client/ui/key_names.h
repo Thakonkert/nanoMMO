@@ -10,7 +10,8 @@ namespace nanommo {
 
 /// What is printed on a key of the player's keyboard, such as "R" or "Space".
 std::string KeyName(int key);
-/// Of the key that has the action in KeysInUse().
+/// Of the key that has the action in KeysInUse(), or of the button while a
+/// gamepad is in use and has one for it.
 std::string KeyName(Action action);
 
 /// The translation of a text, with $0, $1 and so on as the keys of the actions.

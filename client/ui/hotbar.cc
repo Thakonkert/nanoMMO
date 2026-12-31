@@ -23,6 +23,7 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/gamepad.h"
 #include "client/platform/input.h"
 #include "client/platform/key_table.h"
 #include "client/platform/touch.h"
@@ -65,6 +66,9 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
 
 std::string KeyLabel(std::size_t slot) {
   const bool above = slot >= static_cast<std::size_t>(Hotbar::kRow);
+  if (above && PlayersPad().in_use()) {
+    return "";
+  }
   const std::string key =
       KeyName(SlotAction(static_cast<int>(slot) % Hotbar::kRow));
   return above ? absl::StrCat(Tr("Shift"), " ", key) : key;

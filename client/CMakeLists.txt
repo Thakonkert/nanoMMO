@@ -116,6 +116,7 @@ add_library(nanommo_client_core
   platform/files.cc
   platform/frame_clock.cc
   platform/full_screen.cc
+  platform/gamepad.cc
   platform/input.cc
   platform/key_table.cc
   platform/machine.cc
@@ -753,6 +754,7 @@ add_executable(nanommo_client_tests
   platform/files_test.cc
   platform/frame_clock_test.cc
   platform/full_screen_test.cc
+  platform/gamepad_test.cc
   platform/input_test.cc
   platform/key_table_test.cc
   platform/main_loop_queue_test.cc

@@ -1,10 +1,15 @@
 #include "client/ui/gui.h"
 
+#include <array>
+#include <cstddef>
+#include <utility>
+
 #include <imgui.h>
 #include <raylib.h>
 #include <rlImGui.h>
 
 #include "client/platform/device.h"
+#include "client/platform/gamepad.h"
 #include "client/platform/touch.h"
 #include "client/ui/control.h"
 #include "client/ui/theme.h"
@@ -51,6 +56,7 @@ void Gui::Begin(const Fingers& fingers, float player_scale) {
   if (keys_) {
     keys_->Read();
   }
+  PressPadKeys();
   rlImGuiBegin();
   KeepArrowsForTheWorld();
   ShareDensity();
@@ -73,6 +79,20 @@ void Gui::Touch(const Fingers& fingers) {
     SetMousePosition(kOffScreen, kOffScreen);
   }
   lifted_ = fingers.lifted();
+}
+
+void Gui::PressPadKeys() {
+  constexpr std::array<ImGuiKey, Gamepad::kKeys.size()> kNames = {
+      ImGuiKey_UpArrow,    ImGuiKey_DownArrow, ImGuiKey_LeftArrow,
+      ImGuiKey_RightArrow, ImGuiKey_Enter,     ImGuiKey_Escape,
+      ImGuiKey_Tab};
+  for (std::size_t i = 0; i < kNames.size(); ++i) {
+    const bool down = PlayersPad().KeyDown(Gamepad::kKeys[i]);
+    // rlImGui sends those of the keyboard, also when they change alone.
+    if (std::exchange(pad_keys_[i], down) != down) {
+      ImGui::GetIO().AddKeyEvent(kNames[i], down);
+    }
+  }
 }
 
 void Gui::End(bool shown) {

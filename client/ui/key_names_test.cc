@@ -8,6 +8,7 @@
 #include <raylib.h>
 #include "gtest/gtest.h"
 
+#include "client/platform/gamepad.h"
 #include "client/platform/key_table.h"
 #include "client/ui/menu.h"
 
@@ -34,6 +35,18 @@ TEST(KeyNames, PutThePlayersKeysIntoAText) {
   nanommo::UseKeys(keys);
   EXPECT_EQ(Keyed("Press $0, then $1.", kActions), "Press Space, then K.");
   nanommo::UseKeys({});
+}
+
+TEST(KeyNames, SayTheButtonWhileAGamepadIsInUse) {
+  nanommo::PadState state;
+  state.right = {1.0f, 0.0f};
+  nanommo::PlayersPad().Update(state, {});
+  EXPECT_EQ(KeyName(Action::kUse), "X");
+  EXPECT_EQ(KeyName(Action::kSlot1), "RT");
+  EXPECT_EQ(KeyName(Action::kSlot9), "LT Up");
+  EXPECT_EQ(KeyName(Action::kCrafting), "K");
+  nanommo::PlayersPad().Update(std::nullopt, {});
+  EXPECT_EQ(KeyName(Action::kUse), "F");
 }
 
 TEST(KeyLines, ListEachActionOnce) {

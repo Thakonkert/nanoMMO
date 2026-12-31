@@ -715,7 +715,6 @@ msgstr "Mai devreme"
 msgid "Say something"
 msgstr "Un mesaj"
 
-#. Next to the Enter key while a cinematic plays, for the next line of its text.
 #: client/ui/cinema_screen.cc
 msgid "Next"
 msgstr "Mai departe"
@@ -1327,6 +1326,10 @@ msgstr "Pause"
 #: client/ui/key_names.cc
 msgid "Pad"
 msgstr "Num"
+
+#: client/ui/keys_page.cc
+msgid "The left stick walks, and runs at its edge. The right one turns the camera, and with LT held it zooms. Up, Down, Left and Right are on the d-pad. In a window the d-pad goes to a button, A presses it and B closes the window. Start opens this menu, and LB and RB turn its pages."
+msgstr "Joystickul din stânga mută personajul, care aleargă când joystickul e împins până la margine. Cel din dreapta rotește camera, iar cu LT apăsat o apropie sau o depărtează. Sus, Jos, Stânga și Dreapta sunt pe cruce. Într-o fereastră crucea alege un buton, A îl apasă și B închide fereastra. Start deschide acest meniu, iar LB și RB îi schimbă paginile."
 
 #: client/ui/keys_page.cc
 msgid "Click an action and press its new key. The action that had the key gets the old one in return."
