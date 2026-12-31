@@ -38,8 +38,8 @@ constexpr float PoolUnder(float width) { return 0.75f * width + 0.9f; }
 /// ```
 ///   _______
 ///          `-.      kLeaving rounds the lip
-///             \
-///              |    strands and clumps surge along its normals
+///             \     strands and clumps surge
+///              |    along its normals
 ///              |
 ///             / \   spreads into foam over the water it lands in
 /// ```

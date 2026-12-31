@@ -55,7 +55,7 @@ constexpr float kLayers = 1.5f;
 // a rounder edge of four up close, both with a crease from its foot to its tip.
 //
 //         5               5
-//        /|\             /|\
+//        /|\             /|\  tip
 //       / | \           3 | 4
 //      6  |  7         |  |  |
 //       \ | /          1  |  2

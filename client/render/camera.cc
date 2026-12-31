@@ -285,8 +285,11 @@ float FollowCamera::Indoors(Vector3 target, const Storeys& storeys) const {
   const float enough = std::min(kIndoors, distance_);
   float best = pitch_;
   float roomiest = 0.0f;
-  for (float at = pitch_; at <= std::max(pitch_, kSteepest);
-       at += 4.0f * DEG2RAD) {
+  constexpr float kStep = 4.0f * DEG2RAD;
+  const int steps =
+      static_cast<int>(std::max(kSteepest - pitch_, 0.0f) / kStep);
+  for (int step = 0; step <= steps; ++step) {
+    const float at = pitch_ + kStep * static_cast<float>(step);
     const float across = enough * std::cos(at);
     const float clear =
         enough * storeys.Clear({target.x, target.y, target.z},

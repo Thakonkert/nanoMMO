@@ -45,9 +45,10 @@ Samples Portcullis(uint32_t seed, float seconds) {
   Normalize(scrape, 1.0f);
   Mix(mix, scrape, 0.0f, 0.3f);
   constexpr float kLinks = 6.0f;
-  for (float at = 0.08f; at < seconds - 0.1f;
-       at += noise.Between(0.8f, 1.2f) / kLinks) {
+  float at = 0.08f;
+  while (at < seconds - 0.1f) {
     AddBurst(mix, noise, at, kLink, noise.Between(0.22f, 0.5f));
+    at += noise.Between(0.8f, 1.2f) / kLinks;
   }
   AddBurst(mix, noise, seconds, kStop, 1.0f);
   AddBurst(mix, noise, seconds + 0.09f, kLink, 0.4f);

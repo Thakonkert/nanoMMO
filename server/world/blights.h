@@ -22,7 +22,7 @@ namespace nanommo {
 /// ```
 ///   grown
 ///     1 |       ____________
-///       |      /            \
+///       |      /            \         1 is its full size
 ///     0 |_____/              \_____________/
 ///         rest  rises  stays  rises   rest
 /// ```

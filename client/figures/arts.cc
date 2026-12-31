@@ -411,7 +411,7 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
 /// went by, leans outward and falls over.
 ///
 ///        crest __        a part of it, from the side
-///             /  \
+///             /  \     falls over
 ///       body |
 ///   player   |  ~ ~ foam
 class Swell {

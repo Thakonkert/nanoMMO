@@ -275,10 +275,9 @@ void Survey::TakeRooms(const castle::Castle& castle, Place middle) {
                          });
   };
   for (std::size_t k = 0; k < taken_.size(); ++k) {
-    const float x =
-        corner_.x + static_cast<float>(k % side) + 0.5f - castle.x();
-    const float z =
-        corner_.z + static_cast<float>(k / side) + 0.5f - castle.z();
+    const auto [row, column] = std::pair(k / side, k % side);
+    const float x = corner_.x + static_cast<float>(column) + 0.5f - castle.x();
+    const float z = corner_.z + static_cast<float>(row) + 0.5f - castle.z();
     if (std::ranges::none_of(
             castle.wings(),
             [&](const castle::Wing& wing) { return grows(wing, x, z); }) ||

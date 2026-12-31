@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -47,7 +48,7 @@ Serialized Serialize(Unit& unit, const Unit& name, Position at) {
       .place = absl::HashOf(at.x.centimetres(), at.z.centimetres(),
                             serialized.gait)};
   // Concatenated protobuf messages parse as one merged message.
-  stance.AppendToString(&serialized.piece);
+  std::ignore = stance.AppendToString(&serialized.piece);
   serialized.named += serialized.piece;
   return serialized;
 }

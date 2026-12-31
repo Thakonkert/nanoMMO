@@ -31,7 +31,7 @@ struct Edge {
 /// Draws a cross-section out along the stations, as flat faces in the light.
 ///
 ///         crest             lip    lip
-///        /     \            / \    / \
+///        /     \            / \    / \      raised
 ///   ____/       \____   ___/   \__/   \___
 ///         a ridge           a groove
 void AddRelief(Pieces& pieces, std::span<const Station> stations,

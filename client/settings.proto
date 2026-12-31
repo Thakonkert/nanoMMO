@@ -52,7 +52,7 @@ message Interface {
   optional bool minimap_turns = 2;
   // Was the slots after a fixed one for the basic attack, nine to a row. Read
   // from older files, see Hotbar::FromNine().
-  repeated uint32 hotbar = 3 [deprecated = true];
+  repeated uint32 hotbar = 3;
   Nameplates nameplates = 4;
   optional bool minimap = 5;
   // Language code. Empty for English.

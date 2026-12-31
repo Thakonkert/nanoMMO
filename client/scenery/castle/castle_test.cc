@@ -32,12 +32,10 @@ class CastleScenery : public testing::Test {
  protected:
   static void SetUpTestSuite() {
     const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
-    for (const nanommo::world::Land& land : world.lands()) {
-      if (land.has_castle()) {
-        castle_ = new nanommo::castle::Castle(land.castle());
-      }
-    }
-    ASSERT_NE(castle_, nullptr);
+    const auto land = std::ranges::find(world.lands(), "Candlemere",
+                                        &nanommo::world::Land::name);
+    ASSERT_NE(land, world.lands().end());
+    castle_ = new nanommo::castle::Castle(land->castle());
     storeys_ = new nanommo::Storeys({nanommo::PlanOf(*castle_).walk});
     model_ = new nanommo::CastleModel(
         nanommo::ModelOf(*castle_, *storeys_, nanommo::Look{}));

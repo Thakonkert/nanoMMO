@@ -59,12 +59,13 @@ Shelf::~Shelf() {
 }
 
 ImVec2 Shelf::Next() {
-  const auto row = static_cast<float>(next_ / columns_);
-  const auto column = static_cast<float>(next_ % columns_);
+  const int row = next_ / columns_;
+  const int column = next_ % columns_;
   ++next_;
   under_price_ = 0.0f;
-  at_ = {std::round(origin_.x + column * Ui(kColumn + kGap)),
-         std::round(origin_.y + row * Ui(kRow))};
+  at_ = {
+      std::round(origin_.x + static_cast<float>(column) * Ui(kColumn + kGap)),
+      std::round(origin_.y + static_cast<float>(row) * Ui(kRow))};
   ImGui::SetCursorScreenPos(at_);
   return at_;
 }
