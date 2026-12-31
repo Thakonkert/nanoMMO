@@ -202,6 +202,15 @@ void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
   Fullness(draw, min, size, share, seed, color);
 }
 
+void Balance(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
+             uint32_t seed, ImU32 ours, ImU32 theirs) {
+  const AsDrawn drawn(draw);
+  Block(draw, min, max, seed);
+  const ImVec2 size{max.x - min.x, max.y - min.y};
+  Fullness(draw, min, size, 1.0f, seed + 2u, theirs);
+  Fullness(draw, min, size, share, seed, ours);
+}
+
 void BloodMeter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                 uint32_t seed, float before) {
   constexpr float kUpper = 0.46f;

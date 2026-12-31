@@ -332,7 +332,7 @@ events have windows over the world as well.
 
   ![The foot of the screen, with the chat, the hotbar and the events at one height](screens/hud-foot.webp)
 
-- The board at the top left (`client/ui/battle_board.cc`) has a title in ochre and a countdown. A phone
+- The board at the top left (`client/ui/battle_board.cc`) has a countdown and a title in ochre. A phone
   shows the board of Campus Martius alone. `LayOut` keeps 76 points of height free for that one, 150 for a guild
   war and 232 for a dungeon, whose goal can take two lines, and moves the announcements and the party under it.
 
@@ -340,12 +340,13 @@ events have windows over the world as well.
   |---|---|---|
   | Campus Martius | Its name and the time to the end of the battle, or of the lobby | Score, kills and towers per faction |
   | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers, and the goal of its [stage](dungeons.md#stages) with how much of it is done |
-  | Elsewhere, during a guild war | Guild war and the time to its end | The kills of the two guilds |
+  | Elsewhere, during a guild war | The two guilds with "vs" between them, yours in blue at the left and the enemy in red | The kills of both, a bar that their shares of all kills divide, and the time to the end |
 
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
-  walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished quest and a new
-  skill. One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
+  walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished
+  quest, a new skill, and the two sides of a guild war as it starts or as the player comes to one
+  (`WarNews`). One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
   - `client/shaders/chalk.frag` draws both the smoke and the words. The smoke is noise that drifts and
     that is bent by more noise, thickest behind the words, with slanted strokes where it thins out.
