@@ -32,6 +32,7 @@
 #include "client/ui/pop_menu.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 #include "common/content/resources.h"
 #include "common/protocol/places.h"
 #include "server/world/inventory.h"
@@ -308,6 +309,14 @@ std::optional<protocol::ItemAction> ItemSlot(
                                 : 100 + static_cast<int>(place.worn()));
 
   const bool clicked = Control("##slot", {size, size});
+  if (stack == nullptr) {
+    TellAbout(place.has_worn() ? NameOf(place.worn()) : "");
+    TellAbout(Tr("Empty"));
+  } else if (front != nullptr && ImGui::IsItemFocused()) {
+    for (const std::string& line : ItemLines(items, *stack)) {
+      TellAbout(line);
+    }
+  }
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
@@ -411,6 +420,9 @@ std::optional<protocol::ItemAction> ItemSlot(
 bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
                uint32_t edge) {
   const bool clicked = Control("##stack", {size, size});
+  if (stack == nullptr) {
+    TellAbout(Tr("Empty"));
+  }
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -464,6 +476,7 @@ std::optional<protocol::ItemAction> BagWindow::Build(
   if (BeginPanel("##Bag", &visible_,
                  ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoSavedSettings)) {
+    TellWindow(Tr("Your bag"));
     const float slot = Ui(kBagSlot);
     action = BuildWorn(bag, slot);
     ImGui::BeginGroup();

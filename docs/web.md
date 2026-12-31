@@ -124,6 +124,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | The servers | `Servers` and `Connection`, over TLS, TCP and UDP | `WebSocketLink` through the gateway, worlds on the same stream, or offline with `LocalConnection` |
 | The page | A window | `client/ports/web/shell.html` in place of Emscripten's, a canvas filling the window, scrolling off, which lets Space and the arrows reach the game |
 | Input | Keys and mouse | Those, and on touch screens fingers, touch controls, a phone layout and a page text bar in `client/ports/web/library_nanommo.js` ([Phones](phones.md)) |
+| A screen reader | Through [Read aloud](accessibility.md#read-aloud) | Two live regions in `shell.html`, which `client/platform/voice.cc` writes to, and Read aloud on top |
 | Shortcuts in a text field | ImGui's, with Cmd on a Mac and Ctrl elsewhere | The same, picked from `navigator.platform`. `$nanommoKeys` in `library_nanommo.js` takes over the key handlers of Emscripten's GLFW ([Keys and the clipboard](#keys-and-the-clipboard)) |
 | Drawing | OpenGL 3.3, GLSL 3.30 | WebGL 2, GLSL ES 3.00, with `LoadGlsl` adding each shader's version line and precisions |
 | Pixels per point | Those of the screen, with the window at `FLAG_WINDOW_HIGHDPI` | Those of the screen up to two, in a canvas with a CSS size of the window. `raylib-web-density.patch` and `rlimgui-web-density.patch` in `tools/patches/` size the canvas and the interface, and `watchDensity` in `library_nanommo.js` resizes it when the window moves to another screen ([Quality](art-styles.md#quality)) |

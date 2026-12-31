@@ -74,6 +74,9 @@ class HelpSpot {
   protocol::Chat after_;
 };
 
+/// With its speaker, for the player's voice.
+std::string SpokenLine(const protocol::Chat& line, const Content& content);
+
 /// Chat window. Collapses into a button with an unread count.
 class ChatWindow {
  public:

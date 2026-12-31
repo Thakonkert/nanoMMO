@@ -11,6 +11,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/parts.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo {
 
@@ -62,6 +63,12 @@ bool TextBox(const char* id, const char* hint, std::span<char> text,
                       {Ui(kSides), Ui(look.padding)});
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
   const bool done = TextField(id, hint, text, flags, callback, user_data);
+  TellControl();
+  TellAbout(hint);
+  // Once the player types, the letters would be read again with each key.
+  if ((flags & ImGuiInputTextFlags_Password) == 0 && !ImGui::IsItemActive()) {
+    TellAbout(text.data());
+  }
   ImGui::PopStyleVar(2);
   ImGui::PopStyleColor(5);
   return done;

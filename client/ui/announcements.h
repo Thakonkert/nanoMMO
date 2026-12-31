@@ -42,6 +42,9 @@ class Announcements {
 
   const std::string& showing() const;
 
+  /// Both lines of the banner that shows, or empty.
+  std::string Words() const;
+
   void Clear();
 
   /// The words keep inside place. The smoke behind them reaches past it.

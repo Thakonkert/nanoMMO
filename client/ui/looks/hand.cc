@@ -17,6 +17,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/told.h"
 
 namespace nanommo::looks {
 
@@ -413,6 +414,7 @@ ImVec2 Extent(ImFont* font, float size, const std::string& text) {
 
 void Write(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,
            const std::string& text) {
+  TellWords(at, text);
   draw->AddText(font, std::round(size), {std::floor(at.x), std::floor(at.y)},
                 color, text.c_str());
 }

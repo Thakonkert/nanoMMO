@@ -460,6 +460,7 @@ void App::Draw() {
   if (now_.layout.portrait) {
     DrawSideways(static_cast<float>(GetTime()));
   }
+  ReadAloud();
   frame_.drawn = DrawnSoFar();
   gui_.End(!photo_);
   frame_.interface = static_cast<float>(GetTime() - drawn);

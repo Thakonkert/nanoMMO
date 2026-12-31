@@ -127,6 +127,7 @@ add_library(nanommo_client_core
   platform/text_bar.cc
   platform/text_field.cc
   platform/touch.cc
+  platform/voice.cc
   platform/window.cc
   render/body_batch.cc
   render/camera.cc
@@ -342,6 +343,7 @@ add_library(nanommo_client_core
   ui/menu.cc
   ui/merchant_window.cc
   ui/nameplates.cc
+  ui/narrator.cc
   ui/nerd_window.cc
   ui/node_name.cc
   ui/page_letters.cc
@@ -366,6 +368,7 @@ add_library(nanommo_client_core
   ui/theme.cc
   ui/threshold.cc
   ui/tips.cc
+  ui/told.cc
   ui/trade_window.cc
   ui/trainer_window.cc
   ui/ui_state.cc
@@ -526,6 +529,7 @@ add_library(nanommo_client_app
   app/cinematics.cc
   app/hot_reload.cc
   app/hud.cc
+  app/reading.cc
   app/session.cc
   app/sounds.cc
   app/windows.cc
@@ -889,6 +893,7 @@ add_executable(nanommo_client_tests
   ui/meeting_test.cc
   ui/merchant_window_test.cc
   ui/nameplates_test.cc
+  ui/narrator_test.cc
   ui/nerd_window_test.cc
   ui/page_letters_test.cc
   ui/party_window_test.cc
@@ -901,6 +906,7 @@ add_executable(nanommo_client_tests
   ui/theme_test.cc
   ui/threshold_test.cc
   ui/tips_test.cc
+  ui/told_test.cc
   ui/trade_window_test.cc
   ui/ui_state_test.cc
   ui/viewer_window_test.cc

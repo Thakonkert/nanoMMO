@@ -12,6 +12,7 @@
 
 #include <imgui.h>
 #include <raylib.h>
+#include "absl/strings/str_cat.h"
 #include "google/protobuf/repeated_field.h"
 
 #include "client/i18n/translations.h"
@@ -22,6 +23,7 @@
 #include "client/ui/looks/slab.h"
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo::form {
 
@@ -77,6 +79,7 @@ void Line(ImFont* font, float size, ImU32 color, const std::string& text) {
 }
 
 void Heading(const std::string& text) {
+  TellTalk(text);
   Line(GetFonts().title, Tight() ? 26.0f : 34.0f, kChalk, text);
   Space(16.0f);
 }
@@ -213,11 +216,15 @@ void Stepper(const char* label, const std::vector<std::string>& names,
   if (Arrow("##back", arrow, -1.0f)) {
     *at = (*at + count - 1) % count;
   }
+  TellAbout(Tr(label));
+  TellAbout(names[*at]);
   const ImVec2 min = ImGui::GetItemRectMin();
   ImGui::SetCursorScreenPos({min.x + row.room - arrow.x, min.y});
   if (Arrow("##on", arrow, 1.0f)) {
     *at = (*at + 1) % count;
   }
+  TellAbout(Tr(label));
+  TellAbout(names[*at]);
   looks::WriteMiddle(ImGui::GetWindowDrawList(), GetFonts().text, Ui(18.0f),
                      {min.x + row.room / 2.0f, min.y + row.tall / 2.0f}, kChalk,
                      names[*at]);
@@ -263,6 +270,8 @@ void Swatches(const char* label,
     if (Control("##swatch", {step, row.tall})) {
       *at = static_cast<uint32_t>(i);
     }
+    TellAbout(Tr(label));
+    TellAbout(absl::StrCat(n + 1));
     ImGui::PopStyleColor();
     const bool picked = *at == static_cast<uint32_t>(i);
     const ImVec2 middle{from.x + step * (static_cast<float>(n) + 0.5f),

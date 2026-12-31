@@ -42,7 +42,9 @@ SystemPreferences ReadSystemPreferences() {
       .more_contrast =
           ask(workspace,
               sel_registerName("accessibilityDisplayShouldIncreaseContrast")) !=
-          0};
+          0,
+      .screen_reader =
+          ask(workspace, sel_registerName("isVoiceOverEnabled")) != 0};
 }
 
 #elif defined(_WIN32)
@@ -53,8 +55,11 @@ SystemPreferences ReadSystemPreferences() {
   HIGHCONTRASTA contrast{};
   contrast.cbSize = sizeof(contrast);
   SystemParametersInfoA(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0);
+  BOOL reads = FALSE;
+  SystemParametersInfoA(SPI_GETSCREENREADER, 0, &reads, 0);
   return {.less_motion = animates == FALSE,
-          .more_contrast = (contrast.dwFlags & HCF_HIGHCONTRASTON) != 0};
+          .more_contrast = (contrast.dwFlags & HCF_HIGHCONTRASTON) != 0,
+          .screen_reader = reads != FALSE};
 }
 
 #else

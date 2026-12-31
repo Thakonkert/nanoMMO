@@ -19,6 +19,7 @@
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/shaded.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 #include "client/ui/ui_state.h"
 
 namespace nanommo::looks {
@@ -201,6 +202,7 @@ void FadeSince(ImDrawList* draw, int vertex, float alpha) {
 float Say(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,
           const std::string& text, float wrap) {
   size = std::round(size);
+  TellWords(at, text);
   draw->AddText(font, size, {std::floor(at.x), std::floor(at.y)},
                 Readable(color), text.c_str(), nullptr, wrap);
   return font->CalcTextSizeA(size, FLT_MAX, wrap, text.c_str()).y;

@@ -95,6 +95,10 @@ message Access {
   optional bool less_motion = 1;
   optional bool more_contrast = 2;
   optional Colors colors = 3;
+  // Unset follows the system.
+  optional bool read_aloud = 4;
+  optional float read_speed = 5;
+  optional bool read_chat = 6;
 }
 
 message Servers {

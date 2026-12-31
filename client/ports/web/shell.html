@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Replaces Emscripten's default shell. #safe-area is read by
-     client/ui/safe_area.cc, #text-bar is used by library_nanommo.js. -->
+     client/ui/safe_area.cc, #text-bar, #focus and #news are used by
+     library_nanommo.js. -->
 <html lang="en" class="banner">
   <head>
     <meta charset="utf-8" />
@@ -92,6 +93,15 @@
         font-weight: 600;
         cursor: pointer;
       }
+      /* For a screen reader alone. */
+      .spoken {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       #status[hidden],
       #stopped[hidden] {
         display: none;
@@ -173,6 +183,8 @@
       <p></p>
       <button type="button" onclick="location.reload()">Reload</button>
     </div>
+    <div id="focus" class="spoken" aria-live="assertive" aria-atomic="true"></div>
+    <div id="news" class="spoken" role="log" aria-label="News"></div>
     <div id="safe-area"></div>
     <input
       id="text-bar"

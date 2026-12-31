@@ -4,6 +4,7 @@
 #include <string>
 
 #include <imgui.h>
+#include "absl/strings/str_cat.h"
 
 #include "client/platform/key_table.h"
 #include "client/ui/key_names.h"
@@ -11,6 +12,7 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo {
 
@@ -45,6 +47,8 @@ bool DrawKeyPrompt(const char* id, const std::string& verb,
                    std::round(under.y)};
   const ImVec2 min{std::round(under.x - wide / 2.0f - pad.x),
                    std::round(under.y - verb_extent.y - 2.0f * pad.y)};
+  TellHint(touch ? absl::StrCat(verb, " ", what)
+                 : absl::StrCat(key, ", ", verb, " ", what));
   ImGui::SetNextWindowPos(min);
   ImGui::SetNextWindowSize({max.x - min.x, max.y - min.y});
   ImGui::Begin(id, nullptr, kPrompt);
