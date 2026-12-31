@@ -404,6 +404,11 @@ msgstr[1] ""
 msgid "Keep it"
 msgstr ""
 
+#. Under a number of players in the lobby of a battle.
+#: client/ui/battle_board.cc
+msgid "in the lobby"
+msgstr ""
+
 #: client/ui/battle_board.cc
 msgid "$0 lobby"
 msgstr ""

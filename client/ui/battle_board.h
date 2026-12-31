@@ -20,6 +20,8 @@ struct Rank {
   uint32_t score = 0;
   uint32_t kills = 0;
   uint32_t towers = 0;
+  /// Held now.
+  uint32_t standards = 0;
   uint32_t waiting = 0;
 
   friend bool operator==(const Rank&, const Rank&) = default;
@@ -29,8 +31,10 @@ struct Rank {
 std::vector<Rank> Ranked(const protocol::Battle& battle,
                          const std::map<uint32_t, factions::Faction>& factions);
 
+/// The factions under each other by rank, or beside each other on a phone.
+/// `yours` is the faction of the player.
 void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
-                     const Box& place);
+                     uint32_t yours, const Box& place, bool touch);
 
 /// Score of a guild war with left seconds to go.
 void DrawWarBoard(const protocol::Guild& yours, uint32_t left,

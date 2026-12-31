@@ -25,10 +25,16 @@ TEST(BattleBoard, RanksTheFactionsByTheirScore) {
   (*battle.mutable_towers())[1] = 2;
   (*battle.mutable_score())[2] = 12;
   (*battle.mutable_kills())[2] = 12;
-  EXPECT_EQ(nanommo::Ranked(battle, content.factions),
-            (Ranking{{.faction = 3, .score = 35, .kills = 10, .towers = 3},
-                     {.faction = 1, .score = 12, .kills = 2, .towers = 2},
-                     {.faction = 2, .score = 12, .kills = 12, .towers = 0}}));
+  (*battle.mutable_points())[1] = 2;
+  (*battle.mutable_points())[2] = 2;
+  (*battle.mutable_points())[3] = 0;
+  (*battle.mutable_points())[4] = 3;
+  EXPECT_EQ(
+      nanommo::Ranked(battle, content.factions),
+      (Ranking{
+          {.faction = 3, .score = 35, .kills = 10, .towers = 3, .standards = 1},
+          {.faction = 1, .score = 12, .kills = 2, .towers = 2},
+          {.faction = 2, .score = 12, .kills = 12, .standards = 2}}));
 }
 
 TEST(BattleBoard, CountsADungeonDownInHoursMinutesAndSeconds) {

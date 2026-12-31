@@ -28,7 +28,7 @@ struct Plate {
   /// Under the mouse pointer, or of a kind that always shows its name.
   bool asked = false;
   bool target = false;
-  /// Size of the name in pixels. named is set if it fits.
+  /// Size of the name in pixels, 0 for one without. named is set if it fits.
   ImVec2 extent;
   bool named = false;
   float shown = 1.0f;
@@ -46,6 +46,7 @@ void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken);
 std::vector<ImVec4> TakenBy(const Layout& layout, bool party);
 
 /// Those of `enemies` have crossed blades over their heads as far as names go.
+/// In a battle these are the plates of the rivals alone, without names.
 void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 const std::map<uint32_t, Telegraph>& telegraphs,
                 const Hostility& enemies, const Noticed& noticed);
