@@ -38,7 +38,8 @@ const Figure* Pick(const std::vector<Figure>& figures, const Ray& ray,
     }
     const Vector3& at = figure.position;
     const float height = std::max(kHeight, figure.height);
-    const float half = kHalfWidth * height / kHeight;
+    const float half =
+        figure.barrier ? figure.girth : kHalfWidth * height / kHeight;
     const RayCollision hit = GetRayCollisionBox(
         ray, {.min = {at.x - half, at.y, at.z - half},
               .max = {at.x + half, at.y + height, at.z + half}});
@@ -93,7 +94,7 @@ const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
   return Pick(figures, ray, [opponent, enemy, rival_of](const Figure& figure) {
     return ((figure.monster && !Ours(figure, rival_of)) ||
             Picked(figure, 0, opponent) || Enemy(figure, enemy, rival_of)) &&
-           figure.to != protocol::MOTION_DEAD;
+           !figure.enclosed && figure.to != protocol::MOTION_DEAD;
   });
 }
 

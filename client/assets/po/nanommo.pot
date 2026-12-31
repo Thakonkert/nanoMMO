@@ -3204,6 +3204,11 @@ msgstr ""
 msgid "Somebody else earned that. Others can take it in $0."
 msgstr ""
 
+#. $0 is the faction that did it, as "Fortuna", and $1 a standard in Campus Martius, as "Eagle", whose boss was behind it.
+#: server/world/barriers.cc
+msgid "$0 has broken the barrier of the $1."
+msgstr ""
+
 #. $0 is the faction that took it, as "Concordia", and $1 a standard in Campus Martius, as "Eagle".
 #: server/world/battlefield.cc
 msgid "$0 has taken the $1."
@@ -5849,6 +5854,12 @@ msgstr ""
 #: data/monsters.txtpb
 msgctxt "monster 7"
 msgid "Tower"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 31"
+msgid "Barrier"
 msgstr ""
 
 #. A kind of monster's name.

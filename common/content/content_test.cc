@@ -2033,7 +2033,8 @@ TEST(Content, PutsEachStandardOnTheFieldInEveryWorld) {
         seed + field.seed,
         nanommo::ShapeOf(content.world, nanommo::BattleLand()));
     for (const nanommo::campus::Point& point : content.campus.points()) {
-      EXPECT_TRUE(campus.Walkable(point.x(), point.z()))
+      EXPECT_TRUE(campus.Walkable(nanommo::Position{
+          .x = point.x(), .z = point.z(), .storey = point.storey()}))
           << "the " << point.name() << " on seed " << seed;
     }
   }
@@ -2062,6 +2063,10 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
   EXPECT_EQ(nanommo::CheckContent(crowded).message(),
             "Campus Martius's Boar has a guardian, the Bone Colossus, that "
             "calls up adds");
+  nanommo::Content open = content;
+  open.campus.mutable_points(0)->set_barrier(7);
+  EXPECT_EQ(nanommo::CheckContent(open).message(),
+            "Campus Martius's Eagle has a barrier 7 that isn't one");
 }
 
 TEST(Content, PutsFiveTowersInEachBaseInEveryWorld) {
@@ -2097,15 +2102,15 @@ TEST(Content, JoinsTheBasesAndTheStandardsByCanyonsInEveryWorld) {
     nanommo::Paths paths(campus);
     for (const nanommo::campus::Base& base : content.campus.bases()) {
       for (const nanommo::campus::Point& point : content.campus.points()) {
-        const std::vector<nanommo::Place> path = paths.Find(
-            {.x = base.x(), .z = base.z()}, {.x = point.x(), .z = point.z()});
+        const nanommo::Position standard{
+            .x = point.x(), .z = point.z(), .storey = point.storey()};
+        const std::vector<nanommo::Position> path =
+            paths.Route(campus, {.x = base.x(), .z = base.z()}, standard);
         ASSERT_FALSE(path.empty());
-        EXPECT_NEAR(path.back().x, point.x(), 1.0f)
+        EXPECT_EQ(path.back(), standard)
             << base.faction() << " to the " << point.name();
-        EXPECT_NEAR(path.back().z, point.z(), 1.0f)
-            << base.faction() << " to the " << point.name();
-        for (const nanommo::Place& at : path) {
-          EXPECT_LT(campus.Height(at.x, at.z), 4.0f);
+        for (const nanommo::Position& at : path) {
+          EXPECT_LT(campus.Height(at.x.metres(), at.z.metres()), 4.0f);
         }
       }
       EXPECT_FALSE(campus.Walkable(1.28f * base.x(), 1.28f * base.z()));

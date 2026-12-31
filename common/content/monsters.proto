@@ -61,6 +61,9 @@ message Look {
   bool bones = 10;
   // Degrees that the back of a body on the players' rig is bent, [0, 60].
   float hunch = 11;
+  // A ring of panes in the faction's color as wide as the fight's girth, instead
+  // of `body`.
+  bool barrier = 12;
 }
 
 // Body part that comes off at low health. Visual, handled by the client.

@@ -13,6 +13,7 @@
 
 namespace nanommo {
 
+class Barriers;
 class Field;
 
 /// Damage of a tower to a player, before armor.
@@ -47,7 +48,7 @@ class Battlefield {
   /// Returns the balls that land in this step.
   std::vector<TowerHit> Defend(std::chrono::nanoseconds time);
 
-  /// Restores towers that nobody has hit for a while.
+  /// Restores towers that nobody has hit for a while, and barriers.
   void Mend(std::chrono::nanoseconds time);
 
   void Count(BattleKill kill) { kills_.push_back(kill); }
@@ -59,11 +60,13 @@ class Battlefield {
  private:
   void SettleStandards(std::chrono::nanoseconds time);
   void Raze();
-  /// Faction 0 spawns a neutral warden.
+  /// Spawns the boss of a standard behind its barrier. Faction 0 has the
+  /// neutral warden.
   void Raise(const campus::Point& point, uint32_t faction);
 
   Scene& scene_;
   std::unique_ptr<Field> field_;
+  std::unique_ptr<Barriers> barriers_;
   std::vector<BattleKill> kills_;
   std::vector<Capture> captures_;
   std::vector<Razing> razings_;

@@ -3256,6 +3256,11 @@ msgstr "De la $0: $1."
 msgid "Somebody else earned that. Others can take it in $0."
 msgstr "Altcineva a câștigat asta. Ceilalți o pot lua peste $0."
 
+#. $0 is the faction that did it, as "Fortuna", and $1 a standard in Campus Martius, as "Eagle", whose boss was behind it.
+#: server/world/barriers.cc
+msgid "$0 has broken the barrier of the $1."
+msgstr "Facțiunea $0 a spart bariera din jurul stindardului $1."
+
 # To check: "Facțiunea $0", as the close line has "cu facțiunea $0 în
 # frunte", and "a cucerit" for taken.
 #. $0 is the faction that took it, as "Concordia", and $1 a standard in Campus Martius, as "Eagle".
@@ -6018,6 +6023,12 @@ msgstr "Lance de os"
 msgctxt "monster 7"
 msgid "Tower"
 msgstr "Turn"
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 31"
+msgid "Barrier"
+msgstr "Bariera"
 
 #. A kind of monster's name.
 #: data/monsters.txtpb

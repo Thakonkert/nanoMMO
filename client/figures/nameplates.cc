@@ -35,7 +35,7 @@ std::optional<Color> FactionMark(const Figure& figure) {
 
 bool HasNameplate(const Figure& figure) {
   // A dead monster's goes at once, and a player's once it has crumbled.
-  return !figure.name.empty() &&
+  return !figure.name.empty() && !figure.enclosed &&
          !(figure.monster && figure.to == protocol::MOTION_DEAD) &&
          figure.dissolve < 1.0f;
 }

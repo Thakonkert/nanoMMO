@@ -1064,6 +1064,20 @@ message Dash {
   float cooldown = 3;
 }
 
+// A square platform of volcanic glass in the middle of a court, with stairs on
+// its four sides and a pillar on each corner. Meters.
+message Dais {
+  // From the middle to an edge.
+  float half = 1;
+  float rise = 2;
+  // Width of the stairs, and their length from the platform to the ground.
+  float stairs = 3;
+  float run = 4;
+  // Thickness of the pillars, and their height over the platform.
+  float pillar = 5;
+  float pillar_height = 6;
+}
+
 // Unset fields take the whole message from World.defaults.
 // Ways and courts cut into a plateau of rock, which nobody gets onto.
 message Canyons {
@@ -1089,6 +1103,7 @@ message Canyons {
     factions.Emblem emblem = 5;
     uint32 cloth = 6;
     uint32 stone = 7;
+    Dais dais = 8;
   }
   repeated Court courts = 6;
   // Columns that cover the walls, with a glint on some of their tops.

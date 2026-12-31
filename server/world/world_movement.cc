@@ -341,8 +341,9 @@ float World::TargetGirth(const Player& player) const {
   if (battlefield_.field() == nullptr) {
     return 0.0f;
   }
-  const entt::registry& units = battlefield_.field()->units();
-  const entt::entity unit = battlefield_.field()->Find(player.target);
+  const Field& field = *battlefield_.field();
+  const entt::registry& units = field.units();
+  const entt::entity unit = field.Find(field.InFrontOf(player.target));
   if (unit == entt::null) {
     return 0.0f;
   }
@@ -362,8 +363,9 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
     return at && scene_.Reaches(At(player), *at, reach) ? at : std::nullopt;
   }
   if (player.target_player == 0) {
-    const entt::registry& units = battlefield_.field()->units();
-    const entt::entity unit = battlefield_.field()->Find(player.target);
+    const Field& field = *battlefield_.field();
+    const entt::registry& units = field.units();
+    const entt::entity unit = field.Find(field.InFrontOf(player.target));
     if (unit == entt::null ||
         !Fights(units.get<Side>(unit).faction, player.faction)) {
       return std::nullopt;
@@ -375,9 +377,9 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
       }
     } else if (const Tower* tower = units.try_get<Tower>(unit);
                tower != nullptr && !units.all_of<Razed>(unit)) {
-      at = Position{.x = tower->x, .z = tower->z};
+      at = At(*tower);
     }
-    if (!at || Distance(player, *at) > reach) {
+    if (!at || !scene_.Reaches(At(player), *at, reach)) {
       return std::nullopt;
     }
     return at;

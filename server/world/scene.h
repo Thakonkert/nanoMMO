@@ -58,6 +58,7 @@ class Scene {
 
   void Tell(uint32_t player, Sentence said,
             protocol::Channel channel = protocol::CHANNEL_WORLD);
+  void TellAll(const Sentence& said, protocol::Channel channel);
   void Refuse(uint32_t player, Sentence why);
   Event& Record(Event::Kind kind, uint32_t id, const Player& player);
 

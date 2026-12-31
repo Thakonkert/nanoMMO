@@ -885,6 +885,25 @@ std::vector<uint32_t> Animator::Dressed(const protocol::Player& player) const {
              : wearing;
 }
 
+namespace {
+
+// Marks the bosses inside a standing barrier.
+void Enclose(std::vector<Figure>& figures) {
+  for (const Figure& barrier : figures) {
+    if (!barrier.barrier || barrier.to == protocol::MOTION_DEAD) {
+      continue;
+    }
+    for (Figure& boss : figures) {
+      if (boss.phase != 0 && boss.storey == barrier.storey &&
+          Vector3Distance(boss.position, barrier.position) < barrier.girth) {
+        boss.enclosed = true;
+      }
+    }
+  }
+}
+
+}  // namespace
+
 std::vector<Figure> Animator::Update(const protocol::World& world,
                                      float seconds, const WorldGround* ground) {
   std::map<uint32_t, Figure> players;
@@ -1004,6 +1023,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
             (skill->shape() == monsters::CONE ? skill->arc() : 360.0f);
       }
       figure.tower = look.tower();
+      figure.barrier = look.barrier();
       figure.spider = look.spider();
       figure.bones = look.bones();
       Aim(figure, players, kind->second, monster, seconds);
@@ -1028,6 +1048,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     npcs[npc.id()] = figure;
     figures.push_back(std::move(figure));
   }
+  Enclose(figures);
   players_ = std::move(players);
   monsters_ = std::move(monsters);
   npcs_ = std::move(npcs);

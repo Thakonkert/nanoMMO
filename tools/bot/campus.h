@@ -84,7 +84,8 @@ struct Ground {
 std::optional<Ground> NextGround(const Content& content, uint32_t faction,
                                  const protocol::World& seen, uint32_t number);
 
-/// Id of the tower or boss to attack there, or 0 until it's in sight.
+/// Id of the tower, the barrier or, without a barrier in front of it, the boss
+/// to attack there, or 0 until it's in sight.
 uint32_t Objective(const Content& content, uint32_t faction,
                    const protocol::World& seen, const Ground& ground, float x,
                    float z);

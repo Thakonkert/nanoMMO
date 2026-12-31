@@ -730,6 +730,15 @@ absl::Status CheckStandards(const Content& content) {
       return absl::InvalidArgumentError(absl::StrCat(
           "Campus Martius's ", point.name(), " is past its field"));
     }
+    if (point.barrier() != 0) {
+      const auto barrier = content.monsters.kinds.find(point.barrier());
+      if (barrier == content.monsters.kinds.end() ||
+          !barrier->second.look().barrier()) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("Campus Martius's ", point.name(), " has a barrier ",
+                         point.barrier(), " that isn't one"));
+      }
+    }
     for (const auto& [role, id] : {std::pair{"warden", point.warden()},
                                    std::pair{"guardian", point.guardian()}}) {
       const auto boss = content.monsters.kinds.find(id);

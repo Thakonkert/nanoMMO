@@ -13,6 +13,7 @@
 
 #include "client/figures/emblems.h"
 #include "client/scenery/shapes.h"
+#include "common/content/world.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -367,11 +368,16 @@ struct Circle {
   float radius = 0.0f;
 };
 
-// Where the walls and the posts of the bases stand in place of columns.
+// Where the platforms, and the walls and posts of the bases, stand in place of
+// columns and plates.
 std::vector<Circle> BuiltOver(const Terrain& terrain,
                               const world::Canyons& canyons) {
   std::vector<Circle> built;
   for (const world::Canyons::Court& court : canyons.courts()) {
+    if (court.has_dais()) {
+      built.push_back({.middle = {court.x(), court.z()},
+                       .radius = DaisOf(court).reach() + kRoom});
+    }
     if (court.emblem() == factions::EMBLEM_NONE) {
       continue;
     }

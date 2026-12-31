@@ -250,6 +250,10 @@ absl::Status AddContentGraph(const Content& content,
                      content.monsters.kinds.at(point.warden()).name());
     add.Relationship(battle, "SPAWNS",
                      content.monsters.kinds.at(point.guardian()).name());
+    if (point.barrier() != 0) {
+      add.Relationship(battle, "SPAWNS",
+                       content.monsters.kinds.at(point.barrier()).name());
+    }
   }
   for (const campus::Tower& tower : content.campus.towers()) {
     add.Relationship(battle, "SPAWNS",

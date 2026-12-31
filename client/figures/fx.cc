@@ -182,6 +182,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     }
   }
   streaks_.Update(figures, seconds);
+  barriers_.Update(figures, seconds);
   for (auto& [id, cast] : casts_) {
     cast.clock += seconds;
   }
@@ -887,6 +888,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
             canvas);
   }
   streaks_.Draw(canvas_at);
+  barriers_.Draw(pieces_);
   // In a crowd our own stands out, while everyone else's is told more briefly.
   constexpr float kFew = 4.0f;
   constexpr float kMany = 24.0f;
