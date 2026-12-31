@@ -481,6 +481,7 @@ void main() {
 #ifndef MASONRY
   // The walls of a room that the sun grazes are in its shade.
   if (still.x < 0.0) {
+    styleIndoors = 1.0;
     shade *= shadowStrength * smoothstep(0.05, 0.25, dot(face, shadowSun));
   }
   // Though lit as the ground is, it's in its shade on the side away from the
@@ -629,12 +630,18 @@ void main() {
     mass *= mix(0.6, 1.0, smoothstep(0.2 * leafed, leafed, distance(eye, world)));
   }
 #ifdef INSTANCED
-  if (wears != 0.0) {
+  float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);
+  if (wears != 0.0 && sheen > 0.0) {
+    worn = FlatHair(massed.rgb, rest * abs(wears), clamp(sheen, 0.6, 1.3),
+                    distance(eye, world));
+    sheen = 0.0;
+  } else if (wears != 0.0) {
     worn = FlatWear(mass, rest * abs(wears), upward, wears < 0.0, matte > 0.5,
                     distance(eye, world));
   }
-#endif
+#else
   float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);
+#endif
   vec3 lit =
       FlatSurface(mass, lamped, aglow, world, local, facing,
                   min(shade, dimmed), sheen - through, matte, worn, kind);

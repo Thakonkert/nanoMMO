@@ -41,6 +41,7 @@
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "common/content/figures.h"
+#include "common/content/looks.h"
 #include "common/protocol/limits.h"
 #include "common/protocol/version.h"
 
@@ -1734,7 +1735,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   Space(18.0f);
   if (const figures::Preset* preset =
           Presets(figures_, looks_, ClothColor({}, items_))) {
-    Take(*preset);
+    looks_ = LooksOf(*preset);
   }
   Space(12.0f);
   uint32_t build = looks_.build();
@@ -1822,17 +1823,8 @@ void LoginScreen::StartCreating() {
     PickAnyLooks();
     return;
   }
-  Take(figures_.presets(GetRandomValue(0, figures_.presets_size() - 1)));
-}
-
-void LoginScreen::Take(const figures::Preset& preset) {
-  looks_.set_build(preset.build());
-  looks_.set_skin(preset.skin());
-  looks_.set_hair_color(preset.hair_color());
-  looks_.set_hair(preset.hair());
-  looks_.set_eyes(preset.eyes());
-  looks_.set_eye_lines(preset.eye_lines());
-  looks_.set_mouth(preset.mouth());
+  looks_ =
+      LooksOf(figures_.presets(GetRandomValue(0, figures_.presets_size() - 1)));
 }
 
 void LoginScreen::PickAnyLooks() {

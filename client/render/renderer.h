@@ -21,30 +21,35 @@
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
-#include "client/figures/corruption.h"
 #include "client/figures/drop_models.h"
 #include "client/figures/fx.h"
 #include "client/figures/held_poses.h"
 #include "client/figures/lazy_characters.h"
 #include "client/figures/limbs.h"
 #include "client/figures/lying_drops.h"
+#include "client/figures/mounts.h"
+#include "client/figures/pets.h"
 #include "client/figures/reactions.h"
+#include "client/figures/spider_bodies.h"
 #include "client/figures/spiders.h"
 #include "client/figures/telegraphs.h"
+#include "client/figures/transits.h"
+#include "client/render/body_batch.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
+#include "client/render/cube_batch.h"
 #include "client/render/depth_layer.h"
 #include "client/render/glow.h"
 #include "client/render/graphics.h"
 #include "client/render/instances.h"
 #include "client/render/land_scene.h"
+#include "client/render/land_set.h"
 #include "client/render/reflections.h"
 #include "client/render/render_frame.h"
 #include "client/render/shadows.h"
 #include "client/render/style.h"
 #include "client/render/tally.h"
 #include "client/render/wires.h"
-#include "client/scenery/air_shares.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/breeze.h"
@@ -54,6 +59,7 @@
 #include "client/scenery/fireworks.h"
 #include "client/scenery/flames.h"
 #include "client/scenery/knots.h"
+#include "client/scenery/skies.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/tower_magic.h"
 #include "client/scenery/trees.h"
@@ -89,21 +95,13 @@ namespace nanommo {
 ///   PostProcess::Draw()
 /// ```
 ///
-/// The lands split the plane, see Divide(). SceneAt() is the land of a place.
-/// The world shaders have the ground map of one land at a time. Enter() sets it
-/// before the draws of a land, and before those of the figures and props that
-/// stand in it.
+/// The lands split the plane, see Divide(). LandSet::At() is the land of a
+/// place. The world shaders have the ground map of one land at a time. Enter()
+/// sets it before the draws of a land, and before those of the figures and
+/// props that stand in it.
 ///
 /// The sky, the light, the fog and the weather are the same for the whole
-/// frame. Close to a seam they are between those of both lands, by the shares
-/// of BlendAt() at the camera's target. Each land has its own weather, which
-/// clears up to the seam, see WeatherShare().
-///
-/// ```
-///   BlendAt(target) --> AirShares --> AirOver(land) of each land --> Blend()
-///                                          ^                           |
-///   set_sky() --> SkyBlend of the land ----'                     atmosphere_
-/// ```
+/// frame. Close to a seam they are between those of both lands, see Skies.
 class Renderer {
  public:
   explicit Renderer(const Content& content = Content());
@@ -118,6 +116,9 @@ class Renderer {
   /// With the effects of their skills. Call fx.Update() before it.
   void DrawPreview(const std::vector<Figure>& figures, Fx& fx,
                    const Terrain& ground, const Camera3D& camera) const;
+
+  /// Light and air of DrawPreview(), which are those of the first land.
+  Atmosphere PreviewAir() const;
 
   /// Item icon with uniform lighting.
   void DrawUnlit(uint32_t item, const Camera3D& camera) const;
@@ -134,13 +135,12 @@ class Renderer {
 
   /// Without a call, the land's default atmosphere stays.
   void set_sky(const protocol::Sky& sky, const Showing& showing) {
-    sky_ = sky;
-    showing_ = showing;
+    skies_.Set(sky, showing);
   }
 
   /// Modifies the atmosphere after time of day and weather. For films.
   void set_adjust(std::function<void(Atmosphere&)> adjust) {
-    adjust_ = std::move(adjust);
+    skies_.set_adjust(std::move(adjust));
   }
 
   /// Atmosphere of the last frame.
@@ -150,15 +150,15 @@ class Renderer {
   Fireworks& fireworks() { return *fireworks_; }
   /// Interpolated between weather changes and between lands. Also drives the
   /// sounds.
-  const protocol::Sky& shown_sky() const { return falling_; }
+  const protocol::Sky& shown_sky() const { return skies_.falling(); }
   /// Shares of the lands in the air. For the sounds.
-  const std::vector<LandShare>& shares() const { return shares_.all(); }
+  const std::vector<LandShare>& shares() const { return skies_.shares().all(); }
 
   /// Of all lands.
-  std::vector<Vector3> campfires() const;
-  std::vector<Plunge> plunges() const;
+  std::vector<Vector3> campfires() const { return lands_.campfires(); }
+  std::vector<Plunge> plunges() const { return lands_.plunges(); }
   /// Loops of the clockwork figures and the fountains.
-  std::vector<Playing> playing() const;
+  std::vector<Playing> playing() const { return lands_.PlayingAt(clock_); }
   /// Seconds since the Unix epoch, which keep the clockwork figures of all
   /// clients in step. Without it they start with the land.
   void set_wall_clock(double seconds) { wall_clock_ = seconds; }
@@ -216,11 +216,12 @@ class Renderer {
   /// Frees a land. The others stay as they are, up to their borders.
   void Remove(int land);
   /// Whether a land is among them, by its index into Lands().
-  bool Draws(int land) const;
-  /// Of the lands that are drawn.
-  const std::vector<std::unique_ptr<LandScene>>& scenes() const {
-    return scenes_;
-  }
+  bool Draws(int land) const { return lands_.Has(land); }
+  const LandSet& lands() const { return lands_; }
+
+  /// Builds one hairstyle or creature of a land that nobody has seen yet, for
+  /// up to 0.1 s, while the loading screen hides it. False once they're there.
+  bool BuildNext(int land) const;
 
   /// Removes the figures, the knots and the traces of the weather, as
   /// set_terrain() does, and keeps the land.
@@ -270,12 +271,8 @@ class Renderer {
   const Work& work() const { return work_; }
 
   const std::vector<Figure>& figures() const { return figures_; }
-  /// By item. Those whose rider is off stay until they have crumbled.
-  const std::vector<std::pair<uint32_t, Figure>>& mounts() const {
-    return mounts_;
-  }
-  /// The pet of a player, or nullptr without one to see.
-  const Figure* PetOf(uint32_t player) const;
+  const Mounts& mounts() const { return mounts_; }
+  const Pets& pets() const { return pets_; }
   /// Offset of a floating island on the move, for a body at `at` in the game's
   /// terrain, where the islands are at rest. figures() have theirs.
   float LiftAt(Vector3 at) const;
@@ -333,7 +330,7 @@ class Renderer {
   void set_clear(float clear) { clear_ = clear; }
 
   /// Particle effect of players who appear or respawn.
-  void set_arrivals(bool on) { arrivals_ = on; }
+  void set_arrivals(bool on) { transits_.set_arrivals(on); }
 
   /// Corrupted ground of the land.
   void set_blighted(std::vector<Blighted> patches) {
@@ -345,34 +342,16 @@ class Renderer {
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
-  /// The pet of a player, or 0 as `item` for one without. It takes the times of
-  /// a mount, see Saddled, and is away while its owner flies or swims.
-  struct Pet {
-    uint32_t item = 0;
-    float since = 0.0f;
-    std::optional<float> left;
-    Figure figure;
-    /// Radians that its owner has turned to it.
-    float turned = 0.0f;
-    /// Risen since its owner began to stroke it.
-    int hearts = 0;
-  };
-
   void Dress();
   void UseShaders();
   static std::array<Shader, 2> LoadCellShaders();
-  /// Shares the plane, the light map, the sky, the weather and the physics out
-  /// among the lands.
+  /// Tells the light map, the sky, the weather and the physics what the lands
+  /// have, after one came or went.
   void ShareOut();
-  /// The land whose territory has the place. Null without lands.
-  LandScene* SceneAt(float x, float z) const;
-  const Terrain* TerrainAt(float x, float z) const;
   /// The land of the camera's target.
   LandScene* Here() const {
-    return SceneAt(camera_.target.x, camera_.target.z);
+    return lands_.At(camera_.target.x, camera_.target.z);
   }
-  /// The lands by the distance of the camera to their tiles.
-  std::vector<LandScene*> Nearest() const;
   bool HasCastle() const;
   /// Whether the camera's land is a buried castle.
   bool Underground() const;
@@ -388,69 +367,26 @@ class Renderer {
   /// Disables shadows, cloud shadows and point lights, for previews.
   void LightAlone() const;
   void BeginPreview(const Camera3D& camera, bool lit = true) const;
-  const Model& ModelOf(const Cube& cube) const;
-  Matrix PlaceOf(const Cube& cube) const;
-  void DrawTextured(const Cube& cube) const;
   /// Outside of a frame's passes, for a preview.
   void DrawFigure(const Figure& figure) const;
-  void AddCube(const Cube& cube, float dissolve, Instances& into) const;
   void AddFigure(const Figure& figure, Instances& into,
                  Instances* cells = nullptr) const;
-  const Mesh& MeshOf(const SpiderPart& part) const;
-  void AddSpiderCells(const Figure& figure, std::span<const SpiderPart> parts,
-                      Instances& into) const;
   /// Fills bodies_drawn_ and cubes_drawn_ for the passes of a frame.
   void Gather() const;
-  /// Draws the cubes in the view. Returns their number.
-  int DrawCubes(
-      Shader shader,
-      const std::function<bool(Vector3 at, float reach)>& shown) const;
-  /// Draws figures, pets and mounts. Returns the number of figures.
-  int DrawBodies(Shader shader, bool shadows,
-                 const std::function<bool(const Figure&)>& shown) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
   /// The steps of Animate().
   void AnimateFigures(float seconds);
-  void MovePets(float seconds);
-  /// From an animal under a hand, with the number that have risen.
-  void SendHearts(const Figure& animal, const Characters* looks, int& hearts);
-  void RaiseAnimals(const std::set<uint32_t>& petted, float seconds);
-  /// The pet item that `owner` wears, or 0.
-  uint32_t PetWornBy(const Figure& owner) const;
-  /// Of the water at the owner or at the pet, whichever is deeper.
-  float DepthBy(const Figure& owner, const Pet& pet) const;
-  void Follow(Figure& pet, const Figure& owner, float seconds) const;
-  /// Figures in arriving_, leaving_ and swallowed_.
-  void ComeAndGo(float seconds);
   /// Shares of the lands at the camera's target.
   std::vector<LandShare> SharesHere() const;
-  /// Sets falling_ and shown_.
   void UpdateWeather(float seconds);
   /// What the wind and the time of day move.
   void AnimateScenery(float seconds);
   /// The figures that open doors or stand in their way.
   std::vector<Passer> Passers() const;
-  /// See Darkness(). 0 for a land without nights.
-  float DarknessIn(int land) const;
   void UpdateAtmosphere(float seconds);
-  /// The air of a land under its weather, as much as is out of it.
-  Atmosphere AirOver(int land) const;
   /// Moves swimmers up and down with the waves.
   void Float(std::vector<Figure>& figures) const;
-  void Ride(Figure& rider);
-  /// The mount that a rider wears, or 0.
-  uint32_t MountOf(const Figure& rider) const;
-  /// Puts the rider `seated` of the way into the saddle.
-  void Seat(Figure& rider, uint32_t item, const Figure& mount, float seated);
-  /// Leaves the mounts to the petals whose riders got off or are gone.
-  void Dismount();
-  void Scatter(const Figure& figure);
-  /// False if no knot is close enough.
-  bool Swallow(const Figure& figure);
-  /// Moves a swallowed figure into its knot.
-  void Pull(Figure& figure) const;
-  /// Starts the arrival effect for new figures.
-  void Arrive(std::vector<Figure>& figures);
+  Transits::Frame Transit();
   /// The body that a figure is drawn with, or null without one.
   const Characters* LooksFor(const Figure& figure) const;
   /// Size of the drawn body, for the spots of a skill.
@@ -521,7 +457,7 @@ class Renderer {
   void DrawGroundMarks(const RenderFrame& frame) const;
   /// Shafts of light too if the camera is below the surface.
   void DrawSea(const RenderFrame& frame) const;
-  /// Draws the silhouettes of swimmers over the sea of a land.
+  /// Draws what of the swimmers is under the sea of a land, over it.
   void DrawSubmerged(const LandScene& land, const RenderFrame& frame) const;
   void DrawWeather(const RenderFrame& frame) const;
   void DrawEffects(const RenderFrame& frame) const;
@@ -529,16 +465,7 @@ class Renderer {
   std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
-  std::optional<protocol::Sky> sky_;
-  /// Its wind and its time of day are those of all lands.
-  SkyBlend blend_;
-  AirShares shares_;
-  /// The weather of the lands in shares_, by land. That of a land stays as it
-  /// was once the camera's target has left it.
-  std::map<int, SkyBlend> skies_;
-  protocol::Sky falling_;
-  Showing showing_;
-  std::function<void(Atmosphere&)> adjust_;
+  Skies skies_;
   std::function<void(std::string_view part)> progress_;
   Camera3D camera_ = GameCamera();
   bool follows_ = false;
@@ -547,20 +474,8 @@ class Renderer {
   TowerMagic tower_magic_;
   std::vector<LyingDrop> drops_;
   std::vector<PointLight> lamps_;
-  protocol::Sky shown_;
   std::vector<Figure> figures_;
-  std::vector<Figure> leaving_;
-  struct Swallowed {
-    Vector3 knot{};
-    Vector3 from{};
-    float seconds = 0.0f;
-  };
-  /// Keyed by Who().
-  std::map<uint64_t, Swallowed> swallowed_;
-  bool arrivals_ = false;
-  /// Keyed by Who(). Seconds since the arrival started.
-  std::map<uint64_t, float> arriving_;
-  bool new_land_ = true;
+  Transits transits_;
   std::vector<std::pair<Telegraph, float>> impacts_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
@@ -577,23 +492,9 @@ class Renderer {
   mutable Work work_;
   Parts parts_;
   Wires wires_;
-  /// A group of bodies_drawn_.
-  struct Body {
-    const Figure* figure = nullptr;
-    bool pet = false;
-    /// The depth pass can't dissolve a figure. One that crumbles has a second
-    /// body for its shadow, whole and lowered into the ground.
-    bool seen = true;
-    bool casts = true;
-  };
-  mutable std::vector<Body> bodies_;
-  mutable Instances bodies_drawn_;
-  /// Corruption cells, in the groups of bodies_drawn_.
-  mutable Instances cells_drawn_;
-  mutable Instances cubes_drawn_;
-  /// By the groups of cubes_drawn_.
-  mutable std::vector<const Cube*> cubes_added_;
-  mutable std::vector<const Cube*> textured_;
+  /// Filled by Gather(), which is const as Draw() is.
+  mutable BodyBatch bodies_drawn_;
+  mutable CubeBatch cubes_drawn_;
   mutable Instances alone_;
 
   Shader cube_shader_;
@@ -603,9 +504,6 @@ class Renderer {
   Shader submerged_shader_;
   /// For the cells of figures and for still ones.
   std::array<Shader, 2> cell_shaders_;
-  /// By kind and variant, built when first drawn.
-  mutable std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<PartCells>>
-      spider_cells_;
   Vector3 hairline_{0.85f, 1.0f, 0.9f};
   /// world.frag with bark.glsl, for the bark at the front of a chunk's mesh.
   /// The other surfaces go without its cost.
@@ -617,24 +515,9 @@ class Renderer {
   bool soft_light_ = true;
   bool reflections_on_ = true;
   float sight_ = std::numeric_limits<float>::infinity();
-  Model cube_;
-  Model disc_;
-  Model spire_;
-  /// Unit sphere, and unit cylinder with y from 0 to 1.
-  Model ball_;
-  Model rock_;
-  Model crystal_;
-  Model limb_;
-  Model skull_;
-  Model taper_;
-  Model abdomen_;
-  std::vector<std::unique_ptr<LandScene>> scenes_;
-  /// Of scenes_, in their order.
-  Grounds grounds_;
+  LandSet lands_;
   /// That the shared shaders are set for.
   mutable const LandScene* entered_ = nullptr;
-  /// Of the first land. The clouds keep their places as lands come and go.
-  uint32_t cloud_seed_ = 0;
   /// Whether cubes_ and knots_ have the gates of the lands.
   bool gated_ = false;
   Wake wake_;
@@ -648,37 +531,11 @@ class Renderer {
   LazyCharacters monsters_;
   /// Of NPCs with an animal's body, by kind.
   LazyCharacters npc_looks_;
-  LazyCharacters pet_looks_;
-  std::map<uint64_t, Pet> pets_;
-  // By NPC id.
-  std::map<uint32_t, Petting> pettings_;
+  Pets pets_;
+  Mounts mounts_;
   std::unique_ptr<Cloaks> cloaks_;
   std::unique_ptr<DropModels> drop_models_;
-  LazyCharacters mount_looks_;
-  std::vector<std::pair<uint32_t, Figure>> mounts_;
-  /// ```
-  ///  clock_   since       + kGathering       + kMountForming
-  ///  petals   |-- gather --|
-  ///  mount                 |------ forms ------|
-  ///  rider                      |- gets on -|
-  ///
-  ///  clock_   left          + kCrumble
-  ///  petals   |-- scatter ---|
-  ///  mount    |-- crumbles --|
-  ///  rider    |- gets off -|
-  /// ```
-  struct Saddled {
-    uint32_t item = 0;
-    float since = 0.0f;
-    std::optional<float> left;
-    /// As last drawn.
-    Figure mount;
-    bool seen = true;
-  };
-  /// Keyed by Who() of the rider.
-  std::map<uint64_t, Saddled> saddled_;
   std::vector<Contact> contacts_;
-  std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   std::unique_ptr<Fireworks> fireworks_;
   std::unique_ptr<Fires> fires_;
@@ -686,6 +543,7 @@ class Renderer {
   HeldPoses held_poses_;
   Limbs limbs_;
   Spiders spiders_;
+  SpiderBodies spider_bodies_;
   std::unique_ptr<Sky> sky_dome_;
   std::unique_ptr<Weather> weather_;
   /// Render targets are updated by Draw(), which is const.

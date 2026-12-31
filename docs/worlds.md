@@ -67,9 +67,12 @@ rankings show each player's world. The bots connect to port 7777 of their host a
 A world's rules are the library `nanommo_world`, which needs no database or network. It has `World`,
 with its players, monsters and NPCs and their levels, trades (`server/world/trades.h`), duels
 (`server/world/duels.h`), guild wars (`server/world/wars.h`), where players have been (`server/world/history.h`), who is
-near whom (`server/net/interest.h`), what each player is shown (`server/net/shown.h`) and what inputs do
+near whom (`server/world/cells.h`), what each player is shown (`server/net/shown.h`) and what inputs do
 (`server/world/inputs.h`). The world server links it with MySQL, Redis, Consul and the rest around it, and
 other programs can run a world with the same rules, as the client does [offline](web.md#offline).
+
+Guilds and the openings of Campus Martius go straight to MySQL and Redis, and their code is in `server/storage/`
+with that of the players. The world gets from them what its rules ask for, such as the guild on a `Player`.
 
 | In `server/net/shown.h` | |
 |---|---|
@@ -130,16 +133,18 @@ per party, or per player without a party, made at its gate with separate monster
   (`clearing` in the [world file](world.md)), or 56 in Campus Martius, with room for the bases forty
   metres out. Its `Terrain` takes the radius from the land's shape, and the slopes start to rise
   four metres inside it.
-- A gate is a round platform, a rim of the land's stone set with a disc in the sky colour of the land
-  it leads to, in a ring of six pointed standing stones on flat bases. The client draws them from the
-  box, disc and spire shapes in `client/render/cube.h`, of flat-shaded triangles. The content checks that
-  each gate has a twin and each dungeon a gate.
+- A gate is a disc in the color of the sky over the land it leads to, on two cobbled steps with four pillars, which
+  carry crystals of that color. `GateCubes` (`client/scenery/gate.cc`) draws them from the shapes in
+  `client/render/cube.h`. A gate on a crossing or in a dungeon has its magic over the floor that's there
+  (`HasPillars` in `common/content/crossing.h`). The content checks that each gate has a twin and each dungeon a
+  gate.
 - A player goes through a gate on request, which is `Input`'s `through` with the place of the land behind it
   in the world file. `Copies::GoThrough` checks that a gate of the player's land leads there, that the
   player stands on its storey within 3.5 m of its middle (`kPassageReach` and `kPassageLead` in
   `common/terrain/lands.h`), and that the player is alive. Then it moves the player, who comes out three
-  metres past the middle of the twin gate, facing the same way or the center of a crossing. A request that
-  fails is refused with its reason in the chat, and walking over a gate leaves a player where they are.
+  metres past the middle of the twin gate, facing the way that the gate gives, the center of a crossing or the same
+  way as before. A request that fails is refused with its reason in the chat, and walking over a gate leaves a player
+  where they are.
 - The client offers a gate within 2.5 m with a line over the hotbar (`Threshold` in `client/ui/threshold.h`), which
   the F key, a click on the line or a click on the magic above the gate accepts. Loot in reach takes the key and
   the place of the line first, and both are drawn by `DrawKeyPrompt` (`client/ui/key_prompt.h`). A click on the magic from up to
@@ -227,7 +232,7 @@ behind the loading screen.
 
 - It is open on its hours from `data/campus.txtpb`, daily at 19:00 UTC with 30 minutes of lobbies
   and then 30 of fighting, and when an admin or game master opens it until a time held in Redis's
-  `campus:<world>`, which Redis drops as the call ends (`server/world/battles.h`, `scripts/campus.sh`,
+  `campus:<world>`, which Redis drops as the call ends (`server/storage/battles.h`, `scripts/campus.sh`,
   `/battle` in the chat). The value is the closing second, or the closing second and the second the
   fight starts, separated by a space, for a call with lobbies. It works out which once a second in
   its tick (`OpeningAt`, in `common/content/campus.h`) and logs changes as "Campus Martius is open

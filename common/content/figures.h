@@ -47,7 +47,7 @@ struct FacePick {
   auto operator<=>(const FacePick&) const = default;
 };
 
-/// The id picks what the features leave open, evenly among all faces.
+/// The id picks what the features leave open, among the faces with a mouth.
 FacePick FaceOf(const figures::Figures& figures, const Features& features,
                 uint32_t id);
 

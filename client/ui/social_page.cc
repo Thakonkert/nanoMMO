@@ -4,7 +4,9 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #include <imgui.h>
 #include "absl/strings/str_cat.h"
@@ -18,31 +20,57 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/page_parts.h"
 #include "client/ui/party_window.h"
+#include "client/ui/players_near.h"
 #include "client/ui/pop_menu.h"
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
 
+namespace {
+
+// Of a member of the party.
+float RowHeight(const MenuPage& page) { return Ui(page.small ? 40.0f : 54.0f); }
+
+}  // namespace
+
 std::optional<protocol::PartyAction> PartyWindow::BuildPage(
-    const MenuPage& page, const protocol::Party& party) {
+    const MenuPage& page, const protocol::Party& party, uint32_t you,
+    const std::vector<PlayerNear>& near) {
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const float left = page.min.x;
   std::optional<protocol::PartyAction> action;
-  float y = page.min.y;
-  y += looks::Say(draw, fonts.title, PageHead(page), {left, y}, looks::kChalk,
-                  Tr("Party")) +
-       Ui(page.small ? 10.0f : 26.0f);
+  MenuPage list = page;
+  list.min.y += looks::Say(draw, fonts.title, PageHead(page), page.min,
+                           looks::kChalk, Tr("Party")) +
+                Ui(page.small ? 10.0f : 26.0f);
+  list.max.y -= TextBoxHeight() + Ui(kButtonHeight + 34.0f);
+  const bool leads = party.members().empty() || party.members(0).id() == you;
+  // A large party needs the second column for itself.
+  if (leads && party.members_size() <= RowsIn(list)) {
+    MenuPage half = {.min = list.min, .max = page.max, .small = page.small};
+    if (!party.members().empty()) {
+      // Above the button to leave.
+      half.max.y -= Ui(kButtonHeight + 16.0f);
+    }
+    if (const std::optional<MenuPage> beside = SplitForPlayersNear(half)) {
+      std::vector<std::string_view> members;
+      members.reserve(party.members_size());
+      for (const protocol::PartyMember& member : party.members()) {
+        members.push_back(member.name());
+      }
+      if (const std::optional<std::string> name =
+              near_.Build(*beside, LeaveOut(near, members),
+                          N_("Ask them to join"), N_("Asked"))) {
+        action.emplace().set_invite(*name);
+      }
+    }
+  }
+  float y = list.min.y;
   if (party.members().empty()) {
-    y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kAsh,
-                    Tr("You're in no party. Asking someone starts one."),
-                    page.wide()) +
-         Ui(page.small ? 18.0f : 30.0f);
+    y = BuildAlone(page, y);
   } else {
-    MenuPage list = page;
-    list.min.y = y;
-    list.max.y -= TextBoxHeight() + Ui(kButtonHeight + 34.0f);
     y = BuildMembers(list, party) + Ui(12.0f);
     const float button = Ui(210.0f);
     ImGui::SetCursorScreenPos(
@@ -51,22 +79,46 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
       action.emplace().set_leave(true);
     }
   }
-  if (AskBox("##asked", Tr("Someone playing here"), asked_,
-             N_("Ask them to join"), {left, y}, Ui(300.0f))) {
+  if (leads && AskBox("##asked", Tr("Someone playing here"), asked_,
+                      N_("Ask them to join"), {left, y}, Ui(300.0f))) {
     action.emplace().set_invite(asked_.data());
     asked_.fill('\0');
   }
   return action;
 }
 
+float PartyWindow::BuildAlone(const MenuPage& page, float y) {
+  MenuPage half = page;
+  SplitForPlayersNear(half);
+  const ImVec2 from{page.min.x, y};
+  y += looks::Say(ImGui::GetWindowDrawList(), GetFonts().text, Ui(19.0f), from,
+                  looks::kAsh,
+                  Tr("You're in no party. Asking someone starts one."),
+                  half.wide()) +
+       Ui(18.0f);
+  if (page.small) {
+    return y;
+  }
+  y += SayWithIcon("party",
+                   Tr("You see the health of the others, and where they are on "
+                      "the map."),
+                   {from.x, y}, half.wide());
+  y += SayWithIcon("skull", Tr("You share one copy of a dungeon."), {from.x, y},
+                   half.wide());
+  return y + Ui(12.0f);
+}
+
+int PartyWindow::RowsIn(const MenuPage& page) {
+  return std::max(static_cast<int>(page.tall() / RowHeight(page)), 1);
+}
+
 float PartyWindow::BuildMembers(const MenuPage& page,
                                 const protocol::Party& party) {
   const Fonts& fonts = GetFonts();
-  const float row = Ui(page.small ? 40.0f : 54.0f);
+  const float row = RowHeight(page);
   const float gap = Ui(page.small ? 32.0f : 72.0f);
   // The second column starts once the first one is full.
-  const int fit = std::max(static_cast<int>(page.tall() / row), 1);
-  const int rows = std::max(std::min(party.members_size(), fit),
+  const int rows = std::max(std::min(party.members_size(), RowsIn(page)),
                             (party.members_size() + 1) / 2);
   const float tall =
       std::min(static_cast<float>(rows) * row + Ui(14.0f), page.tall());
@@ -108,7 +160,7 @@ float PartyWindow::BuildMembers(const MenuPage& page,
 
 std::optional<protocol::GuildAction> GuildWindow::BuildPage(
     const MenuPage& page, const protocol::Guild& yours, uint32_t you,
-    uint32_t gold) {
+    const std::vector<PlayerNear>& near, uint32_t gold) {
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   std::optional<protocol::GuildAction> action;
@@ -141,6 +193,22 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                                at.y + Ui((kButtonHeight - 19.0f) / 2.0f)}
                       : ImVec2{at.x, at.y + Ui(kButtonHeight + 4.0f)},
                looks::kAsh, price);
+    if (!page.small) {
+      y += TextBoxHeight() + Ui(kButtonHeight + (beside ? 40.0f : 64.0f));
+      const float lines = std::min(page.wide(), Ui(620.0f));
+      y += SayWithIcon("chat",
+                       Tr("A line that starts with /g goes to all members, "
+                          "wherever they are."),
+                       {left, y}, lines);
+      y += SayWithIcon("coin",
+                       Tr("All members can put gold in the bank, and the "
+                          "leader takes it out."),
+                       {left, y}, lines);
+      SayWithIcon("sword",
+                  Tr("The leader can take the guild to war with another one, "
+                     "with /war and its name."),
+                  {left, y}, lines);
+    }
     return action;
   }
   y += looks::Say(draw, fonts.title, PageHead(page), {left, y}, looks::kChalk,
@@ -171,7 +239,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
   rest.min.y = y;
   BuildSwitch(rest);
   rest.min.y += Ui(page.small ? 34.0f : 44.0f);
-  action = shows_bank_ ? BuildBank(rest, yours) : BuildRoster(rest, yours, you);
+  action = shows_bank_ ? BuildBank(rest, yours)
+                       : BuildRoster(rest, yours, you, near);
   const float button = Ui(210.0f);
   ImGui::SetCursorScreenPos(
       {page.max.x - button, page.max.y - Ui(kButtonHeight)});
@@ -299,21 +368,38 @@ std::optional<protocol::GuildAction> GuildWindow::BuildBank(
 }
 
 std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
-    const MenuPage& page, const protocol::Guild& yours, uint32_t you) {
+    const MenuPage& whole, const protocol::Guild& yours, uint32_t you,
+    const std::vector<PlayerNear>& near) {
   const Fonts& fonts = GetFonts();
   std::optional<protocol::GuildAction> action;
+  MenuPage page = whole;
   const float left = page.min.x;
   const bool leads = yours.rank() == protocol::RANK_LEADER;
   const bool asks = yours.rank() != protocol::RANK_MEMBER;
   const float foot = page.max.y - Ui(asks ? 100.0f : 54.0f);
   const float row = Ui(page.small ? 32.0f : 38.0f);
+  // Two columns to read down, where the page has the room and a small guild
+  // leaves the second one to those it can ask.
+  int columns = page.small ? 1 : 2;
+  if (asks &&
+      static_cast<float>(yours.members_size()) * row <= foot - page.min.y) {
+    if (std::optional<MenuPage> beside = SplitForPlayersNear(page)) {
+      columns = 1;
+      beside->max.y = foot;
+      std::vector<PlayerNear> free = near;
+      std::erase_if(
+          free, [](const PlayerNear& player) { return !player.guild.empty(); });
+      if (const std::optional<std::string> name =
+              near_.Build(*beside, free, N_("Ask them in"), N_("Asked"))) {
+        action.emplace().set_invite(*name);
+      }
+    }
+  }
   ImGui::SetCursorScreenPos(page.min);
   ImGui::BeginChild("##roster", {page.wide(), std::max(foot - page.min.y, row)},
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* inner = ImGui::GetWindowDrawList();
   const ImVec2 from = ImGui::GetCursorScreenPos();
-  // Two columns to read down, where the page has the room.
-  const int columns = page.small ? 1 : 2;
   const int rows = (yours.members_size() + columns - 1) / columns;
   const float gap = Ui(72.0f);
   const float wide = (page.wide() - Ui(16.0f) + gap) / columns - gap;

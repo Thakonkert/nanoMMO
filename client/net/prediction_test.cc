@@ -807,7 +807,7 @@ TEST(Prediction, CatchesUpWithADashThatTheServerStarted) {
       1, {.dash = {.distance = 5.1f, .lasts = 0.22f, .cooldown = 3.0f}});
   nanommo::Prediction prediction;
   prediction.Correct(terrain, {.x = 0.0f, .z = 0.0f}, 0, kTick);
-  const nanommo::Keys held{.dashes = 1, .may_jump = false};
+  const nanommo::Keys held{.dashes = 1, .may_dash = false};
   for (const uint32_t sequence : {1u, 2u, 3u, 4u}) {
     prediction.Walk(terrain, sequence, held, kTick);
   }
@@ -830,6 +830,62 @@ TEST(Prediction, CatchesUpWithADashThatTheServerStarted) {
     last = prediction.shown_x();
   }
   EXPECT_NEAR(last, prediction.x().metres(), 0.001f);
+}
+
+TEST(Prediction, RunsOnThroughADashOnTheWayToAPlace) {
+  constexpr int kLate = 2;
+  constexpr uint32_t kPress = 20;
+  constexpr float kFrame = 1.0f / 60.0f;
+  const nanommo::Terrain terrain(
+      1, {.dash = {.distance = 5.1f, .lasts = 0.22f, .cooldown = 3.0f}});
+  nanommo::World world(1, terrain);
+  world.Join(1, {});
+  nanommo::Inputs inputs;
+  nanommo::Prediction prediction;
+  prediction.Correct(terrain, {}, 0, kTick);
+  inputs.WalkTo(world, 1, {.x = 30.0f, .z = 0.0f});
+  std::deque<nanommo::protocol::World> down;
+  const float stride = nanommo::kRunSpeed * kFrame;
+  float drawn = 0.0f;
+  float before = 0.0f;
+  float least = 1.0f;
+  float most = 0.0f;
+  for (uint32_t tick = 1; tick <= 45; ++tick) {
+    const nanommo::Keys keys{.dashes = tick >= kPress ? 1u : 0u,
+                             .dash_yaw = 1.5707963f,
+                             .may_jump = false};
+    nanommo::protocol::Input input;
+    input.set_sequence(tick);
+    input.set_dashes(keys.dashes);
+    input.set_dash_yaw(keys.dash_yaw);
+    inputs.Take(world, 1, input);
+    inputs.Apply([&world](uint32_t) { return &world; });
+    world.Step(std::chrono::milliseconds(50));
+    const nanommo::Player& player = world.players().at(1);
+    down.push_back(nanommo::YouIn(1, player, 1, player.land, inputs.acked(1)));
+    prediction.Walk(terrain, tick, keys, kTick);
+    if (down.size() > kLate) {
+      const auto [at, air] =
+          nanommo::OwnIn(down.front(), down.front().players(0));
+      prediction.Correct(terrain, at, down.front().acked(), kTick, air);
+      down.pop_front();
+    }
+    if (tick == kPress) {
+      before = drawn;
+    }
+    for (int frame = 0; frame < 3; ++frame) {
+      prediction.Settle(kFrame);
+      prediction.Lead(terrain, keys, static_cast<float>(frame) * kFrame);
+      if (tick > kPress || (tick == kPress && frame > 0)) {
+        least = std::min(least, prediction.shown_x() - drawn);
+        most = std::max(most, prediction.shown_x() - drawn);
+      }
+      drawn = prediction.shown_x();
+    }
+  }
+  EXPECT_GT(least, 0.9f * stride);
+  EXPECT_LT(most, 1.2f);
+  EXPECT_NEAR(drawn - before, 5.1f + 26.0f * 3.0f * stride, 0.5f);
 }
 
 TEST(Prediction, StaysNearTheServerWhenInputsComeInBursts) {

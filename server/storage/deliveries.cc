@@ -11,7 +11,7 @@
 #include "absl/strings/str_cat.h"
 #include "asio/post.hpp"
 
-#include "server/net/threads.h"
+#include "server/telemetry/threads.h"
 
 namespace nanommo {
 

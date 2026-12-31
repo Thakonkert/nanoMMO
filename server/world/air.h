@@ -27,8 +27,9 @@ struct Keys {
   /// Presses of the dash key so far, and where the last one leads. Radians.
   uint32_t dashes = 0;
   float dash_yaw = 0.0f;
-  /// False for one who can't take off or dash, such as the dead.
+  /// False for one who can't take off, such as the dead.
   bool may_jump = true;
+  bool may_dash = true;
 };
 
 /// What a body in the air has besides its Position. All zero on foot, apart

@@ -876,7 +876,7 @@ std::vector<Footprint> StandingOn(const world::Land& land) {
     }
   }
   for (const world::Gate& gate : land.gates()) {
-    if (land.has_crossing() && AtCrossing(land.crossing(), gate)) {
+    if (!HasPillars(land, gate)) {
       continue;
     }
     const GateAxes axes{.x = gate.x(), .z = gate.z()};
@@ -1386,7 +1386,8 @@ void UseWorld(const world::World& world) {
       apart.gates.push_back({.land = land,
                              .place = {.x = gate.x(), .z = gate.z()},
                              .to = places.at(gate.to()),
-                             .facing = FacingOf(entry, gate)});
+                             .facing = FacingOf(entry, gate),
+                             .pillars = HasPillars(entry, gate)});
     }
     const auto biome = biomes.find(entry.biome());
     looks.push_back(biome == biomes.end() ? world::Biome() : *biome->second);

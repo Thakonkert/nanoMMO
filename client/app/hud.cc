@@ -12,9 +12,6 @@
 #include "absl/strings/substitute.h"
 
 #include "client/app/app.h"
-#include "client/figures/bubbles.h"
-#include "client/figures/combat_text.h"
-#include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
@@ -24,6 +21,8 @@
 #include "client/ui/announcements.h"
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
+#include "client/ui/bubbles.h"
+#include "client/ui/combat_text.h"
 #include "client/ui/compass.h"
 #include "client/ui/craft_window.h"
 #include "client/ui/drop_names.h"
@@ -32,6 +31,7 @@
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
 #include "client/ui/map.h"
+#include "client/ui/nameplates.h"
 #include "client/ui/nerd_window.h"
 #include "client/ui/node_name.h"
 #include "client/ui/quest_window.h"
@@ -52,6 +52,9 @@ namespace {
 constexpr float kNodeNamed = 12.0f;
 constexpr float kNodeFades = 3.0f;
 constexpr float kPromptFades = 0.5f;
+
+// Meters to an NPC for the F key. The server takes kTalkReach.
+constexpr float kGreetReach = 3.0f;
 
 }  // namespace
 
@@ -253,7 +256,8 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
     DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera(),
                 target ? layout.target_frame : Box());
   }
-  DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
+  DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera(),
+                 death_screen_.numbers());
   DrawDropNames(
       renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
       now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,
@@ -278,6 +282,7 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   PickUp(pressed && !to && !near && device == 0);
   ReachForNode(connection);
   ReachForAnimal(connection);
+  const Figure* npc = !to && !near && device == 0 ? NpcBeside() : nullptr;
   uint32_t offered = 0;
   if (to) {
     const Gate* gate = GateBetween(land_, *to);
@@ -310,6 +315,17 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
       use.set_use(device);
       connection.Send(use);
     }
+  } else if (npc != nullptr) {
+    const std::string verb = npc->animal
+                                 // Translators: The F key beside a cat or a
+                                 // dog, which its name follows.
+                                 ? Tr("Pet")
+                                 // Translators: The F key beside someone, whose
+                                 // name follows, as "Storyteller".
+                                 : Tr("Talk to");
+    if (DrawKeyPrompt("Npc", verb, npc->name, over, layout.touch) || pressed) {
+      Greet(connection, *npc);
+    }
   } else if (now_.reached.empty() && !now_.dead) {
     offered = OfferHarvest(connection, pressed);
   }
@@ -318,6 +334,18 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   } else if (now_.pointed_node && now_.pointed_node->node != offered) {
     NameNode(connection, *now_.pointed_node, /*key=*/false);
   }
+}
+
+const Figure* App::NpcBeside() const {
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (you == figures.end() || now_.dead || !now_.reached.empty() ||
+      target_ != 0 || target_player_ != 0 || petting_ != 0 ||
+      windows_.TalksTo() != 0 || you->harvesting != 0 || swims_ ||
+      prediction_.flies()) {
+    return nullptr;
+  }
+  return NearestNpc(figures, *you, kGreetReach);
 }
 
 uint32_t App::DeviceNear(const protocol::World& world) const {

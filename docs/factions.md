@@ -196,7 +196,11 @@ after its last hit. Once its health runs out it falls to the faction that dealt 
 whole, with the standards' tie rule, and stays a stump until the next opening. The client drops stones off it on the
 way there ([Buildings](buildings.md#towers-of-campus-martius)). The last tower to fall breaks its base, which adds to
 the score and has no other effect. The map and minimap draw towers as squares in their faction's color, and a fallen
-one as an outline. Players walk through towers.
+one as an outline.
+
+A tower and its stump are solid for players over the `girth` of its kind, 1.5 m, by the colliders of the barriers
+(`Barriers::Enclose`). Paths don't know them, and a walk to a place or a target goes round by their tangents
+(`Round` in `server/world/walking.h`).
 
 A tower throws balls of energy at the players who hit it (`Battlefield::Defend`), one at a time.
 

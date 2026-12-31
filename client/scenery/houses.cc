@@ -12,6 +12,7 @@
 
 #include <raymath.h>
 
+#include "client/scenery/furniture.h"
 #include "client/scenery/palisade.h"
 #include "common/content/buildings.h"
 
@@ -1229,6 +1230,13 @@ class HouseBuilder {
     const float in_z = floor.half_z - HouseRoom::kWall;
     if (ground) {
       Boards(in_x, in_z, boards + 0.007f, wood);
+      if (const auto own = RoomOf(placed_.building, placed_.quirks)) {
+        AddFurniture(carpenter_, *own, storeys_[0].openings,
+                     {.trade = house_.sign(),
+                      .wood = Shade(wood, 0.95f),
+                      .cloth = paint_,
+                      .floor = kFloor});
+      }
     }
     // Beams under the ceiling, with a lamp from one or two of them.
     constexpr float kBeam = 0.12f;

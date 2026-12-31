@@ -20,25 +20,39 @@ RenderTexture2D LoadTarget(int width, int height, int format) {
   return target;
 }
 
+void AddDepth(RenderTexture2D& target, bool sampled) {
+  const int width = target.texture.width;
+  const int height = target.texture.height;
+  target.depth = {.id = rlLoadTextureDepth(width, height, !sampled),
+                  .width = width,
+                  .height = height,
+                  .mipmaps = 1};
+  rlFramebufferAttach(
+      target.id, target.depth.id, RL_ATTACHMENT_DEPTH,
+      sampled ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0);
+}
+
 }  // namespace
 
 RenderTexture2D LoadPicture(int width, int height) {
   return LoadTarget(width, height, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
 }
 
+RenderTexture2D LoadPictureWithDepth(int width, int height) {
+  RenderTexture2D picture = LoadPicture(width, height);
+  AddDepth(picture, true);
+  SetTextureFilter(picture.texture, TEXTURE_FILTER_BILINEAR);
+  SetTextureWrap(picture.texture, TEXTURE_WRAP_CLAMP);
+  SetTextureWrap(picture.depth, TEXTURE_WRAP_CLAMP);
+  return picture;
+}
+
 RenderTexture2D LoadFrame(int width, int height, FrameDepth depth) {
   RenderTexture2D frame =
       LoadTarget(width, height, PIXELFORMAT_UNCOMPRESSED_R16G16B16A16);
-  if (depth == FrameDepth::kNone) {
-    return frame;
+  if (depth != FrameDepth::kNone) {
+    AddDepth(frame, depth == FrameDepth::kTexture);
   }
-  const bool sampled = depth == FrameDepth::kTexture;
-  frame.depth = {.id = rlLoadTextureDepth(width, height, !sampled),
-                 .width = width,
-                 .height = height};
-  rlFramebufferAttach(
-      frame.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
-      sampled ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0);
   return frame;
 }
 

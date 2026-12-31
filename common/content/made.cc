@@ -503,6 +503,8 @@ std::optional<Composed> Compose(const MadeRecipe& recipe,
   SumUp(effect);
   if (element != nullptr) {
     look.set_element(element->id());
+    look.set_mark(element->look().icon());
+    look.set_mark_color(element->color());
     effect.set_burn(element->effect().burn());
     effect.set_burn_ms(element->effect().burn_ms());
     effect.set_chill_ms(element->effect().chill_ms());

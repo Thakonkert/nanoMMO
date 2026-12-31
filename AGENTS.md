@@ -59,6 +59,8 @@ docker build --target docs --output site .  # the docs site, which fails on a br
   `BucketFor` (`server/net/clients.cc`), and both go on the page about [anti-cheat](docs/anti-cheat.md).
 - `World` has the rules of the game and knows neither clients nor storage. The client runs the same class when a
   player is offline, which is why a rule belongs there and not in `server/net/`.
+- `server/world/` leaves out the network and the storage, and `client/figures/` and `client/scenery/` leave out the
+  interface. `scripts/layers.py` has the whole table, and the lint stage runs it ([Layers](docs/checks.md#layers)).
 - One thread runs the sockets and the 20 ticks a second. A call that blocks, such as a query to MySQL, goes
   through `StorageThread`.
 - The server and the clients build the same terrain from a seed, to the last bit. Code in `common/terrain/` avoids
@@ -120,6 +122,8 @@ Tests and tools
 - `ctest` runs a process per test. A test that relies on the setup of another one passes in the full binary and
   fails there.
 - `Lands()` and `Gates()` are empty until the content is loaded, and loading it again invalidates references into them.
+- A change in `data/` needs two test programs, `nanommo_content_tests` and `nanommo_content_graph_tests`. The second one
+  finds what no new player can reach.
 - Git merges two entries with the same id in `data/` without a conflict. Look for duplicates after a rebase, which
   the content checks also refuse.
 - Translations are looked up by kind and id. Run `scripts/po.py extract` and `scripts/po.py update` after a change to
@@ -132,6 +136,8 @@ Rendering
 
 - A shader that doesn't compile shows up in the log while the game goes on. The test `Glsl.EachShaderCompiles` fails
   on it.
+- WebGL refuses a struct picked with `a ? b : c`, which desktop drivers take. A browser leaves out what such a shader
+  draws. The test `Glsl.NoStructIsChosenByATernary` fails on it.
 - `rlSetBlendMode` draws the pending batch, which unbinds the current shader. Call it before `rlEnableShader`.
 - A vertex attribute at location -1 is a silent error on a desktop and can crash a browser. Open the
   [web build](docs/web.md) after a change to meshes or shaders.

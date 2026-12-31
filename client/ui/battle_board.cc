@@ -181,17 +181,6 @@ std::vector<Rank> Ranked(
   return ranked;
 }
 
-std::vector<std::pair<uint32_t, uint32_t>> Standards(
-    const protocol::Battle& battle, const campus::Campus& campus) {
-  std::vector<std::pair<uint32_t, uint32_t>> standards;
-  for (const campus::Point& point : campus.points()) {
-    const auto held = battle.points().find(point.id());
-    standards.emplace_back(point.id(),
-                           held != battle.points().end() ? held->second : 0);
-  }
-  return standards;
-}
-
 void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
                      const Box& place) {
   const std::map<uint32_t, factions::Faction>& factions = content.factions;

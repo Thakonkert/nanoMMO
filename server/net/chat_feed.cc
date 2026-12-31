@@ -12,7 +12,7 @@
 #include "absl/time/time.h"
 #include "asio/post.hpp"
 
-#include "server/net/threads.h"
+#include "server/telemetry/threads.h"
 
 namespace nanommo {
 

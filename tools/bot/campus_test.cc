@@ -7,11 +7,16 @@
 #include <random>
 #include <set>
 #include <utility>
+#include <vector>
 
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/world.h"
+#include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
+#include "common/terrain/terrain.h"
 #include "tools/bot/factions.h"
 
 namespace {
@@ -141,10 +146,34 @@ TEST(Campus, GoesForTheCloseStandardsThatOthersHold) {
       EXPECT_LT(std::hypot(ground->at.x - base.x, ground->at.z - base.z),
                 115.0f);
       (nanommo::Defends(number) ? defended : attacked)
-          .insert({ground->at.x, ground->at.z});
+          .insert({ground->at.x.metres(), ground->at.z.metres()});
     }
     EXPECT_EQ(defended.size(), 3u) << "faction " << faction;
     EXPECT_EQ(attacked, defended) << "faction " << faction;
+  }
+}
+
+TEST(Campus, FindsAWayFromTheBaseToEachStandardAndBase) {
+  const nanommo::Content content = Content();
+  const int battle = nanommo::BattleLand();
+  const nanommo::Terrain terrain(nanommo::Lands()[battle].seed,
+                                 nanommo::ShapeOf(content.world, battle));
+  nanommo::Paths paths(terrain);
+  for (const uint32_t held : {0, 3}) {
+    nanommo::protocol::World seen = Seen(kConcordia, 600);
+    for (uint32_t point = 1; point <= held; ++point) {
+      (*seen.mutable_battle()->mutable_points())[point] = kConcordia;
+    }
+    (*seen.mutable_battle()->mutable_towers())[kVictoria] = 5;
+    const nanommo::Place base = *nanommo::BaseOf(content.campus, kConcordia);
+    for (const uint32_t number : {0, 6, 12}) {
+      const nanommo::Position to =
+          nanommo::NextGround(content, kConcordia, seen, number)->at;
+      const std::vector<nanommo::Position> way =
+          paths.Route(terrain, {.x = base.x, .z = base.z}, to);
+      ASSERT_FALSE(way.empty()) << to.x.metres() << ", " << to.z.metres();
+      EXPECT_EQ(way.back(), to);
+    }
   }
 }
 
@@ -212,12 +241,12 @@ TEST(Campus, StormsTheTowersOnceItsFactionHoldsTwoStandards) {
   EXPECT_EQ(nanommo::Held(kConcordia, seen), 2u);
   EXPECT_TRUE(next(0).storm);
   for (const uint32_t number : {0, 3, 6, 9}) {
-    EXPECT_FLOAT_EQ(next(number).at.x, -95.3f);
+    EXPECT_FLOAT_EQ(next(number).at.x.metres(), -95.3f);
   }
   towers[2] = 1;
-  EXPECT_FLOAT_EQ(next(0).at.x, 95.3f);
+  EXPECT_FLOAT_EQ(next(0).at.x.metres(), 95.3f);
   towers[2] = 0;
-  EXPECT_FLOAT_EQ(next(0).at.x, -95.3f);
+  EXPECT_FLOAT_EQ(next(0).at.x.metres(), -95.3f);
   towers[kVictoria] = 0;
   EXPECT_FALSE(next(0).storm);
   for (const uint32_t point : {1, 2, 3, 4}) {

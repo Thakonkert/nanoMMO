@@ -27,12 +27,12 @@
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
-#include "server/net/interest.h"
 #include "server/world/audience.h"
 #include "server/world/bags.h"
 #include "server/world/battlefield.h"
 #include "server/world/blights.h"
 #include "server/world/bodies.h"
+#include "server/world/cells.h"
 #include "server/world/delve.h"
 #include "server/world/dueling.h"
 #include "server/world/guild_wars.h"
@@ -288,10 +288,20 @@ class World {
   /// Moves a dead swimmer with the current and up to the surface.
   void Drift(Player& player, std::chrono::nanoseconds time);
 
+  /// Direction of a run there, around the scene's columns.
+  Place Towards(const Player& player, Position to) const;
   void Approach(uint32_t id, Player& player, float reach,
                 std::chrono::nanoseconds time);
   void Follow(uint32_t id, Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
+  /// A dash that starts or goes on while the player walks to a place. It leads
+  /// along the way there, which is found again from its end. One that reaches
+  /// past the place cancels the walk.
+  void DashOnTheWay(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Runs along with a dash, as with its key held. `yaw` is for one that
+  /// starts.
+  void RunOn(uint32_t id, Player& player, float yaw,
+             std::chrono::nanoseconds time);
   /// Where the target is, if its edge is within `reach` meters.
   std::optional<Position> Target(const Player& player, float reach) const;
   /// Meters from the target's middle to its edge, 0 without one.

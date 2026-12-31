@@ -78,6 +78,14 @@ class Builder {
   absl::Status status_;
 };
 
+// Clothes that tell an NPC's trade and give no stat. Players see them without a
+// way to get them.
+bool IsCostume(const items::Item& item) {
+  const items::Slot slot = item.equip().slot();
+  return (slot == items::SLOT_HEAD || slot == items::SLOT_BODY) &&
+         item.equip().modifiers().empty() && item.rolls().empty();
+}
+
 std::set<std::string> Names(const smollergraph::Result& result) {
   std::set<std::string> names;
   for (const std::vector<smollergraph::Cell>& row : result.rows) {
@@ -235,33 +243,15 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
-  const std::string& battle =
-      content.world.lands(BattleLandOf(content.world)).name();
-  for (const monsters::Spawn& spawn : content.monsters.spawns) {
-    add.Relationship(spawn.land(), "SPAWNS",
-                     content.monsters.kinds.at(spawn.kind()).name());
-  }
-  for (const monsters::Camps& camps : content.monsters.camps) {
-    add.Relationship(camps.land(), "SPAWNS",
-                     content.monsters.kinds.at(camps.kind()).name());
-  }
-  for (const campus::Point& point : content.campus.points()) {
-    add.Relationship(battle, "SPAWNS",
-                     content.monsters.kinds.at(point.warden()).name());
-    add.Relationship(battle, "SPAWNS",
-                     content.monsters.kinds.at(point.guardian()).name());
-    if (point.barrier() != 0) {
-      add.Relationship(battle, "SPAWNS",
-                       content.monsters.kinds.at(point.barrier()).name());
+  for (const world::Land& land : content.world.lands()) {
+    for (const uint32_t kind : MonstersOf(content, land.name())) {
+      add.Relationship(land.name(), "SPAWNS",
+                       content.monsters.kinds.at(kind).name());
     }
-  }
-  for (const campus::Tower& tower : content.campus.towers()) {
-    add.Relationship(battle, "SPAWNS",
-                     content.monsters.kinds.at(tower.kind()).name());
-  }
-  for (const npcs::Spawn& spawn : content.npcs.spawns) {
-    add.Relationship(spawn.land(), "STANDS",
-                     content.npcs.kinds.at(spawn.kind()).name());
+    for (const uint32_t kind : NpcsOf(content, land.name())) {
+      add.Relationship(land.name(), "STANDS",
+                       content.npcs.kinds.at(kind).name());
+    }
   }
 
   for (const auto& [id, kind] : content.monsters.kinds) {
@@ -281,6 +271,10 @@ absl::Status AddContentGraph(const Content& content,
     }
   }
 
+  std::set<uint32_t> heralds;
+  for (const auto& [id, faction] : content.factions) {
+    heralds.insert(faction.herald());
+  }
   for (const auto& [id, kind] : content.npcs.kinds) {
     for (const uint32_t skill : kind.teaches()) {
       add.Relationship(kind.name(), "TEACHES",
@@ -290,10 +284,11 @@ absl::Status AddContentGraph(const Content& content,
       add.Relationship(kind.name(), "SELLS",
                        content.items.by_id.at(ware.item()).name());
     }
-    // Clothes in the color of an NPC are for NPCs alone.
+    // A herald wears the uniform that its faction gives to players.
+    if (heralds.contains(id)) continue;
     for (const uint32_t worn : kind.look().wearing()) {
       const items::Item& item = content.items.by_id.at(worn);
-      if (item.look().dyed()) {
+      if (IsCostume(item)) {
         add.Relationship(kind.name(), "WEARS", item.name());
       }
     }
@@ -306,6 +301,8 @@ absl::Status AddContentGraph(const Content& content,
                        content.items.by_id.at(item).name());
     }
   }
+  const std::string& battle =
+      content.world.lands(BattleLandOf(content.world)).name();
   for (const campus::Base& base : content.campus.bases()) {
     add.Relationship(content.factions.at(base.faction()).name(), "FIGHTS_IN",
                      battle);

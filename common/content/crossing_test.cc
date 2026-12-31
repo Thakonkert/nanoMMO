@@ -93,6 +93,42 @@ TEST(Crossing, PlayersArriveFacingItsCenterOutsideTheGates) {
   EXPECT_FALSE(nanommo::Twin(GatesOfTheMeadows().front()).facing.has_value());
 }
 
+TEST(Crossing, PillarsStandAtTheGatesElsewhere) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  int without = 0;
+  for (const nanommo::Gate& gate : nanommo::Gates()) {
+    const nanommo::Land& land = nanommo::Lands()[gate.land];
+    EXPECT_EQ(gate.pillars, gate.land != 0 && !land.dungeon) << land.name;
+    if (gate.pillars) {
+      continue;
+    }
+    ++without;
+    const nanommo::Terrain terrain(land.seed,
+                                   nanommo::ShapeOf(content.world, gate.land));
+    const nanommo::Place corner{gate.place.x + nanommo::kGatePillars,
+                                gate.place.z - nanommo::kGatePillars};
+    EXPECT_TRUE(!land.dungeon || terrain.Walkable(corner.x, corner.z));
+  }
+  EXPECT_GE(without, 4);
+}
+
+TEST(Crossing, PlayersArriveInCandlemereFacingTheCastle) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const int candlemere = nanommo::LandNamed("Candlemere");
+  const nanommo::Terrain terrain(nanommo::Lands()[candlemere].seed,
+                                 nanommo::ShapeOf(content.world, candlemere));
+  const nanommo::Gate& gate = *nanommo::GateBetween(0, candlemere);
+  const nanommo::Place at = nanommo::Arrival(gate, 0.0f);
+  const float yaw = nanommo::ArrivalYaw(gate, 0.0f);
+  EXPECT_TRUE(terrain.Walkable(at.x, at.z));
+  const nanommo::castle::Castle castle =
+      nanommo::LandOf(content.world, candlemere).castle();
+  const nanommo::Place to{castle.x() - at.x, castle.z() - at.z};
+  EXPECT_GT(
+      (to.x * std::sin(yaw) + to.z * std::cos(yaw)) / std::hypot(to.x, to.z),
+      std::cos(0.4f));
+}
+
 TEST(Crossing, TapersLeaveTheGatesAndTheWayInOpen) {
   const nanommo::world::Land meadows = nanommo::LandOf(World(), 0);
   const nanommo::world::Crossing& crossing = meadows.crossing();

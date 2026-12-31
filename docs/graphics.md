@@ -43,7 +43,7 @@ Quaternius's skeleton in 0.116.8.
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](sky.md#the-sky), [The weather](sky.md#the-weather) |
 | Fireworks | `client/scenery/fireworks.cc` | A kind in `data/fireworks.txtpb` ([Fireworks](sky.md#fireworks)) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](interface.md#the-interface)) |
-| Pictures of items | `client/figures/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
+| Pictures of items | `client/ui/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](interface.md#the-logo)) |
 | Hits, swings, designed skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `boom.cc`, `bones.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](sound.md#sound-effects) |
 

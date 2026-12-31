@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -234,6 +236,28 @@ Features FeaturesOf(const figures::Figures& figures, uint32_t id) {
   return features;
 }
 
+namespace {
+
+// The mouth changes once per `faces`, the count of pairs of eyes and lines. An
+// id that lands on an empty mouth goes on to one of the others, which leaves a
+// blank face to those who choose it.
+int MouthById(const figures::Figures& figures, uint32_t id, uint32_t faces) {
+  const auto mouths = static_cast<uint32_t>(figures.mouths_size());
+  const auto drawn = [&figures](int mouth) {
+    return !figures.mouths(mouth).outline().empty();
+  };
+  const int first = static_cast<int>(id / faces % mouths);
+  if (drawn(first)) {
+    return first;
+  }
+  std::vector<int> others;
+  std::ranges::copy_if(std::views::iota(0, figures.mouths_size()),
+                       std::back_inserter(others), drawn);
+  return others.empty() ? first : others[id % others.size()];
+}
+
+}  // namespace
+
 FacePick FaceOf(const figures::Figures& figures, const Features& features,
                 uint32_t id) {
   const auto eyes = static_cast<uint32_t>(figures.eyes_size());
@@ -249,9 +273,9 @@ FacePick FaceOf(const figures::Figures& figures, const Features& features,
   }
   if (mouths > 0) {
     pick.mouth =
-        static_cast<int>(features.mouth.value_or(
-                             id / (std::max(eyes, 1u) * std::max(lines, 1u))) %
-                         mouths);
+        features.mouth
+            ? static_cast<int>(*features.mouth % mouths)
+            : MouthById(figures, id, std::max(eyes, 1u) * std::max(lines, 1u));
   }
   return pick;
 }

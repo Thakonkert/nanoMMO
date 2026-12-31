@@ -20,7 +20,9 @@
 #include "client/ui/events_window.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/looks/grounds.h"
+#include "client/ui/players_near.h"
 #include "client/ui/theme.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
@@ -139,12 +141,13 @@ void Windows::Render(const Renderer& renderer, const Content& content) {
 }
 
 Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
-                            const std::vector<Figure>& figures,
-                            const Content& content, const Layout& layout,
+                            const Company& company, const Content& content,
+                            const Layout& layout,
                             const std::optional<protocol::ItemAction>& pick_up,
                             Settings& settings, bool* reset_hotbar,
                             Hotbar& hotbar, const Input& input) {
   const protocol::World& world = connection.world();
+  const std::vector<Figure>& figures = company.figures;
   const bool under = game_menu.open();
   const bool events_apart = settings.ui.events && !layout.touch;
   if (events_apart && !under) {
@@ -214,7 +217,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     }
   }
   if (!under) {
-    BuildMeetings(connection, sent, figures);
+    BuildMeetings(connection, sent, company);
   }
   // Includes actions the server hasn't acked yet.
   const protocol::Inventory shown =
@@ -317,41 +320,41 @@ void Windows::BuildPersonMenu(Link& connection, const protocol::Input& sent) {
 }
 
 void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
-                            const std::vector<Figure>& figures) {
+                            const Company& company) {
   const protocol::World& world = connection.world();
-  if (const std::optional<protocol::Input> asked = talk.Build(figures)) {
+  if (const std::optional<protocol::Input> asked = talk.Build(company)) {
     protocol::Input ask = sent;
     ask.MergeFrom(*asked);
     connection.Send(ask);
   }
-  if (const Figure* npc = NpcIn(figures, talk.TakeMore())) {
+  if (const Figure* npc = NpcIn(company.figures, talk.TakeMore())) {
     OpenUsual(*npc);
   }
   if (const std::optional<protocol::Learn> learn =
-          trainer.Build(figures, world)) {
+          trainer.Build(company, world)) {
     protocol::Input ask = sent;
     *ask.mutable_learn() = *learn;
     connection.Send(ask);
   }
   if (const std::optional<protocol::Buy> bought =
-          merchant.Build(figures, connection.inventory())) {
+          merchant.Build(company, connection.inventory())) {
     protocol::Input ask = sent;
     *ask.mutable_buy() = *bought;
     connection.Send(ask);
   }
   if (const std::optional<protocol::Input> heard = herald.Build(
-          figures, world.battle(), static_cast<int64_t>(std::time(nullptr)))) {
+          company, world.battle(), static_cast<int64_t>(std::time(nullptr)))) {
     protocol::Input ask = sent;
     ask.MergeFrom(*heard);
     connection.Send(ask);
   }
   if (const std::optional<protocol::Input> taken =
-          quest.Build(figures, connection.quests())) {
+          quest.Build(company, connection.quests())) {
     protocol::Input ask = sent;
     ask.MergeFrom(*taken);
     connection.Send(ask);
   }
-  if (const Figure* npc = NpcIn(figures, quest.TakeMore())) {
+  if (const Figure* npc = NpcIn(company.figures, quest.TakeMore())) {
     OpenTrade(*npc);
   }
 }
@@ -383,6 +386,9 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
   std::optional<protocol::Input> ask;
   const auto asks = [&]() -> protocol::Input& {
     return ask ? *ask : ask.emplace(sent);
+  };
+  const auto near = [&] {
+    return PlayersNear(figures, Lands()[world.land()].battle);
   };
   switch (game_menu.tab()) {
     case MenuTab::kCharacter:
@@ -419,19 +425,19 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       break;
     case MenuTab::kParty:
       if (const std::optional<protocol::PartyAction> asked =
-              party.BuildPage(*page, connection.party())) {
+              party.BuildPage(*page, connection.party(), world.you(), near())) {
         *asks().mutable_party() = *asked;
       }
       break;
     case MenuTab::kGuild:
       if (const std::optional<protocol::GuildAction> asked = guild.BuildPage(
-              *page, connection.guild(), world.you(), shown.gold())) {
+              *page, connection.guild(), world.you(), near(), shown.gold())) {
         *asks().mutable_guild() = *asked;
       }
       break;
     case MenuTab::kFriends: {
       const FriendsPage::Choice picked =
-          friends.Build(*page, connection.friends());
+          friends.Build(*page, connection.friends(), near());
       if (picked.action) {
         *asks().mutable_friends() = *picked.action;
       }

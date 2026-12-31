@@ -47,17 +47,41 @@ the middle of the land, facing `yaw` radians, on a `storey` of the land's
 quest tracker, such as "by the bookshop", and changes with the position when the NPC moves to
 another one.
 
+## Clothes by trade
+
+A player should know who an NPC is from across the square, before the name shows. Each trade therefore has a
+silhouette and two or three colors, in place of one shirt in different dyes.
+
+| Kind | Wears | Told by |
+|---|---|---|
+| Merchant | Feathered Hat, Shopkeeper's Apron | A wide brim, and a brown apron to the knees |
+| Healer | Healer's Robe | A cream robe to the ankles, with a green cape and sash |
+| Storyteller | Storyteller's Gown | An open purple gown with wide sleeves |
+| Librarian | Scholar's Gown and Cap | The same gown in blue, with a flat cap |
+| Steward | Steward's Doublet | A quilted wine-red doublet |
+| Heralds | The [uniform](factions.md#campus-martius) of their faction, with its cloak | The colors of the faction |
+| Trainer, Ash Warden | Riveted Jerkin over mail or leather | A fighter in leather, without a cloak or with one |
+| Farmer | Straw Hat, Linen Shirt | A yellow brim |
+| Villager | Wool Smock | A blue skirt with a pinafore |
+
+- The clothes are items 79 to 87 in `data/items.txtpb`. They have no place in a shop or among the loot yet,
+  and the [content graph](content.md#checked-as-a-graph) accepts them because an NPC wears them.
+- The long ones are shells whose rings follow the thighs and the shins (`with` and `split` of a `Ring`), which
+  opens a robe with each step.
+- The centers of a shell's rings set the direction it stands in, and rings lie across it. A slant between two
+  that are close together tips the whole ring, which is why the crown of the cap has its slope from `tilt`.
+
 ## An example
 
-The Trainer teaches skills, by their ids in the skills file, and wears the Linen Shirt,
-Cloth Trousers and Leather Boots (items 78, 9 and 11) with the Sword in hand.
+The Trainer teaches skills, by their ids in the skills file, and wears the Riveted Jerkin, the Mail Leggings
+and the Black Leather Boots (items 43, 44 and 42) with the Sword in hand.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:trainer"
 ```
 
-The Merchant sells the pets, the cloaks and the horse, and wears the first pet, which sits behind the
-stall.
+The Merchant sells the pets, the cloaks and the horse, and wears a hat, an apron and the first pet, which sits
+behind the stall.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:merchant"

@@ -26,6 +26,8 @@ std::chrono::nanoseconds Since(int64_t then) {
   return std::chrono::microseconds(now - std::clamp(then, now - most, now));
 }
 
+bool Walks(float x, float z) { return x != 0.0f || z != 0.0f; }
+
 }  // namespace
 
 void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
@@ -45,6 +47,26 @@ void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
     }
     land.SetSaw(id, std::chrono::nanoseconds::zero());
   }
+}
+
+void Inputs::WalkTo(World& land, uint32_t id, Position to) {
+  const auto queued = queued_.find(id);
+  const auto player = land.players().find(id);
+  const bool keyed =
+      queued != queued_.end() && player != land.players().end() &&
+      (Walks(player->second.input_x, player->second.input_z) ||
+       std::ranges::any_of(queued->second, [](const protocol::Input& input) {
+         return Walks(input.x(), input.z());
+       }));
+  if (!keyed) {
+    walks_.erase(id);
+    land.WalkTo(id, to);
+    return;
+  }
+  walks_[id] = {.to = to,
+                .after = queued->second.empty()
+                             ? acked_[id]
+                             : queued->second.back().sequence()};
 }
 
 void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
@@ -85,6 +107,11 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
     land->SetBehind(id, Since(input.drawn()));
     land->SetSaw(id, Since(input.seen()));
     acked_[id] = input.sequence();
+    if (const auto walk = walks_.find(id);
+        walk != walks_.end() && input.sequence() > walk->second.after) {
+      land->WalkTo(id, walk->second.to);
+      walks_.erase(walk);
+    }
     queued.pop_front();
   }
 }
@@ -100,6 +127,7 @@ std::optional<uint32_t> Inputs::acked(uint32_t id) const {
 void Inputs::Leave(uint32_t id) {
   queued_.erase(id);
   steady_.erase(id);
+  walks_.erase(id);
   acked_.erase(id);
 }
 

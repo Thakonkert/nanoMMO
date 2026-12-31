@@ -17,6 +17,7 @@
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/message.h"
 
+#include "common/content/furniture.h"
 #include "common/content/trees.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
@@ -819,7 +820,8 @@ uint32_t OwnQuirks(const world::Building& filled) {
 
 }  // namespace
 
-std::optional<HouseRoom> RoomOf(const world::Building& filled) {
+std::optional<HouseRoom> RoomOf(const world::Building& filled,
+                                uint32_t quirks) {
   // Between the walls, for a body to turn in.
   constexpr float kLeast = 2.4f;
   const world::House& house = filled.house();
@@ -830,20 +832,26 @@ std::optional<HouseRoom> RoomOf(const world::Building& filled) {
       lintel < Storeys::kHead) {
     return std::nullopt;
   }
-  return HouseRoom{.x = filled.x(),
-                   .z = filled.z(),
-                   .yaw = filled.facing() * kDegree,
-                   .half_x = house.width() / 2.0f,
-                   .half_z = house.depth() / 2.0f,
-                   .door = FrontOf(filled, OwnQuirks(filled)).door,
-                   .opening = HouseFront::kOpening,
-                   .lintel = lintel,
-                   .floor = HouseFront::kFloor,
-                   .ceiling = HouseFront::kPlinth + house.height() -
-                              HouseFront::kJoists - HouseFront::kFloor,
-                   .stoop = HouseFront::kStoop / 2.0f,
-                   .stoop_out = HouseFront::kStoopOut,
-                   .top = TallOf(filled)};
+  HouseRoom room{.x = filled.x(),
+                 .z = filled.z(),
+                 .yaw = filled.facing() * kDegree,
+                 .half_x = house.width() / 2.0f,
+                 .half_z = house.depth() / 2.0f,
+                 .door = FrontOf(filled, quirks).door,
+                 .opening = HouseFront::kOpening,
+                 .lintel = lintel,
+                 .floor = HouseFront::kFloor,
+                 .ceiling = HouseFront::kPlinth + house.height() -
+                            HouseFront::kJoists - HouseFront::kFloor,
+                 .stoop = HouseFront::kStoop / 2.0f,
+                 .stoop_out = HouseFront::kStoopOut,
+                 .top = TallOf(filled)};
+  room.furniture = FurnitureOf(room, house.sign(), quirks);
+  return room;
+}
+
+std::optional<HouseRoom> RoomOf(const world::Building& filled) {
+  return RoomOf(filled, OwnQuirks(filled));
 }
 
 Place PropReach(const world::Prop& filled) {

@@ -21,6 +21,7 @@
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/looks/slab.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 
@@ -231,13 +232,6 @@ void GameMenu::Release(int key) {
   }
 }
 
-float GameMenu::veil() const { return Eased(shown_); }
-
-float GameMenu::veiled() const {
-  constexpr float kView = 0.32f;
-  return 1.0f - kView * Eased(viewed_);
-}
-
 Vector2 GameMenu::bar() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   return {screen.x / 2.0f, screen.y - Ui(72.0f)};
@@ -260,6 +254,7 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
     return std::nullopt;
   }
   Arrange();
+  DrawBoard();
   ImGui::SetNextWindowPos({0.0f, 0.0f});
   ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
@@ -277,6 +272,21 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
   moved.min.y += rise;
   moved.max.y += rise;
   return moved;
+}
+
+void GameMenu::DrawBoard() const {
+  constexpr uint32_t kGrain = 77;
+  constexpr float kLit = 0.8f;
+  // Share of the screen that stays clear on the Graphics page.
+  constexpr float kView = 0.32f;
+  // Points that keep the rough edge out of the screen.
+  constexpr float kPast = 10.0f;
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const float past = Ui(kPast);
+  const float right =
+      std::lerp(screen.x + past, (1.0f - kView) * screen.x, Eased(viewed_));
+  looks::Slab(ImGui::GetBackgroundDrawList(), {-past, -past},
+              {right, screen.y + past}, kGrain, Eased(shown_), kLit);
 }
 
 void GameMenu::Arrange() {

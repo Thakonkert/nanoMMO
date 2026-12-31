@@ -1187,6 +1187,9 @@ Movers::Movers(std::vector<Mover> movers, Shader shader)
   mesh.vertices = static_cast<float*>(MemAlloc(most_ * 3 * sizeof(float)));
   mesh.normals = static_cast<float*>(MemAlloc(most_ * 3 * sizeof(float)));
   mesh.colors = static_cast<unsigned char*>(MemAlloc(most_ * 4));
+  // All 0, for the share of lamplight in world.vert. Without them the shader
+  // reads what the last mesh left there.
+  mesh.tangents = static_cast<float*>(MemAlloc(most_ * 4 * sizeof(float)));
   UploadMesh(&mesh, true);
   model_ = LoadModelFromMesh(mesh);
   model_.materials[0].shader = shader;

@@ -13,7 +13,7 @@
 #include <raylib.h>
 #include "absl/strings/str_cat.h"
 
-#include "client/figures/item_previews.h"
+#include "client/ui/item_previews.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
@@ -90,7 +90,7 @@ void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                                     : kOchre);
   }
   // Light where something lies.
-  Hollow(draw, min, max, seed, empty ? 0.12f : 1.0f);
+  Hollow(draw, min, max, seed, empty ? kEmptyLight : 1.0f);
 }
 
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,

@@ -29,10 +29,6 @@ struct Rank {
 std::vector<Rank> Ranked(const protocol::Battle& battle,
                          const std::map<uint32_t, factions::Faction>& factions);
 
-/// Pairs of point id and owning faction, 0 while neutral.
-std::vector<std::pair<uint32_t, uint32_t>> Standards(
-    const protocol::Battle& battle, const campus::Campus& campus);
-
 void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
                      const Box& place);
 

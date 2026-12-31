@@ -362,9 +362,15 @@ Pane Glazing(vec2 at, vec3 coded, out vec3 far_off) {
     return Rounds(at, size, tall, size > 0.5 ? 2.0 : 1.0, one, other, dice);
   }
   far_off = vec3(0.42, 0.44, 0.6);
-  Pane pane = dice < 0.34   ? FlameOnTheLake(at, size, tall, night)
-              : dice < 0.67 ? CastleOnTheLake(at, size, tall, night)
-                            : RoseTree(at, size, tall, night);
+  // Without ?:, which WebGL doesn't take for structs.
+  Pane pane;
+  if (dice < 0.34) {
+    pane = FlameOnTheLake(at, size, tall, night);
+  } else if (dice < 0.67) {
+    pane = CastleOnTheLake(at, size, tall, night);
+  } else {
+    pane = RoseTree(at, size, tall, night);
+  }
   if (at.y < tall - 1.8 * size) {
     Border(pane, min(size - abs(at.x), at.y), at.y + abs(at.x), 0.09, kRuby,
            kCobalt);

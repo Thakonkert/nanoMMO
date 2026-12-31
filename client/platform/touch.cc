@@ -251,7 +251,7 @@ void DrawMoveDiscs(const Fingers& fingers, const TouchControls& controls,
   looks::DrawGlyphDisc(draw, Im(controls.jump.centre), controls.jump.radius,
                        kArrowUp, fingers.Held(kJumpButton));
   looks::DrawSkillDisc(draw, Im(controls.dash.centre), controls.dash.radius,
-                       {.icon = kWind, .cooling = cooling},
+                       {.figure = {.icon = kWind}, .cooling = cooling},
                        fingers.Held(kDashButton));
 }
 

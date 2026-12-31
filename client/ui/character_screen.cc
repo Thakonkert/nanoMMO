@@ -29,8 +29,9 @@ namespace nanommo {
 
 namespace {
 
-// Fraction of the screen height.
+// Height of the texture, as a fraction of the screen's and at most in pixels.
 constexpr float kPreviewShare = 0.82f;
+constexpr int kMostHigh = 1200;
 // Widths of the texture and of a figure in it, as fractions of its height.
 constexpr float kPreviewWide = 0.9f;
 constexpr float kFigureWide = 0.52f;
@@ -79,16 +80,15 @@ void CharacterScreen::Render(const Renderer& renderer) {
   idle.blend = 1.0f;
   idle.riding = false;
   idle.stows.fill(kKept);
-  const int height = std::max(
+  const int height = std::clamp(
       static_cast<int>(kPreviewShare * static_cast<float>(GetRenderHeight())),
-      1);
-  if (!preview_ || preview_->texture().height != height) {
-    preview_.reset();
-    preview_.emplace(
-        static_cast<int>(kPreviewWide * static_cast<float>(height)), height);
-    SetTextureFilter(preview_->texture(), TEXTURE_FILTER_BILINEAR);
+      1, kMostHigh);
+  if (!preview_) {
+    preview_.emplace();
   }
-  preview_->RenderPreview(renderer, idle, kPreviewCamera);
+  preview_->Draw(renderer, idle, kPreviewCamera,
+                 static_cast<int>(kPreviewWide * static_cast<float>(height)),
+                 height);
 }
 
 std::optional<protocol::ItemAction> CharacterScreen::BuildPage(

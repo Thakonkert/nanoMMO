@@ -255,14 +255,16 @@ The model of an item comes from the first of these that its look has.
   Hooded Jacket.
 - `cut` takes the parts and the hood of another item, and `dyes` swaps their colors, `from` one `to` another. The
   [uniforms](factions.md#campus-martius) are cut like the armor in this way. A dye for a color that the other item
-  doesn't have is refused.
+  doesn't have is refused. The parts of the item come on top, as the Shopkeeper's Apron lies on the Linen Shirt,
+  and the other item can be cut like a third one if its id is lower.
 
 ### Its picture
 
 The interface shows an item as a print of its model, in the bag, on the Character page, in the shop, a
 trade, crafting, a quest's rewards, the loot lines and the tooltips. `ItemPreviews`
-(`client/figures/item_previews.cc`) makes the print once from the look above, so a new item gets one
-without needing a drawing, and keeps it as a texture of 512 pixels until the content is read again.
+(`client/ui/item_previews.cc`) makes the print once from the look above, so a new item gets one
+without needing a drawing, and keeps it as a texture of 512 pixels until the content is read again. The prints
+take up to about 4 ms of a frame, and a page with many new items fills up over the next few frames.
 
 | Step | What it does |
 |---|---|

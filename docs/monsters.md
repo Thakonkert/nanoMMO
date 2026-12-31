@@ -105,7 +105,7 @@ picks, which spreads the far monsters over the twenty ticks
 - A far monster takes a second in one step, in which it can walk up to 2.2 m at once, past a tree
   trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
 - A thinking monster looks for a target among the players in its cell and the eight round it
-  (`Around` in `server/net/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
+  (`Around` in `server/world/cells.h`), since its sight is a few metres and a cell 32 m. A player who has
   hurt it is chased from its threat table wherever they are within its chase.
 - `World::Step` goes through the players and then the monsters and has them act for the time that has
   passed, which is the [Update Method](https://gameprogrammingpatterns.com/update-method.html) pattern
@@ -459,11 +459,22 @@ make up its wings and the ruff round its neck ([The figures](characters.md)). It
 `flight` ([Flight](characters.md#flight)), which fold the wings along the body on the ground and beat them in the air.
 
 A body with a `blend`, in meters, gets one skin over its parts (`client/figures/skin.cc`), where the
-others show each limb and ball. The stag, the boar, the mammoth and the horse have one. The client
-adds up how close a point is to all the parts, finds where the sum crosses the surface on a grid,
-moves the points onto it and thins the mesh to about 6,000 triangles. A corner follows up to four
-bones by how near they are, which bends a knee without a crease. Its color fades over a shorter
-distance, which keeps the edges of the patches.
+others show each limb and ball. The stag, the boar, the mammoth, the horse and the griffin have one,
+which `Flesh` makes in four steps.
+
+1. The density at a point is the sum of `exp(-distance / blend)` over the parts. It is 1 on the skin and
+   more below it, which joins the parts smoothly. `SolidField` gives the distance to a part along with its slope,
+   and one sample therefore has the density and the way out.
+2. `ContourOf` (`client/figures/contour.cc`) finds the cells that the surface runs through on a grid of 0.75 of the
+   blend. The distance to the skin, `-blend * log(density)`, changes by a meter or less over a meter, and a block of
+   4 × 4 × 4 points gets one sample in its middle when that's too far from the surface for the block to touch it.
+3. Three Newton steps move the points onto the skin, and meshoptimizer thins the mesh to about 6,000 triangles.
+4. A corner follows up to four bones by how near they are, which bends a knee without a crease. Its color fades over a
+   shorter distance, which keeps the edges of the patches.
+
+A skin is made when a creature is first seen, on up to eight threads, or on one in the browser. On one core of an
+M-series Mac, a horse is ready to draw after 22 ms and a griffin after 39 ms. They took 215 and 425 ms while the
+grid was sampled in full and the slopes came from six more samples a point.
 
 A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn
 to put it in a land, while a new skill gives it a swing that suits its shape. The client

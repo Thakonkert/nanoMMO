@@ -53,6 +53,9 @@ Pace PaceWith(const protocol::Player& player, const ItemTable& items) {
 // Meters. Arrival distance of click-to-move.
 constexpr float kThere = 0.6f;
 
+// Meters. How far others may push a player who arrives through a gate.
+constexpr float kRoundTheGate = 1.0f;
+
 // Meters. How far away a drop shows its name under the pointer.
 constexpr float kPointed = 30.0f;
 
@@ -114,6 +117,7 @@ void App::SendKeys(Link& connection) {
   keys_.rise = rise;
   keys_.jump = jump;
   keys_.may_jump = !steered && !sits_;
+  keys_.may_dash = !sits_ && (!steered || led_);
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
@@ -159,7 +163,7 @@ void App::SendKeys(Link& connection) {
 
 void App::StandStill() {
   keys_.x = keys_.z = keys_.rise = 0.0f;
-  keys_.jump = keys_.may_jump = false;
+  keys_.jump = keys_.may_jump = keys_.may_dash = false;
   sent_.set_x(0.0f);
   sent_.set_z(0.0f);
   sent_.set_rise(0.0f);
@@ -181,14 +185,16 @@ void App::PressDash(Vector3 direction) {
     direction = camera_.Relative(MovementOf(*tapped));
   }
   ++keys_.dashes;
-  if (direction.x != 0.0f || direction.z != 0.0f) {
+  const bool turns = direction.x != 0.0f || direction.z != 0.0f;
+  if (turns) {
     keys_.dash_yaw = std::atan2(direction.x, direction.z);
   } else if (const auto you =
                  std::ranges::find_if(renderer_.figures(), &Figure::you);
              you != renderer_.figures().end()) {
     keys_.dash_yaw = you->yaw;
   }
-  if (prediction_.dash().cooldown <= 0.0f) {
+  // A walk to a place goes on through a dash without movement keys.
+  if (turns && prediction_.dash().cooldown <= 0.0f) {
     destination_.reset();
     fetching_ = 0;
     gathering_ = 0;
@@ -251,6 +257,10 @@ void App::Arrive(Link& connection) {
     DrawNeighbor();
   } else if (loading_.covering()) {
     loading_.Lift();
+    // Out of sight, in the time that the screen keeps its tip up.
+    if (loading_.covered()) {
+      renderer_.BuildNext(land_);
+    }
   }
   now_.in_world =
       arrived && arrived_ && terrain_ && terrain_->seed() == world.seed();
@@ -398,12 +408,16 @@ void App::Correct(const protocol::World& world) {
     if (player.id() == world.you()) {
       prediction_.set_pace(PaceWith(player, content_.items));
       sits_ = Sits(content_.emotes, player.emote());
+      led_ = world.steered() && player.motion() == protocol::MOTION_RUN;
       const auto [at, air] = OwnIn(world, player);
       prediction_.Correct(*ground_, at, world.acked(), kInputTick, air);
-      // The server turns players to the center of a crossing as they arrive.
-      if (std::exchange(turn_due_, false) &&
-          terrain_->AtCrossing(at.x.metres(), at.z.metres())) {
-        camera_.Face(player.yaw());
+      if (std::exchange(turn_due_, false)) {
+        // The server turned the player too, unless the gate has no facing.
+        const Gate* gate = GateInReach(land_, at.x.metres(), at.z.metres(),
+                                       kArrival + kRoundTheGate);
+        if (gate != nullptr && gate->facing) {
+          camera_.Face(player.yaw());
+        }
       }
     }
   }
@@ -772,10 +786,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
       target_player_ = monster->monster ? 0 : monster->id;
       // One swing for a click, and more while the button is down.
       attack_due_ = click_attacks_ = InReach(*monster);
-    } else if (npc != nullptr && npc->animal) {
-      WalkToAnimal(connection, *npc);
     } else if (npc != nullptr) {
-      windows_.Open(*npc, connection.quests());
+      Greet(connection, *npc);
     }
   }
   if (open && person == nullptr && input_.WalkHere()) {
@@ -872,6 +884,14 @@ void App::ReachForNode(Link& connection) {
   if (!destination_ ||
       std::hypot(destination_->x - at.x, destination_->z - at.z) > kThere) {
     gathering_ = 0;
+  }
+}
+
+void App::Greet(Link& connection, const Figure& npc) {
+  if (npc.animal) {
+    WalkToAnimal(connection, npc);
+  } else {
+    windows_.Open(npc, connection.quests());
   }
 }
 

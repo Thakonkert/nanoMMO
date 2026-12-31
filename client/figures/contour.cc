@@ -1,9 +1,12 @@
 #include "client/figures/contour.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <functional>
 #include <iterator>
+#include <numbers>
 #include <utility>
 #include <vector>
 
@@ -12,6 +15,13 @@
 #include "client/render/spread.h"
 
 namespace nanommo {
+
+namespace {
+
+// Points along an edge of a block.
+constexpr int kBlock = 4;
+
+}  // namespace
 
 Contour ContourOf(const std::function<float(Vector3)>& field, Vector3 low,
                   Vector3 high, float cell) {
@@ -24,10 +34,24 @@ Contour ContourOf(const std::function<float(Vector3)>& field, Vector3 low,
   };
 
   std::vector<float> values(static_cast<std::size_t>(nx) * ny * nz);
-  Spread(nz, [&](int z) {
-    for (int y = 0; y < ny; ++y) {
-      for (int x = 0; x < nx; ++x) {
-        values[x + nx * (y + ny * z)] = field(place(x, y, z));
+  const auto sample = [&](int left, int bottom, int back) {
+    constexpr float kMiddle = 0.5f * (kBlock - 1);
+    const float reach = kMiddle * std::numbers::sqrt3_v<float> * cell;
+    const float middle =
+        field(place(left + kMiddle, bottom + kMiddle, back + kMiddle));
+    const bool far = std::abs(middle) > reach;
+    for (int z = back; z < std::min(back + kBlock, nz); ++z) {
+      for (int y = bottom; y < std::min(bottom + kBlock, ny); ++y) {
+        for (int x = left; x < std::min(left + kBlock, nx); ++x) {
+          values[x + nx * (y + ny * z)] = far ? middle : field(place(x, y, z));
+        }
+      }
+    }
+  };
+  Spread((nz + kBlock - 1) / kBlock, [&](int layer) {
+    for (int bottom = 0; bottom < ny; bottom += kBlock) {
+      for (int left = 0; left < nx; left += kBlock) {
+        sample(left, bottom, layer * kBlock);
       }
     }
   });
@@ -45,9 +69,9 @@ Contour ContourOf(const std::function<float(Vector3)>& field, Vector3 low,
   };
   const std::array<int, 3> stride = {1, nx, nx * ny};
   for (int i = 0; i + stride[2] < std::ssize(values); ++i) {
-    const bool inside = values[i] > 0.0f;
+    const bool inside = values[i] < 0.0f;
     for (int axis = 0; axis < 3; ++axis) {
-      if (inside == (values[i + stride[axis]] > 0.0f)) {
+      if (inside == (values[i + stride[axis]] < 0.0f)) {
         continue;
       }
       int u = stride[(axis + 1) % 3];

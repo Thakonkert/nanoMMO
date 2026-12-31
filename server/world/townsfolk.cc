@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "common/protocol/messages.h"
-#include "server/net/interest.h"
+#include "server/world/cells.h"
 #include "server/world/levels.h"
 #include "server/world/strolls.h"
 #include "server/world/world_helpers.h"

@@ -128,6 +128,21 @@ TEST(CastleWorld,
   }
 }
 
+TEST(CastleWorld, LeavesAStandingPlayerTurnedWhenTheirPlaceIsRounded) {
+  World land = Castle();
+  const Position at = Under(0);
+  const Coordinate x = Coordinate::FromMillimetres(at.x.millimetres() + 1);
+  const Coordinate z = Coordinate::FromMillimetres(at.z.millimetres() + 3);
+  land.Join(1, {.x = x, .z = z, .yaw = 2.0f});
+
+  land.Step(kTick);
+
+  const Player& player = land.players().at(1);
+  EXPECT_EQ(At(player), at);
+  EXPECT_FLOAT_EQ(player.yaw, 2.0f);
+  EXPECT_EQ(player.motion, Motion::kIdle);
+}
+
 TEST(CastleWorld, KeepsWhoeverWalksItOnAFloorAndOutOfItsWalls) {
   std::mt19937 random(4);
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);

@@ -26,10 +26,14 @@ class DeathScreen {
   /// Opacity of the overlay, [0, 1].
   float dark() const { return dark_; }
 
+  /// Opacity of the damage numbers, which make way for the title, [0, 1].
+  float numbers() const { return numbers_; }
+
   bool Build(bool dead, uint32_t wait_ms) const;
 
  private:
   float dark_ = 0.0f;
+  float numbers_ = 1.0f;
   bool was_dead_ = false;
   double clock_ = 0.0;
   std::string cause_;

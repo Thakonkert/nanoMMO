@@ -45,10 +45,12 @@ renderer.Remove(1);                               // frees its GPU memory
 
 ![The Ashlands and the Meadows in one frame, from above the neck between them](screens/lands.webp)
 
+- `LandSet` (`client/render/land_set.h`) has the lands in the order they were added. When one comes or goes, it
+  divides the plane again, and `Renderer::ShareOut` tells the glow map, the sky, the weather and the loose limbs.
 - A pass goes over all lands (`Renderer::ForLands`). Opaque passes start with the closest land, for early
   depth rejection, and transparent ones with the farthest.
 - `Divide` (`client/scenery/territory.h`) splits the plane into one rectangle per land, its territory. The
-  borders follow the edges of the tiles where they touch, and the outer sides are open. `Renderer::SceneAt`
+  borders follow the edges of the tiles where they touch, and the outer sides are open. `LandSet::At`
   looks up the land of a place by it.
 - A terrain with necks and seams ([Necks and seams](island.md#necks-and-seams)) gets the roads and landmarks of
   `JoinedLandOf`.
@@ -68,6 +70,34 @@ renderer.Remove(1);                               // frees its GPU memory
 | Clouds, shade of the floating islands | All lands | `Sky::Gather` gets the islands of all lands, and the seed of the first |
 | Low clouds | A land | Clouds of the ring over another territory are left out |
 
+### Figures between frames
+
+The server sends where the figures are and what they wear. How far a mount has formed and where a pet walks is up to
+the client, and classes beside the renderer keep that from one frame to the next. They get what they need as a
+`Frame`, move the figures and send petals, while the drawing goes through the batches of the next section.
+
+| Class | Keeps | Runs in |
+|---|---|---|
+| `Transits` (`client/figures/transits.h`) | The players who come, leave or are drawn into a gate, and the monsters that come back to life | `Renderer::set_figures`, before the figures are put at their height |
+| `Mounts` (`client/figures/mounts.h`) | The mounts in view from their first petals to the last, and who is how far into a saddle | `Renderer::set_figures`, once the figures are at their height on the ground or in the water |
+| `Pets` (`client/figures/pets.h`) | The pets in view with their way after their owners, and the hearts of stroked animals | `Renderer::Animate`, after the poses, since a pet looks at what its owner does |
+
+The last two follow one timeline (`Summons`, `client/figures/summons.h`), in which petals gather, a body forms, and both
+scatter again.
+
+### The batches of a frame
+
+A figure is posed once per frame, although the shadow map, a reflection and the view all show it. `Renderer::Gather`
+fills these two before the passes, which then draw the groups that they have in sight.
+
+| Class | Has | Drawn by |
+|---|---|---|
+| `BodyBatch` (`client/render/body_batch.h`) | The figures, pets and mounts, with the cells of the corrupted ones. The depth pass can't dissolve a figure, which is why one that crumbles is in it twice, with a whole one sinking into the ground for its shadow | The shadow map, the reflection, the view, and what of the swimmers is under the sea |
+| `CubeBatch` (`client/render/cube_batch.h`) | The cubes of the gates and lands. Those with a texture take a call each | The shadow map, the reflection and the view |
+
+`SpiderBodies` (`client/figures/spider_bodies.h`) has the meshes that spiders are put together from, and
+`Spiders` places them.
+
 ### Crowds
 
 - What a player wears is joined into one mesh the first time it is drawn (`Outfits`,
@@ -85,7 +115,7 @@ renderer.Remove(1);                               // frees its GPU memory
   vertices and unbound them again. With 60 players, 40 pets and 50 monsters in the town, the main
   thread's part of the drawing went from 7.9 to 3.1 ms and the calls from 1,864 to 614.
 - Figures, pets and mounts out of the camera's sight are left out of the view, and those outside the
-  shadow map's square out of the map (`Renderer::DrawBodies`).
+  shadow map's square out of the map (`BodyBatch::Draw`).
 - What is solid is drawn with blending turned off (`Unblended` in `client/render/render_frame.h`), and the
   world's shader has no `discard` in it. A GPU that sorts a frame in tiles, as Apple's and those of
   phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of

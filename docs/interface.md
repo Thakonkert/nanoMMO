@@ -11,7 +11,7 @@ which `App` owns and passes to the HUD and the windows.
 
 ## The loading screen
 
-A loading screen (`client/render/loading.h`) covers the world from entry, plain dark with
+A loading screen (`client/ui/loading.h`) covers the world from entry, plain dark with
 [the logo](#the-logo) standing still in the middle and a tip at the bottom
 (`client/ui/tips.h`). Before it, the login screen froze while connecting and gates built the new
 land mid-frame.
@@ -25,6 +25,10 @@ land mid-frame.
   [the prologue](cinematics.md#the-prologue).
 - The cover stays up at least 2.1 s from when it went up (`Loading::kShortest`), however soon the land
   is built, which keeps it from flashing by. A land built later lifts it at once.
+- The rest of that time goes to what the player is about to see. `Renderer::BuildNext` grows one hairstyle or builds
+  one creature of the land in each frame, which would each stall a frame of the game at their first sight, by up to
+  0.1 s on one core. `MonstersOf` and `NpcsOf` (`common/content/content.h`) list who lives in a land. The screen lifts
+  on time even if some are left.
 - The cover then fades out over 0.4 s as well while the fog lifts over 1.5 s (`kLift`), easing out,
   from two metres to the land's own distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.
@@ -169,13 +173,13 @@ left.
 | Tab | Key | What it shows |
 |---|---|---|
 | Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's own sums) |
-| Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab |
+| Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab with its empty slots as hollows in the wood |
 | Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
 | Crafting | K | The recipes, with what each takes and what you have of it |
-| Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone |
-| Guild | G | The roster of your [guild](guilds.md) or its bank, and what your rank can do |
-| Friends | L | Your [friends](friends.md), those who play first with the land they are in, and a field to add someone |
+| Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone. Beside them are the [players nearby](#players-nearby) |
+| Guild | G | The roster of your [guild](guilds.md) or its bank, what your rank can do, and the players nearby without a guild |
+| Friends | L | Your [friends](friends.md), those who play first with the land they are in, a field to add someone, and the players nearby |
 | Settings | O, or H for the help | The settings, the help, Log out and Quit |
 
 - The column is as wide as its longest name (`StackTabs`), each with an icon. A screen that is too low for nine
@@ -187,8 +191,9 @@ left.
 - Cmd or Ctrl with a number goes to that tab from the top (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
   held leaves the hotbar alone. A page in a browser gets these keys in full screen, as the browser has them for its
   own tabs otherwise.
-- The world goes on behind it, darkened and blurred by `PostProcess::set_veil`. The HUD, the chat and
-  the announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
+- It lies on the charred wood of the [other windows](#windows-over-the-world) (`GameMenu::DrawBoard`). The world
+  goes on behind the wood, and the client leaves out drawing it (`GameMenu::covers`). The HUD, the chat and the
+  announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
 - A blow leaves the menu open, as a weak creature would otherwise close a map you're reading or
   lose a name you're typing. A cut of a brush crosses the screen under the page for 0.95 s, broader for a blow
   that takes a larger share of the health (`looks::DrawCut`), with the health it took at the foot. Your health stays up for 4 s after it. Dying and the start of a trade close the menu,
@@ -207,6 +212,25 @@ left.
   | A browser | The page over the display ([The client in a browser](web.md#whats-different-in-a-browser)) |
   | Android, and a browser without it, as on an iPhone | Left out of the settings |
 - A tab comes in over 0.16 s and the menu over 0.18 s.
+
+#### Players nearby
+
+A new player knows few names, and `/invite` asks for one. `PlayersNearList` (`client/ui/players_near.h`) lists the
+players in view on the right half of three tabs, where a click on a row asks that player.
+
+| Tab | A click | Who is left out |
+|---|---|---|
+| Party | Asks them to join, for the leader and for a player without a party | Members of the party |
+| Guild | Asks them in, for officers and the leader | Players in a guild |
+| Friends | Adds them to the friends | Friends |
+
+- The nearest player comes first as the tab opens. The rows keep their places from then on, since they would swap
+  under the pointer while people walk, and those who come into view go to the end.
+- A row says that its player was asked for 8 s (`kAsked`), and takes no click in that time.
+- Players of another faction are left out in Campus Martius, where they are enemies.
+- A party or a guild that needs the second column for its members takes it back, and a phone has one column.
+
+![The Party tab of a player without a party, with eight players nearby at the right](screens/players-nearby.webp)
 
 ### Windows over the world
 
@@ -228,6 +252,9 @@ events have windows over the world as well.
 - An item lies in a dark hollow with a pool of light in its middle (`looks::Hollow`), which sets off dark items.
   Its edge is mustard for the item under the mouse, and green or red for a dragged item that fits there or
   doesn't.
+- The window of an NPC opens to the right of the player and the NPC as the camera shows them, or to their left when
+  the right side has less room (`BeginMeeting`, `client/ui/meeting.h`). On a screen that is taller than wide it opens
+  under them. It stays where the player drags it, and it closes once they walk more than 6 m apart.
 - A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to 95
   percent. The mouse over a window, or something in it in use, such as a field being typed in, brings it back
   at once, and a window that opens starts whole. `FadeWhenLeftAlone` thins the alpha of each vertex
@@ -255,6 +282,9 @@ events have windows over the world as well.
   down to their item.
 - A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there
   takes the key.
+- F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
+  (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
+  of an NPC is open, and as long as drops are in reach.
 - Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
   of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
   skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar of
@@ -322,8 +352,9 @@ events have windows over the world as well.
   them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
 - The death screen (`client/ui/death_screen.cc`) says under the title what killed the player, and darkens the
-  world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The Respawn button and
-  a tip show at the end of them.
+  world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The numbers of the last
+  hits fade in half a second, before they'd lie across the title. The Respawn button and a tip show at the end of
+  the slow motion.
 
 ![The health over the hotbar and the experience along the foot of the screen, with a mark for each tenth of the level](screens/experience-bar.webp)
 
@@ -333,7 +364,7 @@ events have windows over the world as well.
 
 - The pointer says what a click would do. It is a sword over a monster, an arrow with a speech bubble over an
   NPC, a hand over an item, a plant or crystal to harvest, a gate, a terminal, a tab or a name in the chat, a beam in a text field, and
-  arrows where something is dragged. `Cursor` (`client/render/cursor.h`) picks it once per frame.
+  arrows where something is dragged. `Cursor` (`client/ui/cursor.h`) picks it once per frame.
 - `DrawPointer` (`client/ui/looks/pointers.cc`) holds the shapes as paths in a box of 100 by 100, in the inks of
   the windows, and rasterizes one on the CPU with 16 samples per pixel. A dark edge goes around the shapes,
   which keeps them readable on snow and at night. A pointer is drawn when it is first shown, which takes a few
@@ -379,7 +410,10 @@ computer and in a browser.
 - The picture over a quest (`DrawScene`) is worked out from the quest, with its land, its monster, how
   many of them it asks for and its id as the seed.
 - A skill's icon is one of the drawings in `icons.cc`, found by the Font Awesome code point of the
-  skill's `icon`, or that glyph where there's no drawing for it.
+  skill's `icon`, or that glyph where there's no drawing for it. A skill that the player made has the icon of its
+  shape or its last move, with the icon of its element in the corner (`mark` and `mark_color` of its `Look`).
+
+  ![Bolt, Nova and Cone in fire, frost and lightning, and three skills made of moves](screens/skill-icons.webp)
 - All fonts get the pixels per point of the screen at the start of a frame (`ShareDensity`). ImGui sets
   them on a font as it's pushed, while `ImDrawList::AddText` also takes a font that hasn't been pushed,
   whose letters would come out at one pixel per point, as on the left of the picture.

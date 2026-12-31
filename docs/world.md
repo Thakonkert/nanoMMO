@@ -41,7 +41,7 @@ look at a land.
 | `open_s` | Of a dungeon, the seconds from the first player who goes in until it closes and puts everyone out at its gate, and 0 for one that stays open. The servers alone read it, and it stays out of the client hash |
 | `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
 | `biome` | Its biome, by name |
-| `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back. A gate on a crossing also takes an `inlay` and a mark ([Crossings](#crossings)) |
+| `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back. `facing` is the way that players look as they arrive, in degrees clockwise from north. Left out, it's the center of the crossing, or the way that they looked before. A gate on a crossing also takes an `inlay` and a mark ([Crossings](#crossings)) |
 | `minimap` | Whether the client's minimap and map show the land, which they do unless it says `false`, as Campus Martius does, where they would give away the other side in the lobbies and on the field ([The map and the minimap](interface.md#the-map-and-the-minimap)) |
 
 ## The continent
@@ -515,7 +515,8 @@ it shows something of the land it leads to.
   the tapers, the posts and the marks, which players walk round as they do round a building.
 - Monsters stay off the platform and 4.8 m round it, and their camps too (`Terrain::Guarded`), as they do in a town.
 - Players who arrive through a gate of a crossing come out facing its center (`ArrivalYaw`), 3 m in from the gate,
-  and the camera turns behind them.
+  and the camera turns behind them. It does so at a gate with a `facing` as well, such as the one of Candlemere, which
+  has the bridge and the castle in view.
 - `TapersOf` spreads the tapers by the angles that are left between the gates and the way in, in proportion to the
   room in each gap, which lets a crossing with other gates use the same numbers.
 - The place of The Tapers fits the usual seed, 1. The lake turns round the middle with the seed

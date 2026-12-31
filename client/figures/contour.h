@@ -14,9 +14,11 @@ struct Contour {
   std::vector<unsigned int> faces;
 };
 
-/// Surface nets. The field is above 0 inside, and is sampled in parallel. The
-/// points are in the middles of the cells that the surface runs through, for
-/// the caller to pull onto it.
+/// Surface nets. The field is a distance, below 0 inside, which changes by a
+/// meter or less over a meter. Blocks of cells too far from the surface to
+/// touch it get one sample, and the others are sampled in parallel. The points
+/// are in the middles of the cells that the surface runs through, for the
+/// caller to pull onto it.
 Contour ContourOf(const std::function<float(Vector3)>& field, Vector3 low,
                   Vector3 high, float cell);
 

@@ -50,9 +50,12 @@ HouseFront FrontOf(const world::Building& filled, uint32_t quirks);
 /// Height of the doorway at its jambs over the ground. The arch is above.
 float DoorHigh(const world::House& filled);
 
-/// The ground floor behind a house's door, or nullopt for a house with a
-/// passage and one that is too small or too low for a player inside. Takes the
-/// house at its place in the land.
+/// The ground floor behind a house's door with its furniture, or nullopt for a
+/// house with a passage and one that is too small or too low for a player
+/// inside.
+std::optional<HouseRoom> RoomOf(const world::Building& filled, uint32_t quirks);
+
+/// For the quirks of a house that lies where the content has it.
 std::optional<HouseRoom> RoomOf(const world::Building& filled);
 
 /// Half extents, or the radius in x of a round prop, whose z is 0.

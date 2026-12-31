@@ -11,6 +11,7 @@
 
 #include "client/platform/touch.h"
 #include "common/content/factions.pb.h"
+#include "common/content/skills.pb.h"
 
 namespace nanommo::looks {
 
@@ -18,23 +19,34 @@ namespace nanommo::looks {
 inline constexpr float kSkillSlot = 62.0f;
 inline constexpr float kSkillGap = 8.0f;
 
-struct SkillFace {
-  /// Font Awesome code point from the content, used if SkillIcon() is empty.
+struct SkillFigure {
+  /// Font Awesome code points from the content, used if SkillIcon() is empty.
   uint32_t icon = 0;
+  /// In the corner, or 0.
+  uint32_t mark = 0;
+  ImU32 mark_color = 0;
+};
+
+SkillFigure FigureOf(const skills::Look& look);
+
+struct SkillFace {
+  SkillFigure figure;
   std::string key;
   /// Remaining share of the cooldown, 1 right after use.
   float cooling = 0.0f;
   float seconds = 0.0f;
   /// Dimmed, because the skill needs a target or is being dragged.
   bool waits = false;
+  /// On the menu, whose wood is as dark as an empty slot over the world.
+  bool on_wood = false;
 };
 
 /// Name in icons.cc for a Font Awesome code point, empty if there's none.
 std::string_view SkillIcon(uint32_t icon);
 
 /// The icon alone, for the dark pages of the menu.
-void DrawSkillFigure(ImDrawList* draw, uint32_t icon, ImVec2 middle, float side,
-                     ImU32 color);
+void DrawSkillFigure(ImDrawList* draw, const SkillFigure& figure, ImVec2 middle,
+                     float side, ImU32 color);
 
 void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
                     const SkillFace& face, ImU32 edge);

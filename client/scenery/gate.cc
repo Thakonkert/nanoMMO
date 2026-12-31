@@ -111,7 +111,7 @@ void AddPillars(std::vector<Cube>& cubes, Vector3 middle, Color rock,
 std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
   std::vector<Cube> cubes;
   for (const Gate& gate : Gates()) {
-    if (gate.land != land || gate.facing) {
+    if (gate.land != land || !gate.pillars) {
       continue;
     }
     const Place& place = gate.place;

@@ -7,8 +7,10 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "client/ui/game_menu.h"
+#include "client/ui/players_near.h"
 #include "common/content/guilds.pb.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -52,23 +54,24 @@ class GuildWindow {
   std::optional<protocol::GuildAction> BuildWarQuestion(
       const std::deque<protocol::Chat>& chat, const protocol::Guild& yours);
 
-  std::optional<protocol::GuildAction> BuildPage(const MenuPage& page,
-                                                 const protocol::Guild& yours,
-                                                 uint32_t you, uint32_t gold);
+  std::optional<protocol::GuildAction> BuildPage(
+      const MenuPage& page, const protocol::Guild& yours, uint32_t you,
+      const std::vector<PlayerNear>& near, uint32_t gold);
 
  private:
   std::optional<protocol::GuildAction> BuildDisband(
       const protocol::Guild& yours);
   void BuildSwitch(const MenuPage& page);
-  std::optional<protocol::GuildAction> BuildRoster(const MenuPage& page,
-                                                   const protocol::Guild& yours,
-                                                   uint32_t you);
+  std::optional<protocol::GuildAction> BuildRoster(
+      const MenuPage& page, const protocol::Guild& yours, uint32_t you,
+      const std::vector<PlayerNear>& near);
   std::optional<protocol::GuildAction> BuildBank(const MenuPage& page,
                                                  const protocol::Guild& yours);
 
   const guilds::Guilds& rules_;
   std::array<char, 25> name_{};
   std::array<char, 17> player_{};
+  PlayersNearList near_;
   std::array<char, 10> gold_{};
   std::optional<protocol::GuildInvite> invite_;
   double invited_at_ = 0.0;

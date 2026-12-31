@@ -14,9 +14,9 @@
 #include "common/protocol/nanommo.pb.h"
 #include "server/net/clients.h"
 #include "server/net/held_players.h"
+#include "server/storage/guilds.h"
 #include "server/storage/storage_thread.h"
 #include "server/world/copies.h"
-#include "server/world/guilds.h"
 #include "server/world/wars.h"
 
 namespace nanommo {

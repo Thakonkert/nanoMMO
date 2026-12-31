@@ -19,7 +19,7 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
 - Wood has the alpha 254, which gives it the world shader's grain, as the palisade's logs have.
   Windows and arrow slits have the alpha 251 (`kLamplit`), and the shader mixes them towards a warm
   lamp's light as night falls, from the atmosphere's `lamplight`, which `Paint` raises from 0 by day
-  to 1 at night. The windows of houses are openings with [rooms](#rooms-behind-the-windows) behind
+  to 1 at night, and to 0.8 in a storm. The windows of houses are openings with [rooms](#rooms-behind-the-windows) behind
   them. `WindowLights` (`client/scenery/ground_map.h`) finds the panes of each window in a chunk's
   mesh by that alpha and puts one warm point light 0.9 m outside of it, which lights the street in
   front of a house at night.
@@ -186,8 +186,42 @@ A phone and a browser have about half of these distances, as they have for the `
 `LandScene::DrawGlass` draws the near panes after what's solid, square by square from the far to the near.
 
 The lamps in the rooms burn by day too, at half of their strength at night (`kIndoors` in `world.frag`).
-[Lamplight](#lamplight) marks what's indoors with a share of light below 0, which also keeps the low sun and
-the wet of the rain off the walls and the floor of a room.
+[Lamplight](#lamplight) marks what's indoors with a share of light below 0, which also keeps the low sun, the
+wet of the rain and the grit of the ground (`FlatGround` in `flat.glsl`) off the walls and the floor of a room.
+
+### Furniture
+
+The ground floor of a house is furnished for its trade, by the `sign` in the content. A house without a sign is a
+home, and its seed picks a bedroom, a kitchen or a study.
+
+![The bookshop, the inn, the armory and a home, with their front walls cut away](screens/furniture.webp)
+
+| `sign` | What stands in the room |
+|---|---|
+| `TRADE_BOOK` | Shelves of books along three walls, a table with piles of books and an open one |
+| `TRADE_SWORD` | Racks with swords under shields, a counter, a chest |
+| `TRADE_POTION` | Shelves of bottles, a counter, a barrel |
+| `TRADE_TANKARD` | A bar with mugs between barrels, tables with stools |
+| `TRADE_SACK` | Shelves of jars and plates, a counter, barrels and sacks |
+| `TRADE_LOAF` | Shelves and a counter with loaves, sacks of flour |
+| `TRADE_FISH` | A counter with fish, barrels |
+| `TRADE_BOOT` | Shelves of boots, a table with stools, a chest |
+| `TRADE_HAMMER` | An anvil on a stump, a rack of hammers, a chest and barrels |
+| None | A bed, or a kitchen table, or shelves of books beside a table |
+
+`FurnitureOf` (`common/content/furniture.cc`) has a list of pieces for each trade, in the order of their claim to the
+floor. A piece names its wall and how far along it stands, which makes one list fit rooms from 4 to 6.6 m wide.
+
+- The lists say near and far in place of left and right, for the side with the door and the one away from it. A
+  room is a mirror image of its list when the door is on the other side.
+- A piece at a side wall slides past what already stands in its corner. One that is still in the way of another
+  piece is left out, as it is when it would stand in the door or within 0.9 m of the middle of the room.
+- The server and the clients work out the same list. `PlanOf` makes a collider of each piece except the rug, and
+  bodies walk around it, stand on it after a jump and see over it.
+
+`AddFurniture` (`client/scenery/furniture.cc`) draws the pieces, and `client/scenery/wares.cc` what lies on them.
+The windows are known to the client alone. A shelf or a rack that would stand before one ends under its sill, with
+goods on top. The boards take the color of the beams, while rugs, blankets and shields take the color of the door.
 
 ### Doors
 
@@ -266,7 +300,7 @@ whips reach the lens. A click goes through a knot that stands between the camera
 ![A player in front of the gate to the Ashlands, with the ring that its magic opened into before on the left, and the small whole knot of today on the right](screens/gate-magic.webp)
 
 A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
-(`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
+(`Transits::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
 
 ### Towers of Campus Martius
 
@@ -441,8 +475,9 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 
 `TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
 counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.
-It stays solid for half a second, long enough for a player to run past it, and then fades within a quarter of a
-second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
+It stays solid for half a second, long enough for a player to run past it or to turn the view past it, and then
+fades within a quarter of a second. While the camera and the player move at less than 1.5 m/s, as in most fights,
+the wait is a tenth of a second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
 fade at once, those nearest to the middle.
 
 `LandScene::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`

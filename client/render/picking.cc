@@ -51,18 +51,36 @@ const Figure* Pick(const std::vector<Figure>& figures, const Ray& ray,
   return picked;
 }
 
+bool Answers(const Figure& figure) {
+  return figure.npc &&
+         (figure.talks || figure.animal || !figure.teaches.empty() ||
+          !figure.sells.empty() || !figure.quests.empty() ||
+          !figure.meets.empty() || figure.faction != 0);
+}
+
 }  // namespace
 
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you) {
   return Pick(figures, ray, [you](const Figure& figure) {
-    return figure.npc &&
-           (figure.talks || figure.animal || !figure.teaches.empty() ||
-            !figure.sells.empty() || !figure.quests.empty() ||
-            !figure.meets.empty() || figure.faction != 0) &&
+    return Answers(figure) &&
            std::hypot(figure.position.x - you.x, figure.position.z - you.z) <=
                kTalkReach;
   });
+}
+
+const Figure* NearestNpc(const std::vector<Figure>& figures, const Figure& you,
+                         float reach) {
+  const Figure* nearest = nullptr;
+  for (const Figure& figure : figures) {
+    const float away = std::hypot(figure.position.x - you.position.x,
+                                  figure.position.z - you.position.z);
+    if (away <= reach && figure.storey == you.storey && Answers(figure)) {
+      nearest = &figure;
+      reach = away;
+    }
+  }
+  return nearest;
 }
 
 const Figure* PickPlayer(const std::vector<Figure>& figures, const Ray& ray,

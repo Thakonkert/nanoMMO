@@ -22,9 +22,6 @@ namespace nanommo {
 
 namespace {
 
-// Meters. The window closes beyond this distance.
-constexpr float kLeave = 6.0f;
-
 std::string GoldText(uint32_t gold) {
   return absl::Substitute(TrN("$0 gold", "$0 gold", gold), gold);
 }
@@ -39,11 +36,11 @@ void MerchantWindow::Open(uint32_t npc, std::string name,
 }
 
 std::optional<protocol::Buy> MerchantWindow::Build(
-    const std::vector<Figure>& figures, const protocol::Inventory& bag) {
+    const Company& company, const protocol::Inventory& bag) {
   if (!npc_) {
     return std::nullopt;
   }
-  if (WalkedAway(figures, *npc_, kLeave)) {
+  if (WalkedAway(company, *npc_)) {
     npc_.reset();
     return std::nullopt;
   }
@@ -55,13 +52,8 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     }
   }
   const auto count = static_cast<int>(wares.size());
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
-                          ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({ShelfWidth(count), 0.0f});
   bool open = true;
-  BeginPanel(name_.c_str(), &open,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  BeginMeeting(company, *npc_, name_, ShelfWidth(count), &open);
   SpokenText(Tr("Take your time, and tell me what you like."));
   ImGui::Separator();
   std::optional<protocol::Buy> buy;

@@ -118,8 +118,12 @@ grows up to twice its size and stands on a bare trunk for the rest of the way, w
 Poly by Google, whose shape and colours the grown ones kept until they took the autumn tree's look.
 
 A land's `wild` species say which kind of tree a square grows, a broad-leaved tree or a fir
-([Trees and decorations](world.md#trees-and-decorations)), from a separate die roll, which leaves
-each tree's place, facing and size as they were. An old wood can grow different species. A wild fir
+([Trees and decorations](world.md#trees-and-decorations)). Trees grow in stands of one species, as they do in
+a wood that seeds itself. `StandRoll` (`common/terrain/groves.h`) splits the land into patches about 26 m
+across, and four trees in five take the roll of their patch while the fifth has a separate one, which mixes a birch
+or two into the oaks. The rolls of the patches follow a sequence that keeps neighbors apart and meets the
+weights of a land with few patches. The species has a separate die roll, which leaves each tree's place, facing
+and size as they were. An old wood can grow different species. A wild fir
 (`GrowWildTree`) takes its species' numbers times its size and stands on a bare trunk lifted until
 its lowest boughs are 10 m up, out of the camera's view of a player, with its trunk thicker for its
 height. Its five to seven roots are thinner than those of a broad-leaved tree, reach farther out and
@@ -227,7 +231,7 @@ goes from the one land to the other directly.
 | Wild plants | The kinds of a land grow in full where it has 88 % of a place and end at 42 %, which leaves a few of both lands in the middle, in the pattern of the land that they are from. Those that players [harvest](crafting.md#harvesting) stay on their side of the seam |
 | Trees | `Terrain` plants them on the server as well. `MixAt` (`common/terrain/groves.h`) picks from the species of the two stretches around a place, or of the land at the end |
 | Sea | The waves, the glint and the color of up to three waters are mixed in the shader (`waves.glsl`). Lava and water stay apart behind the dyke, and out at sea [the lava cools down](#lava-beside-water) toward the seam |
-| Sky, light and fog | `AirShares` (`client/scenery/air_shares.h`) has the shares at the camera's target. The air of each land is worked out for the hour and mixed by them, and the shares follow the camera with a lag of 0.8 s, which a fast flyer would otherwise change within a moment |
+| Sky, light and fog | `AirShares` (`client/scenery/air_shares.h`) has the shares at the camera's target. `Skies` (`client/scenery/skies.h`) works out the air of each land for the hour and mixes them by the shares, and the shares follow the camera with a lag of 0.8 s, which a fast flyer would otherwise change within a moment |
 | Weather | Two lands have separate weather, which clears toward the border on both sides (`WeatherShare`) |
 | Loose pieces, rain and sparks | `Physics::set_lands` has the ground of all drawn lands, and the rain, the sparks and the legs of spiders ask `Grounds` (`client/scenery/territory.h`) for the land that a place is in |
 

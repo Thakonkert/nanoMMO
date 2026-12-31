@@ -8,6 +8,9 @@ namespace nanommo {
 /// Deterministic across machines.
 uint32_t Hash(uint32_t seed, int32_t x, int32_t z);
 
+/// The top 24 bits of a hash as a number in [0, 1].
+float Fraction(uint32_t hash);
+
 /// Value noise in [-1, 1].
 float Noise(uint32_t seed, float x, float z);
 

@@ -338,7 +338,8 @@ bool App::ShowsLoginScene() const {
 void App::Draw() {
   const double began = GetTime();
   ResetTally();
-  const bool scene = now_.in_world || login_scene_ || cinema_.showing();
+  const bool scene = (now_.in_world && !windows_.game_menu.covers()) ||
+                     login_scene_ || cinema_.showing();
   if (scene) {
     const GraphicsSettings& graphics = settings_.graphics;
     const Drawing drawing = nerd_.Applied(DrawingOf(graphics));
@@ -368,8 +369,6 @@ void App::Draw() {
   // The last frame of the old land stays up while the cover fades in.
   if (scene ||
       (terrain_ && loading_.covering() && prologue_ != Prologue::kDue)) {
-    post_.set_veil(now_.in_world ? windows_.game_menu.veil() : 0.0f,
-                   windows_.game_menu.veiled());
     post_.Draw();
   } else {
     renderer_.Clear();
@@ -389,8 +388,8 @@ void App::Draw() {
     DrawHud(connection, *terrain_);
     bool reset_hotbar = false;
     const Menu::Choice choice = windows_.Build(
-        connection, sent_, renderer_.figures(), content_, now_.layout,
-        now_.pick_up, settings_, &reset_hotbar, hotbar_, input_);
+        connection, sent_, {renderer_.figures(), renderer_.camera()}, content_,
+        now_.layout, now_.pick_up, settings_, &reset_hotbar, hotbar_, input_);
     input_.GiveKeysToMenu(windows_.game_menu.open());
     switch (choice) {
       case Menu::Choice::kLogOut:

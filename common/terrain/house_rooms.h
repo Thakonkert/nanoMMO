@@ -1,12 +1,48 @@
 #ifndef NANOMMO_COMMON_TERRAIN_HOUSE_ROOMS_H_
 #define NANOMMO_COMMON_TERRAIN_HOUSE_ROOMS_H_
 
+#include <cstdint>
 #include <utility>
+#include <vector>
 
 #include "common/terrain/bridges.h"
 #include "common/terrain/storeys.h"
 
 namespace nanommo {
+
+/// What stands in a HouseRoom with its back to a wall. Meters.
+struct Furniture {
+  enum class Kind : uint8_t {
+    kShelf,
+    kRack,
+    kTable,
+    kCounter,
+    kBed,
+    kChest,
+    kBarrel,
+    kSack,
+    kAnvil,
+    kRug
+  };
+  /// Quarter turns from the front by way of the right.
+  enum class Wall : uint8_t { kFront, kRight, kBack, kLeft };
+
+  Kind kind = Kind::kShelf;
+  Wall wall = Wall::kBack;
+  /// Middle, as HouseRoom::At() takes it.
+  float across = 0.0f;
+  float ahead = 0.0f;
+  /// Along the wall and out of it.
+  float half_wide = 0.0f;
+  float half_deep = 0.0f;
+  /// Bodies step over what is lower than Storeys::kKnee.
+  float high = 0.0f;
+
+  /// Half extents along `across` and `ahead`.
+  std::pair<float, float> Half() const;
+  /// Whether two pieces share some of the floor.
+  bool Overlaps(const Furniture& other) const;
+};
 
 /// Ground floor of a house that players enter by its door. Meters, `across` to
 /// the right of the front and `ahead` out of it.
@@ -48,6 +84,7 @@ struct HouseRoom {
   float top = 0.0f;
   /// Height of the floor above the sea. Set by Terrain.
   float level = 0.0f;
+  std::vector<Furniture> furniture;
 
   /// {across, ahead} of a place.
   std::pair<float, float> From(float at_x, float at_z) const;
@@ -59,7 +96,7 @@ struct HouseRoom {
   bool Has(float at_x, float at_z, float grow = 0.0f) const;
 };
 
-/// Floor, walls, steps and roof. The room needs its level.
+/// Floor, walls, furniture, steps and roof. The room needs its level.
 StoreyPlan PlanOf(const HouseRoom& room, const GroundHeight& ground);
 
 }  // namespace nanommo

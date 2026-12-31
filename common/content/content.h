@@ -3,7 +3,9 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
+#include <string_view>
 
 #include "absl/status/statusor.h"
 
@@ -71,6 +73,13 @@ absl::StatusOr<Content> ReadContent(const std::string& folder);
 
 /// Checks references between files, such as the items of a recipe.
 absl::Status CheckContent(const Content& content);
+
+/// The kinds of monsters that a land starts with, by their ids. Those that
+/// others summon aren't among them.
+std::set<uint32_t> MonstersOf(const Content& content, std::string_view land);
+
+/// The kinds of NPCs that stand in a land, by their ids.
+std::set<uint32_t> NpcsOf(const Content& content, std::string_view land);
 
 /// Whether an NPC looks like an animal, with a body that has another rig than
 /// the players'.

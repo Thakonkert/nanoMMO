@@ -18,7 +18,7 @@ msgstr "Grafica a fost redusă"
 msgid "Quest complete"
 msgstr "Misiune încheiată"
 
-#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -52,6 +52,16 @@ msgstr "Clopot"
 #: client/app/hud.cc
 msgid "Brazier"
 msgstr "Vas cu jar"
+
+#. The F key beside a cat or a dog, which its name follows.
+#: client/app/hud.cc
+msgid "Pet"
+msgstr "Mângâiere pentru"
+
+#. The F key beside someone, whose name follows, as "Storyteller".
+#: client/app/hud.cc
+msgid "Talk to"
+msgstr "Discuție cu"
 
 # To check: "Făurit:" before the item, as "S-a făcut" would agree with its count.
 #. $0 is a tool, as "a Pickaxe".
@@ -728,6 +738,14 @@ msgstr "În joc"
 msgid "Friends"
 msgstr "Prieteni"
 
+#: client/ui/friends_page.cc client/ui/person_menu.cc
+msgid "Add to friends"
+msgstr "Adăugare la prieteni"
+
+#: client/ui/friends_page.cc
+msgid "Added"
+msgstr "S-a adăugat"
+
 #: client/ui/friends_page.cc
 msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
 msgstr "Un prieten se adaugă aici, după nume, sau cu un clic pe un jucător din lume. Poate fi și offline și nu primește niciun mesaj."
@@ -739,10 +757,6 @@ msgstr "$0 din $1 joacă acum."
 #: client/ui/friends_page.cc
 msgid "Name of a player"
 msgstr "Numele unui jucător"
-
-#: client/ui/friends_page.cc client/ui/person_menu.cc
-msgid "Add to friends"
-msgstr "Adăugare la prieteni"
 
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Character"
@@ -1493,8 +1507,8 @@ msgid "Walk there"
 msgstr "Mers până acolo"
 
 #: client/ui/menu.cc
-msgid "Click someone"
-msgstr "Clic pe cineva"
+msgid "Click someone, or F beside them"
+msgstr "Clic pe cineva, sau F alături"
 
 #: client/ui/menu.cc
 msgid "Talk, learn or take a quest"
@@ -2009,6 +2023,14 @@ msgstr "$0 din $1, nivelul $2"
 msgid "Experience: $0 / $1"
 msgstr "Experiență: $0 / $1"
 
+#: client/ui/players_near.cc
+msgid "Players nearby"
+msgstr "Jucători în apropiere"
+
+#: client/ui/players_near.cc
+msgid "There's nobody around right now. A town is a good place to meet others."
+msgstr "Acum nu e nimeni prin preajmă. Într-un oraș se întâlnesc ușor alți jucători."
+
 #: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
@@ -2370,8 +2392,12 @@ msgid "Drag it to the bar, or press a number to put it there."
 msgstr "Se trage în bară sau se apasă tasta unui număr, care o pune acolo."
 
 #: client/ui/social_page.cc
-msgid "You're in no party. Asking someone starts one."
-msgstr "Personajul nu e în niciun grup. Prima invitație pornește unul."
+msgid "Ask them to join"
+msgstr "Invitare"
+
+#: client/ui/social_page.cc
+msgid "Asked"
+msgstr "Invitație trimisă"
 
 #: client/ui/social_page.cc
 msgid "Leave the party"
@@ -2382,8 +2408,16 @@ msgid "Someone playing here"
 msgstr "Cineva care joacă aici"
 
 #: client/ui/social_page.cc
-msgid "Ask them to join"
-msgstr "Invitare"
+msgid "You're in no party. Asking someone starts one."
+msgstr "Personajul nu e în niciun grup. Prima invitație pornește unul."
+
+#: client/ui/social_page.cc
+msgid "You see the health of the others, and where they are on the map."
+msgstr "Se văd viața celorlalți și locul lor pe hartă."
+
+#: client/ui/social_page.cc
+msgid "You share one copy of a dungeon."
+msgstr "Tot grupul intră în aceeași temniță."
 
 #: client/ui/social_page.cc
 msgid "Level $0, leads"
@@ -2396,6 +2430,18 @@ msgstr "Personajul nu e în nicio breaslă. Se poate întemeia una, cu un nume d
 #: client/ui/social_page.cc
 msgid "Found the guild"
 msgstr "Întemeierea breslei"
+
+#: client/ui/social_page.cc
+msgid "A line that starts with /g goes to all members, wherever they are."
+msgstr "Un mesaj care începe cu /g ajunge la toți membrii, oriunde ar fi."
+
+#: client/ui/social_page.cc
+msgid "All members can put gold in the bank, and the leader takes it out."
+msgstr "Toți membrii pot depune galbeni în bancă, iar liderul îi retrage."
+
+#: client/ui/social_page.cc
+msgid "The leader can take the guild to war with another one, with /war and its name."
+msgstr "Liderul poate porni un război cu altă breaslă, cu /war și numele ei."
 
 #: client/ui/social_page.cc
 msgid "At war with $0"
@@ -2450,6 +2496,10 @@ msgid "on its way"
 msgstr "pe drum"
 
 #: client/ui/social_page.cc
+msgid "Ask them in"
+msgstr "Invitare"
+
+#: client/ui/social_page.cc
 msgid "Make an officer"
 msgstr "Avansare la ofițer"
 
@@ -2460,10 +2510,6 @@ msgstr "Retrogradare la membru"
 #: client/ui/social_page.cc
 msgid "Remove from the guild"
 msgstr "Excludere din breaslă"
-
-#: client/ui/social_page.cc
-msgid "Ask them in"
-msgstr "Invitare"
 
 #: client/ui/talk_window.cc
 msgid "Go on"
@@ -2879,7 +2925,7 @@ msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1
 msgid "You're talking too fast, so nobody heard that."
 msgstr "Mesajele vin prea repede, așa că pe acesta nu l-a auzit nimeni."
 
-#: server/net/chat_service.cc server/net/guild_service.cc server/world/guilds.cc
+#: server/net/chat_service.cc server/net/guild_service.cc server/storage/guilds.cc
 msgid "You're in no guild."
 msgstr "Personajul nu e în nicio breaslă."
 
@@ -3159,6 +3205,115 @@ msgstr[2] "Lista de prieteni e plină, cu $0 de prieteni."
 msgid "They're on your friends list already."
 msgstr "Jucătorul e deja în lista de prieteni."
 
+#: server/storage/guilds.cc
+msgid "Your guild is at war already."
+msgstr "Breasla e deja în război."
+
+#: server/storage/guilds.cc
+msgid "$0 is at war already."
+msgstr "Breasla $0 e deja în război."
+
+#: server/storage/guilds.cc
+msgid "They're not in your guild."
+msgstr "Jucătorul nu face parte din breaslă."
+
+#: server/storage/guilds.cc
+msgid "Guild names are 3 to 24 characters long."
+msgstr "Numele de breaslă au între 3 și 24 de caractere."
+
+#: server/storage/guilds.cc
+msgid "Guild names are letters, with one space between words."
+msgstr "Numele de breaslă au doar litere, cu un spațiu între cuvinte."
+
+#: server/storage/guilds.cc
+msgid "There's a guild called that in $0 already."
+msgstr "În $0 există deja o breaslă cu acest nume."
+
+#: server/storage/guilds.cc
+msgid "You're in a guild already."
+msgstr "Personajul e deja într-o breaslă."
+
+#: server/storage/guilds.cc
+msgid "Only officers and the leader can ask someone in."
+msgstr "Doar ofițerii și liderul pot invita pe cineva."
+
+#: server/storage/guilds.cc
+msgid "They've been asked to join a guild."
+msgstr "Jucătorul are deja o invitație într-o breaslă."
+
+#: server/storage/guilds.cc server/world/parties.cc
+msgid "Nobody's asked you, or it's run out."
+msgstr "Nu există nicio invitație, sau a expirat."
+
+#: server/storage/guilds.cc
+msgid "That guild is gone."
+msgstr "Breasla aceea nu mai există."
+
+#: server/storage/guilds.cc
+msgid "$0 is full."
+msgstr "Breasla $0 e plină."
+
+#: server/storage/guilds.cc
+msgid "The leader makes members officers, and officers members."
+msgstr "Liderul îi face pe membri ofițeri, și pe ofițeri membri."
+
+#: server/storage/guilds.cc
+msgid "Only the leader changes ranks."
+msgstr "Doar liderul schimbă rangurile."
+
+# The guild window's button, "Ieșire din breaslă", by its name.
+#: server/storage/guilds.cc
+msgid "To go, leave the guild."
+msgstr "Pentru plecare: Ieșire din breaslă."
+
+#: server/storage/guilds.cc
+msgid "The leader removes officers and members, and officers members."
+msgstr "Liderul exclude ofițeri și membri, iar ofițerii, membri."
+
+#: server/storage/guilds.cc
+msgid "Nobody's removed from a guild at war until the war's over."
+msgstr "Nimeni nu e exclus dintr-o breaslă în război până nu se termină războiul."
+
+#: server/storage/guilds.cc
+msgid "Only the leader disbands the guild."
+msgstr "Doar liderul desființează breasla."
+
+#: server/storage/guilds.cc
+msgid "A guild at war can't be disbanded until the war's over."
+msgstr "O breaslă în război nu se poate desființa până nu se termină războiul."
+
+#: server/storage/guilds.cc server/world/bags.cc
+msgid "Say how much gold."
+msgstr "Lipsește suma de galbeni."
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes gold out of the bank."
+msgstr "Doar liderul retrage galbeni din bancă."
+
+#: server/storage/guilds.cc
+msgid "There's $0 in the bank."
+msgstr "În bancă sunt $0."
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes the guild to war."
+msgstr "Doar liderul duce breasla la război."
+
+#: server/storage/guilds.cc
+msgid "There's no guild called $0 in $1."
+msgstr "În $1 nu există nicio breaslă numită $0."
+
+#: server/storage/guilds.cc
+msgid "Your guild can't go to war with itself."
+msgstr "O breaslă nu poate intra în război cu ea însăși."
+
+#: server/storage/guilds.cc
+msgid "You've asked $0 already."
+msgstr "Breasla $0 a fost deja provocată."
+
+#: server/storage/guilds.cc
+msgid "Nobody leaves a guild at war until the war's over."
+msgstr "Nimeni nu iese dintr-o breaslă în război până nu se termină războiul."
+
 #: server/world/bags.cc
 msgid "You can't, while it's offered in your trade."
 msgstr "Nu se poate cât timp e oferit la schimb."
@@ -3224,10 +3379,6 @@ msgstr "Rucsacul e plin, așa că livrarea din magazinul de pe site, $0, așteap
 #: server/world/bags.cc
 msgid "A delivery from the webshop, $0, for $1."
 msgstr "Livrare din magazinul de pe site, $0, pentru $1."
-
-#: server/world/bags.cc server/world/guilds.cc
-msgid "Say how much gold."
-msgstr "Lipsește suma de galbeni."
 
 #: server/world/bags.cc
 msgid "You can't carry the $0 from the guild's bank, so it waits until there's room."
@@ -3383,111 +3534,6 @@ msgstr "$0 n-a răspuns, așa că nu e niciun duel."
 #: server/world/dueling.cc
 msgid "You went too far from the flag."
 msgstr "Prea departe de steag."
-
-#: server/world/guilds.cc
-msgid "Your guild is at war already."
-msgstr "Breasla e deja în război."
-
-#: server/world/guilds.cc
-msgid "$0 is at war already."
-msgstr "Breasla $0 e deja în război."
-
-#: server/world/guilds.cc
-msgid "They're not in your guild."
-msgstr "Jucătorul nu face parte din breaslă."
-
-#: server/world/guilds.cc
-msgid "Guild names are 3 to 24 characters long."
-msgstr "Numele de breaslă au între 3 și 24 de caractere."
-
-#: server/world/guilds.cc
-msgid "Guild names are letters, with one space between words."
-msgstr "Numele de breaslă au doar litere, cu un spațiu între cuvinte."
-
-#: server/world/guilds.cc
-msgid "There's a guild called that in $0 already."
-msgstr "În $0 există deja o breaslă cu acest nume."
-
-#: server/world/guilds.cc
-msgid "You're in a guild already."
-msgstr "Personajul e deja într-o breaslă."
-
-#: server/world/guilds.cc
-msgid "Only officers and the leader can ask someone in."
-msgstr "Doar ofițerii și liderul pot invita pe cineva."
-
-#: server/world/guilds.cc
-msgid "They've been asked to join a guild."
-msgstr "Jucătorul are deja o invitație într-o breaslă."
-
-#: server/world/guilds.cc server/world/parties.cc
-msgid "Nobody's asked you, or it's run out."
-msgstr "Nu există nicio invitație, sau a expirat."
-
-#: server/world/guilds.cc
-msgid "That guild is gone."
-msgstr "Breasla aceea nu mai există."
-
-#: server/world/guilds.cc
-msgid "$0 is full."
-msgstr "Breasla $0 e plină."
-
-#: server/world/guilds.cc
-msgid "The leader makes members officers, and officers members."
-msgstr "Liderul îi face pe membri ofițeri, și pe ofițeri membri."
-
-#: server/world/guilds.cc
-msgid "Only the leader changes ranks."
-msgstr "Doar liderul schimbă rangurile."
-
-# The guild window's button, "Ieșire din breaslă", by its name.
-#: server/world/guilds.cc
-msgid "To go, leave the guild."
-msgstr "Pentru plecare: Ieșire din breaslă."
-
-#: server/world/guilds.cc
-msgid "The leader removes officers and members, and officers members."
-msgstr "Liderul exclude ofițeri și membri, iar ofițerii, membri."
-
-#: server/world/guilds.cc
-msgid "Nobody's removed from a guild at war until the war's over."
-msgstr "Nimeni nu e exclus dintr-o breaslă în război până nu se termină războiul."
-
-#: server/world/guilds.cc
-msgid "Only the leader disbands the guild."
-msgstr "Doar liderul desființează breasla."
-
-#: server/world/guilds.cc
-msgid "A guild at war can't be disbanded until the war's over."
-msgstr "O breaslă în război nu se poate desființa până nu se termină războiul."
-
-#: server/world/guilds.cc
-msgid "Only the leader takes gold out of the bank."
-msgstr "Doar liderul retrage galbeni din bancă."
-
-#: server/world/guilds.cc
-msgid "There's $0 in the bank."
-msgstr "În bancă sunt $0."
-
-#: server/world/guilds.cc
-msgid "Only the leader takes the guild to war."
-msgstr "Doar liderul duce breasla la război."
-
-#: server/world/guilds.cc
-msgid "There's no guild called $0 in $1."
-msgstr "În $1 nu există nicio breaslă numită $0."
-
-#: server/world/guilds.cc
-msgid "Your guild can't go to war with itself."
-msgstr "O breaslă nu poate intra în război cu ea însăși."
-
-#: server/world/guilds.cc
-msgid "You've asked $0 already."
-msgstr "Breasla $0 a fost deja provocată."
-
-#: server/world/guilds.cc
-msgid "Nobody leaves a guild at war until the war's over."
-msgstr "Nimeni nu iese dintr-o breaslă în război până nu se termină războiul."
 
 #: server/world/inventory.cc
 msgid "You can't wear that."
@@ -5552,6 +5598,141 @@ msgid_plural "$0 Linen Shirts"
 msgstr[0] "o Cămașă de in"
 msgstr[1] "$0 Cămăși de in"
 msgstr[2] "$0 de Cămăși de in"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "Shopkeeper's Apron"
+msgstr "Șorț de negustor"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "a Shopkeeper's Apron"
+msgid_plural "$0 Shopkeeper's Aprons"
+msgstr[0] "un șorț de negustor"
+msgstr[1] "$0 șorțuri de negustor"
+msgstr[2] "$0 de șorțuri de negustor"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "Healer's Robe"
+msgstr "Robă de tămăduitor"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "a Healer's Robe"
+msgid_plural "$0 Healer's Robes"
+msgstr[0] "o robă de tămăduitor"
+msgstr[1] "$0 robe de tămăduitor"
+msgstr[2] "$0 de robe de tămăduitor"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "Scholar's Gown"
+msgstr "Togă de cărturar"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "a Scholar's Gown"
+msgid_plural "$0 Scholar's Gowns"
+msgstr[0] "o togă de cărturar"
+msgstr[1] "$0 togi de cărturar"
+msgstr[2] "$0 de togi de cărturar"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "Storyteller's Gown"
+msgstr "Togă de povestitor"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "a Storyteller's Gown"
+msgid_plural "$0 Storyteller's Gowns"
+msgstr[0] "o togă de povestitor"
+msgstr[1] "$0 togi de povestitor"
+msgstr[2] "$0 de togi de povestitor"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "Steward's Doublet"
+msgstr "Pieptar de majordom"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "a Steward's Doublet"
+msgid_plural "$0 Steward's Doublets"
+msgstr[0] "un pieptar de majordom"
+msgstr[1] "$0 pieptare de majordom"
+msgstr[2] "$0 de pieptare de majordom"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "Straw Hat"
+msgstr "Pălărie de paie"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "a Straw Hat"
+msgid_plural "$0 Straw Hats"
+msgstr[0] "o pălărie de paie"
+msgstr[1] "$0 pălării de paie"
+msgstr[2] "$0 de pălării de paie"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "Feathered Hat"
+msgstr "Pălărie cu pană"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "a Feathered Hat"
+msgid_plural "$0 Feathered Hats"
+msgstr[0] "o pălărie cu pană"
+msgstr[1] "$0 pălării cu pană"
+msgstr[2] "$0 de pălării cu pană"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "Scholar's Cap"
+msgstr "Beretă de cărturar"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "a Scholar's Cap"
+msgid_plural "$0 Scholar's Caps"
+msgstr[0] "o beretă de cărturar"
+msgstr[1] "$0 berete de cărturar"
+msgstr[2] "$0 de berete de cărturar"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "Wool Smock"
+msgstr "Rochie de lână"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "a Wool Smock"
+msgid_plural "$0 Wool Smocks"
+msgstr[0] "o rochie de lână"
+msgstr[1] "$0 rochii de lână"
+msgstr[2] "$0 de rochii de lână"
 
 #. A skill's name.
 #: data/skills.txtpb

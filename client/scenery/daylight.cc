@@ -85,6 +85,9 @@ Atmosphere Through(const Atmosphere& day, const Times& times, float d) {
   return Mix(times.dusk, times.night, Smooth(0.75f, 0.82f, d));
 }
 
+// Of the light of the lamps at night.
+constexpr float kLampsInStorms = 0.8f;
+
 void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
   const float bright = Luminance(a.sky);
   switch (weather) {
@@ -113,6 +116,7 @@ void Overcast(Atmosphere& a, protocol::Weather weather, float w) {
       a.clouds = Mix(a.clouds, Scale(a.clouds, 0.55f - 0.15f * storm), w);
       a.cloudiness = Mix(a.cloudiness, 1.0f, w);
       a.overcast = Mix(a.overcast, 1.0f, w);
+      a.gloom = Mix(a.gloom, 0.5f + 0.5f * storm, w);
       a.stars *= 1.0f - w;
       break;
     }
@@ -194,7 +198,7 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.ground_tint = {0.8f, 0.7f, 0.6f};
   a.bounce = Scale({a.sunlight[0], a.sunlight[1] * 0.85f, a.sunlight[2] * 0.6f},
                    0.18f * day);
-  a.lamplight = Smooth(0.1f, 0.6f, night);
+  a.darkness = Smooth(0.1f, 0.6f, night);
   a.haze = glow.haze();
   a.haze_height = glow.has_haze_height() ? glow.haze_height() : 4.0f;
   a.bloom = glow.has_bloom() ? glow.bloom() : 0.25f;
@@ -205,8 +209,9 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   // A land the moon always lights is as good as at night.
   if (!biome.has_night() && discs.moon()) {
     a.moon = 1.0f;
-    a.lamplight = 1.0f;
+    a.darkness = 1.0f;
   }
+  a.lamplight = std::max(a.darkness, kLampsInStorms * a.gloom);
   const Rgb sun_low =
       Or(discs.sun_low(), {a.disc[0], a.disc[1] * 0.5f, a.disc[2] * 0.25f});
   const Rgb moon_low =
@@ -282,6 +287,8 @@ Atmosphere Blend(const Atmosphere& a, const Atmosphere& b, float share) {
   }
   m.snowed[3] = Mix(a.snowed[3], b.snowed[3], t);
   m.lamplight = Mix(a.lamplight, b.lamplight, t);
+  m.darkness = Mix(a.darkness, b.darkness, t);
+  m.gloom = Mix(a.gloom, b.gloom, t);
   m.wetness = Mix(a.wetness, b.wetness, t);
   // A land without inks leaves those of the other one as they are.
   const float inks = by(a.inked, b.inked);

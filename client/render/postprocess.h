@@ -71,13 +71,6 @@ class PostProcess {
   /// Framebuffer of the distortion map. Shares the depth buffer of the frame.
   unsigned int heat() const { return heat_.id; }
 
-  /// Blurs and darkens the screen behind a menu. `veil` is in [0, 1], `until`
-  /// the right edge as a fraction of the width.
-  void set_veil(float veil, float until = 1.0f) {
-    veil_ = veil;
-    veil_until_ = until;
-  }
-
   void Draw();
   /// Draws to a render texture instead of the screen, for films.
   void DrawOnto(const RenderTexture2D& into);
@@ -91,9 +84,6 @@ class PostProcess {
   void Shafts();
   bool shafts_on() const;
   void Combine(float width, float height);
-  /// Sets the uniforms of the style in finish.glsl.
-  void Finish();
-  void Veil(float width, float height);
 
   Shader bright_;
   Shader spread_;
@@ -108,26 +98,14 @@ class PostProcess {
   Vector2 sun_{0.5f, 0.5f};
   float aloft_ = 0.0f;
   std::array<float, 3> shaft_light_{};
-  float bloom_ = 0.25f;
-  float soft_bloom_ = 0.0f;
-  float bloom_reach_ = 1.0f;
-  std::array<float, 3> lift_ = {0.0f, 0.0f, 0.0f};
-  std::array<float, 3> gamma_ = {1.0f, 1.0f, 1.0f};
-  std::array<float, 3> gain_ = {1.0f, 1.0f, 1.0f};
-  /// Ink::kKey, with the print strength of the land in the last component.
-  std::array<float, 4> line_ink_ = {};
-  /// Where the fog begins and is full, in meters.
-  Vector2 fog_ = {};
-  float vibrance_ = 0.0f;
-  float contrast_ = 0.0f;
   float jolt_ = 0.0f;
   float flash_ = 0.0f;
   Color flash_light_ = WHITE;
   Color flash_dark_ = BLACK;
   Wires wires_;
+  /// Of set_sun().
   Camera3D camera_{};
-  float veil_ = 0.0f;
-  float veil_until_ = 1.0f;
+  Atmosphere atmosphere_;
   RenderTexture2D picture_{};
   /// Offset direction in RG, strength in B. A is the kind, heat or shock wave.
   RenderTexture2D heat_{};

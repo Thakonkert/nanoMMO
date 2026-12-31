@@ -287,18 +287,11 @@ inline float DrawnYaw(const Figure& figure) {
   return figure.flit ? figure.flit->yaw : figure.yaw;
 }
 
-inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
-                       float metres) {
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  const auto them = std::ranges::find_if(
-      figures, [npc](const Figure& f) { return f.npc && f.id == npc; });
-  return you != figures.end() && them != figures.end() &&
-         std::hypot(you->position.x - them->position.x,
-                    you->position.z - them->position.z) > metres;
-}
-
 /// Players, monsters and NPCs each count their ids from one.
 uint64_t Who(const Figure& figure);
+
+/// Meters. Players, and figures without a height, are as tall as a person.
+float HeightOf(const Figure& figure);
 
 /// Tint of the clothes on a player's body, which their effects and the dyed
 /// items over them take. Without any, that of the starting ones.

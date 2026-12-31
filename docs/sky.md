@@ -67,6 +67,10 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
 | Over the land, up to 40 | `Sky`, which shares eight models between them, 55 to 120 m long | 0.4 |
 | Low over the sea, for the view from above | `LowClouds`, nine models of 45 to 105 m | 0.22 |
 
+A cloud of the banks is up to about 45° wide, where a bare disc would show as a circle. `FlatBillow` moves the outline
+and the edge of the shade by up to 0.034 radians, with lumps of 4.3° and 1.7° from a cellular noise that repeats
+round the horizon.
+
 `FlatCumulus` in `flat.glsl` gives the light and the shaded tone to all three. `CumulusLobes`
 (`client/scenery/cumulus.h`) places the balls of a model from a seed, in three rows with towers between low
 ones, and `CumulusMesh` keeps the faces on the outside, about 3,500 triangles. The normals lean from those of
@@ -112,9 +116,24 @@ The server ramps its own spells up and down in strength over 90 s, while a game 
 going weather's clouds, fog and light fade into the coming one's over the whole ease, while what
 falls from the old one thins out over the first half before the new one starts in the second, which
 keeps rain from turning into snow in a single frame. Rain into a storm, and weather into or out of a
-clear sky, fade straight across, and the wind eases towards the one sent. The atmosphere turns greyer, darker and nearer under rain, darker in a storm, pale and close in mist,
-which also covers the low sky (`veil` in `sky.frag`), brown under ash and red under fire, with the clouds out and the sun dimmed. `Weather`
+clear sky, fade straight across, and the wind eases towards the one sent. `Weather`
 (`client/scenery/weather.h`) draws what falls and glows, after the sea.
+
+`Overcast` in `client/scenery/daylight.cc` changes the light with the weather, by its strength.
+
+| Weather | Sky and fog | Light on the land |
+|---|---|---|
+| Cloudy | More clouds, with a ceiling half closed | The sun loses 30%, and the shadows about half of their depth |
+| Rain | Gray, with the fog 38% nearer | The sun loses 55%, shadows fade to a sixth, colors turn duller and bluer, and the lamps and windows burn at 40% of their light at night |
+| Storm | Darker, with the fog at half its distance | The sun loses 75%, colors turn duller and darker once more, and the lamps burn at 80% |
+| Mist | Pale and close, over the low sky as well (`veil` in `sky.frag`) | The sun loses 40%, and shadows fade to a sixth |
+| Ash | Brown | The sun loses 40%, and shadows fade to a sixth |
+| Fire | Red | The light turns red |
+
+Shadows fade because clouds spread the light of the sun over the whole sky. The clouds that are still out under a
+closing ceiling take its gray (`FlatCumulus` in `flat.glsl`). [Light and shade](art-styles.md#light-and-shade)
+has the numbers of the shaders. Fireflies go by the hour alone (`Atmosphere::darkness`), and stay away from a
+storm at noon.
 
 - Drops, flakes and embers are computed from the clock alone, falling from the top of a box around
   the camera to the ground, with their landing place per round from a hash of their number and the

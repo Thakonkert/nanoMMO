@@ -11,9 +11,9 @@
 
 #include "common/content/skills.h"
 #include "common/protocol/messages.h"
-#include "server/net/interest.h"
 #include "server/world/air.h"
 #include "server/world/bodies.h"
+#include "server/world/cells.h"
 #include "server/world/field.h"
 #include "server/world/walking.h"
 #include "server/world/world.h"
@@ -25,6 +25,9 @@ namespace {
 
 // Positions are rounded to centimeters after a step.
 constexpr float kRoundsOff = 0.01f;
+
+// Meters. A dash aims at the first corner of a path that is farther.
+constexpr float kPassesCorners = 1.0f;
 
 // m/s, of a player who makes room for others.
 constexpr float kAsideSpeed = 0.8f;
@@ -44,6 +47,15 @@ Body BodyOf(uint32_t id, const Player& player) {
           .room = RoomOf(player.stats.pace),
           .stood = std::chrono::duration<float>(player.stood).count(),
           .fights = Fights(player)};
+}
+
+float LengthOf(Position from, const std::deque<Position>& way) {
+  float length = 0.0f;
+  for (const Position& to : way) {
+    length += std::hypot(to.x - from.x, to.z - from.z);
+    from = to;
+  }
+  return length;
 }
 
 // Whether a step aside would end or spoil what the player does.
@@ -188,7 +200,11 @@ void World::Go(uint32_t id, Player& player, float to_x, float to_z, bool run,
   const bool keyed = swims || dashes || Aloft(at, player.air);
   const float dx = keyed ? to_x : at.x - player.x;
   const float dz = keyed ? to_z : at.z - player.z;
-  if (dx == 0.0f && dz == 0.0f) {
+  // RoundOff() shifts a standing player by up to half a centimeter.
+  const bool stands = keyed ? dx == 0.0f && dz == 0.0f
+                            : at.x.centimetres() == player.x.centimetres() &&
+                                  at.z.centimetres() == player.z.centimetres();
+  if (stands) {
     player.motion = Motion::kIdle;
   } else if (backs && !dashes) {
     player.motion = Motion::kBack;
@@ -268,6 +284,15 @@ void World::Drift(Player& player, std::chrono::nanoseconds time) {
   MoveTo(player, at);
 }
 
+Place World::Towards(const Player& player, Position to) const {
+  const Place from = PlaceOf(At(player));
+  const Place next = Round(scene_.built(), from, PlaceOf(to));
+  const float x = next.x - from.x;
+  const float z = next.z - from.z;
+  const float distance = std::max(std::hypot(x, z), 0.001f);
+  return {.x = x / distance, .z = z / distance};
+}
+
 void World::Follow(uint32_t id, Player& player, std::deque<Position>& way,
                    std::chrono::nanoseconds time) {
   player.steered = true;
@@ -279,8 +304,8 @@ void World::Follow(uint32_t id, Player& player, std::deque<Position>& way,
     const float share = std::min(distance / step, 1.0f);
     const Coordinate x = player.x;
     const Coordinate z = player.z;
-    Go(id, player, (next.x - x) / distance * share,
-       (next.z - z) / distance * share, true, false, time);
+    const auto [ahead_x, ahead_z] = Towards(player, next);
+    Go(id, player, ahead_x * share, ahead_z * share, true, false, time);
     // A corner this close is reached, while a longer way is blocked.
     if (player.x == x && player.z == z && distance > kRoundsOff) {
       way.clear();
@@ -289,6 +314,43 @@ void World::Follow(uint32_t id, Player& player, std::deque<Position>& way,
   }
   if (distance <= step) {
     way.pop_front();
+  }
+}
+
+void World::RunOn(uint32_t id, Player& player, float yaw,
+                  std::chrono::nanoseconds time) {
+  player.steered = true;
+  const Dash& dash = player.air.dash;
+  player.input_dash_yaw = dash.left > 0.0f ? dash.yaw : yaw;
+  Go(id, player, std::sin(player.input_dash_yaw),
+     std::cos(player.input_dash_yaw), true, false, time);
+}
+
+void World::DashOnTheWay(uint32_t id, Player& player,
+                         std::chrono::nanoseconds time) {
+  float yaw = 0.0f;
+  if (player.air.dash.left <= 0.0f) {
+    const DashRules& rules = ground().At(At(player)).shape().dash;
+    const Pace& pace = player.stats.pace;
+    if (LengthOf(At(player), player.way) <=
+        rules.distance * pace.dash + rules.lasts * pace.run) {
+      player.way.clear();
+      Move(id, player, time);
+      return;
+    }
+    const auto ahead =
+        std::ranges::find_if(player.way, [&player](const Position& corner) {
+          return std::hypot(corner.x - player.x, corner.z - player.z) >
+                 kPassesCorners;
+        });
+    const Position& to = ahead != player.way.end() ? *ahead : player.way.back();
+    yaw = std::atan2(to.x - player.x, to.z - player.z);
+  }
+  RunOn(id, player, yaw, time);
+  if (player.air.dash.left <= 0.0f) {
+    const std::vector<Position> way =
+        WayTo(player, player.way.back(), Paths::Swims::kYes);
+    player.way.assign(way.begin(), way.end());
   }
 }
 
@@ -319,8 +381,8 @@ void World::Approach(uint32_t id, Player& player, float reach,
   const float share = std::clamp(
       (distance - TargetGirth(player) - reach * kCloseIn) / step, 0.0f, 1.0f);
   const Position from = At(player);
-  Go(id, player, (to->x - player.x) / distance * share,
-     (to->z - player.z) / distance * share, true, false, time);
+  const auto [ahead_x, ahead_z] = Towards(player, *to);
+  Go(id, player, ahead_x * share, ahead_z * share, true, false, time);
   // Stops at the shore, since a swimmer can't use the skill.
   const Position at = At(player);
   const Terrain& tile = ground().At(at);

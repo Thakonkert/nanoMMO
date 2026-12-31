@@ -1,6 +1,7 @@
 #include "client/figures/solids.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string_view>
 #include <utility>
@@ -76,25 +77,48 @@ float Thickness(const Solid& solid) {
                     : std::min(x, y) * std::min(solid.flatten, 1.0f);
 }
 
-float Distance(const Solid& solid, Vector3 p) {
-  const Vector3& size = solid.size;
+SolidField::SolidField(const Solid& solid)
+    : start_(solid.start),
+      axes_{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}},
+      length_(Vector3Distance(solid.start, solid.end)),
+      radius_(solid.size.x),
+      taper_(0.0f) {
+  const auto& [x, y, z] = solid.size;
   if (solid.ball) {
-    const Vector3 q = Vector3Divide(Vector3Subtract(p, solid.start), size);
-    return (Vector3Length(q) - 1.0f) * std::min({size.x, size.y, size.z});
+    squeeze_ = {1.0f / x, 1.0f / y, 1.0f / z};
+    radius_ = 1.0f;
+    scale_ = std::min({x, y, z});
+    return;
   }
-  const Vector3 ab = Vector3Subtract(solid.end, solid.start);
-  const float h =
-      std::clamp(Vector3DotProduct(Vector3Subtract(p, solid.start), ab) /
-                     Vector3DotProduct(ab, ab),
-                 0.0f, 1.0f);
-  const Vector3 off =
-      Vector3Subtract(p, Vector3Add(solid.start, Vector3Scale(ab, h)));
-  const std::pair<Vector3, Vector3> across = Across(Vector3Normalize(ab));
-  const float u = Vector3DotProduct(off, across.first);
-  const float v = Vector3DotProduct(off, across.second) / solid.flatten;
-  const float w = Vector3DotProduct(off, Vector3Normalize(ab));
-  return (std::sqrt(u * u + v * v + w * w) - Lerp(size.x, size.y, h)) *
-         std::min(solid.flatten, 1.0f);
+  squeeze_ = {1.0f, 1.0f / solid.flatten, 1.0f};
+  scale_ = std::min(solid.flatten, 1.0f);
+  if (length_ > 0.0f) {
+    const Vector3 along =
+        Vector3Scale(Vector3Subtract(solid.end, solid.start), 1.0f / length_);
+    const auto [u, v] = Across(along);
+    axes_ = {u, v, along};
+    taper_ = (y - x) / length_;
+  }
+}
+
+SolidField::Reading SolidField::At(Vector3 p) const {
+  const Vector3 off = Vector3Subtract(p, start_);
+  const float along = Vector3DotProduct(off, axes_[2]);
+  const float beside = std::clamp(along, 0.0f, length_);
+  const Vector3 round =
+      Vector3Multiply({Vector3DotProduct(off, axes_[0]),
+                       Vector3DotProduct(off, axes_[1]), along - beside},
+                      squeeze_);
+  const float from_middle = Vector3Length(round);
+  Vector3 slope = Vector3Scale(Vector3Multiply(round, squeeze_),
+                               scale_ / std::max(from_middle, 1e-9f));
+  if (beside == along) {
+    slope.z -= taper_ * scale_;
+  }
+  return {.distance = (from_middle - radius_ - taper_ * beside) * scale_,
+          .slope = Vector3Add(Vector3Add(Vector3Scale(axes_[0], slope.x),
+                                         Vector3Scale(axes_[1], slope.y)),
+                              Vector3Scale(axes_[2], slope.z))};
 }
 
 }  // namespace nanommo

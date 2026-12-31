@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "client/figures/animator.h"
-#include "client/figures/item_previews.h"
 #include "client/net/link.h"
 #include "client/net/predicted_bag.h"
 #include "client/platform/input.h"
@@ -21,8 +20,10 @@
 #include "client/ui/guild_window.h"
 #include "client/ui/herald_window.h"
 #include "client/ui/hotbar.h"
+#include "client/ui/item_previews.h"
 #include "client/ui/layout.h"
 #include "client/ui/map.h"
+#include "client/ui/meeting.h"
 #include "client/ui/menu.h"
 #include "client/ui/merchant_window.h"
 #include "client/ui/party_window.h"
@@ -68,7 +69,7 @@ struct Windows {
 
   /// Sends the actions of the windows, each merged into a copy of sent.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
-                     const std::vector<Figure>& figures, const Content& content,
+                     const Company& company, const Content& content,
                      const Layout& layout,
                      const std::optional<protocol::ItemAction>& pick_up,
                      Settings& settings, bool* reset_hotbar, Hotbar& hotbar,
@@ -84,7 +85,7 @@ struct Windows {
   void BuildPersonMenu(Link& connection, const protocol::Input& sent);
 
   void BuildMeetings(Link& connection, const protocol::Input& sent,
-                     const std::vector<Figure>& figures);
+                     const Company& company);
 
   Menu menu;
   GameMenu game_menu;

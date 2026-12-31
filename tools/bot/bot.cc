@@ -61,6 +61,11 @@ constexpr double kAskForAStory = 0.125;
 
 constexpr double kUseASkill = 0.25;
 
+// Per decision of a fight, within that many meters of the edge of the target.
+constexpr double kStepAside = 0.2;
+constexpr float kInTheBout = 3.0f;
+constexpr auto kOfAStep = std::chrono::milliseconds(400);
+
 // Per decision of a stroll in town, about once a second.
 constexpr double kJumpForFun = 0.02;
 
@@ -453,6 +458,12 @@ void Bot::Receive(std::string_view bytes) {
       hunting_ = 0;
       trip_.reset();
       errand_.reset();
+      const float yaw = std::atan2(out->x(), out->z());
+      if (ground_ != nullptr &&
+          dashing_.Escapes(*ground_, {.x = x_, .z = z_, .storey = storey_}, yaw,
+                           std::chrono::steady_clock::now(), random_)) {
+        Dash(yaw);
+      }
       Send(*out);
     }
     stepping_out_ = true;
@@ -623,7 +634,6 @@ bool Bot::Fight() {
     return true;
   }
   protocol::Input attack;
-  attack.set_attack(true);
   std::optional<Ground> ground;
   if (fighting) {
     const protocol::World seen = parts_.world();
@@ -647,16 +657,14 @@ bool Bot::Fight() {
     walked_ = {};
     trip_.reset();
     errand_.reset();
-    Send(attack);
-    WanderIn(std::chrono::seconds(1));
+    Engage(attack, std::chrono::seconds(1));
     return true;
   }
   if (fighting) {
     // walk_to finds the way through the canyons.
-    if (now - walked_ >= kMarchAgain) {
+    if (ground && now - walked_ >= kMarchAgain) {
       protocol::Input march;
-      const Place to = ground ? ground->at : Place{};
-      *march.mutable_walk_to() = ToProtocol({.x = to.x, .z = to.z});
+      *march.mutable_walk_to() = ToProtocol(ground->at);
       walked_ = now;
       Send(march);
     }
@@ -847,10 +855,45 @@ protocol::Input Bot::StandAbout() {
   return RandomDirection(random_);
 }
 
+std::optional<Bout> Bot::BoutWith(const protocol::Input& input) const {
+  Bout bout{
+      .here = {.x = x_, .z = z_}, .health = health_, .max_health = max_health_};
+  if (const auto them = parts_.players().find(input.target_player());
+      them != parts_.players().end()) {
+    bout.foe = {.x = them->second.drawn_x(), .z = them->second.drawn_z()};
+    return bout;
+  }
+  const auto monster = parts_.monsters().find(input.target());
+  if (monster == parts_.monsters().end()) {
+    return std::nullopt;
+  }
+  bout.foe = {.x = monster->second.drawn_x(), .z = monster->second.drawn_z()};
+  if (const auto kind = content_.monsters.kinds.find(monster->second.kind());
+      kind != content_.monsters.kinds.end()) {
+    bout.girth = kind->second.fight().girth();
+  }
+  return bout;
+}
+
+void Bot::Engage(protocol::Input input, std::chrono::milliseconds wait) {
+  input.set_attack(true);
+  if (const std::optional<Bout> bout = BoutWith(input);
+      bout && bout->Away() < kInTheBout &&
+      std::bernoulli_distribution(kStepAside)(random_)) {
+    Send(StepAround(*bout, you_ % 2 == 0 ? 1.0f : -1.0f));
+    WanderIn(kOfAStep);
+    return;
+  }
+  UseASkill(input);
+  Send(input);
+  WanderIn(wait);
+}
+
 void Bot::UseASkill(protocol::Input& input) {
-  if (!skills_.empty() && std::bernoulli_distribution(kUseASkill)(random_)) {
-    input.set_skill(skills_[std::uniform_int_distribution<std::size_t>(
-        0, skills_.size() - 1)(random_)]);
+  const std::optional<Bout> bout = BoutWith(input);
+  if (bout && std::bernoulli_distribution(kUseASkill)(random_)) {
+    input.set_skill(
+        ChooseSkill(content_, skills_, parts_.cooldowns(), *bout, random_));
   }
 }
 
@@ -1035,9 +1078,11 @@ bool Bot::Accompany(std::chrono::steady_clock::time_point now) {
     keys_.set_target(0);
     keys_.set_target_player(0);
   } else if (flew) {
-    const uint32_t jumps = keys_.jumps();
-    keys_ = protocol::Input();
-    keys_.set_jumps(jumps);
+    protocol::Input presses;
+    presses.set_jumps(keys_.jumps());
+    presses.set_dashes(keys_.dashes());
+    presses.set_dash_yaw(keys_.dash_yaw());
+    keys_ = presses;
   } else if (sight.riding && --hold_ < 0) {
     keys_.set_jump(false);
   }
@@ -1103,13 +1148,14 @@ void Bot::Stroll() {
     protocol::Input input;
     if (duel_.state() == protocol::DUEL_ASKED) {
       input.mutable_duel()->set_accept(true);
-    } else if (duel_.state() == protocol::DUEL_FIGHTING) {
-      input.set_attack(true);
-      input.set_target_player(duel_.opponent_id());
-      UseASkill(input);
     }
     challenging_.clear();
     lost_since_.reset();
+    if (duel_.state() == protocol::DUEL_FIGHTING) {
+      input.set_target_player(duel_.opponent_id());
+      Engage(input, std::chrono::seconds(1));
+      return;
+    }
     Send(input);
     WanderIn(std::chrono::seconds(1));
     return;
@@ -1223,10 +1269,11 @@ void Bot::GoToWar(const protocol::World& seen) {
   protocol::Input input;
   const float away = std::hypot(sortie.to.x - x_, sortie.to.z - z_);
   if (enemy_ != 0) {
-    input.set_attack(true);
     input.set_target_player(enemy_);
-    UseASkill(input);
-  } else if (away > kNearBehind) {
+    Engage(input, std::chrono::milliseconds(500));
+    return;
+  }
+  if (away > kNearBehind) {
     if (now - walked_ < kWalkAgain * 2) {
       WanderIn(std::chrono::milliseconds(500));
       return;
@@ -1248,13 +1295,10 @@ const protocol::Player* Bot::me() const {
 
 void Bot::Attack(uint32_t monster) {
   protocol::Input input;
-  input.set_attack(true);
   input.set_target(monster);
   hunting_ = monster;
   walking_up_ = false;
-  UseASkill(input);
-  Send(input);
-  WanderIn(std::chrono::milliseconds(500));
+  Engage(input, std::chrono::milliseconds(500));
 }
 
 void Bot::Beside(const protocol::Player& them) {
@@ -1526,6 +1570,11 @@ void Bot::Send(const protocol::Input& input) {
   with.set_jumps(keys_.jumps());
   with.set_jump(keys_.jump());
   with.set_rise(keys_.rise());
+  with.set_dashes(keys_.dashes());
+  with.set_dash_yaw(keys_.dash_yaw());
+  if (input.has_walk_to()) {
+    heading_ = PlaceOf(FromProtocol(input.walk_to()));
+  }
   KeepDry(with);
   parts_.TellSeen(with);
   Write(Frame(with));
@@ -1535,6 +1584,39 @@ void Bot::Jump() {
   keys_.set_jumps(keys_.jumps() + 1);
   keys_.set_jump(true);
   hold_ = kHoldOnAMount;
+}
+
+void Bot::Dash(float yaw) {
+  keys_.set_dashes(keys_.dashes() + 1);
+  keys_.set_dash_yaw(yaw);
+}
+
+std::optional<Dashing::Run> Bot::Running() const {
+  const protocol::Player* self = me();
+  if (self == nullptr || dead_ || RidesOnWings(content_, *self) ||
+      self->motion() != protocol::MOTION_RUN) {
+    return std::nullopt;
+  }
+  const bool keyed = keys_.x() != 0.0f || keys_.z() != 0.0f;
+  std::optional<Place> to;
+  if (beside_) {
+    to = crowd_.place();
+  } else if (!keyed) {
+    to = heading_;
+  } else if (trip_) {
+    to = Place{.x = trip_->to_x, .z = trip_->to_z};
+  }
+  Dashing::Run run{
+      .yaw = keyed ? std::atan2(keys_.x(), keys_.z()) : self->yaw(),
+      .fights = keys_.attack() || Lands()[land_].battle ||
+                !guild_.war().enemy().empty()};
+  if (keys_.attack()) {
+    const std::optional<Bout> bout = BoutWith(keys_);
+    run.left = bout ? bout->Away() : 0.0f;
+  } else if (to) {
+    run.left = std::hypot(to->x - x_, to->z - z_);
+  }
+  return run;
 }
 
 void Bot::KeepDry(protocol::Input& keys) const {
@@ -1567,6 +1649,13 @@ void Bot::Tick() {
       Jump();
     }
     look_ = helps ? kAfterAJump : kLooks;
+  }
+  if (ground_ != nullptr) {
+    const std::optional<Dashing::Run> run = Running();
+    if (dashing_.Update(*ground_, {.x = x_, .z = z_, .storey = storey_}, run,
+                        std::chrono::steady_clock::now(), random_)) {
+      Dash(run->yaw);
+    }
   }
   // Movement and target alone. Actions must not repeat.
   protocol::Input keys = keys_;

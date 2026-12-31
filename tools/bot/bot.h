@@ -28,8 +28,10 @@
 #include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 #include "tools/bot/barter.h"
+#include "tools/bot/bout.h"
 #include "tools/bot/campus.h"
 #include "tools/bot/crowd.h"
+#include "tools/bot/dashing.h"
 #include "tools/bot/escort.h"
 #include "tools/bot/follow.h"
 #include "tools/bot/gather.h"
@@ -179,8 +181,13 @@ class Bot {
   void TakeWhatLies();
   /// The own player, or nullptr before the first snapshot.
   const protocol::Player* me() const;
+  /// Attacks the target of the input, with a skill or a step around it at
+  /// times, until the next decision after `wait`.
+  void Engage(protocol::Input input, std::chrono::milliseconds wait);
   /// With a probability of kUseASkill.
   void UseASkill(protocol::Input& input);
+  /// With the target of the input, if it's in sight.
+  std::optional<Bout> BoutWith(const protocol::Input& input) const;
   void Send(const protocol::Input& input);
   /// Emote to show now, or 0. Without `others` it's the one for the pet alone.
   uint32_t Gesture(bool others, std::chrono::steady_clock::time_point now);
@@ -190,6 +197,9 @@ class Bot {
   void Write(std::string frame);
   /// Holds the key until the next press.
   void Jump();
+  void Dash(float yaw);
+  /// Of a bot on the run on its own feet. nullopt otherwise.
+  std::optional<Dashing::Run> Running() const;
   void WanderIn(std::chrono::milliseconds wait);
   void Stop();
 
@@ -229,6 +239,9 @@ class Bot {
   /// The land's in ground_.
   const Terrain* terrain_ = nullptr;
   std::optional<Trip> trip_;
+  /// End of the last walk_to.
+  Place heading_;
+  Dashing dashing_;
   /// A place in another land of the joined world, on a path there.
   std::optional<Place> journey_;
   /// Meters to it at the last try for a path.

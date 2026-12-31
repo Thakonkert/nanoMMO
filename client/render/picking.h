@@ -17,6 +17,11 @@ namespace nanommo {
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you);
 
+/// The closest of those that PickNpc() takes, on the storey of `you` and within
+/// `reach` meters of them, or nullptr.
+const Figure* NearestNpc(const std::vector<Figure>& figures, const Figure& you,
+                         float reach);
+
 /// The closest hit on another player within 30 m of `you`, or nullptr.
 const Figure* PickPlayer(const std::vector<Figure>& figures, const Ray& ray,
                          Vector3 you);

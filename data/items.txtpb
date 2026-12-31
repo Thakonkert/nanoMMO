@@ -3429,3 +3429,409 @@ items {
     }
   }
 }
+# --8<-- [start:apron]
+items {
+  id: 79
+  name: "Shopkeeper's Apron"
+  equip { slot: SLOT_BODY }
+  look {
+    tint: 0x7A4A2AFF
+    # Over the linen shirt.
+    cut: 78
+    dyes { from: 0xFFFFFFFF to: 0xE9DEC6FF }
+    dyes { from: 0xC2BCC6FF to: 0xC9B48EFF }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0x7A4A2AFF
+      shell {
+        sweep: 120
+        sides: 10
+        thickness: 0.006
+        rim: 0.012
+        rim_color: 0x512E1AFF
+        rings { at { y: 0.09 } width: 0.166 depth: 0.12 sweep: 62 }
+        rings { at { y: -0.02 } width: 0.168 depth: 0.129 sweep: 84 }
+        rings { bone: "Spine1" width: 0.152 depth: 0.119 sweep: 112 }
+        rings { bone: "Spine" width: 0.147 depth: 0.116 sweep: 150 }
+        rings { bone: "Hips" at { y: 0.088 } width: 0.154 depth: 0.123 sweep: 176 }
+        rings { bone: "Hips" at { y: 0.034 } width: 0.166 depth: 0.133 sweep: 184 }
+        rings { bone: "Hips" at { y: -0.03 } width: 0.191 depth: 0.146 sweep: 184 }
+        rings { bone: "Hips" at { y: -0.12 } width: 0.204 depth: 0.154 with: "LeftUpLeg" share: 0.35 split: true sweep: 180 }
+        rings { bone: "Hips" at { y: -0.46 } width: 0.212 depth: 0.172 with: "LeftUpLeg" share: 0.75 split: true sweep: 164 }
+        straps { from_turn: -24 from_ring: 6.4 to_turn: 24 to_ring: 6.4 width: 0.012 height: 0.005 color: 0x512E1AFF }
+        straps { from_turn: -24 from_ring: 6.4 to_turn: -24 to_ring: 7.25 width: 0.01 height: 0.004 color: 0x512E1AFF }
+        straps { from_turn: 24 from_ring: 6.4 to_turn: 24 to_ring: 7.25 width: 0.01 height: 0.004 color: 0x512E1AFF }
+      }
+    }
+    # Straps on a shell inside of the shirt. They cross on the back.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0xE9DEC6FF
+      shell {
+        sides: 16
+        rings { bone: "Neck" at { y: -0.01 z: 0.004 } width: 0.074 depth: 0.074 }
+        rings { at { y: 0.145 } width: 0.11 depth: 0.092 }
+        rings { at { y: 0.115 } width: 0.138 depth: 0.1 }
+        rings { at { y: 0.07 } width: 0.158 depth: 0.109 }
+        rings { at { y: -0.02 } width: 0.154 depth: 0.115 }
+        rings { bone: "Hips" at { y: 0.088 } width: 0.136 depth: 0.103 }
+        straps { from_turn: 28 from_ring: 2.9 to_turn: 52 to_ring: 0.6 width: 0.024 height: 0.014 color: 0x512E1AFF }
+        straps { from_turn: -28 from_ring: 2.9 to_turn: -52 to_ring: 0.6 width: 0.024 height: 0.014 color: 0x512E1AFF }
+        straps { from_turn: 52 from_ring: 0.6 to_turn: 138 to_ring: 0.8 width: 0.024 height: 0.014 color: 0x512E1AFF }
+        straps { from_turn: -52 from_ring: 0.6 to_turn: -138 to_ring: 0.8 width: 0.024 height: 0.014 color: 0x512E1AFF }
+        straps { from_turn: 138 from_ring: 0.8 to_turn: 236 to_ring: 4.7 width: 0.024 height: 0.014 color: 0x512E1AFF }
+        straps { from_turn: -138 from_ring: 0.8 to_turn: -236 to_ring: 4.7 width: 0.024 height: 0.014 color: 0x512E1AFF }
+      }
+    }
+  }
+}
+# --8<-- [end:apron]
+items {
+  id: 80
+  name: "Healer's Robe"
+  equip { slot: SLOT_BODY }
+  look {
+    tint: 0xE6DCC4FF
+    cut: 78
+    dyes { from: 0xFFFFFFFF to: 0xE6DCC4FF }
+    dyes { from: 0xC2BCC6FF to: 0x4F8A63FF }
+    # Skirt down to the ankles.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0xE6DCC4FF
+      shell {
+        sides: 20
+        thickness: 0.007
+        rim: 0.03
+        rim_color: 0x4F8A63FF
+        pleat: 0.008
+        lining: 0xA79C86FF
+        rings { at { y: 0.05 } width: 0.158 depth: 0.123 }
+        rings { at { y: -0.1 } width: 0.2 depth: 0.15 with: "LeftUpLeg" share: 0.3 split: true }
+        rings { at { y: -0.42 } width: 0.218 depth: 0.182 with: "LeftUpLeg" share: 0.75 split: true }
+        rings { at { y: -0.62 } width: 0.232 depth: 0.196 with: "LeftLeg" share: 0.6 split: true }
+        rings { at { y: -0.8 } width: 0.25 depth: 0.21 with: "LeftLeg" share: 0.8 split: true }
+      }
+    }
+    # Sash with a loose end.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x4F8A63FF
+      shell {
+        sides: 16
+        thickness: 0.01
+        rings { at { y: 0.115 } width: 0.15 depth: 0.117 }
+        rings { at { y: 0.02 } width: 0.166 depth: 0.13 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x3E7050FF
+      shell {
+        facing { x: 0.62 z: 0.78 }
+        sweep: 24
+        sides: 3
+        thickness: 0.008
+        rings { at { y: 0.09 } width: 0.17 depth: 0.134 }
+        rings { at { y: -0.1 } width: 0.212 depth: 0.162 with: "LeftUpLeg" share: 0.3 }
+        rings { at { y: -0.36 } width: 0.226 depth: 0.186 with: "LeftUpLeg" share: 0.7 }
+      }
+    }
+    # Short cape over the shoulders.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0x4F8A63FF
+      shell {
+        facing { z: -1 }
+        sweep: 336
+        sides: 20
+        thickness: 0.009
+        rim: 0.014
+        rim_color: 0xD9C489FF
+        rings { bone: "Neck" at { y: 0.012 z: 0.002 } width: 0.092 depth: 0.092 sweep: 348 }
+        rings { at { y: 0.142 } width: 0.146 depth: 0.114 }
+        rings { at { y: 0.1 } width: 0.216 depth: 0.134 }
+        rings { at { y: 0.03 } width: 0.25 depth: 0.152 }
+        rings { at { y: -0.05 } width: 0.262 depth: 0.164 }
+      }
+    }
+  }
+}
+items {
+  id: 81
+  name: "Scholar's Gown"
+  equip { slot: SLOT_BODY }
+  look {
+    tint: 0x2F3E62FF
+    cut: 78
+    dyes { from: 0xFFFFFFFF to: 0xD8CDB6FF }
+    dyes { from: 0xC2BCC6FF to: 0x8A7C68FF }
+    # Open down the front.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0x2F3E62FF
+      shell {
+        facing { z: -1 }
+        sweep: 318
+        sides: 20
+        thickness: 0.009
+        rim: 0.03
+        rim_color: 0xB9924AFF
+        lining: 0x6C2430FF
+        rings { bone: "Neck" at { y: 0.004 z: 0.002 } width: 0.098 depth: 0.098 sweep: 300 }
+        rings { at { y: 0.14 } width: 0.15 depth: 0.118 sweep: 308 }
+        rings { at { y: 0.115 } width: 0.172 depth: 0.126 sweep: 314 }
+        rings { at { y: 0.07 } width: 0.184 depth: 0.133 }
+        rings { at { y: -0.02 } width: 0.18 depth: 0.138 }
+        rings { bone: "Spine1" width: 0.164 depth: 0.128 }
+        rings { bone: "Spine" width: 0.162 depth: 0.127 }
+        rings { bone: "Hips" at { y: 0.03 } width: 0.176 depth: 0.139 }
+        rings { bone: "Hips" at { y: -0.1 } width: 0.208 depth: 0.16 with: "LeftUpLeg" share: 0.3 split: true sweep: 312 }
+        rings { bone: "Hips" at { y: -0.42 } width: 0.232 depth: 0.194 with: "LeftUpLeg" share: 0.75 split: true sweep: 304 }
+        rings { bone: "Hips" at { y: -0.76 } width: 0.256 depth: 0.218 with: "LeftLeg" share: 0.75 split: true sweep: 298 }
+      }
+    }
+    # Wide sleeves.
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftShoulder"
+      to: "LeftArm"
+      start_radius: 0.092
+      end_radius: 0.084
+      color: 0x2F3E62FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftArm"
+      size { x: 0.09 y: 0.09 z: 0.09 }
+      color: 0x2F3E62FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftArm"
+      color: 0x2F3E62FF
+      mirrored: true
+      shell {
+        sides: 12
+        thickness: 0.007
+        rim: 0.02
+        rim_color: 0xB9924AFF
+        lining: 0x6C2430FF
+        rings { at { x: -0.1 } width: 0.05 with: "Spine2" share: 0.8 }
+        rings { at { x: -0.05 } width: 0.09 depth: 0.096 with: "Spine2" share: 0.5 }
+        rings { at { x: 0.05 } width: 0.085 depth: 0.088 }
+        rings { at { x: 0.2 } width: 0.08 }
+        rings { bone: "LeftForeArm" width: 0.082 with: "LeftArm" share: 0.5 }
+        rings { bone: "LeftForeArm" at { x: 0.1 } width: 0.098 }
+        rings { bone: "LeftForeArm" at { x: 0.19 } width: 0.118 }
+      }
+    }
+  }
+}
+items {
+  id: 82
+  name: "Storyteller's Gown"
+  equip { slot: SLOT_BODY }
+  look {
+    tint: 0x5B3A78FF
+    cut: 81
+    dyes { from: 0x2F3E62FF to: 0x5B3A78FF }
+    dyes { from: 0xB9924AFF to: 0xC9A24EFF }
+    dyes { from: 0x6C2430FF to: 0x2D4A5EFF }
+  }
+}
+items {
+  id: 83
+  name: "Steward's Doublet"
+  equip { slot: SLOT_BODY }
+  look {
+    tint: 0x6E1F2CFF
+    cut: 49
+    dyes { from: 0xF2F2F2FF to: 0x6E1F2CFF }
+    dyes { from: 0xA8A8A8FF to: 0x4C141EFF }
+    dyes { from: 0xB8B8B8FF to: 0xC9A24EFF }
+    dyes { from: 0x8C8C8CFF to: 0xC9A24EFF }
+    dyes { from: 0x7C6A5AFF to: 0x2A1A16FF }
+  }
+}
+items {
+  id: 84
+  name: "Straw Hat"
+  equip { slot: SLOT_HEAD }
+  look {
+    tint: 0xD9B65CFF
+    tucks_hair: true
+    # Crown.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0xD9B65CFF
+      shell {
+        sides: 16
+        mottle: 0.1
+        rings { at { y: 0.352 z: -0.004 } width: 0.001 }
+        rings { at { y: 0.35 z: -0.004 } width: 0.09 depth: 0.1 }
+        rings { at { y: 0.325 z: -0.002 } width: 0.142 depth: 0.154 }
+        rings { at { y: 0.26 z: 0.002 } width: 0.176 depth: 0.188 }
+        rings { at { y: 0.2 z: 0.004 } width: 0.196 depth: 0.21 }
+      }
+    }
+    # Band.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0x8E3B2CFF
+      shell {
+        sides: 16
+        thickness: 0.007
+        rings { at { y: 0.248 z: 0.002 } width: 0.182 depth: 0.194 }
+        rings { at { y: 0.203 z: 0.004 } width: 0.198 depth: 0.212 }
+      }
+    }
+    # Brim.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0xD9B65CFF
+      shell {
+        sides: 18
+        thickness: 0.008
+        mottle: 0.1
+        rim: 0.014
+        rim_color: 0xB08C3CFF
+        lining: 0x9C7A34FF
+        rings { at { y: 0.212 z: 0.004 } width: 0.19 depth: 0.204 }
+        rings { at { y: 0.19 z: 0.006 } width: 0.262 depth: 0.28 }
+        rings { at { y: 0.178 z: 0.008 } width: 0.33 depth: 0.35 }
+      }
+    }
+  }
+}
+items {
+  id: 85
+  name: "Feathered Hat"
+  equip { slot: SLOT_HEAD }
+  look {
+    tint: 0x2F5B4CFF
+    cut: 84
+    dyes { from: 0xD9B65CFF to: 0x2F5B4CFF }
+    dyes { from: 0x8E3B2CFF to: 0xC9A24EFF }
+    dyes { from: 0xB08C3CFF to: 0x22453AFF }
+    dyes { from: 0x9C7A34FF to: 0x1B362EFF }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0xC8432FFF
+      shell {
+        facing { x: 1 }
+        sides: 6
+        rings { at { x: 0.186 y: 0.215 z: 0.05 } width: 0.006 depth: 0.004 }
+        rings { at { x: 0.212 y: 0.29 z: 0.0 } width: 0.03 depth: 0.006 }
+        rings { at { x: 0.222 y: 0.36 z: -0.07 } width: 0.036 depth: 0.006 }
+        rings { at { x: 0.222 y: 0.4 z: -0.16 } width: 0.026 depth: 0.005 }
+        rings { at { x: 0.218 y: 0.4 z: -0.25 } width: 0.002 depth: 0.002 }
+      }
+    }
+  }
+}
+items {
+  id: 86
+  name: "Scholar's Cap"
+  equip { slot: SLOT_HEAD }
+  look {
+    tint: 0x243052FF
+    tucks_hair: true
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0xB9924AFF
+      shell {
+        sides: 16
+        thickness: 0.008
+        rings { at { y: 0.222 z: 0.002 } width: 0.212 depth: 0.228 }
+        rings { at { y: 0.19 z: 0.004 } width: 0.212 depth: 0.228 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0x243052FF
+      shell {
+        sides: 16
+        rings { at { y: 0.338 z: -0.004 } width: 0.001 }
+        rings { at { y: 0.332 z: -0.004 } width: 0.13 depth: 0.14 tilt: 0.01 }
+        rings { at { y: 0.296 z: -0.003 } width: 0.238 depth: 0.25 tilt: 0.018 }
+        rings { at { y: 0.258 z: -0.001 } width: 0.246 depth: 0.26 tilt: 0.014 }
+        rings { at { y: 0.214 z: 0.002 } width: 0.212 depth: 0.228 }
+      }
+    }
+  }
+}
+items {
+  id: 87
+  name: "Wool Smock"
+  equip { slot: SLOT_BODY }
+  look {
+    tint: 0x4E6A7CFF
+    cut: 78
+    dyes { from: 0xFFFFFFFF to: 0x4E6A7CFF }
+    dyes { from: 0xC2BCC6FF to: 0xE9DEC6FF }
+    # Skirt.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x4E6A7CFF
+      shell {
+        sides: 20
+        thickness: 0.007
+        rim: 0.02
+        rim_color: 0x34495AFF
+        pleat: 0.012
+        lining: 0x34495AFF
+        rings { at { y: 0.085 } width: 0.148 depth: 0.115 }
+        rings { at { y: 0.0 } width: 0.186 depth: 0.144 }
+        rings { at { y: -0.1 } width: 0.216 depth: 0.17 with: "LeftUpLeg" share: 0.3 split: true }
+        rings { at { y: -0.42 } width: 0.25 depth: 0.21 with: "LeftUpLeg" share: 0.7 split: true }
+        rings { at { y: -0.7 } width: 0.276 depth: 0.236 with: "LeftLeg" share: 0.7 split: true }
+      }
+    }
+    # Pinafore, tied at the back.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0xE9DEC6FF
+      shell {
+        sweep: 110
+        sides: 8
+        thickness: 0.006
+        rim: 0.012
+        rim_color: 0xC9B48EFF
+        rings { at { y: 0.085 } width: 0.156 depth: 0.123 }
+        rings { at { y: 0.0 } width: 0.196 depth: 0.154 }
+        rings { at { y: -0.1 } width: 0.23 depth: 0.184 with: "LeftUpLeg" share: 0.3 split: true }
+        rings { at { y: -0.42 } width: 0.264 depth: 0.224 with: "LeftUpLeg" share: 0.7 split: true sweep: 100 }
+        rings { at { y: -0.54 } width: 0.274 depth: 0.234 with: "LeftLeg" share: 0.6 split: true sweep: 92 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0xE9DEC6FF
+      shell {
+        sides: 16
+        thickness: 0.007
+        rings { at { y: 0.108 } width: 0.149 depth: 0.116 }
+        rings { at { y: 0.066 } width: 0.158 depth: 0.125 }
+      }
+    }
+  }
+}

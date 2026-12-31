@@ -285,7 +285,7 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
       continue;
     }
     const bool grouped =
-        gate.facing ||
+        !gate.pillars ||
         std::hypot(gate.place.x - site->middle.x,
                    gate.place.z - site->middle.z) < site->town_radius;
     if (!grouped || scale > Ui(kClose)) {

@@ -29,7 +29,11 @@ post-processing. Until 0.118.27 they were string literals in the C++ files that 
   GLSL in these files.
 
 Tests check that the build embeds `world.frag` as the file has it and that an include line becomes
-the file it names (`client/render/glsl_test.cc`).
+the file it names (`client/render/glsl_test.cc`). `EachShaderCompiles` compiles
+them with the driver of the computer, which takes more than a browser does. WebGL refuses a struct
+that is picked with `a ? b : c`, for example, and the browser then leaves out all that the shader
+draws. `NoStructIsChosenByATernary` looks for that one, and the rest shows in the console of the
+[web build](web.md).
 
 ## What's in the folder
 
@@ -58,7 +62,8 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `strokes.vert`, `strokes.frag` | Brush strokes, flames, sparks and tears of the skills | `client/figures/strokes.cc` |
 | `billows.vert`, `billows.frag`, `billows_torn.frag`, `billows_shadow.frag` | Clouds of smoke and dust | `client/figures/billows.cc` |
 | `pieces.vert`, `pieces.frag` | Pieces that fall off monsters | `client/figures/pieces.cc` |
-| `print.frag` | The pictures of items, with a light outline for the dark windows | `client/figures/item_previews.cc` |
+| `portrait.frag` | The figure on the character page, with the lines of the world and a light outline | `client/render/portrait.cc` |
+| `print.frag` | The pictures of items, with a light outline for the dark windows | `client/ui/item_previews.cc` |
 | `slab.frag` | The charred wood of the windows | `client/ui/looks/slab.cc` |
 | `chalk.frag`, `chalked.frag`, `smoke.frag` | Announcements, the map and the smoke behind the text of the HUD, in chalk | `client/ui/announcements.cc`, `client/ui/looks/` |
 | `spider.vert`, `spider.frag` | The creatures in the viewer for reinforcement learning | `machine-learning/drawing.cc` |
@@ -66,7 +71,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | Shared part | What it has | Included by |
 |---|---|---|
 | `style.glsl`, with `flat.glsl` and `print.glsl` | The [art style](art-styles.md) | The shaders of the world, the sky, the sea and the plants |
-| `finish.glsl` | The lines, the paper and the colors of the whole frame | `combine.frag` |
+| `finish.glsl` | The lines, the paper and the colors of the whole frame | `combine.frag`, `portrait.frag` |
 | `wires.glsl` | The world as its triangles, for [Stats for nerds](frame.md#stats-for-nerds) | The shaders of the world, the sky, the sea and the plants |
 | `instances.glsl` | The matrices and looks of what's drawn many times | The `instanced` shaders, `cells_instanced.vert` and `submerged.vert` |
 | `waves.glsl` | The three waves of the sea, and the shares of the waters of joined lands | `sea.vert`, `sea.frag` |

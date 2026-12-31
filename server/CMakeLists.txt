@@ -12,10 +12,42 @@ target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
 
 # World simulation, without database or network code. The offline client runs it too.
 add_library(nanommo_world
-  world/world.cc world/world_combat.cc world/world_masters.cc world/world_monsters.cc world/world_movement.cc
-  world/units.cc world/scene.cc world/trading.cc world/dueling.cc world/guild_wars.cc world/bags.cc world/professions.cc world/townsfolk.cc world/quests.cc world/audience.cc world/battlefield.cc world/barriers.cc world/delve.cc
-  world/drops.cc world/harvested.cc world/trades.cc world/duels.cc world/history.cc world/monsters.cc world/npcs.cc world/strolls.cc world/levels.cc net/interest.cc world/inputs.cc net/shown.cc net/drop_news.cc net/harvest_news.cc
-  world/weather.cc world/field.cc world/blights.cc
+  net/drop_news.cc
+  net/harvest_news.cc
+  net/interest.cc
+  net/shown.cc
+  world/audience.cc
+  world/bags.cc
+  world/barriers.cc
+  world/battlefield.cc
+  world/blights.cc
+  world/cells.cc
+  world/delve.cc
+  world/drops.cc
+  world/dueling.cc
+  world/duels.cc
+  world/field.cc
+  world/guild_wars.cc
+  world/harvested.cc
+  world/history.cc
+  world/inputs.cc
+  world/levels.cc
+  world/monsters.cc
+  world/npcs.cc
+  world/professions.cc
+  world/quests.cc
+  world/scene.cc
+  world/strolls.cc
+  world/townsfolk.cc
+  world/trades.cc
+  world/trading.cc
+  world/units.cc
+  world/weather.cc
+  world/world.cc
+  world/world_combat.cc
+  world/world_masters.cc
+  world/world_monsters.cc
+  world/world_movement.cc
 )
 target_include_directories(nanommo_world PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_world PUBLIC
@@ -40,13 +72,49 @@ target_link_libraries(nanommo_tracing
 )
 
 add_library(nanommo_server_core
-  world/tick.cc net/listen.cc world/copies.cc net/session.cc net/heartbeat.cc
-  net/server.cc net/clients.cc net/held_players.cc net/guild_service.cc net/friend_service.cc net/chat_service.cc net/chat_feed.cc net/party_service.cc
-  net/campus_martius.cc net/game_masters.cc net/player_actions.cc net/updates.cc net/snapshots.cc
-  telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
-  login/accounts.cc login/characters.cc world/guilds.cc world/parties.cc storage/players.cc storage/friends.cc storage/redis.cc login/tokens.cc
-  login/login_server.cc login/consul.cc net/token_bucket.cc world/stories.cc world/storyteller.cc telemetry/recorder.cc
-  world/battles.cc storage/chat_log.cc net/remembered.cc net/serialized.cc net/budget.cc storage/deliveries.cc storage/storage_thread.cc
+  login/accounts.cc
+  login/characters.cc
+  login/consul.cc
+  login/login_server.cc
+  login/password.cc
+  login/tokens.cc
+  net/budget.cc
+  net/campus_martius.cc
+  net/chat_feed.cc
+  net/chat_service.cc
+  net/clients.cc
+  net/friend_service.cc
+  net/game_masters.cc
+  net/guild_service.cc
+  net/heartbeat.cc
+  net/held_players.cc
+  net/listen.cc
+  net/party_service.cc
+  net/player_actions.cc
+  net/remembered.cc
+  net/serialized.cc
+  net/server.cc
+  net/session.cc
+  net/snapshots.cc
+  net/storyteller.cc
+  net/token_bucket.cc
+  net/updates.cc
+  storage/battles.cc
+  storage/chat_log.cc
+  storage/database.cc
+  storage/deliveries.cc
+  storage/friends.cc
+  storage/guilds.cc
+  storage/players.cc
+  storage/redis.cc
+  storage/storage_thread.cc
+  telemetry/events.cc
+  telemetry/metrics.cc
+  telemetry/recorder.cc
+  world/copies.cc
+  world/parties.cc
+  world/stories.cc
+  world/tick.cc
 )
 target_include_directories(nanommo_server_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_server_core PUBLIC
@@ -71,12 +139,74 @@ target_link_libraries(nanommo_recorder PRIVATE nanommo_server_core)
 
 add_executable(nanommo_server_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
-  world/tick_test.cc world/inventory_test.cc world/walking_test.cc world/bodies_test.cc world/swimming_test.cc world/petting_test.cc world/audience_test.cc world/quests_test.cc world/air_test.cc world/jump_test.cc world/flight_test.cc world/dash_test.cc world/castle_test.cc world/houses_test.cc world/world_test.cc world/drops_test.cc world/boss_test.cc world/made_skills_test.cc world/corruption_test.cc world/field_test.cc world/trades_test.cc world/duels_test.cc world/wars_test.cc world/crafting_test.cc world/fishing_test.cc world/harvest_test.cc world/history_test.cc world/copies_test.cc world/delve_test.cc world/joined_copies_test.cc world/middle_test.cc world/seams_test.cc world/monsters_test.cc world/strolls_test.cc net/interest_test.cc
-  world/levels_test.cc world/inputs_test.cc net/shown_test.cc net/drop_news_test.cc net/harvest_news_test.cc world/weather_test.cc telemetry/metrics_test.cc login/password_test.cc
-  storage/database_test.cc login/accounts_test.cc world/guilds_test.cc world/guild_bank_test.cc storage/players_test.cc storage/friends_test.cc storage/redis_test.cc login/tokens_test.cc
-  login/login_server_test.cc login/consul_test.cc net/token_bucket_test.cc world/id_map_test.cc world/stories_test.cc
-  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc telemetry/logging_test.cc world/battles_test.cc world/parties_test.cc storage/chat_log_test.cc net/remembered_test.cc net/budget_test.cc
-  net/listen_test.cc net/server_test.cc
+  login/accounts_test.cc
+  login/consul_test.cc
+  login/login_server_test.cc
+  login/password_test.cc
+  login/tokens_test.cc
+  net/budget_test.cc
+  net/drop_news_test.cc
+  net/harvest_news_test.cc
+  net/interest_test.cc
+  net/listen_test.cc
+  net/remembered_test.cc
+  net/server_test.cc
+  net/shown_test.cc
+  net/token_bucket_test.cc
+  storage/battles_test.cc
+  storage/chat_log_test.cc
+  storage/database_test.cc
+  storage/friends_test.cc
+  storage/guild_bank_test.cc
+  storage/guilds_test.cc
+  storage/players_test.cc
+  storage/redis_test.cc
+  telemetry/events_test.cc
+  telemetry/logging_test.cc
+  telemetry/metrics_test.cc
+  telemetry/recorder_test.cc
+  telemetry/tracing_test.cc
+  world/air_test.cc
+  world/audience_test.cc
+  world/bodies_test.cc
+  world/boss_test.cc
+  world/castle_test.cc
+  world/cells_test.cc
+  world/copies_test.cc
+  world/corruption_test.cc
+  world/crafting_test.cc
+  world/dash_test.cc
+  world/delve_test.cc
+  world/drops_test.cc
+  world/duels_test.cc
+  world/field_test.cc
+  world/fishing_test.cc
+  world/flight_test.cc
+  world/harvest_test.cc
+  world/history_test.cc
+  world/houses_test.cc
+  world/id_map_test.cc
+  world/inputs_test.cc
+  world/inventory_test.cc
+  world/joined_copies_test.cc
+  world/jump_test.cc
+  world/levels_test.cc
+  world/made_skills_test.cc
+  world/middle_test.cc
+  world/monsters_test.cc
+  world/parties_test.cc
+  world/petting_test.cc
+  world/quests_test.cc
+  world/seams_test.cc
+  world/stories_test.cc
+  world/strolls_test.cc
+  world/swimming_test.cc
+  world/tick_test.cc
+  world/trades_test.cc
+  world/walking_test.cc
+  world/wars_test.cc
+  world/weather_test.cc
+  world/world_test.cc
 )
 target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gmock GTest::gtest_main)
 # The TLS test uses the certificates generated for the protocol tests.

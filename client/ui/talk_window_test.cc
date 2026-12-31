@@ -39,7 +39,7 @@ Heard ClickThrough(nanommo::TalkWindow& window) {
     io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
     ImGui::NewFrame();
     if (const std::optional<nanommo::protocol::Input> report =
-            window.Build(figures)) {
+            window.Build({.figures = figures})) {
       heard.reports.push_back(*report);
     }
     ImGui::Render();
@@ -48,7 +48,7 @@ Heard ClickThrough(nanommo::TalkWindow& window) {
   frame({5.0f, 5.0f}, false);
   for (int round = 0; round < 3 && window.open(); ++round) {
     for (float y = 200.0f; y < 720.0f && window.open(); y += 6.0f) {
-      const ImVec2 at{490.0f, y};
+      const ImVec2 at{760.0f, y};
       frame(at, false);
       frame(at, true);
       frame(at, false);
@@ -74,7 +74,7 @@ bool Covers(nanommo::TalkWindow& window, ImVec2 display, ImVec2 at) {
   for (int frame = 0; frame < 4; ++frame) {
     io.AddMousePosEvent(at.x, at.y);
     ImGui::NewFrame();
-    window.Build(figures);
+    window.Build({.figures = figures});
     ImGui::Render();
   }
   const bool covers = io.WantCaptureMouse;
@@ -122,7 +122,7 @@ TEST(TalkWindow, ReportsAnNpcOnceAllPagesAreRead) {
   EXPECT_EQ(heard.reports[0].hear().quest(), kFirst);
 }
 
-TEST(TalkWindow, LeavesTheNpcInTheMiddleOfTheScreenInView) {
+TEST(TalkWindow, LeavesThePlayerAndTheNpcInView) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::protocol::Quests yours;
   (*yours.mutable_on())[kFirst] = 0b0001;
@@ -132,9 +132,12 @@ TEST(TalkWindow, LeavesTheNpcInTheMiddleOfTheScreenInView) {
     return Covers(window, display, at);
   };
   constexpr ImVec2 kComputer{1920.0f, 1080.0f};
-  EXPECT_FALSE(covers(kComputer, {960.0f, 520.0f}));
-  EXPECT_TRUE(covers(kComputer, {960.0f, 850.0f}));
+  EXPECT_FALSE(covers(kComputer, {960.0f, 497.0f}));
+  EXPECT_TRUE(covers(kComputer, {1200.0f, 497.0f}));
   constexpr ImVec2 kPhone{1125.0f, 520.0f};
-  EXPECT_FALSE(covers(kPhone, {562.0f, 250.0f}));
-  EXPECT_TRUE(covers(kPhone, {700.0f, 330.0f}));
+  EXPECT_FALSE(covers(kPhone, {562.0f, 240.0f}));
+  EXPECT_TRUE(covers(kPhone, {750.0f, 240.0f}));
+  constexpr ImVec2 kUpright{520.0f, 1125.0f};
+  EXPECT_FALSE(covers(kUpright, {260.0f, 560.0f}));
+  EXPECT_TRUE(covers(kUpright, {260.0f, 900.0f}));
 }

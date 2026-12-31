@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "client/figures/animator.h"
-#include "client/render/offscreen.h"
+#include "client/render/portrait.h"
 #include "client/render/renderer.h"
 #include "client/ui/game_menu.h"
 #include "common/content/factions.h"
@@ -60,7 +60,7 @@ class CharacterScreen {
   /// Draws the figure, which a drag turns.
   void BuildFigure(const MenuPage& page, const Texture2D& figure);
 
-  std::optional<Offscreen> preview_;
+  std::optional<Portrait> preview_;
   /// Radians.
   float turn_ = 0.0f;
 };

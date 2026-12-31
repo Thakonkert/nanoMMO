@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "client/figures/animator.h"
+#include "client/ui/meeting.h"
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -23,7 +24,7 @@ class MerchantWindow {
   uint32_t npc() const { return npc_.value_or(0); }
   void Close() { npc_.reset(); }
 
-  std::optional<protocol::Buy> Build(const std::vector<Figure>& figures,
+  std::optional<protocol::Buy> Build(const Company& company,
                                      const protocol::Inventory& bag);
 
  private:

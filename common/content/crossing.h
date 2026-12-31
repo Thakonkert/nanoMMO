@@ -48,9 +48,12 @@ bool AtCrossing(const world::Crossing& crossing, const world::Gate& gate);
 
 GateAxes AxesOf(const world::Crossing& crossing, const world::Gate& gate);
 
-/// Direction of the center as a player's yaw, for a gate at the land's
-/// crossing.
+/// Gate::facing, from the entry or toward the center of the crossing that the
+/// gate is on.
 std::optional<float> FacingOf(const world::Land& land, const world::Gate& gate);
+
+/// Gate::pillars.
+bool HasPillars(const world::Land& land, const world::Gate& gate);
 
 /// Spread over the edge of the platform between the gates and the way in.
 std::vector<Taper> TapersOf(const world::Land& land);

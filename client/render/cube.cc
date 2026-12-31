@@ -1,13 +1,17 @@
 #include "client/render/cube.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <utility>
 
 #include <raylib.h>
 #include <raymath.h>
+
+#include "common/terrain/noise.h"
 
 namespace nanommo {
 
@@ -114,6 +118,43 @@ Triangles Crystal() {
     AddOutward(crystal, next_low, low, bottom, middle);
   }
   return crystal;
+}
+
+Matrix PlaceOf(const Cube& cube, float seconds) {
+  const Vector3& at = cube.position;
+  const Matrix size = MatrixScale(cube.size.x, cube.size.y, cube.size.z);
+  if (!cube.drifts) {
+    return size * MatrixRotateY(cube.yaw * DEG2RAD) *
+           MatrixTranslate(at.x, at.y, at.z);
+  }
+  const uint32_t seed =
+      Hash(static_cast<uint32_t>(std::lround(cube.position.x * 10.0f)),
+           static_cast<int32_t>(std::lround(cube.position.z * 10.0f)), 7);
+  const auto roll = [seed](int die, int round) {
+    return static_cast<float>(Hash(seed, die, round) & 0xffff) / 65535.0f;
+  };
+  const float t = seconds;
+  const float way = roll(1, 0) < 0.5f ? -1.0f : 1.0f;
+  const float spin = way * (40.0f + 30.0f * roll(2, 0)) * t + cube.yaw;
+  float rise = 0.3f + 0.1f * std::sin(1.1f * t + 6.2832f * roll(0, 0));
+  const float whiles = t * (0.1f + 0.06f * roll(3, 0)) + roll(4, 0);
+  const int now = static_cast<int>(std::floor(whiles));
+  float flip = 0.0f;
+  Vector3 level{1.0f, 0.0f, 0.0f};
+  if (roll(5, now) < 0.5f) {
+    const float s = std::clamp((whiles - static_cast<float>(now) - 0.7f) / 0.3f,
+                               0.0f, 1.0f);
+    const float eased = s * s * (3.0f - 2.0f * s);
+    flip = (roll(6, now) < 0.5f ? -360.0f : 360.0f) * eased;
+    const float across = 6.2832f * roll(7, now);
+    level = {std::cos(across), 0.0f, std::sin(across)};
+    rise += 0.2f * std::sin(PI * eased);
+  }
+  const Quaternion turn = QuaternionMultiply(
+      QuaternionFromAxisAngle(level, flip * DEG2RAD),
+      QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, spin * DEG2RAD));
+  return size * QuaternionToMatrix(turn) *
+         MatrixTranslate(at.x, at.y + rise, at.z);
 }
 
 }  // namespace nanommo

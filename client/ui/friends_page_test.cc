@@ -49,7 +49,7 @@ class FriendsPageTest : public ::testing::Test {
     ImGui::Begin("page", nullptr, ImGuiWindowFlags_NoDecoration);
     if (shows) {
       choice = page_.Build({.min = {300.0f, 100.0f}, .max = {1180.0f, 600.0f}},
-                           friends_);
+                           friends_, {});
     }
     ImGui::End();
     ImGui::Render();

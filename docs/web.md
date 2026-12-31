@@ -39,7 +39,7 @@ certificate.
 
 | Offline | Server-side, absent offline |
 |---|---|
-| The Meadows, its monsters and NPCs, one player named Traveller. On a computer `NANOMMO_JOINED=1` adds the lands around them ([Joined lands](worlds.md#joined-lands)) | Other players and other lands (going through a gate tells the player so in chat) |
+| The Meadows, its monsters and NPCs, one player named Traveller, who has the first of the `presets` in `data/figures.txtpb`. On a computer `NANOMMO_JOINED=1` adds the lands around them ([Joined lands](worlds.md#joined-lands)) | Other players and other lands (going through a gate tells the player so in chat) |
 | Fighting, skills, levels, the bag and gold, NPC skills and quests, herald factions | Storyteller stories, guilds, trades, duels, and Campus Martius (the herald window tells the player) |
 | All client drawing and sound | Saving, which makes a closed page start again |
 
@@ -247,8 +247,9 @@ watch.
 
 - The meshes of a land take 36 bytes a corner (`Triangles::UploadStill`), and their copies in RAM go
   as soon as they're on the GPU.
-- Creatures, pets, mounts and hairstyles are built when they're first seen, and the loop of a weather
-  sound when it's first heard.
+- Pets, mounts and the creatures of other lands are built when they're first seen, and the loop of a weather
+  sound when it's first heard. The hairstyles and the creatures of the land are built behind the
+  [loading screen](interface.md#the-loading-screen).
 - The pictures of the items are drawn as a window shows them, at 256 pixels a side in place of 512,
   and the map is 2048 pixels a side in place of 3072.
 

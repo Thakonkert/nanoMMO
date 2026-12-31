@@ -18,11 +18,11 @@
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
-#include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/ui/icon.h"
+#include "client/ui/item_previews.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"

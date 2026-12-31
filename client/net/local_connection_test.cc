@@ -62,6 +62,17 @@ TEST_F(LocalConnectionTest, LeavesTheCryptApart) {
   EXPECT_EQ(link.world().land(), crypt);
 }
 
+TEST_F(LocalConnectionTest, GivesThePlayerALookOfTheDesigner) {
+  LocalConnection link(GamesContent(), "Ada", LandNamed("Meadows"));
+  Run(link, 2);
+  ASSERT_EQ(link.world().players_size(), 1);
+  const protocol::Looks& looks = link.world().players(0).looks();
+  const auto& preset = GamesContent().figures.presets(0);
+  EXPECT_EQ(looks.hair(), preset.hair());
+  EXPECT_EQ(looks.eye_lines(), preset.eye_lines());
+  EXPECT_EQ(looks.mouth(), preset.mouth());
+}
+
 TEST_F(LocalConnectionTest, DesignsASkillOutOfMovesOffline) {
   LocalConnection link(GamesContent(), "Ada");
   Run(link, 2);

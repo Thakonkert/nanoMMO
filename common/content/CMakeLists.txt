@@ -1,10 +1,60 @@
 add_library(nanommo_content
-  automatons.proto castle.proto figures.proto guilds.proto items.proto monsters.proto npcs.proto quests.proto rig.proto
-  skills.proto recipes.proto resources.proto factions.proto campus.proto corruption.proto fireworks.proto world.proto
-  cinematics.proto film.proto looks.proto dungeon.proto
-  text.cc automatons.cc dungeon.cc figures.cc glyphs.cc items.cc looks.cc monsters.cc npcs.cc quests.cc rig.cc guilds.cc
-  skills.cc cinematics.cc film.cc made.cc
-  recipes.cc resources.cc scatter.cc factions.cc campus.cc corruption.cc fireworks.cc world.cc continent.cc buildings.cc castle.cc crossing.cc roads.cc sky_islands.cc trees.cc plants.cc content.cc weapons.cc
+  automatons.cc
+  automatons.proto
+  buildings.cc
+  campus.cc
+  campus.proto
+  castle.cc
+  castle.proto
+  cinematics.cc
+  cinematics.proto
+  content.cc
+  continent.cc
+  corruption.cc
+  corruption.proto
+  crossing.cc
+  dungeon.cc
+  dungeon.proto
+  factions.cc
+  factions.proto
+  figures.cc
+  figures.proto
+  film.cc
+  film.proto
+  fireworks.cc
+  fireworks.proto
+  furniture.cc
+  glyphs.cc
+  guilds.cc
+  guilds.proto
+  items.cc
+  items.proto
+  looks.cc
+  looks.proto
+  made.cc
+  monsters.cc
+  monsters.proto
+  npcs.cc
+  npcs.proto
+  plants.cc
+  quests.cc
+  quests.proto
+  recipes.cc
+  recipes.proto
+  resources.cc
+  resources.proto
+  rig.cc
+  rig.proto
+  roads.cc
+  scatter.cc
+  skills.cc
+  skills.proto
+  sky_islands.cc
+  text.cc
+  trees.cc
+  weapons.cc
+  world.cc
+  world.proto
 )
 protobuf_generate(TARGET nanommo_content
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -80,9 +130,29 @@ if(EMSCRIPTEN)
   )
 endif()
 
-add_executable(nanommo_content_tests world_for_tests.cc automatons_test.cc cinematics_test.cc fireworks_test.cc content_test.cc campus_test.cc guilds_test.cc
-  world_test.cc skills_test.cc made_test.cc quests_test.cc buildings_test.cc castle_test.cc dungeon_test.cc crossing_test.cc sky_islands_test.cc trees_test.cc
-  plants_test.cc resources_test.cc continent_test.cc lands_test.cc
+add_executable(nanommo_content_tests
+  automatons_test.cc
+  buildings_test.cc
+  campus_test.cc
+  castle_test.cc
+  cinematics_test.cc
+  content_test.cc
+  continent_test.cc
+  crossing_test.cc
+  dungeon_test.cc
+  fireworks_test.cc
+  furniture_test.cc
+  guilds_test.cc
+  lands_test.cc
+  made_test.cc
+  plants_test.cc
+  quests_test.cc
+  resources_test.cc
+  skills_test.cc
+  sky_islands_test.cc
+  trees_test.cc
+  world_for_tests.cc
+  world_test.cc
 )
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)
 target_compile_definitions(nanommo_content_tests PRIVATE

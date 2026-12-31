@@ -62,13 +62,15 @@ constexpr uint32_t kStrike = 0xE4DC;
 }  // namespace
 
 TEST_F(FightTest, LightsTheFootOfASkillThatIsReady) {
-  EXPECT_EQ(FlamesOf({.icon = kStrike}), 2);
+  EXPECT_EQ(FlamesOf({.figure = {.icon = kStrike}}), 2);
 }
 
 TEST_F(FightTest, LeavesASkillDarkThatCantBeUsed) {
   EXPECT_EQ(FlamesOf({}), 0);
-  EXPECT_EQ(FlamesOf({.icon = kStrike, .waits = true}), 0);
-  EXPECT_EQ(FlamesOf({.icon = kStrike, .cooling = 0.5f, .seconds = 3.0f}), 0);
+  EXPECT_EQ(FlamesOf({.figure = {.icon = kStrike}, .waits = true}), 0);
+  EXPECT_EQ(
+      FlamesOf({.figure = {.icon = kStrike}, .cooling = 0.5f, .seconds = 3.0f}),
+      0);
 }
 
 TEST_F(FightTest, WritesKeysInChalkOnADarkChip) {

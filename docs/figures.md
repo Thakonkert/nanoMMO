@@ -133,20 +133,25 @@ a joint the rig lacks.
   map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
   and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
   hats are therefore made for a ball and fit all outlines.
-- A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
+- A hairstyle with `locks` is grown by `Grow` in `client/figures/hair.cc`, in units of the head's
   radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
   tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
   thickest build's body, with an optional tail and beard. Surface nets mesh the field on a 0.03 grid,
   sampled closely near the surface and coarsely elsewhere, and meshoptimizer brings it down to the style's
   `triangles`. Triangles are shaded per lock, darker in the seams between locks and near the head,
-  and all corners are bound to the head bone. Each style grows once for all builds, in about 0.25 s
-  for the five styles over eight threads, on one in the browser.
+  and all corners are bound to the head bone. Each style grows once for all builds, behind the
+  [loading screen](interface.md#the-loading-screen). The long one takes 0.1 s on one core of an M4 Pro and the short
+  one half of that, on up to eight threads, or on one in the browser.
 - `Lit` in `client/figures/hair.cc` puts light on the hair. Half of the locks have a stretch in the full
   color of the hair, at a height and of a length picked by the lock, and the rest of the hair is at 86% of it.
   It does this in four ways, and the id of a character picks one, for two people with the same hairstyle and
-  color to differ.
+  color to differ. The shader gives it half of its strength.
+- `FlatHair` in `client/shaders/flat.glsl` draws strands on the hair and the beard, in a darker and a lighter tone.
+  They run down on all sides from a crown 3.5 cm behind the middle of the head, as noise over the angle around it
+  that is stretched along the height. The color of the hair picks where they lie, and how far they bend from
+  nearly straight to waves. They fade out from 10 to 24 m from the camera.
 
-  ![Six hairstyles and colors, with lighter patches on other locks for each](screens/hair.webp)
+  ![Six hairstyles and colors from the front and the back, with strands that run down from the crown](screens/hair.webp)
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
@@ -359,7 +364,7 @@ height that the server knows stays the same.
 | Two rows of thin arcs in a V behind a swimmer, along the way they came, and rings around those who tread or wade | `Wake`, `client/scenery/wake.h`, drawn by `sea.frag` |
 | Bubbles that rise from a diver's head to the surface | `Splashes` |
 | Spray behind the claws of a mount that flies at its lowest over deep water, with the V of a swimmer behind it | `Splashes`, `Wake` |
-| A silhouette of what is under the surface, in the color of the water, which wobbles and fades with the depth | `submerged.vert` and `submerged.frag` |
+| What is under the surface in its own colors, in light and shade, which wobbles, takes the tint of the liquid and fades with the depth | `submerged.vert` and `submerged.frag` |
 
 - A splash has a foot in the color of the water and pale tongues of uneven heights over it. A swimmer who
   comes up throws three separate tongues, with a gap before the face. The splashes, drops and bubbles are
@@ -369,11 +374,16 @@ height that the server knows stays the same.
   makes it opaque by degrees, since a line of sight that clears a shoal goes on to a bed far behind it.
 - An arc of the V is the part of a ring where it touches the V. A ring grows at 0.7 m/s, and behind a
   swimmer of speed v it touches at an angle of acos(0.7 / v) off their course.
-- `Float` leaves the surface around a swimmer as a plane in `Figure::water`, by which the shader of the
-  silhouettes tells what is under the waves. The rest keeps its own colors.
-- The silhouettes are drawn after the sea from the matrices that the figures were drawn with. Their vertices
-  keep their places on the screen and take the depth of the surface, which has a bridge or a bank before the
-  water hide them. They blend by the lesser of two colors (`RL_MIN`), and overlapping limbs keep one tone.
+- `Float` leaves the surface around a swimmer as a plane in `Figure::water`, by which `submerged.frag` leaves
+  out what is over the waves.
+- The parts under water are drawn after the sea from the matrices that the figures were drawn with. Their
+  vertices keep their places on the screen and take the depth of the surface, which has a bridge or a bank
+  before the water hide them. The depth is up to 8 cm before the surface, and less for what is farther behind
+  it, for an arm to hide the chest it crosses.
+- They are drawn twice, into the depth buffer alone and then in color, and the nearest part blends over the
+  sea once. The light loses what the deep color of the liquid lacks, which a meter of water in the Meadows
+  does with 57% of the red and 37% of the green, while lava takes the blue. A part shows a third as well as
+  at the surface at 2.6 m in water, and at 0.4 m in lava and ooze (`Renderer::DrawSubmerged`).
 - A mount levels its back as the water rises and swims from a depth of 0.8 m, which keeps its head and back
   out of the water until its rider gets off at 1.3 m.
 - A cloak lies on the surface behind a swimmer, streams along the body of a diver, and hangs down in the water
@@ -423,11 +433,11 @@ marks still on a figure that moves and as large on a small creature as on a big 
 colors of the light and the shade, and fade out between 14 and 30 m from the camera, past which the shader
 skips the work.
 
-![Four players in cloth, armor and cloaks, and below them a skeleton, a stag and a bone hound, with folds, scratches, stains and strokes of hide](screens/wear.webp)
+![Eight players in steel, mail, cloth and cloaks from the front and the back, and below them a skeleton, a stag and a bone hound, with folds, scratches, stains and strokes of hide](screens/wear.webp)
 
 | Surface | Told by | Marks |
 |---|---|---|
-| Cloth and leather | Color | Folds in a darker and a lighter tone that run down the body, and mud up to about 30 cm over the feet |
+| Cloth and leather | Color, or a white lighter than steel | Folds in a darker and a lighter tone that run down the body, fainter on white, and mud in tongues up to 25 to 40 cm over the feet |
 | Steel | Little hue, on what is worn or held | Grime on what faces down, and fine scratches across the length |
 | Bone | The `material` of the body in `monsters.txtpb` | Stains in two tones, more of them on what faces down, with thin cracks |
 | Hide | The other colors of a creature | Short strokes in a darker and a lighter tone, darker underneath |
@@ -748,14 +758,14 @@ smoothing of positions still has it where it fell.
   In the sun's shadow map the figure sinks into the ground in step with it, while the dark patch at its
   feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
-  where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
-  `client/render/renderer.h`), or goes into the magic if they stood at a gate
+  where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `Transits` in
+  `client/figures/transits.h`), or goes into the magic if they stood at a gate
   ([The magic of a gate](buildings.md#the-magic-of-a-gate)). A dead player whose body has crumbled away leaves without a trace,
   as when they respawn in town out of range, and one caught partway goes on crumbling without a
   second burst. Monsters and NPCs that drop out vanish at once, and a new land clears the players
   still crumbling.
 - A player who logs in, comes through a gate or comes back to life forms the other way round, and so
-  does a monster that comes back at its home (`Renderer::Arrive`). For 0.35 s flakes fly in from
+  does a monster that comes back at its home (`Transits::Arrive`). For 0.35 s flakes fly in from
   1.6 m around in a turning path (`Weather::Gather`), the body then forms over 1.1 s with its edges
   glowing, and the last flakes glow as they reach it. Your own waits for the loading screen to lift.
   Others form when they are first seen within 40 m of you, since one further off walked into sight.

@@ -28,6 +28,9 @@ struct Cube {
   float tile = 0.0f;
 };
 
+/// From the unit shape to the world, at a time for one that drifts.
+Matrix PlaceOf(const Cube& cube, float seconds);
+
 /// Unit size, centered at the origin.
 Triangles Block();
 

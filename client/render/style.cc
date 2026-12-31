@@ -76,12 +76,18 @@ StyleLight LightOf(const Atmosphere& atmosphere) {
 }
 
 std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink) {
+  // White under the clouds of a storm.
+  constexpr std::array<float, 3> kStormy = {0.88f, 0.98f, 1.1f};
   std::array<float, 3> shown = atmosphere.inks[static_cast<std::size_t>(ink)];
-  // Overcast desaturates and darkens the inks.
+  // Overcast desaturates and darkens the inks. Rain does more of it by day, and
+  // turns them bluer.
+  const float gloom = atmosphere.gloom * (1.0f - atmosphere.moon);
   const float gray = Luma(shown);
-  for (float& part : shown) {
-    part = std::lerp(part, gray, 0.15f * atmosphere.overcast) *
-           (1.0f - 0.2f * atmosphere.overcast);
+  const float dull = 0.15f * atmosphere.overcast + 0.25f * gloom;
+  const float left = 1.0f - 0.2f * atmosphere.overcast - 0.2f * gloom;
+  for (std::size_t i = 0; i < shown.size(); ++i) {
+    shown[i] = std::lerp(shown[i], gray, dull) * left *
+               std::lerp(1.0f, kStormy[i], gloom);
   }
   return shown;
 }
@@ -125,6 +131,7 @@ void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
   const Vector3 eye = camera.position;
   Set(shader, "styleEye", {eye.x, eye.y, eye.z});
   Set(shader, "styleClock", clock);
+  Set(shader, "styleSoft", std::max(atmosphere.overcast, atmosphere.veil));
   const std::array<float, 4> print = {kStyle.inks * atmosphere.inked,
                                       kStyle.figure_inks * atmosphere.inked,
                                       kStyle.cuts, atmosphere.moon};

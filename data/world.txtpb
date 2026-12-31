@@ -2335,6 +2335,7 @@ lands {
     fittings { kind: TOMB x: 11.2 z: -34.8 facing: 90 }
     fittings { kind: BONES x: 14.2 z: -37.6 }
     fittings { kind: BONES x: 8.6 z: -31.8 }
+    fittings { kind: CANDLES x: 11.2 z: -34.8 up: 3.2 width: 1.2 depth: 2 }
     # The maze
     fittings { kind: TORCH x: -2.5 z: -48.6 facing: 90 up: 2.2 }
     fittings { kind: TORCH x: -12 z: -52.1 facing: 0 up: 2.2 }
@@ -2642,8 +2643,9 @@ lands {
   ceiling: 140
   seed: 4000
   biome: "highlands"
-  # At the end of the bridge, facing the castle.
-  gates { to: "Meadows" x: 0 z: -19 }
+  # On the level top beside the road, which leaves the view from the respawn
+  # point to the bridge and the castle open.
+  gates { to: "Meadows" x: -8 z: -23 facing: 4 }
   coast { warp: 60 skerries: 5 }
   ridges: 5
   relief {
@@ -2669,17 +2671,23 @@ lands {
   wild { species: "broadleaf" weight: 1 }
   wild { species: "birch" weight: 2 }
   wild { species: "oak" weight: 1 }
-  # From the respawn point around the gate to the bridge.
+  # From the respawn point to the bridge, and from the gate to that road.
   roads {
     width: 3
     earth: 0x7E6C54FF
     lanterns: 14
     through { x: 0 z: 6 }
-    through { x: 2 z: -4 }
-    through { x: 6.5 z: -12 }
-    through { x: 8 z: -19 }
-    through { x: 5 z: -25.5 }
+    through { x: 2.4 z: -4 }
+    through { x: 2.8 z: -13 }
+    through { x: 0.8 z: -22 }
     through { x: 0 z: -28.5 }
+  }
+  roads {
+    width: 2.2
+    earth: 0x7E6C54FF
+    through { x: -6.8 z: -26.4 }
+    through { x: -3.6 z: -27.6 }
+    through { x: -0.1 z: -28.2 }
   }
   stones {
     color: 0x6E6C70FF

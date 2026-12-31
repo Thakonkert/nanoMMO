@@ -11,10 +11,10 @@
 #include <imgui.h>
 #include <raymath.h>
 
-#include "client/figures/nameplates.h"
 #include "client/render/picking.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/nameplates.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {

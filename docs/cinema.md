@@ -18,6 +18,10 @@ same shots in its [cinematics](cinematics.md), with lines of text over them.
 
 The name of a [cinematic](cinematics.md) in place of the file films its shots, without the lines of text.
 
+The content comes from the folder beside the program, and the shaders are built in. `content=data` and
+`shaders=client/shaders` read them from the repository, which shows a changed color or shader without a build. Two
+folders of shaders give a picture of before and one of after from the same program.
+
 `check` walks through the shots without drawing them and prints the first time a player or a living
 monster stands in a building, a tree, a boulder or a terminal, such as the fountain in the square.
 

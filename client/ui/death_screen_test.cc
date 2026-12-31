@@ -48,3 +48,15 @@ TEST(DeathScreen, KeepsTheCauseUntilTheyComeBack) {
   screen.Update(kFrame, false);
   EXPECT_TRUE(screen.cause().empty());
 }
+
+TEST(DeathScreen, ClearsTheNumbersBeforeTheTitleIsAllIn) {
+  nanommo::DeathScreen screen;
+  Wait(screen, 0.2f, false);
+  EXPECT_EQ(screen.numbers(), 1.0f);
+  Wait(screen, 0.2f, true);
+  EXPECT_NEAR(screen.numbers(), 0.6f, 0.05f);
+  Wait(screen, 0.4f, true);
+  EXPECT_EQ(screen.numbers(), 0.0f);
+  screen.Update(kFrame, false);
+  EXPECT_EQ(screen.numbers(), 1.0f);
+}

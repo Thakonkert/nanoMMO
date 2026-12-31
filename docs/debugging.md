@@ -140,7 +140,7 @@ Keep stops on a live server short, or use breakpoints that don't stop it.
 - SIGINT, from `^C` or `kill -INT 1`, stops the server without reaching it, since gdb keeps it by
   default, and the server doesn't shut down.
 
-`info threads` shows thread names, which the threads set themselves (`server/net/threads.h`), and which
+`info threads` shows thread names, which the threads set themselves (`server/telemetry/threads.h`), and which
 `top -H` and perf show too.
 
 | Thread | Name |

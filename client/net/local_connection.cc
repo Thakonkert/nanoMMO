@@ -22,6 +22,7 @@
 #include "client/i18n/translations.h"
 #include "client/net/inbox.h"
 #include "common/content/continent.h"
+#include "common/content/looks.h"
 #include "common/protocol/clock.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/positions.h"
@@ -59,6 +60,9 @@ LocalConnection::LocalConnection(const Content& content, std::string name,
   world_ = Made();
   Spawn();
   Player you{.name = std::move(name), .land = land_};
+  if (!content_->figures.presets().empty()) {
+    you.looks = LooksOf(content_->figures.presets(0));
+  }
   MoveTo(you, InWorld(land_, {}));
   if (Lands()[land_].battle && !content_->campus.bases().empty()) {
     you.x = content_->campus.bases(0).x();
@@ -172,7 +176,7 @@ void LocalConnection::Send(const protocol::Input& input) {
     }
   }
   if (input.has_walk_to()) {
-    world_->WalkTo(kYou, FromProtocol(input.walk_to()));
+    inputs_.WalkTo(*world_, kYou, FromProtocol(input.walk_to()));
   }
   if (input.skill() != 0) {
     world_->UseSkill(kYou, input.skill());

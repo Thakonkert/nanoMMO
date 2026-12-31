@@ -32,7 +32,8 @@ TEST(GuildWindow, FoundingByEnterOrClickRequiresTheDisplayedPrice) {
     if (focus) {
       ImGui::SetKeyboardFocusHere();
     }
-    asked = guild.BuildPage({{30.0f, 60.0f}, {800.0f, 600.0f}}, {}, 1, gold);
+    asked =
+        guild.BuildPage({{30.0f, 60.0f}, {800.0f, 600.0f}}, {}, 1, {}, gold);
     button = ImGui::GetItemRectMin();
     ImGui::End();
     ImGui::Render();

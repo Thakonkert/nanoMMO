@@ -152,7 +152,7 @@ the speaker, the speaker among them. A plain Enter stays world chat.
   as other lines, goes through the mutes and is cleaned as they are (`ChatService::SayNearby`).
 - The server sends it at once, over TCP, on `CHANNEL_NEARBY` (4) to the players of the land, or of
   the copy of a land, whose 32 m cells lie within two cells of the cell of the speaker (`Near` in
-  `server/net/interest.h`), the test that decides who sees a hit or a kill. It reaches all players
+  `server/world/cells.h`), the test that decides who sees a hit or a kill. It reaches all players
   within 64 m and some up to 96 m away along an axis, serialized once for all of them, as a guild
   line is.
 - The log prints it as `(nearby) Adrian: hello`, and it counts as `nearby` in
@@ -166,7 +166,7 @@ for 4 s and a quarter of a second more per word after the first, fading over its
 last second. A player shows their two newest lines at most, the newest pointing down at the head with
 the older one over it, and a third line pushes the oldest out. The speaker sees their own bubble too.
 
-- `BubbleRows` (`client/figures/bubbles.h`) wraps a line at its spaces into rows of up to 30 bytes,
+- `BubbleRows` (`client/ui/bubbles.h`) wraps a line at its spaces into rows of up to 30 bytes,
   cutting a longer word where a UTF-8 character starts, and ends the third row in "…" when more would
   follow. Rows count bytes, which makes a row of Romanian with diacritics a few letters shorter.
 - Bubbles hide past 40 m from the camera and behind it. They keep their full size up to 12 m away and

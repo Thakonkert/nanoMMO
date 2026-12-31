@@ -34,4 +34,16 @@ protocol::Looks DerivedLooks(const figures::Figures& figures,
   return looks;
 }
 
+protocol::Looks LooksOf(const figures::Preset& preset) {
+  protocol::Looks looks;
+  looks.set_build(preset.build());
+  looks.set_skin(preset.skin());
+  looks.set_hair_color(preset.hair_color());
+  looks.set_hair(preset.hair());
+  looks.set_eyes(preset.eyes());
+  looks.set_eye_lines(preset.eye_lines());
+  looks.set_mouth(preset.mouth());
+  return looks;
+}
+
 }  // namespace nanommo

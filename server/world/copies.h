@@ -15,7 +15,7 @@
 
 #include "common/content/content.h"
 #include "common/terrain/coordinate.h"
-#include "server/net/interest.h"
+#include "server/world/cells.h"
 #include "server/world/delve.h"
 #include "server/world/drops.h"
 #include "server/world/scene.h"

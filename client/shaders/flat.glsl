@@ -55,6 +55,20 @@ float FlatNoise(vec2 p) {
              f.y);
 }
 
+// The share of the light in the open that a place gets, from what the shadows
+// leave of the sun there. Under a ceiling of cloud a sixth of a shadow is left,
+// while a room stays in its own.
+float FlatOpen(float sunny) {
+  return mix(smoothstep(0.42, 0.58, sunny), 1.0,
+             0.84 * styleSoft * (1.0 - styleIndoors));
+}
+
+// The shade of a color next to its light, which is closer to it the less of the
+// light comes from one side.
+vec3 FlatShade(vec3 shade, vec3 light) {
+  return mix(shade, 0.9 * light, 0.55 * styleSoft * (1.0 - styleIndoors));
+}
+
 // The ground's tone at a place, in broad patches of three, which the grass on
 // it shares. They're twice as strong by moonlight, where dark tones lie close.
 float FlatPatch(vec2 at) {
@@ -82,24 +96,70 @@ vec3 FlatMoonlight(vec3 light, vec2 at) {
   return light * mix(vec3(1.0), min(drawn, vec3(most)), stylePrint.w);
 }
 
-// Damp and dry patches of bare ground and turf, which multiply their color, and
-// on earth the grit within some meters of the camera. An ink is one tone for
-// the whole land without them. Stone and planks have tones of their own.
-vec3 FlatGround(vec3 own, vec2 at, float away) {
+// How much hue a color of the ground has, from 0 for stone and planks, which
+// have tones of their own, to 1 for turf, earth and sand.
+float FlatHued(vec3 own) {
   float most = max(own.r, max(own.g, own.b));
   float least = min(own.r, min(own.g, own.b));
-  float hued = smoothstep(0.18, 0.4, (most - least) / max(most, 1e-3));
+  return smoothstep(0.18, 0.4, (most - least) / max(most, 1e-3));
+}
+
+// What makes the edges on the ground uneven, from -0.5 to 0.5, as bays some
+// 1.7 m wide and as tongues of 40 cm.
+vec2 FlatEdges(vec2 at) {
+  return vec2(FlatNoise(at / 1.7 + 31.0),
+              FlatNoise(at * vec2(2.3, 3.1) + 3.0)) - 0.5;
+}
+
+// The ground's color without its fades, which are 2 m wide or more since the
+// corners of the mesh hold it. Earth ends on turf at a line, and gets lighter
+// in five steps for each doubling. `away` is in meters from the camera, where
+// the edges are as soft as a pixel is wide.
+vec3 FlatSteps(vec3 own, vec2 edges, float away) {
+  const float kSteps = 5.0;
+  float hued = FlatHued(own);
+  if (hued <= 0.0) {
+    return own;
+  }
+  float luma = max(StyleLuma(own), 0.01);
+
+  // From about -0.4 on turf over 0.2 on sand to 0.6 on earth.
+  float earthy = (own.r - own.g) / luma;
+  float blur = clamp(0.002 * away, 0.006, 0.3);
+  float side = smoothstep(-blur, blur, earthy + 0.16 * (edges.x + edges.y));
+  float fading = hued * max(1.0 - abs(earthy) / 0.16, 0.0);
+  // Red against green, which leaves the lightness as it is.
+  own += 0.1 * luma * fading * (2.0 * side - 1.0) * vec3(1.0, -0.5, 0.0);
+
+  float bare = hued * smoothstep(0.0, 0.08, own.r - own.g);
+  if (bare <= 0.0) {
+    return own;
+  }
+  float light = kSteps * log2(luma);
+  float ragged = light + dot(edges, vec2(0.9, 0.5));
+  float soft = clamp(0.006 * away, 0.01, 0.5);
+  float stepped =
+      floor(ragged) + smoothstep(0.5 - soft, 0.5 + soft, fract(ragged));
+  return own * mix(1.0, exp2((stepped - light) / kSteps), bare);
+}
+
+// Damp and dry patches of bare ground and turf, which multiply their color, and
+// on earth the grit within some meters of the camera. An ink is one tone for
+// the whole land without them.
+vec3 FlatGround(vec3 own, vec2 at, vec2 edges, float away) {
+  float hued = FlatHued(own);
   if (hued <= 0.0) {
     return vec3(1.0);
   }
   float bare = smoothstep(0.0, 0.08, own.r - own.g);
   float broad = FlatNoise(at / 7.3 + 5.0);
-  float small = FlatNoise(at / 1.7 + 31.0);
-  float tone = 0.62 * broad + 0.38 * small;
-  vec3 damp = mix(vec3(0.84, 0.92, 0.9), vec3(0.72, 0.68, 0.7), bare);
-  vec3 dry = mix(vec3(1.14, 1.06, 0.92), vec3(1.16, 1.14, 1.08), bare);
-  vec3 tint = mix(vec3(1.0), damp, 1.0 - smoothstep(0.26, 0.46, tone));
-  tint = mix(tint, dry, smoothstep(0.54, 0.74, tone));
+  float tone = 0.62 * broad + 0.19 + dot(edges, vec2(0.38, 0.1));
+  vec3 damp = mix(vec3(0.87, 0.94, 0.92), vec3(0.78, 0.74, 0.76), bare);
+  vec3 dry = mix(vec3(1.11, 1.05, 0.94), vec3(1.13, 1.11, 1.06), bare);
+  float soft = clamp(away / 900.0, 0.006, 0.1);
+  vec3 tint =
+      mix(damp, vec3(1.0), smoothstep(0.34 - soft, 0.34 + soft, tone));
+  tint = mix(tint, dry, smoothstep(0.66 - soft, 0.66 + soft, tone));
   float near = bare * (1.0 - smoothstep(10.0, 30.0, away));
   if (near > 0.0) {
     // Two noises across each other, whose heights have ragged outlines.
@@ -125,7 +185,9 @@ vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
   float most = max(own.r, max(own.g, own.b));
   float least = min(own.r, min(own.g, own.b));
   float plain = 1.0 - smoothstep(0.14, 0.3, (most - least) / max(most, 1e-3));
-  float steel = plain * smoothstep(0.1, 0.2, least);
+  // White cloth has as little hue as steel, and is lighter.
+  float white = smoothstep(0.54, 0.64, least);
+  float steel = plain * smoothstep(0.1, 0.2, least) * (1.0 - white);
   float small = StyleNoise(at.zxy * 23.0 + 19.0);
   vec3 worn = vec3(1.0);
   if (bone) {
@@ -144,13 +206,17 @@ vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
     worn *= 1.0 - 0.13 * (1.0 - smoothstep(0.33, 0.37, tone));
     worn *= 1.0 + 0.1 * smoothstep(0.7, 0.74, tone);
   } else {
-    // Folds run down cloth and leather, and scratches along steel.
-    float fold = StyleNoise(at * vec3(15.0, 3.2, 15.0) + 3.0) + 0.1 * up;
-    float dark = 1.0 - smoothstep(0.34, 0.37, fold);
-    float pale = smoothstep(0.68, 0.71, fold);
-    vec3 cloth = vec3(1.0) - vec3(0.2, 0.22, 0.17) * dark + 0.09 * pale;
-    // Mud on the hems.
-    float mud = 1.0 - smoothstep(0.0, 0.05, at.y - 0.3 - 0.35 * (small - 0.5));
+    // Folds run down cloth and leather, and scratches along steel. They are
+    // fainter on white, where they would read as stains.
+    float fold = StyleNoise(at * vec3(19.0, 1.9, 19.0) + 3.0) + 0.1 * up;
+    float dark = 1.0 - smoothstep(0.32, 0.36, fold);
+    float pale = smoothstep(0.68, 0.72, fold);
+    vec3 cloth = vec3(1.0) + (0.09 * pale - vec3(0.18, 0.2, 0.15) * dark) *
+                                 (1.0 - 0.6 * white);
+    // Mud on the hems, splashed up in tongues.
+    float splash = 0.7 * StyleNoise(vec3(at.x * 13.0, 2.0, at.z * 13.0)) +
+                   0.3 * StyleNoise(vec3(at.x * 37.0, at.y * 9.0, at.z * 37.0));
+    float mud = 1.0 - smoothstep(0.0, 0.02, at.y - 0.12 - 0.42 * splash);
     cloth *= mix(vec3(1.0), vec3(0.8, 0.74, 0.68), mud);
     float scratch = StyleNoise(at * vec3(7.0, 43.0, 7.0) + 7.0);
     float tone = 0.6 * small + 0.4 * scratch + 0.14 * up;
@@ -163,6 +229,31 @@ vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
   return mix(vec3(1.0), worn, near);
 }
 
+// The strands of hair in two tones, which multiply its color `own`. `at` and
+// `away` are as FlatWear takes them, and `lock` is the color of the lock as a
+// share of the hair's mean.
+vec3 FlatHair(vec3 own, vec3 at, float lock, float away) {
+  // Each color has other strands, some straight and some in waves.
+  float seed = dot(own, vec3(61.0, 37.0, 23.0));
+  float waves = mix(0.05, 0.17, fract(seed * 0.37));
+  // They run down on all sides from the crown, a bit behind the middle.
+  vec2 spread = at.xz + vec2(0.0, 0.035);
+  float wide = length(spread);
+  vec2 way = spread / max(wide, 1e-3);
+  float bend = sin(at.y * 23.0 + 5.0 * way.x + seed) +
+               0.4 * sin(at.y * 51.0 + 9.0 * way.y);
+  way += waves * bend * vec2(-way.y, way.x);
+  float strand = 0.65 * StyleNoise(vec3(way * 6.0, at.y * 2.4 + seed)) +
+                 0.35 * StyleNoise(vec3(way * 17.0, at.y * 5.0 + seed));
+  float near = (1.0 - smoothstep(10.0, 24.0, away)) *
+               smoothstep(0.015, 0.05, wide);
+  float dark = 1.0 - smoothstep(0.39, 0.42, strand);
+  float pale = smoothstep(0.59, 0.62, strand);
+  vec3 tone = vec3(1.0) - vec3(0.2, 0.21, 0.15) * dark +
+              vec3(0.12, 0.11, 0.07) * pale;
+  return mix(vec3(1.0), tone, near) * mix(1.0, lock, 0.5);
+}
+
 // Of the hue of leaves and turf, how much their ink keeps.
 const float kOwnHue = 0.6;
 
@@ -171,6 +262,9 @@ const float kMostMatte = 0.86;
 
 // How much fresher the green of a crown is.
 const vec3 kFresh = vec3(0.9, 1.06, 0.88);
+
+// The same of an autumn crown's, whose accent is a red as loud as a flag's.
+const float kRust = 0.85;
 
 // The inks of a crown in the light and in the shade. An autumn crown is the
 // accent's, and the rest are the foliage's.
@@ -184,6 +278,8 @@ void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
   light = PrintHue(light, own, kFoliage, kOwnHue);
   shade = PrintHue(shade, own, kFoliage, kOwnHue);
   PrintInk(own, kAccent, stylePrint.x, red, red_shade);
+  red = PrintHue(red, own, kAccent, kRust);
+  red_shade = PrintHue(red_shade, own, kAccent, kRust);
   light = mix(light, red, turned_red);
   shade = mix(shade, red_shade, turned_red);
 }
@@ -204,6 +300,13 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   vec3 key = sun;
   vec3 turned = facing;
   float past = 0.02;
+  float away = distance(at, styleEye);
+  // How far it's drawn as ground, which steep land and the floor of a room
+  // aren't.
+  float level =
+      kind == kLand ? smoothstep(0.6, 0.8, facing.y) * (1.0 - styleIndoors)
+                    : 0.0;
+  vec2 edges = level > 0.0 ? FlatEdges(at.xz) : vec2(0.0);
   if (kind == kFigure) {
     // From the side, which runs the shade down a face and not across it.
     key = normalize(vec3(sun.x, 0.0, sun.z) + 0.75 * vec3(view.x, 0.0, view.z) +
@@ -230,8 +333,11 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       own *= kFresh;
     }
   } else {
-    if (facing.y > 0.75) {
+    if (facing.y > 0.75 && styleIndoors < 0.5) {
       own *= FlatPatch(at.xz);
+    }
+    if (level > 0.0) {
+      own = mix(own, FlatSteps(own, edges, away), level);
     }
     if (Printed()) {
       // The ground is in the light for as long as the sun is up. A moon comes
@@ -248,7 +354,6 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     form -= 0.14 * barkHere.tone * stylePrint.x;
   }
 #endif
-  float away = distance(at, styleEye);
   vec3 light = own * styleLight;
   vec3 shade = own * StyleShade();
   if (Printed()) {
@@ -284,9 +389,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     // A figure takes less of it, and stays readable in the dark.
     light = mix(light, FlatMoonlight(light, at.xz), kind == kFigure ? 0.3 : 1.0);
   }
-  if (kind == kLand && facing.y > 0.6) {
-    vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, away),
-                      smoothstep(0.6, 0.8, facing.y));
+  if (level > 0.0) {
+    vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, edges, away), level);
     light *= ground;
     shade *= ground;
   }
@@ -296,7 +400,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     light *= mix(1.0, min(1.0, kMostMatte / max(most, 1e-3)), dulled);
   }
   shade = mix(shade, light, max(-sheen, 0.0));
-  float open = smoothstep(0.42, 0.58, sunny);
+  shade = FlatShade(shade, light);
+  float open = FlatOpen(sunny);
   float tone = smoothstep(-0.012, 0.012, form) * open;
   // Far off, a hill is one color.
   tone = mix(tone, 0.8, 0.85 * smoothstep(90.0, 260.0, away));
@@ -346,6 +451,7 @@ vec3 FlatLeaf(vec3 own, vec4 stands, vec4 lamps, vec4 snow) {
       FlatCrown(own, light, shade);
     }
   }
+  shade = FlatShade(shade, light);
   float form = stands.x;
   float tone = smoothstep(-0.02, 0.02, form);
   // The leaves on top catch the most light, and those underneath the least.
@@ -389,7 +495,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   if (mass.a < 0.0) {
     return shown;
   }
-  float tone = smoothstep(0.42, 0.58, lightly);
+  float tone = FlatOpen(lightly);
   // A plant among the grass, in its own color.
   if (mass.a > 1.5) {
     vec3 light = mass.rgb * styleLight;
@@ -401,7 +507,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
       light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
       shade = PrintHue(shade, mass.rgb, kFoliage, kOwnHue * leafy);
     }
-    return mix(shade, FlatMoonlight(light, where), tone) +
+    return mix(FlatShade(shade, light), FlatMoonlight(light, where), tone) +
            mass.rgb * FlatGlow(lamps);
   }
   vec3 turf = mass.rgb * FlatPatch(where);
@@ -436,7 +542,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
     }
 #endif
   }
-  return mix(shade, FlatMoonlight(light, where), tone) + own * FlatGlow(lamps);
+  return mix(FlatShade(shade, light), FlatMoonlight(light, where), tone) +
+         own * FlatGlow(lamps);
 }
 
 // `water` is its color lit. Flat steps turn the light on it into shapes, with
@@ -477,6 +584,9 @@ vec3 FlatWater(vec3 water, vec3 at) {
   return mix(stepped, min(styleLight * 1.25 + 0.15, vec3(1.6)), glint);
 }
 
+// How far the lumps of a cloud on the horizon swell from its discs, in radians.
+const float kLumps = 0.034;
+
 // How far a point is from the edge of a stack of discs, under 0 inside. `from`
 // is from the middle of the top one. Those further down are wider, and lean out
 // to one side and the other.
@@ -486,11 +596,40 @@ float FlatStack(vec2 from, float radius) {
   float edge = 1.0;
   for (int i = 0; i < 2; ++i) {
     float lean = (mod(nth, 2.0) - 0.5) * 0.5 * min(nth, 1.0);
-    vec2 out_of = from + vec2(lean * radius, nth * apart);
-    edge = min(edge, length(out_of) - radius * min(1.0 + 0.1 * nth, 1.5));
+    vec2 spreadof = from + vec2(lean * radius, nth * apart);
+    edge = min(edge, length(spreadof) - radius * min(1.0 + 0.1 * nth, 1.5));
     nth += 1.0;
   }
   return edge;
+}
+
+// Up to 1 on the middle of a lump of a cloud, and lower in the creases between,
+// with `around` lumps round the horizon.
+float FlatLumps(vec2 at, float around) {
+  vec2 point = at * around / 6.2831853;
+  vec2 cell = floor(point);
+  float nearest = 1.0;
+  for (int k = 0; k < 9; ++k) {
+    vec2 next = cell + vec2(mod(float(k), 3.0), floor(float(k) / 3.0)) - 1.0;
+    vec2 id = vec2(mod(next.x, around), next.y);
+    vec2 middle = next + 0.2 + 0.6 * vec2(FlatDice(id), FlatDice(id + 17.0));
+    vec2 from = point - middle;
+    nearest = min(nearest, dot(from, from));
+  }
+  return 1.0 - sqrt(nearest);
+}
+
+// Swells the edge of a cloud, `edge` radians away, into lumps of two sizes.
+float FlatBillow(float edge, vec2 at) {
+  if (edge > kLumps) {
+    return edge;
+  }
+  // Inside, away from the outline that the lumps cover.
+  if (edge < 0.0) {
+    return edge - kLumps;
+  }
+  return edge -
+         kLumps * (0.65 * FlatLumps(at, 84.0) + 0.35 * FlatLumps(at, 210.0));
 }
 
 // In radians, how far a point of the sky is from the edge of the nearest
@@ -552,6 +691,9 @@ vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
       cloud.y = min(cloud.y, min(FlatStack(from, radius),
                                  max(abs(from.x) - 0.7 * radius, from.y)));
     }
+    // The foot of a cloud is in the shade from side to side.
+    cloud.y = min(cloud.y, max(cloud.x, at.y - foot - 0.1 * tall));
+    cloud = vec2(FlatBillow(cloud.x, at), FlatBillow(cloud.y, at + moved));
     nearest = min(nearest, max(cloud, foot - vec2(at.y, at.y + moved.y)));
   }
   return nearest;
@@ -575,6 +717,9 @@ void FlatCumulus(vec3 horizon, vec3 clouds, out vec3 bright, out vec3 shade) {
                  smoothstep(0.2, 0.8, StyleLuma(styleLight)));
     shade = mix(bright, styleInks[kShadow], 0.36);
   }
+  // Close to the gray of the ceiling, as far as that has closed.
+  bright = mix(bright, 0.95 * horizon, 0.9 * styleSoft);
+  shade = mix(shade, 0.8 * horizon, 0.9 * styleSoft);
 }
 
 // `clear` is the share of the sky that a ceiling of cloud leaves open.
@@ -632,10 +777,10 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   return color;
 }
 
-// A cumulus over the land, in the tones of the banks. `out_of` is its normal,
+// A cumulus over the land, in the tones of the banks. `spreadof` is its normal,
 // `view` the way to the eye, and `under` a light from below, which the shade
 // takes the most of.
-vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 out_of, vec3 view,
+vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 spreadof, vec3 view,
                vec3 toward) {
   vec3 bright;
   vec3 shade;
@@ -644,7 +789,7 @@ vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 out_of, vec3 view,
   vec2 beside = toward.xz / max(length(toward.xz), 1e-3);
   vec3 light = normalize(vec3(0.8 * beside.x, 0.7, 0.8 * beside.y));
   // The tops alone would be in one tone from above.
-  float lit = dot(normalize(out_of), light) + 0.12 - 0.9 * max(view.y, 0.0);
+  float lit = dot(normalize(spreadof), light) + 0.12 - 0.9 * max(view.y, 0.0);
   float soft = max(fwidth(lit), 1e-4);
   return mix(shade + 0.2 * under, bright + 0.05 * under,
              smoothstep(-soft, soft, lit));

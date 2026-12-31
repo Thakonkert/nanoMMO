@@ -6,7 +6,7 @@ character on their lists for it.
 
 | To | Do this |
 |---|---|
-| Add someone | Click them in the world or their name in the chat, and pick Add to friends, or type their name on the Friends tab of the menu (L) |
+| Add someone | Click them in the world or their name in the chat, and pick Add to friends, or open the Friends tab of the menu (L) and click them in the list of the [players nearby](interface.md#players-nearby) or type their name |
 | See who plays | Open the tab, which has their level and the land they are in, those who play first |
 | Ask a friend something | Click their row, which opens [the menu on a player](chat.md#the-menu-on-a-player). A friend who is offline can be whispered to, and reads it at the next login |
 | Remove them | The same menu |

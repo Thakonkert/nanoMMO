@@ -7,7 +7,7 @@
 
 #include "gtest/gtest.h"
 
-#include "server/net/interest.h"
+#include "server/world/cells.h"
 #include "server/world/drops.h"
 #include "server/world/world.h"
 

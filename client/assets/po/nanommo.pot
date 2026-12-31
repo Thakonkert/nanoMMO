@@ -15,7 +15,7 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 
@@ -48,6 +48,16 @@ msgstr ""
 
 #: client/app/hud.cc
 msgid "Brazier"
+msgstr ""
+
+#. The F key beside a cat or a dog, which its name follows.
+#: client/app/hud.cc
+msgid "Pet"
+msgstr ""
+
+#. The F key beside someone, whose name follows, as "Storyteller".
+#: client/app/hud.cc
+msgid "Talk to"
 msgstr ""
 
 #. $0 is a tool, as "a Pickaxe".
@@ -715,6 +725,14 @@ msgstr ""
 msgid "Friends"
 msgstr ""
 
+#: client/ui/friends_page.cc client/ui/person_menu.cc
+msgid "Add to friends"
+msgstr ""
+
+#: client/ui/friends_page.cc
+msgid "Added"
+msgstr ""
+
 #: client/ui/friends_page.cc
 msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
 msgstr ""
@@ -725,10 +743,6 @@ msgstr ""
 
 #: client/ui/friends_page.cc
 msgid "Name of a player"
-msgstr ""
-
-#: client/ui/friends_page.cc client/ui/person_menu.cc
-msgid "Add to friends"
 msgstr ""
 
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
@@ -1473,7 +1487,7 @@ msgid "Walk there"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Click someone"
+msgid "Click someone, or F beside them"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1988,6 +2002,14 @@ msgstr ""
 msgid "Experience: $0 / $1"
 msgstr ""
 
+#: client/ui/players_near.cc
+msgid "Players nearby"
+msgstr ""
+
+#: client/ui/players_near.cc
+msgid "There's nobody around right now. A town is a good place to meet others."
+msgstr ""
+
 #: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
@@ -2340,7 +2362,11 @@ msgid "Drag it to the bar, or press a number to put it there."
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "You're in no party. Asking someone starts one."
+msgid "Ask them to join"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Asked"
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2352,7 +2378,15 @@ msgid "Someone playing here"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Ask them to join"
+msgid "You're in no party. Asking someone starts one."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "You see the health of the others, and where they are on the map."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "You share one copy of a dungeon."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2365,6 +2399,18 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Found the guild"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "A line that starts with /g goes to all members, wherever they are."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "All members can put gold in the bank, and the leader takes it out."
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "The leader can take the guild to war with another one, with /war and its name."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2420,6 +2466,10 @@ msgid "on its way"
 msgstr ""
 
 #: client/ui/social_page.cc
+msgid "Ask them in"
+msgstr ""
+
+#: client/ui/social_page.cc
 msgid "Make an officer"
 msgstr ""
 
@@ -2429,10 +2479,6 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Remove from the guild"
-msgstr ""
-
-#: client/ui/social_page.cc
-msgid "Ask them in"
 msgstr ""
 
 #: client/ui/talk_window.cc
@@ -2838,7 +2884,7 @@ msgstr ""
 msgid "You're talking too fast, so nobody heard that."
 msgstr ""
 
-#: server/net/chat_service.cc server/net/guild_service.cc server/world/guilds.cc
+#: server/net/chat_service.cc server/net/guild_service.cc server/storage/guilds.cc
 msgid "You're in no guild."
 msgstr ""
 
@@ -3108,6 +3154,114 @@ msgstr[1] ""
 msgid "They're on your friends list already."
 msgstr ""
 
+#: server/storage/guilds.cc
+msgid "Your guild is at war already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "$0 is at war already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "They're not in your guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Guild names are 3 to 24 characters long."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Guild names are letters, with one space between words."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's a guild called that in $0 already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "You're in a guild already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only officers and the leader can ask someone in."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "They've been asked to join a guild."
+msgstr ""
+
+#: server/storage/guilds.cc server/world/parties.cc
+msgid "Nobody's asked you, or it's run out."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "That guild is gone."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "$0 is full."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "The leader makes members officers, and officers members."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader changes ranks."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "To go, leave the guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "The leader removes officers and members, and officers members."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Nobody's removed from a guild at war until the war's over."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader disbands the guild."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "A guild at war can't be disbanded until the war's over."
+msgstr ""
+
+#: server/storage/guilds.cc server/world/bags.cc
+msgid "Say how much gold."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes gold out of the bank."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's $0 in the bank."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Only the leader takes the guild to war."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "There's no guild called $0 in $1."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Your guild can't go to war with itself."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "You've asked $0 already."
+msgstr ""
+
+#: server/storage/guilds.cc
+msgid "Nobody leaves a guild at war until the war's over."
+msgstr ""
+
 #: server/world/bags.cc
 msgid "You can't, while it's offered in your trade."
 msgstr ""
@@ -3172,10 +3326,6 @@ msgstr ""
 
 #: server/world/bags.cc
 msgid "A delivery from the webshop, $0, for $1."
-msgstr ""
-
-#: server/world/bags.cc server/world/guilds.cc
-msgid "Say how much gold."
 msgstr ""
 
 #: server/world/bags.cc
@@ -3324,110 +3474,6 @@ msgstr ""
 
 #: server/world/dueling.cc
 msgid "You went too far from the flag."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Your guild is at war already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "$0 is at war already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "They're not in your guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Guild names are 3 to 24 characters long."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Guild names are letters, with one space between words."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's a guild called that in $0 already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "You're in a guild already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only officers and the leader can ask someone in."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "They've been asked to join a guild."
-msgstr ""
-
-#: server/world/guilds.cc server/world/parties.cc
-msgid "Nobody's asked you, or it's run out."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "That guild is gone."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "$0 is full."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "The leader makes members officers, and officers members."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader changes ranks."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "To go, leave the guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "The leader removes officers and members, and officers members."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Nobody's removed from a guild at war until the war's over."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader disbands the guild."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "A guild at war can't be disbanded until the war's over."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader takes gold out of the bank."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's $0 in the bank."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Only the leader takes the guild to war."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "There's no guild called $0 in $1."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Your guild can't go to war with itself."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "You've asked $0 already."
-msgstr ""
-
-#: server/world/guilds.cc
-msgid "Nobody leaves a guild at war until the war's over."
 msgstr ""
 
 #: server/world/inventory.cc
@@ -5391,6 +5437,132 @@ msgstr ""
 msgctxt "item 78"
 msgid "a Linen Shirt"
 msgid_plural "$0 Linen Shirts"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "Shopkeeper's Apron"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "a Shopkeeper's Apron"
+msgid_plural "$0 Shopkeeper's Aprons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "Healer's Robe"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "a Healer's Robe"
+msgid_plural "$0 Healer's Robes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "Scholar's Gown"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "a Scholar's Gown"
+msgid_plural "$0 Scholar's Gowns"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "Storyteller's Gown"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "a Storyteller's Gown"
+msgid_plural "$0 Storyteller's Gowns"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "Steward's Doublet"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "a Steward's Doublet"
+msgid_plural "$0 Steward's Doublets"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "Straw Hat"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "a Straw Hat"
+msgid_plural "$0 Straw Hats"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "Feathered Hat"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "a Feathered Hat"
+msgid_plural "$0 Feathered Hats"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "Scholar's Cap"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "a Scholar's Cap"
+msgid_plural "$0 Scholar's Caps"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "Wool Smock"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "a Wool Smock"
+msgid_plural "$0 Wool Smocks"
 msgstr[0] ""
 msgstr[1] ""
 

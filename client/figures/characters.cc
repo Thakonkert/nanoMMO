@@ -487,6 +487,17 @@ const Characters::Hair* Characters::HairOf(const Character& character,
   return &hair;
 }
 
+bool Characters::GrowNext() const {
+  const Character& first = characters_.front();
+  for (int style = 0; style < figures_.hairs_size(); ++style) {
+    if (figures_.hairs(style).has_locks() &&
+        !first.hairs.contains({style, 0})) {
+      return HairOf(first, style, 0) != nullptr;
+    }
+  }
+  return false;
+}
+
 const Mesh* Characters::FaceOn(const Character& character,
                                const FacePick& pick) const {
   if (!character.dressed || (pick.eyes < 0 && pick.mouth < 0)) {

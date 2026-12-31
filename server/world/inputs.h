@@ -38,6 +38,10 @@ class Inputs {
   /// Queues a numbered input. Others apply at once, unless there is a queue.
   void Take(World& land, uint32_t id, const protocol::Input& input);
 
+  /// World::WalkTo(). While movement keys from before it are held or queued,
+  /// which would cancel the walk, it waits for the next numbered input.
+  void WalkTo(World& land, uint32_t id, Position to);
+
   void Apply(const std::function<World*(uint32_t)>& land_of);
 
   std::optional<uint32_t> acked(uint32_t id) const;
@@ -52,7 +56,14 @@ class Inputs {
     int dry = 0;
   };
 
+  struct Walk {
+    Position to;
+    /// Sequence of the last input from before it.
+    uint32_t after = 0;
+  };
+
   std::map<uint32_t, std::deque<protocol::Input>> queued_;
+  std::map<uint32_t, Walk> walks_;
   std::map<uint32_t, uint32_t> acked_;
   std::map<uint32_t, Steady> steady_;
 };

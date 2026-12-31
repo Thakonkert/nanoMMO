@@ -18,8 +18,6 @@
 #include "client/cinematics/cinema.h"
 #include "client/figures/animator.h"
 #include "client/figures/attention.h"
-#include "client/figures/bubbles.h"
-#include "client/figures/combat_text.h"
 #include "client/figures/footing.h"
 #include "client/figures/telegraphs.h"
 #include "client/net/interpolation.h"
@@ -34,9 +32,7 @@
 #include "client/platform/page_storage.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"
-#include "client/render/cursor.h"
 #include "client/render/graphics.h"
-#include "client/render/loading.h"
 #include "client/render/login_scene.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
@@ -44,11 +40,15 @@
 #include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
 #include "client/ui/announcements.h"
+#include "client/ui/bubbles.h"
 #include "client/ui/cinema_screen.h"
+#include "client/ui/combat_text.h"
+#include "client/ui/cursor.h"
 #include "client/ui/death_screen.h"
 #include "client/ui/gui.h"
 #include "client/ui/hotbar.h"
 #include "client/ui/layout.h"
+#include "client/ui/loading.h"
 #include "client/ui/login_screen.h"
 #include "client/ui/looks/crystal.h"
 #include "client/ui/nerd_window.h"
@@ -226,6 +226,8 @@ class App {
   void PickUp(bool all);
   /// The clicked plant or crystal, once it's in reach.
   void ReachForNode(Link& connection);
+  /// Opens the window of an NPC, or walks to an animal to pet it.
+  void Greet(Link& connection, const Figure& npc);
   void WalkToAnimal(Link& connection, const Figure& animal);
   void ReachForAnimal(Link& connection);
   void Harvest(Link& connection, uint32_t node);
@@ -244,9 +246,12 @@ class App {
   void DrawTouchControls(float dash_cooling) const;
   /// Nameplates, speech bubbles, damage numbers and names of drops.
   void DrawOverWorld(Link& connection, const Terrain& terrain);
-  /// Gates, standing glass, devices of a dungeon, drops, and plants and
+  /// Gates, standing glass, devices of a dungeon, drops, NPCs, and plants and
   /// crystals share the F key, in this order.
   void OfferKey(Link& connection, const Terrain& terrain);
+  /// The NPC beside you for the F key. Null in a fight, in a conversation and
+  /// with drops in reach.
+  const Figure* NpcBeside() const;
   /// The progress of a harvest, or the name of the nearest plant or crystal
   /// with the F key. Returns its ResourceNode id, 0 if none.
   uint32_t OfferHarvest(Link& connection, bool pressed);
@@ -364,6 +369,8 @@ class App {
   // The own player is alive and too deep to stand.
   bool swims_ = false;
   bool sits_ = false;
+  /// The server walks the player to a place or a target.
+  bool led_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
   ViewerWindow viewer_window_;
