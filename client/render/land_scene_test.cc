@@ -47,6 +47,10 @@ class LandSceneTest : public testing::Test {
                                         nanommo::Window::Visibility::kHidden)),
         target_(kSide, kSide) {
     content_.world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+    Start();
+  }
+
+  void Start() {
     renderer_ = std::make_unique<nanommo::Renderer>(content_);
     renderer_->set_wall_clock(1e6);
     renderer_->set_adjust(
@@ -237,6 +241,36 @@ TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
     plunges += scene.plunges().size();
   }
   EXPECT_EQ(renderer_->plunges().size(), plunges);
+}
+
+TEST_F(LandSceneTest, LightsAFigureInAHallByItsTorchesAtNight) {
+  constexpr float kAlong = -172.0f;
+  constexpr int kChest = 5;
+  content_ = *nanommo::ReadContent(NANOMMO_CONTENT);
+  Start();
+  Night(true);
+  const int land = nanommo::LandNamed("Candlemere");
+  const float floor = Land(land).Height(-17.0f, kAlong);
+  const View hall{{-20.0f, floor + 2.2f, kAlong},
+                  {-17.0f, floor + 1.2f, kAlong}};
+  renderer_->set_terrain(Land(land), land);
+  Draw(hall);
+  renderer_->Animate(2.0f);
+  nanommo::Figure figure;
+  figure.id = 1;
+  figure.position = {hall.to.x, floor, hall.to.z};
+  renderer_->set_figures({figure});
+  const std::vector<Color> picture = Picture(hall);
+
+  int red = 0;
+  int blue = 0;
+  for (int y = kSide / 2 - kChest; y < kSide / 2 + kChest; ++y) {
+    for (int x = kSide / 2 - kChest; x < kSide / 2 + kChest; ++x) {
+      red += picture[y * kSide + x].r;
+      blue += picture[y * kSide + x].b;
+    }
+  }
+  EXPECT_GT(red, blue * 3 / 2);
 }
 
 TEST_F(LandSceneTest, GivesSkillsTheStoneOfASquareAndTheTurfBesideIt) {

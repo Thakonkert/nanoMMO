@@ -416,6 +416,8 @@ class Renderer {
   std::vector<Shader> FrameShaders() const;
   /// Sets the uniforms that stay the same for the whole frame.
   void ShadeFrame(const RenderFrame& frame) const;
+  /// Those in another light than the frame, such as the torches of a room.
+  void LightFigures(const Atmosphere& atmosphere) const;
   void CastLights(const RenderFrame& frame) const;
   void ShadeByClouds(const RenderFrame& frame,
                      std::span<const Shader> shaders) const;

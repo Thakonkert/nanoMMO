@@ -87,6 +87,10 @@ float HighSun(const Atmosphere& atmosphere);
 /// shadow ink at other hours.
 std::array<float, 3> StoneInk(const Atmosphere& atmosphere);
 
+/// Sets the light of style.glsl alone, for what stands in another light than
+/// the rest of the frame.
+void LightStyle(Shader shader, const Atmosphere& atmosphere);
+
 /// Sets the uniforms of style.glsl.
 void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
                 const Camera3D& camera, float clock);

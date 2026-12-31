@@ -827,10 +827,17 @@ void LandScene::CastleLights(const Atmosphere& atmosphere, Vector3 target,
 Atmosphere LandScene::Indoors(Atmosphere atmosphere) const {
   constexpr float kAmbient = 0.42f;
   constexpr float kSun = 0.15f;
-  constexpr std::array<float, 3> kTorches{0.66f, 0.43f, 0.26f};
+  constexpr std::array<float, 3> kTorches{0.86f, 0.57f, 0.35f};
   for (std::size_t c = 0; c < atmosphere.ambient.size(); ++c) {
-    atmosphere.ambient[c] *= std::lerp(1.0f, kAmbient, indoors_);
-    atmosphere.ambient[c] += indoors_ * torchlit_ * kTorches[c];
+    const float sky =
+        atmosphere.ambient[c] * std::lerp(1.0f, kAmbient, indoors_);
+    const float torches = indoors_ * torchlit_ * kTorches[c];
+    const float whole = sky + torches;
+    // The tints of the sky and the ground are not for the torches.
+    for (auto* tint : {&atmosphere.sky_tint, &atmosphere.ground_tint}) {
+      (*tint)[c] = whole > 0.0f ? ((*tint)[c] * sky + torches) / whole : 0.0f;
+    }
+    atmosphere.ambient[c] = whole;
   }
   for (float& light : atmosphere.sunlight) {
     light *= std::lerp(1.0f, kSun, indoors_);
