@@ -7,14 +7,17 @@
 #include <cstdint>
 #include <iterator>
 #include <numbers>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include <raymath.h>
 
 #include "client/scenery/furniture.h"
+#include "client/scenery/hangings.h"
 #include "client/scenery/palisade.h"
 #include "common/content/buildings.h"
+#include "common/content/furniture.h"
 
 namespace nanommo {
 
@@ -1230,13 +1233,18 @@ class HouseBuilder {
     const float in_z = floor.half_z - HouseRoom::kWall;
     if (ground) {
       Boards(in_x, in_z, boards + 0.007f, wood);
-      if (const auto own = RoomOf(placed_.building, placed_.quirks)) {
-        AddFurniture(carpenter_, *own, storeys_[0].openings,
-                     {.trade = house_.sign(),
-                      .wood = Shade(wood, 0.95f),
-                      .cloth = paint_,
-                      .floor = kFloor});
-      }
+    }
+    const RoomStyle style = {
+        .trade = ground ? house_.sign() : world::TRADE_NONE,
+        .home = HomeOf(placed_.quirks, level),
+        .wood = Shade(wood, 0.95f),
+        .stone = house_.stone() != 0 ? ColorOf(house_.stone()) : kFootings,
+        .cloth = paint_,
+        .floor = ground ? kFloor : boards,
+        .ceiling = ceiling - (ground ? kFloor : boards)};
+    const std::optional<HouseRoom> own = Furnished(floor, level);
+    if (own) {
+      AddFurniture(carpenter_, *own, storeys_[level].openings, style);
     }
     // Beams under the ceiling, with a lamp from one or two of them.
     constexpr float kBeam = 0.12f;
@@ -1255,12 +1263,35 @@ class HouseBuilder {
                          .walls_alone = !ground});
       }
     }
+    if (own) {
+      for (int quarter = 0; quarter < 4; ++quarter) {
+        parts_.Begin(ground ? PartOf(quarter) : HousePart::kShell);
+        const auto& openings = storeys_[level].openings.at(quarter);
+        HangOnWall(carpenter_, *own, quarter, openings, style);
+        HangCurtains(carpenter_, *own, quarter, openings, style);
+      }
+    }
     parts_.Begin(ground ? HousePart::kCeiling : HousePart::kShell);
+    if (own && ground) {
+      HangFromBeam(carpenter_, *own, pair ? aside : 0.0f, ceiling - kBeam,
+                   style);
+    }
     room.AddCeiling(parts_.inside, Shade(plaster, 0.92f));
     for (const float x : {-aside, 0.0f, aside}) {
       carpenter_.Box(parts_.inside, {x - 0.07f, ceiling - kBeam, -in_z},
                      {x + 0.07f, ceiling + 0.02f, in_z}, Shade(beams_, 1.05f));
     }
+  }
+
+  // The room of a storey with what stands in it. None for a ground floor that
+  // nobody can enter.
+  std::optional<HouseRoom> Furnished(const Floor& floor, int level) const {
+    if (level == 0) {
+      return RoomOf(placed_.building, placed_.quirks);
+    }
+    HouseRoom room{.half_x = floor.half_x, .half_z = floor.half_z};
+    room.furniture = UpstairsOf(room, placed_.quirks, level);
+    return room;
   }
 
   // The plate on a wall and the posts at its ends, which are its edges once the

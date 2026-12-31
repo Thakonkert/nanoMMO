@@ -58,6 +58,8 @@ void AddBooks(const WallSpot& spot, std::vector<Face>& faces, float wide,
               float room);
 /// Books that lie on one another.
 void AddPile(const WallSpot& spot, std::vector<Face>& faces, int count);
+/// It lies open, with its spine out of the wall.
+void AddOpenBook(const WallSpot& spot, std::vector<Face>& faces, Color cover);
 void AddBottle(const WallSpot& spot, std::vector<Face>& faces, float tall);
 void AddLoaf(const WallSpot& spot, std::vector<Face>& faces, float radius);
 /// Two boots, with their toes out of the wall.
@@ -68,6 +70,12 @@ void AddMug(const WallSpot& spot, std::vector<Face>& faces);
 /// It lies on its side along the wall.
 void AddFish(const WallSpot& spot, std::vector<Face>& faces, float half);
 void AddCandle(const WallSpot& spot, std::vector<Face>& faces);
+/// In a clay pot, `tall` with its leaves.
+void AddPotPlant(const WallSpot& spot, std::vector<Face>& faces, float radius,
+                 float tall);
+/// Split wood in rows along the wall, up to `high`.
+void AddLogs(const WallSpot& spot, std::vector<Face>& faces, float half,
+             float deep, float high);
 
 }  // namespace nanommo
 

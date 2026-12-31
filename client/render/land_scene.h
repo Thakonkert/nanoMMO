@@ -377,6 +377,8 @@ class LandScene {
   std::vector<Cube> stones_;
   std::vector<Chimney> chimneys_;
   std::vector<Flame> flames_;
+  /// In the houses, behind their windows.
+  std::vector<Flame> hearths_;
 
   /// Campfires without flicker.
   std::vector<PointLight> fires_;

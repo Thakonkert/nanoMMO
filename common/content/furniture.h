@@ -9,21 +9,42 @@
 
 namespace nanommo {
 
+/// What a room without a trade is for.
+enum class Home : uint8_t {
+  kCottage,
+  kKitchen,
+  kStudy,
+  kWeaver,
+  kParlor,
+  kNursery,
+  kGarden,
+  kBedroom,
+  kStore
+};
+
+/// Of a storey, counted from 0 at the ground. Bedrooms and stores are upstairs,
+/// and rooms with a hearth on the ground.
+Home HomeOf(uint32_t quirks, int storey);
+
 /// Furniture for the size and the door of a room. A house without a trade is a
 /// home, one of several by its quirks. The server and the clients place it
 /// alike, since bodies walk around it.
 ///
 /// ```
 ///   +--------------------+
-///   | shelf  chest shelf |   back
-///   | bed   +------+     |
+///   | bed   chest  hearth|   back
+///   |       +------+     |
 ///   |  far  | free | near|   `far` is the side away from the door
 ///   |       +-+  +-+     |
-///   | table   |  |       |
-///   +---------+--+-------+
+///   | table   |  | plant |
+///   +---------+--+-------+   front
 /// ```
 std::vector<Furniture> FurnitureOf(const HouseRoom& room, world::Trade trade,
                                    uint32_t quirks);
+
+/// For a storey that is seen through its windows alone. It has no door.
+std::vector<Furniture> UpstairsOf(const HouseRoom& room, uint32_t quirks,
+                                  int storey);
 
 }  // namespace nanommo
 

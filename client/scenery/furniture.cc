@@ -8,8 +8,11 @@
 
 #include <raymath.h>
 
+#include "client/scenery/hearths.h"
+#include "client/scenery/joinery.h"
 #include "client/scenery/shapes.h"
 #include "client/scenery/wares.h"
+#include "client/scenery/weaving.h"
 
 namespace nanommo {
 
@@ -30,11 +33,11 @@ constexpr float kUnder = 0.08f;
 
 class FurnitureBuilder {
  public:
-  FurnitureBuilder(const Carpenter& carpenter, std::vector<Face>& faces,
-                   const Furniture& piece, const RoomStyle& style, float high,
-                   int index)
+  FurnitureBuilder(Carpenter& carpenter, const Furniture& piece,
+                   const RoomStyle& style, float high, int index)
       : carpenter_(carpenter),
-        faces_(faces),
+        parts_(carpenter.parts()),
+        faces_(parts_.inside),
         style_(style),
         piece_(piece),
         half_(piece.half_wide),
@@ -78,10 +81,70 @@ class FurnitureBuilder {
       case Kind::kRug:
         Rug();
         break;
+      case Kind::kHearth:
+        AddFireplace(spot_, parts_, Size(),
+                     {.use = UseOfFire(),
+                      .ceiling = style_.ceiling,
+                      .stone = style_.stone,
+                      .wood = wood_});
+        break;
+      case Kind::kWardrobe:
+        AddWardrobe(spot_, faces_, Size(), wood_, Painted());
+        break;
+      case Kind::kDresser:
+        AddDresser(spot_, faces_, Size(), wood_, Painted());
+        break;
+      case Kind::kDesk:
+        AddDesk(spot_, faces_, Size(), wood_, style_.cloth);
+        break;
+      case Kind::kBunk:
+        AddBunk(spot_, faces_, Size(), wood_, style_.cloth);
+        break;
+      case Kind::kCradle:
+        AddCradle(spot_, faces_, Size(), wood_, style_.cloth);
+        break;
+      case Kind::kLoom:
+        AddLoom(spot_, faces_, Size(), wood_, style_.cloth);
+        break;
+      case Kind::kWheel:
+        AddSpinningWheel(spot_, faces_, Size(), wood_, kLinen);
+        break;
+      case Kind::kBench:
+        AddBench(spot_, faces_, Size(), wood_, style_.cloth);
+        break;
+      case Kind::kPlant:
+        AddPotPlant(spot_.Beside(0.0f, 0.0f, half_, 1), faces_, 0.85f * half_,
+                    high_ * (0.8f + 0.2f * spot_.Dice(0, 9)));
+        break;
+      case Kind::kLogs:
+        AddLogs(spot_, faces_, half_, deep_ - 0.02f, high_);
+        break;
     }
   }
 
  private:
+  PieceSize Size() const {
+    return {.half = half_, .deep = deep_, .high = high_};
+  }
+
+  // Of cupboards, whose panels some houses paint like their door.
+  Color Painted() const {
+    return spot_.Dice(0, 10) < 0.6f ? ColorLerp(style_.cloth, kLinen, 0.12f)
+                                    : Shade(wood_, 1.25f);
+  }
+
+  HearthUse UseOfFire() const {
+    switch (style_.trade) {
+      case world::TRADE_HAMMER:
+        return HearthUse::kForge;
+      case world::TRADE_NONE:
+        return style_.home == Home::kParlor ? HearthUse::kWarmth
+                                            : HearthUse::kCooking;
+      default:
+        return HearthUse::kCooking;
+    }
+  }
+
   // The middle of the back, on the floor.
   Vector3 Back() const {
     const auto [half_x, half_z] = piece_.Half();
@@ -140,16 +203,47 @@ class FurnitureBuilder {
         AddBooks(spot_.Beside(-half, y, 0.03f, row), faces_, 2.0f * half, room);
         break;
       default:
-        // One board of books among the crockery of a home.
-        if (style_.trade == world::TRADE_NONE && row == 1) {
-          AddBooks(spot_.Beside(-half, y, 0.03f, row), faces_, 2.0f * half,
-                   room);
+        if (style_.trade == world::TRADE_NONE &&
+            GoodsOfHome(half, y, room, row)) {
           break;
         }
         Row(half, y, z, 0.21f, row,
             [&](const WallSpot& at) { AddCrockery(at, faces_); });
         break;
     }
+  }
+
+  // On the boards of a home. False where its crockery goes.
+  bool GoodsOfHome(float half, float y, float room, int row) {
+    const float z = 0.55f * deep_;
+    // Books among the crockery, and nothing else in a study.
+    if (style_.home == Home::kStudy ? row != 3 : row == 1) {
+      AddBooks(spot_.Beside(-half, y, 0.03f, row), faces_, 2.0f * half, room);
+      return true;
+    }
+    if (style_.home == Home::kWeaver) {
+      const std::array<Color, 4> dyes = {style_.cloth, kLinen, kGilt,
+                                         ColorLerp(style_.cloth, kLinen, 0.5f)};
+      Row(half, y, z, 0.2f, row, [&](const WallSpot& at) {
+        const auto dye = static_cast<std::size_t>(3.99f * at.Dice(0, 5));
+        for (int fold = 0; fold < 4; ++fold) {
+          const float low = 0.05f * static_cast<float>(fold);
+          at.Box(
+              faces_, {-0.085f, low, -0.11f},
+              {0.085f, low + 0.044f, 0.11f - 0.01f * static_cast<float>(fold)},
+              dyes.at((dye + static_cast<std::size_t>(fold / 2)) %
+                      dyes.size()));
+        }
+      });
+      return true;
+    }
+    if (style_.home == Home::kGarden && row % 2 == 0) {
+      Row(half, y, z, 0.24f, row, [&](const WallSpot& at) {
+        AddPotPlant(at, faces_, 0.085f, 0.9f * room);
+      });
+      return true;
+    }
+    return false;
   }
 
   void Shelf() {
@@ -283,7 +377,8 @@ class FurnitureBuilder {
       case world::TRADE_BOOK:
         AddPile(spot_.Beside(left, high_, 0.45f * edge, 1), faces_, 5);
         AddPile(spot_.Beside(right + 0.12f, high_, 0.35f * edge, 2), faces_, 3);
-        OpenBook(spot_.Beside(0.15f * half_, high_, 0.72f * edge, 3));
+        AddOpenBook(spot_.Beside(0.15f * half_, high_, 0.72f * edge, 3), faces_,
+                    style_.cloth);
         break;
       case world::TRADE_BOOT:
         AddBoots(spot_.Beside(left, high_, 0.25f * edge, 1), faces_);
@@ -295,21 +390,6 @@ class FurnitureBuilder {
         AddLoaf(spot_.Beside(right - 0.12f, high_, 0.42f * edge, 3), faces_,
                 0.1f);
         break;
-    }
-  }
-
-  void OpenBook(const WallSpot& at) {
-    for (const float hand : {-1.0f, 1.0f}) {
-      const auto page = [&](float drop, float grow) {
-        return std::vector<Vector3>{
-            at.At(0.0f, 0.015f + drop, -0.1f - grow),
-            at.At(hand * (0.15f + grow), 0.03f + drop, -0.1f - grow),
-            at.At(hand * (0.15f + grow), 0.03f + drop, 0.1f + grow),
-            at.At(0.0f, 0.015f + drop, 0.1f + grow)};
-      };
-      AddSolid(faces_, page(-0.012f, 0.012f), page(0.0f, 0.012f), style_.cloth,
-               style_.cloth);
-      AddSolid(faces_, page(0.0f, 0.0f), page(0.014f, 0.0f), kLinen, kLinen);
     }
   }
 
@@ -333,8 +413,9 @@ class FurnitureBuilder {
            Shade(wood_, 0.85f));
     across(along(end, 1.0f - end), 0.32f, 0.44f, 0.05f, deep_ - 0.05f, kLinen);
     // The blanket hangs over the side, turned back under the pillow.
-    across(along(end + 0.01f, 0.66f), 0.27f, 0.475f, 0.045f, deep_ - 0.015f,
-           style_.cloth);
+    const Vector2 blanket = along(end + 0.01f, 0.66f);
+    AddQuilt(spot_, faces_, {blanket.x, 0.27f, 0.045f},
+             {blanket.y, 0.475f, deep_ - 0.015f}, style_.cloth);
     across(along(0.66f, 0.74f), 0.27f, 0.485f, 0.045f, deep_ - 0.01f,
            Shade(kLinen, 0.9f));
     const Vector2 pillow = along(0.79f, 0.95f);
@@ -493,6 +574,7 @@ class FurnitureBuilder {
   }
 
   const Carpenter& carpenter_;
+  BuiltParts& parts_;
   std::vector<Face>& faces_;
   const RoomStyle& style_;
   const Furniture& piece_;
@@ -525,16 +607,19 @@ float SillOver(const Furniture& piece,
 
 }  // namespace
 
+float HighOf(const Furniture& piece, const std::vector<WallOpening>& openings,
+             const RoomStyle& style) {
+  return std::min(piece.high, SillOver(piece, openings) - style.floor - kUnder);
+}
+
 void AddFurniture(Carpenter& carpenter, const HouseRoom& room,
                   const std::array<std::vector<WallOpening>, 4>& openings,
                   const RoomStyle& style) {
   int index = 0;
   for (const Furniture& piece : room.furniture) {
-    const float sill =
-        SillOver(piece, openings.at(static_cast<std::size_t>(piece.wall)));
-    FurnitureBuilder(carpenter, carpenter.parts().inside, piece, style,
-                     std::min(piece.high, sill - style.floor - kUnder), index++)
-        .Build();
+    const float high =
+        HighOf(piece, openings.at(static_cast<std::size_t>(piece.wall)), style);
+    FurnitureBuilder(carpenter, piece, style, high, index++).Build();
   }
 }
 

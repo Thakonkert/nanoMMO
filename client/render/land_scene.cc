@@ -53,6 +53,8 @@ constexpr float kFallReach = 12.0f;
 constexpr float kFireTall = 3.0f;
 /// Meters. Draw distance of small castle details, in the view and in shadows.
 constexpr float kCastleFine = 95.0f;
+// Where the panes of a window hide the room behind them.
+constexpr float kHearthsFar = 37.0f;
 constexpr float kCastleShadesFine = 30.0f;
 
 // Draw distance of fine town details in meters.
@@ -234,6 +236,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   for (const Raised& piece : town.pieces) {
     std::ranges::copy(piece.parts.lights, std::back_inserter(still));
     std::ranges::copy(piece.parts.doors, std::back_inserter(doors));
+    std::ranges::copy(piece.parts.flames, std::back_inserter(hearths_));
   }
   const Lamplight lamplight(town.pieces, still);
   if (own.has_canyons()) {
@@ -1520,6 +1523,11 @@ void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
   for (const Flame& flame : flames_) {
     if (Vector3Distance(flame.at, frame.camera.position) <
         frame.atmosphere.fog_far) {
+      fires.Add(flame);
+    }
+  }
+  for (const Flame& flame : hearths_) {
+    if (Vector3Distance(flame.at, frame.camera.position) < kHearthsFar) {
       fires.Add(flame);
     }
   }

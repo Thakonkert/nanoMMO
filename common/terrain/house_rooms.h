@@ -22,7 +22,18 @@ struct Furniture {
     kBarrel,
     kSack,
     kAnvil,
-    kRug
+    kRug,
+    kHearth,
+    kWardrobe,
+    kDresser,
+    kDesk,
+    kBunk,
+    kCradle,
+    kLoom,
+    kWheel,
+    kBench,
+    kPlant,
+    kLogs
   };
   /// Quarter turns from the front by way of the right.
   enum class Wall : uint8_t { kFront, kRight, kBack, kLeft };
