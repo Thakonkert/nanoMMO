@@ -1,4 +1,4 @@
-#include "client/figures/combat_text.h"
+#include "client/ui/combat_text.h"
 
 #include <algorithm>
 #include <array>
@@ -14,11 +14,11 @@
 #include <raymath.h>
 #include "absl/strings/substitute.h"
 
-#include "client/figures/nameplates.h"
 #include "client/i18n/translations.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/nameplates.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {

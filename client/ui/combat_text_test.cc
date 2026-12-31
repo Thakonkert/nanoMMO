@@ -1,4 +1,4 @@
-#include "client/figures/combat_text.h"
+#include "client/ui/combat_text.h"
 
 #include <cstdint>
 

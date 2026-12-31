@@ -15,7 +15,7 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 

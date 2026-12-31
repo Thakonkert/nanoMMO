@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_RENDER_CURSOR_H_
-#define NANOMMO_CLIENT_RENDER_CURSOR_H_
+#ifndef NANOMMO_CLIENT_UI_CURSOR_H_
+#define NANOMMO_CLIENT_UI_CURSOR_H_
 
 #include <array>
 #include <optional>
@@ -45,4 +45,4 @@ class Cursor {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_CLIENT_RENDER_CURSOR_H_
+#endif  // NANOMMO_CLIENT_UI_CURSOR_H_

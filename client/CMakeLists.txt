@@ -23,7 +23,7 @@ add_library(nanommo_client_core
   render/offscreen.cc render/targets.cc render/finish.cc render/portrait.cc render/skill_preview.cc figures/item_previews.cc render/postprocess.cc
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
   render/camera.cc render/parting.cc render/house_cut.cc render/rock_cut.cc render/render_frame.cc render/land_scene.cc platform/input.cc platform/device.cc platform/touch.cc platform/double_tap.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/page_keys.cc platform/text_bar.cc net/local_connection.cc net/rehearsal.cc net/viewer.cc net/inbox.cc
-  ui/login_screen.cc ui/credits.cc ui/drop_names.cc ui/node_name.cc figures/nameplates.cc figures/combat_text.cc figures/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
+  ui/login_screen.cc ui/credits.cc ui/drop_names.cc ui/node_name.cc ui/nameplates.cc ui/combat_text.cc ui/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
   ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/party_window.cc ui/person_menu.cc ui/pop_menu.cc ui/nerd_window.cc ui/viewer_window.cc ui/craft_window.cc ui/skills_window.cc net/round_trip.cc net/prediction.cc
   net/interpolation.cc net/slow_time.cc
   net/strolls.cc
@@ -39,8 +39,8 @@ add_library(nanommo_client_core
   scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/shades.cc scenery/castle/stones.cc scenery/castle/statue.cc scenery/castle/hearth.cc scenery/castle/atrium.cc scenery/castle/towers.cc scenery/castle/walls.cc
   scenery/carpentry.cc scenery/room_walls.cc scenery/doors.cc scenery/fountain.cc scenery/spills.cc scenery/automatons.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
   scenery/lobby.cc
-  render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc scenery/canyon_fires.cc
-  scenery/canyons.cc scenery/daises.cc ui/death_screen.cc ui/key_prompt.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/cube_batch.cc render/body_batch.cc render/land_set.cc render/wires.cc render/standing_glass.cc render/tally.cc render/cursor.cc ui/map.cc
+  ui/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc scenery/canyon_fires.cc
+  scenery/canyons.cc scenery/daises.cc ui/death_screen.cc ui/key_prompt.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/cube_batch.cc render/body_batch.cc render/land_set.cc render/wires.cc render/standing_glass.cc render/tally.cc ui/cursor.cc ui/map.cc
   render/style.cc render/graphics.cc platform/machine.cc platform/page_storage.cc render/instances.cc
   ui/looks/carve.cc ui/looks/castle_print.cc ui/looks/chart.cc ui/looks/crystal.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc ui/looks/scroll.cc ui/looks/town_print.cc ui/looks/woodblock.cc
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/pointers.cc ui/looks/sight.cc
@@ -332,10 +332,10 @@ add_executable(nanommo_client_tests
   figures/figures_test.cc figures/shells_test.cc figures/outfits_test.cc render/camera_test.cc render/parting_test.cc render/house_cut_test.cc render/rock_cut_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
   sound/bones_test.cc sound/jukebox_test.cc sound/score_test.cc sound/sound_test.cc sound/strikes_test.cc sound/impacts_test.cc sound/pyrotechnics_test.cc sound/collapse_test.cc sound/devices_test.cc sound/takes_test.cc sound/mixer_test.cc sound/recordings_test.cc sound/soundboard_test.cc ui/settings_test.cc ui/bag_window_test.cc
   scenery/castle/castle_test.cc scenery/castle/worn_floor_test.cc scenery/castle/shades_test.cc scenery/castle/court_trees_test.cc scenery/castle/ivy_test.cc scenery/castle/atrium_test.cc figures/emblems_test.cc
-  ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/head_test.cc figures/face_test.cc figures/fingers_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc ui/character_screen_test.cc
+  ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/head_test.cc figures/face_test.cc figures/fingers_test.cc ui/combat_text_test.cc ui/nameplates_test.cc ui/boss_bar_test.cc ui/character_screen_test.cc
   ui/login_screen_test.cc ui/credits_test.cc ui/graphics_rows_test.cc render/login_scene_test.cc
   ui/tips_test.cc ui/merchant_window_test.cc ui/talk_window_test.cc ui/game_menu_test.cc ui/friends_page_test.cc ui/worth_test.cc figures/item_previews_test.cc
-  render/loading_test.cc render/skill_preview_test.cc ui/death_screen_test.cc ui/threshold_test.cc scenery/arch_test.cc scenery/cumulus_test.cc scenery/basalt_test.cc scenery/canyon_fires_test.cc
+  ui/loading_test.cc render/skill_preview_test.cc ui/death_screen_test.cc ui/threshold_test.cc scenery/arch_test.cc scenery/cumulus_test.cc scenery/basalt_test.cc scenery/canyon_fires_test.cc
   scenery/canyons_test.cc scenery/daises_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc scenery/tower_magic_test.cc figures/spiders_test.cc
   ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/chart_test.cc ui/looks/crystal_test.cc ui/looks/dark_test.cc ui/looks/fight_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/pointers_test.cc ui/looks/slab_test.cc ui/looks/strips_test.cc ui/looks/sight_test.cc
   ui/theme_test.cc ui/page_letters_test.cc ui/ui_state_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc ui/person_menu_test.cc

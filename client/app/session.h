@@ -9,7 +9,7 @@
 #include "client/net/servers.h"
 #include "client/platform/args.h"
 #include "client/platform/main_loop_queue.h"
-#include "client/render/loading.h"
+#include "client/ui/loading.h"
 #include "client/ui/login_screen.h"
 #include "client/ui/settings.h"
 #include "common/content/content.h"
