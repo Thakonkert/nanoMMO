@@ -1164,10 +1164,10 @@ void Bot::Stroll() {
     }
     if (!lost_since_) {
       lost_since_ = now;
-      if (const Gate* gate =
-              GateTaken(static_cast<int>(land_), last_seen_.x, last_seen_.z,
-                        std::ranges::contains(party_.members(), followed_,
-                                              &protocol::PartyMember::id));
+      if (const Gate* gate = GateTaken(
+              static_cast<int>(land_), last_seen_.x, last_seen_.z,
+              delves_ && std::ranges::contains(party_.members(), followed_,
+                                               &protocol::PartyMember::id));
           gate != nullptr && followed_ != 0) {
         trip_ = GateTrip(*gate);
       }
