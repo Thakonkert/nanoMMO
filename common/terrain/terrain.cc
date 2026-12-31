@@ -57,13 +57,8 @@ constexpr float kRockFlat = 0.3f;
 // foot. Meters.
 constexpr float kLeastTop = 0.12f;
 
-// Maps the top 24 bits to [0, 1].
-float Unit(uint32_t hash) {
-  return static_cast<float>(hash >> 8) / 16777215.0f;
-}
-
 float LakeAngle(uint32_t seed) {
-  return 2.0f * std::numbers::pi_v<float> * Unit(Hash(seed + 600, 0, 0));
+  return 2.0f * std::numbers::pi_v<float> * Fraction(Hash(seed + 600, 0, 0));
 }
 
 float Smooth(float t) {
@@ -88,10 +83,10 @@ float TownEdgeOf(uint32_t seed, const Town& town, LocalPlace at) {
 // Distance to the fjord's center line, and position along it from the head.
 std::pair<float, float> FromFjord(uint32_t seed, int fjord, int fjords, float x,
                                   float z) {
-  const float turn =
-      Unit(Hash(seed + 501, 0, 0)) +
-      (static_cast<float>(fjord) + 0.3f * Unit(Hash(seed + 501, fjord, 1))) /
-          static_cast<float>(fjords);
+  const float turn = Fraction(Hash(seed + 501, 0, 0)) +
+                     (static_cast<float>(fjord) +
+                      0.3f * Fraction(Hash(seed + 501, fjord, 1))) /
+                         static_cast<float>(fjords);
   const float cosine = SineOfTurn(turn + 0.25f);
   const float sine = SineOfTurn(turn);
   const float along = x * cosine + z * sine;
@@ -939,7 +934,7 @@ void Terrain::Plant() {
     for (int i = 0; i < tree_squares_; ++i) {
       // One hash stream per property. Adding one leaves the others unchanged.
       const auto roll = [this, i, j](uint32_t die) {
-        return Unit(Hash(seed_ + 1000 + die, i, j));
+        return Fraction(Hash(seed_ + 1000 + die, i, j));
       };
       const float x = i * kTreeSpacing - half_size() +
                       kTreeSpacing * (0.2f + 0.6f * roll(0));
@@ -984,7 +979,11 @@ void Terrain::Plant() {
                                               ? among.grove->wild
                                           : in_wood ? shape_.old_wood.wild
                                                     : shape_.wild;
-      int species = PickWild(wild, roll(7));
+      // Most trees of a stand are of one species.
+      constexpr float kStrays = 0.2f;
+      const bool strays = roll(9) < kStrays;
+      int species =
+          PickWild(wild, strays ? roll(7) : StandRoll(seed_, {.x = x, .z = z}));
       if (species >= 0 && among.grove != nullptr) {
         species += among.first;
       } else if (species >= 0 && in_wood) {
@@ -1031,7 +1030,7 @@ void Terrain::Scatter() {
   for (int j = 0; j < rock_squares_; ++j) {
     for (int i = 0; i < rock_squares_; ++i) {
       const auto roll = [this, i, j](uint32_t die) {
-        return Unit(Hash(seed_ + kRockDice + die, i, j));
+        return Fraction(Hash(seed_ + kRockDice + die, i, j));
       };
       const float x = i * scatter.spacing - half_size() +
                       scatter.spacing * (0.15f + 0.7f * roll(0));
@@ -1136,7 +1135,7 @@ void Terrain::Scatter() {
   for (std::size_t b = 0; b < boulders; ++b) {
     const Rock boulder = rocks_[b];
     const auto roll = [this, b](int k, uint32_t die) {
-      return Unit(
+      return Fraction(
           Hash(seed_ + kRockDice + 7 + die, static_cast<int32_t>(b), k));
     };
     const int stones = 1 + static_cast<int>(roll(-1, 0) * 2.99f);

@@ -5,6 +5,8 @@
 #include <span>
 #include <vector>
 
+#include "common/terrain/place.h"
+
 namespace nanommo {
 
 struct Size {
@@ -28,6 +30,10 @@ struct TreeSizes {
 /// Index picked in proportion to the weights by a roll in [0, 1), or -1 without
 /// weights.
 int PickWild(const std::vector<uint32_t>& weights, float roll);
+
+/// Roll for PickWild() that the trees of a stand share, in [0, 1]. A stand is
+/// about 26 m across, and the rolls of stands side by side are far apart.
+float StandRoll(uint32_t seed, LocalPlace at);
 
 /// Trees on the way from one land to another. See
 /// Continent.Stretch in common/content/world.proto.
