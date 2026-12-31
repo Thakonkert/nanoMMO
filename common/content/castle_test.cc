@@ -154,6 +154,26 @@ TEST(Castle, NoFloorIsUnderAnotherByLessThanAWalker) {
   }
 }
 
+TEST(Castle, StandsTheHighTableOfTheHallOnItsDais) {
+  const castle::Castle castle = Castle();
+  const auto dais = std::ranges::find_if(
+      castle.slabs(),
+      [](const castle::Slab& slab) { return slab.raised() > 0.0f; });
+  ASSERT_NE(dais, castle.slabs().end());
+  int on_it = 0;
+  for (const CastleFitting& fitting : PlanOf(castle).fittings) {
+    if (fitting.storey == dais->storey() &&
+        fitting.x > castle.x() + dais->in().x0() &&
+        fitting.x < castle.x() + dais->in().x1() &&
+        fitting.z > castle.z() + dais->in().z0() &&
+        fitting.z < castle.z() + dais->in().z1()) {
+      EXPECT_FLOAT_EQ(fitting.y, FloorOf(castle, 0) + dais->raised());
+      ++on_it;
+    }
+  }
+  EXPECT_EQ(on_it, 8);
+}
+
 TEST(Castle, RefusesPartsThatDontAddUp) {
   EXPECT_EQ(Refusal([](auto& castle) { castle.set_storey(2.0f); }),
             "Candlemere's castle has storeys of 2 m, which leaves no room to "

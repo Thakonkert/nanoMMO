@@ -313,9 +313,26 @@ class Builder {
     }
   }
 
+  float HeightOf(const castle::Slab& slab) const {
+    return slab.raised() > 0.0f ? plan_.ground + slab.raised()
+                                : FloorOf(castle_, slab.storey());
+  }
+
+  // Of what stands on a storey at a place, which can be a dais.
+  float FloorUnder(int storey, float x, float z) const {
+    const auto dais =
+        std::ranges::find_if(castle_.slabs(), [&](const castle::Slab& slab) {
+          const castle::Rect& in = slab.in();
+          return slab.storey() == storey && slab.raised() > 0.0f &&
+                 x > X(in.x0()) && x < X(in.x1()) && z > Z(in.z0()) &&
+                 z < Z(in.z1());
+        });
+    return dais != castle_.slabs().end() ? HeightOf(*dais)
+                                         : FloorOf(castle_, storey);
+  }
+
   void Lay(const castle::Slab& slab) {
-    const float height = slab.raised() > 0.0f ? plan_.ground + slab.raised()
-                                              : FloorOf(castle_, slab.storey());
+    const float height = HeightOf(slab);
     if (slab.raised() > 0.0f) {
       Close(slab.in(), 0);
     }
@@ -920,7 +937,7 @@ class Builder {
         case castle::Fitting::STATUE:
           return {1.1f, 1.1f, 3.2f};
         case castle::Fitting::THRONE:
-          return {1.3f, 1.0f, 2.4f};
+          return {1.1f, 0.9f, 2.1f};
         case castle::Fitting::BED:
           return {1.3f, 2.2f, 2.2f};
         case castle::Fitting::FIREPLACE:
@@ -973,7 +990,7 @@ class Builder {
         plan_.fittings.push_back(
             {.kind = fitting.kind(),
              .x = x,
-             .y = FloorOf(castle_, fitting.storey()) + fitting.up(),
+             .y = FloorUnder(fitting.storey(), x, z) + fitting.up(),
              .z = z,
              .storey = fitting.storey(),
              .facing = static_cast<castle::Side>(quarter),

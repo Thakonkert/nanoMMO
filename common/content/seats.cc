@@ -23,11 +23,8 @@ constexpr float kSeatRoom = 0.72f;
 constexpr float kAtTable = 0.7f;
 
 // Meters over the floor of a throne's cushion, and from the seat to its edge.
-constexpr float kCushion = 0.6f;
+constexpr float kCushion = 0.5f;
 constexpr float kToEdge = 0.3f;
-
-// Meters between the arms of a throne that one player reaches.
-constexpr float kArmRoom = 1.7f;
 
 constexpr float kDegree = std::numbers::pi_v<float> / 180.0f;
 
@@ -81,8 +78,7 @@ class SeatList {
     const Place ahead = WayOf(fitting.facing);
     if (fitting.kind == castle::Fitting::THRONE) {
       Add({.kind = Seat::Kind::kThrone,
-           .seated = fitting.width < kArmRoom ? skills::Emote::ARMS
-                                              : skills::Emote::BENCH,
+           .seated = skills::Emote::ARMS,
            .at = Ahead(middle, ahead, fitting.depth / 2.0f - kToEdge),
            .storey = fitting.storey,
            .height = kCushion,

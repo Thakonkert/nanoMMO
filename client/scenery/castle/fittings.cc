@@ -422,14 +422,14 @@ class FittingBuilder {
   }
 
   void Throne() {
-    Box(0, 0.26f, 0, w_, 0.26f, d_, wood_);
-    Box(0, 0.56f, 0.02f, w_ - 0.1f, 0.05f, d_ - 0.06f, quarry_.cloth);
+    Box(0, 0.21f, 0, w_, 0.21f, d_, wood_);
+    Box(0, 0.45f, 0.02f, w_ - 0.1f, 0.05f, d_ - 0.06f, quarry_.cloth);
     Box(0, h_ / 2.0f, -d_ + 0.07f, w_, h_ / 2.0f, 0.07f, wood_);
-    Box(0, 0.56f + (h_ - 0.8f) / 2.0f, -d_ + 0.15f, w_ - 0.14f,
-        (h_ - 0.9f) / 2.0f, 0.02f, quarry_.cloth);
+    Box(0, 0.45f + (h_ - 0.7f) / 2.0f, -d_ + 0.15f, w_ - 0.14f,
+        (h_ - 0.8f) / 2.0f, 0.02f, quarry_.cloth);
     for (const float side : {-1.0f, 1.0f}) {
-      Box(side * (w_ - 0.05f), 0.78f, 0.02f, 0.06f, 0.05f, d_ - 0.04f, wood_);
-      Box(side * (w_ - 0.05f), 0.62f, d_ - 0.1f, 0.05f, 0.16f, 0.05f, wood_);
+      Box(side * (w_ - 0.05f), 0.68f, 0.02f, 0.06f, 0.04f, d_ - 0.04f, wood_);
+      Box(side * (w_ - 0.05f), 0.52f, d_ - 0.1f, 0.05f, 0.16f, 0.05f, wood_);
       Lathe(side * (w_ - 0.04f), h_, -d_ + 0.07f,
             {{0.07f, 0.0f}, {0.1f, 0.12f}, {0.0f, 0.42f}}, 5, quarry_.gold,
             false);

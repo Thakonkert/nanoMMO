@@ -73,7 +73,7 @@ Walking, a jump, a dash, an attack or a hit gets them up again.
 | Bench of a town, two to a bench | A `prop` of the kind `BENCH` | Away from the bench, toward the side that the player came from | `bench` |
 | Chair at a clockwork figure's table | The `chair` of an [automaton](world.md#automatons) | The figure | `table` |
 | Bench of a castle, one per 0.72 m of its length | A `fitting` of the kind `BENCH` | The table or the desk beside it, and else the side that the player came from | `table` or `bench` |
-| Throne | A `fitting` of the kind `THRONE` | As the throne does | `throne`, or `bench` on one that is 1.7 m wide or more |
+| Throne | A `fitting` of the kind `THRONE` | As the throne does | `throne` |
 
 - `SeatsOf` (`common/content/seats.h`) derives the seats of a land from the content on the server, the
   clients and the bots alike. A seat has its place in that list as its id.
