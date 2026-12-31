@@ -30,6 +30,7 @@
 #include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/barriers.h"
 #include "server/world/bodies.h"
 #include "server/world/inventory.h"
 
@@ -371,7 +372,6 @@ void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
     lobby_.reset();
     renderer_.set_hall(nullptr);
   }
-  prediction_.set_built(lobby_ ? lobby_->built() : Built{});
 }
 
 void App::Correct(const protocol::World& world) {
@@ -379,6 +379,8 @@ void App::Correct(const protocol::World& world) {
     return;
   }
   corrected_at_ = world.sent();
+  prediction_.set_built(lobby_ ? lobby_->built()
+                               : BarriersIn(world, content_.monsters));
   std::vector<Body> others;
   Body own;
   for (const protocol::Player& player : world.players()) {

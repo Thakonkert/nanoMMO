@@ -2737,6 +2737,9 @@ Color Renderer::TowerRock(const LandScene* land) const {
 
 void Renderer::AddFigure(const Figure& figure, Instances& into,
                          Instances* cells) const {
+  if (figure.barrier) {
+    return;
+  }
   if (figure.tower) {
     const Color rock = TowerRock(SceneAt(figure.position.x, figure.position.z));
     const float cut = content_.campus.tower_look().cut();

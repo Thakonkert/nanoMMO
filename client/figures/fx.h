@@ -17,6 +17,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/barrier_shards.h"
 #include "client/figures/billows.h"
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
@@ -275,6 +276,7 @@ class Fx {
   skills::Fx dust_;
   std::vector<Landing> landings_;
   Streaks streaks_;
+  BarrierShards barriers_;
   Strokes strokes_;
   Pieces pieces_;
   Billows billows_;

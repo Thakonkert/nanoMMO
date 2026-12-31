@@ -12,11 +12,12 @@ bases { faction: 1 x: 0 z: -110 }
 bases { faction: 2 x: 95.3 z: 55 }
 bases { faction: 3 x: -95.3 z: 55 }
 
-# The Eagle is at the center. The others are 78 m out, between the bases.
-points { id: 1 name: "Eagle" x: 0 z: 0 warden: 5 guardian: 6 }
-points { id: 2 name: "Wolf" x: 67.3 z: -38.9 warden: 5 guardian: 6 }
-points { id: 3 name: "Horse" x: 0 z: 77.7 warden: 5 guardian: 6 }
-points { id: 4 name: "Boar" x: -67.3 z: -38.9 warden: 5 guardian: 6 }
+# The Eagle is at the center. The others are 78 m out, between the bases. Their
+# platforms are in data/world.txtpb.
+points { id: 1 name: "Eagle" x: 0 z: 0 warden: 5 guardian: 6 storey: 1 barrier: 31 }
+points { id: 2 name: "Wolf" x: 67.3 z: -38.9 warden: 5 guardian: 6 storey: 1 barrier: 31 }
+points { id: 3 name: "Horse" x: 0 z: 77.7 warden: 5 guardian: 6 storey: 1 barrier: 31 }
+points { id: 4 name: "Boar" x: -67.3 z: -38.9 warden: 5 guardian: 6 storey: 1 barrier: 31 }
 
 # Five per base, one beside each edge of the front gate, one beside each side
 # gate and one in front of the place where the fallen come back.

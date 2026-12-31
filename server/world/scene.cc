@@ -60,6 +60,12 @@ void Scene::Tell(uint32_t player, Sentence said, protocol::Channel channel) {
                       .channel = channel});
 }
 
+void Scene::TellAll(const Sentence& said, protocol::Channel channel) {
+  for (const auto& [id, player] : players_) {
+    Tell(id, said, channel);
+  }
+}
+
 void Scene::Refuse(uint32_t player, Sentence why) {
   Tell(player, std::move(why));
   notices_.back().refused = true;

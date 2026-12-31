@@ -17,6 +17,7 @@
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/testing/test_content.h"
+#include "server/world/barriers.h"
 #include "server/world/monsters.h"
 #include "server/world/world.h"
 
@@ -89,6 +90,14 @@ nanommo::MonsterTable Bosses() {
       fight { damage: 5 swing_ms: 1000 hit_ms: 500 reach: 8 }
       look { tower: true height: 6 }
     }
+    kinds {
+      id: 4
+      name: "Barrier"
+      level: 10
+      max_health: 50
+      fight { girth: 3 reach: 3.5 }
+      look { barrier: true height: 5 }
+    }
   )pb");
 }
 
@@ -103,7 +112,7 @@ nanommo::SkillTable Smite() {
   )pb");
 }
 
-std::shared_ptr<const nanommo::Content> Field() {
+std::shared_ptr<const nanommo::Content> Field(uint32_t barrier = 0) {
   nanommo::Content content{.items = nanommo::testing::Sword(),
                            .monsters = Bosses(),
                            .skills = nanommo::testing::WithStrike(Smite())};
@@ -117,6 +126,7 @@ std::shared_ptr<const nanommo::Content> Field() {
   eagle->set_name("Eagle");
   eagle->set_warden(1);
   eagle->set_guardian(2);
+  eagle->set_barrier(barrier);
   for (const float x : {-4.5f, 4.5f}) {
     nanommo::campus::Tower* tower = content.campus.add_towers();
     tower->set_faction(1);
@@ -134,6 +144,11 @@ constexpr uint32_t kVictoria = 3;
 class Campus : public nanommo::World {
  public:
   Campus() : World(1, nanommo::Terrain(), Field()) { battlefield().Reset(); }
+};
+
+class Shielded : public nanommo::World {
+ public:
+  Shielded() : World(1, nanommo::Terrain(), Field(4)) { battlefield().Reset(); }
 };
 
 nanommo::Player Sworn(uint32_t faction, float x, float z = 0.0f) {
@@ -387,6 +402,99 @@ TEST(Field, StartsAgainWithEachOpening) {
   EXPECT_NE(IdAt(world, 1), guardian);
   EXPECT_EQ(BossAt(world, 1).kind, 1u);
   EXPECT_EQ(BossAt(world, 1).health, 100);
+}
+
+TEST(Field, ABossTakesNoDamageBeforeItsBarrierFalls) {
+  Shielded world;
+  world.Join(1, Sworn(kConcordia, 4.5f));
+  const nanommo::Field& field = *world.battlefield().field();
+  const entt::entity barrier = field.Barrier(1);
+  ASSERT_NE(barrier, entt::null);
+
+  Smite(world, 1, 4);
+  EXPECT_EQ(BossAt(world, 1).health, 100);
+  EXPECT_EQ(BossAt(world, 1).prey, 0u);
+  EXPECT_EQ(field.units().get<nanommo::Tower>(barrier).health, 10);
+  Smite(world, 1);
+  EXPECT_EQ(field.Barrier(1), entt::null);
+  EXPECT_EQ(
+      std::ranges::count(Heard(world, 1),
+                         "Concordia has broken the barrier of the Eagle."),
+      1);
+  EXPECT_TRUE(world.battlefield().TakeRazings().empty());
+  EXPECT_EQ(field.Standing(), (std::map<uint32_t, uint32_t>{{kConcordia, 2}}));
+
+  Smite(world, 1);
+  EXPECT_EQ(BossAt(world, 1).health, 90);
+}
+
+TEST(Field, ClientsPredictWithTheSameColliderAsTheServer) {
+  Shielded world;
+  const nanommo::MonsterTable monsters = Bosses();
+  const nanommo::Field& field = *world.battlefield().field();
+  const entt::entity barrier = field.Barrier(1);
+  nanommo::protocol::World seen;
+  const auto snapshot = [&](bool broken) {
+    seen.clear_monsters();
+    *seen.add_monsters() = nanommo::ToProtocol(
+        5, field.units().get<nanommo::Tower>(barrier), broken);
+    return nanommo::BarriersIn(seen, monsters).columns;
+  };
+  const auto standing = snapshot(false);
+  ASSERT_EQ(world.built().columns.size(), 1u);
+  ASSERT_EQ(standing.size(), 1u);
+  EXPECT_EQ(standing[0].at.x, world.built().columns[0].at.x);
+  EXPECT_EQ(standing[0].at.z, world.built().columns[0].at.z);
+  EXPECT_EQ(standing[0].radius, world.built().columns[0].radius);
+  EXPECT_TRUE(snapshot(true).empty());
+}
+
+TEST(Field, ABarrierKeepsPlayersOutUntilItFalls) {
+  Shielded world;
+  world.Join(1, Sworn(kConcordia, 4.5f));
+  world.SetInput(1, -1.0f, 0.0f, true);
+  RunFor(world, std::chrono::seconds(3));
+  EXPECT_GT(world.players().at(1).x, 3.0f);
+  Smite(world, 1, 5);
+  ASSERT_EQ(world.battlefield().field()->Barrier(1), entt::null);
+  world.SetInput(1, -1.0f, 0.0f, true);
+  RunFor(world, std::chrono::seconds(3));
+  EXPECT_LT(world.players().at(1).x, 3.0f);
+}
+
+TEST(Field, AGuardianRisesBehindABarrierThatItsOwnFactionCantHurt) {
+  Shielded world;
+  world.Join(1, Sworn(kConcordia, 4.5f));
+  Smite(world, 1, 15);
+  ASSERT_EQ(BossAt(world, 1).motion, nanommo::Motion::kDead);
+  world.Leave(1);
+  world.Join(1, Sworn(kConcordia, 0.5f));
+  RunFor(world, nanommo::Field::kLies);
+
+  const nanommo::Field& field = *world.battlefield().field();
+  const entt::entity barrier = field.Barrier(1);
+  ASSERT_NE(barrier, entt::null);
+  EXPECT_EQ(field.units().get<nanommo::Side>(barrier).faction, kConcordia);
+  EXPECT_GE(std::hypot(world.players().at(1).x.metres(),
+                       world.players().at(1).z.metres()),
+            3.0f);
+  Smite(world, 1, 2);
+  EXPECT_EQ(field.units().get<nanommo::Tower>(barrier).health, 50);
+}
+
+TEST(Field, ABarrierReturnsOnceItsBossHasBeenWellForAWhile) {
+  Shielded world;
+  world.Join(1, Sworn(kConcordia, 4.5f));
+  Smite(world, 1, 5);
+  const nanommo::Field& field = *world.battlefield().field();
+  ASSERT_EQ(field.Barrier(1), entt::null);
+  world.Leave(1);
+  RunFor(world, nanommo::Field::kMends - std::chrono::seconds(1));
+  EXPECT_EQ(field.Barrier(1), entt::null);
+  RunFor(world, std::chrono::seconds(2));
+  const entt::entity barrier = field.Barrier(1);
+  ASSERT_NE(barrier, entt::null);
+  EXPECT_EQ(field.units().get<nanommo::Tower>(barrier).health, 50);
 }
 
 TEST(Field, OnlyTheBattleLandHasOne) {

@@ -9,8 +9,10 @@
 #include "entt/entity/registry.hpp"
 
 #include "common/content/campus.pb.h"
+#include "common/content/monsters.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
+#include "server/world/units.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -60,6 +62,7 @@ struct Tower {
   int level = 0;
   Coordinate x;
   Coordinate z;
+  int storey = 0;
   /// As a monster's.
   float girth = 0.0f;
   int health = 0;
@@ -73,8 +76,20 @@ struct Tower {
   float yaw = 0.0f;
 };
 
-/// Tag for a destroyed tower. It stays down until Campus Martius reopens.
+inline Position At(const Tower& tower) {
+  return {.x = tower.x, .z = tower.z, .storey = tower.storey};
+}
+
+Tower TowerOf(const monsters::Kind& kind, Position at);
+
+/// Tag for a destroyed tower, which stays down until Campus Martius reopens, or
+/// for a broken barrier.
 struct Razed {};
+
+/// Of a Tower that is the barrier of a standard, see Barriers.
+struct Shields {
+  uint32_t point = 0;
+};
 
 /// In the format of a monster.
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
@@ -105,6 +120,7 @@ class Field {
   const entt::registry& units() const { return units_; }
 
   entt::entity Make(uint32_t id);
+  entt::entity Add(uint32_t id, Tower tower, uint32_t faction);
 
   entt::entity Find(uint32_t id) const;
 
@@ -115,7 +131,18 @@ class Field {
   void Hold(uint32_t point, uint32_t faction) { holders_[point] = faction; }
   const std::map<uint32_t, uint32_t>& holders() const { return holders_; }
 
+  /// Towers left by faction, without the barriers.
   std::map<uint32_t, uint32_t> Standing() const;
+
+  /// The boss of a standard, or nullptr.
+  const Monster* Boss(uint32_t point) const;
+
+  /// The standing barrier of a standard, or entt::null.
+  entt::entity Barrier(uint32_t point) const;
+
+  /// What a blow aimed at a unit lands on. The barrier for a boss behind one,
+  /// and `id` for the others.
+  uint32_t InFrontOf(uint32_t id) const;
 
   const std::map<uint32_t, uint32_t>& score() const { return score_; }
   void Score(uint32_t faction, uint32_t points) { score_[faction] += points; }

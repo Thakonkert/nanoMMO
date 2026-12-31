@@ -507,6 +507,43 @@ TEST(Animator, DrawsATowerInItsFactionsColours) {
   EXPECT_EQ(figures[1].color.r, 0xE8);
 }
 
+TEST(Animator, EnclosesABossWhileItsBarrierStands) {
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Monster* boss = world.add_monsters();
+  boss->set_id(9);
+  boss->set_kind(6);
+  boss->set_phase(1);
+  nanommo::protocol::Monster* barrier = world.add_monsters();
+  barrier->set_id(10);
+  barrier->set_kind(31);
+  nanommo::Content content;
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 6
+      name: "Guardian"
+      look { height: 4 }
+    }
+    kinds {
+      id: 31
+      name: "Barrier"
+      fight { girth: 5 reach: 5.5 }
+      look { barrier: true height: 5 }
+    }
+  )pb");
+
+  nanommo::Animator animator(content);
+  auto figures = animator.Update(world, 0.1f);
+  ASSERT_EQ(figures.size(), 3u);
+  EXPECT_TRUE(figures[1].enclosed);
+  EXPECT_TRUE(figures[2].barrier);
+  EXPECT_FALSE(figures[2].enclosed);
+
+  barrier->set_motion(nanommo::protocol::MOTION_DEAD);
+  figures = animator.Update(world, 0.1f);
+  EXPECT_FALSE(figures[1].enclosed);
+}
+
 TEST(Animator, WalksAnNpcAndTurnsItToAPlayer) {
   nanommo::protocol::World world;
   nanommo::protocol::Npc* npc = world.add_npcs();

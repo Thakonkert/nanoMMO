@@ -175,6 +175,23 @@ TEST(Campus, FightsTheBossOfTheStandardThatItGoesTo) {
   EXPECT_EQ(objective(60.0f), 14u);
 }
 
+TEST(Campus, BreaksTheBarrierBeforeItFightsTheBoss) {
+  const nanommo::Content content = Content();
+  nanommo::protocol::World seen = Seen(kConcordia, 600);
+  nanommo::protocol::Monster* boss = seen.add_monsters();
+  boss->set_id(10);
+  boss->set_phase(1);
+  nanommo::protocol::Monster* barrier = seen.add_monsters();
+  barrier->set_id(11);
+  barrier->set_kind(31);
+  const auto objective = [&] {
+    return nanommo::Objective(content, kConcordia, seen, {}, 0.0f, 0.0f);
+  };
+  EXPECT_EQ(objective(), 11u);
+  barrier->set_motion(nanommo::protocol::MOTION_DEAD);
+  EXPECT_EQ(objective(), 10u);
+}
+
 TEST(Campus, StormsTheTowersOnceItsFactionHoldsTwoStandards) {
   const nanommo::Content content = Content();
   nanommo::protocol::World seen = Seen(kConcordia, 600);

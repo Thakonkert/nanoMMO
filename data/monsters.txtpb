@@ -362,6 +362,22 @@ kinds {
     height: 6
   }
 }
+kinds {
+  id: 31
+  name: "Barrier"
+  level: 10
+  max_health: 2400
+  experience: 0
+  # Stationary, and does no damage. The reach has to be past the girth.
+  fight { girth: 5 reach: 5.5 }
+  look {
+    barrier: true
+    material: STONE
+    height: 5
+    # Before a faction holds the standard.
+    tint: 0xB9A8F0FF
+  }
+}
 
 kinds {
   id: 8

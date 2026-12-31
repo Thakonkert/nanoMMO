@@ -10,6 +10,7 @@
 
 #include "common/content/campus.h"
 #include "common/protocol/messages.h"
+#include "server/world/barriers.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
 
@@ -22,33 +23,24 @@ Battlefield::~Battlefield() = default;
 void Battlefield::Reset() {
   // Fresh ids, since a reused id would read as the same unit on the clients.
   field_ = std::make_unique<Field>();
+  barriers_ = std::make_unique<Barriers>(scene_, *field_);
   for (const campus::Point& point : scene_.content().campus.points()) {
     Raise(point, 0);
   }
-  entt::registry& units = field_->units();
   for (const campus::Tower& tower : scene_.content().campus.towers()) {
     const auto kind = scene_.content().monsters.kinds.find(tower.kind());
-    if (kind == scene_.content().monsters.kinds.end()) {
-      continue;
+    if (kind != scene_.content().monsters.kinds.end()) {
+      field_->Add(scene_.NextUnit(),
+                  TowerOf(kind->second, {.x = tower.x(), .z = tower.z()}),
+                  tower.faction());
     }
-    const auto health = static_cast<int>(kind->second.max_health());
-    const entt::entity unit = field_->Make(scene_.NextUnit());
-    units.emplace<Tower>(unit,
-                         Tower{.kind = tower.kind(),
-                               .level = static_cast<int>(kind->second.level()),
-                               .x = tower.x(),
-                               .z = tower.z(),
-                               .girth = kind->second.fight().girth(),
-                               .health = health,
-                               .max_health = health});
-    units.emplace<Side>(unit, tower.faction());
-    units.emplace<Contest>(unit);
   }
 }
 
 void Battlefield::Settle(std::chrono::nanoseconds time) {
   SettleStandards(time);
   Raze();
+  barriers_->Break();
 }
 
 std::vector<TowerHit> Battlefield::Defend(std::chrono::nanoseconds time) {
@@ -60,7 +52,7 @@ std::vector<TowerHit> Battlefield::Defend(std::chrono::nanoseconds time) {
       return;
     }
     const monsters::Fight& fight = kind->second.fight();
-    const Position at{.x = tower.x, .z = tower.z};
+    const Position at = At(tower);
     const auto reaches = [&](uint32_t id) {
       const auto player = scene_.players().find(id);
       return player != scene_.players().end() &&
@@ -117,6 +109,7 @@ void Battlefield::Mend(std::chrono::nanoseconds time) {
           contest.by_faction.clear();
         }
       });
+  barriers_->Restore(time);
 }
 
 void Battlefield::SettleStandards(std::chrono::nanoseconds time) {
@@ -177,9 +170,7 @@ void Battlefield::SettleStandards(std::chrono::nanoseconds time) {
       taken = Msg("$0 has taken the $1 from $2.", Of(taker->second),
                   Of(*standard), Of(held->second));
     }
-    for (const auto& [id, player] : scene_.players()) {
-      scene_.Tell(id, taken, protocol::CHANNEL_LAND);
-    }
+    scene_.TellAll(taken, protocol::CHANNEL_LAND);
   }
   std::vector<entt::entity> lain;
   units.view<Fallen>().each([&](entt::entity unit, Fallen& fallen) {
@@ -202,7 +193,7 @@ void Battlefield::SettleStandards(std::chrono::nanoseconds time) {
 void Battlefield::Raze() {
   entt::registry& units = field_->units();
   std::vector<entt::entity> fell;
-  units.view<const Tower>(entt::exclude<Razed>)
+  units.view<const Tower>(entt::exclude<Razed, Shields>)
       .each([&](entt::entity unit, const Tower& tower) {
         if (tower.health <= 0) {
           fell.push_back(unit);
@@ -247,9 +238,7 @@ void Battlefield::Raze() {
       said = Msg("$0 has taken a tower of $1.", Of(taker->second),
                  Of(held->second));
     }
-    for (const auto& [id, player] : scene_.players()) {
-      scene_.Tell(id, said, protocol::CHANNEL_LAND);
-    }
+    scene_.TellAll(said, protocol::CHANNEL_LAND);
   }
 }
 
@@ -259,7 +248,7 @@ void Battlefield::Raise(const campus::Point& point, uint32_t faction) {
   if (kind == scene_.content().monsters.kinds.end()) {
     return;
   }
-  Monster boss = MonsterOf(kind->second, point.x(), point.z());
+  Monster boss = MonsterOf(kind->second, point.x(), point.z(), point.storey());
   boss.home_x = boss.x;
   boss.home_z = boss.z;
   boss.health = boss.max_health;
@@ -270,6 +259,7 @@ void Battlefield::Raise(const campus::Point& point, uint32_t faction) {
   units.emplace<Holds>(unit, point.id());
   units.emplace<Side>(unit, faction);
   units.emplace<Contest>(unit);
+  barriers_->Raise(point, faction);
 }
 
 }  // namespace nanommo

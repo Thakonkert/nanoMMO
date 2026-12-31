@@ -64,7 +64,7 @@ TEST_F(CanyonsTest, PavesTheFootOfItsWallsWithTheirGlass) {
     const float away = -terrain_.FromCanyons(plate.at.x, plate.at.z);
     EXPECT_GE(away, 0.0f);
     beside += away < 2.0f ? 1 : 0;
-    amid += away > 8.0f && away < 10.0f ? 1 : 0;
+    amid += away > 4.0f && away < 6.0f ? 1 : 0;
     triangles += plate.faces.size();
     for (const nanommo::Face& face : plate.faces) {
       EXPECT_EQ(face.color.a, nanommo::kGlass);

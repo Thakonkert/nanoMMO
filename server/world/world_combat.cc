@@ -222,17 +222,20 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     return monster.motion != Motion::kDead && !monster.evading &&
            scene_.Reaches(middle, At(monster), reach + monster.girth);
   };
-  const auto guards = [&](const Side& side, const Monster& boss) {
+  const auto guards = [&](const Side& side, const Monster& boss,
+                          uint32_t unit) {
     return Fights(side.faction, player.faction) &&
+           battlefield_.field()->InFrontOf(unit) == unit &&
            boss.motion != Motion::kDead && !boss.evading &&
-           Distance(middle, At(boss)) <= reach + boss.girth;
+           scene_.Reaches(middle, At(boss), reach + boss.girth);
   };
   const auto towers = [&](const Side& side, const Tower& tower) {
     return Fights(side.faction, player.faction) && tower.health > 0 &&
-           Distance(middle, {.x = tower.x, .z = tower.z}) <=
-               reach + tower.girth;
+           scene_.Reaches(middle, At(tower), reach + tower.girth);
   };
-  uint32_t aimed_at = player.target;
+  uint32_t aimed_at = battlefield_.field() != nullptr
+                          ? battlefield_.field()->InFrontOf(player.target)
+                          : player.target;
   if (effect.hops() && player.target != 0) {
     std::vector<uint32_t> near;
     for (const auto& [monster_id, monster] : monsters_) {
@@ -244,7 +247,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       const auto& units = battlefield_.field()->units();
       units.view<const Unit, const Monster, const Side>().each(
           [&](const Unit& unit, const Monster& boss, const Side& side) {
-            if (guards(side, boss)) {
+            if (guards(side, boss, unit.id)) {
               near.push_back(unit.id);
             }
           });
@@ -256,7 +259,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
           });
     }
     std::ranges::sort(near);
-    aimed_at = HopAt(near, player.target, index).value_or(player.target);
+    aimed_at = HopAt(near, aimed_at, index).value_or(aimed_at);
   }
   for (auto& [monster_id, monster] : monsters_) {
     if (strikes(aimed_at, monster_id, At(monster)) && open(monster)) {
@@ -283,7 +286,8 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .view<const Unit, Monster, const Side, Contest>()
         .each([&](const Unit& unit, Monster& boss, const Side& side,
                   Contest& contest) {
-          if (strikes(aimed_at, unit.id, At(boss)) && guards(side, boss)) {
+          if (strikes(aimed_at, unit.id, At(boss)) &&
+              guards(side, boss, unit.id)) {
             Wound(id, player, unit.id, boss, contest, damage);
           }
         });
@@ -292,8 +296,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .view<const Unit, Tower, const Side, Contest>(entt::exclude<Razed>)
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
-          const Position at{.x = tower.x, .z = tower.z};
-          if (strikes(aimed_at, unit.id, at) && towers(side, tower)) {
+          if (strikes(aimed_at, unit.id, At(tower)) && towers(side, tower)) {
             Wound(id, player, unit.id, tower, contest, damage);
           }
         });

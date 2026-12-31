@@ -303,6 +303,21 @@ absl::Status CheckDash(const world::Land& land) {
   return absl::OkStatus();
 }
 
+// Whether a dais leaves room to walk round it, between its pillars and up its
+// stairs.
+bool Fits(const world::Canyons::Court& court) {
+  constexpr float kAround = 3.0f;
+  constexpr float kSteepest = 0.6f;
+  constexpr float kNarrowest = 2.0f;
+  const Dais dais = DaisOf(court);
+  return dais.pillar > 0.0f && dais.pillar_height > 0.0f && dais.rise > 0.0f &&
+         dais.rise <= kSteepest * dais.run && dais.stairs >= kNarrowest &&
+         dais.stairs <= 2.0f * (dais.half - dais.pillar) &&
+         std::max(dais.reach(), std::numbers::sqrt2_v<float> * dais.half) +
+                 kAround <=
+             court.radius();
+}
+
 absl::Status CheckCanyons(const world::Land& land) {
   const world::Canyons& canyons = land.canyons();
   const auto wrong = [&land](std::string_view what) {
@@ -325,6 +340,9 @@ absl::Status CheckCanyons(const world::Land& land) {
   for (const world::Canyons::Court& court : canyons.courts()) {
     if (court.radius() <= canyons.ragged()) {
       return wrong("with a court that is closed");
+    }
+    if (court.has_dais() && !Fits(court)) {
+      return wrong("with a dais that is too steep, too narrow or too wide");
     }
   }
   return absl::OkStatus();
@@ -1083,6 +1101,22 @@ IslandShape ShapeFrom(const world::Land& land) {
     storeys.push_back(PlanOf(land.castle()).walk);
     BlockDevices(land, storeys.back());
   }
+  for (const world::Canyons::Court& court : land.canyons().courts()) {
+    if (!court.has_dais()) {
+      continue;
+    }
+    // Level ground, since its rubble would come through the stairs.
+    constexpr float kLevel = 0.5f;
+    constexpr float kFade = 2.0f;
+    const Dais dais = DaisOf(court);
+    const float floor = land.canyons().floor();
+    pads.push_back({.x = court.x(),
+                    .z = court.z(),
+                    .radius = dais.reach() + kLevel,
+                    .height = floor,
+                    .fade = kFade});
+    storeys.push_back(PlanOf(dais, floor));
+  }
   std::vector<Bridge> bridges;
   for (const RoadBridge& bridge : BridgesOf(land)) {
     bridges.push_back(bridge.deck);
@@ -1260,6 +1294,17 @@ LandTable Joined(LandTable table, const std::vector<Tile>& tiles) {
 }
 
 }  // namespace
+
+Dais DaisOf(const world::Canyons::Court& court) {
+  const world::Dais& dais = court.dais();
+  return {.middle = {.x = court.x(), .z = court.z()},
+          .half = dais.half(),
+          .rise = dais.rise(),
+          .stairs = dais.stairs(),
+          .run = dais.run(),
+          .pillar = dais.pillar(),
+          .pillar_height = dais.pillar_height()};
+}
 
 WallRange WallToward(const world::Town& town, float x, float z) {
   const float side = WallOf(town).Side({.x = x, .z = z});

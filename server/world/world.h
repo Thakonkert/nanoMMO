@@ -261,6 +261,7 @@ class World {
   const Terrain& terrain() const;
 
   void Build(Built built) { scene_.Build(std::move(built)); }
+  const Built& built() const { return scene_.built(); }
 
   const Thinking& thinking() const { return thinking_; }
 
