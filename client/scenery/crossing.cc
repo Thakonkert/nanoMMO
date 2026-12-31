@@ -785,6 +785,12 @@ class Builder {
               0.2f, Stone(ColorOf(banners.stone()), 31, rock));
     }
     const float drop = 0.48f * tall;
+    scene_.bulks.push_back({.at = foot.At(0.0f, 0.0f, -kOut),
+                            .right = foot.right,
+                            .half_x = half,
+                            .half_z = 0.3f,
+                            .low = foot.origin.y + arm - drop,
+                            .high = foot.origin.y + tall});
     // Down to a point in the middle.
     const auto hem = [&](float across) {
       return drop - 0.16f * drop * std::abs(across) / half;

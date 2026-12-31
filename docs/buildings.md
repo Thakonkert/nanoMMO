@@ -263,7 +263,9 @@ chunks of the land.
   iron bowl holds the fire.
 - The tapers and the ruin burn with the [fire](#fire) that all lands share. By night each one is a point
   light (`FlameLights`), whose reach comes from the height of its flame.
-- `CrossingScene::bulks` has the boxes of the basalt, which the follow camera stays in front of.
+- `CrossingScene::bulks` has the boxes of the basalt and of the cloth of the banners, which the follow camera stays
+  in front of. A player who comes out of the gate of Candlemere has the tall banner 11 m behind them, closer than the
+  camera is by default.
 - A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
   `client/scenery/gate.cc`).
 
