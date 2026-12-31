@@ -237,14 +237,18 @@ void World::Step(std::chrono::nanoseconds time) {
               battlefield_.field()->Barrier(holds.point) != entt::null) {
             return;
           }
-          std::vector<uint32_t> around =
-              Around(players_in_, CellOf(boss.x, boss.z));
-          std::erase_if(around, [&](uint32_t id) {
-            return !Fights(side.faction, scene_.players().at(id).faction);
-          });
-          Act(boss, around, time, side.faction);
+          Act(boss, RivalsBy(boss, side.faction), time, side.faction);
           if (boss.threat.empty()) {
             contest.by_faction.clear();
+          }
+        });
+    battlefield_.Breed(time, *paths_);
+    battlefield_.field()
+        ->units()
+        .view<Monster, const Spawned, const Side>()
+        .each([&](Monster& small, const Spawned&, const Side& side) {
+          if (small.motion != Motion::kDead) {
+            Act(small, RivalsBy(small, side.faction), time, side.faction);
           }
         });
     for (const TowerHit& hit : battlefield_.Defend(time)) {
@@ -272,6 +276,16 @@ void World::Step(std::chrono::nanoseconds time) {
   for (const auto& [id, player] : scene_.players()) {
     history_.Record(id, scene_.clock(), At(player));
   }
+}
+
+std::vector<uint32_t> World::RivalsBy(const Monster& monster,
+                                      uint32_t faction) const {
+  std::vector<uint32_t> around =
+      Around(players_in_, CellOf(monster.x, monster.z));
+  std::erase_if(around, [&](uint32_t id) {
+    return !Fights(faction, scene_.players().at(id).faction);
+  });
+  return around;
 }
 
 void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {

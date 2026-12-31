@@ -151,6 +151,7 @@ The records by what they're about, each group in the order they were written.
 | [0054](0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | A standard goes to the faction that hurt its boss most, and a guardian holds it for them | Accepted | 104 |
 | [0055](0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) | Towers fall to the faction that hurt them most, and the board ranks by a score | Accepted | 106 |
 | [0072](0072-resource-nodes-come-from-the-seed-and-the-server-sends-those-that-are-gone.md) | Resource nodes come from the seed of the land, and the server sends those that are gone | Accepted | 0.118.69 |
+| [0076](0076-the-guardian-of-a-standard-sends-out-small-guardians-for-its-faction.md) | The guardian of a standard sends out small guardians for its faction | Accepted | 0.118.80 |
 
 ### Deployment and monitoring
 

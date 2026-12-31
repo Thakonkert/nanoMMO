@@ -77,6 +77,22 @@ bool Blocks(const Built& built, float x, float z) {
   return false;
 }
 
+Position Outside(const Column& column, Position at) {
+  // Meters, clear of the rounding of positions in snapshots.
+  constexpr float kClear = 0.05f;
+  const float edge = column.radius + kBody + kClear;
+  const float dx = at.x.metres() - column.at.x;
+  const float dz = at.z.metres() - column.at.z;
+  const float out = column.Out(at.x.metres(), at.z.metres());
+  if (out >= edge) {
+    return at;
+  }
+  const float share = out > 0.0f ? edge / out : 0.0f;
+  at.x = column.at.x + dx * share;
+  at.z = column.at.z + (out > 0.0f ? dz * share : edge);
+  return at;
+}
+
 Place Round(const Built& built, Place from, Place to) {
   // Meters, for the rounding of positions.
   constexpr float kClear = 0.1f;

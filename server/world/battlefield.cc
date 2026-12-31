@@ -11,6 +11,7 @@
 #include "common/content/campus.h"
 #include "common/protocol/messages.h"
 #include "server/world/barriers.h"
+#include "server/world/broods.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
 
@@ -24,6 +25,7 @@ void Battlefield::Reset() {
   // Fresh ids, since a reused id would read as the same unit on the clients.
   field_ = std::make_unique<Field>();
   barriers_ = std::make_unique<Barriers>(scene_, *field_);
+  broods_ = std::make_unique<Broods>(scene_, *field_);
   for (const campus::Point& point : scene_.content().campus.points()) {
     Raise(point, 0);
   }
@@ -113,10 +115,14 @@ void Battlefield::Mend(std::chrono::nanoseconds time) {
   barriers_->Restore(time);
 }
 
+void Battlefield::Breed(std::chrono::nanoseconds time, Paths& paths) {
+  broods_->Step(time, paths);
+}
+
 void Battlefield::SettleStandards(std::chrono::nanoseconds time) {
   entt::registry& units = field_->units();
   std::vector<entt::entity> fell;
-  units.view<const Monster>(entt::exclude<Fallen>)
+  units.view<const Monster>(entt::exclude<Fallen, Spawned>)
       .each([&](entt::entity unit, const Monster& boss) {
         if (boss.motion == Motion::kDead) {
           fell.push_back(unit);

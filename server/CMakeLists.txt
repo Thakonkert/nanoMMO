@@ -21,6 +21,7 @@ add_library(nanommo_world
   world/barriers.cc
   world/battlefield.cc
   world/blights.cc
+  world/broods.cc
   world/cells.cc
   world/delve.cc
   world/drops.cc
@@ -172,6 +173,7 @@ add_executable(nanommo_server_tests
   world/audience_test.cc
   world/bodies_test.cc
   world/boss_test.cc
+  world/broods_test.cc
   world/castle_test.cc
   world/cells_test.cc
   world/copies_test.cc

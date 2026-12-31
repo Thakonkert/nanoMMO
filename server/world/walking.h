@@ -62,6 +62,9 @@ struct Built {
 /// For a body with a radius of 0.4 m.
 bool Blocks(const Built& built, float x, float z);
 
+/// `at`, or the place next to a column for a body that is inside of it.
+Position Outside(const Column& column, Position at);
+
 /// Where to go first on the way to `to`, past a column that is on the straight
 /// line there. Paths know the land's obstacles alone.
 ///

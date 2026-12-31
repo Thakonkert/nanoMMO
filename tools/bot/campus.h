@@ -38,7 +38,8 @@ inline constexpr float kAtABase = 40.0f;
 /// Meters at which a bot without a target goes for a rival.
 inline constexpr float kRival = 25.0f;
 
-/// Half of the bots defend against rivals, the others go for the bosses.
+/// Half of the bots defend against rivals and small guardians, the others go
+/// for the bosses.
 inline bool Defends(uint32_t number) { return number % 2 == 1; }
 
 /// Standards the faction has to hold before its bots attack the towers.
@@ -59,6 +60,11 @@ std::optional<Place> Muster(const Content& content, const protocol::World& seen,
 /// Player id, or 0. within is in meters.
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
                       float z, float within = kAnywhere);
+
+/// Monster id of another faction's, or 0. within is in meters.
+uint32_t NearestSmallGuardian(const Content& content, uint32_t faction,
+                              const protocol::World& seen, float x, float z,
+                              float within);
 
 /// Next stop on a walk around the lobby, inside of its columns. The numbers of
 /// the bots alternate between the two directions.

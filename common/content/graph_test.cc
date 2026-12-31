@@ -80,6 +80,7 @@ TEST(ContentGraph, FindsALandNobodyFightsIn) {
                                    "Campus Martius, a land",
                                    "Barrier, a monster",
                                    "Guardian, a monster",
+                                   "Small Guardian, a monster",
                                    "Tower, a monster",
                                    "Warden of Mars, a monster",
                                }));

@@ -73,6 +73,23 @@ uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
   return nearest;
 }
 
+uint32_t NearestSmallGuardian(const Content& content, uint32_t faction,
+                              const protocol::World& seen, float x, float z,
+                              float within) {
+  uint32_t nearest = 0;
+  float best = within;
+  for (const protocol::Monster& monster : seen.monsters()) {
+    const float away = std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
+    if (monster.kind() == content.campus.brood().kind() &&
+        monster.faction() != faction &&
+        monster.motion() != protocol::MOTION_DEAD && away <= best) {
+      best = away;
+      nearest = monster.id();
+    }
+  }
+  return nearest;
+}
+
 Place AroundTheLobby(const campus::Room& room, uint32_t number, float x,
                      float z, std::mt19937& random) {
   constexpr float kOffTheColumns = 2.0f;

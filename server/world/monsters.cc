@@ -374,6 +374,35 @@ void Wander(Monster& monster, const IdMap<Player>& players,
   }
 }
 
+// A step along `march`, which ends early where the monster is stuck.
+void March(Monster& monster, const WorldGround& ground,
+           std::chrono::nanoseconds time) {
+  const Position to = monster.march.front();
+  const float dx = to.x - monster.x;
+  const float dz = to.z - monster.z;
+  const float distance = std::hypot(dx, dz);
+  const float step = std::min(
+      monster.run_speed * std::chrono::duration<float>(time).count(), distance);
+  const Position from = At(monster);
+  Position at = from;
+  if (distance > 0.0f) {
+    Hurry(monster, ground, at, from.x + dx / distance * step,
+          from.z + dz / distance * step);
+    MoveTo(monster, at);
+    monster.yaw = std::atan2(dx, dz);
+    monster.motion = Motion::kRun;
+  }
+  if (at == from) {
+    monster.march.clear();
+    monster.motion = Motion::kIdle;
+  } else if (std::hypot(to.x - at.x, to.z - at.z) < kTurnReach) {
+    monster.march.erase(monster.march.begin());
+  }
+  monster.home_x = monster.x;
+  monster.home_z = monster.z;
+  monster.home_storey = monster.storey;
+}
+
 float ChaseOf(const Monster& monster) {
   return monster.boss()
              ? monster.leash
@@ -446,6 +475,10 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
       GoHome(monster, ground, time, random, paths);
       return;
     }
+  }
+  if (monster.prey == 0 && !monster.march.empty()) {
+    March(monster, ground, time);
+    return;
   }
   if (monster.prey == 0) {
     if (monster.motion == Motion::kRun) {

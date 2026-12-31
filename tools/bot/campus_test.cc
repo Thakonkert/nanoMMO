@@ -129,6 +129,31 @@ TEST(Campus, FightsARivalNearFirst) {
       7u);
 }
 
+TEST(Campus, DefendsItselfAgainstTheSmallGuardiansOfOthers) {
+  const nanommo::Content content = Content();
+  nanommo::protocol::World seen = Seen(kConcordia, 600);
+  const auto add = [&](uint32_t id, uint32_t kind, uint32_t faction, float x) {
+    nanommo::protocol::Monster* monster = seen.add_monsters();
+    monster->set_id(id);
+    monster->set_kind(kind);
+    monster->set_faction(faction);
+    monster->set_drawn_x(x);
+    return monster;
+  };
+  const uint32_t small = content.campus.brood().kind();
+  const auto nearest = [&] {
+    return nanommo::NearestSmallGuardian(content, kConcordia, seen, 0.0f, 0.0f,
+                                         nanommo::kDefend);
+  };
+  add(1, content.campus.points(0).guardian(), kVictoria, 1.0f);
+  add(2, small, kConcordia, 2.0f);
+  add(3, small, kVictoria, 3.0f)->set_motion(nanommo::protocol::MOTION_DEAD);
+  add(4, small, kVictoria, nanommo::kDefend + 1.0f);
+  EXPECT_EQ(nearest(), 0u);
+  add(5, small, kVictoria, 5.0f);
+  EXPECT_EQ(nearest(), 5u);
+}
+
 TEST(Campus, GoesForTheCloseStandardsThatOthersHold) {
   const nanommo::Content content = Content();
   EXPECT_FALSE(nanommo::NextGround(content, 0, Seen(0, 600), 0));

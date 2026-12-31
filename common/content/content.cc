@@ -722,6 +722,26 @@ absl::Status CheckBases(const Content& content) {
   return absl::OkStatus();
 }
 
+absl::Status CheckBrood(const Content& content) {
+  const campus::Brood& brood = content.campus.brood();
+  if (brood.kind() == 0) {
+    return absl::OkStatus();
+  }
+  const auto kind = content.monsters.kinds.find(brood.kind());
+  if (kind == content.monsters.kinds.end() || !kind->second.phases().empty()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("Campus Martius's brood is of kind ", brood.kind(),
+                     ", which isn't in the monsters file or is a boss"));
+  }
+  if (brood.count() == 0 || brood.count() > brood.most() ||
+      brood.every_s() == 0 || brood.lasts_s() == 0) {
+    return absl::InvalidArgumentError(
+        "Campus Martius's brood needs a count of 1 to `most`, and times over "
+        "0");
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckStandards(const Content& content) {
   const float field = FieldOf(content);
   // Adds would spawn as open-world monsters, which a battlefield can't have.
@@ -968,12 +988,12 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
 
 absl::Status CheckContent(const Content& content) {
   for (absl::Status (*const check)(const Content&) :
-       {CheckLandNames,    CheckBodies,       CheckMachines, CheckIdleNpcs,
-        CheckRoutes,       CheckStandingRoom, CheckParts,    CheckCasts,
-        CheckMonsterKinds, CheckNpcKinds,     CheckPets,     CheckQuests,
-        CheckRecipes,      CheckCatches,      CheckHarvests, CheckFactions,
-        CheckBases,        CheckStandards,    CheckTowers,   CheckCinematics,
-        CheckCenters,      CheckStageUnits}) {
+       {CheckLandNames,    CheckBodies,       CheckMachines,  CheckIdleNpcs,
+        CheckRoutes,       CheckStandingRoom, CheckParts,     CheckCasts,
+        CheckMonsterKinds, CheckNpcKinds,     CheckPets,      CheckQuests,
+        CheckRecipes,      CheckCatches,      CheckHarvests,  CheckFactions,
+        CheckBases,        CheckBrood,        CheckStandards, CheckTowers,
+        CheckCinematics,   CheckCenters,      CheckStageUnits}) {
     if (absl::Status checked = check(content); !checked.ok()) {
       return checked;
     }
@@ -1004,6 +1024,9 @@ std::set<uint32_t> MonstersOf(const Content& content, std::string_view land) {
   }
   for (const campus::Tower& tower : content.campus.towers()) {
     kinds.insert(tower.kind());
+  }
+  if (content.campus.brood().kind() != 0) {
+    kinds.insert(content.campus.brood().kind());
   }
   return kinds;
 }

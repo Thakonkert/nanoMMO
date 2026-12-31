@@ -378,6 +378,31 @@ kinds {
     tint: 0xB9A8F0FF
   }
 }
+# Sent out by the Guardians, see `brood` in data/campus.txtpb.
+kinds {
+  id: 32
+  name: "Small Guardian"
+  level: 10
+  max_health: 260
+  experience: 0
+  fight {
+    damage: 10
+    swing_ms: 1300
+    hit_ms: 800
+    reach: 2.3
+    girth: 1.1
+    sight: 11
+    leash: 14
+    wander: 2
+    run_speed: 4.6
+  }
+  look {
+    spider: true
+    bones: true
+    material: BONE
+    height: 1.2
+  }
+}
 
 kinds {
   id: 8

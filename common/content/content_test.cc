@@ -2122,6 +2122,20 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
             "Campus Martius's Eagle has a barrier 7 that isn't one");
 }
 
+TEST(Content, RefusesABroodThatDoesntAddUp) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::campus::Brood& brood = *content.campus.mutable_brood();
+  brood.set_kind(6);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "Campus Martius's brood is of kind 6, which isn't in the monsters "
+            "file or is a boss");
+  brood.set_kind(1);
+  brood.set_count(brood.most() + 1);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "Campus Martius's brood needs a count of 1 to `most`, and times "
+            "over 0");
+}
+
 TEST(Content, PutsFiveTowersInEachBaseInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];

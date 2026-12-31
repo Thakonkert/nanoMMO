@@ -23,23 +23,6 @@ Column ColliderAt(Position at, float girth, bool barrier) {
   return {.at = PlaceOf(at), .radius = girth, .hexagon = barrier};
 }
 
-// The place next to a column for a player who was inside.
-Position Beside(const Column& column, Position at) {
-  // Meters, clear of the rounding of positions in snapshots.
-  constexpr float kClear = 0.05f;
-  const float edge = column.radius + Storeys::kBody + kClear;
-  const float dx = at.x.metres() - column.at.x;
-  const float dz = at.z.metres() - column.at.z;
-  const float out = column.Out(at.x.metres(), at.z.metres());
-  if (out >= edge) {
-    return at;
-  }
-  const float share = out > 0.0f ? edge / out : 0.0f;
-  at.x = column.at.x + dx * share;
-  at.z = column.at.z + (out > 0.0f ? dz * share : edge);
-  return at;
-}
-
 }  // namespace
 
 void Barriers::Raise(const campus::Point& point, uint32_t faction) {
@@ -132,7 +115,7 @@ void Barriers::Enclose() {
   });
   for (auto& [id, player] : scene_.players()) {
     for (const Column& column : built.columns) {
-      MoveTo(player, Beside(column, At(player)));
+      MoveTo(player, Outside(column, At(player)));
     }
   }
   scene_.Build(std::move(built));
