@@ -29,6 +29,7 @@ std::vector<Seat> RowOf(uint32_t count) {
 SeatSearch::Emotes Poses() {
   SeatSearch::Emotes emotes;
   emotes[kPose].set_ending(skills::Emote::HOLD);
+  emotes[kPose].set_seated(skills::Emote::BENCH);
   return emotes;
 }
 
