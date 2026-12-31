@@ -51,7 +51,7 @@ Shelf::Shelf(int count, int lines)
   const float tall = static_cast<float>(rows) * row_;
   const float most = kMost * ImGui::GetIO().DisplaySize.y;
   ImGui::BeginChild("##shelf", {0.0f, std::min(tall, most)},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   origin_ = ImGui::GetCursorScreenPos();
   ImGui::Dummy({1.0f, tall});
 }

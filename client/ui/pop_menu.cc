@@ -6,6 +6,7 @@
 #include <imgui.h>
 
 #include "client/platform/device.h"
+#include "client/ui/control.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -69,7 +70,7 @@ bool PopMenu::Line(std::string_view icon, const char* text, bool enabled) {
   const float tall = Ui(TouchScreen() ? 46.0f : 33.0f);
   const ImVec2 at = ImGui::GetCursorScreenPos();
   ImGui::BeginDisabled(!enabled);
-  const bool clicked = ImGui::InvisibleButton(text, {Wide(), tall});
+  const bool clicked = Control(text, {Wide(), tall});
   const bool hovered = ImGui::IsItemHovered();
   ImGui::EndDisabled();
   ImDrawList* draw = ImGui::GetWindowDrawList();

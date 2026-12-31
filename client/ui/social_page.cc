@@ -14,6 +14,7 @@
 #include "absl/time/time.h"
 
 #include "client/i18n/translations.h"
+#include "client/ui/control.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/looks/dark.h"
@@ -124,8 +125,8 @@ float PartyWindow::BuildMembers(const MenuPage& page,
       std::min(static_cast<float>(rows) * row + Ui(14.0f), page.tall());
   const float wide = (page.wide() - gap) / 2.0f - Ui(8.0f);
   ImGui::SetCursorScreenPos(page.min);
-  ImGui::BeginChild("##party", {page.wide(), tall}, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoScrollbar);
+  ImGui::BeginChild("##party", {page.wide(), tall},
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 from = ImGui::GetCursorScreenPos();
   for (int i = 0; i < party.members_size(); ++i) {
@@ -272,7 +273,7 @@ void GuildWindow::BuildSwitch(const MenuPage& page) {
     const std::string name = bank ? Tr("Bank") : Tr("Members");
     const float wide = looks::Extent(fonts.bold, size, name).x;
     ImGui::SetCursorScreenPos(at);
-    if (ImGui::InvisibleButton(bank ? "##bank" : "##members", {wide, tall})) {
+    if (Control(bank ? "##bank" : "##members", {wide, tall})) {
       shows_bank_ = bank;
     }
     const bool hovered = ImGui::IsItemHovered();
@@ -328,7 +329,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildBank(
   const float row = Ui(page.small ? 28.0f : 32.0f);
   ImGui::SetCursorScreenPos({left, y});
   ImGui::BeginChild("##log", {page.wide(), std::max(foot - y, row)},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* inner = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
   const float wide = page.wide() - Ui(16.0f);
@@ -397,7 +398,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
   }
   ImGui::SetCursorScreenPos(page.min);
   ImGui::BeginChild("##roster", {page.wide(), std::max(foot - page.min.y, row)},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* inner = ImGui::GetWindowDrawList();
   const ImVec2 from = ImGui::GetCursorScreenPos();
   const int rows = (yours.members_size() + columns - 1) / columns;
@@ -411,7 +412,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildRoster(
     const bool lower = member.id() != you && yours.rank() > member.rank();
     ImGui::PushID(static_cast<int>(member.id()));
     ImGui::SetCursorScreenPos(at);
-    const bool clicked = ImGui::InvisibleButton("##member", {wide, row});
+    const bool clicked = Control("##member", {wide, row});
     const bool hovered = ImGui::IsItemHovered();
     if (lower && (clicked || ImGui::IsItemClicked(ImGuiMouseButton_Right))) {
       ImGui::OpenPopup("Member");

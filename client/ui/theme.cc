@@ -16,6 +16,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
+#include "client/ui/control.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -374,9 +375,12 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     const ImVec2 corner{max.x - button - inset, min.y + Ui(down)};
     const ImVec2 saved = ImGui::GetCursorPos();
     ImGui::SetCursorScreenPos(corner);
-    if (ImGui::InvisibleButton("##close", {button, button})) {
+    // Tab goes to the content first, and Escape closes a window as well.
+    ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
+    if (Control("##close", {button, button})) {
       *open = false;
     }
+    ImGui::PopItemFlag();
     const bool hovered = ImGui::IsItemHovered();
     const ImVec2 middle{corner.x + button / 2.0f, corner.y + button / 2.0f};
     const float arm = button * 0.22f;
@@ -406,6 +410,7 @@ void EndPanel(bool fades) {
   if (fades) {
     FadeWhenLeftAlone();
   }
+  CrossColumns();
   ImGui::End();
   looks::LeaveGround();
 }
@@ -468,8 +473,7 @@ void FadeWindow(float share) {
   }
 }
 
-bool GameButton(const char* label, float width, bool primary, bool enabled,
-                ImGuiButtonFlags flags) {
+bool GameButton(const char* label, float width, bool primary, bool enabled) {
   const std::string text = Tr(Shown(label).c_str());
   ImFont* font = GetFonts().bold;
   float text_size = Ui(primary ? 21.0f : 19.0f);
@@ -481,7 +485,7 @@ bool GameButton(const char* label, float width, bool primary, bool enabled,
   }
   const ImVec2 size{width, Ui(kButtonHeight)};
   ImGui::BeginDisabled(!enabled);
-  const bool clicked = ImGui::InvisibleButton(label, size, flags) && enabled;
+  const bool clicked = Control(label, size) && enabled;
   ImGui::EndDisabled();
   const bool hovered = enabled && ImGui::IsItemHovered();
   const bool held = enabled && ImGui::IsItemActive();

@@ -21,6 +21,8 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/input.h"
+#include "client/ui/control.h"
 #include "client/ui/icon.h"
 #include "client/ui/item_previews.h"
 #include "client/ui/looks/carve.h"
@@ -305,7 +307,7 @@ std::optional<protocol::ItemAction> ItemSlot(
   ImGui::PushID(place.has_bag() ? static_cast<int>(place.bag())
                                 : 100 + static_cast<int>(place.worn()));
 
-  const bool clicked = ImGui::InvisibleButton("##slot", {size, size});
+  const bool clicked = Control("##slot", {size, size});
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
@@ -393,6 +395,9 @@ std::optional<protocol::ItemAction> ItemSlot(
   }
 
   if (stack != nullptr && !locked) {
+    if (clicked && Navigating()) {
+      ImGui::OpenPopup("menu");
+    }
     ImGui::OpenPopupOnItemClick("menu");
     if (std::optional<protocol::ItemAction> chosen =
             ItemMenu(items, bag, place, *stack)) {
@@ -405,7 +410,7 @@ std::optional<protocol::ItemAction> ItemSlot(
 
 bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
                uint32_t edge) {
-  const bool clicked = ImGui::InvisibleButton("##stack", {size, size});
+  const bool clicked = Control("##stack", {size, size});
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   ImDrawList* draw = ImGui::GetWindowDrawList();

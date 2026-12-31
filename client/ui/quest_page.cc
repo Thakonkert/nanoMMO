@@ -159,8 +159,8 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
   const Fonts& fonts = GetFonts();
   const float nick = Ui(24.0f);
   ImGui::SetCursorScreenPos({page.min.x - nick, page.min.y});
-  ImGui::BeginChild("##list", {wide + nick, page.tall()}, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoScrollbar);
+  ImGui::BeginChild("##list", {wide + nick, page.tall()},
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
   at.x += nick;
@@ -237,7 +237,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   const bool on = kills != yours.on().end();
   ImGui::SetCursorScreenPos(page.min);
   ImGui::BeginChild("##picked", {page.wide(), page.tall()},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float left = origin.x;

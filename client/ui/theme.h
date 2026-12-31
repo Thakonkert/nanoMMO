@@ -117,8 +117,7 @@ inline constexpr float kButtonHeight = 42.0f;
 
 /// width 0 fits the label, below 0 fills the rest of the line.
 bool GameButton(const char* label, float width = 0.0f, bool primary = false,
-                bool enabled = true,
-                ImGuiButtonFlags flags = ImGuiButtonFlags_None);
+                bool enabled = true);
 
 /// Wraps the words in the window, in the font for speech.
 void SpokenText(const std::string& words);

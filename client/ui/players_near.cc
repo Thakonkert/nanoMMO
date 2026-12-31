@@ -85,7 +85,7 @@ std::optional<std::string> PlayersNearList::Build(
   std::optional<std::string> clicked;
   ImGui::SetCursorScreenPos(at);
   ImGui::BeginChild("##near", {page.wide(), std::max(page.max.y - at.y, row)},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   draw = ImGui::GetWindowDrawList();
   at = ImGui::GetCursorScreenPos();
   const float wide = page.wide() - Ui(16.0f);

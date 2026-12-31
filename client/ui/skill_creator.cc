@@ -16,6 +16,7 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/ui/control.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
@@ -258,7 +259,7 @@ std::optional<protocol::Design> SkillCreator::BuildPage(
   side.max.y = foot - Ui(kButtonHeight + 14.0f);
   ImGui::SetCursorScreenPos(side.min);
   ImGui::BeginChild("##creator", {side.wide(), side.tall()},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   side.min = ImGui::GetCursorScreenPos();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
@@ -380,7 +381,7 @@ void SkillCreator::BuildStrip(const MenuPage& page, const Composed* composed) {
     const skills::Beat& beat = skills_->made->beats().at(step.beat);
     ImGui::PushID(i);
     ImGui::SetCursorScreenPos({left, page.min.y});
-    if (ImGui::InvisibleButton("##step", {cell, page.tall()})) {
+    if (Control("##step", {cell, page.tall()})) {
       taken = i;
     }
     const bool hovered = ImGui::IsItemHovered();
@@ -459,7 +460,7 @@ float SkillCreator::BuildMoves(const MenuPage& page, int level) {
     ImGui::PushID(static_cast<int>(id));
     ImGui::SetCursorScreenPos(at);
     ImGui::BeginDisabled(!offered);
-    if (ImGui::InvisibleButton("##move", {cell, tall})) {
+    if (Control("##move", {cell, tall})) {
       Add(id);
     }
     ImGui::EndDisabled();

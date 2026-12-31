@@ -38,7 +38,7 @@ std::optional<protocol::CraftAction> CraftWindow::BuildPage(
   const float nick = Ui(24.0f);
   ImGui::SetCursorScreenPos({page.min.x - nick, page.min.y});
   ImGui::BeginChild("##recipes", {wide + nick, page.tall()},
-                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+                    ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
   at.x += nick;

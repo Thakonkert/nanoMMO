@@ -13,6 +13,7 @@
 #include <raylib.h>
 #include "absl/strings/str_cat.h"
 
+#include "client/ui/control.h"
 #include "client/ui/item_previews.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
@@ -185,8 +186,7 @@ bool DrawOption(const char* name, bool picked) {
                               Extent(GetFonts().text, size, name).x);
   const ImVec2 at = ImGui::GetCursorScreenPos();
   const float tall = Ui(28.0f);
-  const bool clicked =
-      ImGui::InvisibleButton(name, {wide + nick + Ui(4.0f), tall});
+  const bool clicked = Control(name, {wide + nick + Ui(4.0f), tall});
   const bool lit = ImGui::IsItemHovered();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   if (picked) {

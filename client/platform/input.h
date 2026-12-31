@@ -23,6 +23,11 @@ namespace nanommo {
 /// True while a text field takes the keys.
 bool Writing();
 
+/// Tab has put the focus on a control of a window, see ui/control.h.
+bool Navigating();
+/// One of the keys that the window takes meanwhile.
+bool ForWindow(int key);
+
 /// Keys in a row of the hotbar.
 inline constexpr int kHotbarKeys = 10;
 

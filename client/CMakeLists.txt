@@ -307,6 +307,7 @@ add_library(nanommo_client_core
   ui/cinema_screen.cc
   ui/combat_text.cc
   ui/compass.cc
+  ui/control.cc
   ui/craft_page.cc
   ui/craft_window.cc
   ui/credits.cc
@@ -862,6 +863,7 @@ add_executable(nanommo_client_tests
   ui/cinema_screen_test.cc
   ui/combat_text_test.cc
   ui/compass_test.cc
+  ui/control_test.cc
   ui/craft_window_test.cc
   ui/credits_test.cc
   ui/death_screen_test.cc
