@@ -20,7 +20,9 @@
 #include "client/ui/events_window.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/looks/grounds.h"
+#include "client/ui/players_near.h"
 #include "client/ui/theme.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
@@ -384,6 +386,9 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
   const auto asks = [&]() -> protocol::Input& {
     return ask ? *ask : ask.emplace(sent);
   };
+  const auto near = [&] {
+    return PlayersNear(figures, Lands()[world.land()].battle);
+  };
   switch (game_menu.tab()) {
     case MenuTab::kCharacter:
       if (const std::optional<protocol::ItemAction> item =
@@ -419,19 +424,19 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       break;
     case MenuTab::kParty:
       if (const std::optional<protocol::PartyAction> asked =
-              party.BuildPage(*page, connection.party())) {
+              party.BuildPage(*page, connection.party(), world.you(), near())) {
         *asks().mutable_party() = *asked;
       }
       break;
     case MenuTab::kGuild:
       if (const std::optional<protocol::GuildAction> asked =
-              guild.BuildPage(*page, connection.guild(), world.you())) {
+              guild.BuildPage(*page, connection.guild(), world.you(), near())) {
         *asks().mutable_guild() = *asked;
       }
       break;
     case MenuTab::kFriends: {
       const FriendsPage::Choice picked =
-          friends.Build(*page, connection.friends());
+          friends.Build(*page, connection.friends(), near());
       if (picked.action) {
         *asks().mutable_friends() = *picked.action;
       }

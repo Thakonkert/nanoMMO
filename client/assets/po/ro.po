@@ -18,7 +18,7 @@ msgstr "Grafica a fost redusă"
 msgid "Quest complete"
 msgstr "Misiune încheiată"
 
-#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -738,6 +738,14 @@ msgstr "În joc"
 msgid "Friends"
 msgstr "Prieteni"
 
+#: client/ui/friends_page.cc client/ui/person_menu.cc
+msgid "Add to friends"
+msgstr "Adăugare la prieteni"
+
+#: client/ui/friends_page.cc
+msgid "Added"
+msgstr "S-a adăugat"
+
 #: client/ui/friends_page.cc
 msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
 msgstr "Un prieten se adaugă aici, după nume, sau cu un clic pe un jucător din lume. Poate fi și offline și nu primește niciun mesaj."
@@ -749,10 +757,6 @@ msgstr "$0 din $1 joacă acum."
 #: client/ui/friends_page.cc
 msgid "Name of a player"
 msgstr "Numele unui jucător"
-
-#: client/ui/friends_page.cc client/ui/person_menu.cc
-msgid "Add to friends"
-msgstr "Adăugare la prieteni"
 
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Character"
@@ -2019,6 +2023,14 @@ msgstr "$0 din $1, nivelul $2"
 msgid "Experience: $0 / $1"
 msgstr "Experiență: $0 / $1"
 
+#: client/ui/players_near.cc
+msgid "Players nearby"
+msgstr "Jucători în apropiere"
+
+#: client/ui/players_near.cc
+msgid "There's nobody around right now. A town is a good place to meet others."
+msgstr "Acum nu e nimeni prin preajmă. Într-un oraș se întâlnesc ușor alți jucători."
+
 #: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
@@ -2380,8 +2392,12 @@ msgid "Drag it to the bar, or press a number to put it there."
 msgstr "Se trage în bară sau se apasă tasta unui număr, care o pune acolo."
 
 #: client/ui/social_page.cc
-msgid "You're in no party. Asking someone starts one."
-msgstr "Personajul nu e în niciun grup. Prima invitație pornește unul."
+msgid "Ask them to join"
+msgstr "Invitare"
+
+#: client/ui/social_page.cc
+msgid "Asked"
+msgstr "Invitație trimisă"
 
 #: client/ui/social_page.cc
 msgid "Leave the party"
@@ -2392,8 +2408,16 @@ msgid "Someone playing here"
 msgstr "Cineva care joacă aici"
 
 #: client/ui/social_page.cc
-msgid "Ask them to join"
-msgstr "Invitare"
+msgid "You're in no party. Asking someone starts one."
+msgstr "Personajul nu e în niciun grup. Prima invitație pornește unul."
+
+#: client/ui/social_page.cc
+msgid "You see the health of the others, and where they are on the map."
+msgstr "Se văd viața celorlalți și locul lor pe hartă."
+
+#: client/ui/social_page.cc
+msgid "You share one copy of a dungeon."
+msgstr "Tot grupul intră în aceeași temniță."
 
 #: client/ui/social_page.cc
 msgid "Level $0, leads"
@@ -2406,6 +2430,18 @@ msgstr "Personajul nu e în nicio breaslă. Se poate întemeia una, cu un nume d
 #: client/ui/social_page.cc
 msgid "Found the guild"
 msgstr "Întemeierea breslei"
+
+#: client/ui/social_page.cc
+msgid "A line that starts with /g goes to all members, wherever they are."
+msgstr "Un mesaj care începe cu /g ajunge la toți membrii, oriunde ar fi."
+
+#: client/ui/social_page.cc
+msgid "All members can put gold in the bank, and the leader takes it out."
+msgstr "Toți membrii pot depune galbeni în bancă, iar liderul îi retrage."
+
+#: client/ui/social_page.cc
+msgid "The leader can take the guild to war with another one, with /war and its name."
+msgstr "Liderul poate porni un război cu altă breaslă, cu /war și numele ei."
 
 #: client/ui/social_page.cc
 msgid "At war with $0"
@@ -2460,6 +2496,10 @@ msgid "on its way"
 msgstr "pe drum"
 
 #: client/ui/social_page.cc
+msgid "Ask them in"
+msgstr "Invitare"
+
+#: client/ui/social_page.cc
 msgid "Make an officer"
 msgstr "Avansare la ofițer"
 
@@ -2470,10 +2510,6 @@ msgstr "Retrogradare la membru"
 #: client/ui/social_page.cc
 msgid "Remove from the guild"
 msgstr "Excludere din breaslă"
-
-#: client/ui/social_page.cc
-msgid "Ask them in"
-msgstr "Invitare"
 
 #: client/ui/talk_window.cc
 msgid "Go on"

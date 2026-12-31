@@ -327,6 +327,7 @@ add_library(nanommo_client_core
   ui/page_parts.cc
   ui/party_window.cc
   ui/person_menu.cc
+  ui/players_near.cc
   ui/player_frame.cc
   ui/pop_menu.cc
   ui/proclamation.cc
@@ -857,6 +858,7 @@ add_executable(nanommo_client_tests
   ui/nerd_window_test.cc
   ui/page_letters_test.cc
   ui/person_menu_test.cc
+  ui/players_near_test.cc
   ui/quest_window_test.cc
   ui/settings_test.cc
   ui/skill_creator_test.cc

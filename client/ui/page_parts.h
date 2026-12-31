@@ -2,6 +2,8 @@
 #define NANOMMO_CLIENT_UI_PAGE_PARTS_H_
 
 #include <span>
+#include <string>
+#include <string_view>
 
 #include <imgui.h>
 
@@ -16,6 +18,11 @@ float PageHead(const MenuPage& page);
 /// button sends a text, which stays in the box.
 bool AskBox(const char* id, const char* hint, std::span<char> text,
             const char* button, ImVec2 at, float wide);
+
+/// A line of help with an icon of looks::IconNamed() before it. Returns the
+/// height, with the gap to the next one.
+float SayWithIcon(std::string_view icon, const std::string& text, ImVec2 at,
+                  float wide);
 
 }  // namespace nanommo
 

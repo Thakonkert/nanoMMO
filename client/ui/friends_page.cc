@@ -1,7 +1,9 @@
 #include "client/ui/friends_page.h"
 
 #include <algorithm>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -13,6 +15,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/page_parts.h"
+#include "client/ui/players_near.h"
 #include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "common/content/world.h"
@@ -38,10 +41,12 @@ std::string WhereIs(const protocol::Friend& listed) {
              : Tr("Playing");
 }
 
-FriendsPage::Choice FriendsPage::Build(const MenuPage& page,
-                                       const protocol::Friends& friends) {
+FriendsPage::Choice FriendsPage::Build(const MenuPage& whole,
+                                       const protocol::Friends& friends,
+                                       const std::vector<PlayerNear>& near) {
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetWindowDrawList();
+  MenuPage page = whole;
   const float left = page.min.x;
   Choice choice;
   if (Looks()) {
@@ -50,6 +55,19 @@ FriendsPage::Choice FriendsPage::Build(const MenuPage& page,
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, PageHead(page), {left, y}, looks::kChalk,
                   Tr("Friends"));
+  if (std::optional<MenuPage> beside = SplitForPlayersNear(page)) {
+    beside->min.y = y + Ui(26.0f);
+    std::vector<std::string_view> known;
+    known.reserve(friends.friends_size());
+    for (const protocol::Friend& listed : friends.friends()) {
+      known.push_back(listed.name());
+    }
+    if (const std::optional<std::string> name =
+            near_.Build(*beside, LeaveOut(near, known), N_("Add to friends"),
+                        N_("Added"))) {
+      choice.action.emplace().set_add(*name);
+    }
+  }
   if (friends.friends().empty()) {
     y += Ui(page.small ? 10.0f : 26.0f);
     y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kAsh,
