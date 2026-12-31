@@ -1539,7 +1539,7 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
   }
   if (here->castle() != nullptr) {
     // Castle walls have baked light, figures don't.
-    SetAtmosphere(character_shader_, here->Indoors(frame.seen));
+    LightFigures(here->Indoors(frame.seen));
   }
   for (const LandScene& scene : lands_.all()) {
     if (scene.castle() != nullptr) {
@@ -1548,6 +1548,11 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
   }
   Enter(*here, frame);
   ShadeByClouds(frame, world);
+}
+
+void Renderer::LightFigures(const Atmosphere& atmosphere) const {
+  SetAtmosphere(character_shader_, atmosphere);
+  LightStyle(character_shader_, atmosphere);
 }
 
 void Renderer::CastLights(const RenderFrame& frame) const {
@@ -1591,7 +1596,7 @@ bool Renderer::HasCastle() const {
 
 void Renderer::DrawProps(const RenderFrame& frame) const {
   if (HasCastle()) {
-    SetAtmosphere(character_shader_, frame.seen);
+    LightFigures(frame.seen);
     entered_ = nullptr;
   }
   ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
@@ -1633,9 +1638,8 @@ void Renderer::DrawFigures(const RenderFrame& frame) const {
   const bool castled = HasCastle();
   ForPlaces(frame, [&](const LandScene* land, const RenderFrame& over) {
     if (castled) {
-      SetAtmosphere(character_shader_, land->castle() != nullptr
-                                           ? land->Indoors(over.seen)
-                                           : over.seen);
+      LightFigures(land->castle() != nullptr ? land->Indoors(over.seen)
+                                             : over.seen);
     }
     work_.draws += bodies_drawn_.Draw(
         character_shader_, cell_shaders_[0], BodyBatch::Pass::kColor,

@@ -182,8 +182,9 @@ off, a dark pane stands in each doorway in their place.
 
 - A figure in a room has a disc of shade at its feet, drawn out by up to 1.1 m away from the torches
   (`Castle::ThrownShade`), since the shadow map has the shadows of the sun alone.
-- Figures indoors, with their blades and cloaks, get less of the sky and the sun, and warmth from the
-  torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/land_scene.cc`). The torches
+- Figures indoors, with their blades and cloaks, get 42% of the light of the sky, 15% of the sun's and warmth
+  from the torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/land_scene.cc`).
+  `Renderer::LightFigures` sets it for the figures of a land before they are drawn. The torches
   shine on them from their own sides on top of that, by way of the `GlowMap`
   ([Post-processing](shaders.md#post-processing)).
 - The glow map is seen from above and would light one floor by the torches of another. While the player is

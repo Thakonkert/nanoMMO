@@ -119,12 +119,16 @@ Atmosphere StyledAir(Atmosphere atmosphere) {
   return atmosphere;
 }
 
-void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
-                const Camera3D& camera, float clock) {
+void LightStyle(Shader shader, const Atmosphere& atmosphere) {
   const StyleLight lights = LightOf(atmosphere);
   Set(shader, "styleLight", lights.light);
   Set(shader, "styleShade", lights.shade);
   Set(shader, "styleFull", lights.full);
+}
+
+void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
+                const Camera3D& camera, float clock) {
+  LightStyle(shader, atmosphere);
   Set(shader, "styleSun", atmosphere.sun);
   Set(shader, "styleFrom", atmosphere.light_from.value_or(atmosphere.sun));
   Set(shader, "styleSky", atmosphere.sky);
