@@ -221,7 +221,7 @@
       "inherits": "tests",
       "configurePreset": "coverage",
       "environment": {
-        "LLVM_PROFILE_FILE": "${sourceDir}/build-coverage/profiles/%p.profraw"
+        "LLVM_PROFILE_FILE": "${sourceDir}/build-coverage/profiles/%4m.profraw"
       }
     }
   ],

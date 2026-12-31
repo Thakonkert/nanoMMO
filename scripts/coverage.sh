@@ -2,6 +2,7 @@
 set -eu
 
 xvfb-run --auto-servernum ctest --preset coverage
+du -sh build-coverage/profiles
 llvm-profdata merge -o build-coverage/tests.profdata build-coverage/profiles/*.profraw
 
 set -- -instr-profile build-coverage/tests.profdata \
