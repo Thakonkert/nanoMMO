@@ -1,0 +1,218 @@
+#include "client/ui/chat_commands.h"
+
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "gtest/gtest.h"
+
+TEST(ChatCommands, SendsALineThatStartsWithSlashGToTheGuild) {
+  EXPECT_EQ(nanommo::GuildLine("/g meet at the gate"), "meet at the gate");
+  EXPECT_EQ(nanommo::GuildLine("meet at the gate"), std::nullopt);
+  EXPECT_EQ(nanommo::GuildLine("/g "), "");
+  EXPECT_EQ(nanommo::GuildLine("/go away"), std::nullopt);
+}
+
+TEST(ChatCommands, WhispersTheLineAfterSlashWToThePlayerNamed) {
+  const auto whisper = nanommo::WhisperLine("/w Morgan meet at the gate");
+  ASSERT_TRUE(whisper.has_value());
+  EXPECT_EQ(whisper->name(), "Morgan");
+  EXPECT_EQ(whisper->text(), "meet at the gate");
+  EXPECT_EQ(nanommo::WhisperLine("/whisper Morgan hi"), std::nullopt);
+}
+
+TEST(ChatCommands, AsksToTradeWithThePlayerNamedAfterSlashTrade) {
+  EXPECT_EQ(nanommo::TradeName("/trade bob"), "bob");
+  EXPECT_EQ(nanommo::TradeName("trade bob"), std::nullopt);
+  EXPECT_EQ(nanommo::TradeName("/trader"), std::nullopt);
+}
+
+TEST(ChatCommands, AsksTheGuildNamedAfterSlashWarToWar) {
+  EXPECT_EQ(nanommo::WarName("/war Stone Bears"), "Stone Bears");
+  EXPECT_EQ(nanommo::WarName("war Stone Bears"), std::nullopt);
+  EXPECT_EQ(nanommo::WarName("/warlock"), std::nullopt);
+}
+
+TEST(ChatCommands, AsksToDuelOrAnswersAfterSlashDuel) {
+  const auto duel = [](std::string_view typed) {
+    return nanommo::DuelLine(typed).value_or(nanommo::protocol::DuelAction());
+  };
+  EXPECT_EQ(duel("/duel bob").ask(), "bob");
+  EXPECT_TRUE(duel("/duel yes").accept());
+  EXPECT_TRUE(duel("/duel no").decline());
+  EXPECT_TRUE(duel("/duel yield").yield());
+  EXPECT_FALSE(nanommo::DuelLine("duel bob").has_value());
+  EXPECT_FALSE(nanommo::DuelLine("/duelling").has_value());
+}
+
+TEST(ChatCommands, TakesAGameMasterToTheTwoNumbersAfterSlashTp) {
+  const std::optional<nanommo::protocol::Position> place =
+      nanommo::TeleportPlace("/tp 184 -12.5");
+  ASSERT_TRUE(place.has_value());
+  EXPECT_EQ(place->x_cm(), 18'400);
+  EXPECT_EQ(place->z_cm(), -1'250);
+  EXPECT_TRUE(nanommo::TeleportPlace("/tp  3   4").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp 184").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp 1 2 3").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp here there").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp nan 2").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tp 1 inf").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("/tpx 1 2").has_value());
+  EXPECT_FALSE(nanommo::TeleportPlace("tp 1 2").has_value());
+}
+
+TEST(ChatCommands, HidesAGameMasterOnSlashInvisible) {
+  EXPECT_TRUE(nanommo::VanishLine("/invisible"));
+  EXPECT_FALSE(nanommo::VanishLine("invisible"));
+  EXPECT_FALSE(nanommo::VanishLine("/invisible now"));
+}
+
+TEST(ChatCommands, ShieldsAGameMasterOnSlashInvincible) {
+  EXPECT_TRUE(nanommo::ShieldLine("/invincible"));
+  EXPECT_FALSE(nanommo::ShieldLine("/invincible please"));
+}
+
+TEST(ChatCommands, PutsAGameMastersCommandIntoTheInput) {
+  nanommo::protocol::Input input;
+  EXPECT_TRUE(nanommo::GameMasterLine("/invincible", input));
+  EXPECT_TRUE(input.invincible());
+  EXPECT_TRUE(nanommo::GameMasterLine("/time noon", input));
+  EXPECT_FLOAT_EQ(input.time().day(), 0.5f);
+  EXPECT_TRUE(nanommo::GameMasterLine("/wind 5 north", input));
+  EXPECT_TRUE(input.weather().has_wind());
+  EXPECT_TRUE(nanommo::GameMasterLine("/restart Morgan", input));
+  EXPECT_EQ(input.start_over(), "Morgan");
+  EXPECT_FALSE(nanommo::GameMasterLine("/restart", input));
+
+  nanommo::protocol::Input said;
+  EXPECT_FALSE(nanommo::GameMasterLine("/tme noon", said));
+  EXPECT_FALSE(nanommo::GameMasterLine("hello", said));
+  EXPECT_EQ(said.ByteSizeLong(), 0u);
+}
+
+TEST(ChatCommands, SaysALineThatIsNoCommand) {
+  nanommo::protocol::Input input;
+  EXPECT_TRUE(nanommo::ChatLine("hello", false, input));
+  EXPECT_EQ(input.say(), "hello");
+}
+
+TEST(ChatCommands, LeavesAGameMastersCommandToGameMasters) {
+  nanommo::protocol::Input input;
+  EXPECT_FALSE(nanommo::ChatLine("/time noon", false, input));
+  EXPECT_TRUE(nanommo::ChatLine("/time noon", true, input));
+  EXPECT_FLOAT_EQ(input.time().day(), 0.5f);
+}
+
+TEST(ChatCommands, CallsCampusMartiusOpenOnSlashBattle) {
+  EXPECT_EQ(nanommo::BattleMinutes("/battle"), 0u);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 10"), 10u);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle soon"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle -5"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battles"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("battle"), std::nullopt);
+}
+
+TEST(ChatCommands, TakesTheLobbyMinutesBeforeTheFightMinutes) {
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 10 30"), 30u);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 10 30"), 10u);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 0 30"), 0u);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 30"), std::nullopt);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 10 soon"), std::nullopt);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle soon 30"), std::nullopt);
+  EXPECT_EQ(nanommo::BattleMinutes("/battle 1 2 3"), std::nullopt);
+  EXPECT_EQ(nanommo::LobbyMinutes("/battle 1 2 3"), std::nullopt);
+
+  nanommo::protocol::Input input;
+  ASSERT_TRUE(nanommo::GameMasterLine("/battle 5 20", input));
+  EXPECT_EQ(input.battle(), 20u);
+  ASSERT_TRUE(input.has_lobby());
+  EXPECT_EQ(input.lobby(), 5u);
+  nanommo::protocol::Input usual;
+  ASSERT_TRUE(nanommo::GameMasterLine("/battle 20", usual));
+  EXPECT_FALSE(usual.has_lobby());
+}
+
+TEST(ChatCommands, SetsTheTimeOfDayAfterSlashTime) {
+  const auto day = [](std::string_view typed) {
+    return nanommo::TimeLine(typed).value().day();
+  };
+  EXPECT_FLOAT_EQ(day("/time midnight"), 0.0f);
+  EXPECT_FLOAT_EQ(day("/time sunrise"), 0.25f);
+  EXPECT_FLOAT_EQ(day("/time noon"), 0.5f);
+  EXPECT_FLOAT_EQ(day("/time sunset"), 0.75f);
+  EXPECT_FLOAT_EQ(day("/time 18"), 0.75f);
+  EXPECT_FLOAT_EQ(day("/time 24"), 0.0f);
+  EXPECT_TRUE(nanommo::TimeLine("/time 0")->has_day());
+  ASSERT_TRUE(nanommo::TimeLine("/time auto").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("/time auto")->has_day());
+  EXPECT_FALSE(nanommo::TimeLine("/time 25").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("/time later").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("/time").has_value());
+  EXPECT_FALSE(nanommo::TimeLine("time noon").has_value());
+}
+
+TEST(ChatCommands, SetsTheWeatherAfterSlashWeather) {
+  const std::optional<nanommo::protocol::SetWeather> storm =
+      nanommo::WeatherLine("/weather storm");
+  ASSERT_TRUE(storm.has_value());
+  EXPECT_EQ(storm->weather(), nanommo::protocol::WEATHER_STORM);
+  EXPECT_FLOAT_EQ(storm->strength(), 1.0f);
+  const std::optional<nanommo::protocol::SetWeather> mist =
+      nanommo::WeatherLine("/weather mist 0.4");
+  ASSERT_TRUE(mist.has_value());
+  EXPECT_EQ(mist->weather(), nanommo::protocol::WEATHER_MIST);
+  EXPECT_FLOAT_EQ(mist->strength(), 0.4f);
+  EXPECT_TRUE(nanommo::WeatherLine("/weather clear")->has_weather());
+  ASSERT_TRUE(nanommo::WeatherLine("/weather auto").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather auto")->has_weather());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather snow").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather rain 2").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather rain 1 2").has_value());
+  EXPECT_FALSE(nanommo::WeatherLine("/weather").has_value());
+}
+
+TEST(ChatCommands, TurnsTheWindAfterSlashWind) {
+  const std::optional<nanommo::protocol::SetWeather> north =
+      nanommo::WindLine("/wind 5 north");
+  ASSERT_TRUE(north.has_value());
+  EXPECT_FALSE(north->has_weather());
+  EXPECT_NEAR(north->wind().x(), 0.0f, 1e-4f);
+  EXPECT_NEAR(north->wind().z(), -5.0f, 1e-4f);
+  const std::optional<nanommo::protocol::SetWeather> east =
+      nanommo::WindLine("/wind 3 90");
+  ASSERT_TRUE(east.has_value());
+  EXPECT_NEAR(east->wind().x(), 3.0f, 1e-4f);
+  EXPECT_NEAR(east->wind().z(), 0.0f, 1e-4f);
+  EXPECT_NEAR(nanommo::WindLine("/wind 2 west")->wind().x(), -2.0f, 1e-4f);
+  EXPECT_FALSE(nanommo::WindLine("/wind 5").has_value());
+  EXPECT_FALSE(nanommo::WindLine("/wind 5 up").has_value());
+  EXPECT_FALSE(nanommo::WindLine("/wind 500 north").has_value());
+  EXPECT_FALSE(nanommo::WindLine("/wind fast north").has_value());
+}
+
+TEST(ChatCommands, GivesAGameMasterTheItemAfterSlashGive) {
+  const std::optional<nanommo::protocol::Give> potions =
+      nanommo::GiveLine("/give Health Potion 3");
+  ASSERT_TRUE(potions.has_value());
+  EXPECT_EQ(potions->item(), "Health Potion");
+  EXPECT_EQ(potions->count(), 3u);
+}
+
+TEST(ChatCommands, MutesForAMinuteToADayAfterSlashMute) {
+  EXPECT_EQ(nanommo::MuteLine("/mute bob 1440").value().minutes(), 1440u);
+  EXPECT_FALSE(nanommo::MuteLine("/mute bob 0").has_value());
+  EXPECT_FALSE(nanommo::MuteLine("/mute bob 1441").has_value());
+}
+
+TEST(ChatCommands, RollsUpToAHundredOrTheNumberAfterSlashRoll) {
+  EXPECT_EQ(nanommo::RollLine("/roll"), 100u);
+  EXPECT_EQ(nanommo::RollLine("/roll 20"), 20u);
+  EXPECT_EQ(nanommo::RollLine("/roll 0"), 1u);
+  EXPECT_EQ(nanommo::RollLine("/roll twenty"), std::nullopt);
+  EXPECT_EQ(nanommo::RollLine("/rolling"), std::nullopt);
+  nanommo::protocol::Input input;
+  EXPECT_TRUE(nanommo::ChatLine("/roll 6", false, input));
+  EXPECT_EQ(input.roll(), 6u);
+  EXPECT_TRUE(input.say().empty());
+}

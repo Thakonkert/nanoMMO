@@ -511,6 +511,134 @@ msgstr "De purtat, din rucsac"
 msgid "What can be worn shows here."
 msgstr "Aici apare ce se poate purta."
 
+#: client/ui/chat_commands.cc
+msgid "/s and a line says it to the players nearby."
+msgstr "/s și un mesaj îl trimite jucătorilor din apropiere."
+
+#: client/ui/chat_commands.cc
+msgid "/wave and the other emotes in the skills window show the players nearby what you do."
+msgstr "/wave și celelalte gesturi din fereastra abilităților arată jucătorilor din apropiere ce face personajul."
+
+#: client/ui/chat_commands.cc
+msgid "/roll, or /roll and a number, rolls dice for the players nearby to see."
+msgstr "/roll, sau /roll și un număr, dă cu zarul la vedere pentru jucătorii din apropiere."
+
+#: client/ui/chat_commands.cc
+msgid "/g and a line says it to your guild."
+msgstr "/g și un mesaj îl trimite breslei."
+
+#: client/ui/chat_commands.cc
+msgid "/w, a name and a line whispers it to that player alone."
+msgstr "/w, un nume și un mesaj îl șoptesc doar acelui jucător."
+
+#: client/ui/chat_commands.cc
+msgid "/r and a line answers whoever whispered to you last."
+msgstr "/r și un mesaj răspunde ultimului jucător care a trimis o șoaptă."
+
+#: client/ui/chat_commands.cc
+msgid "/trade and a name asks that player to trade."
+msgstr "/trade și un nume propune un schimb acelui jucător."
+
+#: client/ui/chat_commands.cc
+msgid "/duel and a name asks that player to duel."
+msgstr "/duel și un nume provoacă acel jucător la duel."
+
+#: client/ui/chat_commands.cc
+msgid "/invite and a name asks that player to join your party."
+msgstr "/invite și un nume invită acel jucător în grup."
+
+#: client/ui/chat_commands.cc
+msgid "/leave takes you out of your party."
+msgstr "/leave scoate personajul din grup."
+
+#: client/ui/chat_commands.cc
+msgid "/war and a guild's name asks that guild to war."
+msgstr "/war și numele unei bresle o provoacă la război."
+
+#: client/ui/chat_commands.cc
+msgid "/report, a name and what they did tells the game masters."
+msgstr "/report, un nume și ce a făcut acel jucător ajung la maeștrii de joc."
+
+#: client/ui/chat_commands.cc
+msgid "Shift and a click on an item in your bag puts it in the line."
+msgstr "Un clic cu Shift pe un obiect din rucsac îl pune în mesaj."
+
+#: client/ui/chat_commands.cc
+msgid "/loc puts your place in the line, and a click on a place in the chat pins it on the map."
+msgstr "/loc pune locul personajului în rând, iar un clic pe un loc din chat îl fixează pe hartă."
+
+#: client/ui/chat_commands.cc
+msgid "/help shows these again."
+msgstr "/help arată din nou aceste rânduri."
+
+#: client/ui/chat_commands.cc
+msgid "/tp and two numbers takes you there."
+msgstr "/tp și două numere duc personajul acolo."
+
+#: client/ui/chat_commands.cc
+msgid "/summon and a name brings that player to you, or after to and another name, to that player."
+msgstr "/summon și un nume aduc acel jucător lângă personaj, iar după to și încă un nume, lângă al doilea jucător."
+
+#: client/ui/chat_commands.cc
+msgid "/side, a name, with and another name puts the first player in the faction of the second."
+msgstr "/side, un nume, with și încă un nume trec primul jucător în facțiunea celui de-al doilea."
+
+#: client/ui/chat_commands.cc
+msgid "/restart and a name starts that player's quests over."
+msgstr "/restart și un nume iau de la capăt misiunile acelui jucător."
+
+#: client/ui/chat_commands.cc
+msgid "/invisible hides you from monsters and players."
+msgstr "/invisible ascunde personajul de monștri și de jucători."
+
+#: client/ui/chat_commands.cc
+msgid "/invincible keeps you from harm, or lets you be hurt again."
+msgstr "/invincible ferește personajul de răni sau îl lasă din nou vulnerabil."
+
+#: client/ui/chat_commands.cc
+msgid "/battle and minutes for the lobbies and the fight opens Campus Martius."
+msgstr "/battle și minutele pentru sălile de așteptare și pentru luptă deschid Câmpul lui Marte."
+
+#: client/ui/chat_commands.cc
+msgid "/time and noon, an hour or auto sets the time of day."
+msgstr "/time și noon, o oră sau auto schimbă ora din zi."
+
+#: client/ui/chat_commands.cc
+msgid "/weather and rain, storm or auto sets the weather."
+msgstr "/weather și rain, storm sau auto schimbă vremea."
+
+#: client/ui/chat_commands.cc
+msgid "/wind and a speed and north or degrees turns the wind."
+msgstr "/wind, o viteză și north sau grade întoarce vântul."
+
+#: client/ui/chat_commands.cc
+msgid "/give and an item's name, with how many, puts it in your bag."
+msgstr "/give, numele unui obiect și un număr pun atâtea bucăți în rucsac."
+
+#: client/ui/chat_commands.cc
+msgid "/aurei and a number gives you that many aurei."
+msgstr "/aurei și un număr dau atâția aurei."
+
+#: client/ui/chat_commands.cc
+msgid "/learn and a skill's name teaches it to you at once."
+msgstr "/learn și numele unei abilități o deblochează pe loc."
+
+#: client/ui/chat_commands.cc
+msgid "/kick and a name sends that player out of the world."
+msgstr "/kick și un nume scot acel jucător din lume."
+
+#: client/ui/chat_commands.cc
+msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
+msgstr "/mute, un nume și minute de la 1 la 1440 opresc mesajele acelui jucător."
+
+#: client/ui/chat_commands.cc
+msgid "/ban and a name keeps that player's account from logging in."
+msgstr "/ban și un nume blochează contul acelui jucător."
+
+#: client/ui/chat_commands.cc
+msgid "/unban and a name lets that player's account in again."
+msgstr "/unban și un nume deblochează contul acelui jucător."
+
 #: client/ui/chat_window.cc
 msgid "All"
 msgstr "Toate"
@@ -526,134 +654,6 @@ msgstr "Șoapte"
 #: client/ui/chat_window.cc client/ui/login_screen.cc
 msgid "Server"
 msgstr "Server"
-
-#: client/ui/chat_window.cc
-msgid "/s and a line says it to the players nearby."
-msgstr "/s și un mesaj îl trimite jucătorilor din apropiere."
-
-#: client/ui/chat_window.cc
-msgid "/wave and the other emotes in the skills window show the players nearby what you do."
-msgstr "/wave și celelalte gesturi din fereastra abilităților arată jucătorilor din apropiere ce face personajul."
-
-#: client/ui/chat_window.cc
-msgid "/roll, or /roll and a number, rolls dice for the players nearby to see."
-msgstr "/roll, sau /roll și un număr, dă cu zarul la vedere pentru jucătorii din apropiere."
-
-#: client/ui/chat_window.cc
-msgid "/g and a line says it to your guild."
-msgstr "/g și un mesaj îl trimite breslei."
-
-#: client/ui/chat_window.cc
-msgid "/w, a name and a line whispers it to that player alone."
-msgstr "/w, un nume și un mesaj îl șoptesc doar acelui jucător."
-
-#: client/ui/chat_window.cc
-msgid "/r and a line answers whoever whispered to you last."
-msgstr "/r și un mesaj răspunde ultimului jucător care a trimis o șoaptă."
-
-#: client/ui/chat_window.cc
-msgid "/trade and a name asks that player to trade."
-msgstr "/trade și un nume propune un schimb acelui jucător."
-
-#: client/ui/chat_window.cc
-msgid "/duel and a name asks that player to duel."
-msgstr "/duel și un nume provoacă acel jucător la duel."
-
-#: client/ui/chat_window.cc
-msgid "/invite and a name asks that player to join your party."
-msgstr "/invite și un nume invită acel jucător în grup."
-
-#: client/ui/chat_window.cc
-msgid "/leave takes you out of your party."
-msgstr "/leave scoate personajul din grup."
-
-#: client/ui/chat_window.cc
-msgid "/war and a guild's name asks that guild to war."
-msgstr "/war și numele unei bresle o provoacă la război."
-
-#: client/ui/chat_window.cc
-msgid "/report, a name and what they did tells the game masters."
-msgstr "/report, un nume și ce a făcut acel jucător ajung la maeștrii de joc."
-
-#: client/ui/chat_window.cc
-msgid "Shift and a click on an item in your bag puts it in the line."
-msgstr "Un clic cu Shift pe un obiect din rucsac îl pune în mesaj."
-
-#: client/ui/chat_window.cc
-msgid "/loc puts your place in the line, and a click on a place in the chat pins it on the map."
-msgstr "/loc pune locul personajului în rând, iar un clic pe un loc din chat îl fixează pe hartă."
-
-#: client/ui/chat_window.cc
-msgid "/help shows these again."
-msgstr "/help arată din nou aceste rânduri."
-
-#: client/ui/chat_window.cc
-msgid "/tp and two numbers takes you there."
-msgstr "/tp și două numere duc personajul acolo."
-
-#: client/ui/chat_window.cc
-msgid "/summon and a name brings that player to you, or after to and another name, to that player."
-msgstr "/summon și un nume aduc acel jucător lângă personaj, iar după to și încă un nume, lângă al doilea jucător."
-
-#: client/ui/chat_window.cc
-msgid "/side, a name, with and another name puts the first player in the faction of the second."
-msgstr "/side, un nume, with și încă un nume trec primul jucător în facțiunea celui de-al doilea."
-
-#: client/ui/chat_window.cc
-msgid "/restart and a name starts that player's quests over."
-msgstr "/restart și un nume iau de la capăt misiunile acelui jucător."
-
-#: client/ui/chat_window.cc
-msgid "/invisible hides you from monsters and players."
-msgstr "/invisible ascunde personajul de monștri și de jucători."
-
-#: client/ui/chat_window.cc
-msgid "/invincible keeps you from harm, or lets you be hurt again."
-msgstr "/invincible ferește personajul de răni sau îl lasă din nou vulnerabil."
-
-#: client/ui/chat_window.cc
-msgid "/battle and minutes for the lobbies and the fight opens Campus Martius."
-msgstr "/battle și minutele pentru sălile de așteptare și pentru luptă deschid Câmpul lui Marte."
-
-#: client/ui/chat_window.cc
-msgid "/time and noon, an hour or auto sets the time of day."
-msgstr "/time și noon, o oră sau auto schimbă ora din zi."
-
-#: client/ui/chat_window.cc
-msgid "/weather and rain, storm or auto sets the weather."
-msgstr "/weather și rain, storm sau auto schimbă vremea."
-
-#: client/ui/chat_window.cc
-msgid "/wind and a speed and north or degrees turns the wind."
-msgstr "/wind, o viteză și north sau grade întoarce vântul."
-
-#: client/ui/chat_window.cc
-msgid "/give and an item's name, with how many, puts it in your bag."
-msgstr "/give, numele unui obiect și un număr pun atâtea bucăți în rucsac."
-
-#: client/ui/chat_window.cc
-msgid "/aurei and a number gives you that many aurei."
-msgstr "/aurei și un număr dau atâția aurei."
-
-#: client/ui/chat_window.cc
-msgid "/learn and a skill's name teaches it to you at once."
-msgstr "/learn și numele unei abilități o deblochează pe loc."
-
-#: client/ui/chat_window.cc
-msgid "/kick and a name sends that player out of the world."
-msgstr "/kick și un nume scot acel jucător din lume."
-
-#: client/ui/chat_window.cc
-msgid "/mute, a name and minutes from 1 to 1440 keeps that player from talking."
-msgstr "/mute, un nume și minute de la 1 la 1440 opresc mesajele acelui jucător."
-
-#: client/ui/chat_window.cc
-msgid "/ban and a name keeps that player's account from logging in."
-msgstr "/ban și un nume blochează contul acelui jucător."
-
-#: client/ui/chat_window.cc
-msgid "/unban and a name lets that player's account in again."
-msgstr "/unban și un nume deblochează contul acelui jucător."
 
 #: client/ui/chat_window.cc
 msgid "Pin it on the map"

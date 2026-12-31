@@ -26,7 +26,7 @@ with variable rendering that the chapter ends on.
 
 The app's files are the library `nanommo_client_app`, which the client links on computers, in
 browsers and on Android alike. A line typed in the chat turns into the input it sends in `ChatLine`
-(`client/ui/chat_window.h`), which tests call without a window.
+(`client/ui/chat_commands.h`), which tests call without a window.
 
 ### Lands
 

@@ -294,6 +294,7 @@ add_library(nanommo_client_core
   ui/bubbles.cc
   ui/character_looks.cc
   ui/character_screen.cc
+  ui/chat_commands.cc
   ui/chat_window.cc
   ui/cinema_screen.cc
   ui/combat_text.cc
@@ -842,6 +843,7 @@ add_executable(nanommo_client_tests
   ui/battle_board_test.cc
   ui/boss_bar_test.cc
   ui/character_screen_test.cc
+  ui/chat_commands_test.cc
   ui/chat_window_test.cc
   ui/cinema_screen_test.cc
   ui/combat_text_test.cc
