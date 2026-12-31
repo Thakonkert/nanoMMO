@@ -219,6 +219,10 @@ class Renderer {
     return scenes_;
   }
 
+  /// Builds one hairstyle or creature of a land that nobody has seen yet, for
+  /// up to 0.1 s, while the loading screen hides it. False once they're there.
+  bool BuildNext(int land) const;
+
   /// Removes the figures, the knots and the traces of the weather, as
   /// set_terrain() does, and keeps the land.
   void Empty();

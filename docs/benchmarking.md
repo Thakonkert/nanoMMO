@@ -305,7 +305,8 @@ fastest of five runs.
   and medium, and 54 on high.
 - The renderer takes another 46 MB of RAM, 33 MB of vertices and 18 MB of textures for the players and the
   effects, whichever the land. It took 98 MB of RAM and 65 MB of vertices while it made all creatures, mounts
-  and hairstyles at the start. They're now made when they're first seen.
+  and hairstyles at the start. They're now made when they're first seen, or behind the
+  loading screen for the creatures of the land.
 - The same bench on the version before had 471 MB as the most in RAM for the Meadows and 387 for Candlemere, with
   291 and 323 MB of vertices. The most that the system counted for a run through the five lands went from 1.96 to
   1.45 GB.

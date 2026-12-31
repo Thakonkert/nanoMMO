@@ -25,6 +25,10 @@ land mid-frame.
   [the prologue](cinematics.md#the-prologue).
 - The cover stays up at least 2.1 s from when it went up (`Loading::kShortest`), however soon the land
   is built, which keeps it from flashing by. A land built later lifts it at once.
+- The rest of that time goes to what the player is about to see. `Renderer::BuildNext` grows one hairstyle or builds
+  one creature of the land in each frame, which would each stall a frame of the game at their first sight, by up to
+  0.1 s on one core. `MonstersOf` and `NpcsOf` (`common/content/content.h`) list who lives in a land. The screen lifts
+  on time even if some are left.
 - The cover then fades out over 0.4 s as well while the fog lifts over 1.5 s (`kLift`), easing out,
   from two metres to the land's own distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.

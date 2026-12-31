@@ -975,6 +975,43 @@ absl::Status CheckContent(const Content& content) {
   return absl::OkStatus();
 }
 
+std::set<uint32_t> MonstersOf(const Content& content, std::string_view land) {
+  std::set<uint32_t> kinds;
+  for (const monsters::Spawn& spawn : content.monsters.spawns) {
+    if (spawn.land() == land) {
+      kinds.insert(spawn.kind());
+    }
+  }
+  for (const monsters::Camps& camps : content.monsters.camps) {
+    if (camps.land() == land) {
+      kinds.insert(camps.kind());
+    }
+  }
+  if (content.world.lands(BattleLandOf(content.world)).name() != land) {
+    return kinds;
+  }
+  for (const campus::Point& point : content.campus.points()) {
+    kinds.insert({point.warden(), point.guardian()});
+    if (point.barrier() != 0) {
+      kinds.insert(point.barrier());
+    }
+  }
+  for (const campus::Tower& tower : content.campus.towers()) {
+    kinds.insert(tower.kind());
+  }
+  return kinds;
+}
+
+std::set<uint32_t> NpcsOf(const Content& content, std::string_view land) {
+  std::set<uint32_t> kinds;
+  for (const npcs::Spawn& spawn : content.npcs.spawns) {
+    if (spawn.land() == land) {
+      kinds.insert(spawn.kind());
+    }
+  }
+  return kinds;
+}
+
 bool IsAnimal(const npcs::Look& look, const MonsterTable& monsters) {
   const auto body = monsters.bodies.find(look.body());
   return body != monsters.bodies.end() && !body->second.rig().empty();
