@@ -300,6 +300,9 @@ inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
 /// Players, monsters and NPCs each count their ids from one.
 uint64_t Who(const Figure& figure);
 
+/// Meters. Players, and figures without a height, are as tall as a person.
+float HeightOf(const Figure& figure);
+
 /// Tint of the clothes on a player's body, which their effects and the dyed
 /// items over them take. Without any, that of the starting ones.
 Color ClothColor(const std::vector<uint32_t>& wearing, const ItemTable& items);

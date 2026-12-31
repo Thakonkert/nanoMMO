@@ -76,10 +76,11 @@ the client, and classes beside the renderer keep that from one frame to the next
 
 | Class | Keeps | Runs in |
 |---|---|---|
+| `Transits` (`client/figures/transits.h`) | The players who come, leave or are drawn into a gate, and the monsters that come back to life | `Renderer::set_figures`, before the figures are put at their height |
 | `Mounts` (`client/figures/mounts.h`) | The mounts in view from their first petals to the last, and who is how far into a saddle | `Renderer::set_figures`, once the figures are at their height on the ground or in the water |
 | `Pets` (`client/figures/pets.h`) | The pets in view with their way after their owners, and the hearts of stroked animals | `Renderer::Animate`, after the poses, since a pet looks at what its owner does |
 
-Both follow one timeline (`Summons`, `client/figures/summons.h`), in which petals gather, a body forms, and both
+The last two follow one timeline (`Summons`, `client/figures/summons.h`), in which petals gather, a body forms, and both
 scatter again.
 
 ### Crowds

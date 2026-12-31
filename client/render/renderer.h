@@ -33,6 +33,7 @@
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
 #include "client/figures/telegraphs.h"
+#include "client/figures/transits.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
 #include "client/render/depth_layer.h"
@@ -331,7 +332,7 @@ class Renderer {
   void set_clear(float clear) { clear_ = clear; }
 
   /// Particle effect of players who appear or respawn.
-  void set_arrivals(bool on) { arrivals_ = on; }
+  void set_arrivals(bool on) { transits_.set_arrivals(on); }
 
   /// Corrupted ground of the land.
   void set_blighted(std::vector<Blighted> patches) {
@@ -396,8 +397,6 @@ class Renderer {
   Characters::ItemFaces FacesOf(uint32_t item) const;
   /// The steps of Animate().
   void AnimateFigures(float seconds);
-  /// Figures in arriving_, leaving_ and swallowed_.
-  void ComeAndGo(float seconds);
   /// Shares of the lands at the camera's target.
   std::vector<LandShare> SharesHere() const;
   /// Sets falling_ and shown_.
@@ -413,13 +412,7 @@ class Renderer {
   Atmosphere AirOver(int land) const;
   /// Moves swimmers up and down with the waves.
   void Float(std::vector<Figure>& figures) const;
-  void Scatter(const Figure& figure);
-  /// False if no knot is close enough.
-  bool Swallow(const Figure& figure);
-  /// Moves a swallowed figure into its knot.
-  void Pull(Figure& figure) const;
-  /// Starts the arrival effect for new figures.
-  void Arrive(std::vector<Figure>& figures);
+  Transits::Frame Transit();
   /// The body that a figure is drawn with, or null without one.
   const Characters* LooksFor(const Figure& figure) const;
   /// Size of the drawn body, for the spots of a skill.
@@ -518,18 +511,7 @@ class Renderer {
   std::vector<PointLight> lamps_;
   protocol::Sky shown_;
   std::vector<Figure> figures_;
-  std::vector<Figure> leaving_;
-  struct Swallowed {
-    Vector3 knot{};
-    Vector3 from{};
-    float seconds = 0.0f;
-  };
-  /// Keyed by Who().
-  std::map<uint64_t, Swallowed> swallowed_;
-  bool arrivals_ = false;
-  /// Keyed by Who(). Seconds since the arrival started.
-  std::map<uint64_t, float> arriving_;
-  bool new_land_ = true;
+  Transits transits_;
   std::vector<std::pair<Telegraph, float>> impacts_;
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;

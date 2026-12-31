@@ -266,7 +266,7 @@ whips reach the lens. A click goes through a knot that stands between the camera
 ![A player in front of the gate to the Ashlands, with the ring that its magic opened into before on the left, and the small whole knot of today on the right](screens/gate-magic.webp)
 
 A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
-(`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
+(`Transits::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
 
 ### Towers of Campus Martius
 
