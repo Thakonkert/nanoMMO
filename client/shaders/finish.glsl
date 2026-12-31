@@ -64,16 +64,26 @@ float FinishEdge(vec2 at, float depth, float away, float wide, float folds) {
   // slope of what's seen turns.
   float turns = away * (finishView.y - finishView.x) /
                 (finishView.x * finishView.y * finishView.z * wide);
-  float across = (left + right - 2.0 * depth) * turns;
-  float along = (below + above - 2.0 * depth) * turns;
+  vec2 back = (vec2(left, below) - depth) * turns;
+  vec2 on = (vec2(right, above) - depth) * turns;
+  // How far a face leans away that goes on through the pixel. Seen at a flat
+  // angle its slope turns far at a fold that is hardly there, which would hatch
+  // the ground in the distance.
+  vec2 leans = min(abs(back), abs(on)) * vec2(lessThan(back * on, vec2(0.0)));
+  vec2 turned = back + on;
+  vec2 grazes = leans * leans / (3.0 * 3.0);
+  vec2 folded = turned / (1.0 + grazes * grazes);
   // On the nearer side of a break, which keeps a line as wide as it's read.
-  float out_of = max(across, 0.0) + max(along, 0.0);
+  float out_of = max(folded.x, 0.0) + max(folded.y, 0.0);
   // A fold that turns in takes a fainter line, and the far side of a break,
   // which turns in much further, takes none.
-  float into = max(-across, 0.0) + max(-along, 0.0);
+  float into = max(-folded.x, 0.0) + max(-folded.y, 0.0);
   into *= 1.0 - smoothstep(5.0, 9.0, into);
   float fold = smoothstep(finishLine.w, 2.2 * finishLine.w, out_of + 0.4 * into);
-  return mix(smoothstep(8.0, 14.0, out_of), fold, folds);
+  // A break goes on much further than the face leans.
+  vec2 broken = max(turned, 0.0) / (1.0 + 0.4 * leans);
+  float torn = smoothstep(8.0, 14.0, broken.x + broken.y);
+  return max(torn, fold * folds);
 }
 
 // How much of the look a pixel takes, which is none where wires stand alone.

@@ -167,12 +167,12 @@ class Mason {
       rim[k] = Over(Vector2Lerp(middle, at, cut.top * gap), sunk + lean);
     }
     Color own = Shade(bed_.StoneAt(middle, stone_),
-                      shade * (0.8f + 0.36f * Roll(kSeed, i, 5)));
+                      shade * (0.87f + 0.22f * Roll(kSeed, i, 5)));
     const float tint = Roll(kSeed, i, 6);
     if (tint < 0.16f) {
-      own = ColorLerp(own, {148, 118, 92, 255}, 0.4f);
+      own = ColorLerp(own, {148, 118, 92, 255}, 0.3f);
     } else if (tint > 0.88f) {
-      own = ColorLerp(own, {96, 104, 122, 255}, 0.45f);
+      own = ColorLerp(own, {96, 104, 122, 255}, 0.35f);
     }
     // Feet polish the middle of a street, and moss takes its edges.
     own = Shade(own, (1.0f + 0.1f * worn) * (1.0f + 3.0f * high));
@@ -209,16 +209,17 @@ class Mason {
     }
   }
 
-  void Bed(const std::array<Vector2, 4>& corners, int i) {
+  // A part of the bed, `under` meters below the tops of the cobbles.
+  void Bed(const std::array<Vector2, 4>& corners, float under, int i) {
     const Vector2 middle = {(corners[0].x + corners[2].x) / 2.0f,
                             (corners[0].y + corners[2].y) / 2.0f};
     if (bed_.Covered(middle) || paved_.Frayed(middle.x, middle.y) > 0.0f) {
       return;
     }
     const Color own = Shade(joint_, 0.95f + 0.1f * Roll(kSeed, i, 20));
-    AddPanel(PatchAt(middle).trim, Over(corners[0], -0.055f),
-             Over(corners[1], -0.055f), Over(corners[2], -0.055f),
-             Over(corners[3], -0.055f), {0.0f, 1.0f, 0.0f}, own);
+    AddPanel(PatchAt(middle).trim, Over(corners[0], -under),
+             Over(corners[1], -under), Over(corners[2], -under),
+             Over(corners[3], -under), {0.0f, 1.0f, 0.0f}, own);
   }
 
   void Rings(std::size_t index) {
@@ -274,13 +275,18 @@ class Mason {
                           static_cast<float>(beds);
       const int count =
           std::max(8, static_cast<int>(2.0f * kPi * outer / kBed));
+      // Neighboring rings share no corners. They overlap by twice the sag of a
+      // chord, or the grass below shows through the gaps.
+      const float from =
+          std::max(inner - kBed * kBed / (4.0f * std::max(inner, kBed)), 0.0f);
       for (int k = 0; k < count; ++k) {
         const float a =
             2.0f * kPi * static_cast<float>(k) / static_cast<float>(count);
         const float b =
             2.0f * kPi * static_cast<float>(k + 1) / static_cast<float>(count);
         if (!elsewhere(at((inner + outer) / 2.0f, (a + b) / 2.0f))) {
-          Bed({at(inner, a), at(inner, b), at(outer, b), at(outer, a)}, ++i);
+          Bed({at(from, a), at(from, b), at(outer, b), at(outer, a)}, kUnder,
+              ++i);
         }
       }
     }
@@ -371,9 +377,13 @@ class Mason {
         const float right = way.half * (2.0f * static_cast<float>(k + 1) /
                                             static_cast<float>(lanes) -
                                         1.0f);
-        if (!Taken(index, at((from + to) / 2.0f, (left + right) / 2.0f))) {
-          Bed({at(from, left), at(from, right), at(to, right), at(to, left)},
-              ++i);
+        const std::array corners = {at(from, left), at(from, right),
+                                    at(to, right), at(to, left)};
+        // Reaches under what it meets, 5 mm lower to stay out of sight there.
+        if (!std::ranges::all_of(corners, [&](Vector2 corner) {
+              return Taken(index, corner);
+            })) {
+          Bed(corners, kUnder + 0.005f, ++i);
         }
       }
     }
@@ -381,6 +391,7 @@ class Mason {
 
   // In meters, short enough to follow a bank without rising over the cobbles.
   static constexpr float kBed = 0.7f;
+  static constexpr float kUnder = 0.055f;
 
   const CobbleBed& bed_;
   const Paved& paved_;
