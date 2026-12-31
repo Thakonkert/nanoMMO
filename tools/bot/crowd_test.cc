@@ -118,7 +118,7 @@ class Crowd {
       const bool leads = number == kLeader;
       file << number << ',' << player.drawn_x() << ',' << player.drawn_z()
            << ',' << player.yaw() << ',' << player.motion() << ','
-           << (leads ? 0 : SeatOf(number).size) << ','
+           << (leads ? 0 : CrowdSpotOf(number).size) << ','
            << (!leads && !formation_ && followers_.at(number).sits()) << '\n';
     }
   }
@@ -261,16 +261,16 @@ TEST(Crowd, GroupsStandCloseAndApartFromTheOthers) {
   int edges = 0;
   for (const uint32_t shift : {0u, 7u, 31u}) {
     for (uint32_t one = 0; one < 100; ++one) {
-      const Seat seat = SeatOf(one, shift);
-      alone += seat.size == 1 ? 1 : 0;
-      edges += seat.edge ? 1 : 0;
-      EXPECT_GE(std::hypot(seat.at.x, seat.at.z), 1.8f);
+      const CrowdSpot spot = CrowdSpotOf(one, shift);
+      alone += spot.size == 1 ? 1 : 0;
+      edges += spot.edge ? 1 : 0;
+      EXPECT_GE(std::hypot(spot.at.x, spot.at.z), 1.8f);
       for (uint32_t other = 0; other < one; ++other) {
-        const Seat next = SeatOf(other, shift);
+        const CrowdSpot next = CrowdSpotOf(other, shift);
         const float away =
-            std::hypot(seat.at.x - next.at.x, seat.at.z - next.at.z);
+            std::hypot(spot.at.x - next.at.x, spot.at.z - next.at.z);
         EXPECT_GE(away, kElbows) << one << " and " << other;
-        if (seat.group == next.group) {
+        if (spot.group == next.group) {
           EXPECT_LE(away, 2.0f);
         }
       }

@@ -530,6 +530,17 @@ message Emote {
   uint32 icon = 6;
   // Takes a worn pet, which comes to its owner. $1 in `says` is the pet's name.
   bool needs_pet = 7;
+  // The pose on a seat of that kind, see common/content/seats.h. Players take it
+  // with Input.sit, and it has no chat command.
+  enum Seated {
+    NOWHERE = 0;
+    BENCH = 1;
+    // At a table.
+    TABLE = 2;
+    // With armrests, as on a throne.
+    ARMS = 3;
+  }
+  Seated seated = 8;
 }
 
 message Emotes {

@@ -27,6 +27,7 @@
 
 #include "common/content/continent.h"
 #include "common/content/grip.h"
+#include "common/content/seats.h"
 #include "common/content/world.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
@@ -194,6 +195,17 @@ const Sights& SightsFor(const world::World& world, uint32_t land,
                                        terrain.middle()),
                                 terrain))
                    .first->second;
+}
+
+// Built once per land for all bots of the process.
+const std::vector<Seat>& SeatsFor(const world::World& world, uint32_t land) {
+  static auto* const kSeats = new std::map<uint32_t, std::vector<Seat>>();
+  const auto [found, made] = kSeats->try_emplace(land);
+  if (made) {
+    const auto index = static_cast<int>(land);
+    found->second = SeatsOf(LandAt(LandOf(world, index), Lands()[land].middle));
+  }
+  return found->second;
 }
 
 }  // namespace
@@ -1085,7 +1097,7 @@ bool Bot::Accompany(std::chrono::steady_clock::time_point now) {
     presses.set_jumps(keys_.jumps());
     presses.set_dashes(keys_.dashes());
     presses.set_dash_yaw(keys_.dash_yaw());
-    keys_ = presses;
+    keys_ = std::move(presses);
   } else if (sight.riding && --hold_ < 0) {
     keys_.set_jump(false);
   }
@@ -1347,6 +1359,14 @@ void Bot::Beside(const protocol::Player& them) {
     gestures_.PetSoon(now);
   }
   they_pet_ = strokes;
+  const std::vector<Seat>& seats = SeatsFor(content_.world, land_);
+  if (const Seat* seat =
+          seat_search_.Next(seats, content_.emotes, parts_.players(), them.id(),
+                            you_, number_, now);
+      seat != nullptr && !sight.foe) {
+    TakeSeat(*seat);
+    return;
+  }
   const float yaw = self != nullptr ? self->yaw() : 0.0f;
   sight.still = self != nullptr && self->emote() != 0 &&
                 (self->emote() == sit || self->emote() == pet);
@@ -1391,6 +1411,26 @@ void Bot::Beside(const protocol::Player& them) {
     Send(gesture);
   }
   WanderIn(crowd_.settled() ? kAtEase : kHeel);
+}
+
+void Bot::TakeSeat(const Seat& seat) {
+  const auto now = std::chrono::steady_clock::now();
+  const protocol::Player* self = me();
+  WanderIn(kAtEase);
+  if (self == nullptr || now - walked_ < kWalkAgain ||
+      SeatUnder(SeatsFor(content_.world, land_), content_.emotes, *self) != 0) {
+    return;
+  }
+  walked_ = now;
+  protocol::Input input;
+  if (storey_ == seat.storey &&
+      std::hypot(seat.at.x - x_, seat.at.z - z_) < kSeatReach) {
+    input.set_sit(seat.id);
+  } else {
+    *input.mutable_walk_to() =
+        ToProtocol({.x = seat.at.x, .z = seat.at.z, .storey = seat.storey});
+  }
+  Send(input);
 }
 
 bool Bot::GoesAbout(std::chrono::steady_clock::time_point now) const {

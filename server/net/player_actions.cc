@@ -91,6 +91,9 @@ void PlayerActions::Act(uint32_t id, const protocol::Input& input) {
   if (input.harvest() != 0) {
     Harvest(id, input.harvest());
   }
+  if (input.sit() != 0) {
+    Sit(id, input.sit());
+  }
   if (input.use() != 0) {
     Use(id, input.use());
   }
@@ -404,6 +407,20 @@ void PlayerActions::Harvest(uint32_t id, uint32_t node) {
     return;
   }
   const absl::Status done = DoHarvest(*copies_.WorldOf(id), id, node);
+  if (!done.ok()) {
+    clients_.Refuse(id, SentenceOf(done));
+  }
+}
+
+void PlayerActions::Sit(uint32_t id, uint32_t seat) {
+  if (stopped_) {
+    return;
+  }
+  if (!clients_.Allow(id, Limit::kSit)) {
+    clients_.Refuse(id, Msg("You're doing that too fast."));
+    return;
+  }
+  const absl::Status done = DoSit(*copies_.WorldOf(id), id, seat);
   if (!done.ok()) {
     clients_.Refuse(id, SentenceOf(done));
   }

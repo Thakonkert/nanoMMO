@@ -298,6 +298,9 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     Scorch(id, player, time);
     Sicken(id, player, time);
   }
+  if (seating_.Hold(id, player, time)) {
+    return;
+  }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
   const bool on_foot = Stands(ground(), player).ok();
@@ -454,6 +457,9 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
   }
   const items::Stack* pet = nullptr;
   uint32_t animal = 0;
+  if (struck->second.seated() != skills::Emote::NOWHERE) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's no such emote."));
+  }
   if (struck->second.needs_pet()) {
     animal = townsfolk_.AnimalBeside(player);
     pet = player.inventory.At(Worn(items::SLOT_PET));

@@ -41,9 +41,10 @@ inline absl::Status Dead() {
                  Msg("You can't, while you're dead."));
 }
 
-// Ends a jump, a fall or a flight at `at`.
+// Ends a jump, a fall, a flight or a rest on a seat at `at`.
 inline void SetDown(Player& player, Position at) {
   MoveTo(player, at);
+  player.sitting = {};
   player.air = {.tired = player.air.tired,
                 .presses = player.air.presses,
                 .dash = player.air.dash};
@@ -58,6 +59,10 @@ inline absl::Status Stands(const WorldGround& ground, const Player& player) {
   if (player.air.wings) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're flying."));
+  }
+  if (player.sitting.seat != 0) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You have to get up first."));
   }
   return absl::OkStatus();
 }

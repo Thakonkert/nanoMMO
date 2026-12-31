@@ -60,8 +60,9 @@ float LengthOf(Position from, const std::deque<Position>& way) {
 
 // Whether a step aside would end or spoil what the player does.
 bool Busy(const Player& player) {
-  return player.emote != 0 || player.crafting != 0 ||
-         player.harvest.node != 0 || player.fishing.has_value();
+  return player.emote != 0 || player.sitting.seat != 0 ||
+         player.crafting != 0 || player.harvest.node != 0 ||
+         player.fishing.has_value();
 }
 
 template <typename Unit>
@@ -92,7 +93,8 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
     z /= length;
   }
   Player& player = found->second;
-  if (attack && !player.input_attack && player.motion != Motion::kDead) {
+  if (attack && !player.input_attack && player.motion != Motion::kDead &&
+      player.sitting.seat == 0) {
     if (const absl::Status stands = Stands(ground(), player); !stands.ok()) {
       scene_.Refuse(id, SentenceOf(stands));
     }
@@ -156,7 +158,7 @@ std::vector<Position> World::WayTo(const Player& player, Position to,
   for (const Blights& blights : blights_) {
     std::ranges::move(blights.Around(), std::back_inserter(shunned));
   }
-  return paths_->Route(ground(), At(player), to, swims, shunned);
+  return paths_->Route(ground(), FeetOf(player), to, swims, shunned);
 }
 
 bool World::WantsDash(const Player& player) const {
@@ -522,6 +524,9 @@ absl::Status World::Ride(uint32_t id) {
   if (player.air.wings) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't get off in the air."));
+  }
+  if (player.sitting.seat != 0) {
+    return Stands(ground(), player);
   }
   if (player.riding) {
     scene_.Dismount(player);

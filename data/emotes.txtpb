@@ -356,3 +356,121 @@ emotes {
     keys { at_ms: 3400 }
   }
 }
+
+# On a seat, which the figure stands on. The legs go down over its edge.
+emotes {
+  id: 7
+  name: "bench"
+  icon: 0xf6c0
+  says: "$0 sits down."
+  ending: HOLD
+  seated: BENCH
+  move {
+    keys {
+      at_ms: 300
+      lift: -0.42
+      turns { joint: CHEST pitch: 22 }
+      turns { joint: HEAD pitch: 6 }
+      turns { joint: RIGHT_ARM pitch: -24 }
+      turns { joint: LEFT_ARM pitch: -24 }
+      turns { joint: RIGHT_FOREARM pitch: -20 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+      turns { joint: RIGHT_LEG pitch: -62 }
+      turns { joint: RIGHT_KNEE pitch: 78 }
+      turns { joint: LEFT_LEG pitch: -62 }
+      turns { joint: LEFT_KNEE pitch: 78 }
+    }
+    keys {
+      at_ms: 620
+      lift: -0.915
+      turns { joint: CHEST pitch: 2 }
+      turns { joint: HEAD pitch: 2 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 5 }
+      turns { joint: RIGHT_FOREARM pitch: -27 }
+      turns { joint: LEFT_ARM pitch: -14 roll: -5 }
+      turns { joint: LEFT_FOREARM pitch: -27 }
+      turns { joint: RIGHT_LEG pitch: -88 roll: -4 }
+      turns { joint: RIGHT_KNEE pitch: 87 }
+      turns { joint: LEFT_LEG pitch: -88 roll: 4 }
+      turns { joint: LEFT_KNEE pitch: 87 }
+    }
+  }
+}
+
+emotes {
+  id: 8
+  name: "table"
+  icon: 0xf6c0
+  says: "$0 sits down."
+  ending: HOLD
+  seated: TABLE
+  move {
+    keys {
+      at_ms: 300
+      lift: -0.42
+      turns { joint: CHEST pitch: 22 }
+      turns { joint: HEAD pitch: 6 }
+      turns { joint: RIGHT_ARM pitch: -24 }
+      turns { joint: LEFT_ARM pitch: -24 }
+      turns { joint: RIGHT_FOREARM pitch: -20 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+      turns { joint: RIGHT_LEG pitch: -62 }
+      turns { joint: RIGHT_KNEE pitch: 78 }
+      turns { joint: LEFT_LEG pitch: -62 }
+      turns { joint: LEFT_KNEE pitch: 78 }
+    }
+    keys {
+      at_ms: 620
+      lift: -0.915
+      turns { joint: CHEST pitch: 9 }
+      turns { joint: HEAD pitch: -2 }
+      turns { joint: RIGHT_ARM pitch: -34 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -36 }
+      turns { joint: LEFT_ARM pitch: -34 roll: -6 }
+      turns { joint: LEFT_FOREARM pitch: -36 }
+      turns { joint: RIGHT_LEG pitch: -88 roll: -4 }
+      turns { joint: RIGHT_KNEE pitch: 87 }
+      turns { joint: LEFT_LEG pitch: -88 roll: 4 }
+      turns { joint: LEFT_KNEE pitch: 87 }
+    }
+  }
+}
+
+emotes {
+  id: 9
+  name: "throne"
+  icon: 0xf6c0
+  says: "$0 sits down."
+  ending: HOLD
+  seated: ARMS
+  move {
+    keys {
+      at_ms: 300
+      lift: -0.42
+      turns { joint: CHEST pitch: 22 }
+      turns { joint: HEAD pitch: 6 }
+      turns { joint: RIGHT_ARM pitch: -24 }
+      turns { joint: LEFT_ARM pitch: -24 }
+      turns { joint: RIGHT_FOREARM pitch: -20 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+      turns { joint: RIGHT_LEG pitch: -62 }
+      turns { joint: RIGHT_KNEE pitch: 78 }
+      turns { joint: LEFT_LEG pitch: -62 }
+      turns { joint: LEFT_KNEE pitch: 78 }
+    }
+    keys {
+      at_ms: 620
+      lift: -0.915
+      turns { joint: CHEST pitch: -5 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -8 roll: -22 }
+      turns { joint: RIGHT_FOREARM pitch: -46 }
+      turns { joint: LEFT_ARM pitch: -8 roll: 22 }
+      turns { joint: LEFT_FOREARM pitch: -46 }
+      turns { joint: RIGHT_LEG pitch: -88 roll: -4 }
+      turns { joint: RIGHT_KNEE pitch: 87 }
+      turns { joint: LEFT_LEG pitch: -88 roll: 4 }
+      turns { joint: LEFT_KNEE pitch: 87 }
+    }
+  }
+}

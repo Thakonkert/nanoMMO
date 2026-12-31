@@ -120,17 +120,17 @@ Sights SightsOf(const world::Land& land, const Terrain& terrain) {
 
 Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
                   uint32_t turn) {
-  const Seat seat = SeatOf(number);
+  const CrowdSpot spot = CrowdSpotOf(number);
   uint32_t member = 0;
-  while (member < number && member < seat.size - 1 &&
-         SeatOf(number - member - 1).group == seat.group) {
+  while (member < number && member < spot.size - 1 &&
+         CrowdSpotOf(number - member - 1).group == spot.group) {
     ++member;
   }
   const uint32_t moment = 9000 + 16 * turn;
-  const auto roll = [&](uint32_t i) { return Noise(seat.group, moment + i); };
+  const auto roll = [&](uint32_t i) { return Noise(spot.group, moment + i); };
   const auto own = [&](uint32_t i) { return Noise(number, moment + i); };
   const float abreast = kAbreast * (static_cast<float>(member) -
-                                    static_cast<float>(seat.size - 1) / 2.0f);
+                                    static_cast<float>(spot.size - 1) / 2.0f);
   Outing outing;
   const float what = roll(0);
   if (what < 0.22f && !sights.shows.empty()) {
@@ -166,7 +166,7 @@ Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
           roll(8 + i) * static_cast<float>(sights.streets.size()));
       const std::vector<Outing::Stop> along =
           Strides(sights.streets[at], roll(10 + i) < 0.5f,
-                  seat.size == 1 ? kAside * (own(12) - 0.5f) : 0.6f * abreast);
+                  spot.size == 1 ? kAside * (own(12) - 0.5f) : 0.6f * abreast);
       outing.stops.insert(outing.stops.end(), along.begin(), along.end());
     }
   } else {
@@ -197,7 +197,7 @@ Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
 int LandOfTurn(int land, uint32_t number, uint32_t turn) {
   std::vector<int> lands = LandsNextTo(land);
   lands.push_back(land);
-  const float roll = Noise(SeatOf(number).group, 7000 + turn);
+  const float roll = Noise(CrowdSpotOf(number).group, 7000 + turn);
   return lands[static_cast<std::size_t>(roll *
                                         static_cast<float>(lands.size()))];
 }

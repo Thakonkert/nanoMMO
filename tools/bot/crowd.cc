@@ -25,8 +25,8 @@ using Seconds = std::chrono::duration<float>;
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// Bots with a higher number share the seats of the first ones.
-constexpr uint32_t kSeats = 256;
+// Bots with a higher number share the spots of the first ones.
+constexpr uint32_t kSpots = 256;
 
 // Meters. Reach of the crowd for n bots, kReach + kSpread * sqrt(n).
 constexpr float kReach = 3.6f;
@@ -82,8 +82,8 @@ constexpr float kMates = 1.7f;
 constexpr float kGesture = 20.0f;
 
 struct Layout {
-  std::vector<Seat> seats;
-  /// Angle of the first member as seen from the group's center, per seat.
+  std::vector<CrowdSpot> spots;
+  /// Angle of the first member as seen from the group's center, per spot.
   std::vector<float> angles;
 };
 
@@ -129,14 +129,14 @@ float RingOf(uint32_t size) {
 Layout LayOut() {
   Layout layout;
   std::vector<std::pair<Place, float>> groups;
-  for (uint32_t group = 0; layout.seats.size() < kSeats; ++group) {
+  for (uint32_t group = 0; layout.spots.size() < kSpots; ++group) {
     const uint32_t size = SizeOf(group);
     const float ring = RingOf(size);
     const bool edge = size == 1 && Noise(group, 2) < kAtTheEdge;
     const float gap = kGap + kGapSpread * Noise(group, 3) * Noise(group, 4);
     float reach =
         kReach +
-        kSpread * std::sqrt(static_cast<float>(layout.seats.size() + size));
+        kSpread * std::sqrt(static_cast<float>(layout.spots.size() + size));
     Place middle;
     for (uint32_t tried = 0;; ++tried) {
       const uint32_t roll = 16 + 3 * tried;
@@ -160,7 +160,7 @@ Layout LayOut() {
     for (uint32_t member = 0; member < size; ++member) {
       const float even =
           kTurn * static_cast<float>(member) / static_cast<float>(size);
-      layout.seats.push_back(
+      layout.spots.push_back(
           {.group = group, .size = size, .middle = middle, .edge = edge});
       layout.angles.push_back(first + even +
                               0.5f * (Noise(group, 6 + member) - 0.5f));
@@ -169,21 +169,21 @@ Layout LayOut() {
   return layout;
 }
 
-const Layout& Seats() {
+const Layout& Spots() {
   static const auto* const kLayout = new Layout(LayOut());
   return *kLayout;
 }
 
 // Rounds of following and going about, of which the fraction is the phase.
 float RoundsOf(uint32_t number, Clock::time_point now) {
-  const uint32_t group = Seats().seats[number % kSeats].group;
+  const uint32_t group = Spots().spots[number % kSpots].group;
   const float late = kApart * Noise(number, 11);
   return (SecondsOf(now) - late) / kRound + static_cast<float>(group) * kPhase +
          1.0f;
 }
 
 uint32_t ShiftOf(uint32_t number, Clock::time_point now) {
-  const auto& [group, size, middle, at, edge] = Seats().seats[number % kSeats];
+  const auto& [group, size, middle, at, edge] = Spots().spots[number % kSpots];
   const float late = 3.0f * Noise(number, 12);
   const float length =
       (edge ? kSitsLonger : 1.0f) * (kShift + kShiftSpread * Noise(group, 13));
@@ -211,19 +211,19 @@ float Noise(uint32_t a, uint32_t b) {
   return static_cast<float>(hash >> 8u) / 16777216.0f;
 }
 
-Seat SeatOf(uint32_t number, uint32_t shift) {
-  const Layout& layout = Seats();
-  Seat seat = layout.seats[number % kSeats];
+CrowdSpot CrowdSpotOf(uint32_t number, uint32_t shift) {
+  const Layout& layout = Spots();
+  CrowdSpot spot = layout.spots[number % kSpots];
   const uint32_t moment = 1000 + 4 * shift;
-  const Place drift = Toward(kTurn * Noise(seat.group, moment),
-                             kDrift * Noise(seat.group, moment + 1));
-  const float turn = 1.2f * (Noise(seat.group, moment + 2) - 0.5f);
-  seat.middle = {.x = seat.middle.x + drift.x, .z = seat.middle.z + drift.z};
+  const Place drift = Toward(kTurn * Noise(spot.group, moment),
+                             kDrift * Noise(spot.group, moment + 1));
+  const float turn = 1.2f * (Noise(spot.group, moment + 2) - 0.5f);
+  spot.middle = {.x = spot.middle.x + drift.x, .z = spot.middle.z + drift.z};
   const Place from_middle =
-      Toward(layout.angles[number % kSeats] + turn, RingOf(seat.size));
-  seat.at = {.x = seat.middle.x + from_middle.x,
-             .z = seat.middle.z + from_middle.z};
-  return seat;
+      Toward(layout.angles[number % kSpots] + turn, RingOf(spot.size));
+  spot.at = {.x = spot.middle.x + from_middle.x,
+             .z = spot.middle.z + from_middle.z};
+  return spot;
 }
 
 bool Follows(uint32_t number, float share, Clock::time_point now) {
@@ -314,7 +314,7 @@ protocol::Input Turning::Step(Clock::time_point now) {
 }
 
 bool Follower::sits() const {
-  return settled_ && !turning_.turning() && SeatOf(number_).edge;
+  return settled_ && !turning_.turning() && CrowdSpotOf(number_).edge;
 }
 
 void Follower::Track(const protocol::Player& them) {
@@ -337,23 +337,24 @@ void Follower::Track(const protocol::Player& them) {
 // The group's center moves closer to the player or round them until all of its
 // members can stand.
 void Follower::Settle(const Sight& sight) {
-  const Seat seat = SeatOf(number_, shift_);
-  const float out = Length(seat.middle);
-  const float angle = std::atan2(seat.middle.z, seat.middle.x);
+  const CrowdSpot spot = CrowdSpotOf(number_, shift_);
+  const float out = Length(spot.middle);
+  const float angle = std::atan2(spot.middle.z, spot.middle.x);
   const auto middle_at = [&](float share, float turn) {
     const Place from =
         Toward(angle + turn,
-               std::max(out * share, kNearest + RingOf(seat.size) - kDrift));
+               std::max(out * share, kNearest + RingOf(spot.size) - kDrift));
     return Place{.x = anchor_->x + from.x, .z = anchor_->z + from.z};
   };
-  const auto at = [&](Place middle, const Seat& member) {
+  const auto at = [&](Place middle, const CrowdSpot& member) {
     return Place{.x = middle.x + member.at.x - member.middle.x,
                  .z = middle.z + member.at.z - member.middle.z};
   };
-  std::vector<Seat> members;
+  std::vector<CrowdSpot> members;
   for (uint32_t other = number_ >= 3 ? number_ - 3 : 0; other <= number_ + 3;
        ++other) {
-    if (const Seat next = SeatOf(other, shift_); next.group == seat.group) {
+    if (const CrowdSpot next = CrowdSpotOf(other, shift_);
+        next.group == spot.group) {
       members.push_back(next);
     }
   }
@@ -362,7 +363,7 @@ void Follower::Settle(const Sight& sight) {
   for (const float share : {1.0f, 0.75f, 0.55f, 0.4f}) {
     for (const float turn : {0.0f, 0.4f, -0.4f, 0.9f, -0.9f}) {
       const Place middle = middle_at(share, turn);
-      fits = std::ranges::all_of(members, [&](const Seat& member) {
+      fits = std::ranges::all_of(members, [&](const CrowdSpot& member) {
         return CanStand(sight.ground, at(middle, member));
       });
       if (fits) {
@@ -374,7 +375,7 @@ void Follower::Settle(const Sight& sight) {
       break;
     }
   }
-  place_ = at(middle_, seat);
+  place_ = at(middle_, spot);
   settled_ = false;
   stuck_ = 0;
   closest_ = std::numeric_limits<float>::infinity();
@@ -382,14 +383,14 @@ void Follower::Settle(const Sight& sight) {
 
 // Behind the player and to the bot's side of them, on a line that sways.
 void Follower::Trail() {
-  const Seat seat = SeatOf(number_);
+  const CrowdSpot spot = CrowdSpotOf(number_);
   const float lag = 0.5f + 5.0f * Noise(number_, 41);
   const float period = 5.0f + 5.0f * Noise(number_, 42);
   const float sway =
       0.9f * std::sin(kTurn * (SecondsOf(now_) / period + Noise(number_, 43)));
   place_ = {
-      .x = them_.x + 0.6f * seat.at.x - lag * heading_.x - sway * heading_.z,
-      .z = them_.z + 0.6f * seat.at.z - lag * heading_.z + sway * heading_.x};
+      .x = them_.x + 0.6f * spot.at.x - lag * heading_.x - sway * heading_.z,
+      .z = them_.z + 0.6f * spot.at.z - lag * heading_.z + sway * heading_.x};
 }
 
 float Follower::Facing(const Sight& sight, Place me, Clock::time_point now) {
@@ -404,13 +405,13 @@ float Follower::Facing(const Sight& sight, Place me, Clock::time_point now) {
   std::vector<Place> mates;
   std::optional<Place> stranger;
   float nearest = 6.0f;
-  const Seat seat = SeatOf(number_, shift_);
+  const CrowdSpot spot = CrowdSpotOf(number_, shift_);
   for (const auto& [id, player] : sight.players) {
     if (id == sight.you || id == sight.them.id()) {
       continue;
     }
     const Place at{.x = player.drawn_x(), .z = player.drawn_z()};
-    if (seat.size > 1 && Between(at, middle_) < kMates) {
+    if (spot.size > 1 && Between(at, middle_) < kMates) {
       mates.push_back(at);
     } else if (Between(at, me) < nearest) {
       nearest = Between(at, me);
@@ -426,7 +427,7 @@ float Follower::Facing(const Sight& sight, Place me, Clock::time_point now) {
     }
     return YawTo(me, them_);
   }
-  if (roll < (seat.edge ? 0.7f : 0.45f)) {
+  if (roll < (spot.edge ? 0.7f : 0.45f)) {
     return YawTo(me, them_);
   }
   if (roll < 0.72f && stranger) {

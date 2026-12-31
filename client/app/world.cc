@@ -144,7 +144,8 @@ void App::SendKeys(Link& connection) {
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
     attack_due_ = false;
-    if (arrived_ && ground_) {
+    // The server holds who sits.
+    if (arrived_ && ground_ && connection.world().seat() == 0) {
       prediction_.Walk(*ground_, sequence_, keys_, kInputTick);
     }
   }
@@ -307,6 +308,7 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
   terrain_ = &ground_->Of(land_);
   own_land_ = LandAt(joined ? JoinedLandOf(world, land_) : world.lands(land_),
                      terrain_->middle());
+  seats_ = SeatsOf(own_land_);
   if (!next_tile || !renderer_.Draws(land_)) {
     DrawLands();
   } else {
@@ -348,6 +350,7 @@ void App::Cross(int land) {
   land_ = land;
   terrain_ = &ground_->Of(land);
   own_land_ = LandAt(JoinedLandOf(content_.world, land), terrain_->middle());
+  seats_ = SeatsOf(own_land_);
   windows_.land_map.Show(*terrain_, land_);
   arrival_due_ = true;
   std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';

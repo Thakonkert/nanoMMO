@@ -46,6 +46,18 @@ struct Harvest {
   int takes = 0;
 };
 
+/// Of a player on a Seat, or on the way there and back.
+struct Sitting {
+  /// Seat id, or 0 for one who stands.
+  uint32_t seat = 0;
+  /// Where they stood, which is where they get up to.
+  Position from;
+  Position at;
+  /// Of the way from `from` to `at`.
+  float share = 0.0f;
+  bool rises = false;
+};
+
 /// Of a player who watches a cinematic, see Audience.
 struct Shelter {
   std::chrono::nanoseconds left{0};
@@ -154,6 +166,7 @@ struct Player {
   std::chrono::nanoseconds fished{0};
   Harvest harvest;
   uint32_t emote = 0;
+  Sitting sitting;
   bool riding = false;
   std::chrono::nanoseconds emote_left{0};
   /// Time left. burn is damage per second.
@@ -332,6 +345,11 @@ inline Position At(const Player& player) {
           .z = player.z,
           .storey = player.storey,
           .height = player.height};
+}
+
+/// Where a player stands once they get up, or where they are.
+inline Position FeetOf(const Player& player) {
+  return player.sitting.seat != 0 ? player.sitting.from : At(player);
 }
 
 template <typename Unit>

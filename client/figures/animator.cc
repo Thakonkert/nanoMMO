@@ -14,6 +14,7 @@
 #include "client/figures/strides.h"
 #include "client/i18n/names.h"
 #include "common/content/quests.h"
+#include "common/content/skills.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "server/world/walking.h"
@@ -799,7 +800,8 @@ bool SkimsWater(const Figure& figure, const Terrain& terrain) {
              Terrain::kSeaLevel - liquid.floats;
 }
 
-void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
+void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged,
+          bool seated) {
   const Position at{.x = figure.position.x,
                     .z = figure.position.z,
                     .storey = figure.storey,
@@ -807,7 +809,7 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
   Leap& leap = figure.leap;
   const float was = std::exchange(figure.soles, terrain.Level(at));
   bool aloft = false;
-  if (figure.elevation > kClear) {
+  if (figure.elevation > kClear && !seated) {
     const std::optional<Room> room =
         terrain.RoomAt(at.storey, at.x, at.z, figure.soles);
     aloft = !room || figure.soles > room->under + kClear;
@@ -973,12 +975,17 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     if (ground != nullptr) {
       const Terrain& terrain = ground->At(figure.position.x, figure.position.z);
       Immerse(figure, terrain, player.drawn_height(), seconds);
-      Soar(figure, terrain, seconds,
-           std::ranges::any_of(figure.wearing, [this](uint32_t id) {
-             const auto item = content_.items.by_id.find(id);
-             return item != content_.items.by_id.end() &&
-                    item->second.mount().has_wings();
-           }));
+      // Until the feet are on the ground again.
+      const bool seated = SitsOnSeat(content_.emotes, figure.emote) ||
+                          (figure.blend < 1.0f &&
+                           SitsOnSeat(content_.emotes, figure.from_emote));
+      const bool winged =
+          std::ranges::any_of(figure.wearing, [this](uint32_t id) {
+            const auto item = content_.items.by_id.find(id);
+            return item != content_.items.by_id.end() &&
+                   item->second.mount().has_wings();
+          });
+      Soar(figure, terrain, seconds, winged, seated);
     }
     Handle(figure,
            was != players_.end() && figure.health < was->second.health &&

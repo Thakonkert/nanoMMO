@@ -63,6 +63,33 @@ ticks.
 On an Apple M4 Pro, it takes 0.50 ms of a tick of 50 ms for 500 players half a meter apart, and 0.15 ms for 500 who
 are two meters apart.
 
+## Sitting down
+
+F beside a bench, a chair or a throne sits a player down on it (`Seating` in `server/world/seating.h`).
+Walking, a jump, a dash, an attack or a hit gets them up again.
+
+| Seat | From | Faces | Pose |
+|---|---|---|---|
+| Bench of a town, two to a bench | A `prop` of the kind `BENCH` | Away from the bench, toward the side that the player came from | `bench` |
+| Chair at a clockwork figure's table | The `chair` of an [automaton](world.md#automatons) | The figure | `table` |
+| Bench of a castle, one per 0.72 m of its length | A `fitting` of the kind `BENCH` | The table or the desk beside it, and else the side that the player came from | `table` or `bench` |
+| Throne | A `fitting` of the kind `THRONE` | As the throne does | `throne` |
+
+- `SeatsOf` (`common/content/seats.h`) derives the seats of a land from the content on the server, the
+  clients and the bots alike. A seat has its place in that list as its id.
+- A client offers seats within 1.5 m (`kSeatReach`) that are free, and the server takes a request from
+  up to 2 m, since a client is ahead of it. A seat holds one player.
+- Most seats are inside of a solid or closer to a table than a body can stand. `Seating::Hold` moves the
+  player there at 3.6 m/s past the checks of a walk, keeps where they stood as `Sitting::from`, and
+  takes them back to it when they get up. Paths to a player and the save of a place go by `FeetOf`,
+  which is that same spot.
+- The three poses are entries of `data/emotes.txtpb` with a `seated` of `BENCH`, `TABLE` or `ARMS`. The hotbar, the
+  Skills tab and the chat commands leave them out.
+- A player who rides, flies, swims or uses a skill can't sit down, and one who sits has to get up before crafting,
+  fishing or harvesting.
+- The client leaves its prediction out from the request until the player stands again, and draws the
+  place that the server sends.
+
 ## Swimming
 
 Players walk into rivers, moats, lakes and the sea, and swim where the bed is deeper than the `floats`

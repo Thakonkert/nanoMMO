@@ -69,7 +69,7 @@ class Scene {
   void Dress(Player& player) const;
   void Dismount(Player& player) const;
 
-  /// Ends an emote, fishing, crafting and a harvest.
+  /// Ends an emote, fishing, crafting and a harvest. Who sits gets up.
   void Interrupt(uint32_t id, Player& player);
 
   void Heal(uint32_t id, Player& player, int health);

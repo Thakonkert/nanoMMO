@@ -50,6 +50,7 @@ class PlayerActions {
   void Craft(uint32_t id, const protocol::CraftAction& action);
   void Fish(uint32_t id, const protocol::FishAction& action);
   void Harvest(uint32_t id, uint32_t node);
+  void Sit(uint32_t id, uint32_t seat);
   void Use(uint32_t id, uint32_t device);
   void Deliver(const Delivery& delivery);
 

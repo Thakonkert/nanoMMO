@@ -368,6 +368,15 @@ message Automaton {
   // Size of the footprint. Round without `deep`.
   optional float across = 3;
   optional float deep = 4;
+  // For a player, turned to the figure. See common/content/seats.h.
+  Chair chair = 5;
+}
+
+message Chair {
+  // From the middle of the figure to the middle of the seat, in front of it.
+  float ahead = 1;
+  // Of the seat above the ground.
+  float height = 2;
 }
 
 // At a town gate it takes the width of the gate and faces out.

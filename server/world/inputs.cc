@@ -184,6 +184,10 @@ absl::Status DoHarvest(World& land, uint32_t id, uint32_t node) {
   return land.professions().Harvest(id, node);
 }
 
+absl::Status DoSit(World& land, uint32_t id, uint32_t seat) {
+  return land.seating().Sit(id, seat);
+}
+
 absl::Status DoUse(World& land, uint32_t id, uint32_t device) {
   return land.delve().Use(id, device);
 }

@@ -579,6 +579,17 @@ numbered over all lands, and the square of the land in the lower 24.
 - The pose of a swing goes as a skill does, in `Player`'s `skill`. The reason for a refusal, what a harvest
   gave and what didn't fit in the bag are lines from nobody.
 
+## What sitting sends
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `sit`, 75 | The id of the seat ([Sitting down](movement.md#sitting-down)), once, over TCP, three at once and then one a second |
+| `World` | `seat`, 63 | The seat that the player sits on, is on the way to or gets up from, in the own part of all worlds. The client leaves out its prediction meanwhile |
+| `Player` | `emote`, 22 | The pose on the seat, which others see beside the position |
+
+Getting up has no message, since the movement keys, a jump, a dash, a `walk_to`, an attack and a skill do it. The reason
+for a refusal is a line from nobody.
+
 ## A character's looks
 
 Looks are chosen once, at character creation ([Making a character](gameplay.md#making-a-character)), and go as

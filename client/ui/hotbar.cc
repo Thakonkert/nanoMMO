@@ -116,6 +116,9 @@ Hotbar::Hotbar(const SkillTable& skills,
                const ResourceTable& resources)
     : skills_(&skills) {
   for (const auto& [id, emote] : emotes) {
+    if (emote.seated() != skills::Emote::NOWHERE) {
+      continue;
+    }
     skills::Skill& skill = emotes_[EmoteSkill(id)];
     skill.set_id(EmoteSkill(id));
     skill.set_name(absl::StrCat("/", emote.name()));

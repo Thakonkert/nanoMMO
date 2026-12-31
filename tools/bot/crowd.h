@@ -30,7 +30,7 @@ inline constexpr float kElbows = 0.8f;
 ///                  *        o o
 ///     o               o              s   at the edge, sits
 /// ```
-struct Seat {
+struct CrowdSpot {
   uint32_t group = 0;
   uint32_t size = 1;
   /// Center of the group.
@@ -39,9 +39,9 @@ struct Seat {
   bool edge = false;
 };
 
-/// The seats of a group drift and turn a little per shift. All bots compute
+/// The spots of a group drift and turn a little per shift. All bots compute
 /// the same layout, so the members of a group agree without messages.
-Seat SeatOf(uint32_t number, uint32_t shift = 0);
+CrowdSpot CrowdSpotOf(uint32_t number, uint32_t shift = 0);
 
 /// Whether the bot's group follows now or goes about on its own. Groups take
 /// turns, which keeps close to `share` of the bots with the followed player.

@@ -41,6 +41,7 @@
 #include "server/world/professions.h"
 #include "server/world/quests.h"
 #include "server/world/scene.h"
+#include "server/world/seating.h"
 #include "server/world/townsfolk.h"
 #include "server/world/trading.h"
 #include "server/world/units.h"
@@ -67,6 +68,7 @@ struct Thinking {
 ///    +-- GuildWars     wars here, and kills in them
 ///    +-- Bags          items worn, used, dropped and picked up
 ///    +-- Professions   crafting, fishing and harvests
+///    +-- Seating       benches, chairs and thrones that players sit on
 ///    +-- Townsfolk     NPCs, lessons, wares       <-- Quests
 ///    +-- Quests        taken, counted, turned in
 ///    +-- Audience      cinematics, and the shelter while one plays
@@ -136,6 +138,8 @@ class World {
   const Bags& bags() const { return bags_; }
   Professions& professions() { return professions_; }
   const Professions& professions() const { return professions_; }
+  Seating& seating() { return seating_; }
+  const Seating& seating() const { return seating_; }
   Townsfolk& townsfolk() { return townsfolk_; }
   const Townsfolk& townsfolk() const { return townsfolk_; }
   Quests& quests() { return quests_; }
@@ -396,6 +400,7 @@ class World {
   GuildWars wars_;
   Bags bags_{scene_, trading_};
   Professions professions_{scene_, trading_};
+  Seating seating_{scene_};
   Townsfolk townsfolk_{scene_};
   Quests quests_{scene_, townsfolk_};
   Audience audience_{scene_};

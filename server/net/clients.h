@@ -25,6 +25,7 @@ enum class Limit {
   kGuild,
   kDuel,
   kCraft,
+  kSit,
   kReport,
   kWatch,
   kFriends

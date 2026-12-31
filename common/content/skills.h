@@ -77,6 +77,18 @@ inline bool Sits(const std::map<uint32_t, skills::Emote>& emotes,
   return found != emotes.end() && found->second.ending() == skills::Emote::HOLD;
 }
 
+/// On a bench, a chair or a throne.
+inline bool SitsOnSeat(const std::map<uint32_t, skills::Emote>& emotes,
+                       uint32_t emote) {
+  const auto found = emotes.find(emote);
+  return found != emotes.end() &&
+         found->second.seated() != skills::Emote::NOWHERE;
+}
+
+/// The pose on a seat of that kind, or 0 without one in the content.
+uint32_t SeatedEmote(const std::map<uint32_t, skills::Emote>& emotes,
+                     skills::Emote::Seated seated);
+
 /// Looks in by_id and designs, and composes a made skill. nullptr if unknown.
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 
