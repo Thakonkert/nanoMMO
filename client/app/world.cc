@@ -117,6 +117,7 @@ void App::SendKeys(Link& connection) {
   keys_.rise = rise;
   keys_.jump = jump;
   keys_.may_jump = !steered && !sits_;
+  keys_.may_dash = !sits_ && (!steered || led_);
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
@@ -162,7 +163,7 @@ void App::SendKeys(Link& connection) {
 
 void App::StandStill() {
   keys_.x = keys_.z = keys_.rise = 0.0f;
-  keys_.jump = keys_.may_jump = false;
+  keys_.jump = keys_.may_jump = keys_.may_dash = false;
   sent_.set_x(0.0f);
   sent_.set_z(0.0f);
   sent_.set_rise(0.0f);
@@ -184,14 +185,16 @@ void App::PressDash(Vector3 direction) {
     direction = camera_.Relative(MovementOf(*tapped));
   }
   ++keys_.dashes;
-  if (direction.x != 0.0f || direction.z != 0.0f) {
+  const bool turns = direction.x != 0.0f || direction.z != 0.0f;
+  if (turns) {
     keys_.dash_yaw = std::atan2(direction.x, direction.z);
   } else if (const auto you =
                  std::ranges::find_if(renderer_.figures(), &Figure::you);
              you != renderer_.figures().end()) {
     keys_.dash_yaw = you->yaw;
   }
-  if (prediction_.dash().cooldown <= 0.0f) {
+  // A walk to a place goes on through a dash without movement keys.
+  if (turns && prediction_.dash().cooldown <= 0.0f) {
     destination_.reset();
     fetching_ = 0;
     gathering_ = 0;
@@ -405,6 +408,7 @@ void App::Correct(const protocol::World& world) {
     if (player.id() == world.you()) {
       prediction_.set_pace(PaceWith(player, content_.items));
       sits_ = Sits(content_.emotes, player.emote());
+      led_ = world.steered() && player.motion() == protocol::MOTION_RUN;
       const auto [at, air] = OwnIn(world, player);
       prediction_.Correct(*ground_, at, world.acked(), kInputTick, air);
       if (std::exchange(turn_due_, false)) {

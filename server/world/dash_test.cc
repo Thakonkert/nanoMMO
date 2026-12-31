@@ -159,13 +159,13 @@ TEST(Dash, IsRefusedInDeepWaterOnAMountAndToWhoCantMove) {
   Dasher rider(meadows, {.x = 0.0f, .z = 0.0f});
   rider.pace.dash = 0.0f;
   Dasher sitter(meadows, {.x = 0.0f, .z = 0.0f});
-  sitter.keys.may_jump = false;
+  sitter.keys.may_dash = false;
   for (Dasher* dasher : {&swimmer, &rider, &sitter}) {
     dasher->Press(0.0f);
     dasher->Tick();
     EXPECT_EQ(dasher->air().dash.count, 0u);
     dasher->pace.dash = 1.0f;
-    dasher->keys.may_jump = true;
+    dasher->keys.may_dash = true;
     dasher->Tick();
     EXPECT_EQ(dasher->air().dash.count, 0u);
   }
@@ -402,6 +402,122 @@ TEST(Dash, HoldsForAFewTicksWithoutInput) {
     tick(true, 1);
   }
   EXPECT_NEAR(world.players().at(1).x.metres(), 5.1f, 0.05f);
+}
+
+class Walker {
+ public:
+  explicit Walker(World& world) : world_(world) {
+    world_.Join(1, {.name = "alice"});
+    Send(world_, 0);
+  }
+
+  float Tick(uint32_t dashes) {
+    const Position before = At(world_.players().at(1));
+    Send(world_, dashes, kPi);
+    world_.Step(kTickTime);
+    return Apart(before, At(world_.players().at(1)));
+  }
+
+  const Player& player() const { return world_.players().at(1); }
+
+ private:
+  World& world_;
+};
+
+TEST(Dash, RunsOnAlongAWalkToAPlace) {
+  World world(1, Dashable(), testing::With(testing::Sword()));
+  Walker walker(world);
+  world.WalkTo(1, {.x = 20.0f, .z = 0.0f});
+  for (int tick = 0; tick < 5; ++tick) {
+    walker.Tick(0);
+  }
+  const float stride = walker.Tick(0);
+  EXPECT_NEAR(stride, kRunSpeed * kTick, 0.01f);
+  const Coordinate from = walker.player().x;
+  for (int tick = 0; tick < 10; ++tick) {
+    EXPECT_GE(walker.Tick(1), stride - 0.01f) << tick;
+    EXPECT_EQ(walker.player().motion, Motion::kRun) << tick;
+    EXPECT_TRUE(walker.player().steered) << tick;
+    EXPECT_NEAR(walker.player().yaw, kPi / 2.0f, 0.01f) << tick;
+  }
+  EXPECT_NEAR(walker.player().x - from, 5.1f + 10 * stride, 0.05f);
+  for (int tick = 0; tick < 60; ++tick) {
+    walker.Tick(1);
+  }
+  EXPECT_NEAR(walker.player().x.metres(), 20.0f, 0.02f);
+  EXPECT_TRUE(walker.player().way.empty());
+}
+
+TEST(Dash, EndsAWalkToAPlaceWithinItsReach) {
+  World world(1, Dashable(), testing::With(testing::Sword()));
+  Walker walker(world);
+  world.WalkTo(1, {.x = 4.0f, .z = 0.0f});
+  walker.Tick(0);
+  walker.Tick(1);
+  EXPECT_TRUE(walker.player().way.empty());
+  for (int tick = 0; tick < 5; ++tick) {
+    walker.Tick(1);
+  }
+  EXPECT_NEAR(walker.player().z.metres(), -5.1f, 0.05f);
+  EXPECT_EQ(walker.Tick(1), 0.0f);
+}
+
+TEST(Dash, FindsTheWayAgainFromItsEnd) {
+  World world(1, Named("Meadows"), testing::With(testing::Sword()));
+  Walker walker(world);
+  int walks = 0;
+  int corners = 0;
+  uint32_t dashes = 0;
+  for (float turn = 0.0f; turn < 20.0f; turn += 2.2f) {
+    world.WalkTo(1, {.x = 60.0f * std::sin(turn), .z = 60.0f * std::cos(turn)});
+    if (walker.player().way.empty()) {
+      continue;
+    }
+    const Position end = walker.player().way.back();
+    ++walks;
+    corners += static_cast<int>(walker.player().way.size()) - 1;
+    const uint32_t before = walker.player().air.dash.count;
+    for (int tick = 0; tick < 1000 && !walker.player().way.empty(); ++tick) {
+      if (walker.player().air.dash.cooldown <= 0.0f &&
+          Apart(At(walker.player()), end) > 8.0f) {
+        ++dashes;
+      }
+      walker.Tick(dashes);
+    }
+    EXPECT_GT(walker.player().air.dash.count, before + 2) << turn;
+    EXPECT_LT(Apart(At(walker.player()), end), 0.1f) << turn;
+  }
+  EXPECT_GT(walks, 4);
+  EXPECT_GT(corners, walks);
+}
+
+TEST(Dash, RunsOnTowardsATarget) {
+  World world(1, Dashable(), testing::With(testing::Sword()));
+  world.Join(1, {.name = "alice"});
+  monsters::Kind idler = testing::Skeleton();
+  idler.mutable_fight()->set_sight(0.0f);
+  const uint32_t id = world.Spawn(MonsterOf(idler, 16.0f, 0.0f));
+  const auto stride = [&](uint32_t dashes) {
+    const Position before = At(world.players().at(1));
+    Send(world, dashes, kPi / 2.0f, true);
+    world.Pick(1, id, 0);
+    world.Step(kTickTime);
+    return Apart(before, At(world.players().at(1)));
+  };
+  stride(0);
+  const float run = stride(0);
+  EXPECT_NEAR(run, kRunSpeed * kTick, 0.01f);
+  float way = 0.0f;
+  for (int tick = 0; tick < 10; ++tick) {
+    const float went = stride(1);
+    EXPECT_GE(went, run - 0.01f) << tick;
+    way += went;
+  }
+  EXPECT_NEAR(way, 5.1f + 10 * run, 0.05f);
+  for (int tick = 0; tick < 40; ++tick) {
+    stride(1);
+  }
+  EXPECT_NE(world.players().at(1).skill, 0u);
 }
 
 }  // namespace

@@ -200,7 +200,7 @@ Without such an input within 200 ms (`kMostRewind`) the blow lands, and a later 
 
 ## Dashing
 
-V dashes 5.1 m further than a walk of the same 0.22 s would go, which is 5.8 m on the run and 5.1 m from a
+V dashes 5.1 m further than a walk of the same 0.22 s would go, which is 6.2 m on the run and 5.1 m from a
 stand. A double tap of a movement key within 0.22 s does the same. The way is that of the movement keys, or
 straight ahead without them. The numbers come from the land's `dash` in `data/world.txtpb`
 ([World](world.md#dashes)).
@@ -228,6 +228,10 @@ straight ahead without them. The numbers come from the land's `dash` in `data/wo
   island has time for a second one.
 - The dead, swimmers, riders (`Pace::dash` is 0 on a mount) and those in the cast of a skill don't dash. For
   someone who sits, the press stands them up.
+- A walk to a clicked place goes on through a dash without movement keys, as does a run up to a target
+  (`World::RunOn`). The server turns the dash along the path, runs on under it and finds the path again from its
+  end (`World::DashOnTheWay`), since the dash goes straight on at a corner. A place within the 6.2 m that the dash
+  and its run cover would lie behind the player, and the press ends that walk.
 - A dash asked for in a normal swing starts after its last blow and cuts the rest of the swing. One asked for
   in a cast is dropped, and a skill asked for in a dash starts at its end.
 - A blow that lands during a dash hits as it does at other times. A dash helps against a wind-up by leaving

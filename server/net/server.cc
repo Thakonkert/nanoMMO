@@ -188,7 +188,7 @@ void Server::HandleInput(uint32_t id, const protocol::Input& input) {
     land.Respawn(id);
   }
   if (input.has_walk_to()) {
-    land.WalkTo(id, FromProtocol(input.walk_to()));
+    inputs_.WalkTo(land, id, FromProtocol(input.walk_to()));
   }
   if (input.skill() != 0) {
     land.UseSkill(id, input.skill());

@@ -400,7 +400,7 @@ void Move(const WorldGround& ground, Position& at, Air& air, const Keys& keys,
   if (!keys.may_jump || rules.height <= 0.0f || tile.Swims(at)) {
     air.early = 0.0f;
   }
-  StartDash(ground, at, air.dash, keys.dashes, keys.dash_yaw, keys.may_jump,
+  StartDash(ground, at, air.dash, keys.dashes, keys.dash_yaw, keys.may_dash,
             pace);
   // A walk at another speed.
   const bool backs = Backs(ground, at, air, keys, pace);
