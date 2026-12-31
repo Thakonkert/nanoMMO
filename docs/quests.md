@@ -68,7 +68,8 @@ An NPC with a quest for the player has a scroll over its head, of parchment on g
 - Their shapes come from code (`client/figures/scroll_models.cc`). A rolled up scroll is a sheet that winds 2.6 times
   around its rod, drawn in by 30% under the ribbon. The gold, the parchment and the wax have their light in their
   colors, by how far a surface faces up.
-- The glow is a `Halo` (`client/scenery/flames.h`), two soft sheets  past it, with seven motes that rise out of it. Its strength changes by 12% over 3.7 s.
+- The glow is a `Halo` (`client/scenery/flames.h`), two soft sheets behind the scroll that follow its length to 0.5 m
+  past it, with seven motes that rise out of it. Its strength changes by 12% over 3.7 s.
 - A scroll keeps the direction its NPC stands in. The NPC turns to a player it talks to, and the scroll stays
   (`Figure::bearing`).
 - It hangs 0.78 m over the head (`kOverHead`), which leaves room for the name, and moves up and down by 2 cm. A star
