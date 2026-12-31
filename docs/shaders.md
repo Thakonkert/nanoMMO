@@ -59,6 +59,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `foliage.vert`, `foliage.frag` | The [leaves on the trees](scenery.md#leaves-on-the-trees) | `client/scenery/foliage.cc` |
 | `castle.vert`, `castle.frag` | Castles, whose walls take their stones from `masonry.glsl` | `client/scenery/castle/castle.cc` |
 | `knot.vert`, `knot.frag` | The magic of a gate | `client/scenery/knots.cc` |
+| `force_field.vert`, `force_field.frag` | The [force fields](factions.md#barriers) of Campus Martius, whose tiles the vertex shader moves | `client/figures/force_fields.cc` |
 | `strokes.vert`, `strokes.frag` | Brush strokes, flames, sparks and tears of the skills | `client/figures/strokes.cc` |
 | `billows.vert`, `billows.frag`, `billows_torn.frag`, `billows_shadow.frag` | Clouds of smoke and dust | `client/figures/billows.cc` |
 | `pieces.vert`, `pieces.frag` | Stones, crystals and petals of skills, and what falls off monsters | `client/figures/pieces.cc` |

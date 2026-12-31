@@ -438,10 +438,11 @@ each side and a pillar on each corner. The four standards of Campus Martius have
 
 | Field | Eagle | Wolf, Horse and Boar |
 |---|---|---|
-| `half`, from the middle to a side | 11 m | 9 m |
+| `half`, from the middle to a side | 15 m | 13 m |
 | `rise` | 2 m | 2 m |
-| `stairs`, the width of a flight, and `run`, its length | 6 m and 4 m | 6 m and 4 m |
-| `pillar` and `pillar_height` | 2.6 m and 10 m | 2.6 m and 10 m |
+| `stairs`, the width of a flight, and `run`, its length | 8 m and 4 m | 8 m and 4 m |
+| `pillar` and `pillar_height` | 3.2 m and 12 m | 3.2 m and 12 m |
+| `radius` of the court | 27 m | 23 m |
 
 - `PlanOf` in `common/terrain/dais.cc` lays it out as a [storey](castles.md#storeys) over the ground, which
   the servers and the clients walk on alike. The square and the flights are floors of storey 1 over holes in the
