@@ -154,8 +154,8 @@ void CharacterScreen::DrawNumbers(const MenuPage& page, const Figure& you,
           : absl::Substitute(Tr("Level $0, of $1"), you.level, you.guild);
   y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y + Ui(2.0f)},
                   looks::kAsh, about);
-  if (const auto faction = factions_.find(you.faction);
-      faction != factions_.end()) {
+  if (const auto faction = content_.factions.find(you.faction);
+      faction != content_.factions.end()) {
     const Color color = GetColor(faction->second.color());
     const float top = y + Ui(8.0f);
     draw->AddRectFilled({left, top + Ui(5.0f)},
@@ -185,8 +185,7 @@ void CharacterScreen::DrawNumbers(const MenuPage& page, const Figure& you,
 
 void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
                                 const protocol::Inventory& bag) const {
-  const Worth worth =
-      WorthOf(items_, skills_, static_cast<int>(you.level), bag);
+  const Worth worth = WorthOf(content_, static_cast<int>(you.level), bag);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
   std::vector<std::pair<std::string, std::string>> shown;
@@ -203,6 +202,8 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
   }
   large(absl::StrCat(worth.armor), Tr("armor"));
   large(absl::StrCat("+", worth.health), Tr("health from gear"));
+  large(absl::StrFormat("%.0f%%", 100.0f * worth.critical),
+        Tr("chance of a critical hit"));
   large(tenth(worth.runs), worth.rides ? Tr("meters a second, riding")
                                        : Tr("meters a second, running"));
 
@@ -254,16 +255,16 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
         page.min.y + Ui(6.0f) + static_cast<float>(i % rows) * step};
     ImGui::SetCursorScreenPos(at);
     if (std::optional<protocol::ItemAction> done =
-            ItemSlot(items_, bag, Worn(slot), side)) {
+            ItemSlot(content_.items, bag, Worn(slot), side)) {
       action = std::move(done);
     }
     const auto worn = bag.worn().find(slot);
     const auto item = worn != bag.worn().end()
-                          ? items_.by_id.find(worn->second.item())
-                          : items_.by_id.end();
-    const bool empty = item == items_.by_id.end();
+                          ? content_.items.by_id.find(worn->second.item())
+                          : content_.items.by_id.end();
+    const bool empty = item == content_.items.by_id.end();
     const items::Item* both = empty && slot == items::SLOT_OFF_HAND
-                                  ? TwoHanded(items_, bag)
+                                  ? TwoHanded(content_.items, bag)
                                   : nullptr;
     const float text = at.x + side + Ui(16.0f);
     if (page.small) {
@@ -299,15 +300,15 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
   const int across = std::max(1, static_cast<int>((wide + gap) / (side + gap)));
   int shown = 0;
   for (const auto& [slot, stack] : ordered) {
-    const auto item = items_.by_id.find(stack.item());
-    if (item == items_.by_id.end() || !item->second.has_equip()) {
+    const auto item = content_.items.by_id.find(stack.item());
+    if (item == content_.items.by_id.end() || !item->second.has_equip()) {
       continue;
     }
     if (shown++ % across != 0) {
       ImGui::SameLine();
     }
     if (std::optional<protocol::ItemAction> done =
-            ItemSlot(items_, bag, InBag(slot), side)) {
+            ItemSlot(content_.items, bag, InBag(slot), side)) {
       action = std::move(done);
     }
   }

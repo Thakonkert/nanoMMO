@@ -26,7 +26,7 @@ profession at or below their level in it.
 | Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
 | Forge a Greatsword | Weaponsmithing | An Ash Blade and 40 bones | A Greatsword, with 30 damage, 2.6 m of reach and a slower swing, which rolls up to 8 more damage | 3 | 200 | 20 s |
 | Carve a Spear | Weaponsmithing | 15 bones | A Spear, with 16 damage and 2.6 m of reach | 1 | 50 | 8 s |
-| Forge a Sabre | Weaponsmithing | The sword and 25 bones | A Sabre, with 17 damage, 1.7 m of reach and a quicker 1.7 s swing, which rolls up to 3 more damage | 2 | 100 | 10 s |
+| Forge a Sabre | Weaponsmithing | The sword and 25 bones | A Sabre, with 17 damage, 1.7 m of reach and a quicker 1.7 s swing, which rolls up to 3 more damage and adds 5% to the chance of a [critical hit](combat.md) | 2 | 100 | 10 s |
 | Forge a Battle Axe | Weaponsmithing | A Bone Sword and 20 bones | A Battle Axe, with 22 damage, 1.7 m of reach and a 2.2 s swing, which rolls up to 4 more damage | 2 | 100 | 12 s |
 | Carve a Crystal Staff | Weaponsmithing | A Spear and a Pale Eel | A Crystal Staff, with 17 damage and 2 m of reach, which rolls up to 3 more damage | 2 | 100 | 10 s |
 | Forge a War Hammer | Weaponsmithing | A Bone Sword and 30 bones | A War Hammer, with 25 damage, 1.6 m of reach and a 2.4 s swing, which rolls up to 5 more damage | 3 | 150 | 14 s |

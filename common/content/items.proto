@@ -25,6 +25,8 @@ enum Stat {
   STAT_HEALTH = 2;
   // Subtracted from the damage of a hit by a monster, down to 1.
   STAT_ARMOUR = 3;
+  // Percentage points on the chance of a critical hit.
+  STAT_CRITICAL = 4;
 }
 
 message Modifier {

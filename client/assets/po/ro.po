@@ -324,6 +324,10 @@ msgstr "viață"
 msgid "armor"
 msgstr "armură"
 
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "chance of a critical hit"
+msgstr "șansă de lovitură critică"
+
 #: client/ui/bag_window.cc
 msgid "nothing"
 msgstr "nimic"

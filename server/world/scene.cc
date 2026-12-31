@@ -30,6 +30,9 @@ void Add(Stats& stats, const items::Modifier& modifier) {
     case items::STAT_ARMOUR:
       stats.armour += modifier.amount();
       break;
+    case items::STAT_CRITICAL:
+      stats.critical += modifier.amount();
+      break;
     default:
       break;
   }

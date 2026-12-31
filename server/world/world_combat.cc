@@ -232,6 +232,10 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
                                          static_cast<float>(blow.damage()) /
                                          static_cast<float>(effect.damage())))
           : total / blows + (index == blows - 1 ? total % blows : 0);
+  const auto rolled = [&] {
+    return RollBlow(scene_.content().combat, player.stats, damage,
+                    scene_.rng());
+  };
   // Skip evading monsters, or they could be killed from outside their leash.
   const auto open = [&](const Monster& monster) {
     return monster.motion != Motion::kDead && !monster.evading &&
@@ -292,7 +296,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         monster.burn = static_cast<int>(effect.burn());
         monster.burning = std::chrono::milliseconds(effect.burn_ms());
       }
-      Hurt(id, player, monster_id, monster, damage);
+      Hurt(id, player, monster_id, monster, rolled());
     }
   }
   if (battlefield_.field() != nullptr) {
@@ -303,7 +307,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
                   Contest& contest) {
           if (strikes(aimed_at, unit.id, At(boss)) &&
               guards(side, boss, unit.id)) {
-            Wound(id, player, unit.id, boss, contest, damage);
+            Wound(id, player, unit.id, boss, contest, rolled());
           }
         });
     battlefield_.field()
@@ -312,7 +316,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
           if (strikes(aimed_at, unit.id, At(tower)) && towers(side, tower)) {
-            Wound(id, player, unit.id, tower, contest, damage);
+            Wound(id, player, unit.id, tower, contest, rolled());
           }
         });
   }
@@ -328,7 +332,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     const Position seen = Seen(player, other);
     if (strikes(player.target_player, other, seen) &&
         scene_.Reaches(middle, seen, reach)) {
-      Hurt(id, other, them, damage);
+      Hurt(id, other, them, rolled());
     }
   }
 }
@@ -345,7 +349,8 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
     monster.burning = std::chrono::nanoseconds::zero();
   } else if (std::chrono::ceil<std::chrono::seconds>(monster.burning) <
              before) {
-    Hurt(monster.burnt_by, player->second, id, monster, monster.burn);
+    Hurt(monster.burnt_by, player->second, id, monster,
+         {.damage = monster.burn});
   }
 }
 
@@ -444,14 +449,15 @@ bool World::Fly(Monster& monster, std::chrono::nanoseconds time) {
 }
 
 void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
-                 Monster& monster, int damage) {
-  const int taken = std::min(damage, monster.health);
+                 Monster& monster, const RolledBlow& blow) {
+  const int taken = std::min(blow.damage, monster.health);
   monster.threat[id] += taken;
   monster.health -= taken;
   Event& hit = scene_.Record(Event::Kind::kHit, id, player);
   hit.monster = monster.kind;
   hit.monster_id = monster_id;
-  hit.amount = static_cast<uint32_t>(damage);
+  hit.amount = static_cast<uint32_t>(blow.damage);
+  hit.result = blow.result;
   if (monster.health > 0) {
     while (monster.phase + 1 < monster.phases.size() &&
            FallenTo(monster, monster.phases[monster.phase + 1])) {
@@ -533,11 +539,11 @@ void World::AnnounceLast(const Monster& boss, const Player* most, int helped) {
 }
 
 void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
-                  Contest& contest, int damage) {
-  const int taken = std::min(damage, boss.health);
+                  Contest& contest, const RolledBlow& blow) {
+  const int taken = std::min(blow.damage, boss.health);
   boss.threat[id] += taken;
   boss.health -= taken;
-  Credit(id, player, unit, boss.kind, contest, taken, damage);
+  Credit(id, player, unit, boss.kind, contest, taken, blow);
   if (boss.health > 0) {
     while (boss.phase + 1 < boss.phases.size() &&
            FallenTo(boss, boss.phases[boss.phase + 1])) {
@@ -549,16 +555,17 @@ void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
 }
 
 void World::Wound(uint32_t id, Player& player, uint32_t unit, Tower& tower,
-                  Contest& contest, int damage) {
-  const int taken = std::min(damage, tower.health);
+                  Contest& contest, const RolledBlow& blow) {
+  const int taken = std::min(blow.damage, tower.health);
   tower.health -= taken;
   tower.quiet = {};
   tower.attackers[id] = Field::kAnswers;
-  Credit(id, player, unit, tower.kind, contest, taken, damage);
+  Credit(id, player, unit, tower.kind, contest, taken, blow);
 }
 
 void World::Credit(uint32_t id, const Player& player, uint32_t unit,
-                   uint32_t kind, Contest& contest, int taken, int damage) {
+                   uint32_t kind, Contest& contest, int taken,
+                   const RolledBlow& blow) {
   Taken& faction = contest.by_faction[player.faction];
   faction.health += taken;
   faction.last = steps_;
@@ -566,7 +573,8 @@ void World::Credit(uint32_t id, const Player& player, uint32_t unit,
   Event& hit = scene_.Record(Event::Kind::kHit, id, player);
   hit.monster = kind;
   hit.monster_id = unit;
-  hit.amount = static_cast<uint32_t>(damage);
+  hit.amount = static_cast<uint32_t>(blow.damage);
+  hit.result = blow.result;
 }
 
 void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
@@ -585,7 +593,8 @@ void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
   quests_.Count(id, player, monster);
 }
 
-void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
+void World::Hurt(uint32_t from, uint32_t id, Player& player,
+                 const RolledBlow& blow) {
   if (player.Unharmed()) {
     return;
   }
@@ -594,11 +603,12 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   player.no_mount = scene_.players().at(from).no_mount = kNoMount;
   // No experience or loot. Kills score for the killer's guild or faction.
   if (from != dueling_.Opponent(id)) {
-    const int taken = std::min(damage, player.health);
+    const int taken = std::min(blow.damage, player.health);
     player.health -= taken;
     Event& hurt = scene_.Record(Event::Kind::kHurt, id, player);
     hurt.striker = from;
     hurt.amount = static_cast<uint32_t>(taken);
+    hurt.result = blow.result;
     if (player.health > 0) {
       return;
     }
@@ -637,14 +647,15 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
     return;
   }
   // Duels end at 1 health.
-  const int taken = std::min(damage, player.health - 1);
+  const int taken = std::min(blow.damage, player.health - 1);
   if (taken > 0) {
     player.health -= taken;
     Event& hurt = scene_.Record(Event::Kind::kHurt, id, player);
     hurt.striker = from;
     hurt.amount = static_cast<uint32_t>(taken);
+    hurt.result = blow.result;
   }
-  if (taken < damage) {
+  if (taken < blow.damage) {
     dueling_.Lose(id);
   }
 }

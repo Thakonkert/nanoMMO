@@ -59,12 +59,14 @@ TEST(Shown, ShowsThePlayersTheBlowsAndNotTheirQuests) {
       nanommo::ForPlayers({.kind = nanommo::Event::Kind::kHit,
                            .player_id = 3,
                            .monster_id = 9,
-                           .amount = 15});
+                           .amount = 15,
+                           .result = nanommo::protocol::HIT_CRITICAL});
   ASSERT_TRUE(hit.has_value());
   EXPECT_EQ(hit->kind(), nanommo::protocol::EVENT_HIT);
   EXPECT_EQ(hit->player(), 3u);
   EXPECT_EQ(hit->monster(), 9u);
   EXPECT_EQ(hit->amount(), 15u);
+  EXPECT_EQ(hit->result(), nanommo::protocol::HIT_CRITICAL);
 
   const std::optional<nanommo::protocol::Event> hurt =
       nanommo::ForPlayers({.kind = nanommo::Event::Kind::kHurt,
@@ -76,6 +78,7 @@ TEST(Shown, ShowsThePlayersTheBlowsAndNotTheirQuests) {
   EXPECT_EQ(hurt->player(), 4u);
   EXPECT_EQ(hurt->striker(), 3u);
   EXPECT_EQ(hurt->amount(), 12u);
+  EXPECT_EQ(hurt->result(), nanommo::protocol::HIT_NORMAL);
 
   const std::optional<nanommo::protocol::Event> level = nanommo::ForPlayers(
       {.kind = nanommo::Event::Kind::kLevel, .player_id = 3, .level = 7});

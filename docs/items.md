@@ -16,14 +16,15 @@ Players carry items in a bag, wear them in nine slots and use them up as potions
 The kit is given once, which means a gate or an emptied bag gives no second one, and players from
 before the clothes have none.
 
-Worn items add their damage to the blows the player lands, with a weapon or a skill, their health to
-the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
-one swung. A second weapon can be worn in the off hand, where it adds half its damage, rounded
-down, to the blows as worn items add theirs, which takes a quick Strike with two Swords from 8 to
-12 at the first level. A [two-handed weapon](#two-handed-weapons) leaves the off hand empty and has more
-damage for it. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
-server sums it all when worn items change and when a potion starts or runs out. Some items roll
-modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
+Worn items add their damage to the blows the player lands, with a weapon or a skill, their health to the
+maximum, and their armour off monster blows, down to one. The Sabre adds 5% to the chance of a [critical
+hit](combat.md). The weapon in the main hand is the one swung. A second weapon can be worn in the off
+hand, where it adds half its damage, rounded down, to the blows as worn items add theirs, which takes a
+quick Strike with two Swords from 8 to 12 at the first level. A [two-handed weapon](#two-handed-weapons)
+leaves the off hand empty and has more damage for it. A potion with `modifiers` adds them the same way
+for its `lasts_ms`. The server sums it all when worn items change and when a potion starts or runs out.
+Some items roll modifiers as they're made, such as the damage of an Ash Blade, which stay with that
+item.
 
 ## Two-handed weapons
 
@@ -203,7 +204,7 @@ the client from this file, are in the [catalogue](https://nanommo.github.io/cata
 | `id`, `name` | both | An id from 1, kept for good, and the English name, which `scripts/po.py` puts up for translation as `item <id>` ([Translations](translations.md)) |
 | `stack` | both | How many fit in a bag slot, one when unset |
 | `weapon` | server | Reach in metres, swing and hit times in milliseconds, damage |
-| `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH` or `STAT_ARMOUR` |
+| `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH`, `STAT_ARMOUR` or `STAT_CRITICAL`, which adds percentage points to the chance of a [critical hit](combat.md) |
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](crafting.md#fishing)) |

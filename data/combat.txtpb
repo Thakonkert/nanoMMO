@@ -1,0 +1,4 @@
+# proto-file: common/content/combat.proto
+# proto-message: nanommo.combat.Combat
+
+critical { chance: 5 most: 30 damage: 1.5 }

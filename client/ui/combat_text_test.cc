@@ -1,5 +1,6 @@
 #include "client/ui/combat_text.h"
 
+#include <algorithm>
 #include <cstdint>
 
 #include "gtest/gtest.h"
@@ -113,6 +114,45 @@ TEST(CombatText, LandsYourHitAndLetsItRiseUntilItIsGone) {
   }
   hit.age = nanommo::CombatText::kYours;
   EXPECT_NEAR(nanommo::PoseOf(hit).rise, 1.0f, 0.001f);
+  EXPECT_EQ(nanommo::PoseOf(hit).shown, 0.0f);
+  EXPECT_LT(hit.age, nanommo::CombatText::kLife);
+}
+
+TEST(CombatText, TellsYourCriticalHitsFromTheOthers) {
+  nanommo::CombatText text;
+  nanommo::protocol::Event critical =
+      Happened(nanommo::protocol::EVENT_HIT, 1, 60, 7);
+  critical.set_result(nanommo::protocol::HIT_CRITICAL);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 20, 7), 1);
+  text.Add(critical, 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 20, 7), 1);
+  critical.set_player(2);
+  text.Add(critical, 1);
+  ASSERT_EQ(text.popups().size(), 4u);
+  EXPECT_EQ(text.popups()[0].result, nanommo::protocol::HIT_NORMAL);
+  EXPECT_EQ(text.popups()[1].result, nanommo::protocol::HIT_CRITICAL);
+  EXPECT_TRUE(text.popups()[1].hit);
+  EXPECT_EQ(text.popups()[2].heavy, 0.0f);
+  EXPECT_EQ(text.popups()[3].result, nanommo::protocol::HIT_CRITICAL);
+  EXPECT_FALSE(text.popups()[3].hit);
+}
+
+TEST(CombatText, PopsACriticalHitBeforeItRises) {
+  nanommo::Popup hit{
+      .text = "30", .hit = true, .result = nanommo::protocol::HIT_CRITICAL};
+  EXPECT_NEAR(nanommo::PoseOf(hit).scale, 1.8f, 0.001f);
+  float least = 1.8f;
+  for (; hit.age < nanommo::CombatText::kPops; hit.age += 0.01f) {
+    EXPECT_EQ(nanommo::PoseOf(hit).rise, 0.0f);
+    least = std::min(least, nanommo::PoseOf(hit).scale);
+  }
+  EXPECT_LT(least, 0.95f);
+  hit.age = nanommo::CombatText::kPops;
+  EXPECT_NEAR(nanommo::PoseOf(hit).scale, 1.0f, 0.001f);
+  hit.age = 0.5f;
+  EXPECT_GT(nanommo::PoseOf(hit).rise, 0.0f);
+  EXPECT_EQ(nanommo::PoseOf(hit).shown, 1.0f);
+  hit.age = nanommo::CombatText::kYours + nanommo::CombatText::kPops;
   EXPECT_EQ(nanommo::PoseOf(hit).shown, 0.0f);
   EXPECT_LT(hit.age, nanommo::CombatText::kLife);
 }

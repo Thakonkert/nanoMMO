@@ -508,6 +508,11 @@ enum EventKind {
   EVENT_DEATH = 4;
 }
 
+enum HitResult {
+  HIT_NORMAL = 0;
+  HIT_CRITICAL = 1;
+}
+
 // Combat event for floating text. Sent once over TLS, unlike snapshot state.
 message Event {
   EventKind kind = 1;
@@ -519,6 +524,8 @@ message Event {
   Message message = 5;
   // Player id of who struck a hurt player. 0 for a monster.
   uint32 striker = 6;
+  // Of an EVENT_HIT, or an EVENT_HURT by a player.
+  HitResult result = 7;
 }
 
 message GroundItem {

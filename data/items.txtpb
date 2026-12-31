@@ -817,7 +817,10 @@ items {
     hit_ms: 750
     damage: 17
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip {
+    slot: SLOT_MAIN_HAND
+    modifiers { stat: STAT_CRITICAL amount: 5 }
+  }
   rolls { stat: STAT_DAMAGE min: 0 max: 3 }
   look {
     sword {

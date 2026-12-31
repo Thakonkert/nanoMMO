@@ -133,6 +133,14 @@ TEST(Content, HashesTheGuildFoundingPrice) {
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
+TEST(Content, HashesTheChanceOfACriticalHit) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  EXPECT_GT(content.combat.critical().chance(), 0u);
+  content.combat.mutable_critical()->set_chance(0);
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
 TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
