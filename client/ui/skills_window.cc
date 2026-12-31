@@ -75,14 +75,14 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
             .slot = -1, .skill = skill->id(), .grab = {half, half}};
         ImGui::SetDragDropPayload(kSkillPayload, &dragged, sizeof(dragged),
                                   ImGuiCond_Once);
-        looks::DrawSkillFigure(ImGui::GetForegroundDrawList(),
-                               skill->look().icon(), ImGui::GetMousePos(),
-                               Ui(looks::kSkillSlot), looks::kChalk);
+        looks::DrawSkillFigure(
+            ImGui::GetForegroundDrawList(), looks::FigureOf(skill->look()),
+            ImGui::GetMousePos(), Ui(looks::kSkillSlot), looks::kChalk);
         ImGui::EndDragDropSource();
       }
       const bool front = front_ == skill->id();
-      looks::DrawSkillFigure(draw, skill->look().icon(), middle, figure,
-                             front ? looks::kChalk : looks::kAsh);
+      looks::DrawSkillFigure(draw, looks::FigureOf(skill->look()), middle,
+                             figure, front ? looks::kChalk : looks::kAsh);
       const std::string name = NameOf(*skill);
       ImVec2 extent = looks::Extent(font, size, name);
       float letters = size;
@@ -145,7 +145,7 @@ float SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
   const bool tight = side < Ui(48.0f);
   float y = page.min.y;
   if (!tight) {
-    looks::DrawSkillFigure(draw, skill->look().icon(),
+    looks::DrawSkillFigure(draw, looks::FigureOf(skill->look()),
                            {page.min.x + side / 2.0f, y + side / 2.0f}, side,
                            looks::kChalk);
     y += side + Ui(page.small ? 6.0f : 24.0f);

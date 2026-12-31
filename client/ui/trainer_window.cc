@@ -64,7 +64,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
       const float side = Shelf::picture();
       looks::DrawSkillBlock(ImGui::GetWindowDrawList(), at,
                             {at.x + side, at.y + side},
-                            {.icon = skill.look().icon()}, 0);
+                            {.figure = looks::FigureOf(skill.look())}, 0);
       shelf.Describe(NameOf(skill), SkillLine(skill));
       if (std::ranges::find(world.skills(), id) != world.skills().end()) {
         shelf.Note(Tr("Known"));

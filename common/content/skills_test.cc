@@ -42,6 +42,29 @@ TEST(Skills, DesignedSkillAddsItsPartsUpAndMultipliesThem) {
   EXPECT_EQ(designed.cooldown_ms(), 7200u);
 }
 
+TEST(Skills, DesignedSkillHasTheIconOfItsShapeWithTheElementsInTheCorner) {
+  const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(
+    parts {
+      id: 1
+      kind: SHAPE
+      effect { damage: 30 }
+      look { icon: 0xF185 }
+    }
+    parts {
+      id: 4
+      kind: ELEMENT
+      color: 0x336699FF
+      look { icon: 0xF7E4 }
+    }
+  )pb");
+  ASSERT_TRUE(skills.ok()) << skills.status();
+  const nanommo::skills::Look& look =
+      skills->designs.at(nanommo::DesignedId(1, 4, 0)).look();
+  EXPECT_EQ(look.icon(), 0xF185u);
+  EXPECT_EQ(look.mark(), 0xF7E4u);
+  EXPECT_EQ(look.mark_color(), 0x336699FFu);
+}
+
 TEST(Skills, LaysAnElementsArtOnEachThatAnAreaShapeHits) {
   const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(
     parts {
