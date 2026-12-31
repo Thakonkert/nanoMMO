@@ -1,5 +1,6 @@
 #include "tools/bot/factions.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -37,6 +38,26 @@ TEST(Factions, ARivalIsInTheFactionAfter) {
   EXPECT_EQ(nanommo::RivalFaction(content, 3, 1), kConcordia);
   EXPECT_EQ(nanommo::RivalFaction(content, kFortuna, 0), kFortuna);
   EXPECT_EQ(nanommo::RivalFaction(content, 0, 1), 0u);
+}
+
+TEST(Factions, TwoGuildsFillThreeFactionsEvenly) {
+  std::map<std::size_t, int> all;
+  for (std::size_t guild = 0; guild < 2; ++guild) {
+    std::map<std::size_t, int> turns;
+    for (std::size_t member = 0; member < 300; ++member) {
+      ++turns[nanommo::TurnsFor(member, guild, 2, 3)];
+      ++all[nanommo::TurnsFor(member, guild, 2, 3)];
+    }
+    EXPECT_EQ(turns, (std::map<std::size_t, int>{{guild, 200}, {2, 100}}));
+  }
+  EXPECT_EQ(all, (std::map<std::size_t, int>{{0, 200}, {1, 200}, {2, 200}}));
+}
+
+TEST(Factions, OneGuildStaysWithTheFollowedPlayer) {
+  for (std::size_t member = 0; member < 6; ++member) {
+    EXPECT_EQ(nanommo::TurnsFor(member, 0, 1, 3), 0u);
+    EXPECT_EQ(nanommo::TurnsFor(member, 1, 2, 0), 0u);
+  }
 }
 
 TEST(Factions, GoesToItsFactionsHeraldOnceItSeesThem) {
