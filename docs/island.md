@@ -12,6 +12,36 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 | Tree sizes | Mostly 4 to 7 m, about one in twelve 8 to 12 m, one in a hundred a giant of 17.5 to 30 m, which clears trees in its trunk or within 1.5 m of it |
 | Wading | Up to the knees, 40 cm |
 
+The noise $N_s(x, z)$ of a seed $s$ is a number from −1 to 1. It equals the hashed one at the integer points and goes
+between the four around a place by $3t^2 - 2t^3$ along each axis (`common/terrain/noise.cc`). `Fractal` adds up $n$ octaves
+of it, again from −1 to 1.
+
+$$
+F_n(x, z) = \frac{\sum_{k=0}^{n-1} 2^{-k} N_{s+k}(2^k x, 2^k z)}{\sum_{k=0}^{n-1} 2^{-k}}
+$$
+
+The land's [`relief`](world.md#fields-of-an-island) turns two of them, with seeds that differ, into a height $y$, where
+$a_h$ is `height`, $a_1$ `hills`, $a_2$ `peaks`, $\ell_1$ `hill_scale` and $\ell_2$ `peak_scale`.
+
+$$
+y = a_h + a_1 F_5\!\left( \frac{x}{\ell_1}, \frac{z}{\ell_1} \right) + a_2 \max\left( F_4\!\left( \frac{x}{\ell_2}, \frac{z}{\ell_2} \right), 0 \right)^2
+$$
+
+The coast mixes it with the sea floor $y_s$. With $\rho$ for the distance from the middle as a share of half the side of
+the land and $\rho_0$ for `coast_falls`, the share $c$ of the sea floor goes from 0 to 1 while $\rho$ goes from $\rho_0$
+to $\rho_0 + 0.4$.
+
+$$
+c = 3q^2 - 2q^3 \quad \text{with } q = \text{clamp}\left( \frac{\rho - \rho_0}{0.4}, 0, 1 \right)
+$$
+
+$$
+y' = (1 - c)\, y + c\, y_s
+$$
+
+The shape of a land (below) adds ridges, dunes and a ring to $y$, shifts the place that $\rho$ is measured at for a warped
+or stretched coast, and changes $y'$ for the rest.
+
 - A player stands on the triangles as the client draws them, not on the noise between corners.
 - Trees grow in woods where the noise is high, in up to 43 squares in a hundred, and alone in about 2
   in a hundred elsewhere. A square's hash sets the tree's place in it, facing and size.

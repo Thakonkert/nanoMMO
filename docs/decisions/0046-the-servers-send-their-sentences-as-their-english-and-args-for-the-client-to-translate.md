@@ -33,7 +33,7 @@ the login server's English to hear which version to get.
 - The client translates it as it shows it (`Translated`, in `client/i18n/messages.h`), with the English
   through `Tr`, or `TrN` for a plural, the content's names through `NameOf`, in their contexts, such
   as `item 8`, and the args filled in where the translation puts them. So many of an item takes the
-  plural of that item, "a Bone" and "$0 Bones", in its context.
+  plural of that item, "a Bone" and `$0 Bones`, in its context.
 - On the servers, `Msg` and `MsgN` make a `Sentence`, the message and its English, from a part for
   each placeholder, whether a number, a `Name`, `Of` the content, or another sentence
   (`protocol/messages.h`). They mark the English for the template, as `N_` does the client's, and
@@ -42,7 +42,7 @@ the login server's English to hear which version to get.
 - A refusal is a `Refusal`, an `absl::Status` whose message is the English, with the `Message` as
   its payload, which `SentenceOf` takes out, so the world's, the bag's and the guilds' rules return
   statuses as before, and their tests read the English as before. A `Notice` has both too.
-- A list is a sentence of "$0 and $1", with "$0, $1" before the rest of it.
+- A list is a sentence of `$0 and $1`, with `$0, $1` before the rest of it.
 - `Chat` has `message`, 4, in place of a server's `text`, and `npc`, 5, for an NPC who speaks,
   which the chat names. The stories are mvGPT's, and stay English.
 - The login server's `LoginReply` has `why`, 7, the `Message`, beside `error`, its English.

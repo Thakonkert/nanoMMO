@@ -289,6 +289,22 @@ describes networked games that way. Where the chapter gives a command an `execut
   the past (below). The camera follows you, and drawn at the last tick alone, you held still on the
   screen while the world around you jumped 20 times a second, at any frame rate.
 
+In formulas, the newest world has the state $s_a$ of the player after the input with the number $a$, and the inputs
+$u_{a+1}, \dots, u_n$ are still on their way or wait on the server. With $f$ for a step of `Move`, which the server and
+the client share, the prediction $\hat{s}_n$ is the state after all of them.
+
+$$
+\hat{s}_a = s_a \qquad \hat{s}_k = f(\hat{s}_{k-1}, u_k) \quad \text{for } k = a+1, \dots, n
+$$
+
+The error $e$ is the place drawn before that world came less the place of the new prediction. With $\hat{x}$ for the place
+of the prediction and $\ell$ for the way of the part of a tick since then, the place drawn $t$ seconds after the world
+closes the error over 0.1 s (`kClose`).
+
+$$
+x(t) = \hat{x} + \ell(t) + e\, \max\left( 0,\; 1 - \frac{t}{0.1\text{ s}} \right)
+$$
+
 To try it, delay the server's packets with the `netem` service above and walk.
 
 ## Everyone else, a moment in the past
@@ -313,6 +329,27 @@ worlds the client already has.
   delay, which changes a run of 5.2 m/s by 0.26 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
   starts with and that of an even link. It goes over at once in the first second of worlds, when the
   delay is 100 ms (`kDelay`), and when it is more than 0.25 s off, as with another server's clock.
+- In formulas, world $i$ has the send time $S_i$ on the server clock and the arrival time $R_i$ on the client clock. The
+  offset $o$ comes from the quickest world, and $w_i$ is the time from the sending of the world before until world $i$
+  was there.
+
+$$
+o = \min_i (R_i - S_i) \qquad w_i = (R_i - o) - S_{i-1}
+$$
+
+- With $w_{(3)}$ for the third longest of the last 80, the delay $\delta$ and the time $t$ on the server clock that is drawn
+  at the client time $c$ follow from them.
+
+$$
+\delta = \text{clamp}(w_{(3)} + 4\text{ ms},\; 60\text{ ms},\; 150\text{ ms}) \qquad t = c - o - \delta
+$$
+
+- A unit at $x_i$ in one world and $x_{i+1}$ in the next is drawn on the straight line between them.
+
+$$
+x(t) = x_i + \frac{t - S_i}{S_{i+1} - S_i} (x_{i+1} - x_i) \quad \text{for } S_i \le t \le S_{i+1}
+$$
+
 - When no world is newer than that time, as when the next one is lost, the last two carry units on
   the way they were going for two ticks at most, after which they wait.
 - You follow the prediction (above) and are drawn now, while everyone else is drawn 60 to 150 ms ago,
@@ -448,10 +485,16 @@ client's world now works to a budget, as Ryzom Core's frontend does
   `server/net/budget.h`), two datagrams, 48 KB a second. A moved unit counts as 7 bytes (`kMovedSize`).
   Lists of ids, the client's own part in each datagram and the NPCs (once a second) don't count.
 - For each tick a part of a unit waits, because the client lacks it as it is, its priority grows by
-  `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend. With `d` the distance from the player
-  in millimetres, that is `10000 / max(d, 100)`. The place has one priority, and the name and the
-  rest share another. Whatever goes starts again from zero. A unit twice as near goes twice
-  as often, up to once a tick.
+  `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend, where $d$ is the distance from the player
+  in millimetres. The place has one priority, and the name and the rest share another. Whatever goes
+  starts again from zero.
+
+$$
+p \leftarrow p + \frac{10000}{\max(d, 100)}
+$$
+
+- When places go once their priority reaches about $P$, a unit at the distance $d$ waits for about $P d / 10000$ ticks.
+  A unit twice as near therefore goes twice as often, up to once a tick.
 - With room for all, all go. Otherwise the places most owed, which `Fit` finds by
   [selection](https://algs4.cs.princeton.edu/25applications/), go first, for three quarters of what the
   fight leaves, and then the units whose name or rest is most owed go whole until the budget is spent.
@@ -711,8 +754,15 @@ is under [Anti-cheat](anti-cheat.md#what-the-server-checks).
 
 A client draws everyone else 60 to 150 ms in the past (above), and its keys reach the server a round trip
 after the world they answer left it, which means the target has moved on from where the attacker saw
-them by the time a blow lands. Running at 5.2 m/s with a round trip of 50 to 200 ms, that is 0.8 to
-1.6 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
+them by the time a blow lands. At the speed $v$, with the round trip $R$ and the delay $\delta$ of the drawing, they are
+this far on.
+
+$$
+\Delta x = v\, (R + \delta)
+$$
+
+Running at 5.2 m/s with a round trip of 50 to 200 ms and the 60 ms of an even link, that is 0.6 to
+1.4 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
 looked out of reach to land. The server makes up for it (lag compensation) for blows in a duel or a
 war.
 
@@ -730,12 +780,18 @@ war.
 - The server believes at most 200 ms (`kMostRewind`), which covers a round trip of up to 140 ms
   on an even link, where a client draws 60 ms in the past, and of 50 ms at the most a client draws
   behind. A time further back counts as 200 ms, and a time ahead of the
-  server clock counts as now, as does an input without one, such as a bot's.
+  server clock counts as now, as does an input without one, such as a bot's. With $T$ for the server clock and $t$ for
+  the time that the input was drawn at, the target is tested where it was at $T - r$.
+
+$$
+r = \text{clamp}(T - t,\; 0,\; 200\text{ ms})
+$$
+
 - A monster is hit where it is, since a blow pushes and throws it from there. It stands still to swing
   and comes to whoever hurt it, which keeps where a client drew it a moment ago near enough.
 
 The cost falls on the player who is hit. Running off, out of reach on their own screen, they can still
-be hit where they were up to 200 ms before, 0.93 m behind them at a run. What a modified client gains by
+be hit where they were up to 200 ms before, 1.04 m behind them at a run. What a modified client gains by
 claiming the maximum is under `stale` in [Anti-cheat](anti-cheat.md#the-red-team-client). Over a round
 trip of 100 ms, a player still has to lead a runner a little, as before.
 Why it is 200 ms, and duels alone, is

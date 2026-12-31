@@ -112,6 +112,20 @@ joint, half a radian a unit from the middle of its range.
 MuJoCo comes in through FetchContent, built as a static library by `tools/patches/mujoco-static.patch`.
 It fetches its own libraries with git.
 
+## The problem
+
+A control step $t$ is 20 ms. In each, the policy $\pi_\theta$ gets an observation $o_t$ of the body and draws an action
+$a_t$, a number per joint, and the environment returns a reward $r_t$ for the step. Training looks for the weights
+$\theta$ with the highest expected sum of rewards over an episode of $T$ steps, in which a later reward counts for less by
+the discount $\gamma = 0.99$ per step.
+
+$$
+\max_\theta \; \mathbb{E}_{a_t \sim \pi_\theta(\cdot \mid o_t)} \left[ \sum_{t=0}^{T-1} \gamma^t r_t \right]
+$$
+
+An episode has up to 1,000 steps and ends early when the body falls. The observation is a part of the state of the
+simulation, since the policy doesn't see the shape of the ground ahead.
+
 ## What the policy sees
 
 Each control step, the policy gets 87 numbers from the spider, 51 from the hound and 45 from the skeleton
@@ -135,13 +149,67 @@ ahead of the foot's place under the body to half a step behind it, and in the ai
 length of a step is the speed asked for times the seconds that a foot stays down, and a turn moves each foot along its
 circle around the body.
 
-| Part of the gait | At most | Measured as |
-|---|---|---|
-| Down or up as planned | 2 | The share of the feet that should be down and are, and half of the same share in the air, over 1.5 |
-| Height | 2 | `exp(-(off / tolerance)²)` per foot, with 2 cm for the spider |
-| Place | 2 | `exp(-(distance / lift)²)` per foot, with the lift of a foot, 3.5 cm for the spider |
+## The reward
 
-Following the command earns up to 2 for the speed and 1 for the turn, or 2 for the turn of the skeleton (`turn_weight`).
+`CreatureEnvironment::step` adds up what a control step earns for following the command and for the gait, less a cost $c$
+and less 10 when the body falls. A star marks what the command or the gait asks for.
+
+$$
+r = r_\text{command} + r_\text{gait} - c + 0.2 - 10 \cdot \mathbf{1}[\text{fall}]
+$$
+
+The command asks for a velocity $v^*$ over the ground and a turn $\omega_z^*$.
+
+$$
+\begin{aligned}
+r_\text{command} = {} & 2 \exp\!\left( -\frac{\lVert v - v^* \rVert^2}{\sigma} \right) \\
+& + w \exp\!\left( -\frac{(\omega_z - \omega_z^*)^2}{0.25} \right)
+\end{aligned}
+$$
+
+Here $\sigma$ is the `speed_tolerance` of the creature, 0.05 m²/s² for the spider and the skeleton and 0.12 for the hound,
+and $w$ is `turn_weight`, 2 for the skeleton and 1 for the others.
+
+The gait earns up to 2 for each of three parts, which are $G$ for the feet that are down or up as planned, $H$ for their
+heights and $P$ for their places.
+
+$$
+r_\text{gait} = 2 \left( \frac{G}{1.5} + H + P \right)
+$$
+
+Of the $D^*$ feet that the plan has down, $D$ are down, and of the $U^*$ that it has up, $U$ are up.
+
+$$
+G = \frac{D}{D^*} + \frac{1}{2} \cdot \frac{U}{U^*}
+$$
+
+While the plan has all feet down, the second share counts as 1. $H$ and $P$ are means over the $L$ legs, where $z_i$
+is the height of a foot over the ground, $p_i$ its place on the ground as the body sees it and $\ell$ the lift of a
+foot (`swing_height`).
+
+$$
+H = \frac{1}{L} \sum_{i=1}^{L} \exp\!\left( -\frac{(z_i - z_i^*)^2}{(\ell / 1.75)^2} \right)
+$$
+
+$$
+P = \frac{1}{L} \sum_{i=1}^{L} \exp\!\left( -\frac{\lVert p_i - p_i^* \rVert^2}{\ell^2} \right)
+$$
+
+For the spider $\ell$ is 3.5 cm, which makes the tolerance of the height 2 cm.
+
+The cost $c$ is the sum of these terms, in meters, seconds and radians.
+
+| Part of the cost | Term |
+|---|---|
+| Bobbing up and down | $v_z^2$ |
+| Rocking | $0.05\, (\omega_x^2 + \omega_y^2)$ |
+| Tilting, with $d$ for the way down as the body feels it | $2\, (d_x^2 + d_y^2)$ |
+| Changing the action from one step to the next | $0.02 \sum_j (a_{t,j} - a_{t-1,j})^2$ |
+| Straining, with the force of a joint as a share of its limit | $0.0045 \sum_j (F_j / F_\text{max})^2$ |
+| Fast joints | $0.00005 \sum_j \dot{q}_j^2$ |
+| Joints far from the middle of their range | $0.02 \sum_j q_j^2$ |
+| Sinking below the height $h_\text{low}$ (`low_height`) | $2 \max(0, h_\text{low} - h)$ |
+| Feet that slide while they are down | $0.5 \sum_{i \text{ down}} \lVert \dot{p}_i \rVert^2$ |
 
 ## The algorithm
 
@@ -162,6 +230,37 @@ through the same steps.
    compares how likely an action is now with how likely it was when it was taken, and clips that ratio
    to between 0.8 and 1.2, which removes the gain from moving the policy further on the same data.
 4. The passes end early once the policy has moved further than the KL limit from the one that walked.
+
+With $r_t$ as the scaled reward (`Scaling` below), the advantage $\hat{A}_t$ of the second step adds up the errors
+$\delta_t$ of the critic $V$ from the end of the walk backwards, and its sum with the estimate is the return
+$\hat{R}_t$ that the critic learns.
+
+$$
+\delta_t = r_t + \gamma V(o_{t+1}) - V(o_t)
+$$
+
+$$
+\hat{A}_t = \delta_t + \gamma \lambda \hat{A}_{t+1} \qquad \hat{R}_t = \hat{A}_t + V(o_t)
+$$
+
+After a fall the terms of the next step are 0. The loss of the third step compares the policy with the one that
+walked by the ratio $\rho_t$ of the likelihoods of an action, and scales the advantages of a mini-batch to a mean of
+0 and a deviation of 1.
+
+$$
+\rho_t = \frac{\pi_\theta(a_t \mid o_t)}{\pi_\text{old}(a_t \mid o_t)}
+$$
+
+$$
+\mathcal{L}_\text{actor} = -\mathbb{E}_t \left[ \min\left( \rho_t \hat{A}_t,\; \text{clip}(\rho_t, 1 - \epsilon, 1 + \epsilon)\, \hat{A}_t \right) \right]
+$$
+
+$$
+\mathcal{L} = \mathcal{L}_\text{actor} + 0.5\, \mathbb{E}_t \left[ (V(o_t) - \hat{R}_t)^2 \right]
+$$
+
+The distance that the fourth step compares with the KL limit is $\mathbb{E}_t[\rho_t - 1 - \ln \rho_t]$, averaged over the
+mini-batches of the update.
 
 The settings are in `machine-learning/train.cc`, and the update is in HNE's
 [`ppo.cpp`](https://github.com/nenuadrian/hades-neural-engine/blob/main/src/algorithms/ppo.cpp).
