@@ -369,6 +369,8 @@ class App {
   // The own player is alive and too deep to stand.
   bool swims_ = false;
   bool sits_ = false;
+  /// The server walks the player to a place or a target.
+  bool led_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
   ViewerWindow viewer_window_;

@@ -390,12 +390,12 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
   }
-  // Movement keys, dashes, skills and wings cancel click-to-move.
-  if (walking || dashing || player.input_skill != 0 || player.air.wings) {
+  // Movement keys, skills and wings cancel click-to-move.
+  if (walking || player.input_skill != 0 || player.air.wings) {
     player.way.clear();
   }
   // A skill waits for the landing, and for the end of a dash.
-  if (player.input_skill != 0 && !dashing &&
+  if (player.input_skill != 0 &&
       !nanommo::InTheAir(ground(), At(player), player.air)) {
     const skills::Skill* skill = Usable(player, player.input_skill);
     const skills::Effect effect =
@@ -403,19 +403,30 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     const bool far = NeedsTarget(effect) &&
                      Target(player, kAnyDistance).has_value() &&
                      !Target(player, effect.reach()).has_value();
-    if (skill != nullptr && !far) {
+    if (dashing && far && !walking) {
+      player.chase_left = std::chrono::nanoseconds::zero();
+      RunOn(id, player, player.input_dash_yaw, time);
+      return;
+    }
+    if (skill != nullptr && !far && !dashing) {
       player.input_skill = 0;
       Start(player, *skill);
       return;
     }
-    if (skill != nullptr && !walking) {
+    if (skill != nullptr && !walking && !dashing) {
       Approach(id, player, effect.reach(), time);
       return;
     }
-    player.input_skill = 0;
+    if (!dashing) {
+      player.input_skill = 0;
+    }
   }
   player.chase.clear();
   player.chase_left = std::chrono::nanoseconds::zero();
+  if (dashing && !player.way.empty()) {
+    DashOnTheWay(id, player, time);
+    return;
+  }
   if (!player.way.empty()) {
     Follow(id, player, player.way, time);
     return;

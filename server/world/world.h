@@ -292,6 +292,14 @@ class World {
                 std::chrono::nanoseconds time);
   void Follow(uint32_t id, Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
+  /// A dash that starts or goes on while the player walks to a place. It leads
+  /// along the way there, which is found again from its end. One that reaches
+  /// past the place cancels the walk.
+  void DashOnTheWay(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Runs along with a dash, as with its key held. `yaw` is for one that
+  /// starts.
+  void RunOn(uint32_t id, Player& player, float yaw,
+             std::chrono::nanoseconds time);
   /// Where the target is, if its edge is within `reach` meters.
   std::optional<Position> Target(const Player& player, float reach) const;
   /// Meters from the target's middle to its edge, 0 without one.

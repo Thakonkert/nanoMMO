@@ -807,7 +807,7 @@ TEST(Prediction, CatchesUpWithADashThatTheServerStarted) {
       1, {.dash = {.distance = 5.1f, .lasts = 0.22f, .cooldown = 3.0f}});
   nanommo::Prediction prediction;
   prediction.Correct(terrain, {.x = 0.0f, .z = 0.0f}, 0, kTick);
-  const nanommo::Keys held{.dashes = 1, .may_jump = false};
+  const nanommo::Keys held{.dashes = 1, .may_dash = false};
   for (const uint32_t sequence : {1u, 2u, 3u, 4u}) {
     prediction.Walk(terrain, sequence, held, kTick);
   }

@@ -176,7 +176,7 @@ void LocalConnection::Send(const protocol::Input& input) {
     }
   }
   if (input.has_walk_to()) {
-    world_->WalkTo(kYou, FromProtocol(input.walk_to()));
+    inputs_.WalkTo(*world_, kYou, FromProtocol(input.walk_to()));
   }
   if (input.skill() != 0) {
     world_->UseSkill(kYou, input.skill());
