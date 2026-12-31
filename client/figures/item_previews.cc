@@ -22,7 +22,8 @@ namespace nanommo {
 namespace {
 
 constexpr int kMeasured = 128;
-constexpr int kEachFrame = 6;
+// Seconds of a frame, after which the other pictures wait for the next one.
+constexpr double kBudget = 0.004;
 // In widths of the picture, from the camera to what's in its middle.
 constexpr float kAway = 2.0f;
 constexpr double kNearest = 0.001;
@@ -118,27 +119,34 @@ void ItemPreviews::Render(const Renderer& renderer) {
     Clear();
     drawn_for_ = you->id;
   }
+  const double began = GetTime();
+  const auto in_time = [&] { return GetTime() - began < kBudget; };
   ItemPrints& prints = State().prints;
-  for (const items::Slot slot : std::exchange(prints.wanted_slots, {})) {
-    std::optional<uint32_t> first;
-    for (const auto& [id, item] : items_.by_id) {
-      if (item.equip().slot() == slot && HasPreview(item)) {
-        first = std::min(first.value_or(id), id);
-      }
-    }
-    if (first) {
+  while (!prints.wanted_slots.empty() && in_time()) {
+    const items::Slot slot =
+        prints.wanted_slots.extract(prints.wanted_slots.begin()).value();
+    if (const std::optional<uint32_t> first = FirstIn(slot)) {
       prints.by_slot.insert_or_assign(slot, Make(renderer, *you, *first));
     }
   }
-  for (int made = 0; made < kEachFrame && !prints.wanted_items.empty();
-       ++made) {
-    const uint32_t id = *prints.wanted_items.begin();
-    prints.wanted_items.erase(prints.wanted_items.begin());
+  while (!prints.wanted_items.empty() && in_time()) {
+    const uint32_t id =
+        prints.wanted_items.extract(prints.wanted_items.begin()).value();
     const auto item = items_.by_id.find(id);
     if (item != items_.by_id.end() && HasPreview(item->second)) {
       prints.by_item.insert_or_assign(id, Make(renderer, *you, id));
     }
   }
+}
+
+std::optional<uint32_t> ItemPreviews::FirstIn(items::Slot slot) const {
+  std::optional<uint32_t> first;
+  for (const auto& [id, item] : items_.by_id) {
+    if (item.equip().slot() == slot && HasPreview(item)) {
+      first = std::min(first.value_or(id), id);
+    }
+  }
+  return first;
 }
 
 Texture2D ItemPreviews::Make(const Renderer& renderer, const Figure& you,
