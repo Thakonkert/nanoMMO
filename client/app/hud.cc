@@ -76,7 +76,7 @@ std::string NameOf(const Seat& seat) {
 }  // namespace
 
 void App::Announce(const protocol::Quests& quests, const protocol::Guild& guild,
-                   ImVec2 corner) {
+                   const Box& place) {
   using Tone = Announcements::Tone;
   const double now = ImGui::GetTime();
   const std::string land_name = LandTitle(Lands()[land_]);
@@ -89,7 +89,7 @@ void App::Announce(const protocol::Quests& quests, const protocol::Guild& guild,
   const bool at_crossing =
       terrain_ && you != renderer_.figures().end() &&
       terrain_->AtCrossing(you->position.x, you->position.z);
-  const std::string place = in_town ? town
+  const std::string where = in_town ? town
                             : at_crossing
                                 ? CrossingName(own_land_.crossing().name())
                                 : "";
@@ -99,15 +99,15 @@ void App::Announce(const protocol::Quests& quests, const protocol::Guild& guild,
     town_gate_.Arrive(in_town);
     crossing_gate_.Arrive(at_crossing);
     announcements_.Announce(
-        place.empty() ? land_name : place,
-        place.empty()
+        where.empty() ? land_name : where,
+        where.empty()
             ? session_.world_name()
             : absl::Substitute("$0, $1", land_name, session_.world_name()),
         Tone::kPlace);
   } else if (!arrival_due_) {
     const bool entered = town_gate_.Entered(in_town, now);
     if (crossing_gate_.Entered(at_crossing, now) || entered) {
-      announcements_.Announce(place, land_name, Tone::kPlace);
+      announcements_.Announce(where, land_name, Tone::kPlace);
     }
   }
   if (you != renderer_.figures().end() && you->level > 0) {
@@ -133,7 +133,7 @@ void App::Announce(const protocol::Quests& quests, const protocol::Guild& guild,
         Tr("Guild war"), Tone::kReached);
   }
   announcements_.Update(now);
-  announcements_.Draw(corner);
+  announcements_.Draw(place);
 }
 
 bool App::Busy(const protocol::World& world) const {
@@ -634,8 +634,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     connection.Send(respawn);
   }
   DrawPinnedCompass(connection.quests());
-  Announce(connection.quests(), connection.guild(),
-           {layout.announcements.x, layout.announcements.y});
+  Announce(connection.quests(), connection.guild(), layout.announcements);
   DrawFrames(connection);
   Learn(world);
   if (!now_.dead) {

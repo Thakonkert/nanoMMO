@@ -71,6 +71,8 @@ constexpr float kSaidMostUnderBoard = 0.54f;
 constexpr float kSaidOnTouch = 158.0f;
 constexpr float kSaidMostOnTouch = 0.34f;
 constexpr float kSaidWideOnTouch = 0.3f;
+// Between the words and the target, whose smoke reaches 24 points out.
+constexpr float kSaidBeside = 34.0f;
 
 Box At(Vector2 min, Vector2 size) {
   return {.min = min, .max = {min.x + size.x, min.y + size.y}};
@@ -146,8 +148,13 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
       At({margin, ui(kBoardTop)},
          {std::min(ui(kBoardWide), room), ui(HeightOf(parts.board, false))});
   if (parts.board != Board::kNone) {
-    layout.announcements.y = layout.board.max.y;
+    layout.announcements.min.y = layout.board.max.y;
   }
+  // At a large text size the chat comes up to them.
+  const float said_foot =
+      std::min(layout.party.y, layout.chat.min.y) - ui(kGap);
+  layout.announcements.max = {layout.target_frame.min.x - ui(kSaidBeside),
+                              std::max(said_foot, layout.announcements.min.y)};
   layout.hotbar = {middle, display.y - ui(kHotbarFoot)};
 }
 
@@ -165,7 +172,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   const Box screen{.min = {safe.left, safe.top},
                    .max = {display.x - safe.right, display.y - safe.bottom}};
   layout.controls = TouchControlsIn(screen, pixels_per_point);
-  layout.announcements = screen.min;
+  layout.announcements.min = screen.min;
   if (!touch) {
     PlaceOnDesk(display, scale, parts, layout);
     return layout;
@@ -192,6 +199,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                       std::min(ui(kSaidOnTouch), (screen.max.y - screen.min.y) *
                                                      kSaidMostOnTouch) +
                       gap;
+  layout.announcements.max = {left - gap, under - gap};
   layout.party = {screen.min.x + margin, under};
   layout.chat = At(layout.party,
                    {ui(kChatOnTouch.x),

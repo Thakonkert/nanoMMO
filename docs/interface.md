@@ -349,6 +349,9 @@ events have windows over the world as well.
   quest, a new skill, and the two sides of a guild war as it starts or as the player comes to one
   (`WarNews`). One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
+  - The words end 34 points before the frame of the target (`kSaidBeside`, `client/ui/layout.cc`), whose smoke
+    reaches 24 points out. A line that is too long for that shrinks to as little as 70% of its size
+    (`kLeastShare`) and wraps from there.
   - `client/shaders/chalk.frag` draws both the smoke and the words. The smoke is noise that drifts and
     that is bent by more noise, thickest behind the words, with slanted strokes where it thins out.
     The strokes keep to the screen and are drawn anew seven times a second, as a hand-drawn film is.

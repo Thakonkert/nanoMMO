@@ -68,7 +68,8 @@ struct Layout {
   Box minimap;
   float minimap_radius = 0.0f;
   Vector2 quests{};
-  Vector2 announcements{};
+  /// Ends beside the target, above the party and the chat.
+  Box announcements;
   Vector2 hotbar{};
   TouchControls controls;
 };

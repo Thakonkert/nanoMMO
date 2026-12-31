@@ -277,7 +277,7 @@ class App {
   void BuildHotbar(Link& connection);
   void DrawMinimapAndQuests(Link& connection);
   void Announce(const protocol::Quests& quests, const protocol::Guild& guild,
-                ImVec2 corner);
+                const Box& place);
   void DrawUnderMenu(Link& connection, const Terrain& terrain);
   void ShareMark();
   void Learn(const protocol::World& world);

@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-#include <imgui.h>
 #include <raylib.h>
 
+#include "client/platform/touch.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -44,7 +44,8 @@ class Announcements {
 
   void Clear();
 
-  void Draw(ImVec2 corner);
+  /// The words keep inside place. The smoke behind them reaches past it.
+  void Draw(const Box& place);
 
  private:
   struct Notice {

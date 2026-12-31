@@ -1,13 +1,16 @@
 #include "client/ui/announcements.h"
 
+#include <functional>
 #include <memory>
+#include <optional>
+#include <utility>
 #include <vector>
 
-#include <imgui.h>
 #include <raylib.h>
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
+#include "client/platform/touch.h"
 #include "client/platform/window.h"
 #include "client/render/offscreen.h"
 #include "client/ui/gui.h"
@@ -81,48 +84,84 @@ TEST(Announcements, ClearingThemLeavesNoneToShow) {
   EXPECT_EQ(announcements.showing(), "");
 }
 
-TEST(Announcements, TheyAreDrawnAtTheCornerAndLeaveTheMiddleAlone) {
-  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
-      nanommo::Window::Create("test", 640, 400,
-                              nanommo::Window::Visibility::kHidden);
-  ASSERT_TRUE(window.ok());
-  nanommo::Gui gui;
-  Announcements announcements;
-  const auto changed = [&](Rectangle where, bool shown) {
+class DrawnAnnouncements : public testing::Test {
+ protected:
+  void SetUp() override {
+    absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+        nanommo::Window::Create("test", 640, 400,
+                                nanommo::Window::Visibility::kHidden);
+    ASSERT_TRUE(window.ok());
+    window_ = *std::move(window);
+    gui_.emplace();
+    announcements_.emplace();
+  }
+
+  void TearDown() override {
+    announcements_.reset();
+    gui_.reset();
+  }
+
+  float Share(Rectangle where, const nanommo::Box& place, Color background,
+              const std::function<bool(Color)>& counts) {
     const RenderTexture2D frame =
         LoadRenderTexture(GetScreenWidth(), GetScreenHeight());
-    gui.Begin({}, 1.0f);
-    if (shown) {
-      announcements.Draw({0.0f, 0.0f});
-    }
+    gui_->Begin({}, 1.0f);
+    announcements_->Draw(place);
     BeginTextureMode(frame);
-    ClearBackground(WHITE);
-    gui.End(true);
+    ClearBackground(background);
+    gui_->End(true);
     EndTextureMode();
     Image image = LoadImageFromTexture(frame.texture);
     ImageFlipVertical(&image);
-    int covered = 0;
+    int counted = 0;
     for (int y = 0; y < static_cast<int>(where.height); ++y) {
       for (int x = 0; x < static_cast<int>(where.width); ++x) {
-        const Color color = GetImageColor(image, static_cast<int>(where.x) + x,
-                                          static_cast<int>(where.y) + y);
-        covered += color.r < 200 ? 1 : 0;
+        counted += counts(GetImageColor(image, static_cast<int>(where.x) + x,
+                                        static_cast<int>(where.y) + y))
+                       ? 1
+                       : 0;
       }
     }
     UnloadImage(image);
     UnloadRenderTexture(frame);
-    return static_cast<float>(covered) / (where.width * where.height);
-  };
+    return static_cast<float>(counted) / (where.width * where.height);
+  }
+
+  std::unique_ptr<nanommo::Window> window_;
+  std::optional<nanommo::Gui> gui_;
+  std::optional<Announcements> announcements_;
+};
+
+TEST_F(DrawnAnnouncements, AreAtTheCornerAndLeaveTheMiddleAlone) {
+  const nanommo::Box place{{0.0f, 0.0f}, {400.0f, 250.0f}};
+  const auto dark = [](Color color) { return color.r < 200; };
   const Rectangle corner{0.0f, 0.0f, 160.0f, 80.0f};
   const Rectangle middle{560.0f, 200.0f, 60.0f, 60.0f};
-  double now = 0.0;
-  announcements.Announce("Kindlewick", "The Meadows", Tone::kPlace);
-  RunTo(announcements, now, 2.0);
+  Share(corner, place, WHITE, dark);
+  EXPECT_EQ(Share(corner, place, WHITE, dark), 0.0f);
 
-  changed(corner, true);
-  EXPECT_EQ(changed(corner, false), 0.0f);
-  EXPECT_GT(changed(corner, true), 0.6f);
-  EXPECT_EQ(changed(middle, true), 0.0f);
+  double now = 0.0;
+  announcements_->Announce("Kindlewick", "The Meadows", Tone::kPlace);
+  RunTo(*announcements_, now, 2.0);
+  EXPECT_GT(Share(corner, place, WHITE, dark), 0.6f);
+  EXPECT_EQ(Share(middle, place, WHITE, dark), 0.0f);
+}
+
+TEST_F(DrawnAnnouncements, LongWordsKeepInsideTheirPlace) {
+  const auto bright = [](Color color) { return color.r > 170; };
+  double now = 0.0;
+  announcements_->Announce("Graphics turned down",
+                           "Medium quality, 80% resolution, 60 frames",
+                           Tone::kReached);
+  RunTo(*announcements_, now, 2.0);
+  for (const float width : {400.0f, 300.0f, 200.0f}) {
+    const nanommo::Box place{{0.0f, 0.0f}, {width, 250.0f}};
+    const Rectangle inside{0.0f, 0.0f, width, 250.0f};
+    const Rectangle beside{width, 0.0f, 640.0f - width, 400.0f};
+    Share(inside, place, BLACK, bright);
+    EXPECT_GT(Share(inside, place, BLACK, bright), 0.01f) << width;
+    EXPECT_EQ(Share(beside, place, BLACK, bright), 0.0f) << width;
+  }
 }
 
 nanommo::protocol::Quests Done(const std::vector<uint32_t>& ids) {
