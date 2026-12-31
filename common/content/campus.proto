@@ -51,6 +51,21 @@ message TowerLook {
   float cut = 2;
 }
 
+// Small guardians that the guardian of a standard sends out on a timer, against
+// the players of the other factions.
+message Brood {
+  // Monsters.kinds id, or 0 for none.
+  uint32 kind = 1;
+  // In a group.
+  uint32 count = 2;
+  // Alive at once, by standard.
+  uint32 most = 3;
+  // Between two groups. The first one comes this long after the capture.
+  uint32 every_s = 4;
+  // They fall after this time.
+  uint32 lasts_s = 5;
+}
+
 // Regular polygon with a wall per side, rows of columns along them and a vault
 // on the columns. Meters.
 message Room {
@@ -86,4 +101,5 @@ message Campus {
   // Level that gives all players their health and extra damage on the field and
   // in the lobbies. 0 for each player's level.
   uint32 level = 10;
+  Brood brood = 11;
 }

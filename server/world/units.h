@@ -263,6 +263,9 @@ struct Monster {
   Coordinate target_z;
   std::chrono::nanoseconds rest{0};
   uint32_t prey = 0;
+  /// Corners that it runs along between fights, which moves its home with it.
+  /// Empty for one that stays around its home.
+  std::vector<Position> march;
   /// Path through castle stairs and doors, recomputed once way_left runs out.
   std::vector<Position> way;
   std::chrono::nanoseconds way_left{0};

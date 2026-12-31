@@ -131,7 +131,7 @@ compass marks the standards in the colors of their holders. A score wins nothing
 | A tower taken | 25 | `kTowerScore` |
 | A base's last tower | 50 more | `kBaseScore` |
 
-A guardian's kills count for no faction.
+The kills of a guardian and of the small ones count for no faction.
 
 ### Standards
 
@@ -154,6 +154,36 @@ A standard goes to the faction that dealt the most damage to its boss over the f
 the last blow, and a tie goes to the tied faction that struck last. Players who leave mid-fight still
 count. Beating another faction's guardian the same way takes the standard over. The bosses give no
 experience or loot.
+
+### Small guardians
+
+The Guardian of a standard sends out small ones for its faction (`brood` in `campus.txtpb`). They march to the nearest
+standard that the faction doesn't hold, and attack the players of the other factions on the way.
+
+```
+   held standard                               other standard
+   ( guardian ) o  ---- Paths::Route() ---->  o ( boss )
+                o                             waits there, and marches on
+                start on a ring round         once its faction takes it
+                the barrier
+```
+
+| Value | Where | Now |
+|---|---|---|
+| Group, and time between two | `count`, `every_s` | 3 every 30 s, the first 30 s after the capture |
+| Alive at once, by standard | `most` | 6 |
+| Life | `lasts_s` | 75 s |
+| Health, damage before armor | `max_health`, `fight` of the Small Guardian in `monsters.txtpb` | 260, 10 every 1.3 s |
+| Sight and speed | `sight`, `run_speed` | 11 m, 4.6 m/s, against 5.2 m/s of a player |
+
+- They fall as another faction takes the standard that they came from.
+- They hurt players alone, and barriers, bosses and towers take no damage from them. A kill gives no score, experience
+  or loot on either side.
+- One is a `Monster` with the `Side` of its faction and a `Spawned`, and fights by the code of the monsters.
+  `Broods` (`server/world/broods.cc`) has the timers, the goals and the paths.
+- A search for a path takes the longest of all this, and one runs per tick at most. After a fight or a wall, the way
+  is searched again from where it stands, 2 s after the last search at the earliest.
+- Paths don't know barriers and towers, and `Broods::KeepOut` moves a small guardian to their edge.
 
 ### Barriers
 
@@ -256,6 +286,7 @@ account there.
 | [53](decisions/0053-campus-martiuss-standards-bosses-are-entt-entities-with-the-monsters-ids.md) | Standards' bosses as EnTT entities with monster ids |
 | [54](decisions/0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | Standards go to the top damage dealer, held by a guardian |
 | [55](decisions/0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) | Towers fall to the top damage dealer, the board ranks by score |
+| [76](decisions/0076-the-guardian-of-a-standard-sends-out-small-guardians-for-its-faction.md) | Guardians send out small ones for their faction |
 
 ## The factions file
 
@@ -307,6 +338,7 @@ The battlefield is in `data/campus.txtpb`, shown whole here. How its servers run
 | `bases` | A `faction` id, and `x`, `z` in metres from the middle of the field, where its players enter and respawn |
 | `points` | Standards, with `id`, `name`, `x`, `z`, the `storey` that the boss stands on, the `warden` boss kind that holds it at the opening, the `guardian` boss kind that holds it for a faction that takes it, and the kind of the `barrier` round either, or 0 |
 | `towers` | A `faction`, `x`, `z` and its `kind`, the Tower, whose `fight` has the damage, reach and timing of its throws |
+| `brood` | The small guardians, with their `kind`, 0 for none, the `count` of a group, the `most` alive by standard, the seconds between groups (`every_s`) and the seconds that one lasts (`lasts_s`) |
 | `tower_look` | The `stone` of the towers' bases and caps, as `0xRRGGBBAA`, or the land's rock for 0, and how far the towers show `cut` stone, from 0 to 1, which the client draws as courses of blocks |
 
 ```protobuf
@@ -330,5 +362,6 @@ file, and all bases, standards and towers stand inside the clearing of the field
 Campus Martius in the [world file](world.md)). A standard has a warden and a guardian that are boss
 kinds without adds, since adds are monsters of the world and the bosses of the standards aren't.
 A tower is of a kind whose look is a `tower`, and a barrier of one whose look is a `barrier`.
+The `brood` is of a kind that isn't a boss, with a `count` from 1 to `most`.
 
 Both files go into the content hash in full ([Content](content.md#client-hash)).

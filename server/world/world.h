@@ -345,6 +345,9 @@ class World {
   void Hurt(uint32_t from, uint32_t id, Player& player, const RolledBlow& blow);
   void Reward(uint32_t id, Player& player, uint32_t monster_id,
               const Monster& monster);
+  /// Players near the monster whom a faction fights.
+  std::vector<uint32_t> RivalsBy(const Monster& monster,
+                                 uint32_t faction) const;
   /// side is the monster's faction, or 0 for none.
   void Act(Monster& monster, const std::vector<uint32_t>& around,
            std::chrono::nanoseconds time, uint32_t side = 0);

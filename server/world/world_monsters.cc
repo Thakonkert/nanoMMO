@@ -244,20 +244,33 @@ void World::Announce(const Monster& boss,
 
 void World::Spread() {
   std::vector<Body> hunting;
-  for (const auto& [id, monster] : monsters_) {
-    if (monster.prey != 0 && !monster.boss() &&
+  std::vector<Monster*> hunters;
+  const auto add = [&](uint32_t id, Monster& monster) {
+    if ((monster.prey != 0 || !monster.march.empty()) && !monster.boss() &&
         (monster.motion == Motion::kRun || monster.motion == Motion::kAttack)) {
       hunting.push_back({.id = id, .at = At(monster), .room = RoomOf(monster)});
+      hunters.push_back(&monster);
     }
+  };
+  for (auto& [id, monster] : monsters_) {
+    add(id, monster);
+  }
+  if (battlefield_.field() != nullptr) {
+    battlefield_.field()
+        ->units()
+        .view<const Unit, Monster, const Spawned>()
+        .each([&](const Unit& unit, Monster& monster, const Spawned&) {
+          add(unit.id, monster);
+        });
   }
   Bodies bodies;
   bodies.Fill(hunting);
-  for (const Body& body : hunting) {
-    const Place way = bodies.Aside(body);
+  for (std::size_t i = 0; i < hunting.size(); ++i) {
+    const Place way = bodies.Aside(hunting[i]);
     const float distance = std::hypot(way.x, way.z);
     if (distance > 0.0f) {
       const float share = std::min(kMostSpread / distance, 1.0f);
-      Shift(monsters_.at(body.id), share * way.x, share * way.z);
+      Shift(*hunters[i], share * way.x, share * way.z);
     }
   }
 }
@@ -303,6 +316,10 @@ Position World::Beside(Position at) const {
 void World::Shift(Monster& monster, float dx, float dz) {
   const auto found = scene_.players().find(monster.prey);
   if (found == scene_.players().end()) {
+    // On a march.
+    Position at = At(monster);
+    Hurry(monster, ground(), at, monster.x + dx, monster.z + dz);
+    MoveTo(monster, at);
     return;
   }
   const Player& player = found->second;

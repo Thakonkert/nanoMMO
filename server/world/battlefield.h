@@ -8,12 +8,14 @@
 #include <vector>
 
 #include "common/content/campus.h"
+#include "common/terrain/paths.h"
 #include "server/world/scene.h"
 #include "server/world/units.h"
 
 namespace nanommo {
 
 class Barriers;
+class Broods;
 class Field;
 
 /// Damage of a tower to a player, before armor.
@@ -51,6 +53,9 @@ class Battlefield {
   /// Restores towers that nobody has hit for a while, and barriers.
   void Mend(std::chrono::nanoseconds time);
 
+  /// Sends the small guardians out and tells them where to go.
+  void Breed(std::chrono::nanoseconds time, Paths& paths);
+
   void Count(BattleKill kill) { kills_.push_back(kill); }
 
   std::vector<BattleKill> TakeKills() { return std::exchange(kills_, {}); }
@@ -67,6 +72,7 @@ class Battlefield {
   Scene& scene_;
   std::unique_ptr<Field> field_;
   std::unique_ptr<Barriers> barriers_;
+  std::unique_ptr<Broods> broods_;
   std::vector<BattleKill> kills_;
   std::vector<Capture> captures_;
   std::vector<Razing> razings_;

@@ -6121,6 +6121,12 @@ msgstr ""
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
+msgctxt "monster 32"
+msgid "Small Guardian"
+msgstr ""
+
+#. A kind of monster's name.
+#: data/monsters.txtpb
 msgctxt "monster 8"
 msgid "Spider"
 msgstr ""

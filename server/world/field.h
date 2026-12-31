@@ -82,6 +82,21 @@ inline Position At(const Tower& tower) {
 
 Tower TowerOf(const monsters::Kind& kind, Position at);
 
+/// Of a small guardian, see Broods.
+struct Spawned {
+  /// The standards that it came from and marches to, which is 0 for none.
+  uint32_t point = 0;
+  uint32_t goal = 0;
+  /// Its place among those of its standard, from 0. They stand side by side at
+  /// both ends of the way.
+  uint32_t place = 0;
+  /// Time to live, and the time since it fell.
+  std::chrono::nanoseconds left{0};
+  std::chrono::nanoseconds lain{0};
+  /// By Scene::clock(). It looks for a way from then on.
+  std::chrono::nanoseconds search_at{0};
+};
+
 /// Tag for a destroyed tower, which stays down until Campus Martius reopens, or
 /// for a broken barrier.
 struct Razed {};

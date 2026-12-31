@@ -659,7 +659,11 @@ bool Bot::Fight() {
     ground = NextGround(content_, faction, seen, number_);
     const uint32_t boss =
         ground ? Objective(content_, faction, seen, *ground, x_, z_) : 0;
-    if (enemy_ == 0 && boss != 0) {
+    const uint32_t small =
+        NearestSmallGuardian(content_, faction, seen, x_, z_, kDefend);
+    if (enemy_ == 0 && small != 0 && (Defends(number_) || boss == 0)) {
+      attack.set_target(small);
+    } else if (enemy_ == 0 && boss != 0) {
       attack.set_target(boss);
     } else if (enemy_ == 0) {
       enemy_ = NearestRival(faction, seen, x_, z_, kRival);
