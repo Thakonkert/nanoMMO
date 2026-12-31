@@ -9,6 +9,7 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 
+#include "client/platform/controls.h"
 #include "client/render/graphics.h"
 #include "client/sound/sound.h"
 
@@ -71,6 +72,7 @@ struct Settings {
   GraphicsSettings graphics;
   InterfaceSettings ui;
   AccessSettings access;
+  ControlSettings controls;
   ServerSettings servers;
   /// See PrologueDue().
   bool prologue_seen = false;

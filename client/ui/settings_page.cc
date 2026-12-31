@@ -27,6 +27,10 @@ namespace nanommo {
 
 namespace {
 
+std::string Percent(float share) {
+  return absl::StrCat(static_cast<int>(std::lround(share * 100.0f)), "%");
+}
+
 class Rows {
  public:
   Rows(ImVec2 at, float wide, bool small)
@@ -128,8 +132,7 @@ class Rows {
   }
 
   void Share(const char* name, float& share) {
-    Slide(name, share,
-          absl::StrCat(static_cast<int>(std::lround(share * 100.0f)), "%"));
+    Slide(name, share, Percent(share));
   }
 
   bool Button(const char* name) {
@@ -203,9 +206,7 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
     scale = ui.scale;
   }
   float share = (scale - kLeast) / kRange;
-  const std::string word =
-      absl::StrCat(static_cast<int>(std::lround(scale * 100.0f)), "%");
-  const bool done = rows.Slide(N_("Size"), share, word);
+  const bool done = rows.Slide(N_("Size"), share, Percent(scale));
   scale = std::round((kLeast + share * kRange) * 100.0f) / 100.0f;
   if (done) {
     ui.scale = scale;
@@ -251,6 +252,16 @@ void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
   }
   rows.Share(N_("Screen shake"), graphics.heavy_blows);
   rows.Note(GraphicsNote(graphics).c_str());
+}
+
+void BuildCamera(Rows& rows, ControlSettings& controls) {
+  constexpr float kRange = kFastestCamera - kSlowestCamera;
+  constexpr float kStep = 0.05f;
+  float share = (controls.camera_speed - kSlowestCamera) / kRange;
+  rows.Slide(N_("Camera speed"), share, Percent(controls.camera_speed));
+  controls.camera_speed =
+      std::round((kSlowestCamera + share * kRange) / kStep) * kStep;
+  rows.Switch(N_("Up lowers the camera"), controls.tilt_turned);
 }
 
 void ChooseOrFollow(Rows& rows, const char* name, std::optional<bool>& on) {
@@ -304,7 +315,7 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
                             bool* helps, bool* reset_hotbar) {
   constexpr std::array<const char*, 5> kPages = {
       N_("Interface"), N_("Sound"), N_("Graphics"), N_("Accessibility"),
-      N_("Keys")};
+      N_("Controls")};
   Choice choice = Choice::kNothing;
   const Fonts& fonts = GetFonts();
   const float wide = page.wide() * (page.small ? 0.3f : 0.24f);
@@ -387,8 +398,11 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
     }
     ImGui::Dummy({1.0f, 1.0f});
     ImGui::PopFont();
-  } else if (page_ == Page::kKeys) {
-    BuildKeyRows(from, across - Ui(16.0f), page.small);
+  } else if (page_ == Page::kControls) {
+    Rows rows(from, column, page.small);
+    BuildCamera(rows, settings.controls);
+    BuildKeyRows({from.x, rows.bottom() + Ui(32.0f)}, across - Ui(16.0f),
+                 page.small);
   } else {
     Rows rows(from, column, page.small);
     float bottom = 0.0f;

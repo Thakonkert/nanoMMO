@@ -189,7 +189,7 @@ void App::Frame() {
               .minimap = Lands()[land_].minimap,
               .compass = settings_.ui.compass},
              PixelsPerPoint());
-  input_.Read(now_.layout.controls);
+  input_.Read(now_.layout.controls, settings_.controls);
   const double began = GetTime();
   ReadTextFields(input_);
   now_.escape = input_.EscapePressed();

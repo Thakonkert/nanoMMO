@@ -34,6 +34,17 @@ TEST(Input, KeepsWalkingBackABitPastTheDiagonal) {
   EXPECT_FALSE(nanommo::WalksBack({0.6f, 0.0f, 0.3f}, false, true));
 }
 
+TEST(Input, TurnsTheCameraAsThePlayerWantsIt) {
+  const nanommo::ControlSettings usual;
+  EXPECT_FLOAT_EQ(nanommo::Turned(0.5f, usual), 0.5f);
+  EXPECT_FLOAT_EQ(nanommo::Tilted(0.5f, usual), 0.5f);
+
+  const nanommo::ControlSettings slow{.camera_speed = 0.5f,
+                                      .tilt_turned = true};
+  EXPECT_FLOAT_EQ(nanommo::Turned(0.5f, slow), 0.25f);
+  EXPECT_FLOAT_EQ(nanommo::Tilted(0.5f, slow), -0.25f);
+}
+
 }  // namespace
 
 TEST(Press, IsAClickWhenItEndsWhereItBegan) {

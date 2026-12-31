@@ -2249,6 +2249,14 @@ msgid "Screen shake"
 msgstr ""
 
 #: client/ui/settings_page.cc
+msgid "Camera speed"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Up lowers the camera"
+msgstr ""
+
+#: client/ui/settings_page.cc
 msgid "As the system"
 msgstr ""
 
@@ -2273,7 +2281,7 @@ msgid "Accessibility"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Keys"
+msgid "Controls"
 msgstr ""
 
 #: client/ui/settings_page.cc

@@ -161,6 +161,12 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (access.has_less_motion()) {
     loaded.access.less_motion = access.less_motion();
   }
+  const settings::Controls& controls = file.controls();
+  if (controls.has_camera_speed() && !std::isnan(controls.camera_speed())) {
+    loaded.controls.camera_speed =
+        std::clamp(controls.camera_speed(), kSlowestCamera, kFastestCamera);
+  }
+  loaded.controls.tilt_turned = controls.tilt_turned();
   if (file.servers().has_last()) {
     loaded.servers.last = file.servers().last();
   }
@@ -214,6 +220,9 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   if (player.access.less_motion) {
     access.set_less_motion(*player.access.less_motion);
   }
+  settings::Controls& controls = *file.mutable_controls();
+  controls.set_camera_speed(player.controls.camera_speed);
+  controls.set_tilt_turned(player.controls.tilt_turned);
   if (!player.servers.last.empty()) {
     file.mutable_servers()->set_last(player.servers.last);
   }

@@ -2240,6 +2240,14 @@ msgid "Screen shake"
 msgstr "การสั่นหน้าจอ"
 
 #: client/ui/settings_page.cc
+msgid "Camera speed"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Up lowers the camera"
+msgstr ""
+
+#: client/ui/settings_page.cc
 msgid "As the system"
 msgstr ""
 
@@ -2264,8 +2272,8 @@ msgid "Accessibility"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Keys"
-msgstr "ปุ่มควบคุม"
+msgid "Controls"
+msgstr ""
 
 #: client/ui/settings_page.cc
 msgid "Quit"
@@ -7420,6 +7428,9 @@ msgstr ""
 msgctxt "build"
 msgid "Heavy"
 msgstr ""
+
+#~ msgid "Keys"
+#~ msgstr "ปุ่มควบคุม"
 
 #~ msgid "Party and guild"
 #~ msgstr "ปาร์ตี้และกิลด์"
