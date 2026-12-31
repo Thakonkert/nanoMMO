@@ -367,7 +367,6 @@ class Renderer {
   LandScene* Here() const {
     return lands_.At(camera_.target.x, camera_.target.z);
   }
-  bool HasCastle() const;
   /// Whether the camera's land is a buried castle.
   bool Underground() const;
   void HangGates(const LandScene& scene);

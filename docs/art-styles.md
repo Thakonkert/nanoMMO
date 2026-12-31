@@ -112,6 +112,27 @@ tone. The shaders bring the contrast back under a moon, by the share of moonligh
 | Autumn crowns | They keep 15% of their red (`FlatCrown`), since the ink of the accent glowed yellow against the dark |
 | Figures | They take 30% of the pools, which keeps a player readable in a dark stretch |
 
+## Light on figures
+
+A figure has to belong to the land it stands in and still be the first thing that the eye finds. Its colors come from
+items and don't know the land, which leaves its light to do both.
+
+| Land | Why its ground is dark | What a figure gets of the light |
+|---|---|---|
+| Meadows, Ashlands, Candlemere | The light of the hour is dim, and falls on figures and the land alike | All of it |
+| Crypt | Dim light on gray stone, with torches on top | 72% to 82%, bluer than it came |
+| Campus Martius | The rock and the paving are painted nearly black under a light of 85% of white | 52% to 66%, bluer than it came |
+
+- `figure_light` of a biome ([Biomes](world.md#biomes)) has the share. `LandScene::OnFigures` applies it on top of
+  what a castle takes off, and `Renderer::LightFigures` gives the result to the shader of the figures for each land.
+- The light of fires, lamps and skills on a figure takes the same share (`Atmosphere::near_share`), since the dark
+  ground around it gives back little of theirs too.
+- The lobby of a battle has pale walls and leaves its figures in the whole light.
+- `FiguresKeepToTheLightOfTheirLand` in `client/render/figure_light_test.cc` draws a player in the brightest uniform in
+  each land, at noon and at night, and compares them with the ground behind them.
+
+![Players of the three factions in Campus Martius, in the light of the land below and in the whole light above](screens/figure-light.webp)
+
 ## Dark days
 
 Noon is dim enough for a lit window or a break in the clouds to stand out. A land sets its colors, its fog, its
@@ -161,7 +182,7 @@ mesh.
 | Part | How it's drawn |
 |---|---|
 | Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker. The corners of the mesh hold its color 2 m apart, and the fade between two of them is drawn as shapes (`FlatSteps`), with earth ending on turf at one ragged line and getting lighter in five steps for each doubling. Earth and turf have damp and dry patches from two noises, 7 m and 1.7 m across, and earth has grit within 10 to 30 m of the camera (`FlatGround`). Stone and planks, which have little hue or tones already, are left as they are |
-| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. In a shadow, its light side keeps 65% of the way from the shade to the light (`kFigureInShade`), which sets it off from the ground there. A thin edge of light is on the sun's side and wider against the sun. Hair is matte, with lighter and darker locks (`ToneOf` in `client/figures/hair.cc`) and a line between them. Creatures are matte (`kMatte` in `client/figures/characters.cc`), without the edge of light and with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
+| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. In a shadow, its light side keeps half of the way from the shade to the light (`kFigureInShade`), which sets it off from the ground there. A figure has no highlight along its outline, since the land around it has none. Hair is matte, with lighter and darker locks (`ToneOf` in `client/figures/hair.cc`) and a line between them. Creatures are matte (`kMatte` in `client/figures/characters.cc`), with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
 | Clothes, weapons and bone | The figure's colors times the marks of wear (`FlatWear`), within 14 to 30 m of the camera, which leave skin and hair clean ([Wear](figures.md#wear)) |
 | Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. Its [leaves](scenery.md#leaves-on-the-trees) are in the same two tones, each lit as a part of its crown (`FlatLeaf`), and an autumn crown has gold among its rust. It is printed in the ink of the accent with 85% of the hue of its leaves, since the bare ink is as red as a flag. The shadow map's shadows fall from trees and stay off them |
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. Within 9 to 38 m of the camera, tall blades are darker toward the root and lighter toward the tip. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
@@ -172,8 +193,6 @@ mesh.
 | Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
 | Windows, bulbs, stars and embers | What they shine with stays as it is |
 | Distance | Past 90 m a surface goes to one tone, and the fog comes on in six steps, which sets far hills and trees apart as flat layers |
-
-![A mantis, a stag, a beetle and a skeleton with an edge of light in the upper row and matte in the lower one](screens/matte.webp)
 
 ## Lines
 

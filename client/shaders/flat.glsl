@@ -262,7 +262,7 @@ const float kMostMatte = 0.86;
 
 // The share of its light that the light side of a figure keeps in a shadow,
 // for it to stand out from the ground there.
-const float kFigureInShade = 0.65;
+const float kFigureInShade = 0.5;
 
 // How much fresher the green of a crown is.
 const vec3 kFresh = vec3(0.9, 1.06, 0.88);
@@ -293,7 +293,7 @@ void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
 // leave of the sun there, `sheen` is a lock's color as a share of the hair's
 // mean on hair and under 0 on paper, by the light it lets through, `dulled` is
-// what a figure's edge of light loses, and `worn` is what FlatWear gave.
+// what a figure loses of what blooms, and `worn` is what FlatWear gave.
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
                  float sunny, float sheen, float dulled, vec3 worn,
                  float kind) {
@@ -421,14 +421,6 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
   }
 #endif
   if (kind == kFigure) {
-    // A thin edge of light, wider against the sun.
-    float edge = 1.0 - max(dot(facing, view), 0.0);
-    float against = max(dot(-view, sun), 0.0);
-    float side = smoothstep(
-        0.0, 0.3, dot(facing, normalize(sun + vec3(0.0, 0.5, 0.0))));
-    float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side;
-    vec3 bright = light * 1.3 + 0.1 * styleLight;
-    shown = mix(shown, bright, rim * open * (1.0 - dulled));
     // Hair is lighter and darker by the lock.
     if (sheen > 0.0) {
       shown *= clamp(sheen, 0.6, 1.3);

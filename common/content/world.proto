@@ -1367,8 +1367,8 @@ message Shoals {
 }
 
 message Glow {
-  // Rim light, 0 for none. Stronger at a low sun.
-  float rim = 1;
+  reserved 1;
+  reserved "rim";
   // Default 0.25.
   optional float bloom = 2;
   // Width of the soft knee below the bloom threshold.
@@ -1717,6 +1717,9 @@ message Biome {
   // ink of the hour with the same name. Without them the day's inks. Excluded
   // from ClientHash().
   Inks hues = 44;
+  // Light on figures as a fraction of that on the land, as RGB. For a land that
+  // is painted in dark colors. Default 1. Excluded from ClientHash().
+  repeated float figure_light = 45;
   Underfoot underfoot = 13;
   // Knots above the gates that lead here.
   Magic magic = 19;

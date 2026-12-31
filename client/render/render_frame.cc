@@ -76,6 +76,8 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  &atmosphere.haze_height, SHADER_UNIFORM_FLOAT);
   SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
                  atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(shader, GetShaderLocation(shader, "nearShare"),
+                 atmosphere.near_share.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "lamplight"),
                  &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
 }
