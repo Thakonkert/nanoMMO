@@ -365,7 +365,7 @@ class Renderer {
   /// shadows, since a moved light would redraw all shades for a moment.
   void Strike();
   /// Disables shadows, cloud shadows and point lights, for previews.
-  void LightAlone() const;
+  void LightAlone(std::span<const Shader> shaders) const;
   void BeginPreview(const Camera3D& camera, bool lit = true) const;
   /// Outside of a frame's passes, for a preview.
   void DrawFigure(const Figure& figure) const;

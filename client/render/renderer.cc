@@ -1521,6 +1521,11 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
                    SHADER_UNIFORM_VEC3);
     shadow_map_->Shade(shader, frame.strength);
   }
+  for (const Shader& shader : fx_->lamplit_shaders()) {
+    ShadeStyle(shader, frame.atmosphere, camera_, clock_);
+    glow_map_->Shade(shader);
+    shadow_map_->Shade(shader, frame.strength);
+  }
   const float wind = Vector2Length(skies_.wind());
   const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
                          0.35f + 0.1f * std::min(wind, 6.0f)};
@@ -1863,10 +1868,11 @@ void Renderer::Draw() const {
   work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;
 }
 
-void Renderer::LightAlone() const {
+void Renderer::LightAlone(std::span<const Shader> shaders) const {
   constexpr float kNone = 0.0f;
   constexpr Vector3 kNowhere{0.0f, 0.0f, 0.0f};
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  for (const Shader& shader : shaders) {
+    glow_map_->Shade(shader);
     for (const char* name : {"cloudShade", "landHalf"}) {
       SetShaderValue(shader, GetShaderLocation(shader, name), &kNone,
                      SHADER_UNIFORM_FLOAT);
@@ -1898,8 +1904,9 @@ void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
   }
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
-  LightAlone();
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
+  const std::array shaders = {cube_shader_, character_shader_};
+  LightAlone(shaders);
+  for (const Shader& shader : shaders) {
     ShadeStyle(shader, preview, camera, clock_);
   }
   BeginMode3D(camera);
@@ -1921,6 +1928,10 @@ void Renderer::DrawPreview(const std::vector<Figure>& figures, Fx& fx,
                  .atmosphere = look.atmosphere,
                  .look = [&look](Vector3) { return look; }},
                 camera);
+  LightAlone(fx.lamplit_shaders());
+  for (const Shader& shader : fx.lamplit_shaders()) {
+    ShadeStyle(shader, PreviewAir(), camera, clock_);
+  }
   BeginPreview(camera);
   for (const Figure& figure : figures) {
     DrawFigure(figure);

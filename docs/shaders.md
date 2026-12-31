@@ -25,7 +25,7 @@ post-processing. Until 0.118.27 they were string literals in the C++ files that 
 - A line `#include "wires.glsl"` in a shader stands for the text of that file from the same folder,
   which `WithIncludes` puts in its place before the shader is compiled. The files shared this way
   end in `.glsl`, are embedded with the others, and are watched with them.
-- In VS Code, the extension `slevesque.shader` (Shader languages support for VS Code) colours the
+- In VS Code, the extension `slevesque.shader` (Shader languages support for VS Code) colors the
   GLSL in these files.
 
 Tests check that the build embeds `world.frag` as the file has it and that an include line becomes
@@ -61,7 +61,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `knot.vert`, `knot.frag` | The magic of a gate | `client/scenery/knots.cc` |
 | `strokes.vert`, `strokes.frag` | Brush strokes, flames, sparks and tears of the skills | `client/figures/strokes.cc` |
 | `billows.vert`, `billows.frag`, `billows_torn.frag`, `billows_shadow.frag` | Clouds of smoke and dust | `client/figures/billows.cc` |
-| `pieces.vert`, `pieces.frag` | Pieces that fall off monsters | `client/figures/pieces.cc` |
+| `pieces.vert`, `pieces.frag` | Stones, crystals and petals of skills, and what falls off monsters | `client/figures/pieces.cc` |
 | `portrait.frag` | The figure on the character page, with the lines of the world and a light outline | `client/render/portrait.cc` |
 | `print.frag` | The pictures of items, with a light outline for the dark windows | `client/ui/item_previews.cc` |
 | `slab.frag` | The charred wood of the windows | `client/ui/looks/slab.cc` |
@@ -70,12 +70,13 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 
 | Shared part | What it has | Included by |
 |---|---|---|
-| `style.glsl`, with `flat.glsl` and `print.glsl` | The [art style](art-styles.md) | The shaders of the world, the sky, the sea and the plants |
+| `style.glsl`, with `flat.glsl` and `print.glsl` | The [art style](art-styles.md) | The shaders of the world, the sky, the sea, the plants, and the stones and strokes of skills |
 | `finish.glsl` | The lines, the paper and the colors of the whole frame | `combine.frag`, `portrait.frag` |
 | `wires.glsl` | The world as its triangles, for [Stats for nerds](frame.md#stats-for-nerds) | The shaders of the world, the sky, the sea and the plants |
 | `instances.glsl` | The matrices and looks of what's drawn many times | The `instanced` shaders, `cells_instanced.vert` and `submerged.vert` |
 | `waves.glsl` | The three waves of the sea, and the shares of the waters of joined lands | `sea.vert`, `sea.frag` |
 | `gusts.glsl` | The gusts of the [wind](scenery.md#wind) | `grass.vert`, `plants.vert`, `foliage.vert` |
+| `lamps.glsl` | The light of [lamps, fires and spells](#post-processing) at a place | `foliage.vert`, `grass.vert`, `plants.vert`, `strokes.vert`, `pieces.frag` |
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
 | `crag.glsl` | The [rock of the hills](scenery.md#rock-on-the-hills) and the edge of the turf over it | `world.frag` |
 | `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
@@ -152,15 +153,14 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   towards the sun, which gives distance layers of depth. The haze is up to two and a half times as thick
   in the bottom of a hollow, and it glows near fires and windows.
 - Campfires, lit windows, a town's lanterns, a gate's magic, fireflies, the glows of skills and a sea of
-  lava light the ground, the grass, the water and the figures near them. `GlowMap`
-  (`client/render/glow.h`) draws the lights within 64 m of a point 24 m ahead of what the camera looks at
-  into two half-float pictures of 256 pixels square seen from above, one square per light, adding them
-  up. One picture holds the color that reaches each place, and the other where that light comes from
+  lava light the ground, the grass, the water, the figures, and the stones and dust of skills near them.
+  `GlowMap` (`client/render/glow.h`) draws the lights within 64 m of a point 24 m ahead of what the camera
+  looks at into two half-float pictures of 256 pixels square seen from above, one square per light, adding
+  them up. One picture holds the color that reaches each place, and the other where that light comes from
   on average, weighted by its brightness. The shaders read both once, which costs them the same for one
-  light as for hundreds, and work out how far a face is turned to the light and how high it is over it.
-  A light fades out over its reach and wraps a little round the side turned away, the campfires flicker
-  out of step with each other, and a glowing sea lights what's low beside it in the colour of its
-  shallows.
+  light as for hundreds, and work out how far a face is turned to the light and how high it is over it. A
+  light fades out over its reach and wraps a little round the side turned away, the campfires flicker out
+  of step with each other, and a glowing sea lights what's low beside it in the colour of its shallows.
 - A light shows its own color on land that has little of it. The shader mixes the color of the ground and of
   what stands on it 60% of the way to its brightness before a lamp lights it, since a green meadow would
   reflect hardly any of a fire's red, and a figure's 10% of the way, which keeps clothes in their colors.

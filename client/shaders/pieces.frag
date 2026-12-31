@@ -18,7 +18,15 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform vec3 eye;
+uniform mat4 lightSpace;
+uniform highp sampler2DShadow shadowMap;
+uniform float shadowStrength;
+uniform float shadowDepth;
 out vec4 pixel;
+
+#include "lamps.glsl"
+#define STYLE_CASTS
+#include "style.glsl"
 
 float Hash3(vec3 p) {
   p = fract(p * 0.1031);
@@ -40,6 +48,8 @@ float Noise3(vec3 p) {
 }
 
 void main() {
+  // What the shadows of the land leave of the sun.
+  vec3 sunny = sunlight * FlatCast(world);
   float ridgeWide = max(fwidth(offRidge), 1e-4);
   float hem = 0.0;
   if (how.z < 0.998) {
@@ -55,18 +65,20 @@ void main() {
   vec3 view = normalize(eye - world);
   float wrapped = clamp((dot(facing, lightFrom) + 0.25) / 1.25, 0.0, 1.0);
   float up = facing.y * 0.5 + 0.5;
-  vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
-  vec3 lit = color * (fill + sunlight * wrapped);
+  vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up) +
+              FlatGlow(Nearby(world, facing));
+  // No darker than the ground around it is in the shade.
+  vec3 lit = color * max(fill + sunny * wrapped, StyleShade());
   if (how.y > 0.0) {
     float edge = pow(1.0 - max(dot(facing, view), 0.0), 2.5);
     float gleam = pow(max(dot(reflect(-toward, facing), view), 0.0), 18.0);
     // Light that came in at the far side.
     float through = 0.35 + 0.65 * max(dot(-facing, toward), 0.0);
-    vec3 clear = color * (0.85 * fill + sunlight * (0.7 * wrapped * wrapped +
-                                                    0.4 * through));
+    vec3 clear = color * (0.85 * fill + sunny * (0.7 * wrapped * wrapped +
+                                                 0.4 * through));
     lit = mix(lit, clear, how.y) +
-          how.y * (color * edge * 0.55 * (ambient + 0.4 * sunlight) +
-                   sunlight * gleam * 1.1);
+          how.y * (color * edge * 0.55 * (ambient + 0.4 * sunny) +
+                   sunny * gleam * 1.1);
   }
   // What shines goes out like paper that burns.
   lit = mix(lit, color * 2.4, how.x) + color * 3.0 * hem * min(how.x * 9.0, 1.0);
@@ -80,11 +92,11 @@ void main() {
     float flank = 1.0 - smoothstep(1.8, 4.2, offRidge / ridgeWide);
     float crack = 1.0 - smoothstep(
         0.0, 0.018, abs(Noise3(world * vec3(7.0, 2.2, 7.0)) - 0.5));
-    vec3 pale = mix(color, vec3(1.0), 0.7) * (0.75 * ambient + 0.8 * sunlight);
-    vec3 deep = color * color * (0.75 * ambient + 0.6 * sunlight);
+    vec3 pale = mix(color, vec3(1.0), 0.7) * (0.75 * ambient + 0.8 * sunny);
+    vec3 deep = color * color * (0.75 * ambient + 0.6 * sunny);
     lit = mix(lit, deep, how.w * 0.85 * max(edge, flank));
     float white = clamp(0.95 * ridge + 0.4 * crack, 0.0, 1.0);
-    lit = mix(lit, pale, how.w * white) + how.w * sunlight * gleam;
+    lit = mix(lit, pale, how.w * white) + how.w * sunny * gleam;
     float body = gl_FrontFacing ? 0.2 : 0.1;
     // The far ridges show through the near walls, but fainter.
     float line = gl_FrontFacing ? 0.75 : 0.35;
