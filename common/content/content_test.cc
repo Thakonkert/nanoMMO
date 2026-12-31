@@ -2118,7 +2118,8 @@ TEST(Content, PutsEachBaseOnTheFieldInEveryWorld) {
         seed + field.seed,
         nanommo::ShapeOf(content.world, nanommo::BattleLand()));
     for (const nanommo::campus::Base& base : content.campus.bases()) {
-      EXPECT_TRUE(campus.Walkable(base.x(), base.z()))
+      EXPECT_TRUE(
+          campus.Walkable(*nanommo::BaseOf(content.campus, base.faction())))
           << "faction " << base.faction() << " on seed " << seed;
     }
   }
@@ -2202,30 +2203,42 @@ TEST(Content, RefusesABroodThatDoesntAddUp) {
             "over 0");
 }
 
-TEST(Content, PutsFiveTowersInEachBaseInEveryWorld) {
+TEST(Content, PutsFiveTowersInEachFortInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
-  std::map<uint32_t, int> by_faction;
+  std::map<uint32_t, int> below;
+  std::map<uint32_t, int> above;
   for (const nanommo::campus::Tower& tower : content.campus.towers()) {
-    ++by_faction[tower.faction()];
-    const nanommo::Place base =
-        *nanommo::BaseOf(content.campus, tower.faction());
-    EXPECT_LT(std::hypot(tower.x() - base.x, tower.z() - base.z), 23.0f);
+    ++(tower.storey() == 0 ? below : above)[tower.faction()];
   }
-  EXPECT_EQ(by_faction, (std::map<uint32_t, int>{{1, 5}, {2, 5}, {3, 5}}));
+  EXPECT_EQ(below, (std::map<uint32_t, int>{{1, 2}, {2, 2}, {3, 2}}));
+  EXPECT_EQ(above, (std::map<uint32_t, int>{{1, 3}, {2, 3}, {3, 3}}));
+  const nanommo::Canyons forts =
+      nanommo::ShapeOf(content.world, nanommo::BattleLand()).canyons;
+  for (const nanommo::campus::Tower& tower : content.campus.towers()) {
+    const nanommo::Position home =
+        *nanommo::BaseOf(content.campus, tower.faction());
+    const auto fort =
+        std::ranges::find_if(forts.courts, [&](const auto& court) {
+          return court.yard && court.Away(nanommo::PlaceOf(home)) < 0.0f;
+        });
+    ASSERT_NE(fort, forts.courts.end());
+    EXPECT_LT(fort->Away({.x = tower.x(), .z = tower.z()}), -4.0f);
+  }
   for (const uint32_t seed : {1, 2}) {
     const nanommo::Terrain campus(
         seed + field.seed,
         nanommo::ShapeOf(content.world, nanommo::BattleLand()));
     for (const nanommo::campus::Tower& tower : content.campus.towers()) {
-      EXPECT_TRUE(campus.Walkable(tower.x(), tower.z()))
+      EXPECT_TRUE(campus.Walkable(nanommo::Position{
+          .x = tower.x(), .z = tower.z(), .storey = tower.storey()}))
           << "the tower at " << tower.x() << ", " << tower.z() << " on seed "
           << seed;
     }
   }
 }
 
-TEST(Content, JoinsTheBasesAndTheStandardsByCanyonsInEveryWorld) {
+TEST(Content, LeadsFromEachBaseToEachStandardAndBackInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
   for (const uint32_t seed : {1, 2}) {
@@ -2234,19 +2247,26 @@ TEST(Content, JoinsTheBasesAndTheStandardsByCanyonsInEveryWorld) {
         nanommo::ShapeOf(content.world, nanommo::BattleLand()));
     nanommo::Paths paths(campus);
     for (const nanommo::campus::Base& base : content.campus.bases()) {
+      const nanommo::Position home =
+          *nanommo::BaseOf(content.campus, base.faction());
       for (const nanommo::campus::Point& point : content.campus.points()) {
         const nanommo::Position standard{
             .x = point.x(), .z = point.z(), .storey = point.storey()};
         const std::vector<nanommo::Position> path =
-            paths.Route(campus, {.x = base.x(), .z = base.z()}, standard);
+            paths.Route(campus, home, standard);
         ASSERT_FALSE(path.empty());
         EXPECT_EQ(path.back(), standard)
             << base.faction() << " to the " << point.name();
         for (const nanommo::Position& at : path) {
           EXPECT_LT(campus.Height(at.x.metres(), at.z.metres()), 4.0f);
         }
+        const std::vector<nanommo::Position> back =
+            paths.Route(campus, standard, home);
+        ASSERT_FALSE(back.empty());
+        EXPECT_EQ(back.back(), home)
+            << "the " << point.name() << " to " << base.faction();
       }
-      EXPECT_FALSE(campus.Walkable(1.28f * base.x(), 1.28f * base.z()));
+      EXPECT_FALSE(campus.Walkable(1.2f * base.x(), 1.2f * base.z()));
     }
   }
 }
@@ -2263,17 +2283,16 @@ TEST(Content, RefusesTowersThatDontAddUp) {
   nanommo::Content woods = content;
   woods.campus.mutable_towers(0)->set_z(-160.0f);
   EXPECT_EQ(nanommo::CheckContent(woods).message(),
-            "Concordia's tower at -8, -160 is past Campus Martius's field");
+            "Concordia's tower at 12, -160 is past Campus Martius's field");
   nanommo::Content unknown = content;
   unknown.campus.mutable_towers(0)->set_kind(99);
   EXPECT_EQ(nanommo::CheckContent(unknown).message(),
-            "Concordia's tower at -8, -89.3 is a kind 99 that isn't in the "
+            "Concordia's tower at 12, -101 is a kind 99 that isn't in the "
             "monsters file");
   nanommo::Content skeleton = content;
   skeleton.campus.mutable_towers(0)->set_kind(1);
-  EXPECT_EQ(
-      nanommo::CheckContent(skeleton).message(),
-      "Concordia's tower at -8, -89.3 is a Skeleton, which isn't a tower");
+  EXPECT_EQ(nanommo::CheckContent(skeleton).message(),
+            "Concordia's tower at 12, -101 is a Skeleton, which isn't a tower");
 }
 
 TEST(Content, RefusesQuestsThatDontAddUp) {

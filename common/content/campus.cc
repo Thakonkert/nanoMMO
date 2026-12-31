@@ -127,10 +127,10 @@ const campus::Point* PointOf(const campus::Campus& campus, uint32_t id) {
   return nullptr;
 }
 
-std::optional<Place> BaseOf(const campus::Campus& campus, uint32_t faction) {
+std::optional<Position> BaseOf(const campus::Campus& campus, uint32_t faction) {
   for (const campus::Base& base : campus.bases()) {
     if (base.faction() == faction) {
-      return Place{.x = base.x(), .z = base.z()};
+      return Position{.x = base.x(), .z = base.z(), .storey = base.storey()};
     }
   }
   return std::nullopt;

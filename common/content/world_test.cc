@@ -48,7 +48,7 @@ void EachPlace(const std::string& name, const Message& one,
   const auto* reflection = one.GetReflection();
   const auto* x = type->FindFieldByName("x");
   const auto* z = type->FindFieldByName("z");
-  if (x != nullptr && z != nullptr) {
+  if (x != nullptr && z != nullptr && type->name() != "Direction") {
     check(
         name,
         {.x = reflection->GetFloat(one, x), .z = reflection->GetFloat(one, z)},

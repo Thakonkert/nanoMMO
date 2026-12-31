@@ -94,14 +94,14 @@ void CampusMartius::SetHome(std::optional<protocol::WorldListing> home) {
 }
 
 std::optional<Return> CampusMartius::PlaceAtBase(Player& player) const {
-  const std::optional<Place> base =
+  const std::optional<Position> base =
       BaseOf(copies_.content().campus, player.faction);
   if (!base) {
     return std::nullopt;
   }
   const Return back{.land = player.land, .x = player.x, .z = player.z};
   player.land = BattleLand();
-  MoveTo(player, PositionOf(*base));
+  MoveTo(player, *base);
   return back;
 }
 

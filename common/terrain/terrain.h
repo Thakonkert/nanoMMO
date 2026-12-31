@@ -16,6 +16,7 @@
 #include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
 #include "common/terrain/dunes.h"
+#include "common/terrain/fort.h"
 #include "common/terrain/groves.h"
 #include "common/terrain/house_rooms.h"
 #include "common/terrain/place.h"
@@ -84,6 +85,11 @@ struct Canyons {
     Place middle;
     float radius = 0.0f;
     bool even = false;
+    /// The yard of a fort, in place of the circle.
+    std::optional<TurnedBox> yard;
+
+    /// From its edge, negative inside.
+    float Away(Place at) const;
   };
   float floor = 0.0f;
   float top = 0.0f;

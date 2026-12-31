@@ -151,7 +151,7 @@ std::optional<Position> BaseToStorm(const Content& content, uint32_t faction,
     const auto standing = seen.battle().towers().find(base.faction());
     if (standing != seen.battle().towers().end() && standing->second > 0 &&
         (!weakest || standing->second < fewest)) {
-      weakest = Position{.x = base.x(), .z = base.z()};
+      weakest = BaseOf(content.campus, base.faction());
       fewest = standing->second;
     }
   }
@@ -162,7 +162,7 @@ std::optional<Position> BaseToStorm(const Content& content, uint32_t faction,
 
 std::optional<Ground> NextGround(const Content& content, uint32_t faction,
                                  const protocol::World& seen, uint32_t number) {
-  const std::optional<Place> home = BaseOf(content.campus, faction);
+  const std::optional<Position> home = BaseOf(content.campus, faction);
   if (!home) {
     return std::nullopt;
   }

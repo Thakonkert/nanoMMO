@@ -100,11 +100,11 @@ TEST(Campus, OpensNextTodayOrTomorrow) {
 TEST(Campus, HasABaseForEachFactionInIt) {
   const nanommo::campus::Campus campus = Parsed(
       "openings { hour: 19 } minutes: 30 "
-      "bases { faction: 1 x: 0 z: -40 } bases { faction: 2 x: 34.6 }");
+      "bases { faction: 1 z: -40 } bases { faction: 2 x: 34.6 storey: 1 }");
 
-  ASSERT_TRUE(nanommo::BaseOf(campus, 1).has_value());
-  EXPECT_FLOAT_EQ(nanommo::BaseOf(campus, 1)->z, -40.0f);
-  EXPECT_FLOAT_EQ(nanommo::BaseOf(campus, 2)->x, 34.6f);
+  EXPECT_EQ(nanommo::BaseOf(campus, 1), (nanommo::Position{.z = -40.0f}));
+  EXPECT_EQ(nanommo::BaseOf(campus, 2),
+            (nanommo::Position{.x = 34.6f, .storey = 1}));
   EXPECT_EQ(nanommo::BaseOf(campus, 3), std::nullopt);
   EXPECT_EQ(nanommo::BaseOf(campus, 0), std::nullopt);
 }

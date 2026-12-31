@@ -339,9 +339,8 @@ std::vector<uint32_t> Copies::Muster() {
     for (const uint32_t id : waiting) {
       Player player = copy.world.players().at(id);
       copy.world.Leave(id);
-      const Place base =
-          BaseOf(content_->campus, player.faction).value_or(Place{});
-      MoveTo(player, PositionOf(base));
+      MoveTo(player,
+             BaseOf(content_->campus, player.faction).value_or(Position{}));
       battle.Join(id, std::move(player));
       where_[id] = to;
       mustered.push_back(id);

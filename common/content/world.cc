@@ -318,6 +318,23 @@ bool Fits(const world::Canyons::Court& court) {
              court.radius();
 }
 
+// Whether a fort leaves room to fight in its yard, to pass its gate and to go
+// up its stairs.
+bool Holds(const Fort& fort) {
+  constexpr float kYard = 8.0f;
+  constexpr float kSteepest = 0.6f;
+  constexpr float kNarrowest = 3.0f;
+  constexpr float kOverhead = 3.0f;
+  const TurnedBox& yard = fort.yard;
+  return fort.thick > 0.0f && fort.lintel >= kOverhead &&
+         fort.tall > fort.lintel && fort.tower_tall >= fort.tall &&
+         fort.tower >= fort.thick && fort.gate >= kNarrowest &&
+         fort.gate / 2.0f + fort.tower < yard.half_wide && fort.rise > 0.0f &&
+         fort.rise <= kSteepest * fort.run && fort.stairs >= kNarrowest &&
+         fort.stairs <= 2.0f * yard.half_wide && fort.deep > 0.0f &&
+         fort.foot() + kYard <= yard.half_deep;
+}
+
 absl::Status CheckCanyons(const world::Land& land) {
   const world::Canyons& canyons = land.canyons();
   const auto wrong = [&land](std::string_view what) {
@@ -338,6 +355,18 @@ absl::Status CheckCanyons(const world::Land& land) {
     }
   }
   for (const world::Canyons::Court& court : canyons.courts()) {
+    if (court.has_fort()) {
+      if (std::hypot(court.fort().ahead().x(), court.fort().ahead().z()) <=
+          0.0f) {
+        return wrong("with a fort whose gate faces nowhere");
+      }
+      if (!Holds(FortOf(court))) {
+        return wrong(
+            "with a fort whose yard, gate or stairs are too narrow or too "
+            "steep");
+      }
+      continue;
+    }
     if (court.radius() <= canyons.ragged()) {
       return wrong("with a court that is closed");
     }
@@ -1092,7 +1121,10 @@ Canyons CanyonsOf(const world::Canyons& from) {
   for (const world::Canyons::Court& court : from.courts()) {
     canyons.courts.push_back({.middle = {.x = court.x(), .z = court.z()},
                               .radius = court.radius(),
-                              .even = court.even()});
+                              .even = court.even() || court.has_fort(),
+                              .yard = court.has_fort()
+                                          ? std::optional(FortOf(court).yard)
+                                          : std::nullopt});
   }
   return canyons;
 }
@@ -1127,6 +1159,9 @@ IslandShape ShapeFrom(const world::Land& land) {
     BlockDevices(land, storeys.back());
   }
   for (const world::Canyons::Court& court : land.canyons().courts()) {
+    if (court.has_fort()) {
+      storeys.push_back(PlanOf(FortOf(court), land.canyons().floor()));
+    }
     if (!court.has_dais()) {
       continue;
     }
@@ -1329,6 +1364,31 @@ Dais DaisOf(const world::Canyons::Court& court) {
           .run = dais.run(),
           .pillar = dais.pillar(),
           .pillar_height = dais.pillar_height()};
+}
+
+Fort FortOf(const world::Canyons::Court& court) {
+  const world::Fort& fort = court.fort();
+  // Without sines, which differ between machines.
+  const float x = fort.ahead().x();
+  const float z = fort.ahead().z();
+  const float length = std::sqrt(x * x + z * z);
+  Fort built{.yard = {.middle = {.x = court.x(), .z = court.z()},
+                      .half_wide = fort.wide() / 2.0f,
+                      .half_deep = fort.length() / 2.0f},
+             .thick = fort.thick(),
+             .tall = fort.tall(),
+             .gate = fort.gate(),
+             .lintel = fort.lintel(),
+             .tower = fort.tower(),
+             .tower_tall = fort.tower_tall(),
+             .rise = fort.rise(),
+             .deep = fort.deep(),
+             .stairs = fort.stairs(),
+             .run = fort.run()};
+  if (length > 0.0f) {
+    built.yard.ahead = {x / length, z / length};
+  }
+  return built;
 }
 
 WallRange WallToward(const world::Town& town, float x, float z) {

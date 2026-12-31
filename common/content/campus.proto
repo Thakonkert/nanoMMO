@@ -16,6 +16,8 @@ message Base {
   // Meters from the center of the field.
   float x = 2;
   float z = 3;
+  // Of the land's storeys.
+  int32 storey = 4;
 }
 
 // Capture point. A faction captures it by killing its boss.
@@ -44,6 +46,8 @@ message Tower {
   float z = 3;
   // Monsters.kinds id. Its look needs `tower`.
   uint32 kind = 4;
+  // Of the land's storeys.
+  int32 storey = 5;
 }
 
 message TowerLook {

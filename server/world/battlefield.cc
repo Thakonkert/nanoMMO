@@ -32,9 +32,11 @@ void Battlefield::Reset() {
   for (const campus::Tower& tower : scene_.content().campus.towers()) {
     const auto kind = scene_.content().monsters.kinds.find(tower.kind());
     if (kind != scene_.content().monsters.kinds.end()) {
-      field_->Add(scene_.NextUnit(),
-                  TowerOf(kind->second, {.x = tower.x(), .z = tower.z()}),
-                  tower.faction());
+      field_->Add(
+          scene_.NextUnit(),
+          TowerOf(kind->second,
+                  {.x = tower.x(), .z = tower.z(), .storey = tower.storey()}),
+          tower.faction());
     }
   }
   barriers_->Enclose();

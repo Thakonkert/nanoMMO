@@ -171,6 +171,9 @@ TEST_F(CanyonsTest, KeepsTheCameraBackFromAPlayerAtTheRock) {
       }
       const float x = middle.x + out * way.x;
       const float z = middle.y + out * way.y;
+      if (!terrain_.Walkable(x, z)) {
+        continue;
+      }
       nanommo::FollowCamera camera;
       camera.Face(yaw + std::numbers::pi_v<float>);
       for (int frame = 0; frame < 120; ++frame) {

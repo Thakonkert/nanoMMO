@@ -9,6 +9,7 @@
 
 #include "common/content/world.pb.h"
 #include "common/terrain/dais.h"
+#include "common/terrain/fort.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -40,6 +41,9 @@ IslandShape ShapeOf(const world::World& world, int land);
 
 /// The platform of a court, empty without one.
 Dais DaisOf(const world::Canyons::Court& court);
+
+/// The fort of a court, empty without one.
+Fort FortOf(const world::Canyons::Court& court);
 
 /// Meters from the middle between which the wall of a town passes on any seed.
 struct WallRange {

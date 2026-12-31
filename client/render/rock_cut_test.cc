@@ -21,7 +21,7 @@ class RockCutTest : public testing::Test {
   const int battle_ = nanommo::BattleLandOf(world_);
   const nanommo::Terrain terrain_{1 + nanommo::LandOf(world_, battle_).seed(),
                                   nanommo::ShapeOf(world_, battle_)};
-  const float z_ = -74.0f;
+  const float z_ = 2.0f;
   float wall_ = 0.0f;
 };
 
