@@ -4,6 +4,7 @@
 #include <array>
 
 #include "client/platform/double_tap.h"
+#include "client/platform/key_table.h"
 
 namespace nanommo {
 
@@ -20,6 +21,9 @@ struct ControlSettings {
   bool run_stays = false;
   /// A press of the key that walks ahead keeps the player walking.
   bool walk_stays = false;
+
+  /// See UseKeys().
+  KeyTable keys;
 
   bool operator==(const ControlSettings&) const = default;
 };

@@ -78,6 +78,9 @@ message Controls {
   // One press starts the run, or the walk ahead.
   optional bool run_stays = 3;
   optional bool walk_stays = 4;
+  // The changed ones, as raylib's KeyboardKey by the name of the action, see
+  // CodeOf().
+  map<string, int32> keys = 5;
 }
 
 message Access {

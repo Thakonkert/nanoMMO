@@ -24,6 +24,7 @@
 #include "client/platform/device.h"
 #include "client/platform/full_screen.h"
 #include "client/platform/input.h"
+#include "client/platform/key_table.h"
 #include "client/platform/machine.h"
 #include "client/platform/system_preferences.h"
 #include "client/platform/text_field.h"
@@ -189,6 +190,7 @@ void App::Frame() {
               .minimap = Lands()[land_].minimap,
               .compass = settings_.ui.compass},
              PixelsPerPoint());
+  UseKeys(settings_.controls.keys);
   input_.Read(now_.layout.controls, settings_.controls);
   const double began = GetTime();
   ReadTextFields(input_);
@@ -255,10 +257,10 @@ void App::Frame() {
     if (!args_.view && !cinema_.playing()) {
       windows_.Keys();
     }
-    if (!input_.Typing() && IsKeyPressed(KEY_Z)) {
+    if (!input_.Typing() && KeyPressed(Action::kPhoto)) {
       photo_ = !photo_;
     }
-    if (!Writing() && IsKeyPressed(KEY_N)) {
+    if (!Writing() && KeyPressed(Action::kNumbers)) {
       nerd_.Toggle(DrawingOf(settings_.graphics));
     }
     if (!cinema_.showing()) {
@@ -269,7 +271,7 @@ void App::Frame() {
     Renderer::Parts parts = nerd_.parts();
     parts.grass = parts.grass && (!args_.view || viewer_window_.grass());
     renderer_.set_parts(parts);
-    if (!input_.Typing() && !cinema_.playing() && IsKeyPressed(KEY_X)) {
+    if (!input_.Typing() && !cinema_.playing() && KeyPressed(Action::kMount)) {
       protocol::Input ride = sent_;
       ride.set_ride(true);
       connection.Send(ride);
@@ -456,7 +458,7 @@ void App::Draw() {
 
 void App::DrawLoading() {
   loading_tips_.Follow(loading_.covering(), TouchScreen());
-  DrawLoadingScreen(loading_.cover(), loading_tips_.text());
+  DrawLoadingScreen(loading_.cover(), loading_tips_.Words());
 }
 
 void App::Reload(Reloaded reloaded) {

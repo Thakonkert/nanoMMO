@@ -116,6 +116,7 @@ add_library(nanommo_client_core
   platform/frame_clock.cc
   platform/full_screen.cc
   platform/input.cc
+  platform/key_table.cc
   platform/machine.cc
   platform/main_loop_queue.cc
   platform/mouse_buttons.cc
@@ -325,7 +326,9 @@ add_library(nanommo_client_core
   ui/herald_window.cc
   ui/hotbar.cc
   ui/item_previews.cc
+  ui/key_names.cc
   ui/key_prompt.cc
+  ui/keys_page.cc
   ui/layout.cc
   ui/loading.cc
   ui/login_form.cc
@@ -743,6 +746,7 @@ add_executable(nanommo_client_tests
   platform/frame_clock_test.cc
   platform/full_screen_test.cc
   platform/input_test.cc
+  platform/key_table_test.cc
   platform/main_loop_queue_test.cc
   platform/mouse_buttons_test.cc
   platform/page_keys_test.cc
@@ -870,6 +874,7 @@ add_executable(nanommo_client_tests
   ui/guild_window_test.cc
   ui/herald_window_test.cc
   ui/hotbar_test.cc
+  ui/key_names_test.cc
   ui/item_previews_test.cc
   ui/layout_test.cc
   ui/loading_test.cc

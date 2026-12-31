@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_UI_LOADING_H_
 #define NANOMMO_CLIENT_UI_LOADING_H_
 
+#include <string>
+
 namespace nanommo {
 
 /// Fade state of the loading screen. Independent of raylib and ImGui.
@@ -52,8 +54,8 @@ class Loading {
   bool lift_asked_ = false;
 };
 
-/// `tip` is untranslated English, or nullptr.
-void DrawLoadingScreen(float cover, const char* tip);
+/// `tip` is Tips::Words(), or empty.
+void DrawLoadingScreen(float cover, const std::string& tip);
 
 }  // namespace nanommo
 

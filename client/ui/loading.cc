@@ -1,6 +1,7 @@
 #include "client/ui/loading.h"
 
 #include <algorithm>
+#include <string>
 
 #include <imgui.h>
 
@@ -119,7 +120,7 @@ float Loading::clear() const {
   return 1.0f;
 }
 
-void DrawLoadingScreen(float cover, const char* tip) {
+void DrawLoadingScreen(float cover, const std::string& tip) {
   if (cover <= 0.0f) {
     return;
   }

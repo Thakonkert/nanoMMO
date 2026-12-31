@@ -5,6 +5,8 @@
 
 #include <imgui.h>
 
+#include "client/platform/key_table.h"
+#include "client/ui/key_names.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
@@ -15,7 +17,6 @@ namespace nanommo {
 namespace {
 
 constexpr float kPromptSize = 19.0f;
-constexpr char kKey[] = "F";
 
 constexpr ImGuiWindowFlags kPrompt =
     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
@@ -32,7 +33,8 @@ bool DrawKeyPrompt(const char* id, const std::string& verb,
   const float size = Ui(kPromptSize);
   const ImVec2 verb_extent = looks::Extent(bold, size, verb);
   const ImVec2 what_extent = looks::Extent(plain, size, what);
-  const ImVec2 letter = looks::Extent(bold, Ui(15.0f), kKey);
+  const std::string key = KeyName(Action::kUse);
+  const ImVec2 letter = looks::Extent(bold, Ui(15.0f), key);
   const float cap = touch ? 0.0f : letter.x + Ui(9.0f);
   const float gap = Ui(9.0f);
   const float wide =
@@ -63,7 +65,7 @@ bool DrawKeyPrompt(const char* id, const std::string& verb,
   float x = min.x + pad.x;
   const float y = min.y + pad.y;
   if (cap > 0.0f) {
-    looks::DrawKeyCap(draw, {x, y + (verb_extent.y - letter.y) / 2.0f}, kKey,
+    looks::DrawKeyCap(draw, {x, y + (verb_extent.y - letter.y) / 2.0f}, key,
                       533);
     x += cap + gap;
   }

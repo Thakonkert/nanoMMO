@@ -980,35 +980,35 @@ msgid "The magic over a gate leads to another land. Tap it to go through."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "W A S D walk, and Shift runs."
+msgid "$0 $1 $2 $3 walk, and $4 runs."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
+msgid "Double-click the ground, or click a place on the map ($0), and you walk there, round what's in the way."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Space jumps, higher while you hold it, over low things in your way or onto them."
+msgid "$0 jumps, higher while you hold it, over low things in your way or onto them."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "V, or a key that walks tapped twice, dashes a few meters that way. The thin line under your health fills up until the next one."
+msgid "$0, or a key that walks tapped twice, dashes a few meters that way. The thin line under your health fills up until the next one."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "In deep water you swim. V held down dives, and Space rises."
+msgid "In deep water you swim. $0 held down dives, and $1 rises."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "A mount with wings takes off when you hold Space. Space then climbs, and V sinks to land."
+msgid "A mount with wings takes off when you hold $0. $0 then climbs, and $1 sinks to land."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Drag the open ground, or hold the right button, to turn the camera. The arrows turn it too, as Q and E do, and the mouse wheel zooms in and out."
+msgid "Drag the open ground, or hold the right button, to turn the camera. $0 and $1 turn it too, and the mouse wheel zooms in and out."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "The magic over a gate leads to another land. Press F beside it, or click it, to go through."
+msgid "The magic over a gate leads to another land. Press $0 beside it, or click it, to go through."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1032,15 +1032,15 @@ msgid "When you die, wait for the count, then tap Respawn."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Click a monster to pick it, or press R for the nearest and again for the next. Its name and health show over it, and in the frame at the top."
+msgid "Click a monster to pick it, or press $0 for the nearest and again for the next. Its name and health show over it, and in the frame at the top."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Strike, on 1 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
+msgid "Strike, on $0 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "1 to 9 and 0 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
+msgid "The keys on the hotbar use its skills, and with Shift, those on its second row. Trainers teach you more of them."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1048,7 +1048,7 @@ msgid "When you die, wait for the count, then click Respawn."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "What a monster drops goes into your bag (I)."
+msgid "What a monster drops goes into your bag ($0)."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1056,7 +1056,7 @@ msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its men
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character (C)."
+msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character ($0)."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1064,7 +1064,7 @@ msgid "Drag an item out of the bag to throw it away."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Crafting (K) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
+msgid "Crafting ($0) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1072,7 +1072,7 @@ msgid "Tap a crystal to mine it, with a pickaxe in your bag, or a foxglove, a fi
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Press F beside a crystal to mine it, with a pickaxe in your bag, or beside a foxglove, a fire lily or a glowcap to pick it."
+msgid "Press $0 beside a crystal to mine it, with a pickaxe in your bag, or beside a foxglove, a fire lily or a glowcap to pick it."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1096,11 +1096,11 @@ msgid "The quests you're on show in the top right, under the minimap."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "T opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
+msgid "$0 opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "G opens your guild: found one, ask people in, and see who's online."
+msgid "$0 opens your guild: found one, ask people in, and see who's online."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1190,7 +1190,7 @@ msgstr ""
 msgid "Swear"
 msgstr ""
 
-#: client/ui/hotbar.cc client/ui/menu.cc
+#: client/ui/hotbar.cc client/ui/key_names.cc
 msgid "Shift"
 msgstr "Shift"
 
@@ -1212,6 +1212,86 @@ msgstr ""
 
 #: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Space"
+msgstr "Space"
+
+#: client/ui/key_names.cc
+msgid "Up"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Down"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Left"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Right"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Backspace"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Insert"
+msgstr ""
+
+#: client/ui/key_names.cc client/ui/login_screen.cc
+msgid "Delete"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Home"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "End"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Page up"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Page down"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Caps lock"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Scroll lock"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Num lock"
+msgstr ""
+
+#: client/ui/key_names.cc client/ui/viewer_window.cc
+msgid "Pause"
+msgstr ""
+
+#: client/ui/key_names.cc
+msgid "Pad"
+msgstr ""
+
+#: client/ui/keys_page.cc
+msgid "Click an action and press its new key. The action that had the key gets the old one in return."
+msgstr ""
+
+#: client/ui/keys_page.cc
+msgid "Press a key"
+msgstr ""
+
+#: client/ui/keys_page.cc
+msgid "Back to the usual keys"
 msgstr ""
 
 #: client/ui/layout.cc
@@ -1438,10 +1518,6 @@ msgid "Delete $0 for good?"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Delete"
-msgstr ""
-
-#: client/ui/login_screen.cc
 msgid "Keep"
 msgstr ""
 
@@ -1491,24 +1567,24 @@ msgid "Nobody has drawn a map of this land."
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "W A S D"
+msgid "Walk ahead, and dash on a double tap"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Walk, and dash on a double tap"
-msgstr "เดิน กดสองครั้งติดกันเพื่อพุ่ง"
+msgid "Walk backwards, or with a run turn round"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Walk to the left"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Walk to the right"
+msgstr ""
 
 #: client/ui/menu.cc client/ui/viewer_window.cc
 msgid "Run"
 msgstr "วิ่ง"
-
-#: client/ui/menu.cc
-msgid "Walk backwards, and with Shift turn round and run"
-msgstr ""
-
-#: client/ui/menu.cc
-msgid "Space"
-msgstr "Space"
 
 #: client/ui/menu.cc
 msgid "Jump, and rise in deep water or on wings"
@@ -1519,12 +1595,124 @@ msgid "Dash, dive in deep water, and sink on wings"
 msgstr "พุ่ง ดำลงในน้ำลึก หรือบินลง"
 
 #: client/ui/menu.cc
-msgid "1 to 9 and 0, and with Shift"
-msgstr "1 ถึง 9 และ 0 หรือกดร่วมกับ Shift"
+msgid "Pick the nearest monster, and the next one with each press"
+msgstr ""
 
 #: client/ui/menu.cc
-msgid "The hotbar's two rows of skills, with Strike on 1"
-msgstr "สกิลสองแถวในแถบลัด โดย Strike อยู่ที่ปุ่ม 1"
+msgid "Talk, pick up, harvest, sit down, and go through a gate"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 1"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 2"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 3"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 4"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 5"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 6"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 7"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 8"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 9"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 10"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Turn the camera to the left"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Turn the camera to the right"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Raise the camera"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Lower the camera"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Your character"
+msgstr "ตัวละครของคุณ"
+
+#: client/ui/menu.cc
+msgid "Your bag"
+msgstr "กระเป๋าของคุณ"
+
+#: client/ui/menu.cc
+msgid "Your skills"
+msgstr "สกิลของคุณ"
+
+#: client/ui/menu.cc
+msgid "Your quests"
+msgstr "เควสต์ของคุณ"
+
+#: client/ui/menu.cc
+msgid "The map"
+msgstr "แผนที่"
+
+#: client/ui/menu.cc
+msgid "Your party"
+msgstr "ปาร์ตี้ของคุณ"
+
+#: client/ui/menu.cc
+msgid "Your guild"
+msgstr "กิลด์ของคุณ"
+
+#: client/ui/menu.cc
+msgid "Your friends"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Get on your mount, or off it"
+msgstr "ขึ้นหรือลงจากพาหนะ"
+
+#: client/ui/menu.cc client/ui/settings_page.cc
+msgid "Help"
+msgstr "วิธีเล่น"
+
+#: client/ui/menu.cc
+msgid "Photo mode, the world without the interface"
+msgstr "โหมดถ่ายภาพ ซ่อน UI เพื่อชมโลก"
+
+#: client/ui/menu.cc
+msgid "Stats for nerds, and the world as its wires"
+msgstr "ดูสถิติทางเทคนิคและโลกแบบโครงลวด"
+
+#: client/ui/menu.cc
+msgid "Shift with a key of the hotbar"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The skills of its second row"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Click a monster"
@@ -1535,10 +1723,6 @@ msgid "Pick it, and swing at it in reach"
 msgstr "เลือกเป็นเป้าหมายและโจมตีเมื่ออยู่ในระยะ"
 
 #: client/ui/menu.cc
-msgid "Pick the nearest monster, and the next one with each press"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Double-click the ground"
 msgstr "ดับเบิลคลิกพื้น"
 
@@ -1547,16 +1731,12 @@ msgid "Walk there"
 msgstr "เดินไปยังจุดนั้น"
 
 #: client/ui/menu.cc
-msgid "Click someone, or F beside them"
-msgstr ""
+msgid "Click someone"
+msgstr "คลิกตัวละคร"
 
 #: client/ui/menu.cc
 msgid "Talk, learn or take a quest"
 msgstr "พูดคุย เรียนรู้ หรือรับเควสต์"
-
-#: client/ui/menu.cc
-msgid "Pick up what lies near you"
-msgstr "เก็บสิ่งของที่อยู่ใกล้ตัว"
 
 #: client/ui/menu.cc
 msgid "Click something on the ground"
@@ -1567,8 +1747,8 @@ msgid "Pick it up"
 msgstr "เก็บขึ้นมา"
 
 #: client/ui/menu.cc
-msgid "F at a gate, or a click on its magic"
-msgstr "กด F ที่ประตู หรือคลิกเวทมนตร์ของประตู"
+msgid "Click the magic of a gate"
+msgstr ""
 
 #: client/ui/menu.cc
 msgid "Go through it"
@@ -1583,7 +1763,7 @@ msgid "Turn the camera"
 msgstr "หมุนกล้อง"
 
 #: client/ui/menu.cc
-msgid "The arrows, or Q and E"
+msgid "The arrows"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1595,55 +1775,15 @@ msgid "Zoom in and out"
 msgstr "ซูมเข้าและออก"
 
 #: client/ui/menu.cc
-msgid "The map"
-msgstr "แผนที่"
-
-#: client/ui/menu.cc
-msgid "Your character"
-msgstr "ตัวละครของคุณ"
-
-#: client/ui/menu.cc
-msgid "Your bag"
-msgstr "กระเป๋าของคุณ"
-
-#: client/ui/menu.cc
-msgid "Your quests"
-msgstr "เควสต์ของคุณ"
-
-#: client/ui/menu.cc
-msgid "Your guild"
-msgstr "กิลด์ของคุณ"
-
-#: client/ui/menu.cc
-msgid "Your skills"
-msgstr "สกิลของคุณ"
-
-#: client/ui/menu.cc
-msgid "Your party"
-msgstr "ปาร์ตี้ของคุณ"
-
-#: client/ui/menu.cc client/ui/settings_page.cc
-msgid "Help"
-msgstr "วิธีเล่น"
-
-#: client/ui/menu.cc
-msgid "Get on your mount, or off it"
-msgstr "ขึ้นหรือลงจากพาหนะ"
-
-#: client/ui/menu.cc
-msgid "Photo mode, the world without the interface"
-msgstr "โหมดถ่ายภาพ ซ่อน UI เพื่อชมโลก"
-
-#: client/ui/menu.cc
-msgid "Stats for nerds, and the world as its wires"
-msgstr "ดูสถิติทางเทคนิคและโลกแบบโครงลวด"
-
-#: client/ui/menu.cc
-msgid "Cmd or Ctrl with 1 to 8, in the menu"
+msgid "Cmd or Ctrl with 1 to 9, in the menu"
 msgstr ""
 
 #: client/ui/menu.cc
 msgid "Its tabs, from the top"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Tab, held"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2598,15 +2738,15 @@ msgid "Opens once you reach"
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Hold the key of Strike (1) to chain three cuts. The third knocks a monster back."
+msgid "Hold the key of Strike ($0) to chain three cuts. The third knocks a monster back."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Hold Space to jump higher, and let go early for a low jump."
+msgid "Hold $0 to jump higher, and let go early for a low jump."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "V, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
+msgid "$0, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2618,7 +2758,7 @@ msgid "A monster stands still and glows before it uses its skill. Step away befo
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "What a monster drops lies on the ground around it. Press F beside it to pick it all up."
+msgid "What a monster drops lies on the ground around it. Press $0 beside it to pick it all up."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2638,7 +2778,7 @@ msgid "Keep the bones you find. Crafting turns them into swords, bucklers and po
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "With a pickaxe in your bag, press F beside a crystal to mine it. Crafting (K) makes the pickaxe from bones."
+msgid "With a pickaxe in your bag, press $0 beside a crystal to mine it. Crafting ($1) makes the pickaxe from bones."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2678,7 +2818,7 @@ msgid "Type /roll in the chat, and let the dice settle it."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Drag the skills you learn from the Skills page (P) onto the hotbar."
+msgid "Drag the skills you learn from the Skills page ($0) onto the hotbar."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2831,10 +2971,6 @@ msgstr ""
 
 #: client/ui/viewer_window.cc
 msgid "Repeat"
-msgstr ""
-
-#: client/ui/viewer_window.cc
-msgid "Pause"
 msgstr ""
 
 #: client/ui/viewer_window.cc
@@ -7441,6 +7577,18 @@ msgctxt "build"
 msgid "Heavy"
 msgstr ""
 
+#~ msgid "1 to 9 and 0, and with Shift"
+#~ msgstr "1 ถึง 9 และ 0 หรือกดร่วมกับ Shift"
+
+#~ msgid "The hotbar's two rows of skills, with Strike on 1"
+#~ msgstr "สกิลสองแถวในแถบลัด โดย Strike อยู่ที่ปุ่ม 1"
+
+#~ msgid "Pick up what lies near you"
+#~ msgstr "เก็บสิ่งของที่อยู่ใกล้ตัว"
+
+#~ msgid "F at a gate, or a click on its magic"
+#~ msgstr "กด F ที่ประตู หรือคลิกเวทมนตร์ของประตู"
+
 #~ msgid "Keys"
 #~ msgstr "ปุ่มควบคุม"
 
@@ -7449,6 +7597,3 @@ msgstr ""
 
 #~ msgid "W A S D, or the arrows"
 #~ msgstr "W A S D หรือปุ่มลูกศร"
-
-#~ msgid "Click someone"
-#~ msgstr "คลิกตัวละคร"

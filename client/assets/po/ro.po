@@ -996,36 +996,36 @@ msgid "The magic over a gate leads to another land. Tap it to go through."
 msgstr "Magia de deasupra unei porți duce într-un alt ținut. O atingere pe ea trece prin poartă."
 
 #: client/ui/help.cc
-msgid "W A S D walk, and Shift runs."
-msgstr "Cu W A S D se merge, iar cu Shift se aleargă."
+msgid "$0 $1 $2 $3 walk, and $4 runs."
+msgstr "Cu $0 $1 $2 $3 se merge, iar cu $4 se aleargă."
 
 #: client/ui/help.cc
-msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
-msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce personajul până acolo, ocolind ce-i stă în cale."
+msgid "Double-click the ground, or click a place on the map ($0), and you walk there, round what's in the way."
+msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă ($0) duce personajul până acolo, ocolind ce-i stă în cale."
 
 #: client/ui/help.cc
-msgid "Space jumps, higher while you hold it, over low things in your way or onto them."
-msgstr "Space face personajul să sară, mai sus cât timp e ținut apăsat, peste lucrurile joase din cale sau pe ele."
+msgid "$0 jumps, higher while you hold it, over low things in your way or onto them."
+msgstr "$0 face personajul să sară, mai sus cât timp e ținut apăsat, peste lucrurile joase din cale sau pe ele."
 
 #: client/ui/help.cc
-msgid "V, or a key that walks tapped twice, dashes a few meters that way. The thin line under your health fills up until the next one."
-msgstr "V, sau o tastă de mers apăsată de două ori, face personajul să țâșnească câțiva metri în direcția aceea. Linia subțire de sub viață se umple până la următoarea țâșnire."
+msgid "$0, or a key that walks tapped twice, dashes a few meters that way. The thin line under your health fills up until the next one."
+msgstr "$0, sau o tastă de mers apăsată de două ori, face personajul să țâșnească câțiva metri în direcția aceea. Linia subțire de sub viață se umple până la următoarea țâșnire."
 
 #: client/ui/help.cc
-msgid "In deep water you swim. V held down dives, and Space rises."
-msgstr "În apă adâncă se înoată. V, ținut apăsat, scufundă personajul, iar Space îl ridică."
+msgid "In deep water you swim. $0 held down dives, and $1 rises."
+msgstr "În apă adâncă se înoată. $0, ținut apăsat, scufundă personajul, iar $1 îl ridică."
 
 #: client/ui/help.cc
-msgid "A mount with wings takes off when you hold Space. Space then climbs, and V sinks to land."
-msgstr "O montură cu aripi își ia zborul cu Space ținut apăsat. Apoi Space o urcă, iar V o coboară până aterizează."
+msgid "A mount with wings takes off when you hold $0. $0 then climbs, and $1 sinks to land."
+msgstr "O montură cu aripi își ia zborul cu $0 ținut apăsat. Apoi $0 o urcă, iar $1 o coboară până aterizează."
 
 #: client/ui/help.cc
-msgid "Drag the open ground, or hold the right button, to turn the camera. The arrows turn it too, as Q and E do, and the mouse wheel zooms in and out."
-msgstr "Trăgând de pământul liber, sau cu butonul din dreapta ținut apăsat, se rotește camera. O rotesc și săgețile, la fel ca Q și E, iar rotița mouse-ului apropie și depărtează."
+msgid "Drag the open ground, or hold the right button, to turn the camera. $0 and $1 turn it too, and the mouse wheel zooms in and out."
+msgstr "Trăgând de pământul liber, sau cu butonul din dreapta ținut apăsat, se rotește camera. O rotesc și $0 și $1, iar rotița mouse-ului apropie și depărtează."
 
 #: client/ui/help.cc
-msgid "The magic over a gate leads to another land. Press F beside it, or click it, to go through."
-msgstr "Magia de deasupra unei porți duce într-un alt ținut. Tasta F lângă ea sau un clic pe ea trece prin poartă."
+msgid "The magic over a gate leads to another land. Press $0 beside it, or click it, to go through."
+msgstr "Magia de deasupra unei porți duce într-un alt ținut. Tasta $0 lângă ea sau un clic pe ea trece prin poartă."
 
 #: client/ui/help.cc
 msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
@@ -1048,48 +1048,48 @@ msgid "When you die, wait for the count, then tap Respawn."
 msgstr "După moarte, se așteaptă numărătoarea, apoi se atinge Renaștere."
 
 #: client/ui/help.cc
-msgid "Click a monster to pick it, or press R for the nearest and again for the next. Its name and health show over it, and in the frame at the top."
-msgstr "Un monstru se alege cu un clic, sau cu R cel mai apropiat, iar încă o apăsare trece la următorul. Numele și viața lui apar deasupra lui și în chenarul de sus."
+msgid "Click a monster to pick it, or press $0 for the nearest and again for the next. Its name and health show over it, and in the frame at the top."
+msgstr "Un monstru se alege cu un clic, sau cu $0 cel mai apropiat, iar încă o apăsare trece la următorul. Numele și viața lui apar deasupra lui și în chenarul de sus."
 
 #: client/ui/help.cc
-msgid "Strike, on 1 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
-msgstr "Lovitură, pe tasta 1 până la o mutare pe altă tastă, lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el. Un clic pe un monstru aflat în rază lovește și el."
+msgid "Strike, on $0 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
+msgstr "Lovitură, pe tasta $0 până la o mutare pe altă tastă, lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el. Un clic pe un monstru aflat în rază lovește și el."
 
 #: client/ui/help.cc
-msgid "1 to 9 and 0 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
-msgstr "Tastele de la 1 la 9 și 0 folosesc abilitățile din bara de abilități, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
+msgid "The keys on the hotbar use its skills, and with Shift, those on its second row. Trainers teach you more of them."
+msgstr "Tastele de pe bara de abilități folosesc abilitățile din ea, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
 
 #: client/ui/help.cc
 msgid "When you die, wait for the count, then click Respawn."
 msgstr "După moarte, se așteaptă numărătoarea, apoi se dă clic pe Renaștere."
 
 #: client/ui/help.cc
-msgid "What a monster drops goes into your bag (I)."
-msgstr "Ce lasă în urmă un monstru ajunge în rucsac (I)."
+msgid "What a monster drops goes into your bag ($0)."
+msgstr "Ce lasă în urmă un monstru ajunge în rucsac ($0)."
 
 #: client/ui/help.cc
 msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
 msgstr "Cu două atingeri, un obiect se folosește, se îmbracă sau se scoate. Ținut apăsat, își deschide meniul, unde Împărțire mută jumătate din stivă."
 
 #: client/ui/help.cc
-msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character (C)."
-msgstr "Cu dublu clic, un obiect se folosește, se îmbracă sau se scoate. Sau se trage pe personaj (C)."
+msgid "Double-click an item to use it, wear it, or take it off. Or drag it onto your character ($0)."
+msgstr "Cu dublu clic, un obiect se folosește, se îmbracă sau se scoate. Sau se trage pe personaj ($0)."
 
 #: client/ui/help.cc
 msgid "Drag an item out of the bag to throw it away."
 msgstr "Un obiect tras afară din rucsac se aruncă."
 
 #: client/ui/help.cc
-msgid "Crafting (K) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
-msgstr "Meșteșugul (K) face ceva din ce e în rucsac, în câteva secunde. Mișcarea sau o lovitură îl oprește, și nu se pierde nimic."
+msgid "Crafting ($0) makes something from what's in your bag, over a few seconds. Moving, or being hit, stops it, and nothing's lost."
+msgstr "Meșteșugul ($0) face ceva din ce e în rucsac, în câteva secunde. Mișcarea sau o lovitură îl oprește, și nu se pierde nimic."
 
 #: client/ui/help.cc
 msgid "Tap a crystal to mine it, with a pickaxe in your bag, or a foxglove, a fire lily or a glowcap to pick it."
 msgstr "O atingere pe un cristal îl extrage, cu un târnăcop în rucsac, iar pe un degețel roșu, un crin de foc sau o ciupercă luminoasă le culege."
 
 #: client/ui/help.cc
-msgid "Press F beside a crystal to mine it, with a pickaxe in your bag, or beside a foxglove, a fire lily or a glowcap to pick it."
-msgstr "F lângă un cristal îl extrage, cu un târnăcop în rucsac, iar lângă un degețel roșu, un crin de foc sau o ciupercă luminoasă le culege."
+msgid "Press $0 beside a crystal to mine it, with a pickaxe in your bag, or beside a foxglove, a fire lily or a glowcap to pick it."
+msgstr "$0 lângă un cristal îl extrage, cu un târnăcop în rucsac, iar lângă un degețel roșu, un crin de foc sau o ciupercă luminoasă le culege."
 
 #: client/ui/help.cc
 msgid "To trade with someone, type /trade and their name in the chat."
@@ -1112,12 +1112,12 @@ msgid "The quests you're on show in the top right, under the minimap."
 msgstr "Misiunile în curs apar în dreapta sus, sub harta mică."
 
 #: client/ui/help.cc
-msgid "T opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
-msgstr "T deschide misiunile: cât s-a avansat cu fiecare, ce aduce și cum se renunță la una, pe care cel care a dat-o o oferă apoi din nou."
+msgid "$0 opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
+msgstr "$0 deschide misiunile: cât s-a avansat cu fiecare, ce aduce și cum se renunță la una, pe care cel care a dat-o o oferă apoi din nou."
 
 #: client/ui/help.cc
-msgid "G opens your guild: found one, ask people in, and see who's online."
-msgstr "G deschide breasla: de acolo se întemeiază una, se invită oameni și se vede cine e conectat."
+msgid "$0 opens your guild: found one, ask people in, and see who's online."
+msgstr "$0 deschide breasla: de acolo se întemeiază una, se invită oameni și se vede cine e conectat."
 
 #: client/ui/help.cc
 msgid "To ask someone to a duel, type /duel and their name in the chat."
@@ -1212,7 +1212,7 @@ msgstr "E pentru totdeauna: fără ieșire din $0 și fără jurământ față d
 msgid "Swear"
 msgstr "Jurământ"
 
-#: client/ui/hotbar.cc client/ui/menu.cc
+#: client/ui/hotbar.cc client/ui/key_names.cc
 msgid "Shift"
 msgstr "Shift"
 
@@ -1235,6 +1235,86 @@ msgstr "$0 daune, rază de $1 m, gata din nou după $2 s."
 #: client/ui/hotbar.cc
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
+
+#: client/ui/key_names.cc
+msgid "Space"
+msgstr "Space"
+
+#: client/ui/key_names.cc
+msgid "Up"
+msgstr "Sus"
+
+#: client/ui/key_names.cc
+msgid "Down"
+msgstr "Jos"
+
+#: client/ui/key_names.cc
+msgid "Left"
+msgstr "Stânga"
+
+#: client/ui/key_names.cc
+msgid "Right"
+msgstr "Dreapta"
+
+#: client/ui/key_names.cc
+msgid "Backspace"
+msgstr "Backspace"
+
+#: client/ui/key_names.cc
+msgid "Insert"
+msgstr "Insert"
+
+#: client/ui/key_names.cc client/ui/login_screen.cc
+msgid "Delete"
+msgstr "Ștergere"
+
+#: client/ui/key_names.cc
+msgid "Home"
+msgstr "Home"
+
+#: client/ui/key_names.cc
+msgid "End"
+msgstr "End"
+
+#: client/ui/key_names.cc
+msgid "Page up"
+msgstr "Page Up"
+
+#: client/ui/key_names.cc
+msgid "Page down"
+msgstr "Page Down"
+
+#: client/ui/key_names.cc
+msgid "Caps lock"
+msgstr "Caps Lock"
+
+#: client/ui/key_names.cc
+msgid "Scroll lock"
+msgstr "Scroll Lock"
+
+#: client/ui/key_names.cc
+msgid "Num lock"
+msgstr "Num Lock"
+
+#: client/ui/key_names.cc client/ui/viewer_window.cc
+msgid "Pause"
+msgstr "Pause"
+
+#: client/ui/key_names.cc
+msgid "Pad"
+msgstr "Num"
+
+#: client/ui/keys_page.cc
+msgid "Click an action and press its new key. The action that had the key gets the old one in return."
+msgstr "Un clic pe o acțiune și o apăsare pe tasta nouă o schimbă. Acțiunea care avea tasta o primește în schimb pe cea veche."
+
+#: client/ui/keys_page.cc
+msgid "Press a key"
+msgstr "Se așteaptă o tastă"
+
+#: client/ui/keys_page.cc
+msgid "Back to the usual keys"
+msgstr "Înapoi la tastele obișnuite"
 
 #: client/ui/layout.cc
 msgid "Turn the phone"
@@ -1462,10 +1542,6 @@ msgid "Delete $0 for good?"
 msgstr "Se șterge personajul $0 pentru totdeauna?"
 
 #: client/ui/login_screen.cc
-msgid "Delete"
-msgstr "Ștergere"
-
-#: client/ui/login_screen.cc
 msgid "Keep"
 msgstr "Păstrare"
 
@@ -1515,24 +1591,24 @@ msgid "Nobody has drawn a map of this land."
 msgstr "Ținutul acesta nu are încă o hartă desenată."
 
 #: client/ui/menu.cc
-msgid "W A S D"
-msgstr "W A S D"
+msgid "Walk ahead, and dash on a double tap"
+msgstr "Mers înainte, iar la o apăsare dublă, țâșnire"
 
 #: client/ui/menu.cc
-msgid "Walk, and dash on a double tap"
-msgstr "Mers, iar la o apăsare dublă, țâșnire"
+msgid "Walk backwards, or with a run turn round"
+msgstr "Mers cu spatele, iar în alergare, întoarcere"
+
+#: client/ui/menu.cc
+msgid "Walk to the left"
+msgstr "Mers spre stânga"
+
+#: client/ui/menu.cc
+msgid "Walk to the right"
+msgstr "Mers spre dreapta"
 
 #: client/ui/menu.cc client/ui/viewer_window.cc
 msgid "Run"
 msgstr "Alergare"
-
-#: client/ui/menu.cc
-msgid "Walk backwards, and with Shift turn round and run"
-msgstr "Mers cu spatele, iar cu Shift, întoarcere și alergare"
-
-#: client/ui/menu.cc
-msgid "Space"
-msgstr "Space"
 
 #: client/ui/menu.cc
 msgid "Jump, and rise in deep water or on wings"
@@ -1543,12 +1619,124 @@ msgid "Dash, dive in deep water, and sink on wings"
 msgstr "Țâșnire, scufundare în apă adâncă, iar în zbor, coborâre"
 
 #: client/ui/menu.cc
-msgid "1 to 9 and 0, and with Shift"
-msgstr "De la 1 la 9 și 0, și cu Shift"
+msgid "Pick the nearest monster, and the next one with each press"
+msgstr "Alegerea celui mai apropiat monstru, apoi a următorului la fiecare apăsare"
 
 #: client/ui/menu.cc
-msgid "The hotbar's two rows of skills, with Strike on 1"
-msgstr "Cele două rânduri ale barei de abilități, cu Lovitură pe 1"
+msgid "Talk, pick up, harvest, sit down, and go through a gate"
+msgstr "Discuție, ridicat de jos, cules, așezat și trecere printr-o poartă"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 1"
+msgstr "Bara de abilități, locul 1"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 2"
+msgstr "Bara de abilități, locul 2"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 3"
+msgstr "Bara de abilități, locul 3"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 4"
+msgstr "Bara de abilități, locul 4"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 5"
+msgstr "Bara de abilități, locul 5"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 6"
+msgstr "Bara de abilități, locul 6"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 7"
+msgstr "Bara de abilități, locul 7"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 8"
+msgstr "Bara de abilități, locul 8"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 9"
+msgstr "Bara de abilități, locul 9"
+
+#: client/ui/menu.cc
+msgid "Hotbar, slot 10"
+msgstr "Bara de abilități, locul 10"
+
+#: client/ui/menu.cc
+msgid "Turn the camera to the left"
+msgstr "Rotirea camerei spre stânga"
+
+#: client/ui/menu.cc
+msgid "Turn the camera to the right"
+msgstr "Rotirea camerei spre dreapta"
+
+#: client/ui/menu.cc
+msgid "Raise the camera"
+msgstr "Ridicarea camerei"
+
+#: client/ui/menu.cc
+msgid "Lower the camera"
+msgstr "Coborârea camerei"
+
+#: client/ui/menu.cc
+msgid "Your character"
+msgstr "Personajul"
+
+#: client/ui/menu.cc
+msgid "Your bag"
+msgstr "Rucsacul"
+
+#: client/ui/menu.cc
+msgid "Your skills"
+msgstr "Abilitățile"
+
+#: client/ui/menu.cc
+msgid "Your quests"
+msgstr "Misiunile"
+
+#: client/ui/menu.cc
+msgid "The map"
+msgstr "Harta"
+
+#: client/ui/menu.cc
+msgid "Your party"
+msgstr "Grupul"
+
+#: client/ui/menu.cc
+msgid "Your guild"
+msgstr "Breasla"
+
+#: client/ui/menu.cc
+msgid "Your friends"
+msgstr "Prietenii"
+
+#: client/ui/menu.cc
+msgid "Get on your mount, or off it"
+msgstr "Urcare pe montură sau coborâre"
+
+#: client/ui/menu.cc client/ui/settings_page.cc
+msgid "Help"
+msgstr "Ajutor"
+
+#: client/ui/menu.cc
+msgid "Photo mode, the world without the interface"
+msgstr "Modul foto, lumea fără interfață"
+
+#: client/ui/menu.cc
+msgid "Stats for nerds, and the world as its wires"
+msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
+
+#: client/ui/menu.cc
+msgid "Shift with a key of the hotbar"
+msgstr "Shift cu o tastă a barei de abilități"
+
+#: client/ui/menu.cc
+msgid "The skills of its second row"
+msgstr "Abilitățile de pe al doilea rând"
 
 #: client/ui/menu.cc
 msgid "Click a monster"
@@ -1559,10 +1747,6 @@ msgid "Pick it, and swing at it in reach"
 msgstr "Alegerea lui și o lovitură, dacă e în rază"
 
 #: client/ui/menu.cc
-msgid "Pick the nearest monster, and the next one with each press"
-msgstr "Alegerea celui mai apropiat monstru, apoi a următorului la fiecare apăsare"
-
-#: client/ui/menu.cc
 msgid "Double-click the ground"
 msgstr "Dublu clic pe pământ"
 
@@ -1571,16 +1755,12 @@ msgid "Walk there"
 msgstr "Mers până acolo"
 
 #: client/ui/menu.cc
-msgid "Click someone, or F beside them"
-msgstr "Clic pe cineva, sau F alături"
+msgid "Click someone"
+msgstr "Clic pe cineva"
 
 #: client/ui/menu.cc
 msgid "Talk, learn or take a quest"
 msgstr "Discuție, învățare sau o misiune"
-
-#: client/ui/menu.cc
-msgid "Pick up what lies near you"
-msgstr "Ridicarea lucrurilor de jos din apropiere"
 
 #: client/ui/menu.cc
 msgid "Click something on the ground"
@@ -1591,8 +1771,8 @@ msgid "Pick it up"
 msgstr "Ridicarea lui"
 
 #: client/ui/menu.cc
-msgid "F at a gate, or a click on its magic"
-msgstr "F lângă o poartă sau clic pe magia ei"
+msgid "Click the magic of a gate"
+msgstr "Clic pe magia unei porți"
 
 #: client/ui/menu.cc
 msgid "Go through it"
@@ -1607,8 +1787,8 @@ msgid "Turn the camera"
 msgstr "Rotirea camerei"
 
 #: client/ui/menu.cc
-msgid "The arrows, or Q and E"
-msgstr "Săgețile sau Q și E"
+msgid "The arrows"
+msgstr "Săgețile"
 
 #: client/ui/menu.cc
 msgid "Mouse wheel"
@@ -1619,56 +1799,16 @@ msgid "Zoom in and out"
 msgstr "Apropiere și depărtare"
 
 #: client/ui/menu.cc
-msgid "The map"
-msgstr "Harta"
-
-#: client/ui/menu.cc
-msgid "Your character"
-msgstr "Personajul"
-
-#: client/ui/menu.cc
-msgid "Your bag"
-msgstr "Rucsacul"
-
-#: client/ui/menu.cc
-msgid "Your quests"
-msgstr "Misiunile"
-
-#: client/ui/menu.cc
-msgid "Your guild"
-msgstr "Breasla"
-
-#: client/ui/menu.cc
-msgid "Your skills"
-msgstr "Abilitățile"
-
-#: client/ui/menu.cc
-msgid "Your party"
-msgstr "Grupul"
-
-#: client/ui/menu.cc client/ui/settings_page.cc
-msgid "Help"
-msgstr "Ajutor"
-
-#: client/ui/menu.cc
-msgid "Get on your mount, or off it"
-msgstr "Urcare pe montură sau coborâre"
-
-#: client/ui/menu.cc
-msgid "Photo mode, the world without the interface"
-msgstr "Modul foto, lumea fără interfață"
-
-#: client/ui/menu.cc
-msgid "Stats for nerds, and the world as its wires"
-msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
-
-#: client/ui/menu.cc
-msgid "Cmd or Ctrl with 1 to 8, in the menu"
-msgstr "Cmd sau Ctrl cu 1 până la 8, în meniu"
+msgid "Cmd or Ctrl with 1 to 9, in the menu"
+msgstr "Cmd sau Ctrl cu 1 până la 9, în meniu"
 
 #: client/ui/menu.cc
 msgid "Its tabs, from the top"
 msgstr "Filele lui, de sus în jos"
+
+#: client/ui/menu.cc
+msgid "Tab, held"
+msgstr "Tab, ținut apăsat"
 
 #: client/ui/menu.cc
 msgid "Enter"
@@ -2638,16 +2778,16 @@ msgid "Opens once you reach"
 msgstr "Încă închisă spre"
 
 #: client/ui/tips.cc
-msgid "Hold the key of Strike (1) to chain three cuts. The third knocks a monster back."
-msgstr "Cu tasta abilității Lovitură (1) ținută apăsat se leagă trei tăieturi. A treia împinge monstrul înapoi."
+msgid "Hold the key of Strike ($0) to chain three cuts. The third knocks a monster back."
+msgstr "Cu tasta abilității Lovitură ($0) ținută apăsat se leagă trei tăieturi. A treia împinge monstrul înapoi."
 
 #: client/ui/tips.cc
-msgid "Hold Space to jump higher, and let go early for a low jump."
-msgstr "Cu Space ținut apăsat săritura e mai înaltă, iar cu Space lăsat devreme e joasă."
+msgid "Hold $0 to jump higher, and let go early for a low jump."
+msgstr "Cu $0 ținut apăsat săritura e mai înaltă, iar cu $0 lăsat devreme e joasă."
 
 #: client/ui/tips.cc
-msgid "V, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
-msgstr "V, sau o tastă de mers apăsată de două ori, scoate personajul din raza unui monstru înainte ca abilitatea lui să lovească."
+msgid "$0, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
+msgstr "$0, sau o tastă de mers apăsată de două ori, scoate personajul din raza unui monstru înainte ca abilitatea lui să lovească."
 
 #: client/ui/tips.cc
 msgid "A sweep or a stomp along the ground misses whoever is in the air as it lands."
@@ -2658,8 +2798,8 @@ msgid "A monster stands still and glows before it uses its skill. Step away befo
 msgstr "Înainte să-și folosească abilitatea, un monstru stă pe loc și strălucește. E momentul pentru un pas înapoi."
 
 #: client/ui/tips.cc
-msgid "What a monster drops lies on the ground around it. Press F beside it to pick it all up."
-msgstr "Prada unui monstru rămâne pe jos, în jurul lui. Tasta F o ridică pe toată de aproape."
+msgid "What a monster drops lies on the ground around it. Press $0 beside it to pick it all up."
+msgstr "Prada unui monstru rămâne pe jos, în jurul lui. Tasta $0 o ridică pe toată de aproape."
 
 #: client/ui/tips.cc
 msgid "Your loot is yours for a minute. After that, others can take it from the ground."
@@ -2678,8 +2818,8 @@ msgid "Keep the bones you find. Crafting turns them into swords, bucklers and po
 msgstr "Oasele găsite merită păstrate. Din ele se fac săbii, scuturi și poțiuni."
 
 #: client/ui/tips.cc
-msgid "With a pickaxe in your bag, press F beside a crystal to mine it. Crafting (K) makes the pickaxe from bones."
-msgstr "Cu un târnăcop în rucsac, F lângă un cristal îl extrage. Târnăcopul se face din oase, la Meșteșug (K)."
+msgid "With a pickaxe in your bag, press $0 beside a crystal to mine it. Crafting ($1) makes the pickaxe from bones."
+msgstr "Cu un târnăcop în rucsac, $0 lângă un cristal îl extrage. Târnăcopul se face din oase, la Meșteșug ($1)."
 
 #: client/ui/tips.cc
 msgid "Foxgloves, fire lilies and glowcaps come off by hand, and make potions. Those you pick grow back after a few minutes."
@@ -2718,8 +2858,8 @@ msgid "Type /roll in the chat, and let the dice settle it."
 msgstr "Cu /roll în chat, hotărăsc zarurile."
 
 #: client/ui/tips.cc
-msgid "Drag the skills you learn from the Skills page (P) onto the hotbar."
-msgstr "Abilitățile învățate se trag din pagina Abilități (P) în bara de abilități."
+msgid "Drag the skills you learn from the Skills page ($0) onto the hotbar."
+msgstr "Abilitățile învățate se trag din pagina Abilități ($0) în bara de abilități."
 
 #: client/ui/tips.cc
 msgid "Hold Shift and click an item in your bag to show it in the chat."
@@ -2872,10 +3012,6 @@ msgstr "Lovitura $0"
 #: client/ui/viewer_window.cc
 msgid "Repeat"
 msgstr "Repetare"
-
-#: client/ui/viewer_window.cc
-msgid "Pause"
-msgstr "Pause"
 
 #: client/ui/viewer_window.cc
 msgid "Step"
@@ -7743,6 +7879,24 @@ msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
 
+#~ msgid "W A S D"
+#~ msgstr "W A S D"
+
+#~ msgid "1 to 9 and 0, and with Shift"
+#~ msgstr "De la 1 la 9 și 0, și cu Shift"
+
+#~ msgid "The hotbar's two rows of skills, with Strike on 1"
+#~ msgstr "Cele două rânduri ale barei de abilități, cu Lovitură pe 1"
+
+#~ msgid "Click someone, or F beside them"
+#~ msgstr "Clic pe cineva, sau F alături"
+
+#~ msgid "Pick up what lies near you"
+#~ msgstr "Ridicarea lucrurilor de jos din apropiere"
+
+#~ msgid "F at a gate, or a click on its magic"
+#~ msgstr "F lângă o poartă sau clic pe magia ei"
+
 #~ msgid "Keys"
 #~ msgstr "Taste"
 
@@ -7865,9 +8019,6 @@ msgstr "Masiv"
 
 #~ msgid "Flat color with lines"
 #~ msgstr "Culori plate cu contur"
-
-#~ msgid "Painted"
-#~ msgstr "Pictat"
 
 #~ msgid "Woodblock print"
 #~ msgstr "Xilogravură"

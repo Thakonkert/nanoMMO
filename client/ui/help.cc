@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -11,6 +12,8 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/platform/key_table.h"
+#include "client/ui/key_names.h"
 #include "client/ui/menu.h"
 #include "client/ui/theme.h"
 
@@ -19,6 +22,10 @@ namespace nanommo {
 std::vector<std::string> HelpLines(HelpPage page) {
   std::vector<std::string> lines;
   const auto add = [&](const char* line) { lines.emplace_back(line); };
+  const auto add_keyed = [&](const char* line,
+                             std::initializer_list<Action> actions) {
+    lines.push_back(Keyed(line, actions));
+  };
   const bool touch = TouchScreen();
   switch (page) {
     case HelpPage::kMoving:
@@ -47,28 +54,31 @@ std::vector<std::string> HelpLines(HelpPage page) {
                "through."));
         break;
       }
-      add(Tr("W A S D walk, and Shift runs."));
-      add(Tr(
-          "Double-click the ground, or click a place on the map (M), and you "
-          "walk there, round what's in the way."));
-      add(
-          Tr("Space jumps, higher while you hold it, over low things in your "
-             "way or onto them."));
-      add(
-          Tr("V, or a key that walks tapped twice, dashes a few meters that "
-             "way. The thin line under your health fills up until the next "
-             "one."));
-      add(Tr("In deep water you swim. V held down dives, and Space rises."));
-      add(
-          Tr("A mount with wings takes off when you hold Space. Space then "
-             "climbs, and V sinks to land."));
-      add(
-          Tr("Drag the open ground, or hold the right button, to turn the "
-             "camera. The arrows turn it too, as Q and E do, and the mouse "
-             "wheel zooms in and out."));
-      add(
-          Tr("The magic over a gate leads to another land. Press F beside it, "
-             "or click it, to go through."));
+      add_keyed(N_("$0 $1 $2 $3 walk, and $4 runs."),
+                {Action::kWalkAhead, Action::kWalkLeft, Action::kWalkBack,
+                 Action::kWalkRight, Action::kRun});
+      add_keyed(N_("Double-click the ground, or click a place on the map ($0), "
+                   "and you walk there, round what's in the way."),
+                {Action::kMap});
+      add_keyed(N_("$0 jumps, higher while you hold it, over low things in "
+                   "your way or onto them."),
+                {Action::kJump});
+      add_keyed(N_("$0, or a key that walks tapped twice, dashes a few meters "
+                   "that way. The thin line under your health fills up until "
+                   "the next one."),
+                {Action::kDash});
+      add_keyed(N_("In deep water you swim. $0 held down dives, and $1 rises."),
+                {Action::kDash, Action::kJump});
+      add_keyed(N_("A mount with wings takes off when you hold $0. $0 then "
+                   "climbs, and $1 sinks to land."),
+                {Action::kJump, Action::kDash});
+      add_keyed(N_("Drag the open ground, or hold the right button, to turn "
+                   "the camera. $0 and $1 turn it too, and the mouse wheel "
+                   "zooms in and out."),
+                {Action::kTurnLeft, Action::kTurnRight});
+      add_keyed(N_("The magic over a gate leads to another land. Press $0 "
+                   "beside it, or click it, to go through."),
+                {Action::kUse});
       break;
     case HelpPage::kFighting:
       if (touch) {
@@ -87,46 +97,48 @@ std::vector<std::string> HelpLines(HelpPage page) {
         add(Tr("When you die, wait for the count, then tap Respawn."));
         break;
       }
+      add_keyed(N_("Click a monster to pick it, or press $0 for the nearest "
+                   "and again for the next. Its name and health show over it, "
+                   "and in the frame at the top."),
+                {Action::kNextTarget});
+      add_keyed(N_("Strike, on $0 until you move it, swings what you hold at "
+                   "the monster you picked. Too far away, you run up to it "
+                   "first. A click on a monster in reach swings too."),
+                {Action::kSlot1});
       add(
-          Tr("Click a monster to pick it, or press R for the nearest and again "
-             "for the next. Its name and health show over it, and in the frame "
-             "at the top."));
-      add(
-          Tr("Strike, on 1 until you move it, swings what you hold at the "
-             "monster you picked. Too far away, you run up to it first. A "
-             "click on a monster in reach swings too."));
-      add(Tr(
-          "1 to 9 and 0 use the skills on the hotbar, and with Shift, those on "
-          "its second row. Trainers teach you more of them."));
+          Tr("The keys on the hotbar use its skills, and with Shift, those on "
+             "its second row. Trainers teach you more of them."));
       add(Tr(
           "A monster stands still and glows before its skill lands. Step out "
           "of its reach in time, or jump over a sweep along the ground."));
       add(Tr("When you die, wait for the count, then click Respawn."));
       break;
     case HelpPage::kItems:
-      add(Tr("What a monster drops goes into your bag (I)."));
+      add_keyed(N_("What a monster drops goes into your bag ($0)."),
+                {Action::kBag});
       if (touch) {
         add(
             Tr("Tap an item twice to use it, wear it, or take it off. Hold it "
                "for its menu, where Split moves half a stack."));
       } else {
-        add(Tr(
-            "Double-click an item to use it, wear it, or take it off. Or drag "
-            "it onto your character (C)."));
+        add_keyed(N_("Double-click an item to use it, wear it, or take it off. "
+                     "Or drag it onto your character ($0)."),
+                  {Action::kCharacter});
       }
       add(Tr("Drag an item out of the bag to throw it away."));
-      add(
-          Tr("Crafting (K) makes something from what's in your bag, over a few "
-             "seconds. Moving, or being hit, stops it, and nothing's lost."));
+      add_keyed(N_("Crafting ($0) makes something from what's in your bag, "
+                   "over a few seconds. Moving, or being hit, stops it, and "
+                   "nothing's lost."),
+                {Action::kCrafting});
       if (touch) {
         add(
             Tr("Tap a crystal to mine it, with a pickaxe in your bag, or a "
                "foxglove, a fire lily or a glowcap to pick it."));
       } else {
-        add(
-            Tr("Press F beside a crystal to mine it, with a pickaxe in your "
-               "bag, or beside a foxglove, a fire lily or a glowcap to pick "
-               "it."));
+        add_keyed(N_("Press $0 beside a crystal to mine it, with a pickaxe in "
+                     "your bag, or beside a foxglove, a fire lily or a glowcap "
+                     "to pick it."),
+                  {Action::kUse});
       }
       add(Tr("To trade with someone, type /trade and their name in the chat."));
       break;
@@ -141,14 +153,15 @@ std::vector<std::string> HelpLines(HelpPage page) {
           Tr("A speech bubble over someone means one of your quests asks you "
              "to meet them. Click them and hear them out."));
       add(Tr("The quests you're on show in the top right, under the minimap."));
-      add(Tr(
-          "T opens your quests: how far you've got with each, what it gives, "
-          "and a way to give one up, which its giver then gives again."));
+      add_keyed(N_("$0 opens your quests: how far you've got with each, what "
+                   "it gives, and a way to give one up, which its giver then "
+                   "gives again."),
+                {Action::kQuests});
       break;
     case HelpPage::kGuilds:
-      add(
-          Tr("G opens your guild: found one, ask people in, and see who's "
-             "online."));
+      add_keyed(N_("$0 opens your guild: found one, ask people in, and see "
+                   "who's online."),
+                {Action::kGuild});
       add(Tr(
           "To ask someone to a duel, type /duel and their name in the chat."));
       add(Tr(

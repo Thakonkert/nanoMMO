@@ -282,37 +282,6 @@ void BuildAccess(Rows& rows, AccessSettings& access) {
          "the light of a storm."));
 }
 
-void BuildKeyRows(ImVec2 at, float wide, bool small) {
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  const Fonts& fonts = GetFonts();
-  const std::span<const KeyLine> keys = KeyLines();
-  const std::size_t columns = small ? 1 : 2;
-  const std::size_t each = (keys.size() + columns - 1) / columns;
-  const float gap = Ui(56.0f);
-  const float column = (wide - gap * static_cast<float>(columns - 1)) /
-                       static_cast<float>(columns);
-  float bottom = at.y;
-  for (std::size_t i = 0; i < columns; ++i) {
-    const float x = at.x + static_cast<float>(i) * (column + gap);
-    float y = at.y;
-    for (std::size_t k = i * each; k < std::min((i + 1) * each, keys.size());
-         ++k) {
-      const float key =
-          looks::Say(draw, fonts.bold, Ui(18.0f), {x, y}, looks::kChalk,
-                     Tr(keys[k].first), column * 0.44f);
-      const float does =
-          looks::Say(draw, fonts.text, Ui(18.0f), {x + column * 0.48f, y},
-                     looks::kAsh, Tr(keys[k].second), column * 0.52f);
-      y += std::max(key, does) + Ui(16.0f);
-      looks::Hairline(draw, {x, y - Ui(8.0f)}, {x + column, y - Ui(8.0f)},
-                      Faded(looks::kChalk, 0.14f));
-    }
-    bottom = std::max(bottom, y);
-  }
-  ImGui::SetCursorScreenPos({at.x, bottom});
-  ImGui::Dummy({1.0f, 1.0f});
-}
-
 }  // namespace
 
 Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
@@ -405,8 +374,11 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   } else if (page_ == Page::kControls) {
     Rows rows(from, column, page.small);
     BuildControls(rows, settings.controls);
-    BuildKeyRows({from.x, rows.bottom() + Ui(32.0f)}, across - Ui(16.0f),
-                 page.small);
+    const float bottom =
+        keys_.Build({from.x, rows.bottom() + Ui(32.0f)}, across - Ui(16.0f),
+                    page.small, settings.controls.keys);
+    ImGui::SetCursorScreenPos({from.x, bottom});
+    ImGui::Dummy({1.0f, 1.0f});
   } else {
     Rows rows(from, column, page.small);
     float bottom = 0.0f;

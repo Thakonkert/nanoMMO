@@ -24,9 +24,11 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
+#include "client/platform/key_table.h"
 #include "client/platform/touch.h"
 #include "client/render/picking.h"
 #include "client/ui/icon.h"
+#include "client/ui/key_names.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
@@ -63,11 +65,9 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
 
 std::string KeyLabel(std::size_t slot) {
   const bool above = slot >= static_cast<std::size_t>(Hotbar::kRow);
-  std::string number = std::to_string((slot + 1) % Hotbar::kRow);
-  if (!above) {
-    return number;
-  }
-  return absl::StrCat(Tr("Shift"), " ", number);
+  const std::string key =
+      KeyName(SlotAction(static_cast<int>(slot) % Hotbar::kRow));
+  return above ? absl::StrCat(Tr("Shift"), " ", key) : key;
 }
 
 std::string FactsOf(const skills::Skill& skill) {

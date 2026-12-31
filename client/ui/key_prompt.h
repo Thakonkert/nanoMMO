@@ -7,9 +7,9 @@
 
 namespace nanommo {
 
-/// What the F key does here, such as "Pick up" and "Bone". A panel without the
-/// key on a touch screen. The lower edge is at `under`. True when it is clicked
-/// or tapped. `id` names its window.
+/// What the key of Action::kUse does here, such as "Pick up" and "Bone". A
+/// panel without the key on a touch screen. The lower edge is at `under`. True
+/// when it is clicked or tapped. `id` names its window.
 bool DrawKeyPrompt(const char* id, const std::string& verb,
                    const std::string& what, Vector2 under, bool touch);
 

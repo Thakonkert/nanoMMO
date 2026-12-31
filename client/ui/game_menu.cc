@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -16,6 +17,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
+#include "client/platform/key_table.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
@@ -88,19 +90,22 @@ constexpr std::array<TabLook, kMenuTabs> kTabs = {
      {N_("Friends"), "friends"},
      {N_("Settings"), "settings"}}};
 
-constexpr std::array<std::pair<int, MenuTab>, 8> kTabKeys = {{
-    {KEY_C, MenuTab::kCharacter},
-    {KEY_P, MenuTab::kSkills},
-    {KEY_T, MenuTab::kQuests},
-    {KEY_M, MenuTab::kMap},
-    {KEY_K, MenuTab::kCrafting},
-    {KEY_Y, MenuTab::kParty},
-    {KEY_G, MenuTab::kGuild},
-    {KEY_L, MenuTab::kFriends},
+constexpr std::array<std::pair<Action, MenuTab>, 8> kTabActions = {{
+    {Action::kCharacter, MenuTab::kCharacter},
+    {Action::kSkills, MenuTab::kSkills},
+    {Action::kQuests, MenuTab::kQuests},
+    {Action::kMap, MenuTab::kMap},
+    {Action::kCrafting, MenuTab::kCrafting},
+    {Action::kParty, MenuTab::kParty},
+    {Action::kGuild, MenuTab::kGuild},
+    {Action::kFriends, MenuTab::kFriends},
 }};
-constexpr std::array<int, 13> kOtherKeys = {
-    KEY_H,     KEY_O,    KEY_TAB, KEY_Q, KEY_UP, KEY_LEFT, KEY_E,
-    KEY_RIGHT, KEY_DOWN, KEY_W,   KEY_A, KEY_S,  KEY_D};
+constexpr std::array kOtherActions = {Action::kHelp,      Action::kSettings,
+                                      Action::kTurnLeft,  Action::kTurnRight,
+                                      Action::kWalkLeft,  Action::kWalkBack,
+                                      Action::kWalkAhead, Action::kWalkRight};
+constexpr std::array<int, 5> kOtherKeys = {KEY_TAB, KEY_UP, KEY_LEFT, KEY_RIGHT,
+                                           KEY_DOWN};
 
 float Eased(float share) {
   const float left = 1.0f - std::clamp(share, 0.0f, 1.0f);
@@ -178,20 +183,25 @@ void GameMenu::Keys() {
       Release(key);
     }
   };
-  for (const auto& [key, tab] : kTabKeys) {
-    read(key);
+  std::set<int> keys(kOtherKeys.begin(), kOtherKeys.end());
+  for (const auto& [action, tab] : kTabActions) {
+    keys.insert(KeysInUse().Of(action));
   }
-  std::ranges::for_each(kOtherKeys, read);
+  for (const Action action : kOtherActions) {
+    keys.insert(KeysInUse().Of(action));
+  }
+  std::ranges::for_each(keys, read);
 }
 
 void GameMenu::Press(int key) {
-  for (const auto& [opens, tab] : kTabKeys) {
-    if (key == opens) {
+  const std::optional<Action> action = KeysInUse().ActionOf(key);
+  for (const auto& [opens, tab] : kTabActions) {
+    if (action == opens) {
       return Toggle(tab);
     }
   }
-  if (key == KEY_H || key == KEY_O) {
-    return ToggleSettings(key == KEY_H);
+  if (action == Action::kHelp || action == Action::kSettings) {
+    return ToggleSettings(action == Action::kHelp);
   }
   if (!open_) {
     map_held_ = key == KEY_TAB;
@@ -200,22 +210,14 @@ void GameMenu::Press(int key) {
     }
     return;
   }
-  switch (key) {
-    case KEY_Q:
-    case KEY_LEFT:
-    case KEY_UP:
-      return Turn(-1);
-    case KEY_E:
-    case KEY_RIGHT:
-    case KEY_DOWN:
-      return Turn(1);
-    case KEY_W:
-    case KEY_A:
-    case KEY_S:
-    case KEY_D:
-      return Close();
-    default:
-      return;
+  if (key == KEY_LEFT || key == KEY_UP || action == Action::kTurnLeft) {
+    return Turn(-1);
+  }
+  if (key == KEY_RIGHT || key == KEY_DOWN || action == Action::kTurnRight) {
+    return Turn(1);
+  }
+  if (action && *action <= Action::kWalkRight) {
+    return Close();
   }
 }
 

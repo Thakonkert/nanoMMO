@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/platform/input.h"
+#include "client/platform/key_table.h"
 
 // Defined in ports/web/library_nanommo.js.
 extern "C" {
@@ -73,7 +74,8 @@ PageKeys::PageKeys() {
 }
 
 void PageKeys::Read() {
-  nanommo_keys_frame(Writing() ? 1 : 0);
+  // By their letters in a text, by their places elsewhere.
+  nanommo_keys_frame(Writing() && !WaitingForKey() ? 1 : 0);
   if (char* composed = nanommo_take_composed(); composed != nullptr) {
     ImGui::GetIO().AddInputCharactersUTF8(composed);
     std::free(composed);
