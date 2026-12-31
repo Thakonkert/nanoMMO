@@ -73,6 +73,9 @@ class Fx {
   /// Draws the art on the ground at a place, `wait` seconds from now.
   void Raise(const skills::Fx& dust, Vector3 at, float wait = 0.0f);
 
+  /// Draws the arts of a milestone around the figure.
+  void Celebrate(const skills::Celebration& celebration, const Figure& figure);
+
   void Update(const std::vector<Figure>& figures, float seconds);
 
   /// Holds the players and those they hit still for a moment, for weight, and
@@ -219,13 +222,28 @@ class Fx {
     }
   };
 
-  struct Landing {
-    skills::Fx dust;
+  /// An art without a cast.
+  struct Loose {
+    skills::Fx art;
+    /// At the feet.
     Vector3 at;
-    /// Seconds.
+    /// Seconds, below 0 until it starts.
     float age = 0.0f;
     uint32_t seed = 0;
+    /// Who() it goes with, or 0.
+    uint64_t with = 0;
+    /// Of the own player.
+    bool yours = false;
   };
+
+  /// Moves the arts without a cast on, and drops those that are over.
+  void Age(const std::vector<Figure>& figures, float seconds);
+  /// The height of a SURGE is that of its wave.
+  static Vector3 PlaceOf(const Loose& loose) {
+    const float up =
+        loose.art.kind() == skills::Fx::SURGE ? 0.0f : loose.art.up();
+    return {loose.at.x, loose.at.y + up, loose.at.z};
+  }
 
   /// Seconds until the last effect of the skill is over.
   static float EndOf(const skills::Skill& skill);
@@ -284,7 +302,7 @@ class Fx {
   uint32_t biting_ = 0;
   std::vector<Figure> anglers_;
   skills::Fx dust_;
-  std::vector<Landing> landings_;
+  std::vector<Loose> loose_;
   Streaks streaks_;
   Strokes strokes_;
   Pieces pieces_;

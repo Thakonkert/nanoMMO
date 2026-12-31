@@ -309,6 +309,11 @@ class Renderer {
     held_poses_.Hurt(player);
   }
 
+  /// Draws the arts of a new level around the player.
+  void LeveledUp(uint32_t player);
+  /// Draws those of a finished quest around the nearest NPC of the kind.
+  void QuestDone(uint32_t kind, Vector3 here);
+
   /// See Fx::set_battle().
   void set_battle(bool battle) { fx_->set_battle(battle); }
 

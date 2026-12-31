@@ -158,7 +158,36 @@ const skills::Skill* Fx::SkillOf(uint32_t id) const {
 }
 
 void Fx::Raise(const skills::Fx& dust, Vector3 at, float wait) {
-  landings_.push_back({.dust = dust, .at = at, .age = -wait, .seed = ++seeds_});
+  loose_.push_back({.art = dust, .at = at, .age = -wait, .seed = ++seeds_});
+}
+
+void Fx::Celebrate(const skills::Celebration& celebration,
+                   const Figure& figure) {
+  for (const skills::Fx& art : celebration.art()) {
+    loose_.push_back({.art = art,
+                      .at = figure.position,
+                      .age = -Seconds(art.from_ms()),
+                      .seed = ++seeds_,
+                      .with = art.at() == skills::Fx::PLAYER ? Who(figure) : 0,
+                      .yours = figure.you});
+  }
+}
+
+void Fx::Age(const std::vector<Figure>& figures, float seconds) {
+  for (Loose& loose : loose_) {
+    if (loose.with != 0) {
+      const auto figure = std::ranges::find(figures, loose.with, &Who);
+      loose.at = figure != figures.end() ? figure->position : loose.at;
+    }
+    const bool waited = loose.age <= 0.0f;
+    loose.age += seconds;
+    if (waited && loose.age > 0.0f && loose.art.kind() == skills::Fx::SHOCK) {
+      shocks_.push_back({.at = loose.at, .reach = loose.art.size()});
+    }
+  }
+  std::erase_if(loose_, [](const Loose& loose) {
+    return loose.age > Seconds(loose.art.for_ms() + loose.art.stay_ms());
+  });
 }
 
 void Fx::Update(const std::vector<Figure>& figures, float seconds) {
@@ -169,13 +198,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       anglers_.push_back(figure);
     }
   }
-  for (Landing& landing : landings_) {
-    landing.age += seconds;
-  }
-  std::erase_if(landings_, [](const Landing& landing) {
-    return landing.age >
-           Seconds(landing.dust.for_ms() + landing.dust.stay_ms());
-  });
+  Age(figures, seconds);
   for (const Figure& figure : figures) {
     if (figure.leap.down <= 0.0f && figure.leap.impact > kHard &&
         figure.elevation <= 0.0f && figure.depth <= 0.0f && dust_.count() > 0) {
@@ -874,18 +897,21 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     ball(Vector3Add(bob, {0.0f, 0.085f, 0.0f}), {0.07f, 0.09f, 0.07f},
          RAYWHITE);
   }
-  for (const Landing& landing : landings_) {
-    Canvas canvas = canvas_at(landing.at);
-    if (landing.age < 0.0f) {
+  for (const Loose& loose : loose_) {
+    // Meters.
+    constexpr float kFar = 90.0f;
+    if (loose.age < 0.0f || Vector3Distance(loose.at, camera.target) > kFar) {
       continue;
     }
-    DrawArt({.fx = landing.dust,
-             .at = landing.at,
-             .feet = landing.at,
-             .age = landing.age,
-             .span = Seconds(landing.dust.for_ms()),
-             .stay = Seconds(landing.dust.stay_ms()),
-             .seed = landing.seed},
+    Canvas canvas = canvas_at(loose.at);
+    DrawArt({.fx = loose.art,
+             .at = PlaceOf(loose),
+             .feet = loose.at,
+             .now = loose.age,
+             .age = loose.age,
+             .span = Seconds(loose.art.for_ms()),
+             .stay = Seconds(loose.art.stay_ms()),
+             .seed = loose.seed},
             canvas);
   }
   streaks_.Draw(canvas_at);
@@ -1037,36 +1063,45 @@ void Fx::Lights(const Camera3D& camera, const Grounds& grounds,
   // A fight's worth of them would light the ground like a stage.
   constexpr std::size_t kMost = 4;
   std::vector<std::pair<float, PointLight>> found;
+  const auto add = [&](const skills::Fx& fx, float age, Color color,
+                       const ArtPlace& place, bool yours) {
+    const float span = Seconds(fx.for_ms());
+    const float stay = Seconds(fx.stay_ms());
+    if (fx.kind() != skills::Fx::LIGHT || age < 0.0f || age > span + stay) {
+      return;
+    }
+    const float left =
+        age < span ? age / span : std::pow(1.0f - (age - span) / stay, 2.0f);
+    const float bright = shine_ * left * static_cast<float>(color.a) / 255.0f *
+                         static_cast<float>(std::max(fx.count(), 1u));
+    const auto channel = [bright](unsigned char c) {
+      return bright * static_cast<float>(c) / 255.0f;
+    };
+    const float away = Vector3Distance(place.at, camera.target);
+    found.emplace_back((yours ? 4.0f : 1.0f) * bright / (4.0f + away),
+                       PointLight{.at = place.at,
+                                  .color = {channel(color.r), channel(color.g),
+                                            channel(color.b)},
+                                  .reach = place.size});
+  };
+  for (const Loose& loose : loose_) {
+    add(loose.art, loose.age, GetColor(loose.art.color()),
+        {.at = PlaceOf(loose), .size = loose.art.size()}, loose.yours);
+  }
   for (const auto& [id, cast] : casts_) {
     const Vector3& feet = cast.figure.position;
     const Terrain& terrain = *grounds.At(feet.x, feet.z);
     const skills::Look& look = SkillOf(cast.figure.to_skill)->look();
     for (int index = 0; index < look.art_size(); ++index) {
       const skills::Fx& fx = look.art(index);
-      const float age = cast.clock - Seconds(fx.from_ms());
-      const float span = Seconds(fx.for_ms());
-      const float stay = Seconds(fx.stay_ms());
-      if (fx.kind() != skills::Fx::LIGHT || age < 0.0f || age > span + stay) {
+      if (fx.kind() != skills::Fx::LIGHT) {
         continue;
       }
-      const float left =
-          age < span ? age / span : std::pow(1.0f - (age - span) / stay, 2.0f);
       const Color color =
           fx.color() != 0 ? GetColor(fx.color()) : OwnColor(cast, fx);
-      const float bright = shine_ * left * static_cast<float>(color.a) /
-                           255.0f *
-                           static_cast<float>(std::max(fx.count(), 1u));
-      const auto channel = [bright](unsigned char c) {
-        return bright * static_cast<float>(c) / 255.0f;
-      };
       for (const ArtPlace& place : PlacesOf(cast, index, terrain)) {
-        const float away = Vector3Distance(place.at, camera.target);
-        found.emplace_back(
-            (cast.figure.you ? 4.0f : 1.0f) * bright / (4.0f + away),
-            PointLight{
-                .at = place.at,
-                .color = {channel(color.r), channel(color.g), channel(color.b)},
-                .reach = place.size});
+        add(fx, cast.clock - Seconds(fx.from_ms()), color, place,
+            cast.figure.you);
       }
     }
   }

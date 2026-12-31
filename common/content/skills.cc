@@ -97,8 +97,10 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
   return skill;
 }
 
-absl::Status CheckArt(std::string_view name, const skills::Look& look) {
-  for (const skills::Fx& art : look.art()) {
+absl::Status CheckArt(
+    std::string_view name,
+    const google::protobuf::RepeatedPtrField<skills::Fx>& arts) {
+  for (const skills::Fx& art : arts) {
     if (art.for_ms() == 0) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", name, " has an art that's over at once"));
@@ -111,6 +113,17 @@ absl::Status CheckArt(std::string_view name, const skills::Look& look) {
     }
   }
   return absl::OkStatus();
+}
+
+absl::Status CheckCelebration(std::string_view name,
+                              const skills::Celebration& celebration) {
+  for (const skills::Fx& art : celebration.art()) {
+    if (art.at() != skills::Fx::PLAYER && art.at() != skills::Fx::TARGET) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", name, " has an art at a place that it doesn't have"));
+    }
+  }
+  return CheckArt(name, celebration.art());
 }
 
 absl::Status CheckSpots(const skills::Skill& skill) {
@@ -271,7 +284,7 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                          "\" that isn't one of the glyphs"));
       }
     }
-    if (const absl::Status art = CheckArt(skill.name(), skill.look());
+    if (const absl::Status art = CheckArt(skill.name(), skill.look().art());
         !art.ok()) {
       return art;
     }
@@ -320,6 +333,14 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
           absl::StrCat("there's no skill ", id, " to fish with"));
     }
   }
+  for (const auto& [name, celebration] :
+       {std::pair{"new level", &file.new_level()},
+        std::pair{"finished quest", &file.quest_done()}}) {
+    if (const absl::Status art = CheckCelebration(name, *celebration);
+        !art.ok()) {
+      return art;
+    }
+  }
   absl::StatusOr<std::map<uint32_t, skills::Part>> parts = ById(file.parts());
   if (!parts.ok()) {
     return parts.status();
@@ -332,7 +353,7 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", part.name(), "'s id is past 255"));
     }
-    if (const absl::Status art = CheckArt(part.name(), part.look());
+    if (const absl::Status art = CheckArt(part.name(), part.look().art());
         !art.ok()) {
       return art;
     }
@@ -372,6 +393,8 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                     .parts = *std::move(parts),
                     .designs = std::move(designs),
                     .fishing = file.fishing(),
+                    .new_level = file.new_level(),
+                    .quest_done = file.quest_done(),
                     .made = std::move(made)};
 }
 

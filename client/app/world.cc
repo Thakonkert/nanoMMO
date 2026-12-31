@@ -529,6 +529,9 @@ void App::ShowBlows(Link& connection, const Figure* you) {
         renderer_.Jolt(std::min(0.4f + 1.2f * (share - kHeavy), 1.0f));
       }
     }
+    if (event.kind() == protocol::EVENT_LEVEL) {
+      renderer_.LeveledUp(event.player());
+    }
     ShowBlow(event);
   }
   combat_text_.Update(step_);

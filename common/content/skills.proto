@@ -291,6 +291,10 @@ message Fx {
     // Arc of air that leaves the blade, tilted by `angle`, and flies `size` meters
     // ahead. It dissolves over stay_ms.
     CRESCENT = 57;
+    // Wave that stands up all around, `up` tall, and rolls outward to `size` over
+    // for_ms and stay_ms, in three strokes that don't close into a ring. It
+    // carries `count` pieces on its crest.
+    SURGE = 58;
   }
   enum Piece {
     PETAL = 0;
@@ -493,6 +497,12 @@ message Beat {
   Cut back = 6;
 }
 
+// What is drawn around a figure at a milestone. With PLAYER, an art goes with the
+// figure, and with TARGET it stays where it began.
+message Celebration {
+  repeated Fx art = 1;
+}
+
 // Skills.skills ids, whose animations and effects play while fishing.
 message Fishing {
   uint32 cast = 1;
@@ -508,6 +518,10 @@ message Skills {
   repeated Part parts = 4;
   Fishing fishing = 5;
   repeated Beat beats = 6;
+  // Around a player at a new level.
+  Celebration new_level = 7;
+  // Around the NPC who takes a finished quest.
+  Celebration quest_done = 8;
 }
 
 message Emote {

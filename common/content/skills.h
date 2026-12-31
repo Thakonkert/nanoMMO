@@ -52,6 +52,8 @@ struct SkillTable {
   std::map<uint32_t, skills::Skill> designs;
   /// Animations of fishing. They don't go in the hotbar.
   skills::Fishing fishing;
+  skills::Celebration new_level;
+  skills::Celebration quest_done;
   /// Null in tables made by hand.
   std::shared_ptr<const MadeSkills> made;
 };

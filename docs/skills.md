@@ -350,7 +350,8 @@ A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schem
 The file also lists `starting`, the skills all players know from their first login, `attack`,
 the swing that starts in the first slot of the hotbar, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
 fishing takes the poses of ([Fishing](crafting.md#fishing)). Those four are poses alone, which the
-world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC teaches the ids its
+world starts as fishing goes on, and the hotbar leaves them out. `new_level` and `quest_done` have the
+arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the ids its
 `teaches` lists ([Learning skills](#learning-skills)).
 
 ### The effect

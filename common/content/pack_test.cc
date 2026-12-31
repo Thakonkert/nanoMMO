@@ -87,6 +87,12 @@ TEST(Pack, HoldsTheContentAsTheFolderHasIt) {
   EXPECT_NE(content->skills.fishing.wait(), 0u);
   EXPECT_EQ(packed->skills.fishing.SerializeAsString(),
             content->skills.fishing.SerializeAsString());
+  EXPECT_GT(content->skills.new_level.art_size(), 0);
+  EXPECT_EQ(packed->skills.new_level.SerializeAsString(),
+            content->skills.new_level.SerializeAsString());
+  EXPECT_GT(content->skills.quest_done.art_size(), 0);
+  EXPECT_EQ(packed->skills.quest_done.SerializeAsString(),
+            content->skills.quest_done.SerializeAsString());
   EXPECT_EQ(packed->world.SerializeAsString(),
             content->world.SerializeAsString());
   EXPECT_EQ(packed->guilds.SerializeAsString(),

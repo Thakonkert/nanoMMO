@@ -226,6 +226,41 @@ TEST_F(FxTest, SendsAWaveOutOnceWhenItSetsOff) {
   EXPECT_TRUE(fx->TakeShocks().empty());
 }
 
+TEST_F(FxTest, CelebratesAroundAFigureAndWhereItStood) {
+  const nanommo::Terrain terrain;
+  const Camera3D camera{.target = {0.0f, 0.0f, 0.0f}};
+  const absl::StatusOr<nanommo::SkillTable> skills = nanommo::ParseSkills(R"pb(
+    new_level {
+      art { kind: LIGHT for_ms: 100 stay_ms: 900 color: 0xFFD766FF size: 6 }
+      art { kind: SHOCK at: TARGET from_ms: 200 for_ms: 300 size: 4 }
+    }
+  )pb");
+  ASSERT_TRUE(skills.ok()) << skills.status();
+  Fx fx(*skills);
+  Figure player{.id = 7, .position = {1.0f, 0.0f, 0.0f}};
+  fx.Celebrate(skills->new_level, player);
+
+  player.position.x = 3.0f;
+  fx.Update({player}, 0.1f);
+  EXPECT_TRUE(fx.TakeShocks().empty());
+  std::vector<nanommo::PointLight> lights;
+  fx.Lights(camera, nanommo::Grounds(terrain), lights);
+  ASSERT_EQ(lights.size(), 1u);
+  EXPECT_FLOAT_EQ(lights[0].at.x, 3.0f);
+
+  fx.Update({player}, 0.15f);
+  const std::vector<Fx::Shock> shocks = fx.TakeShocks();
+  ASSERT_EQ(shocks.size(), 1u);
+  EXPECT_FLOAT_EQ(shocks[0].at.x, 1.0f);
+  EXPECT_FLOAT_EQ(shocks[0].reach, 4.0f);
+
+  fx.Update({player}, 1.0f);
+  EXPECT_TRUE(fx.TakeShocks().empty());
+  lights.clear();
+  fx.Lights(camera, nanommo::Grounds(terrain), lights);
+  EXPECT_TRUE(lights.empty());
+}
+
 TEST_F(FxTest, SendsNoMoreWavesInASwingThatOutlastsItsArt) {
   const std::unique_ptr<Fx> fx = Of(kNova);
   Figure player = Casting(1, 0.0f);
