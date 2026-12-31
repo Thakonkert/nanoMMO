@@ -352,7 +352,10 @@ uint32_t App::OfferHarvest(Link& connection, bool pressed) {
                   NameOf(found->second));
     return node->node;
   }
-  NameNode(connection, *node, !now_.layout.touch);
+  // In a fight the name would lie over the player and the foe.
+  if (target_ == 0 && target_player_ == 0) {
+    NameNode(connection, *node, !now_.layout.touch);
+  }
   if (pressed) {
     Harvest(connection, node->node);
   }

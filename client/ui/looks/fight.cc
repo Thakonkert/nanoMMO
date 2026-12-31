@@ -172,11 +172,10 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
   }
   const bool cooling = face.cooling > 0.0f && !face.waits;
   if (!cooling && (edge & IM_COL32_A_MASK) == 0) {
-    constexpr float kQuiet = 0.6f;
-    constexpr float kEmpty = 0.55f;
-    FadeSince(draw, drawn,
-              (face.icon == 0 ? kEmpty : 1.0f) *
-                  (kQuiet + (1.0f - kQuiet) * Stirred()));
+    // A quiet slot with a skill stays readable over cobbles and grass.
+    const float quiet = face.icon == 0 ? 0.25f : 0.88f;
+    const float busy = face.icon == 0 ? 0.55f : 1.0f;
+    FadeSince(draw, drawn, std::lerp(quiet, busy, Stirred()));
   }
 }
 

@@ -264,7 +264,7 @@ events have windows over the world as well.
   dash, the line is the flight time that is left.
 - Your health, your experience and the hotbar are hidden while you're dead, and the touch controls with them.
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
-  and come up again at once.
+  and come up again at once. A slot with a skill keeps 88% of its strength at rest and an empty one 25%.
 - The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone. Health is in
   two tones of blood, the lighter one along the upper part (`looks::BloodMeter`).
 - A skill that can be used has an ember light at the foot of its slot, or of its round button on a phone
