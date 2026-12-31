@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -53,6 +54,28 @@ class Grower {
            float marks = 0.0f) {
     Add(a, b, c, color, marks);
     Add(a, c, d, color, marks);
+  }
+
+  /// A leaf of a bush in two halves, `out` of which is up. It's lit by `round`,
+  /// and darker toward its foot, which the leaves above it shade.
+  void Leaf(Vector3 foot, Vector3 along, Vector3 out, float length,
+            Vector3 round, Color color, float marks) {
+    const Vector3 tip = Vector3Add(foot, Vector3Scale(along, length));
+    const Vector3 waist = Vector3Lerp(foot, tip, 0.45f);
+    const Vector3 side = Vector3Scale(
+        Vector3Normalize(Vector3CrossProduct(along, out)), 0.31f * length);
+    const auto corner = [&](Vector3 at, float shade) {
+      corners_.push_back({.at = at,
+                          .marks = marks + kLeaf,
+                          .normal = round,
+                          .color = ColorAlpha(color, shade)});
+    };
+    corner(foot, 0.68f);
+    corner(Vector3Add(waist, side), 0.92f);
+    corner(tip, 1.0f);
+    corner(foot, 0.62f);
+    corner(tip, 0.9f);
+    corner(Vector3Subtract(waist, side), 0.84f);
   }
 
   /// The places of the last quad's corners on a limb, in the order of Add().
@@ -407,6 +430,67 @@ void GrowThorns(Grower& grower, const world::Bush& bush) {
   }
 }
 
+/// A part of a bush, as an ellipsoid.
+struct Mound {
+  Vector3 at{};
+  Vector3 reach{};
+
+  /// 1 on its surface, for a place in the bush.
+  float Out(Vector3 place) const {
+    return Vector3Length(Vector3Divide(Vector3Subtract(place, at), reach));
+  }
+};
+
+// Leaves lie over each other as shingles do, from the top of a mound down, as
+// foliage.vert lays those of a tree.
+void AddLeavesOf(Grower& grower, std::span<const Mound> mounds,
+                 const Mound& mound, const world::Bush& bush) {
+  constexpr float kGolden = 2.399963f;
+  const float length = (grower.far() ? 0.5f : 0.3f) * grower.size();
+  const int leaves =
+      static_cast<int>((grower.far() ? 10.0f : 26.0f) * mound.reach.x *
+                       mound.reach.x / (length * length));
+  for (int k = 0; k < leaves; ++k) {
+    const float up =
+        std::lerp(1.0f, -0.4f, (static_cast<float>(k) + 0.5f) / leaves);
+    const Vector3 out =
+        Out(kGolden * static_cast<float>(k), std::sqrt(1.0f - up * up), up);
+    const Vector3 foot =
+        Vector3Add(mound.at, Vector3Scale(Vector3Multiply(out, mound.reach),
+                                          grower.Between(0.86f, 1.0f)));
+    const float spin = grower.Between(-0.9f, 0.9f);
+    const float lifted = grower.Between(0.3f, 0.8f);
+    const Vector3 stirred{grower.Between(-0.3f, 0.3f),
+                          grower.Between(-0.3f, 0.3f),
+                          grower.Between(-0.3f, 0.3f)};
+    const float shade = grower.Between(0.9f, 1.0f);
+    const float size = length * grower.Between(0.75f, 1.25f);
+    const bool blooms = grower.Between(0.0f, 1.0f) < bush.bloom();
+    if (std::ranges::any_of(mounds, [&](const Mound& other) {
+          return &other != &mound && other.Out(foot) < 0.85f;
+        })) {
+      continue;
+    }
+    const Vector3 level =
+        Vector3Normalize(Vector3CrossProduct(out, {0.03f, 1.0f, 0.05f}));
+    const Vector3 down = Vector3CrossProduct(out, level);
+    const Vector3 fall = Vector3Add(Vector3Scale(down, std::cos(spin)),
+                                    Vector3Scale(level, std::sin(spin)));
+    // Round the mound and the bush, with dice for how much light it catches.
+    const Vector3 round = Vector3Normalize(
+        Vector3Add(Vector3Add(out, stirred),
+                   Vector3Normalize(Vector3Subtract(foot, mounds.front().at))));
+    const Vector3 along =
+        Vector3Normalize(Vector3Add(fall, Vector3Scale(out, lifted)));
+    grower.Leaf(foot, along, out, size, round, Grey(shade), kTinted);
+    if (blooms) {
+      grower.Leaf(Vector3Add(foot, Vector3Scale(along, 0.5f * size)),
+                  Vector3Normalize(Vector3Add(fall, Vector3Scale(out, 1.5f))),
+                  out, 0.6f * size, round, Mixed(bush.berries(), shade), 0.0f);
+    }
+  }
+}
+
 void GrowBush(Grower& grower, const world::Bush& bush) {
   if (bush.bare()) {
     GrowThorns(grower, bush);
@@ -414,7 +498,7 @@ void GrowBush(Grower& grower, const world::Bush& bush) {
   }
   const float size = grower.size();
   const int lumps = grower.far() ? 2 : 4;
-  std::vector<std::pair<Vector3, Vector3>> grown;
+  std::vector<Mound> grown;
   for (int k = 0; k < lumps; ++k) {
     const float share = k == 0 ? 1.0f : grower.Between(0.5f, 0.76f);
     const Vector3 reach{0.62f * size * share, 0.5f * size * share,
@@ -422,45 +506,28 @@ void GrowBush(Grower& grower, const world::Bush& bush) {
     const float turn = 2.1f * static_cast<float>(k) + grower.Between(0, 1);
     const Vector3 at = k == 0 ? Vector3{0.0f, 0.5f * size, 0.0f}
                               : Out(turn, 0.52f * size, 0.72f * reach.y);
-    grower.Lump(at, reach, Grey(grower.Between(0.86f, 1.0f)), kTinted);
-    grown.emplace_back(at, reach);
+    // What shows between the leaves lies in their shade.
+    grower.Lump(at, Vector3Scale(reach, 0.8f), ColorAlpha(WHITE, 0.55f),
+                kTinted + kLeaf);
+    grown.push_back({.at = at, .reach = reach});
   }
-  // Leaves that stick out break up its outline.
-  const int leaves = (grower.far() ? 6 : 14) * (bush.bloom() > 0.0f ? 3 : 1);
-  for (const auto& [at, reach] : grown) {
-    for (int k = 0; k < leaves; ++k) {
-      const float up = grower.Between(0.0f, 0.95f);
-      const Vector3 out =
-          Out(2.4f * static_cast<float>(k) + grower.Between(0.0f, 0.9f),
-              std::sqrt(1.0f - up * up), up);
-      const auto on = [&](float share) {
-        return Vector3Add(at, Vector3Scale(Vector3Multiply(out, reach), share));
-      };
-      const Vector3 side = Vector3Scale(
-          Vector3Normalize(Vector3{-out.z, grower.Between(-0.5f, 0.5f), out.x}),
-          0.17f * reach.x);
-      const Vector3 root = on(0.82f);
-      const float light = grower.Between(0.78f, 1.0f);
-      const bool blooms = grower.Between(0.0f, 1.0f) < bush.bloom();
-      grower.Add(Vector3Subtract(root, side), Vector3Add(root, side),
-                 on(grower.Between(1.18f, 1.42f)),
-                 blooms ? Mixed(bush.berries(), light) : Grey(light),
-                 blooms ? 0.0f : kTinted);
-    }
+  for (const Mound& mound : grown) {
+    AddLeavesOf(grower, grown, mound, bush);
   }
   if (bush.berries() == 0) {
     return;
   }
-  const int berries = grower.far() ? 9 : 30;
-  const float big = grower.far() ? 0.075f : 0.05f;
+  const int berries = grower.far() ? 9 : 22;
+  const int sides = grower.far() ? 3 : 5;
+  const float big = (grower.far() ? 0.075f : 0.042f) * size;
   for (int k = 0; k < berries; ++k) {
-    const auto& [at, reach] = grown[k % grown.size()];
+    const Mound& mound = grown[k % grown.size()];
     const float up = grower.Between(-0.1f, 0.9f);
     const Vector3 out =
         Out(grower.Between(0.0f, kTurn), std::sqrt(1.0f - up * up), up);
-    const Vector3 on =
-        Vector3Add(at, Vector3Scale(Vector3Multiply(out, reach), 0.98f));
-    grower.Bud(on, big * size, 0.07f * size, 0.0f, 3,
+    const Vector3 on = Vector3Add(
+        mound.at, Vector3Scale(Vector3Multiply(out, mound.reach), 1.12f));
+    grower.Bud(on, big, 0.85f * big, grower.far() ? 0.0f : 0.85f * big, sides,
                Mixed(bush.berries(), grower.Between(0.85f, 1.1f)), kGlowing);
   }
 }

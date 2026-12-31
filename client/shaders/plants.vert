@@ -1,7 +1,8 @@
 #version 330
 // Stands a plant in its place, sways it in the wind and lights it.
 
-// The last is 1 for the color that the plant drew, plus 2 for one that glows.
+// The last is 1 for the color that the plant drew, plus 2 for one that glows,
+// plus 4 for a leaf of a bush.
 in vec4 vertexPosition;
 in vec3 vertexNormal;
 in vec4 vertexColor;
@@ -142,12 +143,20 @@ void main() {
   vec3 at = place.xyz + local;
 
   vec3 look = normalize(eye - at);
+  int marks = int(vertexPosition.w + 0.5);
+  bool tinted = (marks & 1) != 0;
+  bool glows = (marks & 2) != 0;
+  bool leaf = (marks & 4) != 0;
+  // How a leaf stands to the light, as foliage.vert has it.
+  vec3 key = normalize(0.6 * lightFrom + 0.35 * look + vec3(0.0, 1.0, 0.0));
+  float form = leaf ? dot(facing, key) + 0.2 : 1.0;
+  if (leaf) {
+    rise = vec3(1.18 * vertexColor.a * (1.0 + 0.12 * smoothstep(0.9, 0.94, form)));
+  }
   facing *= dot(facing, look) < 0.0 ? -1.0 : 1.0;
   // Thin leaves take some of the light that falls on the ground round them.
   facing = normalize(mix(facing, vec3(0.0, 1.0, 0.0), 0.35 * nature.y));
 
-  bool glows = vertexPosition.w > 1.5;
-  bool tinted = mod(vertexPosition.w, 2.0) > 0.5;
   vec3 albedo = vertexColor.rgb * (tinted ? Unpacked(own.z) : vec3(1.0));
   albedo *= 0.92 + 0.16 * fract(own.y * 13.0);
   if (snowed.a > 0.0 && !glows) {
@@ -214,7 +223,8 @@ void main() {
   // What glows keeps the color it has, and the rest is one mass.
   mass = vec4(albedo * (1.0 - 0.22 * wetness), glows ? -1.0 : 2.0);
   // Without the facing for leaves, which turn to the eye and would change tone.
-  lightly = shade * (nature.y > 0.0
+  lightly = shade * smoothstep(-0.02, 0.02, form) *
+            (nature.y > 0.0
                          ? 1.0
                          : smoothstep(-0.35, 0.05, dot(facing, toward)));
 }

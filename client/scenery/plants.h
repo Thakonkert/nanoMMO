@@ -13,9 +13,10 @@ namespace nanommo {
 /// Three make a triangle, seen from both sides.
 struct PlantCorner {
   Vector3 at{};
-  /// Added up from kTinted and kGlowing.
+  /// Added up from kTinted, kGlowing and kLeaf.
   float marks = 0.0f;
   Vector3 normal{};
+  /// Of a leaf, the alpha is a shade that the inks leave alone.
   Color color{};
   /// From BarkGrain(), or 0 for what isn't bark.
   Vector2 grain{};
@@ -25,6 +26,9 @@ struct PlantCorner {
 inline constexpr float kTinted = 1.0f;
 /// It gives off the plant's glow.
 inline constexpr float kGlowing = 2.0f;
+/// It's lit as the leaves of a crown are, by a normal that points out of the
+/// bush.
+inline constexpr float kLeaf = 4.0f;
 
 /// At the middle of its size, with its foot at the origin. From afar it makes
 /// do with a few triangles.
