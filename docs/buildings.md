@@ -186,8 +186,42 @@ A phone and a browser have about half of these distances, as they have for the `
 `LandScene::DrawGlass` draws the near panes after what's solid, square by square from the far to the near.
 
 The lamps in the rooms burn by day too, at half of their strength at night (`kIndoors` in `world.frag`).
-[Lamplight](#lamplight) marks what's indoors with a share of light below 0, which also keeps the low sun and
-the wet of the rain off the walls and the floor of a room.
+[Lamplight](#lamplight) marks what's indoors with a share of light below 0, which also keeps the low sun, the
+wet of the rain and the grit of the ground (`FlatGround` in `flat.glsl`) off the walls and the floor of a room.
+
+### Furniture
+
+The ground floor of a house is furnished for its trade, by the `sign` in the content. A house without a sign is a
+home, and its seed picks a bedroom, a kitchen or a study.
+
+![The bookshop, the inn, the armory and a home, with their front walls cut away](screens/furniture.webp)
+
+| `sign` | What stands in the room |
+|---|---|
+| `TRADE_BOOK` | Shelves of books along three walls, a table with piles of books and an open one |
+| `TRADE_SWORD` | Racks with swords under shields, a counter, a chest |
+| `TRADE_POTION` | Shelves of bottles, a counter, a barrel |
+| `TRADE_TANKARD` | A bar with mugs between barrels, tables with stools |
+| `TRADE_SACK` | Shelves of jars and plates, a counter, barrels and sacks |
+| `TRADE_LOAF` | Shelves and a counter with loaves, sacks of flour |
+| `TRADE_FISH` | A counter with fish, barrels |
+| `TRADE_BOOT` | Shelves of boots, a table with stools, a chest |
+| `TRADE_HAMMER` | An anvil on a stump, a rack of hammers, a chest and barrels |
+| None | A bed, or a kitchen table, or shelves of books beside a table |
+
+`FurnitureOf` (`common/content/furniture.cc`) has a list of pieces for each trade, in the order of their claim to the
+floor. A piece names its wall and how far along it stands, which makes one list fit rooms from 4 to 6.6 m wide.
+
+- The lists say near and far in place of left and right, for the side with the door and the one away from it. A
+  room is a mirror image of its list when the door is on the other side.
+- A piece at a side wall slides past what already stands in its corner. One that is still in the way of another
+  piece is left out, as it is when it would stand in the door or within 0.9 m of the middle of the room.
+- The server and the clients work out the same list. `PlanOf` makes a collider of each piece except the rug, and
+  bodies walk around it, stand on it after a jump and see over it.
+
+`AddFurniture` (`client/scenery/furniture.cc`) draws the pieces, and `client/scenery/wares.cc` what lies on them.
+The windows are known to the client alone. A shelf or a rack that would stand before one ends under its sill, with
+goods on top. The boards take the color of the beams, while rugs, blankets and shields take the color of the door.
 
 ### Doors
 

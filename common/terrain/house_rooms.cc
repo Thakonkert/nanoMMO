@@ -25,6 +25,19 @@ constexpr float kDeep = 3.0f;
 
 }  // namespace
 
+std::pair<float, float> Furniture::Half() const {
+  const bool across = wall == Wall::kFront || wall == Wall::kBack;
+  return across ? std::pair{half_wide, half_deep}
+                : std::pair{half_deep, half_wide};
+}
+
+bool Furniture::Overlaps(const Furniture& other) const {
+  const auto [half_x, half_z] = Half();
+  const auto [other_x, other_z] = other.Half();
+  return std::abs(across - other.across) < half_x + other_x &&
+         std::abs(ahead - other.ahead) < half_z + other_z;
+}
+
 std::pair<float, float> HouseRoom::From(float at_x, float at_z) const {
   const float dx = at_x - x;
   const float dz = at_z - z;
@@ -110,6 +123,22 @@ StoreyPlan PlanOf(const HouseRoom& room, const GroundHeight& ground) {
   wall(room.door + gap, half_x, face - kThick, face, low, ceiling, false);
   wall(room.door - gap, room.door + gap, face - kThick, face,
        room.level + room.lintel, ceiling, false);
+  for (const Furniture& piece : room.furniture) {
+    if (piece.high <= Storeys::kKnee) {
+      continue;
+    }
+    const auto [x, z] = room.At(piece.across, piece.ahead);
+    const auto [half_across, half_ahead] = piece.Half();
+    plan.solids.push_back({.x = x,
+                           .z = z,
+                           .half_x = half_across,
+                           .half_z = half_ahead,
+                           .low = room.level,
+                           .high = room.level + piece.high,
+                           .whole = true,
+                           .open = true,
+                           .along = along});
+  }
   // The storeys above and the roof, up to the highest ridge.
   const float top = room.level - room.floor + room.top;
   wall(-half_x, half_x, back, face, ceiling, top, false);
