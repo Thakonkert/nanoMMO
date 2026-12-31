@@ -76,6 +76,7 @@ struct Windows {
 
   Menu::Choice BuildMenu(Link& connection, const protocol::Input& sent,
                          const std::vector<Figure>& figures,
+                         const Content& content,
                          const protocol::Inventory& shown, Settings& settings,
                          bool* reset_hotbar, Hotbar& hotbar,
                          const Input& input);

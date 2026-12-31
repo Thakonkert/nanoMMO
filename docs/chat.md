@@ -16,11 +16,13 @@ name. While the field is open the game keys are off.
 - Server lines without a name, such as that warning, a refusal or guild news, are sentences the
   client translates into the player's language, with names as players gave them (see
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
-- A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set
-  on its `Chat`. The chat shows it in red in the All and Server tabs, as well as in the events
-  window, where loot and what a full bag left behind stay while that window is open. The client drops a
-  refusal that repeats one of the last ten seconds, unless another kind of line has come between them
-  (`RepeatsRefusal`), since a key held at a rock without a pickaxe asks again and again.
+- A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set on its
+  `Chat`. The chat shows it in red in the All and Server tabs for ten seconds (`Lapsed`), and the events
+  window shows it in its place while the chat is closed. The full-screen menu covers both and has the newest
+  refusal under its page, such as one for the name of a player who doesn't exist. Loot and what a full bag
+  left behind go to the events window while that is open. The client drops a refusal that repeats one of the
+  last ten seconds, unless another kind of line has come between them (`RepeatsRefusal`), since a key held at
+  a rock without a pickaxe asks again and again.
 - The client keeps the last hundred lines. The server prints the lines and counts them, said,
   whispered, nearby, rolled and refused, in `nanommo_chat_lines_total`, which the dashboard shows per minute.
 
