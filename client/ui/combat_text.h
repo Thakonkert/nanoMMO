@@ -78,8 +78,9 @@ class CombatText {
   uint32_t theirs_ = 0;
 };
 
+/// `shown` is the opacity of all of them, [0, 1].
 void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
-                    const Camera3D& camera);
+                    const Camera3D& camera, float shown);
 
 }  // namespace nanommo
 

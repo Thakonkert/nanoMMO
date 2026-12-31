@@ -256,7 +256,8 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
     DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera(),
                 target ? layout.target_frame : Box());
   }
-  DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
+  DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera(),
+                 death_screen_.numbers());
   DrawDropNames(
       renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
       now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,

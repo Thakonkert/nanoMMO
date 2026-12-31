@@ -253,7 +253,10 @@ void CombatText::Update(float seconds) {
 }
 
 void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
-                    const Camera3D& camera) {
+                    const Camera3D& camera, float shown) {
+  if (shown <= 0.0f) {
+    return;
+  }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
@@ -266,7 +269,8 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
     if (figure == figures.end()) {
       continue;
     }
-    const PopupPose pose = PoseOf(popup);
+    PopupPose pose = PoseOf(popup);
+    pose.shown *= shown;
     // They're beside a monster, clear of its frame at the top.
     const bool yours = popup.hit;
     const float tall = Above(*figure);

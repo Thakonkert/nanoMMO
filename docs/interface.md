@@ -329,8 +329,9 @@ events have windows over the world as well.
   them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
 - The death screen (`client/ui/death_screen.cc`) says under the title what killed the player, and darkens the
-  world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The Respawn button and
-  a tip show at the end of them.
+  world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The numbers of the last
+  hits fade in half a second, before they'd lie across the title. The Respawn button and a tip show at the end of
+  the slow motion.
 
 ![The health over the hotbar and the experience along the foot of the screen, with a mark for each tenth of the level](screens/experience-bar.webp)
 
