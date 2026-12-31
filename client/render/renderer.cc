@@ -88,6 +88,7 @@ constexpr float kDropReach = 0.7f;
 // Meters. The nearest drops alone cast shadows.
 constexpr float kDropsFar = 45.0f;
 constexpr float kDropShades = 9.0f;
+constexpr float kScrollShades = 20.0f;
 // In meters, how far down a swimmer shows a third as well as at the surface, in
 // water and in lava or ooze.
 constexpr float kWaterClear = 2.6f;
@@ -411,6 +412,7 @@ void Renderer::Dress() {
   drop_models_ = std::make_unique<DropModels>(
       content_.items, [this](uint32_t item) { return FacesOf(item); },
       cube_shader_);
+  scrolls_ = std::make_unique<QuestScrolls>(cube_shader_);
 }
 
 const rig::Rig& Renderer::RigOf(const monsters::Body& body) const {
@@ -1087,6 +1089,14 @@ void Renderer::DrawShadowMap(const RenderFrame& frame) const {
                             Vector3Distance(at, camera_.target) < kDropShades;
                    })
             .draws;
+    work_.shadow_draws +=
+        scrolls_
+            ->Draw(ScrollsOver(figures_, clock_),
+                   [&](Vector3 at) {
+                     return map.Covers(at, QuestScrolls::kReach) &&
+                            Vector3Distance(at, camera_.target) < kScrollShades;
+                   })
+            .draws;
   }
   if (parts_.effects) {
     fx_->DrawSolid(Billows::Pass::kShadow);
@@ -1687,9 +1697,28 @@ void Renderer::DrawDrops(const RenderFrame& frame) const {
              Vector3Distance(at, camera_.position) < kDropsFar &&
              frame.InView(at, kDropReach);
     };
-    for (const DropModels::Work& work :
+    for (const MeshPass::Work& work :
          {drop_models_->Draw(drops_, shown),
           drop_models_->DrawGlints(drops_, frame.camera, shown)}) {
+      frame.Count(work.draws, work.triangles);
+    }
+  });
+}
+
+void Renderer::DrawScrolls(const RenderFrame& frame) const {
+  const std::vector<QuestScroll> scrolls = ScrollsOver(figures_, clock_);
+  if (scrolls.empty()) {
+    return;
+  }
+  ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
+    const auto shown = [&](Vector3 at) {
+      return Stands(land, at) &&
+             Vector3Distance(at, camera_.position) < kScrollsFar &&
+             frame.InView(at, 2.0f * QuestScrolls::kReach);
+    };
+    for (const MeshPass::Work& work :
+         {scrolls_->Draw(scrolls, shown),
+          scrolls_->DrawGlints(scrolls, frame.camera, shown)}) {
       frame.Count(work.draws, work.triangles);
     }
   });
@@ -1831,6 +1860,7 @@ void Renderer::DrawOpaque(const RenderFrame& frame) const {
   }
   if (parts_.props) {
     DrawDrops(frame);
+    DrawScrolls(frame);
   }
   if (!lands_.empty() && parts_.effects) {
     fx_->DrawSolid();

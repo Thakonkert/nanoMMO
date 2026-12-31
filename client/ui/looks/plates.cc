@@ -26,7 +26,6 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
-#include "client/ui/looks/scroll.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
@@ -381,16 +380,6 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       const float side = Ui(30.0f);
       CarvedOver(draw, "chat", {at.x, mark - side * 0.62f}, side,
                  {.body = Faded(kOchre, plate.shown), .cut = block}, Ui(3.4f));
-    } else if (figure.npc && figure.mark != 0) {
-      const float ahead = Vector3DotProduct(
-          Vector3Subtract(figure.position, camera.position), forward);
-      // Each sways at a different moment.
-      const float seconds_on =
-          static_cast<float>(std::fmod(ImGui::GetTime(), 3600.0)) +
-          2.1f * static_cast<float>(figure.id % 16);
-      DrawScroll(draw, {at.x, mark - Ui(7.0f)},
-                 Ui(1.15f) * std::clamp(16.0f / ahead, 0.7f, 1.15f),
-                 figure.mark, seconds_on, plate.shown);
     }
   }
 }

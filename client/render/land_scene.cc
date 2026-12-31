@@ -19,6 +19,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/figures/quest_scrolls.h"
 #include "client/render/glow.h"
 #include "client/render/rock_cut.h"
 #include "client/render/shadows.h"
@@ -1526,6 +1527,12 @@ void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
   for (const Figure& figure : figures) {
     if (territory_.Has(figure.position.x, figure.position.z)) {
       AddBlaze(figure, surface, fires);
+    }
+  }
+  for (const QuestScroll& scroll : ScrollsOver(figures, frame.clock)) {
+    if (!scroll.open && territory_.Has(scroll.at.x, scroll.at.z) &&
+        Vector3Distance(scroll.at, frame.camera.position) < kScrollsFar) {
+      fires.AddRing(FireAround(scroll));
     }
   }
   fires.Draw(frame.atmosphere);

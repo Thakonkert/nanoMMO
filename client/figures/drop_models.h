@@ -11,7 +11,9 @@
 #include <raylib.h>
 
 #include "client/figures/characters.h"
+#include "client/figures/glint.h"
 #include "client/figures/lying_drops.h"
+#include "client/render/mesh_pass.h"
 #include "client/render/triangles.h"
 #include "common/content/items.h"
 
@@ -52,15 +54,11 @@ class DropModels {
   DropModels(const DropModels&) = delete;
   DropModels& operator=(const DropModels&) = delete;
 
-  struct Work {
-    int draws = 0;
-    int triangles = 0;
-  };
-  Work Draw(const std::vector<LyingDrop>& drops, const Filter& shown) const;
+  MeshPass::Work Draw(const std::vector<LyingDrop>& drops,
+                      const Filter& shown) const;
 
-  /// The stars that run over them, turned to the camera.
-  Work DrawGlints(const std::vector<LyingDrop>& drops, const Camera3D& camera,
-                  const Filter& shown) const;
+  MeshPass::Work DrawGlints(const std::vector<LyingDrop>& drops,
+                            const Camera3D& camera, const Filter& shown) const;
 
   /// Height of its top over the ground, in meters.
   float TopOf(const LyingDrop& drop) const;
@@ -80,17 +78,11 @@ class DropModels {
 
   const Shape& Of(const LyingDrop& drop) const;
   static Matrix At(const LyingDrop& drop, const Shape& shape);
-  void Begin() const;
-  void Place(const Matrix& at) const;
-  void Light(float emission) const;
-  void End() const;
 
   ItemTable items_;
   FacesOf faces_;
-  Shader shader_;
-  int emission_;
-  int rimmed_;
-  Mesh star_{};
+  MeshPass::Program program_;
+  Glint glint_;
   mutable std::map<Key, Shape> shapes_;
 };
 

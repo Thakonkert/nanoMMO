@@ -386,6 +386,7 @@ and a color.
 | Fireplaces of a castle (`AddFireplace`) | 2.7 m in the great hall, 1.5 to 1.6 m in other rooms | 1.1 m, and 0.5 to 0.6 m |
 | Lights of a ruin | 0.4 m | 0, which ends in a point |
 | Figures that burn (`AddBlaze`) | 0.34 to 1.5 m on a player | 0.09 to 0.42 m |
+| The ring around a [quest's scroll](quests.md#taking-and-turning-in) (`AddRing`) | 0.13 to 0.3 m away from the scroll | 0.36 m to the side and 0.25 m up |
 
 - A fire is a strip that turns to the camera. Its alpha falls from 1 at the foot to 0.1 at the top, and noise
   that rises at 2.2 m/s eats away more of it where the alpha is low, which parts the top into tongues.
