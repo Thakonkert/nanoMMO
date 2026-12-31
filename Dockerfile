@@ -279,10 +279,11 @@ RUN pip install --no-cache-dir clang-format==18.1.3 cpplint==2.0.2
 # The folder name becomes the prefix of cpplint's header guards, as in NANOMMO_SERVER_TICK_H_.
 WORKDIR /nanommo
 COPY . .
-# Check the translations and the website shop against the game's content.
+# Check the layers, and the translations and the website shop against the game's content.
 RUN find server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema machine-learning tools/sounds tools/bench/client tools/bench/spiders -name '*.cc' -o -name '*.h' \
  | xargs clang-format --dry-run --Werror \
  && cpplint --root=.. --recursive --quiet server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema machine-learning tools/sounds tools/bench/client tools/bench/spiders \
+ && python3 scripts/layers.py \
  && python3 scripts/po.py check \
  && python3 scripts/shop_test.py \
  && python3 scripts/shop.py

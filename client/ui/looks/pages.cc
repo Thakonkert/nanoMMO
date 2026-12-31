@@ -13,7 +13,7 @@
 #include <raylib.h>
 #include "absl/strings/str_cat.h"
 
-#include "client/figures/item_previews.h"
+#include "client/ui/item_previews.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"

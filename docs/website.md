@@ -27,7 +27,7 @@ from `web/public`, which lets it work without the internet.
 | `css/drawn.css` | The cut edges, the strokes and the icons, as SVG in custom properties | `scripts/website.py`, which reads the icons from `client/ui/looks/icons.cc` |
 | `images/wood.webp` | A tile of the wood, 1024 by 768 points | `scripts/website.py`, with the numbers of `client/shaders/slab.frag` |
 | `images/town.webp`, `images/town-tall.webp` | The login scene, the tall one for phones | The renderer of the client, without the snow and the stars of the season |
-| `images/items/<id>.webp` | The items of the shop, 192 pixels wide | `ItemPreviews` of the client (`client/figures/item_previews.h`) |
+| `images/items/<id>.webp` | The items of the shop, 192 pixels wide | `ItemPreviews` of the client (`client/ui/item_previews.h`) |
 | `images/logo.svg` | [The logo](interface.md#the-logo) | `scripts/logo.py`, as `docs/assets/logo-letters.svg` |
 | `fonts/` | Grenze Gotisch and Commissioner | `client/assets/fonts`, as WOFF2 |
 

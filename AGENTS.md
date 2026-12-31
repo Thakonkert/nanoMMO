@@ -59,6 +59,8 @@ docker build --target docs --output site .  # the docs site, which fails on a br
   `BucketFor` (`server/net/clients.cc`), and both go on the page about [anti-cheat](docs/anti-cheat.md).
 - `World` has the rules of the game and knows neither clients nor storage. The client runs the same class when a
   player is offline, which is why a rule belongs there and not in `server/net/`.
+- `server/world/` leaves out the network and the storage, and `client/figures/` and `client/scenery/` leave out the
+  interface. `scripts/layers.py` has the whole table, and the lint stage runs it ([Layers](docs/checks.md#layers)).
 - One thread runs the sockets and the 20 ticks a second. A call that blocks, such as a query to MySQL, goes
   through `StorageThread`.
 - The server and the clients build the same terrain from a seed, to the last bit. Code in `common/terrain/` avoids

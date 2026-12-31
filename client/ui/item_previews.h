@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_FIGURES_ITEM_PREVIEWS_H_
-#define NANOMMO_CLIENT_FIGURES_ITEM_PREVIEWS_H_
+#ifndef NANOMMO_CLIENT_UI_ITEM_PREVIEWS_H_
+#define NANOMMO_CLIENT_UI_ITEM_PREVIEWS_H_
 
 #include <cstdint>
 #include <map>
@@ -83,4 +83,4 @@ class ItemPreviews {
 
 }  // namespace nanommo
 
-#endif  // NANOMMO_CLIENT_FIGURES_ITEM_PREVIEWS_H_
+#endif  // NANOMMO_CLIENT_UI_ITEM_PREVIEWS_H_
