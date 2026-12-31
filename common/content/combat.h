@@ -15,6 +15,10 @@ absl::StatusOr<combat::Combat> ParseCombat(std::string_view text);
 /// attacker, in percentage points.
 float CriticalChance(const combat::Critical& rules, int added);
 
+/// Chance that a blow misses, [0, 1]. `accuracy` is STAT_ACCURACY of the
+/// attacker and `dodge` STAT_DODGE of the target, in percentage points.
+float MissChance(const combat::Miss& rules, int accuracy, int dodge);
+
 /// Rounded, at least `damage`.
 int CriticalDamage(const combat::Critical& rules, int damage);
 

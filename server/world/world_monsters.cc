@@ -333,6 +333,14 @@ void World::Hit(Monster& monster) {
           monster.reach + ground().At(At(player)).Inset(At(player)))) {
     return;
   }
+  if (!player.Unharmed() &&
+      RollMiss(scene_.content().combat.miss(), monster.accuracy,
+               player.stats.dodge, scene_.rng())) {
+    Event& missed = scene_.Record(Event::Kind::kHurt, found->first, player);
+    missed.monster = monster.kind;
+    missed.result = protocol::HIT_MISSED;
+    return;
+  }
   Strike(found->first, player, monster, monster.damage, monster.low);
 }
 

@@ -5,6 +5,7 @@ package nanommo.combat;
 // data/combat.txtpb. Rolled by the servers for each blow and target.
 message Combat {
   Critical critical = 1;
+  Miss miss = 2;
 }
 
 // Of the blows of players.
@@ -15,4 +16,12 @@ message Critical {
   uint32 most = 2;
   // Multiple of the damage of the blow.
   float damage = 3;
+}
+
+// Of the blows of players and the plain blows of monsters. Percent.
+message Miss {
+  uint32 chance = 1;
+  // Limits with the accuracy of the attacker and the dodge of the target.
+  uint32 least = 2;
+  uint32 most = 3;
 }

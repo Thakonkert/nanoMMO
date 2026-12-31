@@ -130,7 +130,7 @@ home, or the leash alone for a boss. A kick that knocks it out of sight therefor
 forget them, and a horse that has roamed 12 m from home still turns on whoever hits it there. Hurt from
 further away, it stops walking and rests. On a tie it keeps its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
 Wildcat runs at 5.8 m/s, faster than a player. It swings once within its `reach`, for its
-`damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
+`damage` less the armour of the target, down to one, and [misses](combat.md) now and then. Monsters after players keep 0.7 of their mean
 reach between them, or less in a large pack (`World::Spread`), moved aside by 0.25 m a tick at most,
 and one already swinging slides round its target within reach, which rings a player with attackers as far as room allows.
 A boss keeps its place. A monster whose target runs off or dies wanders
@@ -349,7 +349,7 @@ aren't shaped as a person are in `data/monsters.txtpb`, whose schema is `common/
 |---|---|---|
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `monster <id>` ([Translations](translations.md)) |
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
-| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](movement.md#jumping-over-a-blow)) |
+| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](movement.md#jumping-over-a-blow)). `accuracy` and `dodge` are percentage points on the chance of a [miss](combat.md#stats) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
 | `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body), `barrier` (a [ring of glass](factions.md#barriers) as wide as the `girth` of its fight) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md), or with `bones` as a skeleton on ten), the degrees that its back is bent by (`hunch`, `Hunched` in `client/figures/rig.cc`), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows ([Skills](#skills)) |

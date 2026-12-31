@@ -1,26 +1,66 @@
 # Combat rolls
 
-The blows of players roll for a critical hit, which does half as much damage again.
+The server rolls once per blow and target, which decides between a miss, a critical hit and a normal one (`RollBlow` in
+`server/world/rolls.h`, called by `World::Land`). A skill with six blows rolls six times, and an area skill can miss one
+monster and hit the one beside it.
 
-| Critical hit | Default | Field in `data/combat.txtpb` |
+```
+ 0%        chance to miss      + chance of a critical hit               100%
+  |-- miss --|-- critical hit --|--------------- hit ----------------------|
+```
+
+| | Without items | Lowest | Highest | Effect |
+|---|---|---|---|---|
+| Miss | 5% | 0% | 40% | No damage, push, throw, burn or chill |
+| Critical hit | 5% | 0% | 30% | 1.5 times the damage of the blow, rounded |
+
+A critical hit adds 2.5% to the damage of a player on average at a chance of 5%, and 15% at 30%.
+
+## Stats
+
+The stats are percentage points. They come from worn items, their rolls and potions, as damage, health and armor do, and
+the Character page of the menu shows their sums.
+
+| Stat | Changes | Items |
 |---|---|---|
-| Chance | 5% | `chance` |
-| Highest chance with items | 30% | `most` |
-| Damage | 1.5 times the damage of the blow, rounded | `damage` |
+| `STAT_CRITICAL` | Adds to the chance of a critical hit | Sabre 5 |
+| `STAT_ACCURACY` | Lowers the chance that the blows of the player miss | Spear 5 |
+| `STAT_DODGE` | Raises the chance that blows at the player miss | Leather Boots 2, Black Hooded Jacket 3 |
 
-- The server rolls once per blow and target (`RollBlow` in `server/world/rolls.h`, called by `World::Land`). A skill with
-  six blows rolls six times, and an area skill rolls for each target.
-- `STAT_CRITICAL` of worn items, their rolls and potions adds percentage points to the chance
-  (`CriticalChance` in `common/content/combat.h`). The [Sabre](items.md) adds 5.
-- Players land critical hits on monsters, bosses, barriers and other players, in duels, guild wars and Campus Martius.
-  Monsters don't land critical hits.
-- The damage over time of a burn doesn't roll.
-- A critical hit adds 2.5% to the damage of a player on average at a chance of 5%, and 15% at 30%.
-- A world without combat rules, as in most tests, has a chance of 0 and draws no random number.
+A monster has `accuracy` and `dodge` in its `fight` ([The monsters file](monsters.md)). The Wildcat has 3 and 10, which
+makes 15% of the blows at it miss, and the Mossback Tortoise a dodge of −5, which takes the 5% away. The rest have
+0 and 0.
 
-The event of the blow carries the outcome (`Event.result`), and the client draws the number of a critical hit larger and
-in orange ([Combat text](networking.md#what-happens-near-you)). The Character page of the menu shows the chance with
-the worn items, by the same function as the server.
+```
+chance to miss = clamp(chance + dodge of the target − accuracy of the attacker, least, most)
+```
+
+## Which blows roll
+
+| Blow | Misses | Critical hits |
+|---|---|---|
+| Weapon or skill of a player at a monster, a boss or a player | Yes | Yes |
+| The same at a barrier in Campus Martius | No | Yes |
+| Plain blow of a monster | Yes | No |
+| Skill of a monster or a boss, which a player can walk out of | No | No |
+| Bolt of a stone tower or a barrier | No | No |
+| Burn, second by second | No | No |
+
+- Duels, guild wars and Campus Martius have both, with the dodge of the player who is struck.
+- A monster that was missed turns to the attacker as after a hit, with a threat of 1.
+- A miss doesn't interrupt the player it was aimed at, or take them off their mount.
+- A world without combat rules, as in most tests, has chances of 0 and draws no random number.
+
+## In the client
+
+The event of a blow carries the outcome (`Event.result`), with an amount of 0 for a miss. The numbers and the word are
+described in [What happens near you](networking.md#what-happens-near-you).
+
+The client predicts whom a blow strikes for the hit stop, the flash and the sound. The event arrives
+before the hit frame is drawn, by the delay of the
+[interpolation](networking.md#everyone-else-a-moment-in-the-past), and `Misses` in
+`client/figures/misses.h` keeps it for up to 0.5 s and takes the target out of the contact. A blow
+without a target left sounds like a swing through the air.
 
 ## The combat file
 
@@ -38,4 +78,5 @@ client read it. It is part of [the content pack](content.md#the-content-pack) an
 --8<-- "data/combat.txtpb"
 ```
 
-`ParseCombat` refuses a `chance` above `most`, a `most` above 100 and a `damage` below 1.
+`ParseCombat` refuses chances outside of their limits, a highest chance of a miss and of a critical hit that add up to
+more than 100, and a `damage` below 1.

@@ -204,6 +204,8 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
   large(absl::StrCat("+", worth.health), Tr("health from gear"));
   large(absl::StrFormat("%.0f%%", 100.0f * worth.critical),
         Tr("chance of a critical hit"));
+  large(absl::StrFormat("%+d%%", worth.accuracy), Tr("accuracy"));
+  large(absl::StrFormat("%+d%%", worth.dodge), Tr("dodge"));
   large(tenth(worth.runs), worth.rides ? Tr("meters a second, riding")
                                        : Tr("meters a second, running"));
 

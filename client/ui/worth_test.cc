@@ -77,6 +77,21 @@ TEST(Worth, AddsItemsToTheChanceOfACriticalHit) {
   EXPECT_FLOAT_EQ(Of(bag).critical, nanommo::CriticalChance(rules, 7));
 }
 
+TEST(Worth, AddsAccuracyAndDodge) {
+  nanommo::protocol::Inventory bag;
+  nanommo::items::Stack& tunic =
+      (*bag.mutable_worn())[nanommo::items::SLOT_BODY];
+  tunic.set_item(kTunic);
+  for (const auto stat :
+       {nanommo::items::STAT_ACCURACY, nanommo::items::STAT_DODGE}) {
+    nanommo::items::Modifier* roll = tunic.add_rolls();
+    roll->set_stat(stat);
+    roll->set_amount(stat == nanommo::items::STAT_DODGE ? 3 : 4);
+  }
+  EXPECT_EQ(Of(bag).accuracy, 4);
+  EXPECT_EQ(Of(bag).dodge, 3);
+}
+
 TEST(Worth, RunsAsFastAsTheHorse) {
   nanommo::protocol::Inventory bag;
   Wear(bag, nanommo::items::SLOT_MOUNT, kHorse);

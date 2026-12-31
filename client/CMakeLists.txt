@@ -55,6 +55,7 @@ add_library(nanommo_client_core
   figures/legs.cc
   figures/limbs.cc
   figures/lying_drops.cc
+  figures/misses.cc
   figures/moon.cc
   figures/mounts.cc
   figures/moves.cc
@@ -688,6 +689,7 @@ add_executable(nanommo_client_tests
   figures/lazy_characters_test.cc
   figures/limbs_test.cc
   figures/lying_drops_test.cc
+  figures/misses_test.cc
   figures/moves_test.cc
   figures/outfits_test.cc
   figures/plumes_test.cc

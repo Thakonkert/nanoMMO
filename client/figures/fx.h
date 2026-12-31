@@ -22,6 +22,7 @@
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/flits.h"
+#include "client/figures/misses.h"
 #include "client/figures/pieces.h"
 #include "client/figures/streaks.h"
 #include "client/figures/strokes.h"
@@ -150,6 +151,11 @@ class Fx {
   std::vector<Shock> TakeShocks() { return std::exchange(shocks_, {}); }
 
   /// Hit frames reached since the last call.
+  /// A blow without a hit effect, for its Contact to come.
+  void Miss(uint32_t player, uint32_t target, bool monster) {
+    misses_.Add(player, target, monster);
+  }
+
   std::vector<Contact> TakeContacts() { return std::exchange(contacts_, {}); }
 
   std::size_t casts() const { return casts_.size(); }
@@ -287,6 +293,7 @@ class Fx {
   Billows billows_;
   std::vector<Shock> shocks_;
   std::vector<Contact> contacts_;
+  Misses misses_;
   /// How strong the lights are, weaker by day.
   float shine_ = 1.0f;
   mutable Instances ghosts_;

@@ -137,6 +137,24 @@ TEST(CombatText, TellsYourCriticalHitsFromTheOthers) {
   EXPECT_FALSE(text.popups()[3].hit);
 }
 
+TEST(CombatText, WritesAWordForAMiss) {
+  nanommo::CombatText text;
+  nanommo::protocol::Event missed =
+      Happened(nanommo::protocol::EVENT_HIT, 1, 0, 7);
+  missed.set_result(nanommo::protocol::HIT_MISSED);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 20, 7), 1);
+  text.Add(missed, 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 20, 7), 1);
+  missed.set_kind(nanommo::protocol::EVENT_HURT);
+  text.Add(missed, 1);
+  ASSERT_EQ(text.popups().size(), 4u);
+  EXPECT_EQ(text.popups()[1].text, "Miss");
+  EXPECT_TRUE(text.popups()[1].hit);
+  EXPECT_EQ(text.popups()[2].heavy, 0.0f);
+  EXPECT_EQ(text.popups()[3].text, "Miss");
+  EXPECT_FALSE(text.popups()[3].monster);
+}
+
 TEST(CombatText, PopsACriticalHitBeforeItRises) {
   nanommo::Popup hit{
       .text = "30", .hit = true, .result = nanommo::protocol::HIT_CRITICAL};

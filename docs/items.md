@@ -71,6 +71,7 @@ those of another.
 | Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
 
+- The Leather Boots add 2% and the Black Hooded Jacket 3% to the [dodge](combat.md#stats) of the player.
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
   cap. The jerkin includes the mail of the sleeves and the skirt.
 - A helm is worn in place of the hair (`covers_hair` in the items file), while a cap is worn over it.
@@ -204,7 +205,7 @@ the client from this file, are in the [catalogue](https://nanommo.github.io/cata
 | `id`, `name` | both | An id from 1, kept for good, and the English name, which `scripts/po.py` puts up for translation as `item <id>` ([Translations](translations.md)) |
 | `stack` | both | How many fit in a bag slot, one when unset |
 | `weapon` | server | Reach in metres, swing and hit times in milliseconds, damage |
-| `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH`, `STAT_ARMOUR` or `STAT_CRITICAL`, which adds percentage points to the chance of a [critical hit](combat.md) |
+| `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH`, `STAT_ARMOUR`, `STAT_CRITICAL`, `STAT_ACCURACY` or `STAT_DODGE` ([Combat rolls](combat.md#stats)) |
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](crafting.md#fishing)) |

@@ -100,7 +100,7 @@ and the cooldown in the skills file.
   which share its damage, as Frost Nova does with the slam and with the sword coming out. It lands on the
   picked monster if that is still in reach, or for an area skill on all in reach. Its cooldown starts
   as it starts.
-- Each blow of a player can be a [critical hit](combat.md).
+- Each blow of a player rolls for a miss and for a critical hit ([Combat rolls](combat.md)).
 - A skill keeps the target that it started on (`World::Pick`). A monster picked during the cast is the
   target of the next skill.
 - Cooldowns run down whatever the player does, dead or alive, and aren't saved, which brings a

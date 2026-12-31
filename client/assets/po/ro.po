@@ -328,6 +328,14 @@ msgstr "armură"
 msgid "chance of a critical hit"
 msgstr "șansă de lovitură critică"
 
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "accuracy"
+msgstr "precizie"
+
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "dodge"
+msgstr "eschivă"
+
 #: client/ui/bag_window.cc
 msgid "nothing"
 msgstr "nimic"
@@ -668,6 +676,10 @@ msgstr "Mai departe"
 #: client/ui/cinema_screen.cc
 msgid "Skip"
 msgstr "Peste"
+
+#: client/ui/combat_text.cc
+msgid "Miss"
+msgstr "Ratat"
 
 #: client/ui/compass.cc client/ui/looks/chart.cc
 msgctxt "compass"

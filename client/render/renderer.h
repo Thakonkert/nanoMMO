@@ -297,6 +297,11 @@ class Renderer {
     held_poses_.Hit(monster, player);
   }
 
+  /// See Fx::Miss().
+  void Missed(uint32_t player, uint32_t target, bool monster) {
+    fx_->Miss(player, target, monster);
+  }
+
   /// See Reactions::Hurt().
   void Hurt(uint32_t player, uint32_t amount) {
     reactions_.Hurt(player, amount);

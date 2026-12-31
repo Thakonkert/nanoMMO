@@ -25,7 +25,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 | `guilds.txtpb` | `guilds.proto` | the price of founding a guild | [The guilds file](guilds.md#the-guilds-file) |
-| `combat.txtpb` | `combat.proto` | chance and damage of a critical hit | [The combat file](combat.md#the-combat-file) |
+| `combat.txtpb` | `combat.proto` | chances of a miss and of a critical hit, and its damage | [The combat file](combat.md#the-combat-file) |
 
 The pages show each schema in full, an entry taken from the file as the docs build, the fields and
 the checks that refuse a bad entry. The files of the quests, recipes, factions, guilds, combat and the campus

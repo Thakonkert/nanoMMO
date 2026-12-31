@@ -192,9 +192,9 @@ events, delivered once each, which the client floats over their unit as combat t
 
 - The world records hits a player lands, damage to a player, health given back by a potion or a skill,
   and new levels as events (`Event` in `server/world/units.h`), with the player id, the monster id for a
-  hit, the id of the player who struck another (`striker`), the amount, and whether the hit was critical
-  (`result`). Analytics uses the same events, keeping the kinds it counts (`ForAnalytics`) and dropping
-  the blows, which come a second or so apart per player in a fight.
+  hit, the id of the player who struck another (`striker`), the amount, and whether it was critical or
+  missed (`result`). Analytics uses the same events, keeping the kinds it counts (`ForAnalytics`) and
+  dropping the blows, which come a second or so apart per player in a fight.
 - After the world, the server sends a player the events in their copy of the land from cells near
   theirs (`Near` in `server/world/cells.h`), the cells they receive units from, in one message a tick
   over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the
@@ -214,9 +214,10 @@ events, delivered once each, which the client floats over their unit as combat t
 - A [critical hit](combat.md) of yours is orange at 92 points. It lands at 1.8 times its size, falls to 0.9 and is back
   at 1 after 0.22 s (`CombatText::kPops`), and rises from there as your other hits do. Critical hits stay out of the
   average. Those of other players are orange at 38 points, where their other hits have 29.
+- A miss shows the word in gray, at 42 points for your blows and those at you, and at 25 for the rest.
 - Damage to you, healing and levels land at 1.25 times their size, settle within 0.18 s and rise from 0.3 s to
   1.5 s.
-- The font is rasterized at six sizes for hits, and the vertices are scaled for the landing.
+- The font is rasterized at eight sizes for hits and misses, and the vertices are scaled for the landing.
 
   ![Two white numbers under the larger orange one of a critical hit, beside a stag that a player strikes with a sword](screens/damage-numbers.webp)
 
