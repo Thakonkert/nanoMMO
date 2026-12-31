@@ -25,8 +25,6 @@ namespace {
 // Seconds. The server admits no players this late in the lobby or the battle.
 constexpr uint32_t kLastMinute = 60;
 
-constexpr float kLeave = 6.0f;
-
 }  // namespace
 
 void HeraldWindow::Open(uint32_t npc, std::string name, uint32_t faction) {
@@ -42,27 +40,21 @@ void HeraldWindow::Close() {
 }
 
 std::optional<protocol::Input> HeraldWindow::Build(
-    const std::vector<Figure>& figures, const protocol::Battle& battle,
-    int64_t now) {
+    const Company& company, const protocol::Battle& battle, int64_t now) {
   const auto theirs = factions_.find(faction_);
   if (!npc_ || theirs == factions_.end()) {
     return std::nullopt;
   }
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (WalkedAway(figures, *npc_, kLeave)) {
+  const auto you = std::ranges::find_if(company.figures, &Figure::you);
+  if (WalkedAway(company, *npc_)) {
     Close();
     return std::nullopt;
   }
   const auto yours =
-      factions_.find(you != figures.end() ? you->faction : uint32_t{0});
+      factions_.find(you != company.figures.end() ? you->faction : uint32_t{0});
   const char* faction = NameOf(theirs->second);
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
-                          ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(380.0f), 0.0f});
   bool open = true;
-  BeginPanel(name_.c_str(), &open,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  BeginMeeting(company, *npc_, name_, Ui(380.0f), &open);
   const Color color = GetColor(theirs->second.color());
   const ImU32 theirs_in = IM_COL32(color.r, color.g, color.b, 255);
   ImGui::PushFont(GetFonts().title, 28.0f);

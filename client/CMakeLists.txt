@@ -315,6 +315,7 @@ add_library(nanommo_client_core
   ui/login_screen.cc
   ui/logo.cc
   ui/map.cc
+  ui/meeting.cc
   ui/menu.cc
   ui/merchant_window.cc
   ui/nameplates.cc
@@ -847,6 +848,7 @@ add_executable(nanommo_client_tests
   ui/loading_test.cc
   ui/login_screen_test.cc
   ui/map_test.cc
+  ui/meeting_test.cc
   ui/merchant_window_test.cc
   ui/nameplates_test.cc
   ui/nerd_window_test.cc

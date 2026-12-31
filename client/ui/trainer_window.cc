@@ -19,12 +19,7 @@
 
 namespace nanommo {
 
-namespace {
-
-// Meters. The window closes beyond this distance.
-constexpr float kLeave = 6.0f;
-
-}  // namespace
+namespace {}  // namespace
 
 void TrainerWindow::Open(uint32_t npc, std::string name,
                          std::vector<uint32_t> teaches) {
@@ -34,24 +29,19 @@ void TrainerWindow::Open(uint32_t npc, std::string name,
 }
 
 std::optional<protocol::Learn> TrainerWindow::Build(
-    const std::vector<Figure>& figures, const protocol::World& world) {
+    const Company& company, const protocol::World& world) {
   if (!npc_) {
     return std::nullopt;
   }
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  const int level = you != figures.end() ? you->level : 0;
-  if (WalkedAway(figures, *npc_, kLeave)) {
+  const auto you = std::ranges::find_if(company.figures, &Figure::you);
+  const int level = you != company.figures.end() ? you->level : 0;
+  if (WalkedAway(company, *npc_)) {
     npc_.reset();
     return std::nullopt;
   }
   const auto count = static_cast<int>(teaches_.size());
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
-                          ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({ShelfWidth(count), 0.0f});
   bool open = true;
-  BeginPanel(name_.c_str(), &open,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  BeginMeeting(company, *npc_, name_, ShelfWidth(count), &open);
   SpokenText(Tr("I can teach you these, once you're ready for them."));
   ImGui::Separator();
   std::optional<protocol::Learn> learn;

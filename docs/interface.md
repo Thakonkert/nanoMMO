@@ -233,6 +233,9 @@ events have windows over the world as well.
 - An item lies in a dark hollow with a pool of light in its middle (`looks::Hollow`), which sets off dark items.
   Its edge is mustard for the item under the mouse, and green or red for a dragged item that fits there or
   doesn't.
+- The window of an NPC opens to the right of the player and the NPC as the camera shows them, or to their left when
+  the right side has less room (`BeginMeeting`, `client/ui/meeting.h`). On a screen that is taller than wide it opens
+  under them. It stays where the player drags it, and it closes once they walk more than 6 m apart.
 - A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to 95
   percent. The mouse over a window, or something in it in use, such as a field being typed in, brings it back
   at once, and a window that opens starts whole. `FadeWhenLeftAlone` thins the alpha of each vertex

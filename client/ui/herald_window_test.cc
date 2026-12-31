@@ -45,7 +45,7 @@ class Frames {
     Frame(away, false, build);
     Frame(away, false, build);
     for (float y = 300.0f; y < 720.0f; y += 6.0f) {
-      const ImVec2 at{640.0f, y};
+      const ImVec2 at{910.0f, y};
       for (const bool down : {false, true, false}) {
         if (Built built = Frame(at, down, build)) {
           return built;
@@ -79,7 +79,7 @@ TEST(HeraldWindow, AClickSendsTheirOwnToCampusMartiusWhileItsOpen) {
 
   window.Open(5, "Herald of Concordia", 1);
   const Built asked = frames.ClickThrough(
-      [&] { return window.Build(concordian, Left(600), kNoon); });
+      [&] { return window.Build({.figures = concordian}, Left(600), kNoon); });
   ASSERT_TRUE(asked.has_value());
   EXPECT_EQ(asked->march(), 5u);
   EXPECT_EQ(asked->enlist(), 0u);
@@ -96,7 +96,7 @@ TEST(HeraldWindow, HasNoWayInWhileItsClosedOrForAnother) {
     const std::vector<nanommo::Figure> you = You(faction);
     window.Open(5, "Herald of Concordia", 1);
     EXPECT_FALSE(frames.ClickThrough([&] {
-      return window.Build(you, Left(left), kNoon);
+      return window.Build({.figures = you}, Left(left), kNoon);
     })) << "sworn to "
         << faction << ", with " << left << " s left";
     EXPECT_TRUE(window.open());

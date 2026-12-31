@@ -38,7 +38,7 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
     io.AddMousePosEvent(mouse.x, mouse.y);
     io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
     ImGui::NewFrame();
-    asked = window.Build(figures, bag);
+    asked = window.Build({.figures = figures}, bag);
     ImGui::Render();
     return asked.has_value();
   };
@@ -46,7 +46,7 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
   frame({5.0f, 5.0f}, false);
   bool done = false;
   for (float y = 200.0f; y < 720.0f && !done; y += 6.0f) {
-    const ImVec2 at{780.0f, y};
+    const ImVec2 at{1060.0f, y};
     done = frame(at, false) || frame(at, true) || frame(at, false);
   }
   ImGui::DestroyContext();

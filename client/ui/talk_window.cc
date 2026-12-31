@@ -22,11 +22,7 @@
 
 namespace nanommo {
 
-namespace {
-
-constexpr float kLeave = 6.0f;
-
-}  // namespace
+namespace {}  // namespace
 
 void TalkWindow::Open(uint32_t npc, std::string name) {
   npc_ = npc;
@@ -54,35 +50,17 @@ bool TalkWindow::Hear(const Figure& npc, const protocol::Quests& yours) {
   return false;
 }
 
-std::optional<protocol::Input> TalkWindow::Build(
-    const std::vector<Figure>& figures) {
+std::optional<protocol::Input> TalkWindow::Build(const Company& company) {
   if (!npc_) {
     return std::nullopt;
   }
   const uint32_t npc = *npc_;
-  if (WalkedAway(figures, npc, kLeave)) {
+  if (WalkedAway(company, npc)) {
     npc_.reset();
     return std::nullopt;
   }
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  if (!told_) {
-    ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
-                            ImGuiCond_Appearing, {0.5f, 0.5f});
-    ImGui::SetNextWindowSize({Ui(380.0f), 0.0f});
-  } else if (display.y < Ui(700.0f) && display.x > display.y) {
-    // Beside the NPC, who is near the middle of the screen.
-    ImGui::SetNextWindowPos({display.x / 2 + Ui(36.0f), display.y * 0.76f},
-                            ImGuiCond_Appearing, {0.0f, 1.0f});
-    ImGui::SetNextWindowSize({Ui(400.0f), 0.0f});
-  } else {
-    // Below the NPC.
-    ImGui::SetNextWindowPos({display.x / 2, display.y * 0.85f},
-                            ImGuiCond_Appearing, {0.5f, 1.0f});
-    ImGui::SetNextWindowSize({std::min(Ui(460.0f), display.x), 0.0f});
-  }
   bool open = true;
-  BeginPanel(name_.c_str(), &open,
-             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  BeginMeeting(company, npc, name_, Ui(told_ ? 460.0f : 380.0f), &open);
   std::optional<protocol::Input> ask =
       told_ ? BuildTold(npc, *told_, &open) : BuildStory(npc, &open);
   EndPanel();
