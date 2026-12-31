@@ -1414,7 +1414,7 @@ TEST_F(ServerTest, FoundingChargesOnceAndRefusesAnUnaffordableGuild) {
   ASSERT_TRUE(RunUntil(
       [&] { return !alice.notices().empty() && !bob.notices().empty(); }));
   EXPECT_EQ(alice.notices().back(), "You're doing that too fast.");
-  EXPECT_EQ(bob.notices().back(), "You haven't that much gold.");
+  EXPECT_EQ(bob.notices().back(), "You haven't that many aurei.");
   storage->set_value();
   ASSERT_TRUE(RunUntil([&] {
     return alice.guild()->name() == "Iron Wolves" && alice.bag().gold() == 43;
@@ -1940,7 +1940,7 @@ TEST_F(ServerTest, GoldGoesThroughTheGuildsBank) {
   bob.Send(input);
   ASSERT_TRUE(RunUntil([&] {
     return !bob.notices().empty() &&
-           bob.notices().back() == "You haven't that much gold.";
+           bob.notices().back() == "You haven't that many aurei.";
   }));
   input.mutable_guild()->set_deposit(60);
   bob.Send(input);

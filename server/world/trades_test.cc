@@ -88,7 +88,7 @@ TEST(Trades, ChangingAnOfferMakesNeitherSideReady) {
   EXPECT_EQ(trades.Offer(1, alice, gear, Offer({3})).message(),
             "There's nothing there.");
   EXPECT_EQ(trades.Offer(1, alice, gear, Offer({}, 31)).message(),
-            "You haven't that much gold.");
+            "You haven't that many aurei.");
   EXPECT_EQ(trades.SideOf(1).gold(), 10u);
   EXPECT_EQ(trades.Offer(3, bob, gear, Offer({0})).message(),
             "You're not trading with anyone.");

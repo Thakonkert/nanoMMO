@@ -7,11 +7,14 @@ Players carry items in a bag, wear them in nine slots and use them up as potions
 | Bag | 36 slots |
 | Worn | Main hand, off hand, head, back, body, legs, feet, pet, mount |
 | Starting kit (`starting` in the items file) | Sword in hand, Plain Jacket, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
-| Gold | Up to a billion (`Inventory::kMostGold`) |
+| Aurei | Up to a billion (`Inventory::kMostGold`) |
 | Health Potion | Heals 40, one per 10 s |
 | Minor Health Potion | Heals 20, one per 5 s, twenty to a slot |
 | Greater Health Potion | Heals 100, one per 20 s |
 | Strength Potion | Adds 10 damage for 60 s, one per 120 s |
+
+The coin of all lands is the aureus, and several are aurei. The code, the messages and the tables of the database
+call the coins `gold`.
 
 The kit is given once, which means a gate or an emptied bag gives no second one, and players from
 before the clothes have none.
@@ -56,9 +59,9 @@ those of another.
 | Leather Cap | Head | 1 | | Spiders, Skeletons and others |
 | Leather Tunic | Body | 1 | 10 | Spiders, Skeletons and others |
 | Leather Boots | Feet | 1 | | Spiders, Skeletons and others, or [crafting](crafting.md) |
-| Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
-| Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
-| Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+| Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 aurei |
+| Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 aurei |
+| Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 aurei |
 | Quilted Gambeson, in the color of its player | Body | 1 | 15 | [Crafting](crafting.md) |
 | Riveted Jerkin | Body | 2 | 10 | Crypt Skeletons, or [crafting](crafting.md) |
 | Mail Leggings | Legs | 1 | 5 | Crypt Skeletons, or [crafting](crafting.md) |
@@ -66,10 +69,10 @@ those of another.
 | Steel Leg Plates | Legs | 1 | 5 | The Living Armor |
 | Steel Boots | Feet | 1 | 5 | The Living Armor |
 | Steel Helm | Head | 1 | 5 | The Living Armor and the Bone Colossus |
-| Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 gold |
-| Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 gold |
-| Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
-| Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+| Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 aurei |
+| Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 aurei |
+| Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 aurei |
+| Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 aurei |
 
 - The Leather Boots add 2% and the Black Hooded Jacket 3% to the [dodge](combat.md#stats) of the player.
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
@@ -90,10 +93,10 @@ fight. The Merchant and the website shop sell four.
 
 | Cloak | Length | Width | Stiffness | Lining | Trim | Price |
 |---|---|---|---|---|---|---|
-| Traveler's Cloak | 1.2 m | 0.6 m | 0.2 | brown | none | 80 gold |
-| Banner Cloak, in the color of its player | 1.28 m | 0.72 m | 0.4 | cream | gold | 200 gold |
-| Night Cloak | 1.36 m | 0.87 m | 0.8 | blue | silver | 400 gold |
-| Black Cloak | 1.32 m | 0.82 m | 0.5 | dark wine | charcoal | 300 gold |
+| Traveler's Cloak | 1.2 m | 0.6 m | 0.2 | brown | none | 80 aurei |
+| Banner Cloak, in the color of its player | 1.28 m | 0.72 m | 0.4 | cream | gold | 200 aurei |
+| Night Cloak | 1.36 m | 0.87 m | 0.8 | blue | silver | 400 aurei |
+| Black Cloak | 1.32 m | 0.82 m | 0.5 | dark wine | charcoal | 300 aurei |
 
 - The cloth is a grid of 9 by 11 points joined by links, moved by each client
   (`client/figures/cloaks.cc`). The top three rows are the mantle, which the body carries from the
@@ -136,9 +139,9 @@ after a refusal.
 - An item taken out of the items file stays in bags, movable but not wearable or usable, which keeps
   a mistaken removal from destroying it.
 
-## Loot and gold
+## Loot and aurei
 
-A dead monster leaves its items and gold on the ground around it, by the `loot` (item, chance, count)
+A dead monster leaves its items and aurei on the ground around it, by the `loot` (item, chance, count)
 and `gold` of their kind in the monsters file, and the player who earned them picks them up. F takes
 all of the player's drops within 2.5 m, and a click takes one, after a walk to it when it lies farther
 off.
@@ -158,7 +161,7 @@ off.
   two Ash Blades seldom alike, and a serial unique to it.
 - A chat line names the drops at the kill. The world collects those lines as it steps and the server
   sends them after the tick.
-- Gold drops with all kills, takes no slot and can be picked up with a full bag. It is `Inventory.gold`
+- Aurei drop with all kills, take no slot and can be picked up with a full bag. They are `Inventory.gold`
   in the bag message, which makes a change to it a change to the bag, sent to the client and saved with
   it (see [Saving players](saving.md)).
 
@@ -296,7 +299,7 @@ An item that lies on the ground as a drop is the same model, turned by `LayDown`
 - An item shorter than 0.8 m is drawn larger than it is, 0.32 m plus 0.6 of its length, which makes a
   potion of 0.2 m one of 0.44 m. A weapon keeps its length and is half as thick again.
 - A stack shows up to three copies side by side.
-- Gold is a heap of 5, 13 or 26 coins, for less than 10, less than 60 or more gold (`CoinHeap`).
+- Aurei are a heap of 5, 13 or 26 coins, for less than 10, less than 60 or more of them (`CoinHeap`).
 
 ## Examples
 

@@ -253,8 +253,7 @@ TEST_F(GuildBankTest, TheLastGoldIsTakenOnce) {
   racing.join();
 
   EXPECT_NE(here.ok(), there.ok()) << here << " " << there;
-  EXPECT_EQ((here.ok() ? there : here).message(),
-            "There's 0 gold in the bank.");
+  EXPECT_EQ((here.ok() ? there : here).message(), "The bank has 0 aurei.");
   EXPECT_EQ(InBank(), 0);
   Inventory bag = Load(alice_);
   Settle(alice_, bag);

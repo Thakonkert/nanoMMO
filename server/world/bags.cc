@@ -265,7 +265,7 @@ absl::Status Bags::PutInBank(uint32_t id, uint32_t guild, uint32_t gold) {
   const auto player = scene_.players().find(id);
   if (player == scene_.players().end() || gold == 0) {
     return Refusal(absl::StatusCode::kInvalidArgument,
-                   Msg("Say how much gold."));
+                   Msg("Say how many aurei."));
   }
   return player->second.inventory.PutInBank(guild, gold);
 }

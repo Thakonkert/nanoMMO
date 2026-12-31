@@ -47,12 +47,12 @@ TEST(Messages, AreTheirEnglishWithTheirArgs) {
 
 TEST(Messages, PickAPluralsFormByTheCount) {
   const auto gold = [](uint64_t count) {
-    return nanommo::MsgN("$0 gold", "$0 golds", count, count);
+    return nanommo::MsgN("$0 aureus", "$0 aurei", count, count);
   };
-  EXPECT_EQ(gold(1).english, "1 gold");
-  EXPECT_EQ(gold(0).english, "0 golds");
+  EXPECT_EQ(gold(1).english, "1 aureus");
+  EXPECT_EQ(gold(0).english, "0 aurei");
   EXPECT_EQ(gold(5).message.count(), 5);
-  EXPECT_EQ(gold(5).message.plural(), "$0 golds");
+  EXPECT_EQ(gold(5).message.plural(), "$0 aurei");
 }
 
 TEST(Messages, SayWhyInARefusal) {

@@ -49,7 +49,8 @@ bool Overlap(const Box& a, const Box& b, float gap) {
 
 std::string NameOfDrop(const LyingDrop& drop, const ItemTable& items) {
   if (drop.item == 0) {
-    return absl::Substitute(TrN("$0 gold", "$0 gold", drop.count), drop.count);
+    return absl::Substitute(TrN("$0 aureus", "$0 aurei", drop.count),
+                            drop.count);
   }
   const auto item = items.by_id.find(drop.item);
   if (item == items.by_id.end()) {

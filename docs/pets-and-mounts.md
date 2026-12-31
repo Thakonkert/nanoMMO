@@ -1,26 +1,26 @@
 # Pets and mounts
 
 Pets and mounts are [items](items.md) with a slot apiece, which the Merchant and the website shop sell for
-gold. A pet follows its player, while a mount carries them.
+aurei. A pet follows its player, while a mount carries them.
 
 ## Pets
 
 A pet is an item worn in the pet slot, which follows its player and adds nothing to a fight. The
-Merchant sells pets for gold, in the Meadows behind the market stall and in the Ashlands, and the
+Merchant sells pets for aurei, in the Meadows behind the market stall and in the Ashlands, and the
 website shop sells them at the same prices.
 
 ![Three players cross the square with their pets, a Kitten, a Drakeling and a Bone Pup](screens/pets.webp)
 
 | Pet | Body | Height | Price |
 |---|---|---|---|
-| Kitten | Wildcat | 0.55 m | 150 gold |
-| Bone Pup | Bone Hound | 0.7 m | 250 gold |
-| Drakeling | Ash Drake | 0.8 m | 500 gold |
+| Kitten | Wildcat | 0.55 m | 150 aurei |
+| Bone Pup | Bone Hound | 0.7 m | 250 aurei |
+| Drakeling | Ash Drake | 0.8 m | 500 aurei |
 
 - A click on the Merchant lists what it sells. The client sends `Input`'s `buy` with the NPC id and the
-  item id, and `Townsfolk::Buy` checks that the player is in reach, takes the gold and puts one in the bag.
-  Too little gold or a full bag greys the Buy button, whose tooltip gives the reason. `Townsfolk::Buy`
-  refuses such a purchase with a chat line, and leaves the gold where it was.
+  item id, and `Townsfolk::Buy` checks that the player is in reach, takes the aurei and puts one in the bag.
+  Too few aurei or a full bag greys the Buy button, whose tooltip gives the reason. `Townsfolk::Buy`
+  refuses such a purchase with a chat line, and leaves the aurei where they were.
 - Pets move between players through trades, as other items do, once they're out of the slot.
 - The server sends the pet among what its player is `wearing`, and each client moves the pet
   (`Heel`, `client/figures/animator.cc`), which costs a byte a player and puts it in slightly
@@ -56,7 +56,7 @@ website shop sells them at the same prices.
 ## Mounts
 
 A mount is an item worn in the mount slot, and X gets on it and off it. The Chestnut Horse costs 600
-gold at the Merchant and in the website shop. It walks at 2.2 m/s, as a player does on foot, and runs at
+aurei at the Merchant and in the website shop. It walks at 2.2 m/s, as a player does on foot, and runs at
 8.4 m/s, 1.8 times as fast as a player runs.
 
 - The client sends `Input`'s `ride`, and `World::Ride` answers it. The speeds come from the item, and
@@ -84,7 +84,7 @@ Getting on takes a little over a second on the clients, while the speed on the s
 ## Flying
 
 A mount whose item has `wings` flies in the lands with a `ceiling` ([World](world.md#flight)), which are Candlemere,
-the Meadows and the Ashlands. The Griffin has them, for 2400 gold at the Merchant and in the website shop. It flies at
+the Meadows and the Ashlands. The Griffin has them, for 2400 aurei at the Merchant and in the website shop. It flies at
 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 7.4 m/s, slower than the horse. It stays up
 for 90 seconds before it has to land. Space held through the top of a jump opens the wings, and from there Space
 climbs, V sinks and the walking keys fly ahead. Without a key the mount glides to a stop and beats its wings slowly to

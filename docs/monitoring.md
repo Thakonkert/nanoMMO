@@ -99,8 +99,8 @@ logins a second at most.
 | 8 | With `town`, the file of names |
 
 With `war`, odd bots are in Red and even ones in Blue, whose first bots found the guilds, declare war
-and invite the rest. A leader without the founding fee hunts and gathers gold near the camp until it
-can pay the price in `data/guilds.txtpb`. The keeper of a town uses its game-master gold command for
+and invite the rest. A leader without the founding fee hunts and gathers aurei near the camp until it
+can pay the price in `data/guilds.txtpb`. The keeper of a town uses its game-master command `/aurei` for
 the shortfall when it founds its guild. A bot at war waits at its camp, in lines of five 8 m west (Red)
 or east (Blue) of the spawn, until its side is all in or 90 s after joining, then targets the nearest
 enemy in sight before monsters and quests (`tools/bot/war.h`).

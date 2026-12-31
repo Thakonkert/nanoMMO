@@ -15,7 +15,7 @@ them call each other directly and work without locks.
 | `Clients` | Sends messages, notices and refusals to players, and limits how often a player can chat, trade, craft or report | The session and the rate limits of a player | [Networking](networking.md) |
 | `HeldPlayers` | Saves the players who changed after a tick, renews their leases once a second and passes a player to another instance | The leases, the progress saved last, and where a player goes back to after Campus Martius | [One instance at a time](saving.md#one-instance-at-a-time) |
 | `ChatService` | Takes the lines of all channels, whispers, emotes, dice, item links and map marks, sends the earlier lines at login, and passes on what the other instances of the world said | The lines of the tick, and who is muted until when | [Chat](chat.md), [between instances](chat.md#between-instances) |
-| `GuildService` | Founds, joins, leaves and disbands guilds, moves gold in and out of their banks, starts wars between them and sends members their guild | The guilds of the players here, and the wars of the world | [Guilds](guilds.md), [guild wars](guilds.md#guild-wars) |
+| `GuildService` | Founds, joins, leaves and disbands guilds, moves aurei in and out of their banks, starts wars between them and sends members their guild | The guilds of the players here, and the wars of the world | [Guilds](guilds.md), [guild wars](guilds.md#guild-wars) |
 | `FriendService` | Adds friends to a player's list and removes them, and tells players which of them come and go | The friends lists of the players here | [Friends](friends.md) |
 | `PartyService` | Invites to parties, and sends members the health and level of the others | The parties, and the message each party got last | [Parties](parties.md) |
 | `PlayerActions` | Takes what players do with NPCs, items and each other, which covers shops, quests, trades, duels, crafting, fishing and the deliveries from the website | The deliveries that wait for room in a bag | [Trading](trading.md), [quests](quests.md) |
@@ -58,7 +58,7 @@ the rest of the rules are in classes that `World` holds, and a service reaches t
 | `Trading` | Trades between two players in reach of each other | The offers, and who asked whom | [Trading](trading.md) |
 | `Dueling` | Duels, from the request to the winner | The duels, their countdowns and flags | [Duels](duels.md) |
 | `GuildWars` | Tells whether two players are at war | The wars of the guilds, and the kills in them until the server takes them | [Guild wars](guilds.md#guild-wars) |
-| `Bags` | Moves, wears, uses, throws away and picks up items | What lies on the ground | [The bag](items.md#the-bag), [loot and gold](items.md#loot-and-gold) |
+| `Bags` | Moves, wears, uses, throws away and picks up items | What lies on the ground | [The bag](items.md#the-bag), [loot and aurei](items.md#loot-and-aurei) |
 | `Professions` | Crafting, harvesting and fishing | What a player makes, harvests or fishes for, in their `Player`, and the harvested crystals and plants of the land | [Crafting](crafting.md), [harvesting](crafting.md#harvesting), [fishing](crafting.md#fishing) |
 | `Seating` | Sits players down on benches, chairs and thrones | The seats of a land, and who is on one, in their `Player` | [Sitting down](movement.md#sitting-down) |
 | `Townsfolk` | Walks the NPCs, teaches skills, sells items and swears players to a faction | The NPCs | [NPCs](npcs.md) |

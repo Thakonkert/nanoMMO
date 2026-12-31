@@ -63,11 +63,11 @@ quests {
   meet {
     npc: 2
     stage: 1
-    text: "Come and have a look, looking is free! The monsters out there carry gold, don't ask me why, and I'll happily take it off your hands."
+    text: "Come and have a look, looking is free! The monsters out there carry aurei, don't ask me why, and I'll happily take them off your hands."
     text: "Most people start with a cloak, since it's cold on the road and they look good in one. I've got pets as well, and a horse once you've saved up for it."
     text: "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry its dinner home."
   }
-  thanks: "There you are! Now you know who to ask when you need something, and they know your face. Here's a bit of gold to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+  thanks: "There you are! Now you know who to ask when you need something, and they know your face. Here are a few aurei to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
   experience: 100
   gold: 50
 }
@@ -395,7 +395,7 @@ quests {
   land: "Meadows"
   text: "Everything has a price, and I can't find the price of this, and it's keeping me up at night. The black ground is gone by morning. The boars, though, keep their squares until they drop. Bring down five of them, and scrape off whatever you can."
   kill { monster: 15 count: 5 }
-  thanks: "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
+  thanks: "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your aurei, a deal's a deal. I'm going to lock up the table."
   experience: 700
   gold: 150
   needs: "heard_the_accounts"

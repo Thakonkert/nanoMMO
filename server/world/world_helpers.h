@@ -99,12 +99,12 @@ Number Times(Number number, float factor) {
 }
 
 inline Part Gold(uint32_t gold) {
-  return Of(MsgN("$0 gold", "$0 gold", gold, gold));
+  return Of(MsgN("$0 aureus", "$0 aurei", gold, gold));
 }
 
 inline absl::Status NoPurse() {
   return Refusal(absl::StatusCode::kResourceExhausted,
-                 Msg("That's more gold than can be carried."));
+                 Msg("That's more aurei than can be carried."));
 }
 
 // Returns true on a level-up, which restores full health.

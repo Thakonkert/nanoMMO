@@ -102,8 +102,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildDisband(
           .c_str());
   if (const uint32_t gold = yours.bank().gold(); gold > 0) {
     ImGui::TextUnformatted(
-        absl::Substitute(TrN("The $0 gold in its bank goes to you.",
-                             "The $0 gold in its bank goes to you.", gold),
+        absl::Substitute(TrN("The $0 aureus in its bank goes to you.",
+                             "The $0 aurei in its bank go to you.", gold),
                          gold)
             .c_str());
   }

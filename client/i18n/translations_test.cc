@@ -32,11 +32,11 @@ msgstr "Două rânduri\n"
 msgid "$0 asks you to join $1."
 msgstr "Invitație de la $0 în $1."
 
-msgid "$0 gold"
-msgid_plural "$0 gold"
-msgstr[0] "$0 galben"
-msgstr[1] "$0 galbeni"
-msgstr[2] "$0 de galbeni"
+msgid "$0 aureus"
+msgid_plural "$0 aurei"
+msgstr[0] "$0 aureus"
+msgstr[1] "$0 aurei"
+msgstr[2] "$0 de aurei"
 
 #, fuzzy
 msgid "Bag"
@@ -91,9 +91,9 @@ TEST(Catalog, SaysWhichLineIsWrong) {
 TEST(Catalog, PicksAPluralsFormByTheCount) {
   const absl::StatusOr<nanommo::Catalog> catalog = nanommo::Catalog::Parse(kPo);
   ASSERT_TRUE(catalog.ok()) << catalog.status();
-  EXPECT_STREQ(catalog->Find("", "$0 gold", 1), "$0 galben");
-  EXPECT_STREQ(catalog->Find("", "$0 gold", 3), "$0 galbeni");
-  EXPECT_STREQ(catalog->Find("", "$0 gold", 20), "$0 de galbeni");
+  EXPECT_STREQ(catalog->Find("", "$0 aureus", 1), "$0 aureus");
+  EXPECT_STREQ(catalog->Find("", "$0 aureus", 3), "$0 aurei");
+  EXPECT_STREQ(catalog->Find("", "$0 aureus", 20), "$0 de aurei");
 }
 
 TEST(Catalog, ReadsEachFileTheClientShipsWith) {

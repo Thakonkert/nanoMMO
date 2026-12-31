@@ -2,12 +2,12 @@
 
 Quest givers are NPCs who ask for kills of one monster kind, for a talk with a few people, or for a walk to a few
 places. Quests are entries in `data/quests.txtpb`, with a name, the NPC kind of the giver, what they say, the
-goal, and the experience, gold and prizes (see [The quests file](#the-quests-file)). A new quest of these sorts
+goal, and the experience, aurei and prizes (see [The quests file](#the-quests-file)). A new quest of these sorts
 needs no code.
 
 | Quest | Giver | Asks for | Gives |
 |---|---|---|---|
-| New in Kindlewick | The storyteller, Meadows, from the start | The storyteller, then the guard, the healer and the merchant | 100 experience, 50 gold |
+| New in Kindlewick | The storyteller, Meadows, from the start | The storyteller, then the guard, the healer and the merchant | 100 experience, 50 aurei |
 | Webs by the Road | The guard, Meadows | 3 Spiders past the gate | 150 experience, 2 Health Potions |
 | Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Shield |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
@@ -21,19 +21,19 @@ level 7.
 
 | Quest | Giver | Asks for | Gives |
 |---|---|---|---|
-| The Field beyond the Lake | The farmer, Meadows | A look at the furrow | 150 experience, 20 gold |
-| Two Squares | The farmer, Meadows | The guard and the healer | 200 experience, 20 gold |
+| The Field beyond the Lake | The farmer, Meadows | A look at the furrow | 150 experience, 20 aurei |
+| Two Squares | The farmer, Meadows | The guard and the healer | 200 experience, 20 aurei |
 | What Walks in Circles | The guard, Meadows | 4 Grove Stags | 300 experience, 2 Health Potions |
 | Cold Burns | The healer, Meadows | The pasture and the road into the southern wood | 300 experience, 3 Health Potions |
-| The Road to Wenfold | The storyteller, Meadows | The mill bridge and the crossroads, where the [cinematic](cinematics.md) Wenfold plays | 350 experience, 40 gold |
-| Names for the Houses | The storyteller, Meadows | The merchant, the trainer and the farmer | 300 experience, 50 gold |
-| Two Copies | The librarian, Candlemere | 3 Sleepless Scholars | 500 experience, 80 gold |
-| Beetles on the Trail | The ash warden, Ashlands | 5 Magma Beetles | 500 experience, 80 gold |
+| The Road to Wenfold | The storyteller, Meadows | The mill bridge and the crossroads, where the [cinematic](cinematics.md) Wenfold plays | 350 experience, 40 aurei |
+| Names for the Houses | The storyteller, Meadows | The merchant, the trainer and the farmer | 300 experience, 50 aurei |
+| Two Copies | The librarian, Candlemere | 3 Sleepless Scholars | 500 experience, 80 aurei |
+| Beetles on the Trail | The ash warden, Ashlands | 5 Magma Beetles | 500 experience, 80 aurei |
 | Marks in the Ash | The ash warden, Ashlands | Both marks on the trail | 500 experience, 2 Greater Health Potions |
-| The Standing Glass | The ash warden, Ashlands | The glass, where the cinematic The Standing Glass plays | 1,200 experience, 250 gold, the Night Cloak |
-| Forty Stops | The storyteller, Meadows | The first and the eleventh stop of the [bread carrier](npcs.md#rounds), where the cinematic The Green Door plays | 700 experience, 100 gold |
-| Two Dozen Candles | The villager, Meadows | The merchant, the trainer and the farmer | 900 experience, 120 gold |
-| The Baker of Wenfold | The storyteller, Meadows | The villager | 1,000 experience, 150 gold, 3 Greater Health Potions |
+| The Standing Glass | The ash warden, Ashlands | The glass, where the cinematic The Standing Glass plays | 1,200 experience, 250 aurei, the Night Cloak |
+| Forty Stops | The storyteller, Meadows | The first and the eleventh stop of the [bread carrier](npcs.md#rounds), where the cinematic The Green Door plays | 700 experience, 100 aurei |
+| Two Dozen Candles | The villager, Meadows | The merchant, the trainer and the farmer | 900 experience, 120 aurei |
+| The Baker of Wenfold | The storyteller, Meadows | The villager | 1,000 experience, 150 aurei, 3 Greater Health Potions |
 
 The `lines` of the storyteller and the librarian say which land to go to next, while the player has the flag of
 one quest and lacks that of the next.
@@ -51,7 +51,7 @@ flag that the other two have in their `unless`, whichever faction the character 
 | Still There in the Morning | The Herald of Fortuna | 5 Tusked Boars | `stood_with_fortuna` |
 | Torches in the Pasture | The Herald of Victoria | 5 Wildcats | `stood_with_victoria` |
 
-All three give 700 experience and 150 gold.
+All three give 700 experience and 150 aurei.
 
 ## Taking and turning in
 
@@ -85,7 +85,7 @@ places left to visit, and T opens the Quests tab of the menu (`QuestLog`, `clien
 - A kill counts for each quest in progress that asks for its kind, up to the count, with a chat line
   of progress, the last naming who to go back to. The killing blow counts, as for experience and
   loot.
-- Turning in gives the experience, which heals at a new level as a kill does, and the gold and prizes
+- Turning in gives the experience, which heals at a new level as a kill does, and the aurei and prizes
   into the bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
   all of them gets none and the quest waits. A quest turned in is done and can't be taken again, and a wave of gold
   goes out [around the NPC](figures.md#celebrations).

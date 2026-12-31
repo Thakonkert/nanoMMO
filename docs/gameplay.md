@@ -18,7 +18,7 @@ ground, while the other rules of the game have a page per topic.
 | [Friends](friends.md) | The list of friends, and who of them plays |
 | [Parties](parties.md) | Playing together, in up to 40 players |
 | [Guilds](guilds.md) | Founding and running a guild, and wars between guilds |
-| [Trading](trading.md) | Trades of items and gold between two players |
+| [Trading](trading.md) | Trades of items and aurei between two players |
 | [Duels](duels.md) | Fights that two players agree to |
 | [Factions and Campus Martius](factions.md) | The three factions and the battlefield where they fight |
 | [Game masters](game-masters.md) | The commands of game masters, and the reports of players |
@@ -62,7 +62,7 @@ a player shows the name alone, since the target frame and the party's rows show 
 ### Death, levels and health
 
 A monster at zero health dies, and its killer gets its experience and its drops into their bag (see
-[Loot and gold](items.md#loot-and-gold)). A boss shares its death (see [Bosses](monsters.md#bosses)). The dead play their
+[Loot and aurei](items.md#loot-and-aurei)). A boss shares its death (see [Bosses](monsters.md#bosses)). The dead play their
 death animation and lie for 10 s (`World::kRespawnTime`), or a monster for the `respawn_ms` of its
 kind, after which a monster returns to its spawn at full health. A player comes back when they ask,
 once the wait is over, and the world refuses earlier requests. Respawn puts them in the middle of

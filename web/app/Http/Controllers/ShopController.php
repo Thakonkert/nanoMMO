@@ -59,7 +59,7 @@ class ShopController extends Controller
 
             if (($character->gold ?? 0) - $waiting < $price) {
                 return back()
-                    ->withErrors(['item' => "{$character->name} hasn't the gold for that, with what's waiting to be delivered."])
+                    ->withErrors(['item' => "{$character->name} hasn't the aurei for that, with what's waiting to be delivered."])
                     ->onlyInput('character');
             }
 

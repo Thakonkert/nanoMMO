@@ -96,7 +96,7 @@ const items::Item* Find(const ItemTable& items, uint32_t id) {
 }
 
 std::string GoldLine(const protocol::Inventory& bag) {
-  return absl::Substitute(TrN("$0 gold", "$0 gold", bag.gold()), bag.gold());
+  return absl::Substitute(TrN("$0 aureus", "$0 aurei", bag.gold()), bag.gold());
 }
 
 std::string Added(const items::Modifier& modifier) {

@@ -37,7 +37,7 @@ players to meet it is in the quest's `meet` ([People to meet](quests.md#people-t
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `npc <id>` ([Translations](translations.md)) |
 | `talks` | both | Whether it is a storyteller, which players can ask for a story on a server that [has them on](ai/storyteller.md#turning-it-on) |
 | `teaches` | both | The skills it teaches, by id, which makes it a trainer |
-| `sells` | both | The items it sells, by id, with the `price` of one in gold, which makes it a merchant |
+| `sells` | both | The items it sells, by id, with the `price` of one in aurei, which makes it a merchant |
 | `lines` | client | What it says over its quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in its `needs` and none of those in its `unless` |
 | `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal or a clockwork figure has a `body` of the monsters file and a `height` in meters instead, with an optional `girth`. `build`, `eyes`, `eye_lines` and `mouth` pick a face and a build by their place in the rig and figures files, which otherwise follow from the NPC's id |
 

@@ -297,8 +297,8 @@ msgid "There's nothing called $0."
 msgstr ""
 
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/social_page.cc client/ui/trade_window.cc server/world/world_helpers.h
-msgid "$0 gold"
-msgid_plural "$0 gold"
+msgid "$0 aureus"
+msgid_plural "$0 aurei"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -436,7 +436,7 @@ msgid "Experience"
 msgstr ""
 
 #: client/ui/character_screen.cc client/ui/quest_page.cc
-msgid "Gold"
+msgid "Aurei"
 msgstr ""
 
 #: client/ui/character_screen.cc
@@ -596,7 +596,7 @@ msgid "/give and an item's name, with how many, puts it in your bag."
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "/gold and a number gives you that much gold."
+msgid "/aurei and a number gives you that many aurei."
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -892,8 +892,8 @@ msgid "Disband $0, for everyone in it, for good?"
 msgstr ""
 
 #: client/ui/guild_window.cc
-msgid "The $0 gold in its bank goes to you."
-msgid_plural "The $0 gold in its bank goes to you."
+msgid "The $0 aureus in its bank goes to you."
+msgid_plural "The $0 aurei in its bank go to you."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1808,7 +1808,7 @@ msgid "Your bag is full. Make room for it first."
 msgstr ""
 
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
-msgid "You haven't that much gold."
+msgid "You haven't that many aurei."
 msgstr ""
 
 #: client/ui/nerd_window.cc
@@ -2467,7 +2467,7 @@ msgid "A line that starts with /g goes to all members, wherever they are."
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "All members can put gold in the bank, and the leader takes it out."
+msgid "All members can put aurei in the bank, and the leader takes them out."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2503,7 +2503,7 @@ msgid "Members"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "How much"
+msgid "How many"
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2515,7 +2515,7 @@ msgid "Take out"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "Nobody has put gold in yet. All members can, and the leader takes it out."
+msgid "Nobody has put aurei in yet. All members can, and the leader takes them out."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2704,7 +2704,7 @@ msgid "You offer"
 msgstr ""
 
 #: client/ui/trade_window.cc
-msgid "gold"
+msgid "aurei"
 msgstr ""
 
 #: client/ui/trade_window.cc
@@ -3304,15 +3304,15 @@ msgid "A guild at war can't be disbanded until the war's over."
 msgstr ""
 
 #: server/storage/guilds.cc server/world/bags.cc
-msgid "Say how much gold."
+msgid "Say how many aurei."
 msgstr ""
 
 #: server/storage/guilds.cc
-msgid "Only the leader takes gold out of the bank."
+msgid "Only the leader takes aurei out of the bank."
 msgstr ""
 
 #: server/storage/guilds.cc
-msgid "There's $0 in the bank."
+msgid "The bank has $0."
 msgstr ""
 
 #: server/storage/guilds.cc
@@ -3910,7 +3910,7 @@ msgid "The items offered aren't all there any more."
 msgstr ""
 
 #: server/world/trades.cc
-msgid "The gold offered isn't all there any more."
+msgid "The aurei offered aren't all there any more."
 msgstr ""
 
 #: server/world/trades.cc
@@ -3918,7 +3918,7 @@ msgid "There isn't room for the trade in one of the bags."
 msgstr ""
 
 #: server/world/trades.cc server/world/world_helpers.h
-msgid "That's more gold than can be carried."
+msgid "That's more aurei than can be carried."
 msgstr ""
 
 #: server/world/trading.cc
@@ -6638,7 +6638,7 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Come and have a look, looking is free! The monsters out there carry gold, don't ask me why, and I'll happily take it off your hands."
+msgid "Come and have a look, looking is free! The monsters out there carry aurei, don't ask me why, and I'll happily take them off your hands."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.
@@ -6656,7 +6656,7 @@ msgstr ""
 #. What a quest's giver says once it's done.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "There you are! Now you know who to ask when you need something, and they know your face. Here's a bit of gold to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+msgid "There you are! Now you know who to ask when you need something, and they know your face. Here are a few aurei to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
 msgstr ""
 
 #. A quest's name.
@@ -7124,7 +7124,7 @@ msgstr ""
 #. What a quest's giver says once it's done.
 #: data/quests.txtpb
 msgctxt "quest 19"
-msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
+msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your aurei, a deal's a deal. I'm going to lock up the table."
 msgstr ""
 
 #. A quest's name.
