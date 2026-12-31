@@ -72,6 +72,7 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls, Settings settings,
       clients_(metrics_),
       held_(name_, players_, services.tokens, copies_, clients_, metrics_),
       guilds_(name_, storage_, copies_, clients_),
+      friends_(name_, storage_, copies_, clients_, guilds_),
       chat_(name_, services.chat_log, storage_, copies_, clients_, guilds_,
             metrics_),
       parties_(name_, copies_, clients_),
@@ -206,6 +207,9 @@ void Server::HandleInput(uint32_t id, const protocol::Input& input) {
       guilds_.Act(id, input.guild());
     }
   }
+  if (input.has_friends() && !handing_over_) {
+    friends_.Act(id, input.friends());
+  }
   if (input.has_party()) {
     parties_.Act(id, input.party());
   }
@@ -301,7 +305,8 @@ absl::StatusOr<Server::Loaded> Server::Load(
   }
   return Loaded{.lease = *std::move(lease),
                 .player = *std::move(player),
-                .guild = stores.guilds.Of(id)};
+                .guild = stores.guilds.Of(id),
+                .friends = FriendService::Read(stores, world, id)};
 }
 
 void Server::Join(const Greeting& greeting, uint32_t id, Loaded loaded) {
@@ -329,12 +334,14 @@ void Server::Join(const Greeting& greeting, uint32_t id, Loaded loaded) {
   clients_.Add(id, greeting.session);
   held_.Add(id, player, loaded.lease, back);
   guilds_.Add(id, loaded.guild);
+  friends_.Add(id, std::move(loaded.friends));
   parties_.JoinLiveParty(id, player.name, game_master);
   updates_.Add(id, greeting.hello.drops(), greeting.hello.harvests());
   snapshots_.Add(id, greeting.hello.changes());
   udp_tokens_[greeting.hello.token()] = id;
   actions_.Claim({id});
   guilds_.Announce(id, true);
+  friends_.Announce(id, true);
   chat_.SendEarlier(id);
   campus_.Greet(id);
   LOG(INFO) << player.name << " joined, as player " << id << ", with lease "
@@ -346,6 +353,7 @@ void Server::Leave(uint32_t id) {
   LOG(INFO) << copies_.PlayerOf(id).name << " left";
   if (!handing_over_) {
     guilds_.Announce(id, false);
+    friends_.Announce(id, false);
     const absl::StatusOr<std::set<uint32_t>> lost = held_.Save({id});
     if (!lost.ok() || !lost->empty()) {
       copies_.BagLost(id);
@@ -357,6 +365,7 @@ void Server::Leave(uint32_t id) {
   clients_.Remove(id);
   inputs_.Leave(id);
   guilds_.Leave(id);
+  friends_.Leave(id);
   updates_.Remove(id);
   snapshots_.Remove(id);
   std::erase_if(udp_tokens_,
@@ -556,6 +565,7 @@ void Server::SendNews(const std::vector<Event>& happened) {
   updates_.SendBags();
   updates_.SendQuests();
   guilds_.SendNews();
+  friends_.SendNews();
   updates_.SendTrades();
   updates_.SendDuels();
   parties_.SendNews();

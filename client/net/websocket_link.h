@@ -109,6 +109,7 @@ class WebSocketLink final : public Link {
   const protocol::Trade& trade() const override { return inbox_.trade(); }
   const protocol::Duel& duel() const override { return inbox_.duel(); }
   const protocol::Party& party() const override { return inbox_.party(); }
+  const protocol::Friends& friends() const override { return inbox_.friends(); }
   const SeenDrops& drops() const override { return inbox_.drops(); }
   std::vector<SeenDrops::Taken> TakeTaken() override {
     return inbox_.TakeTaken();

@@ -11,7 +11,8 @@ StorageThread::StorageThread(asio::io_context& io, Database& database,
       stores_{.tokens = Tokens(redis),
               .cache = PlayerCache(redis),
               .players = Players(database, redis),
-              .guilds = Guilds(database, redis)},
+              .guilds = Guilds(database, redis),
+              .friends = Friends(database)},
       thread_(1) {
   asio::post(thread_, [] { NameThisThread("storage"); });
 }

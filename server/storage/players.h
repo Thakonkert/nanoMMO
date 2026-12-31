@@ -75,6 +75,9 @@ class PlayerCache {
 
   /// Whether an instance has the character. False if Redis doesn't answer.
   bool Playing(const std::string& world, uint32_t id);
+  /// Those of the characters that an instance has, in one round trip.
+  std::set<uint32_t> Playing(const std::string& world,
+                             const std::vector<uint32_t>& ids);
 
   /// No effect on a lease that another instance holds.
   absl::Status Release(const std::string& world, uint32_t id,
