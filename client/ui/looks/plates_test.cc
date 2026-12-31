@@ -54,6 +54,26 @@ TEST_F(Plates, NamesYourPartyFromAfarAndStrangersFromNearby) {
   }
 }
 
+TEST_F(Plates, NamesEnemiesFromFurtherThanStrangersAndBeforeThem) {
+  std::vector<Plate> plates = {
+      At(100.0f, 2.0f), At(110.0f, 18.0f, Plate::Kind::kEnemy),
+      At(300.0f, 18.0f), At(500.0f, 30.0f, Plate::Kind::kEnemy)};
+  nanommo::looks::Settle(plates, {});
+  for (const Plate& plate : plates) {
+    EXPECT_EQ(plate.named, plate.at.x == 110.0f) << plate.at.x;
+  }
+}
+
+TEST_F(Plates, NamesSixStrangersBesideSixEnemies) {
+  std::vector<Plate> plates;
+  for (int i = 0; i < 16; ++i) {
+    plates.push_back(At(100.0f * static_cast<float>(i), 5.0f,
+                        i < 8 ? Plate::Kind::kEnemy : Plate::Kind::kPlayer));
+  }
+  nanommo::looks::Settle(plates, {});
+  EXPECT_EQ(Named(plates), 12);
+}
+
 TEST_F(Plates, GivesTheRoomToWhoIsAskedFor) {
   std::vector<Plate> plates = {At(100.0f, 2.0f), At(110.0f, 30.0f)};
   plates[1].asked = true;

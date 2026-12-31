@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -38,34 +39,43 @@ namespace {
 // Meters.
 constexpr float kFarthest = 45.0f;
 constexpr float kNear = 11.0f;
+constexpr float kEnemyNear = 22.0f;
+/// Enemies, and as many others.
 constexpr std::size_t kNamed = 6;
 
 bool Apart(const ImVec4& a, const ImVec4& b) {
   return a.z <= b.x || b.z <= a.x || a.w <= b.y || b.w <= a.y;
 }
 
-ImU32 NameInk(const Plate& plate, std::string_view enemy, uint32_t rival_of) {
-  const Figure& figure = *plate.figure;
-  if (plate.kind == Plate::Kind::kFoe) {
-    return figure.faction != 0 && Ours(figure, rival_of)
-               ? kBone
-               : IM_COL32(235, 120, 88, 255);
-  }
-  if (Enemy(figure, enemy, rival_of)) {
-    return IM_COL32(235, 96, 66, 255);
-  }
+/// `guild` is the player's, which is on one side as a whole in a guild war,
+/// with those in the party.
+ImU32 NameInk(const Plate& plate, const Hostility& enemies,
+              std::string_view guild) {
   switch (plate.kind) {
     case Plate::Kind::kYou:
-    case Plate::Kind::kAlly:
       return kOchre;
+    case Plate::Kind::kAlly:
+      return !enemies.guild.empty() && plate.figure->guild == guild ? kOurSide
+                                                                    : kOchre;
+    case Plate::Kind::kGuildmate:
+      return kOurSide;
     case Plate::Kind::kNpc:
       return IM_COL32(178, 194, 110, 255);
-    default:
+    case Plate::Kind::kMonster:
+      return plate.figure->faction != 0 && Ours(*plate.figure, enemies.rival_of)
+                 ? kBone
+                 : IM_COL32(235, 120, 88, 255);
+    case Plate::Kind::kEnemy:
+      return kTheirSide;
+    case Plate::Kind::kPlayer:
       return kBone;
   }
+  return kBone;
 }
 
-Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
+/// `guild` is the player's.
+Plate::Kind KindOf(const Figure& figure, const Noticed& noticed,
+                   const Hostility& enemies, std::string_view guild) {
   if (figure.you) {
     return Plate::Kind::kYou;
   }
@@ -73,12 +83,46 @@ Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
     return Plate::Kind::kNpc;
   }
   if (figure.monster) {
-    return Plate::Kind::kFoe;
+    return Plate::Kind::kMonster;
   }
-  const bool ally = noticed.party != nullptr &&
-                    std::ranges::contains(noticed.party->members(), figure.id,
-                                          &protocol::PartyMember::id);
-  return ally ? Plate::Kind::kAlly : Plate::Kind::kPlayer;
+  if (Enemy(figure, enemies)) {
+    return Plate::Kind::kEnemy;
+  }
+  if (noticed.party != nullptr &&
+      std::ranges::contains(noticed.party->members(), figure.id,
+                            &protocol::PartyMember::id)) {
+    return Plate::Kind::kAlly;
+  }
+  return !guild.empty() && figure.guild == guild ? Plate::Kind::kGuildmate
+                                                 : Plate::Kind::kPlayer;
+}
+
+/// How soon it gets the room for its name.
+int TurnOf(Plate::Kind kind) {
+  switch (kind) {
+    case Plate::Kind::kAlly:
+      return 0;
+    case Plate::Kind::kEnemy:
+      return 1;
+    default:
+      return 2;
+  }
+}
+
+/// How far off it has its name without being asked for. Meters.
+float NamedWithin(Plate::Kind kind) {
+  switch (kind) {
+    case Plate::Kind::kAlly:
+      return kFarthest;
+    case Plate::Kind::kEnemy:
+      return kEnemyNear;
+    case Plate::Kind::kGuildmate:
+    case Plate::Kind::kPlayer:
+    case Plate::Kind::kNpc:
+      return kNear;
+    default:
+      return 0.0f;
+  }
 }
 
 }  // namespace
@@ -111,20 +155,30 @@ void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
             });
 }
 
+void DrawBlades(ImDrawList* draw, ImVec2 middle, float side, ImU32 color) {
+  constexpr float kAcross = -std::numbers::pi_v<float> / 2.0f;
+  const ImU32 cut =
+      Faded(kInk, static_cast<float>(color >> IM_COL32_A_SHIFT) / 255.0f);
+  for (const float turn : {0.0f, kAcross}) {
+    CarvedOver(draw, "sword", middle, side,
+               {.body = color, .other = color, .cut = cut}, Ui(2.6f), turn);
+  }
+}
+
 void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken) {
   const auto rank = [](const Plate& plate) {
-    return std::tuple(!plate.asked, plate.kind != Plate::Kind::kAlly,
-                      plate.away);
+    return std::tuple(!plate.asked, TurnOf(plate.kind), plate.away);
   };
   std::ranges::sort(plates, {}, rank);
   std::vector<ImVec4> full = taken;
-  std::size_t strangers = 0;
+  std::size_t enemies = 0;
+  std::size_t others = 0;
   for (Plate& plate : plates) {
-    const bool stranger = (plate.kind == Plate::Kind::kPlayer ||
-                           plate.kind == Plate::Kind::kNpc) &&
-                          plate.away < kNear && strangers < kNamed;
+    const bool counted = !plate.asked && plate.kind != Plate::Kind::kAlly;
+    std::size_t& before = plate.kind == Plate::Kind::kEnemy ? enemies : others;
     if (plate.shown <= 0.0f ||
-        (!plate.asked && plate.kind != Plate::Kind::kAlly && !stranger)) {
+        (counted &&
+         (plate.away >= NamedWithin(plate.kind) || before >= kNamed))) {
       continue;
     }
     const float room = Ui(6.0f);
@@ -136,7 +190,7 @@ void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken) {
             full, [&](const ImVec4& other) { return Apart(box, other); })) {
       plate.named = true;
       full.push_back(box);
-      strangers += stranger && !plate.asked ? 1 : 0;
+      before += counted ? 1 : 0;
     }
   }
   std::ranges::sort(plates, std::ranges::greater{}, &Plate::away);
@@ -187,8 +241,7 @@ std::vector<ImVec4> TakenBy(const Layout& layout, bool party) {
 
 void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 const std::map<uint32_t, Telegraph>& telegraphs,
-                std::string_view enemy, uint32_t rival_of,
-                const Noticed& noticed) {
+                const Hostility& enemies, const Noticed& noticed) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   ImFont* font = GetFonts().bold;
   const float size = std::round(Ui(18.0f));
@@ -197,6 +250,8 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const auto you = std::ranges::find_if(figures, &Figure::you);
   const Vector3 from = you != figures.end() ? you->position : camera.target;
+  const std::string_view guild =
+      you != figures.end() ? std::string_view(you->guild) : std::string_view();
   std::optional<Sight> sight;
   if (noticed.land != nullptr) {
     sight.emplace(*noticed.land, camera.position, Parting(camera),
@@ -214,7 +269,8 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
         (noticed.battle && !figure.monster && !figure.npc)) {
       continue;
     }
-    Plate plate{.kind = KindOf(figure, noticed), .figure = &figure};
+    Plate plate{.kind = KindOf(figure, noticed, enemies, guild),
+                .figure = &figure};
     plate.target = Picked(figure, noticed.target, noticed.target_player);
     const bool pointed = noticed.pointed && *noticed.pointed == Who(figure);
     if (figure.you && !noticed.settings.yours && !pointed) {
@@ -260,25 +316,27 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     if (plate.target) {
       continue;
     }
-    const ImU32 ink = NameInk(plate, enemy, rival_of);
+    const ImU32 ink = NameInk(plate, enemies, guild);
     const ImU32 block = Faded(kInk, plate.shown);
     const bool hurt = figure.health < figure.max_health;
-    if (plate.kind == Plate::Kind::kFoe) {
+    if (plate.kind == Plate::Kind::kMonster) {
       const auto cast = telegraphs.find(figure.id);
       if (cast != telegraphs.end()) {
         Meter(draw, {at.x - Ui(30.0f), at.y - Ui(8.0f)},
               {at.x + Ui(30.0f), at.y}, cast->second.Filled(), 712, kOchre);
         at.y -= Ui(10.0f);
       }
-      if (hurt || plate.named) {
-        BloodMeter(
-            draw, {at.x - Ui(30.0f), at.y - Ui(9.0f)}, {at.x + Ui(30.0f), at.y},
-            figure.max_health > 0 ? static_cast<float>(figure.health) /
-                                        static_cast<float>(figure.max_health)
-                                  : 0.0f,
-            710);
-        at.y -= Ui(10.0f);
-      }
+    }
+    if ((plate.kind == Plate::Kind::kMonster ||
+         plate.kind == Plate::Kind::kEnemy) &&
+        (hurt || plate.named)) {
+      BloodMeter(
+          draw, {at.x - Ui(30.0f), at.y - Ui(9.0f)}, {at.x + Ui(30.0f), at.y},
+          figure.max_health > 0 ? static_cast<float>(figure.health) /
+                                      static_cast<float>(figure.max_health)
+                                : 0.0f,
+          710);
+      at.y -= Ui(10.0f);
     }
     float top = at.y;
     if (plate.named) {
@@ -297,12 +355,22 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                Faded(ink, plate.shown), block, Ui(2.6f),
                absl::StrCat(level, figure.name));
       top = min.y;
-      if (plate.asked && !figure.guild.empty()) {
+      const bool sided = plate.kind == Plate::Kind::kGuildmate ||
+                         plate.kind == Plate::Kind::kEnemy;
+      if (plate.asked && !sided && !figure.guild.empty()) {
         const ImVec2 guild = Extent(font, small, figure.guild);
         top -= guild.y - Ui(2.0f);
         WriteCut(draw, font, small, {at.x - guild.x / 2.0f, top},
                  Faded(kWaiting, plate.shown), block, Ui(2.2f), figure.guild);
       }
+    }
+    if (plate.kind == Plate::Kind::kEnemy &&
+        figure.to != protocol::MOTION_DEAD) {
+      const float ahead = Vector3DotProduct(
+          Vector3Subtract(figure.position, camera.position), forward);
+      const float side = Ui(34.0f) * std::clamp(14.0f / ahead, 0.55f, 1.0f);
+      DrawBlades(draw, {at.x, top - side * 0.6f}, side,
+                 Faded(kTheirSide, plate.shown));
     }
     if (figure.npc && figure.mark == kToMeet) {
       const float side = Ui(30.0f);

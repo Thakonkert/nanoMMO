@@ -300,10 +300,20 @@ events have windows over the world as well.
 - A skill that can be used has an ember light at the foot of its slot, or of its round button on a phone
   (`looks::FootLight`). It is gone while the skill is on cooldown or lacks a target. The labels of the keys are chalk
   on a dark chip.
-- Names go to those the player asked for in the settings, then the party in mustard, then up to six
-  others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
-  hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
-  lose theirs, which `Sight` tests against the land's shapes.
+- Names go to those the player asked for in the settings, then the party, then up to six enemies within
+  22 m, then up to six others within 11 m, where there's room between the names and the HUD
+  (`looks::Settle`). A hurt monster has a meter, and the target a crystal. Heads behind the ground, a
+  building or a tree lose theirs, which `Sight` tests against the land's shapes.
+
+  | Over the head of | Name | Besides |
+  |---|---|---|
+  | You and your party | Mustard, or blue for guildmates during a guild war | |
+  | Your guild | Blue | |
+  | Players you may attack (`Enemy` in `client/render/picking.h`) | Red | Crossed swords up to 45 m off, and a meter of health where the name shows or once they are hurt |
+  | Other players | Bone | Their guild, with names of players on or the pointer over them |
+  | Monsters | Orange, or bone for those of your faction in Campus Martius | A meter once they are hurt |
+  | Townspeople | Olive | A scroll for a quest |
+
 - Words over the world have a dark edge, and `looks::Dusk` lays still smoke behind the party, the chat, the
   quests, the events and the target, which keeps them readable over snow and grass at noon. It
   fills their box and fades out within 24 points of it.

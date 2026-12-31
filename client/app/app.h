@@ -34,6 +34,7 @@
 #include "client/render/camera.h"
 #include "client/render/graphics.h"
 #include "client/render/login_scene.h"
+#include "client/render/picking.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
 #include "client/render/standing_glass.h"
@@ -184,6 +185,9 @@ class App {
   void KeepWalking(Link& connection, const Figure* you);
   /// Damage numbers and the camera's shake.
   void ShowBlows(Link& connection, const Figure* you);
+  /// The other players that this one may attack.
+  Hostility Enemies(const Link& connection) const;
+
   /// Forgets targets that died, left or are no longer enemies.
   void DropTargets(Link& connection, std::span<const Figure> figures);
   void ShowBlights(const protocol::World& world);

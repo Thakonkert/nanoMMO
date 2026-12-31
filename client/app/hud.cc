@@ -241,7 +241,7 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
   looks::DrawPlates(
       renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
-      connection.guild().war().enemy(), now_.rival_of,
+      Enemies(connection),
       {.settings = settings_.ui.nameplates,
        .pointed = now_.pointed,
        .target = target_,

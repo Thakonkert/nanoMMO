@@ -74,10 +74,11 @@ told.
 
 - A guild is in one war at a time. A war ends when its time is up, with a line to both guilds, and
   neither side can give up.
-- Enemy names are red, and a click picks an enemy as it picks a monster or a duel opponent. An area
-  skill hits all enemies it reaches, as well as monsters,
-  and spares guildmates and other players. Other players can't be hurt, apart from a duel opponent or
-  a rival in Campus Martius.
+- Enemies have crossed swords over their heads up to 45 m off, with a red name and a meter of their
+  health closer by, while the names of guildmates are blue ([The HUD](interface.md#the-hud)). A click
+  picks an enemy as it picks a monster or a duel opponent. An area skill hits all enemies it reaches, as
+  well as monsters, and spares guildmates and other players. Other players can't be hurt, apart from a
+  duel opponent or a rival in Campus Martius.
 - Blows on an enemy are checked where the attacker's screen drew them, up to a fifth of a second back,
   as in a duel ([Networking](networking.md#blows-where-the-attacker-saw-them)), and neither push nor
   throw.

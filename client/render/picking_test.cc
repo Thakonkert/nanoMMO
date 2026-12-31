@@ -118,8 +118,8 @@ TEST(Picking, PicksTheOpponentInADuelAsAMonster) {
                   .direction = {0.0f, 0.0f, -1.0f}};
 
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
-  ASSERT_NE(nanommo::PickMonster(figures, ahead, 8), nullptr);
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 8), &figures[1]);
+  ASSERT_NE(nanommo::PickMonster(figures, ahead, {.opponent = 8}), nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.opponent = 8}), &figures[1]);
   EXPECT_TRUE(nanommo::Picked(figures[1], 0, 8));
   EXPECT_FALSE(nanommo::Picked(figures[2], 0, 8));
   EXPECT_TRUE(nanommo::Picked(figures[2], 8, 0));
@@ -159,12 +159,30 @@ TEST(Picking, PicksAPlayerInTheGuildAtWarWithYoursAsAMonster) {
                   .direction = {0.0f, 0.0f, -1.0f}};
 
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
-  EXPECT_FALSE(nanommo::Enemy(figures[0], "Stone Bears"));
-  EXPECT_TRUE(nanommo::Enemy(figures[1], "Stone Bears"));
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "Stone Bears"),
+  EXPECT_FALSE(nanommo::Enemy(figures[0], {.guild = "Stone Bears"}));
+  EXPECT_TRUE(nanommo::Enemy(figures[1], {.guild = "Stone Bears"}));
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.guild = "Stone Bears"}),
             &figures[1]);
   figures[1].to = nanommo::protocol::MOTION_DEAD;
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "Stone Bears"), nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.guild = "Stone Bears"}),
+            nullptr);
+}
+
+TEST(Picking, TellsWhoThePlayerMayAttack) {
+  nanommo::Figure other;
+  other.id = 7;
+  other.guild = "Stone Bears";
+  other.faction = 2;
+
+  EXPECT_FALSE(nanommo::Enemy(other, {}));
+  EXPECT_FALSE(nanommo::Enemy(
+      other, {.opponent = 8, .guild = "Iron Wolves", .rival_of = 2}));
+  EXPECT_TRUE(nanommo::Enemy(other, {.opponent = 7}));
+  EXPECT_TRUE(nanommo::Enemy(other, {.guild = "Stone Bears"}));
+  EXPECT_TRUE(nanommo::Enemy(other, {.rival_of = 1}));
+  other.npc = true;
+  EXPECT_FALSE(nanommo::Enemy(
+      other, {.opponent = 7, .guild = "Stone Bears", .rival_of = 1}));
 }
 
 TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
@@ -181,12 +199,12 @@ TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
                   .direction = {0.0f, 0.0f, -1.0f}};
 
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
-  EXPECT_FALSE(nanommo::Enemy(figures[0], "", 1));
-  EXPECT_TRUE(nanommo::Enemy(figures[1], "", 1));
-  EXPECT_FALSE(nanommo::Enemy(figures[2], "", 1));
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 1), &figures[1]);
+  EXPECT_FALSE(nanommo::Enemy(figures[0], {.rival_of = 1}));
+  EXPECT_TRUE(nanommo::Enemy(figures[1], {.rival_of = 1}));
+  EXPECT_FALSE(nanommo::Enemy(figures[2], {.rival_of = 1}));
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.rival_of = 1}), &figures[1]);
   figures[1].you = true;
-  EXPECT_FALSE(nanommo::Enemy(figures[1], "", 1));
+  EXPECT_FALSE(nanommo::Enemy(figures[1], {.rival_of = 1}));
 }
 
 TEST(Picking, LeavesOutAGuardianOfYourOwnInCampusMartius) {
@@ -204,8 +222,8 @@ TEST(Picking, LeavesOutAGuardianOfYourOwnInCampusMartius) {
   EXPECT_TRUE(nanommo::Ours(figures[0], 1));
   EXPECT_FALSE(nanommo::Ours(figures[1], 1));
   EXPECT_FALSE(nanommo::Ours(figures[2], 1));
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 1), &figures[1]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.rival_of = 1}), &figures[1]);
   EXPECT_FALSE(nanommo::Ours(figures[0], 0));
   EXPECT_EQ(nanommo::PickMonster(figures, ahead), &figures[0]);
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, 0, "", 3), &figures[0]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.rival_of = 3}), &figures[0]);
 }

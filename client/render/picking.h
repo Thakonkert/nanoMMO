@@ -3,7 +3,7 @@
 
 #include <cstdint>
 #include <optional>
-#include <string_view>
+#include <string>
 #include <vector>
 
 #include <raylib.h>
@@ -29,13 +29,20 @@ const Figure* PickPlayer(const std::vector<Figure>& figures, const Ray& ray,
 /// Same faction as the player in Campus Martius. rival_of is the player's.
 bool Ours(const Figure& figure, uint32_t rival_of);
 
-/// `enemy` is the tag of the guild at war with the player's.
-bool Enemy(const Figure& figure, std::string_view enemy, uint32_t rival_of = 0);
+/// The players that this one may attack, as World::Hostile() on the server.
+struct Hostility {
+  /// Player id in a duel that has started, or 0.
+  uint32_t opponent = 0;
+  /// The guild at war with the player's, or empty.
+  std::string guild;
+  /// The player's faction in Campus Martius, or 0.
+  uint32_t rival_of = 0;
+};
+bool Enemy(const Figure& figure, const Hostility& hostility);
 
-/// Includes the duel opponent and enemy players.
+/// Includes enemy players.
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
-                          uint32_t opponent = 0, std::string_view enemy = {},
-                          uint32_t rival_of = 0);
+                          const Hostility& hostility = {});
 
 /// Includes dead figures, excludes the player.
 const Figure* PickAnyone(const std::vector<Figure>& figures, const Ray& ray);
