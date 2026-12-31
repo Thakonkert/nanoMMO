@@ -29,7 +29,11 @@ post-processing. Until 0.118.27 they were string literals in the C++ files that 
   GLSL in these files.
 
 Tests check that the build embeds `world.frag` as the file has it and that an include line becomes
-the file it names (`client/render/glsl_test.cc`).
+the file it names (`client/render/glsl_test.cc`). `EachShaderCompiles` compiles
+them with the driver of the computer, which takes more than a browser does. WebGL refuses a struct
+that is picked with `a ? b : c`, for example, and the browser then leaves out all that the shader
+draws. `NoStructIsChosenByATernary` looks for that one, and the rest shows in the console of the
+[web build](web.md).
 
 ## What's in the folder
 

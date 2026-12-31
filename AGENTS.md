@@ -136,6 +136,8 @@ Rendering
 
 - A shader that doesn't compile shows up in the log while the game goes on. The test `Glsl.EachShaderCompiles` fails
   on it.
+- WebGL refuses a struct picked with `a ? b : c`, which desktop drivers take. A browser leaves out what such a shader
+  draws. The test `Glsl.NoStructIsChosenByATernary` fails on it.
 - `rlSetBlendMode` draws the pending batch, which unbinds the current shader. Call it before `rlEnableShader`.
 - A vertex attribute at location -1 is a silent error on a desktop and can crash a browser. Open the
   [web build](docs/web.md) after a change to meshes or shaders.
