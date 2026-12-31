@@ -114,6 +114,14 @@ in this order.
   a tower outlasts bots that come in ones and twos.
 - On the way they fight rivals within 25 m.
 
+In a fight, a bot decides once or twice a second (`Bot::Engage`, `tools/bot/bout.h`).
+
+| Share of the decisions | What it does |
+|---|---|
+| One in five, within 3 m of the edge of its target | Runs a step around the target for 0.4 s, half of the bots one way and half the other |
+| One in four of the rest | Uses a skill that is ready. One that heals waits until the bot has less than 60% of its health, and one that hits all around until the target is in its reach |
+| The others | Goes on with its swing |
+
 With `town`, one bot logs in per name in the file, 2 s apart, whatever the third and fourth
 arguments say, as that name under an account of `v` and a hash of the name, with a build, skin and
 hair from the same hash. The bots stroll round the first land's town, and names added to the file
@@ -187,8 +195,8 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   accepted at the next step of its stroll.
 - The bots of the town join a faction battle through their herald from three minutes before its fight
   (`Calls` in `tools/bot/campus.h`), and fight there like the bots of `campus`.
-- While the player fights a monster, the followers fight too, with their swing and, one look in four,
-  one of their skills, which the server runs them up to. The first twelve who follow take the monster
+- While the player fights a monster, the followers fight too, as in the table above, and the server runs them
+  up to their target. The first twelve who follow take the monster
   that the player swings at or hits, or after a blow on them the nearest within 6 m of them, and the
   others take the ones within 10 m, or watch. They follow again once it's dead, 20 m from the player,
   or 8 s have passed without a swing, a hit or a blow. `stroll` sends a bot back round the town until

@@ -5,6 +5,7 @@ add_library(nanommo_bot_core
   barter.cc
   bot.cc
   bot_metrics.cc
+  bout.cc
   campus.cc
   crowd.cc
   escort.cc
@@ -30,6 +31,7 @@ add_executable(nanommo_bot_tests
   backoff_test.cc
   bag_test.cc
   barter_test.cc
+  bout_test.cc
   campus_test.cc
   crowd_test.cc
   escort_test.cc
