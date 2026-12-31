@@ -2382,37 +2382,76 @@ rigs {
       }
     }
   }
+  # It sits down on its haunches, sinks onto its belly and lays its chin down.
   death {
     keys { at_ms: 0 }
     keys {
-      at_ms: 200
+      at_ms: 90
       ease: SNAP
-      turns { joint: HIPS pitch: -8 }
+      turns { joint: HIPS pitch: -5 }
       turns { joint: HEAD pitch: -20 }
-      turns { bone: "Tail1" pitch: 30 }
-      lift: 0.02
+      turns { bone: "Tail1" pitch: 24 }
+      lift: -0.02 ahead: -0.02
     }
     keys {
-      at_ms: 750
-      turns { joint: HIPS roll: 84 }
-      turns { joint: HEAD pitch: 10 yaw: 15 }
-      turns { bone: "LeftFrontUpLeg" pitch: -20 }
-      turns { bone: "RightFrontUpLeg" pitch: -30 }
-      turns { bone: "LeftHindUpLeg" pitch: 15 }
-      turns { bone: "RightHindUpLeg" pitch: 25 }
-      turns { bone: "Tail1" pitch: -10 }
-      lift: -0.2
+      at_ms: 320
+      turns { joint: HIPS pitch: -30 }
+      turns { joint: SPINE pitch: 5 }
+      turns { bone: "Neck" pitch: 10 }
+      turns { joint: HEAD pitch: 14 }
+      turns { bone: "Tail1" pitch: 48 }
+      turns { bone: "Tail2" pitch: -6 yaw: 12 }
+      turns { bone: "Tail3" yaw: 16 }
+      lift: -0.14 ahead: -0.02
     }
     keys {
-      at_ms: 1100
-      turns { joint: HIPS roll: 88 }
-      turns { joint: HEAD pitch: 14 yaw: 18 }
-      turns { bone: "LeftFrontUpLeg" pitch: -24 }
-      turns { bone: "RightFrontUpLeg" pitch: -34 }
-      turns { bone: "LeftHindUpLeg" pitch: 18 }
-      turns { bone: "RightHindUpLeg" pitch: 28 }
-      turns { bone: "Tail1" pitch: -12 }
-      lift: -0.2
+      at_ms: 560
+      turns { joint: HIPS pitch: -24 roll: 2 }
+      turns { joint: SPINE pitch: 8 }
+      turns { bone: "Neck" pitch: 20 }
+      turns { joint: HEAD pitch: 24 yaw: 5 }
+      turns { bone: "Tail1" pitch: 44 }
+      turns { bone: "Tail2" pitch: -6 yaw: 20 }
+      turns { bone: "Tail3" yaw: 24 }
+      lift: -0.16 ahead: -0.02
+    }
+    keys {
+      at_ms: 820
+      turns { joint: HIPS pitch: 0 roll: 4 }
+      turns { bone: "Neck" pitch: 12 }
+      turns { joint: HEAD pitch: -2 yaw: 8 }
+      turns { bone: "Tail1" pitch: 14 }
+      turns { bone: "Tail2" pitch: 4 yaw: 28 }
+      turns { bone: "Tail3" yaw: 30 }
+      turns { bone: "Tail4" yaw: 28 }
+      lift: -0.215
+    }
+    keys {
+      at_ms: 1060
+      turns { joint: HIPS pitch: 1 roll: 8 }
+      turns { bone: "Neck" pitch: 34 }
+      turns { joint: HEAD pitch: -6 yaw: 12 roll: 10 }
+      turns { bone: "Tail1" pitch: 10 }
+      turns { bone: "Tail2" pitch: 8 yaw: 32 }
+      turns { bone: "Tail3" yaw: 34 }
+      turns { bone: "Tail4" yaw: 32 }
+      lift: -0.225
+    }
+    tracks {
+      joint: "LeftHindFoot"
+      mirrored: true
+      places { at_ms: 90 }
+      places { at_ms: 320 at { x: 0.03 z: 0.06 } yaw: 18 arc: 0.01 }
+    }
+    tracks {
+      joint: "LeftFrontFoot"
+      places { at_ms: 560 }
+      places { at_ms: 820 at { x: 0.03 z: 0.1 } yaw: 8 }
+    }
+    tracks {
+      joint: "RightFrontFoot"
+      places { at_ms: 520 }
+      places { at_ms: 790 at { x: -0.05 z: 0.07 } yaw: -16 }
     }
   }
   idles {
@@ -3906,36 +3945,76 @@ rigs {
       }
     }
   }
+  # It sits down on its haunches, sinks onto its belly and lays its head down.
   death {
     keys { at_ms: 0 }
     keys {
-      at_ms: 180
+      at_ms: 90
       ease: SNAP
-      turns { joint: HEAD pitch: -25 }
+      turns { joint: HIPS pitch: -5 }
+      turns { joint: HEAD pitch: -22 }
       turns { bone: "Jaw" pitch: -30 }
-      lift: 0.02
+      lift: -0.03 ahead: -0.03
     }
     keys {
-      at_ms: 700
-      turns { joint: HIPS roll: 82 }
-      turns { joint: HEAD pitch: 15 yaw: 20 }
-      turns { bone: "Jaw" pitch: -25 }
-      turns { bone: "LeftFrontUpLeg" pitch: -20 }
-      turns { bone: "RightFrontUpLeg" pitch: -30 }
-      turns { bone: "LeftHindUpLeg" pitch: 15 }
-      turns { bone: "RightHindUpLeg" pitch: 25 }
-      lift: -0.3
+      at_ms: 340
+      turns { joint: HIPS pitch: -32 }
+      turns { joint: SPINE pitch: 5 }
+      turns { bone: "Neck" pitch: 10 }
+      turns { joint: HEAD pitch: 12 }
+      turns { bone: "Jaw" pitch: -20 }
+      turns { bone: "Tail1" pitch: 48 }
+      turns { bone: "Tail2" pitch: -8 yaw: 12 }
+      lift: -0.235 ahead: -0.03
+    }
+    keys {
+      at_ms: 580
+      turns { joint: HIPS pitch: -26 roll: 2 }
+      turns { joint: SPINE pitch: 8 }
+      turns { bone: "Neck" pitch: 20 }
+      turns { joint: HEAD pitch: 24 yaw: 5 }
+      turns { bone: "Jaw" pitch: -14 }
+      turns { bone: "Tail1" pitch: 44 }
+      turns { bone: "Tail2" pitch: -8 yaw: 18 }
+      lift: -0.265 ahead: -0.03
+    }
+    keys {
+      at_ms: 860
+      turns { joint: HIPS pitch: 2 roll: 5 }
+      turns { bone: "Neck" pitch: 14 }
+      turns { joint: HEAD pitch: -4 yaw: 10 }
+      turns { bone: "Jaw" pitch: -10 }
+      turns { bone: "Tail1" pitch: 10 }
+      turns { bone: "Tail2" pitch: 8 yaw: 24 }
+      turns { bone: "Tail3" yaw: 24 }
+      lift: -0.36
     }
     keys {
       at_ms: 1100
-      turns { joint: HIPS roll: 88 }
-      turns { joint: HEAD pitch: 18 yaw: 24 }
-      turns { bone: "Jaw" pitch: -28 }
-      turns { bone: "LeftFrontUpLeg" pitch: -24 }
-      turns { bone: "RightFrontUpLeg" pitch: -34 }
-      turns { bone: "LeftHindUpLeg" pitch: 18 }
-      turns { bone: "RightHindUpLeg" pitch: 28 }
-      lift: -0.3
+      turns { joint: HIPS pitch: 3 roll: 9 }
+      turns { bone: "Neck" pitch: 30 }
+      turns { joint: HEAD pitch: -4 yaw: 14 roll: 12 }
+      turns { bone: "Jaw" pitch: -6 }
+      turns { bone: "Tail1" pitch: 6 }
+      turns { bone: "Tail2" pitch: 12 yaw: 26 }
+      turns { bone: "Tail3" yaw: 26 }
+      lift: -0.375
+    }
+    tracks {
+      joint: "LeftHindFoot"
+      mirrored: true
+      places { at_ms: 100 }
+      places { at_ms: 340 at { x: 0.04 z: 0.12 } yaw: 18 arc: 0.02 }
+    }
+    tracks {
+      joint: "LeftFrontFoot"
+      places { at_ms: 580 }
+      places { at_ms: 860 at { x: 0.05 z: 0.16 } yaw: 10 }
+    }
+    tracks {
+      joint: "RightFrontFoot"
+      places { at_ms: 540 }
+      places { at_ms: 820 at { x: -0.08 z: 0.1 } yaw: -18 }
     }
   }
   idles {
@@ -4412,33 +4491,59 @@ rigs {
       }
     }
   }
+  # It goes down on its knees, its rump follows, and it lays its neck down.
   death {
     keys { at_ms: 0 }
     keys {
-      at_ms: 180
+      at_ms: 100
       ease: SNAP
-      turns { joint: HEAD pitch: -20 }
-      lift: 0.02
+      turns { joint: HIPS pitch: -3 }
+      turns { joint: HEAD pitch: -18 }
+      lift: 0.01 ahead: -0.03
     }
     keys {
-      at_ms: 700
-      turns { joint: HIPS roll: 82 }
-      turns { joint: HEAD pitch: 15 yaw: 20 }
-      turns { bone: "LeftFrontUpLeg" pitch: -20 }
-      turns { bone: "RightFrontUpLeg" pitch: -30 }
-      turns { bone: "LeftHindUpLeg" pitch: 15 }
-      turns { bone: "RightHindUpLeg" pitch: 25 }
-      lift: -0.75
+      at_ms: 340
+      turns { joint: HIPS pitch: 24 }
+      turns { bone: "Neck" pitch: -8 }
+      turns { joint: HEAD pitch: -10 }
+      lift: -0.22 ahead: 0.06
     }
     keys {
-      at_ms: 1100
-      turns { joint: HIPS roll: 88 }
-      turns { joint: HEAD pitch: 18 yaw: 24 }
-      turns { bone: "LeftFrontUpLeg" pitch: -20 }
-      turns { bone: "RightFrontUpLeg" pitch: -30 }
-      turns { bone: "LeftHindUpLeg" pitch: 15 }
-      turns { bone: "RightHindUpLeg" pitch: 25 }
-      lift: -0.75
+      at_ms: 480
+      turns { joint: HIPS pitch: 20 roll: 3 }
+      turns { bone: "Neck" pitch: 14 yaw: 4 }
+      turns { joint: HEAD pitch: 4 }
+      lift: -0.34 ahead: 0.06
+    }
+    keys {
+      at_ms: 760
+      turns { joint: HIPS pitch: 2 roll: 6 }
+      turns { bone: "Neck" pitch: 34 yaw: 10 }
+      turns { joint: HEAD pitch: 6 }
+      lift: -0.76 ahead: 0.05
+    }
+    keys {
+      at_ms: 1140
+      turns { joint: HIPS pitch: 2 roll: 16 }
+      turns { bone: "Neck" pitch: 74 yaw: 18 }
+      turns { joint: HEAD pitch: -18 roll: 10 }
+      lift: -0.8 ahead: 0.05
+    }
+    tracks {
+      joint: "LeftFrontFoot"
+      places { at_ms: 100 }
+      places { at_ms: 340 at { x: 0.03 z: -0.2 } pitch: 78 arc: 0.05 }
+    }
+    tracks {
+      joint: "RightFrontFoot"
+      places { at_ms: 60 }
+      places { at_ms: 300 at { x: -0.03 z: -0.12 } pitch: 78 arc: 0.05 }
+    }
+    tracks {
+      joint: "LeftHindFoot"
+      mirrored: true
+      places { at_ms: 480 }
+      places { at_ms: 740 at { x: 0.1 z: 0.3 } pitch: -72 yaw: 14 arc: 0.03 }
     }
   }
   idles {
@@ -4775,9 +4880,65 @@ rigs {
       }
     }
   }
+  # It goes down on its knees, its rump follows, and it lays its neck down.
   death {
     keys { at_ms: 0 }
-    keys { at_ms: 900 turns { joint: HIPS roll: 86 } turns { bone: "Neck" pitch: 24 } lift: -1 }
+    keys {
+      at_ms: 110
+      ease: SNAP
+      turns { joint: HIPS pitch: -3 }
+      turns { bone: "Neck" pitch: -10 }
+      turns { joint: HEAD pitch: -10 }
+      lift: 0.01 ahead: -0.04
+    }
+    keys {
+      at_ms: 360
+      turns { joint: HIPS pitch: 22 }
+      turns { bone: "Neck" pitch: -12 }
+      turns { joint: HEAD pitch: -8 }
+      lift: -0.26 ahead: 0.08
+    }
+    keys {
+      at_ms: 510
+      turns { joint: HIPS pitch: 19 roll: 3 }
+      turns { bone: "Neck" pitch: 6 yaw: 3 }
+      turns { joint: HEAD pitch: 4 }
+      lift: -0.4 ahead: 0.08
+    }
+    keys {
+      at_ms: 800
+      turns { joint: HIPS pitch: 2 roll: 6 }
+      turns { bone: "Neck" pitch: 30 yaw: 8 }
+      turns { bone: "Neck2" pitch: 6 yaw: 4 }
+      turns { joint: HEAD pitch: 6 }
+      turns { bone: "Tail1" pitch: 24 }
+      lift: -0.94 ahead: 0.06
+    }
+    keys {
+      at_ms: 1200
+      turns { joint: HIPS pitch: 2 roll: 16 }
+      turns { bone: "Neck" pitch: 58 yaw: 14 }
+      turns { bone: "Neck2" pitch: 14 yaw: 8 }
+      turns { joint: HEAD pitch: -20 roll: 10 }
+      turns { bone: "Tail1" pitch: 30 }
+      lift: -1 ahead: 0.06
+    }
+    tracks {
+      joint: "LeftFrontFoot"
+      places { at_ms: 110 }
+      places { at_ms: 360 at { x: 0.03 z: -0.24 } pitch: 78 arc: 0.06 }
+    }
+    tracks {
+      joint: "RightFrontFoot"
+      places { at_ms: 70 }
+      places { at_ms: 320 at { x: -0.03 z: -0.14 } pitch: 78 arc: 0.06 }
+    }
+    tracks {
+      joint: "LeftHindFoot"
+      mirrored: true
+      places { at_ms: 510 }
+      places { at_ms: 780 at { x: 0.12 z: 0.38 } pitch: -72 yaw: 14 arc: 0.04 }
+    }
   }
   leaps {
     run {
@@ -5267,33 +5428,57 @@ rigs {
       }
     }
   }
+  # Its front legs give way, its rump follows, and its snout lands last.
   death {
     keys { at_ms: 0 }
     keys {
-      at_ms: 180
+      at_ms: 90
       ease: SNAP
+      turns { joint: HIPS pitch: -3 }
       turns { joint: HEAD pitch: -20 }
-      lift: 0.02
+      lift: 0.01 ahead: -0.02
     }
     keys {
-      at_ms: 700
-      turns { joint: HIPS roll: 82 }
-      turns { joint: HEAD pitch: 15 yaw: 20 }
-      turns { bone: "LeftFrontUpLeg" pitch: -25 }
-      turns { bone: "RightFrontUpLeg" pitch: -35 }
-      turns { bone: "LeftHindUpLeg" pitch: 20 }
-      turns { bone: "RightHindUpLeg" pitch: 30 }
-      lift: -0.5
+      at_ms: 290
+      turns { joint: HIPS pitch: 20 }
+      turns { joint: HEAD pitch: -14 }
+      lift: -0.14 ahead: 0.05
     }
     keys {
-      at_ms: 1100
-      turns { joint: HIPS roll: 88 }
-      turns { joint: HEAD pitch: 18 yaw: 24 }
-      turns { bone: "LeftFrontUpLeg" pitch: -25 }
-      turns { bone: "RightFrontUpLeg" pitch: -35 }
-      turns { bone: "LeftHindUpLeg" pitch: 20 }
-      turns { bone: "RightHindUpLeg" pitch: 30 }
-      lift: -0.5
+      at_ms: 420
+      turns { joint: HIPS pitch: 18 roll: 3 }
+      turns { joint: HEAD pitch: -6 yaw: 5 }
+      lift: -0.18 ahead: 0.05
+    }
+    keys {
+      at_ms: 670
+      turns { joint: HIPS pitch: 2 roll: 6 }
+      turns { joint: HEAD pitch: 2 yaw: 10 }
+      turns { bone: "Tail1" pitch: 20 }
+      lift: -0.36 ahead: 0.04
+    }
+    keys {
+      at_ms: 980
+      turns { joint: HIPS pitch: 2 roll: 14 }
+      turns { joint: HEAD pitch: 6 yaw: 14 roll: 8 }
+      turns { bone: "Tail1" pitch: 24 }
+      lift: -0.4 ahead: 0.04
+    }
+    tracks {
+      joint: "LeftFrontFoot"
+      places { at_ms: 90 }
+      places { at_ms: 290 at { x: 0.04 z: 0.18 } yaw: 8 arc: 0.02 }
+    }
+    tracks {
+      joint: "RightFrontFoot"
+      places { at_ms: 60 }
+      places { at_ms: 260 at { x: -0.06 z: 0.12 } yaw: -14 arc: 0.02 }
+    }
+    tracks {
+      joint: "LeftHindFoot"
+      mirrored: true
+      places { at_ms: 420 }
+      places { at_ms: 650 at { x: 0.06 z: 0.16 } yaw: 16 arc: 0.02 }
     }
   }
   idles {

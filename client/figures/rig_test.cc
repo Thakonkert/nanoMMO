@@ -207,6 +207,33 @@ TEST(Rig, SitsARatDownOnItsHaunchesAsItDies) {
   }
 }
 
+TEST(Rig, LaysAnimalsOnTheirBelliesAsTheyDie) {
+  const nanommo::Content content = GamesContent();
+  for (const char* name : {"hound", "cat", "boar", "stag", "horse"}) {
+    SCOPED_TRACE(name);
+    const Baked baked(content.monsters.rigs.at(name));
+    ASSERT_EQ(baked.count, 4);
+    const ModelAnimation& death = baked.clips[3];
+    const Transform* stands = death.keyframePoses[0];
+    const Transform* lies = death.keyframePoses[death.keyframeCount - 1];
+    const int hips = BoneNamed(baked.model, "Hips");
+    EXPECT_LT(lies[hips].translation.y, 0.5f * stands[hips].translation.y);
+    for (int frame = 0; frame < death.keyframeCount; ++frame) {
+      const Transform* pose = death.keyframePoses[frame];
+      const Vector3 side =
+          Vector3RotateByQuaternion({1.0f, 0.0f, 0.0f}, pose[hips].rotation);
+      EXPECT_LT(std::fabs(side.y), 0.3f) << "frame " << frame;
+      for (const char* foot : {"LeftHindFoot", "RightHindFoot", "LeftFrontFoot",
+                               "RightFrontFoot"}) {
+        const int bone = BoneNamed(baked.model, foot);
+        ASSERT_GE(bone, 0) << foot;
+        EXPECT_GT(pose[bone].translation.y, 0.0f)
+            << foot << " in frame " << frame;
+      }
+    }
+  }
+}
+
 TEST(Rig, WalksEachMonsterOnItsFeetEachDownWhereItWasPutDown) {
   for (const auto& [name, rig] : GamesContent().monsters.rigs) {
     const Baked baked(rig);
