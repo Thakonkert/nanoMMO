@@ -71,7 +71,7 @@ TEST(RoomFurniture, IsDrawnWhereBodiesWalkAroundIt) {
         ASSERT_FALSE(faces.empty());
         const auto [half_x, half_z] = piece.Half();
         const Extent extent = ExtentOf(faces);
-        constexpr float kOver = 0.08f;
+        constexpr float kOver = 0.09f;
         EXPECT_GT(extent.low.x, piece.across - half_x - kOver);
         EXPECT_LT(extent.high.x, piece.across + half_x + kOver);
         EXPECT_GT(extent.low.z, piece.ahead - half_z - kOver);

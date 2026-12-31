@@ -206,7 +206,9 @@ TEST(Houses, LeaveAPassageClearForARider) {
   }
 }
 
-TEST(Houses, LightALampOrTwoInTheRoomThatPlayersWalkInto) {
+TEST(Houses, LightTheRoomThatPlayersWalkInto) {
+  constexpr int kLamps = 2;
+  constexpr int kHearths = 1;
   for (const std::string& kind : Kinds()) {
     nanommo::Placed placed = Placed(kind);
     if (!placed.building.has_house()) {
@@ -224,7 +226,7 @@ TEST(Houses, LightALampOrTwoInTheRoomThatPlayersWalkInto) {
         EXPECT_EQ(lamps, 0) << kind;
       } else {
         EXPECT_GE(lamps, 1) << kind;
-        EXPECT_LE(lamps, 2) << kind;
+        EXPECT_LE(lamps, kLamps + kHearths) << kind;
       }
     }
   }

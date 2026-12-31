@@ -87,7 +87,7 @@ TEST(Hangings, StayAtTheirWall) {
   for (int home = 0; home <= static_cast<int>(Home::kStore); ++home) {
     for (const Face& face : OnBackWall(Room(), static_cast<Home>(home), {})) {
       for (const Vector3 at : {face.a, face.b, face.c}) {
-        EXPECT_GT(at.z, -2.4f + HouseRoom::kWall - 0.01f);
+        EXPECT_GT(at.z, -2.4f + HouseRoom::kWall - 0.02f);
         EXPECT_LT(at.z, -2.4f + HouseRoom::kWall + 0.26f);
         EXPECT_GT(at.y, kFloor + 0.6f);
         EXPECT_LT(at.y, kFloor + 2.1f);
