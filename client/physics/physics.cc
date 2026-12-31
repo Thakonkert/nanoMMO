@@ -7,7 +7,6 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <utility>
 #include <vector>
 
 #include <Jolt/Jolt.h>
@@ -175,6 +174,7 @@ Physics::~Physics() = default;
 void Physics::Start() {
   dropped_.clear();
   standing_.clear();
+  drops_ = 0;
   world_->system = std::make_unique<JPH::PhysicsSystem>();
   world_->system->Init(kMost + kStands + kLands, 0, kPairs, kContacts,
                        world_->phases, *world_->meets, world_->pairs);
@@ -262,7 +262,7 @@ void Physics::Forget() {
 
 std::optional<Physics::Id> Physics::Drop(const Fall& fall) {
   if (world_->system == nullptr || fall.shape < 0 ||
-      fall.shape >= std::ssize(world_->shapes)) {
+      fall.shape >= std::ssize(world_->shapes) || drops_ >= kAtOnce) {
     return std::nullopt;
   }
   if (bodies() >= kMost) {
@@ -288,6 +288,7 @@ std::optional<Physics::Id> Physics::Drop(const Fall& fall) {
   if (id.IsInvalid()) {
     return std::nullopt;
   }
+  ++drops_;
   dropped_.push_back(id.GetIndexAndSequenceNumber());
   return dropped_.back();
 }
@@ -357,15 +358,17 @@ void Physics::Update(float seconds) {
   if (seconds <= 0.0f || world_->system == nullptr) {
     return;
   }
-  if (awake() == 0) {
-    // Jolt frees the nodes of its broad phase in an update alone, and aborts
-    // when they run out.
-    if (std::exchange(changed_, false)) {
-      world_->system->Update(kStep, 1, &world_->scratch, &world_->jobs);
-    }
+  const bool sleeps = awake() == 0;
+  if (sleeps && !changed_) {
     return;
   }
   changed_ = false;
+  drops_ = 0;
+  if (sleeps) {
+    // For the nodes of the broad phase, see kAtOnce.
+    world_->system->Update(kStep, 1, &world_->scratch, &world_->jobs);
+    return;
+  }
   seconds = std::min(seconds, kLongest);
   const int steps = static_cast<int>(std::ceil(seconds / kStep));
   world_->system->Update(seconds, steps, &world_->scratch, &world_->jobs);
