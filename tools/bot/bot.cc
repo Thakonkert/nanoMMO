@@ -507,7 +507,9 @@ void Bot::Receive(std::string_view bytes) {
   if ((terrain_ == nullptr || terrain_->seed() != world.seed()) &&
       world.seed() != 0 && world.land() < Lands().size()) {
     ground_ = &GroundFor(content_.world, world.land(), world.seed(), together_);
-    terrain_ = &ground_->Of(static_cast<int>(world.land()));
+    const int land = static_cast<int>(world.land());
+    terrain_ = &ground_->Of(land);
+    fires_ = CampfiresOf(content_.world, land, *terrain_);
   }
   for (const protocol::Npc& npc : world.npcs()) {
     if (npc.tells_stories()) {
@@ -1334,7 +1336,8 @@ void Bot::Beside(const protocol::Player& them) {
   Follower::Sight sight{.them = them,
                         .players = parts_.players(),
                         .you = you_,
-                        .ground = ground_};
+                        .ground = ground_,
+                        .fires = fires_};
   if (const uint32_t foe = assist_.Foe(them, parts_.monsters(), now);
       foe != 0) {
     if (RankOf(number_, share_, now) >= kFighters) {
@@ -1388,7 +1391,7 @@ void Bot::Beside(const protocol::Player& them) {
                 (now < by_path_until_ && !crowd_.settled());
   if (walking_up_) {
     if (!was_walking_up || now - walked_ >= kWalkAgain) {
-      const Place to = CanStand(ground_, place) ? place : at;
+      const Place to = CanStand(ground_, place, fires_) ? place : at;
       protocol::Input input;
       *input.mutable_walk_to() = ToProtocol({.x = to.x, .z = to.z});
       walked_ = now;
@@ -1582,7 +1585,8 @@ void Bot::GoAbout() {
   }
   if (!arrived_ && away > kAtTheStop) {
     if (stop.face && away < 4.0f) {
-      stop.at = Vacant(stop.at, you_, parts_.players(), ground_).value_or(here);
+      stop.at = Vacant(stop.at, you_, parts_.players(), ground_, fires_)
+                    .value_or(here);
     }
     if (!WalkUp(stop.at)) {
       next_stop();

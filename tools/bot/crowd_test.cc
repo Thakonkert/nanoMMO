@@ -12,6 +12,7 @@
 #include <numbers>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -45,8 +46,8 @@ struct Spread {
 class Crowd {
  public:
   Crowd(uint32_t size, bool formation, const WorldGround* ground = nullptr,
-        Place start = {})
-      : formation_(formation), ground_(ground) {
+        Place start = {}, std::vector<Place> fires = {})
+      : formation_(formation), ground_(ground), fires_(std::move(fires)) {
     players_[kLeader].set_id(kLeader);
     PutAt(players_[kLeader], start);
     for (uint32_t number = 2; number < 2 + size; ++number) {
@@ -162,7 +163,8 @@ class Crowd {
         follower.Look({.them = them,
                        .players = players_,
                        .you = number,
-                       .ground = ground_},
+                       .ground = ground_,
+                       .fires = fires_},
                       at, me.yaw(), now_);
       }
       Move(me, follower.Step(at, now_));
@@ -176,6 +178,7 @@ class Crowd {
 
   bool formation_;
   const WorldGround* ground_;
+  std::vector<Place> fires_;
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, Follower> followers_;
   std::map<uint32_t, KeepingUp> keeping_up_;
@@ -254,6 +257,39 @@ TEST(Crowd, TakesPlacesThatTheTerrainHasRoomFor) {
     EXPECT_TRUE(CanStand(&ground, follower.place())) << number;
   }
   EXPECT_GE(Report("square", crowd).closest, 0.5f);
+}
+
+TEST(Crowd, KeepsOutOfTheCampfires) {
+  const auto world = ReadWorld(NANOMMO_CONTENT);
+  ASSERT_TRUE(world.ok());
+  const Terrain terrain(1 + Lands()[0].seed, ShapeOf(*world, 0));
+  const WorldGround ground(terrain);
+  const std::vector<Place> fires = CampfiresOf(*world, 0, terrain);
+  ASSERT_FALSE(fires.empty());
+  for (const Place& fire : fires) {
+    for (int place = 0; place < 24; ++place) {
+      const float angle = static_cast<float>(place) * 0.785f;
+      const float out = 2.0f + static_cast<float>(place / 8);
+      Crowd crowd(25, false, &ground,
+                  {.x = fire.x + out * std::cos(angle),
+                   .z = fire.z + out * std::sin(angle)},
+                  fires);
+      crowd.Run(20.0f);
+      for (const auto& [number, follower] : crowd.followers()) {
+        const protocol::Player& me = crowd.players().at(number);
+        EXPECT_GT(std::hypot(me.drawn_x() - fire.x, me.drawn_z() - fire.z),
+                  1.0f)
+            << number << " at place " << place;
+      }
+    }
+  }
+}
+
+TEST(Crowd, StepsAsideFromACampfire) {
+  const std::vector<Place> fires = {{.x = 3.0f}};
+  const auto beside = Vacant({.x = 3.2f}, 2, {}, nullptr, fires);
+  ASSERT_TRUE(beside.has_value());
+  EXPECT_GE(std::hypot(beside->x - 3.0f, beside->z), 1.6f);
 }
 
 TEST(Crowd, GroupsStandCloseAndApartFromTheOthers) {
