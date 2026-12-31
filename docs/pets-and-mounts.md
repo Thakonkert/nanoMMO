@@ -71,10 +71,12 @@ aurei at the Merchant and in the website shop. It walks at 2.2 m/s, as a player 
 - The body leans with the slope under it while the rider stays upright.
 - The `tack` of the item, its saddle, bridle and reins, goes over the body as parts (`Tacked`,
   `client/figures/mounts.cc`), and a wild animal of the same body is without it. A body with a `blend`, as the
-  horse has, takes limbs and balls into
+  horse and the Griffin have, takes limbs and balls into
   [its skin](monsters.md#creatures-on-their-own-rigs), which leaves shells, sheets and plumes for tack.
-- The reins run from the bit up through the fists and in a loop between them. A gallop pitches the horse under
-  an upright rider and moves the fists by up to 5 cm against it, which the length of strap in them covers.
+- The saddle of the Griffin lies between its wings, which cover all but the pommel when they are folded.
+- The reins run from the bit, or from rings at the corners of a beak, up through the fists and in a loop between
+  them. A gallop pitches the horse under an upright rider and moves the fists by up to 5 cm against it, which the
+  length of strap in them covers.
 
 ![A character gets on a horse that is still forming from petals](screens/mounting.webp)
 
