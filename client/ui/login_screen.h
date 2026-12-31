@@ -164,7 +164,6 @@ class LoginScreen {
   void FindWorldAgain();
   bool Busy() const { return connecting_ && !quiet_; }
   void StartCreating();
-  void PickAnyLooks();
   protocol::CharacterListing Draft() const;
   protocol::LoginRequest WithSession() const;
   std::vector<const protocol::CharacterListing*> Here() const;

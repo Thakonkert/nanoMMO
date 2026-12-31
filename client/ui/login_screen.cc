@@ -1,15 +1,11 @@
 #include "client/ui/login_screen.h"
 
 #include <algorithm>
-#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <numeric>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -24,21 +20,21 @@
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
-#include "client/figures/face.h"
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/full_screen.h"
 #include "client/render/login_scene.h"
+#include "client/ui/character_looks.h"
 #include "client/ui/credits.h"
 #include "client/ui/graphics_rows.h"
+#include "client/ui/login_form.h"
 #include "client/ui/logo.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/slab.h"
 #include "client/ui/safe_area.h"
-#include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "common/content/figures.h"
 #include "common/content/looks.h"
@@ -49,6 +45,21 @@ namespace nanommo {
 
 namespace {
 
+using form::Field;
+using form::Heading;
+using form::kLink;
+using form::kSmall;
+using form::kText;
+using form::Line;
+using form::Link;
+using form::LinkButton;
+using form::LinkRow;
+using form::LinkWidth;
+using form::MainButton;
+using form::Space;
+using form::Stepper;
+using form::Tight;
+using form::WidthLeft;
 using looks::kAsh;
 using looks::kChalk;
 using looks::kDust;
@@ -62,11 +73,6 @@ constexpr ImGuiWindowFlags kBare =
 
 constexpr const char* kColumn = "##login";
 constexpr const char* kErrorBox = "##login-error";
-
-// Between ash and chalk, for a contrast of 4.5 in the lightest places.
-constexpr ImU32 kLink = IM_COL32(214, 199, 171, 255);
-// The vermilion of the interface, lighter for the thin edge of a field.
-constexpr ImU32 kWrong = IM_COL32(248, 156, 128, 255);
 
 // Radians.
 constexpr float kTurnPerPixel = 0.012f;
@@ -83,11 +89,6 @@ constexpr float kWide = 420.0f;
 constexpr float kPadding = 28.0f;
 constexpr float kTallest = 560.0f;
 constexpr float kTallestTight = 436.0f;
-constexpr float kShortScreen = 640.0f;
-constexpr float kSmall = 17.0f;
-constexpr float kText = 21.0f;
-
-bool Tight() { return ImGui::GetIO().DisplaySize.y < Ui(kShortScreen); }
 
 float Eased(float share) {
   const float clamped = std::clamp(share, 0.0f, 1.0f);
@@ -181,31 +182,6 @@ std::optional<LogoSpot> LogoOver(const Column& column) {
                   .bottom = top + tall};
 }
 
-void Space(float points) {
-  ImGui::Dummy({1.0f, Ui(Tight() ? 0.55f * points : points)});
-}
-
-float WidthLeft() { return ImGui::GetContentRegionAvail().x; }
-
-// Text wrapped at the column's width.
-void Line(ImFont* font, float size, ImU32 color, const std::string& text) {
-  const float tall =
-      looks::Say(ImGui::GetWindowDrawList(), font, Ui(size),
-                 ImGui::GetCursorScreenPos(), color, text, WidthLeft());
-  ImGui::Dummy({WidthLeft(), tall});
-}
-
-void Heading(const std::string& text) {
-  Line(GetFonts().title, Tight() ? 26.0f : 34.0f, kChalk, text);
-  Space(16.0f);
-}
-
-bool Focused() { return ImGui::GetIO().NavVisible && ImGui::IsItemFocused(); }
-
-bool Pointed() {
-  return ImGui::IsItemHovered() || ImGui::IsItemActive() || Focused();
-}
-
 // Enter that no focused button takes.
 bool EnterPressed() {
   return !ImGui::GetIO().WantTextInput &&
@@ -226,421 +202,6 @@ int ArrowPressed() {
     ImGui::SetKeyOwner(key, ImGui::GetID("##arrows"));
   }
   return way;
-}
-
-bool Field(const char* id, const char* hint, std::span<char> text, bool wrong,
-           ImGuiInputTextFlags flags = 0) {
-  ImGui::PushStyleColor(ImGuiCol_Text, kChalk);
-  ImGui::PushStyleColor(ImGuiCol_TextDisabled, kLink);
-  ImGui::PushFont(GetFonts().text, kText);
-  ImGui::SetNextItemWidth(WidthLeft());
-  const bool done =
-      TextBox(id, hint, text, flags | ImGuiInputTextFlags_EnterReturnsTrue,
-              {.ground = kPeat,
-               .edge = wrong ? kWrong : kDust,
-               .padding = Tight() ? 8.0f : 16.0f});
-  ImGui::PopFont();
-  ImGui::PopStyleColor(2);
-  // The ridge under the box.
-  Space(4.0f);
-  return done;
-}
-
-// The one main button of a step. `id` is stable, `text` is translated.
-bool MainButton(const char* id, const std::string& text, bool enabled = true) {
-  const ImVec2 size{WidthLeft(), Ui(Tight() ? 46.0f : 54.0f)};
-  ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-  const bool clicked =
-      ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav) && enabled;
-  ImGui::PopStyleColor();
-  const ImVec2 min = ImGui::GetItemRectMin();
-  const ImVec2 max = ImGui::GetItemRectMax();
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  if (enabled) {
-    looks::DrawMainBlock(draw, min, max, looks::SeedAt(min), Pointed());
-  } else {
-    looks::Block(draw, min, max, looks::SeedAt(min), kPeat);
-  }
-  ImFont* font = GetFonts().bold;
-  float tall = Ui(22.0f);
-  const float room = size.x - Ui(28.0f);
-  tall *= std::min(
-      1.0f, room / font->CalcTextSizeA(tall, FLT_MAX, 0.0f, text.c_str()).x);
-  looks::WriteMiddle(draw, font, tall,
-                     {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f},
-                     enabled ? kChalk : kAsh, text);
-  return clicked;
-}
-
-struct Link {
-  const char* id;
-  std::string text;
-};
-
-constexpr float kLinkSize = 18.0f;
-
-float LinkWidth(const std::string& text) {
-  return GetFonts()
-      .text->CalcTextSizeA(Ui(kLinkSize), FLT_MAX, 0.0f, text.c_str())
-      .x;
-}
-
-bool LinkButton(const Link& link) {
-  const float size = Ui(kLinkSize);
-  const ImVec2 extent{LinkWidth(link.text), size};
-  const float tall = TouchScreen() ? Ui(42.0f) : extent.y + Ui(12.0f);
-  ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-  const bool clicked = ImGui::InvisibleButton(link.id, {extent.x, tall},
-                                              ImGuiButtonFlags_EnableNav);
-  ImGui::PopStyleColor();
-  const ImVec2 min = ImGui::GetItemRectMin();
-  const ImVec2 at{min.x, min.y + (tall - extent.y) / 2.0f};
-  const bool lit = Pointed();
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  if (lit) {
-    const float y = at.y + extent.y + Ui(1.0f);
-    looks::Hairline(draw, {at.x, y}, {at.x + extent.x, y}, kOchre, 1.5f);
-  }
-  looks::Say(draw, GetFonts().text, size, at, lit ? kChalk : kLink, link.text);
-  return clicked;
-}
-
-// Quiet text buttons, spread over the width of the column. Those that don't fit
-// on one line go on more, from the left. Returns the id of the clicked one.
-std::string_view LinkRow(const std::vector<Link>& links) {
-  constexpr float kApart = 26.0f;
-  const float wide = WidthLeft();
-  float text = 0.0f;
-  for (const Link& link : links) {
-    text += LinkWidth(link.text);
-  }
-  const float gaps = static_cast<float>(links.size()) - 1.0f;
-  const bool fits = gaps > 0.0f && text + gaps * Ui(kApart) <= wide;
-  const float apart = fits ? (wide - text) / gaps : Ui(kApart);
-  std::string_view clicked;
-  float used = 0.0f;
-  for (const Link& link : links) {
-    const float extent = LinkWidth(link.text);
-    // Half a pixel for the rounding of the gaps.
-    if (used > 0.0f && used + apart + extent <= wide + 0.5f) {
-      ImGui::SameLine(0.0f, apart);
-      used += apart;
-    } else {
-      used = 0.0f;
-    }
-    used += extent;
-    if (LinkButton(link)) {
-      clicked = link.id;
-    }
-  }
-  return clicked;
-}
-
-// A label on the left. Returns the width that's left for the control, at the
-// cursor. Call EndRow() after the control.
-struct LabelRow {
-  ImVec2 at;
-  float tall = 0.0f;
-  float room = 0.0f;
-};
-
-LabelRow BeginRow(const char* label) {
-  constexpr float kLead = 122.0f;
-  LabelRow row{.at = ImGui::GetCursorScreenPos(),
-               .tall = Ui(Tight() ? 36.0f : 42.0f)};
-  const float size = Ui(kSmall);
-  const float tall =
-      GetFonts().text->CalcTextSizeA(size, FLT_MAX, 0.0f, label).y;
-  looks::Say(ImGui::GetWindowDrawList(), GetFonts().text, size,
-             {row.at.x, row.at.y + (row.tall - tall) / 2.0f}, kLink, label);
-  row.room = WidthLeft() - Ui(kLead);
-  ImGui::SetCursorScreenPos({row.at.x + Ui(kLead), row.at.y});
-  return row;
-}
-
-void EndRow(const LabelRow& row) {
-  ImGui::SetCursorScreenPos(row.at);
-  ImGui::Dummy({WidthLeft(), row.tall});
-}
-
-bool Arrow(const char* id, ImVec2 size, float way) {
-  ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-  const bool clicked =
-      ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav);
-  ImGui::PopStyleColor();
-  const ImVec2 min = ImGui::GetItemRectMin();
-  const ImVec2 middle{min.x + size.x / 2.0f, min.y + size.y / 2.0f};
-  const float half = Ui(5.5f);
-  const std::array<ImVec2, 3> points = {
-      {{middle.x - way * 0.5f * half, middle.y - half},
-       {middle.x + way * 0.5f * half, middle.y},
-       {middle.x - way * 0.5f * half, middle.y + half}}};
-  ImGui::GetWindowDrawList()->AddPolyline(
-      points.data(), static_cast<int>(points.size()), Pointed() ? kOchre : kAsh,
-      ImDrawFlags_None, Ui(2.2f));
-  return clicked;
-}
-
-void Stepper(const char* label, const std::vector<std::string>& names,
-             uint32_t* at) {
-  if (names.size() < 2) {
-    return;
-  }
-  const auto count = static_cast<uint32_t>(names.size());
-  *at %= count;
-  ImGui::PushID(label);
-  const LabelRow row = BeginRow(Tr(label));
-  const ImVec2 arrow{Ui(44.0f), row.tall};
-  if (Arrow("##back", arrow, -1.0f)) {
-    *at = (*at + count - 1) % count;
-  }
-  const ImVec2 min = ImGui::GetItemRectMin();
-  ImGui::SetCursorScreenPos({min.x + row.room - arrow.x, min.y});
-  if (Arrow("##on", arrow, 1.0f)) {
-    *at = (*at + 1) % count;
-  }
-  looks::WriteMiddle(ImGui::GetWindowDrawList(), GetFonts().text, Ui(18.0f),
-                     {min.x + row.room / 2.0f, min.y + row.tall / 2.0f}, kChalk,
-                     names[*at]);
-  EndRow(row);
-  ImGui::PopID();
-}
-
-// palette in 0xRRGGBBAA. Hidden for a single color.
-void Swatches(const char* label,
-              const google::protobuf::RepeatedField<uint32_t>& palette,
-              uint32_t* at, bool by_lightness = false) {
-  if (palette.size() < 2) {
-    return;
-  }
-  *at %= static_cast<uint32_t>(palette.size());
-  ImGui::PushID(label);
-  std::vector<int> order(palette.size());
-  std::iota(order.begin(), order.end(), 0);
-  if (by_lightness) {
-    const auto lightness = [&](int i) {
-      const Color c = GetColor(palette[i]);
-      return 0.299f * c.r + 0.587f * c.g + 0.114f * c.b;
-    };
-    std::ranges::stable_sort(
-        order, [&](int a, int b) { return lightness(a) > lightness(b); });
-  }
-  LabelRow row = BeginRow(Tr(label));
-  // Without the label where that would make them too narrow for a finger.
-  constexpr float kFinger = 34.0f;
-  if (TouchScreen() &&
-      row.room < Ui(kFinger) * static_cast<float>(palette.size())) {
-    ImGui::SetCursorScreenPos(row.at);
-    row.room = WidthLeft();
-  }
-  const float step = std::min(Ui(TouchScreen() ? 44.0f : 32.0f),
-                              row.room / static_cast<float>(palette.size()));
-  const ImVec2 from = ImGui::GetCursorScreenPos();
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  for (int n = 0; n < palette.size(); ++n) {
-    const int i = order[n];
-    ImGui::PushID(i);
-    ImGui::SetCursorScreenPos({from.x + step * static_cast<float>(n), from.y});
-    ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-    if (ImGui::InvisibleButton("##swatch", {step, row.tall},
-                               ImGuiButtonFlags_EnableNav)) {
-      *at = static_cast<uint32_t>(i);
-    }
-    ImGui::PopStyleColor();
-    const bool picked = *at == static_cast<uint32_t>(i);
-    const ImVec2 middle{from.x + step * (static_cast<float>(n) + 0.5f),
-                        from.y + row.tall / 2.0f};
-    const Color color = GetColor(palette[i]);
-    const float round = std::min(0.36f * step, Ui(11.0f));
-    draw->AddCircleFilled(middle, round,
-                          IM_COL32(color.r, color.g, color.b, 255));
-    if (picked || Pointed()) {
-      draw->AddCircle(middle, round + Ui(3.0f), picked ? kOchre : kAsh, 0,
-                      Ui(2.0f));
-    }
-    ImGui::PopID();
-  }
-  EndRow(row);
-  ImGui::PopID();
-}
-
-// `scale` is in pixels per radius of the head. Mirrored for a `side` of -1.
-void DrawPieces(ImDrawList* draw, ImVec2 middle, float scale, float side,
-                const std::vector<FacePiece>& pieces, Color skin) {
-  for (const FacePiece& piece : pieces) {
-    std::vector<ImVec2> outline;
-    outline.reserve(piece.outline.size());
-    for (const Vector2 corner : piece.outline) {
-      outline.emplace_back(middle.x + side * scale * corner.x,
-                           middle.y - scale * corner.y);
-    }
-    // Clockwise, for the smooth edges of ImGui.
-    if (side < 0.0f) {
-      std::ranges::reverse(outline);
-    }
-    const Color ink = ColorTint(GetColor(piece.color), skin);
-    draw->AddConvexPolyFilled(outline.data(), static_cast<int>(outline.size()),
-                              IM_COL32(ink.r, ink.g, ink.b, 255));
-  }
-}
-
-// `count` pieces of a face on discs in the color of the skin, `scale` radii of
-// a disc to one of the head. Hidden for content with one kind.
-void FaceSwatches(
-    const char* label, Color skin, uint32_t count, float scale, uint32_t* at,
-    const std::function<std::vector<FacePiece>(uint32_t)>& pieces) {
-  if (count < 2) {
-    return;
-  }
-  *at %= count;
-  ImGui::PushID(label);
-  const LabelRow row = BeginRow(Tr(label));
-  const float step = std::min(Ui(46.0f), row.room / static_cast<float>(count));
-  const ImVec2 from = ImGui::GetCursorScreenPos();
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  for (uint32_t i = 0; i < count; ++i) {
-    ImGui::PushID(static_cast<int>(i));
-    ImGui::SetCursorScreenPos({from.x + step * static_cast<float>(i), from.y});
-    ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-    if (ImGui::InvisibleButton("##face", {step, row.tall},
-                               ImGuiButtonFlags_EnableNav)) {
-      *at = i;
-    }
-    ImGui::PopStyleColor();
-    const bool picked = *at == i;
-    const ImVec2 middle{from.x + step * (static_cast<float>(i) + 0.5f),
-                        from.y + row.tall / 2.0f};
-    const float round = std::min(0.42f * step, 0.43f * row.tall);
-    draw->AddCircleFilled(middle, round, IM_COL32(skin.r, skin.g, skin.b, 255));
-    DrawPieces(draw, {middle.x, middle.y + 0.08f * round}, scale * round, 1.0f,
-               pieces(i), skin);
-    if (picked || Pointed()) {
-      draw->AddCircle(middle, round + Ui(2.0f), picked ? kOchre : kAsh, 0,
-                      Ui(2.0f));
-    }
-    ImGui::PopID();
-  }
-  EndRow(row);
-  ImGui::PopID();
-}
-
-/// A bust with the colors, the face and the hair of a preset.
-void DrawBust(ImDrawList* draw, ImVec2 min, float size,
-              const figures::Figures& figures, const figures::Preset& preset,
-              Color cloth) {
-  const auto paint = [](uint32_t rgba) {
-    const Color c = GetColor(rgba);
-    return IM_COL32(c.r, c.g, c.b, 255);
-  };
-  const ImU32 skin = paint(figures.skins(static_cast<int>(preset.skin())));
-  const ImU32 hair =
-      paint(figures.hair_colors(static_cast<int>(preset.hair_color())));
-  const figures::Hair& style = figures.hairs(static_cast<int>(preset.hair()));
-  const figures::Locks& locks = style.locks();
-  const bool bald = locks.layers().empty();
-  const ImVec2 head{min.x + 0.5f * size, min.y + 0.43f * size};
-  const float radius = 0.22f * size;
-  const float broad = 0.25f + 0.035f * static_cast<float>(preset.build());
-  // How far down the hair falls at the back, in head radii.
-  const float fall = bald ? 0.0f : -locks.layers(0).ends().back();
-  draw->PushClipRect(min, {min.x + size, min.y + size}, true);
-  if (locks.has_tail()) {
-    draw->AddCircleFilled({head.x + 1.05f * radius, head.y - 0.5f * radius},
-                          0.42f * radius, hair);
-  }
-  if (fall > 1.0f) {
-    draw->AddRectFilled(
-        {head.x - 1.15f * radius, head.y - 0.3f * radius},
-        {head.x + 1.15f * radius, head.y + std::min(fall, 2.2f) * radius}, hair,
-        0.5f * radius);
-  }
-  draw->AddRectFilled({head.x - broad * size, head.y + 1.25f * radius},
-                      {head.x + broad * size, min.y + 1.3f * size},
-                      IM_COL32(cloth.r, cloth.g, cloth.b, 255), 0.16f * size);
-  draw->AddRectFilled({head.x - 0.36f * radius, head.y + 0.6f * radius},
-                      {head.x + 0.36f * radius, head.y + 1.5f * radius}, skin,
-                      0.2f * radius);
-  draw->AddCircleFilled(head, radius, skin);
-  const figures::Point& eye = figures.face().eye();
-  const FacePick pick{.eyes = static_cast<int>(preset.eyes()),
-                      .lines = static_cast<int>(preset.eye_lines()),
-                      .mouth = static_cast<int>(preset.mouth())};
-  const Color bare = GetColor(figures.skins(static_cast<int>(preset.skin())));
-  for (const float side : {-1.0f, 1.0f}) {
-    DrawPieces(draw,
-               {head.x + side * eye.x() * radius, head.y - eye.y() * radius},
-               radius, side, EyePieces(figures, pick), bare);
-  }
-  DrawPieces(draw, {head.x, head.y - figures.face().mouth().y() * radius},
-             radius, 1.0f, MouthPieces(figures, pick), bare);
-  if (locks.has_beard()) {
-    draw->PathArcTo(head, 1.06f * radius, 0.16f * PI, 0.84f * PI);
-    draw->PathFillConvex(hair);
-  }
-  if (!bald) {
-    draw->PathArcTo({head.x, head.y - 0.06f * radius}, 1.14f * radius,
-                    1.12f * PI, 1.88f * PI);
-    draw->PathFillConvex(hair);
-  }
-  draw->PopClipRect();
-}
-
-/// Returns the preset that was clicked, or null.
-const figures::Preset* Presets(const figures::Figures& figures,
-                               const protocol::Looks& looks, Color cloth) {
-  const int count = figures.presets_size();
-  if (count == 0) {
-    return nullptr;
-  }
-  const figures::Preset* clicked = nullptr;
-  const float gap = Ui(8.0f);
-  const float size =
-      std::min(Ui(Tight() ? 50.0f : 60.0f),
-               (WidthLeft() + gap) / static_cast<float>(count) - gap);
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  ImGui::PushID("presets");
-  for (int i = 0; i < count; ++i) {
-    const figures::Preset& preset = figures.presets(i);
-    if (i > 0) {
-      ImGui::SameLine(0.0f, gap);
-    }
-    ImGui::PushID(i);
-    ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
-    if (ImGui::InvisibleButton("##preset", {size, size},
-                               ImGuiButtonFlags_EnableNav)) {
-      clicked = &preset;
-    }
-    ImGui::PopStyleColor();
-    const bool picked = looks.build() == preset.build() &&
-                        looks.skin() == preset.skin() &&
-                        looks.hair() == preset.hair() &&
-                        looks.hair_color() == preset.hair_color() &&
-                        looks.eyes() == preset.eyes() &&
-                        looks.eye_lines() == preset.eye_lines() &&
-                        looks.mouth() == preset.mouth();
-    const ImVec2 min = ImGui::GetItemRectMin();
-    const ImVec2 max = ImGui::GetItemRectMax();
-    draw->AddRectFilled(min, max, kPeat);
-    DrawBust(draw, min, size, figures, preset, cloth);
-    if (picked || Pointed()) {
-      draw->AddRect(min, max, picked ? kOchre : kAsh, 0.0f, 0, Ui(2.0f));
-    }
-    ImGui::PopID();
-  }
-  ImGui::PopID();
-  return clicked;
-}
-
-template <typename Named>
-std::vector<std::string> NamesOf(
-    const google::protobuf::RepeatedPtrField<Named>& each) {
-  std::vector<std::string> names;
-  names.reserve(each.size());
-  for (int i = 0; i < each.size(); ++i) {
-    names.push_back(each[i].name().empty() ? absl::StrCat(i + 1)
-                                           : NameOf(each[i]));
-  }
-  return names;
 }
 
 // Four lines of eight bytes, the format of scripts/certificates.sh.
@@ -1733,45 +1294,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const bool named = Field("##new-name", Tr("Their name"), new_name_,
                            !error_.empty() && about_ == About::kUsername);
   Space(18.0f);
-  if (const figures::Preset* preset =
-          Presets(figures_, looks_, ClothColor({}, items_))) {
-    looks_ = LooksOf(*preset);
-  }
-  Space(12.0f);
-  uint32_t build = looks_.build();
-  uint32_t skin = looks_.skin();
-  uint32_t hair = looks_.hair();
-  uint32_t hair_color = looks_.hair_color();
-  // Each shape of the eyes without lines and with them.
-  const uint32_t lines =
-      std::max(static_cast<uint32_t>(figures_.eye_lines_size()), 1u);
-  uint32_t eyes = looks_.eyes() * lines + looks_.eye_lines() % lines;
-  uint32_t mouth = looks_.mouth();
-  Stepper("Build", NamesOf(rig_.builds()), &build);
-  Swatches("Skin", figures_.skins(), &skin, true);
-  if (!figures_.skins().empty()) {
-    const Color bare = GetColor(figures_.skins(
-        static_cast<int>(skin % static_cast<uint32_t>(figures_.skins_size()))));
-    FaceSwatches(
-        "Eyes", bare, static_cast<uint32_t>(figures_.eyes_size()) * lines, 2.5f,
-        &eyes, [&](uint32_t i) {
-          return EyePieces(figures_, {.eyes = static_cast<int>(i / lines),
-                                      .lines = static_cast<int>(i % lines)});
-        });
-    FaceSwatches("Mouth", bare, static_cast<uint32_t>(figures_.mouths_size()),
-                 4.2f, &mouth, [&](uint32_t i) {
-                   return MouthPieces(figures_, {.mouth = static_cast<int>(i)});
-                 });
-  }
-  Stepper("Hair", NamesOf(figures_.hairs()), &hair);
-  Swatches("Hair color", figures_.hair_colors(), &hair_color);
-  looks_.set_build(build);
-  looks_.set_skin(skin);
-  looks_.set_hair(hair);
-  looks_.set_hair_color(hair_color);
-  looks_.set_eyes(eyes / lines);
-  looks_.set_eye_lines(eyes % lines);
-  looks_.set_mouth(mouth);
+  LooksRows(figures_, rig_, ClothColor({}, items_), &looks_);
   Space(18.0f);
   const bool create =
       MainButton("##create", Busy() ? Tr("Connecting…") : Tr("Create"),
@@ -1786,7 +1309,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   links.push_back({"##back", alone ? Tr("Log out") : Tr("Back")});
   const std::string_view link = LinkRow(links);
   if (link == "##random") {
-    PickAnyLooks();
+    looks_ = AnyLooks(figures_, rig_);
   }
   if (link == "##worlds") {
     GoTo(Step::kWorlds);
@@ -1819,25 +1342,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
 void LoginScreen::StartCreating() {
   GoTo(Step::kCreate);
   new_name_.fill('\0');
-  if (figures_.presets().empty()) {
-    PickAnyLooks();
-    return;
-  }
-  looks_ =
-      LooksOf(figures_.presets(GetRandomValue(0, figures_.presets_size() - 1)));
-}
-
-void LoginScreen::PickAnyLooks() {
-  const auto any = [](int count) {
-    return count > 0 ? static_cast<uint32_t>(GetRandomValue(0, count - 1)) : 0u;
-  };
-  looks_.set_build(any(rig_.builds_size()));
-  looks_.set_skin(any(figures_.skins_size()));
-  looks_.set_hair_color(any(figures_.hair_colors_size()));
-  looks_.set_hair(any(figures_.hairs_size()));
-  looks_.set_eyes(any(figures_.eyes_size()));
-  looks_.set_eye_lines(any(figures_.eye_lines_size()));
-  looks_.set_mouth(any(figures_.mouths_size()));
+  looks_ = FirstLooks(figures_, rig_);
 }
 
 protocol::CharacterListing LoginScreen::Draft() const {
