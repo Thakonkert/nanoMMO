@@ -1,4 +1,4 @@
-<x-layout narrow>
+<x-layout title="Log in" narrow>
     <h1>Log in</h1>
     <form method="post" action="/login">
         @csrf

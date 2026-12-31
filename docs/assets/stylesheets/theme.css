@@ -818,14 +818,13 @@ body {
 .md-typeset :is(h1, h2, h3, h4, h5, h6) a {
   text-decoration: none;
 }
-/* Links in the text, on a patch of ink that fills in under the pointer. Links with code keep the box of the code. */
+/* Links in the text, underlined on a patch of ink that fills in under the pointer. Links with code keep the box of the code. */
 .md-typeset :is(p, li, td, th, dd, figcaption) a:not([class], :has(code, img, svg), .docs-home-columns *, .docs-home-more *, .docs-foot *, .docs-diagram *) {
   padding: 0.06em 0.3em 0.04em;
   border-radius: 0.1em 0.3em 0.15em 0.35em / 0.35em 0.12em 0.3em 0.1em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   background: var(--docs-mark);
-  text-decoration: none;
   transition: background-color 125ms, color 125ms;
 }
 .md-typeset :is(p, li, td, th, dd, figcaption) a:not([class], :has(code, img, svg), .docs-home-columns *, .docs-home-more *, .docs-foot *, .docs-diagram *):is(:hover, :focus-visible) {
@@ -1734,6 +1733,7 @@ body {
 }
 .md-typeset .docs-diagram-steps small {
   display: block;
+  opacity: 1;
   color: var(--docs-muted);
 }
 .docs-diagram-col {
@@ -1742,7 +1742,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--docs-faint);
+  color: var(--docs-muted);
 }
 .docs-diagram-chips {
   display: flex;
@@ -1762,6 +1762,7 @@ body {
   border-color: var(--docs-diagram-lit);
 }
 .md-typeset .docs-diagram-chips small {
+  opacity: 1;
   font-weight: 400;
   color: var(--docs-muted);
 }

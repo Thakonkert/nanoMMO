@@ -218,6 +218,12 @@ def on_page_content(html, page, config, files):
     return DIAGRAM.sub(draw, link_code(html))
 
 
+def on_post_page(html, page, config):
+    """Names two parts of the theme for screen readers."""
+    return html.replace('role="progressbar"', 'role="progressbar" aria-label="Loading"').replace(
+        'data-md-component="search" role="dialog"', 'data-md-component="search" role="dialog" aria-label="Search"')
+
+
 def on_post_build(config):
     for source, file, heading in HEADINGS:
         written = (Path(config["site_dir"]) / file.dest_uri).read_text(encoding="utf-8")

@@ -168,6 +168,7 @@ extra_css:
 extra_javascript:
   - assets/javascripts/hello.js
   - assets/javascripts/search-key.js
+  - assets/javascripts/tables.js
   - assets/javascripts/zoom.js
   - assets/javascripts/loops.js
   - assets/javascripts/fault.js

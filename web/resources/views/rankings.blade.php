@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout title="Rankings">
     <div class="top">
         <h1>Rankings</h1>
         @if (config('nanommo.play_url'))
@@ -8,7 +8,7 @@
             </div>
         @endif
     </div>
-    <div class="scroll"><table>
+    <div class="scroll" tabindex="0" role="region" aria-label="Rankings"><table>
         <thead>
             <tr>
                 <th class="place">#</th>

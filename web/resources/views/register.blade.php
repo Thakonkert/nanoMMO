@@ -1,4 +1,4 @@
-<x-layout narrow>
+<x-layout title="Create an account" narrow>
     <h1>Create an account</h1>
     <form method="post" action="/register">
         @csrf

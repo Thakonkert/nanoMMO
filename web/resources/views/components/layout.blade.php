@@ -1,4 +1,4 @@
-@props(['narrow' => false])
+@props(['title', 'narrow' => false])
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#16110f">
-    <title>{{ config('app.name') }}</title>
+    <title>{{ $title }} | {{ config('app.name') }}</title>
     <link rel="preload" href="/fonts/GrenzeGotisch-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/drawn.css">
     <link rel="stylesheet" href="/css/site.css">
