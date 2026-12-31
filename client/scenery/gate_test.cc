@@ -11,11 +11,11 @@
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
-TEST(Gate, HasNoStonesOnACrossing) {
+TEST(Gate, HasNoStonesOnACrossingOrInADungeon) {
   const nanommo::Terrain board;
   int on_it = 0;
   for (const nanommo::Gate& gate : nanommo::Gates()) {
-    if (gate.facing) {
+    if (!gate.pillars) {
       ++on_it;
       EXPECT_TRUE(nanommo::GateCubes(board, gate.land).empty()) << gate.land;
     }

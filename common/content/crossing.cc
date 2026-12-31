@@ -85,6 +85,10 @@ std::optional<float> FacingOf(const world::Land& land,
   return std::atan2(crossing.x() - gate.x(), crossing.z() - gate.z());
 }
 
+bool HasPillars(const world::Land& land, const world::Gate& gate) {
+  return !land.dungeon() && !AtCrossing(land.crossing(), gate);
+}
+
 std::vector<Taper> TapersOf(const world::Land& land) {
   const world::Crossing& crossing = land.crossing();
   const world::Tapers& tapers = crossing.tapers();

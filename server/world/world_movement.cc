@@ -188,7 +188,11 @@ void World::Go(uint32_t id, Player& player, float to_x, float to_z, bool run,
   const bool keyed = swims || dashes || Aloft(at, player.air);
   const float dx = keyed ? to_x : at.x - player.x;
   const float dz = keyed ? to_z : at.z - player.z;
-  if (dx == 0.0f && dz == 0.0f) {
+  // RoundOff() shifts a standing player by up to half a centimeter.
+  const bool stands = keyed ? dx == 0.0f && dz == 0.0f
+                            : at.x.centimetres() == player.x.centimetres() &&
+                                  at.z.centimetres() == player.z.centimetres();
+  if (stands) {
     player.motion = Motion::kIdle;
   } else if (backs && !dashes) {
     player.motion = Motion::kBack;

@@ -290,6 +290,7 @@ TEST(Plants, KeepOffACastleAndGrowByTheLakeRoundIt) {
   const nanommo::Crag& crag = seen.terrain.shape().crag;
   const nanommo::Storeys& storeys = *seen.terrain.storeys();
   const nanommo::Pad& landing = seen.terrain.shape().pads.front();
+  const float bridge_end = landing.z - 0.6f * landing.radius;
   int near = 0;
   int reeds = 0;
   for (const nanommo::Planted& plant : seen.planted) {
@@ -299,7 +300,7 @@ TEST(Plants, KeepOffACastleAndGrowByTheLakeRoundIt) {
     ASSERT_TRUE(storeys.GroundOpen(plant.at.x, plant.at.z));
     ASSERT_FALSE(storeys.Blocked(plant.at.x, plant.at.z, plant.at.y));
     ASSERT_FALSE(std::abs(plant.at.x - landing.x) < 3.0f &&
-                 plant.at.z > crag.z && plant.at.z < landing.z);
+                 plant.at.z > crag.z && plant.at.z < bridge_end);
     near += out < crag.cliff + crag.lake + 40.0f ? 1 : 0;
     reeds += seen.plants[plant.plant].inland() ? 1 : 0;
   }

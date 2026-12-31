@@ -71,7 +71,9 @@ storey, a small integer that is 0 on the ground, for the reasons in
 - Within 4 m of a site (`kRounded`) a player's place is rounded to a whole centimeter after each tick on
   both sides (`RoundOff`), since places are sent in centimeters. The client's prediction then starts from
   the server's own place and ends up in the same one, storey included. The 4 m take a rider over half
-  a second, in which the client hears of a rounded place before a stair or a rail comes up.
+  a second, in which the client hears of a rounded place before a stair or a rail comes up. `World::Go` turns a
+  player by the way they moved and leaves out a move within one centimeter, since the rounding would
+  otherwise turn a player who has just come through a gate beside a site.
 - `World::Reaches` asks `WorldGround::Meets` for blows, skills, monsters' sight, talk, trades, picking up and
   duels. Two places meet on one storey or within 2 m in height, with no wall and no floor between them at
   the height of a chest. A swing on the first floor stops at the ceiling of the ground floor.
@@ -248,6 +250,7 @@ out in some games instead, which shows a room from above and hides what makes it
 | Test | What it checks |
 |---|---|
 | `CastleWorld` (`server/world/castle_test.cc`) | A walk from the land's gate to the top of the great tower and back, walkers in all directions who stay on floors and out of walls, blows and skills that stop at a floor and land beside it, a hunt up a stair, and that a player can walk to each inhabitant |
+| `CastleWorld.LeavesAStandingPlayerTurnedWhenTheirPlaceIsRounded` | A place off the grid of centimeters, which the first tick rounds, with the turn of the player before and after |
 | `Prediction.GoesUpAndDownACastlesStairsWithTheServer` | The client's place and storey against the server's, equal to the millimeter for 120 walks of five seconds, half of them on stairs, with the server's word four ticks late |
 | `Walking.RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey` | A walk into a wall that ends on a centimeter outside of it |
 | `Paths.GoUpACastlesStairsFromTheLandAroundItAndDownAgain` | Ways between the land and the floors |
