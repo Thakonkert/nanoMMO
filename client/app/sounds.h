@@ -14,6 +14,7 @@
 #include "client/render/renderer.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
+#include "client/sound/ducking.h"
 #include "client/sound/jukebox.h"
 #include "client/sound/loops.h"
 #include "client/sound/score.h"
@@ -33,7 +34,7 @@ namespace nanommo {
 ///  figures, contacts --> Soundboard --> Mixer ------------------Output--->+
 ///  land, sky, fires, falls --> Hearing --> Ambience::Fill --+---Stream--->+
 ///  automatons, fountains --> HeardLoop --> Loops::Fill -----+             |
-///  music/*.ogg --> Programs, Jukebox ----------- x Score -------Track---->+
+///  music/*.ogg --> Programs, Jukebox -- x Score x Ducking ------Track---->+
 ///  song of a cinematic ------------------------- x Score -------Track---->+
 ///                                                                         |
 ///                        device <-- SetMasterVolume <-- raylib's mixer <--+
@@ -80,6 +81,8 @@ class Sounds {
   void PlayMusic(Programs& programs, float seconds, bool in_world,
                  const Programs::Place& place, float gain);
   void PlayScore(float seconds, float gain);
+  /// Lowers the music near a musician who is heard over the effects.
+  void Duck(float seconds, const SoundSettings& sound);
   void Open(const Content& content);
   void HearFigures(Renderer& renderer, const Terrain& terrain, int land,
                    Vector3 here, Vector3 right);
@@ -100,6 +103,7 @@ class Sounds {
   float score_volume_ = 1.0f;
   std::unique_ptr<Track> score_music_;
   Score score_;
+  Ducking ducking_;
   std::unique_ptr<Soundboard> soundboard_;
   /// Plays the mixer of soundboard_. Declared after it for the order of
   /// destruction.

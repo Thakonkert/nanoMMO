@@ -58,6 +58,10 @@ class Loops {
   /// Loops that aren't among these fade out.
   void Hear(std::span<const HeardLoop> heard);
 
+  /// Volume of a loop by the last Hear(), from 0 to 1 as Carries() has it. 0
+  /// for a loop that wasn't heard or has no samples yet.
+  float VolumeOf(const std::string& name) const;
+
   /// Adds into the channels.
   void Fill(std::span<float> left, std::span<float> right);
 

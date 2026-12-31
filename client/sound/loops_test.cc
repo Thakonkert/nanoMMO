@@ -59,6 +59,17 @@ TEST(Loops, FountainFadesWithDistance) {
   EXPECT_LT(nanommo::Peak(Listen(loops, {far}, 1.0f).left), 1e-3f);
 }
 
+TEST(Loops, TellTheVolumeOfTheirNearestSource) {
+  Loops loops(1);
+  loops.Hear(std::vector<HeardLoop>{{.name = "fountain", .away = 20.0f},
+                                    {.name = "fountain", .away = 12.0f},
+                                    {.name = "violin", .away = 1.0f}});
+  EXPECT_FLOAT_EQ(loops.VolumeOf("fountain"), nanommo::Carries(12.0f));
+  EXPECT_FLOAT_EQ(loops.VolumeOf("violin"), 0.0f);
+  loops.Hear({});
+  EXPECT_FLOAT_EQ(loops.VolumeOf("fountain"), 0.0f);
+}
+
 TEST(Loops, PanToTheSideTheyAreOn) {
   Loops loops(1);
   const Channels heard =

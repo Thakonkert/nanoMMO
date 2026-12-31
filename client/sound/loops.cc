@@ -120,6 +120,11 @@ void Loops::Hear(std::span<const HeardLoop> heard) {
   }
 }
 
+float Loops::VolumeOf(const std::string& name) const {
+  const auto voice = voices_.find(name);
+  return voice == voices_.end() ? 0.0f : voice->second.volume / kVolume;
+}
+
 void Loops::Fill(std::span<float> left, std::span<float> right) {
   constexpr float kScale = 1.0f / 32767.0f;
   const std::size_t frames = std::min(left.size(), right.size());
