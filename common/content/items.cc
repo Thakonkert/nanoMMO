@@ -50,7 +50,8 @@ void DyeAll(google::protobuf::Message& message,
   }
 }
 
-// Gives an item the parts of the one it's cut like.
+// Gives an item the parts of the one it's cut like. An item with a lower id
+// already has the parts of another one.
 absl::Status CutLike(const std::map<uint32_t, items::Item>& by_id,
                      items::Item& item) {
   const auto like = by_id.find(item.look().cut());
@@ -172,10 +173,9 @@ absl::StatusOr<ItemTable> ParseItems(std::string_view text) {
   if (!by_id.ok()) {
     return by_id.status();
   }
-  const std::map<uint32_t, items::Item> as_written = *by_id;
   for (auto& [id, item] : *by_id) {
     if (item.look().cut() != 0) {
-      const absl::Status cut = CutLike(as_written, item);
+      const absl::Status cut = CutLike(*by_id, item);
       if (!cut.ok()) {
         return cut;
       }

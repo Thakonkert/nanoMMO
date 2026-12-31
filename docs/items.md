@@ -255,7 +255,8 @@ The model of an item comes from the first of these that its look has.
   Hooded Jacket.
 - `cut` takes the parts and the hood of another item, and `dyes` swaps their colors, `from` one `to` another. The
   [uniforms](factions.md#campus-martius) are cut like the armor in this way. A dye for a color that the other item
-  doesn't have is refused.
+  doesn't have is refused. The parts of the item come on top, as the Shopkeeper's Apron lies on the Linen Shirt,
+  and the other item can be cut like a third one if its id is lower.
 
 ### Its picture
 

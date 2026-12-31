@@ -15,6 +15,7 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_replace.h"
+#include "absl/strings/substitute.h"
 #include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
 
@@ -1989,6 +1990,36 @@ TEST(Content, CutsAnItemLikeAnotherInOtherColors) {
       "the Livery dyes the color 0x445566ff, which the Coat doesn't have");
   EXPECT_EQ(cut("cut: 2").status().message(),
             "the Livery is cut like item 2, which can't be copied");
+}
+
+TEST(Content, CutsAnItemLikeOneThatIsCutItself) {
+  const auto cut = [](int second, int third) {
+    return nanommo::ParseItems(absl::Substitute(
+        R"(items {
+             id: 1 name: "Shirt" equip { slot: SLOT_BODY }
+             look {
+               parts {
+                 shape: SHAPE_BALL bone: "Spine2"
+                 size { x: 0.1 y: 0.1 z: 0.1 } color: 0x112233FF
+               }
+             }
+           }
+           items {
+             id: 2 name: "Gown" equip { slot: SLOT_BODY } look { cut: $0 }
+           }
+           items {
+             id: 3 name: "Livery" equip { slot: SLOT_BODY }
+             look { cut: $1 dyes { from: 0x112233FF to: 0xAA0000FF } }
+           })",
+        second, third));
+  };
+  const absl::StatusOr<nanommo::ItemTable> items = cut(1, 2);
+  ASSERT_TRUE(items.ok()) << items.status();
+  const nanommo::items::Look& livery = items->by_id.at(3).look();
+  ASSERT_EQ(livery.parts_size(), 1);
+  EXPECT_EQ(livery.parts(0).color(), 0xAA0000FF);
+  EXPECT_EQ(cut(3, 1).status().message(),
+            "the Gown is cut like item 3, which can't be copied");
 }
 
 TEST(Content, PutsEachBaseOnTheFieldInEveryWorld) {

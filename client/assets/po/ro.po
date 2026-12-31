@@ -5553,6 +5553,141 @@ msgstr[0] "o Cămașă de in"
 msgstr[1] "$0 Cămăși de in"
 msgstr[2] "$0 de Cămăși de in"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "Shopkeeper's Apron"
+msgstr "Șorț de negustor"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 79"
+msgid "a Shopkeeper's Apron"
+msgid_plural "$0 Shopkeeper's Aprons"
+msgstr[0] "un șorț de negustor"
+msgstr[1] "$0 șorțuri de negustor"
+msgstr[2] "$0 de șorțuri de negustor"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "Healer's Robe"
+msgstr "Robă de tămăduitor"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 80"
+msgid "a Healer's Robe"
+msgid_plural "$0 Healer's Robes"
+msgstr[0] "o robă de tămăduitor"
+msgstr[1] "$0 robe de tămăduitor"
+msgstr[2] "$0 de robe de tămăduitor"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "Scholar's Gown"
+msgstr "Togă de cărturar"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 81"
+msgid "a Scholar's Gown"
+msgid_plural "$0 Scholar's Gowns"
+msgstr[0] "o togă de cărturar"
+msgstr[1] "$0 togi de cărturar"
+msgstr[2] "$0 de togi de cărturar"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "Storyteller's Gown"
+msgstr "Togă de povestitor"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 82"
+msgid "a Storyteller's Gown"
+msgid_plural "$0 Storyteller's Gowns"
+msgstr[0] "o togă de povestitor"
+msgstr[1] "$0 togi de povestitor"
+msgstr[2] "$0 de togi de povestitor"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "Steward's Doublet"
+msgstr "Pieptar de majordom"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 83"
+msgid "a Steward's Doublet"
+msgid_plural "$0 Steward's Doublets"
+msgstr[0] "un pieptar de majordom"
+msgstr[1] "$0 pieptare de majordom"
+msgstr[2] "$0 de pieptare de majordom"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "Straw Hat"
+msgstr "Pălărie de paie"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 84"
+msgid "a Straw Hat"
+msgid_plural "$0 Straw Hats"
+msgstr[0] "o pălărie de paie"
+msgstr[1] "$0 pălării de paie"
+msgstr[2] "$0 de pălării de paie"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "Feathered Hat"
+msgstr "Pălărie cu pană"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 85"
+msgid "a Feathered Hat"
+msgid_plural "$0 Feathered Hats"
+msgstr[0] "o pălărie cu pană"
+msgstr[1] "$0 pălării cu pană"
+msgstr[2] "$0 de pălării cu pană"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "Scholar's Cap"
+msgstr "Beretă de cărturar"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 86"
+msgid "a Scholar's Cap"
+msgid_plural "$0 Scholar's Caps"
+msgstr[0] "o beretă de cărturar"
+msgstr[1] "$0 berete de cărturar"
+msgstr[2] "$0 de berete de cărturar"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "Wool Smock"
+msgstr "Rochie de lână"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 87"
+msgid "a Wool Smock"
+msgid_plural "$0 Wool Smocks"
+msgstr[0] "o rochie de lână"
+msgstr[1] "$0 rochii de lână"
+msgstr[2] "$0 de rochii de lână"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
