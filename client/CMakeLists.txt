@@ -263,6 +263,7 @@ add_library(nanommo_client_core
   sound/bowing.cc
   sound/collapse.cc
   sound/devices.cc
+  sound/ducking.cc
   sound/foley.cc
   sound/impacts.cc
   sound/jukebox.cc
@@ -817,6 +818,7 @@ add_executable(nanommo_client_tests
   sound/bones_test.cc
   sound/collapse_test.cc
   sound/devices_test.cc
+  sound/ducking_test.cc
   sound/impacts_test.cc
   sound/jukebox_test.cc
   sound/loops_test.cc

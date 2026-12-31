@@ -1,6 +1,7 @@
 #include "client/app/sounds.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <ctime>
@@ -31,6 +32,9 @@ namespace {
 // Time budget per frame for rendering takes without a worker thread, in
 // seconds.
 constexpr float kWork = 0.004f;
+
+// Loops of the musicians in the world.
+constexpr std::array kTunes = {"violin", "lute"};
 
 #if defined(__EMSCRIPTEN__)
 constexpr Takes::On kMade = Takes::On::kWork;
@@ -257,14 +261,27 @@ void Sounds::PlayScore(float seconds, float gain) {
   }
 }
 
+void Sounds::Duck(float seconds, const SoundSettings& sound) {
+  float tune = 0.0f;
+  for (const char* name : kTunes) {
+    tune = std::max(tune, loops_->VolumeOf(name));
+  }
+  // The sliders can have the tune quieter than the music.
+  constexpr float kQuietest = 1e-3f;
+  const float louder =
+      Gain(sound.effects) / std::max(Gain(sound.music), kQuietest);
+  ducking_.Update(seconds, tune * std::min(louder, 1.0f));
+}
+
 void Sounds::Play(float seconds, bool in_world, bool covering,
                   const Programs::Place& place, const SoundSettings& sound) {
   if (audio_) {
     PlayScore(seconds, Gain(sound.music));
+    Duck(seconds, sound);
   }
   if (programs_) {
     PlayMusic(*programs_, seconds, in_world, place,
-              Gain(sound.music) * score_.music());
+              Gain(sound.music) * score_.music() * ducking_.music());
   }
   if (ambience_stream_) {
     if (!in_world && !at_login_) {

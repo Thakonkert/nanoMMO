@@ -54,6 +54,24 @@ A song that is on the list of both places keeps playing, and the 4 s keep a walk
 joined lands from changing the music back and forth. The names of the songs aren't part of the
 [client hash](content.md#client-hash), which lets a server and its clients differ in them.
 
+### Ducking
+
+The songs are at -16 LUFS and the [violin](#the-violin) at -17, which makes two tunes at once hard to follow. `Ducking`
+(`client/sound/ducking.h`) lowers the song near the violinist and the bard to let theirs be heard.
+
+| Distance to the musician | Song |
+|---|---|
+| From 30 m on | full volume |
+| 24 m | -2 dB |
+| 18 m | -9 dB |
+| Up to 12 m | -20 dB (`kLowest`) |
+
+- The song takes up to 2 s to go down (`kDown`) and up to 5 s to come back (`kUp`), also as a musician rests between two
+  tunes.
+- The song goes down less when Effects, which has the tunes, is set lower than Music, and stays as it is with Effects at
+  the bottom.
+- In a browser and in the iOS app the musicians are silent, and the songs keep their volume.
+
 ## Sound effects
 
 Steps, swings, impacts and gates have sounds synthesized in C++, and the skills of a player have
