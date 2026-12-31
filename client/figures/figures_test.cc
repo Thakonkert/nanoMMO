@@ -132,12 +132,13 @@ TEST(Skin, BendsWithBothBonesWhereTwoLimbsMeet) {
        .bone = 1},
       {.start = {0, 0.5f, 0}, .size = {0.1f, 0.1f}, .bone = 2}};
 
-  const std::vector<nanommo::SkinCorner> skin = nanommo::Skin(leg, 0.04f);
+  const nanommo::Flesh flesh(leg, 0.04f);
+  const std::vector<nanommo::SkinCorner> skin = flesh.Skin();
 
   const auto knee = std::ranges::min_element(skin, {}, [](const auto& corner) {
     return std::fabs(corner.at.y - 0.5f);
   });
   ASSERT_NE(knee, skin.end());
   EXPECT_NEAR(knee->weights[0], 0.5f, 0.1f);
-  EXPECT_NEAR(nanommo::Density(leg, knee->at, 0.04f), 1.0f, 0.02f);
+  EXPECT_NEAR(Vector3Distance(flesh.OntoSkin(knee->at), knee->at), 0.0f, 1e-3f);
 }
