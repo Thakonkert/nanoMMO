@@ -114,6 +114,9 @@ class Renderer {
   void DrawPreview(const std::vector<Figure>& figures, Fx& fx,
                    const Terrain& ground, const Camera3D& camera) const;
 
+  /// Light and air of DrawPreview(), which are those of the first land.
+  Atmosphere PreviewAir() const;
+
   /// Item icon with uniform lighting.
   void DrawUnlit(uint32_t item, const Camera3D& camera) const;
   /// Equipment of a figure. on_head writes the depth of the bare body first,

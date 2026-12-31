@@ -91,8 +91,6 @@ class PostProcess {
   void Shafts();
   bool shafts_on() const;
   void Combine(float width, float height);
-  /// Sets the uniforms of the style in finish.glsl.
-  void Finish();
   void Veil(float width, float height);
 
   Shader bright_;
@@ -108,24 +106,14 @@ class PostProcess {
   Vector2 sun_{0.5f, 0.5f};
   float aloft_ = 0.0f;
   std::array<float, 3> shaft_light_{};
-  float bloom_ = 0.25f;
-  float soft_bloom_ = 0.0f;
-  float bloom_reach_ = 1.0f;
-  std::array<float, 3> lift_ = {0.0f, 0.0f, 0.0f};
-  std::array<float, 3> gamma_ = {1.0f, 1.0f, 1.0f};
-  std::array<float, 3> gain_ = {1.0f, 1.0f, 1.0f};
-  /// Ink::kKey, with the print strength of the land in the last component.
-  std::array<float, 4> line_ink_ = {};
-  /// Where the fog begins and is full, in meters.
-  Vector2 fog_ = {};
-  float vibrance_ = 0.0f;
-  float contrast_ = 0.0f;
   float jolt_ = 0.0f;
   float flash_ = 0.0f;
   Color flash_light_ = WHITE;
   Color flash_dark_ = BLACK;
   Wires wires_;
+  /// Of set_sun().
   Camera3D camera_{};
+  Atmosphere atmosphere_;
   float veil_ = 0.0f;
   float veil_until_ = 1.0f;
   RenderTexture2D picture_{};

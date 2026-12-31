@@ -9,6 +9,9 @@ namespace nanommo {
 /// takes as much memory as the picture. For 2D drawing.
 RenderTexture2D LoadPicture(int width, int height);
 
+/// The same with its depth in a texture, for shaders that read it.
+RenderTexture2D LoadPictureWithDepth(int width, int height);
+
 enum class FrameDepth { kNone, kBuffer, kTexture };
 
 /// RGBA16F render target.

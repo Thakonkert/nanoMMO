@@ -7,10 +7,10 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/render/finish.h"
 #include "client/render/glsl.h"
 #include "client/render/style.h"
 #include "client/render/targets.h"
-#include "client/scenery/far_land.h"
 
 namespace nanommo {
 
@@ -165,17 +165,7 @@ void PostProcess::set_sun(const Camera3D& camera,
                           const Atmosphere& atmosphere) {
   shaft_light_ = {};
   camera_ = camera;
-  bloom_ = atmosphere.bloom;
-  soft_bloom_ = atmosphere.soft_bloom;
-  bloom_reach_ = atmosphere.bloom_reach;
-  lift_ = atmosphere.lift;
-  gamma_ = atmosphere.gamma;
-  gain_ = atmosphere.gain;
-  const std::array<float, 3> key = InkOf(atmosphere, Ink::kKey);
-  line_ink_ = {key[0], key[1], key[2], atmosphere.inked};
-  fog_ = {atmosphere.fog_near, atmosphere.fog_far};
-  vibrance_ = atmosphere.vibrance;
-  contrast_ = atmosphere.contrast;
+  atmosphere_ = atmosphere;
   const Vector3 ahead =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 sun = {atmosphere.sun[0], atmosphere.sun[1], atmosphere.sun[2]};
@@ -203,8 +193,8 @@ void PostProcess::set_sun(const Camera3D& camera,
 
 void PostProcess::Bloom() {
   BeginShaderMode(bright_);
-  SetShaderValue(bright_, GetShaderLocation(bright_, "soft"), &soft_bloom_,
-                 SHADER_UNIFORM_FLOAT);
+  SetShaderValue(bright_, GetShaderLocation(bright_, "soft"),
+                 &atmosphere_.soft_bloom, SHADER_UNIFORM_FLOAT);
   DrawInto(halves_[0], frame_.texture);
   EndShaderMode();
   for (int i = 1; i < kHalves; ++i) {
@@ -214,8 +204,9 @@ void PostProcess::Bloom() {
   BeginShaderMode(spread_);
   for (int i = kHalves - 1; i > 0; --i) {
     const Texture2D& texture = halves_[i].texture;
-    const Vector2 pixel = {bloom_reach_ / static_cast<float>(texture.width),
-                           bloom_reach_ / static_cast<float>(texture.height)};
+    const Vector2 pixel = {
+        atmosphere_.bloom_reach / static_cast<float>(texture.width),
+        atmosphere_.bloom_reach / static_cast<float>(texture.height)};
     SetShaderValue(spread_, GetShaderLocation(spread_, "pixel"), &pixel,
                    SHADER_UNIFORM_VEC2);
     AddInto(halves_[i - 1], texture);
@@ -334,7 +325,7 @@ void PostProcess::Combine(float width, float height) {
   BeginShaderMode(combine_);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "bloom"),
                         halves_[0].texture);
-  const float strength = drawing_.bloom ? bloom_ : 0.0f;
+  const float strength = drawing_.bloom ? atmosphere_.bloom : 0.0f;
   SetShaderValue(combine_, GetShaderLocation(combine_, "strength"), &strength,
                  SHADER_UNIFORM_FLOAT);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "shafts"),
@@ -345,16 +336,16 @@ void PostProcess::Combine(float width, float height) {
                  light.data(), SHADER_UNIFORM_VEC3);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "heat"),
                         heat_.texture);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "lift"), lift_.data(),
-                 SHADER_UNIFORM_VEC3);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "gamma"), gamma_.data(),
-                 SHADER_UNIFORM_VEC3);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "gain"), gain_.data(),
-                 SHADER_UNIFORM_VEC3);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "vibrance"), &vibrance_,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "contrast"), &contrast_,
-                 SHADER_UNIFORM_FLOAT);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "lift"),
+                 atmosphere_.lift.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "gamma"),
+                 atmosphere_.gamma.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "gain"),
+                 atmosphere_.gain.data(), SHADER_UNIFORM_VEC3);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "vibrance"),
+                 &atmosphere_.vibrance, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "contrast"),
+                 &atmosphere_.contrast, SHADER_UNIFORM_FLOAT);
   SetShaderValue(combine_, GetShaderLocation(combine_, "jolt"), &jolt_,
                  SHADER_UNIFORM_FLOAT);
   Vector4 flash = ColorNormalize(flash_light_);
@@ -368,56 +359,11 @@ void PostProcess::Combine(float width, float height) {
                        static_cast<float>(std::max(frame_.texture.height, 1));
   SetShaderValue(combine_, GetShaderLocation(combine_, "aspect"), &aspect,
                  SHADER_UNIFORM_FLOAT);
-  Finish();
+  ShadeFinish(combine_, frame_, camera_, atmosphere_, kStyle.line_width,
+              aloft_);
+  wires_.Shade(combine_, frame_.texture.height);
   DrawOver(frame_.texture, width, height);
   EndShaderMode();
-}
-
-void PostProcess::Finish() {
-  const auto wide = static_cast<float>(frame_.texture.width);
-  const auto high = static_cast<float>(frame_.texture.height);
-  SetShaderValueTexture(combine_, GetShaderLocation(combine_, "depthMap"),
-                        {.id = frame_.depth.id,
-                         .width = frame_.texture.width,
-                         .height = frame_.texture.height,
-                         .mipmaps = 1,
-                         .format = PIXELFORMAT_UNCOMPRESSED_R32});
-  const Vector2 pixel = {1.0f / wide, 1.0f / high};
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishPixel"), &pixel,
-                 SHADER_UNIFORM_VEC2);
-  const auto near = static_cast<float>(rlGetCullDistanceNear());
-  const auto far = static_cast<float>(rlGetCullDistanceFar());
-  const float tall = std::tan(camera_.fovy * DEG2RAD / 2.0f);
-  const Vector3 view = {near, far, 2.0f * tall / high};
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishView"), &view,
-                 SHADER_UNIFORM_VEC3);
-  const Matrix seen = MatrixMultiply(
-      GetCameraMatrix(camera_),
-      MatrixPerspective(camera_.fovy * DEG2RAD, wide / high, near, far));
-  SetShaderValueMatrix(combine_, GetShaderLocation(combine_, "finishBack"),
-                       MatrixInvert(seen));
-  const float scale = high / 1080.0f;
-  const std::array<float, 4> line = {kStyle.lines,
-                                     std::max(kStyle.line_width * scale, 1.0f),
-                                     kStyle.line_dark, kStyle.fold};
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishLine"),
-                 line.data(), SHADER_UNIFORM_VEC4);
-  constexpr float kFurther = 2.0f;
-  const float reach = kStyle.line_reach * (1.0f + kFurther * aloft_);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishReach"), &reach,
-                 SHADER_UNIFORM_FLOAT);
-  const Vector2 fog = FogAloft(fog_, aloft_);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishFog"), &fog,
-                 SHADER_UNIFORM_VEC2);
-  const std::array<float, 4> ink = {line_ink_[0], line_ink_[1], line_ink_[2],
-                                    kStyle.line_ink * line_ink_[3]};
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishInk"), ink.data(),
-                 SHADER_UNIFORM_VEC4);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishPaper"),
-                 &kStyle.paper, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishSaturation"),
-                 &kStyle.saturation, SHADER_UNIFORM_FLOAT);
-  wires_.Shade(combine_, frame_.texture.height);
 }
 
 }  // namespace nanommo
