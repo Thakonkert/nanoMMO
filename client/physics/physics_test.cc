@@ -137,6 +137,29 @@ TEST(Physics, TakesTheOldestAwayAtItsMost) {
   EXPECT_NEAR(physics.At(one_more)->at.y, 0.05f, 0.006f);
 }
 
+TEST(Physics, DropsNoMoreThanItsMostAtOnceBetweenTwoUpdates) {
+  nanommo::Physics physics;
+  const nanommo::Terrain land;
+  physics.set_lands(std::array{&land});
+  const int box = *physics.Shape(Box(0.05f, 0.05f, 0.05f));
+  const auto drop = [&](int i) {
+    return physics
+        .Drop({.shape = box,
+               .from = {.at = {0.5f * static_cast<float>(i % 30), 0.3f,
+                               0.5f * static_cast<float>(i / 30)}}})
+        .has_value();
+  };
+  int dropped = 0;
+  for (int i = 0; i < 900; ++i) {
+    dropped += drop(i) ? 1 : 0;
+  }
+  EXPECT_EQ(dropped, nanommo::Physics::kAtOnce);
+  EXPECT_EQ(physics.bodies(), nanommo::Physics::kMost);
+
+  physics.Update(kFrame);
+  EXPECT_TRUE(drop(0));
+}
+
 TEST(Physics, WakesWhatLayOnABodyThatIsRemoved) {
   nanommo::Physics physics;
   const nanommo::Terrain land;

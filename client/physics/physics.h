@@ -26,6 +26,9 @@ class Physics {
 
   /// Limit on bodies. Dropping another one removes the oldest.
   static constexpr int kMost = 128;
+  /// Limit on drops between two updates, since the broad phase of Jolt frees
+  /// its nodes in an update alone and aborts when they run out.
+  static constexpr int kAtOnce = 2 * kMost;
   /// Limit on static bodies, apart from the lands.
   static constexpr int kStands = 48;
 
@@ -53,7 +56,8 @@ class Physics {
   /// Removes all bodies and shapes. Shape ids become invalid.
   void Forget();
 
-  /// nullopt if no land is set or the shape is invalid.
+  /// nullopt if no land is set or the shape is invalid, and for the drops past
+  /// kAtOnce.
   std::optional<Id> Drop(const Fall& fall);
 
   /// A static body that the dropped ones land on. nullopt as for Drop(), and
@@ -93,8 +97,10 @@ class Physics {
   std::vector<Id> dropped_;
   std::vector<Id> standing_;
   int steps_ = 0;
-  /// Bodies came or went since the last update of Jolt.
+  /// Since the last update of Jolt, if bodies came or went and how many were
+  /// dropped.
   bool changed_ = false;
+  int drops_ = 0;
 };
 
 }  // namespace nanommo
