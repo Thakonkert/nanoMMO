@@ -107,11 +107,6 @@ constexpr float kMistier = 0.7f;
 // Meters above the terrain from which a position counts as a floor.
 constexpr float kOnTheGround = 0.01f;
 
-// Seconds in which an arriving figure fades in, after kGathering.
-constexpr float kForming = 1.1f;
-
-// Minimum Loading::clear() before arrival particles show.
-constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
 constexpr float kLimbFlakes = 0.25f;
 
@@ -269,11 +264,6 @@ float SlopeUnder(const Figure& figure, const Terrain& terrain) {
                      terrain.HeightUnder(at.x - x, at.y, at.z - z),
                  2.0f * kHalfBody);
   return std::abs(slope) < kSteepest ? slope : 0.0f;
-}
-
-float HeightOf(const Figure& figure) {
-  return (figure.monster || figure.npc) && figure.height > 0.0f ? figure.height
-                                                                : 1.8f;
 }
 
 float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
@@ -633,14 +623,11 @@ const Terrain* Renderer::TerrainAt(float x, float z) const {
 
 void Renderer::Empty() {
   figures_.clear();
-  leaving_.clear();
-  arriving_.clear();
+  transits_.Clear();
   mounts_.Clear();
-  swallowed_.clear();
   knots_->Clear();
   tower_magic_.Clear();
   fireworks_->Clear();
-  new_land_ = true;
   wake_ = Wake{};
   blend_.Reset();
   skies_.clear();
@@ -688,27 +675,7 @@ bool Renderer::has_hall() const {
 }
 
 void Renderer::set_figures(std::vector<Figure> figures) {
-  std::map<uint64_t, const Figure*> now;
-  for (const Figure& figure : figures) {
-    now[Who(figure)] = &figure;
-  }
-  for (const Figure& figure : figures_) {
-    const auto found = now.find(Who(figure));
-    if (found == now.end() && !figure.monster && !figure.npc &&
-        figure.dissolve < 1.0f) {
-      leaving_.push_back(figure);
-      if (figure.dissolve <= 0.0f && !Swallow(figure)) {
-        Scatter(figure);
-      }
-    } else if (found != now.end() && figure.dissolve <= 0.0f &&
-               found->second->dissolve > 0.0f) {
-      Scatter(*found->second);
-    }
-  }
-  for (Figure& figure : figures) {
-    Pull(figure);
-  }
-  Arrive(figures);
+  transits_.Follow(figures_, figures, Transit());
   for (const Figure& figure : figures) {
     if (!figure.tower) {
       const bool trails = figure.leap.dips >= 1.0f;
@@ -839,61 +806,11 @@ float Renderer::jolt() const {
   return left > 0.0f ? jolt_ * left * left : 0.0f;
 }
 
-void Renderer::Arrive(std::vector<Figure>& figures) {
-  if (!arrivals_ || figures.empty()) {
-    return;
-  }
-  std::map<uint64_t, float> before;
-  for (const Figure& figure : figures_) {
-    before[Who(figure)] = figure.dissolve;
-  }
-  for (Figure& figure : figures) {
-    const uint64_t who = Who(figure);
-    const auto was = before.find(who);
-    const bool alive = figure.dissolve <= 0.0f && !figure.npc;
-    // Beyond kPetalsShow the figure walked into view.
-    const bool came =
-        was == before.end()
-            ? !figure.monster &&
-                  (figure.you ||
-                   (!new_land_ &&
-                    Vector3Distance(figure.position, camera_.target) <
-                        kPetalsShow))
-            : was->second >= 1.0f && !arriving_.contains(who);
-    if (alive && came) {
-      arriving_[who] = 0.0f;
-    }
-    const auto forming = arriving_.find(who);
-    if (forming == arriving_.end()) {
-      continue;
-    }
-    // Wait until the loading screen has faded.
-    if (forming->second == 0.0f && clear_ > kSeen) {
-      weather_->Gather(figure.position, 0.17f * HeightOf(figure),
-                       HeightOf(figure), figure.color);
-      forming->second = 1e-3f;
-    }
-    figure.dissolve = std::max(
-        figure.dissolve,
-        1.0f - Clamp((forming->second - kGathering) / kForming, 0.0f, 1.0f));
-    if (forming->second >= kGathering + kForming) {
-      arriving_.erase(forming);
-    }
-  }
-  new_land_ = false;
-}
-
-void Renderer::Scatter(const Figure& figure) {
-  const float height = HeightOf(figure);
-  const Color theme = figure.color;
-  if (figure.to != protocol::MOTION_DEAD) {
-    weather_->Scatter(figure.position, 0.17f * height, height, theme);
-    return;
-  }
-  const Vector3 ahead = {std::sin(figure.yaw), 0.0f, std::cos(figure.yaw)};
-  weather_->Scatter(
-      Vector3Subtract(figure.position, Vector3Scale(ahead, 0.15f * height)),
-      0.3f * height, 0.7f * height, theme);
+Transits::Frame Renderer::Transit() {
+  return {.target = camera_.target,
+          .clear = clear_,
+          .knots = *knots_,
+          .weather = *weather_};
 }
 
 void Renderer::set_gates() {
@@ -920,38 +837,9 @@ void Renderer::OpenGates(int land, const std::set<std::string>& flags) {
 
 void Renderer::set_swallowed(bool swallowed) {
   const auto you = std::ranges::find_if(figures_, &Figure::you);
-  if (you == figures_.end() || swallowed_.contains(Who(*you)) == swallowed) {
-    return;
+  if (you != figures_.end()) {
+    transits_.set_swallowed(*you, swallowed, Transit());
   }
-  if (swallowed) {
-    Swallow(*you);
-  } else {
-    swallowed_.erase(Who(*you));
-  }
-}
-
-bool Renderer::Swallow(const Figure& figure) {
-  const Knot* knot =
-      knots_->Swallow(figure.position, kPassageReach + kPassageLead);
-  if (knot == nullptr) {
-    return false;
-  }
-  swallowed_[Who(figure)] = {.knot = knot->at, .from = figure.position};
-  const float height = HeightOf(figure);
-  weather_->Gather(Vector3Subtract(knot->at, {0.0f, 0.5f * height, 0.0f}),
-                   0.17f * height, height, figure.color);
-  return true;
-}
-
-void Renderer::Pull(Figure& figure) const {
-  const auto into = swallowed_.find(Who(figure));
-  if (into == swallowed_.end()) {
-    return;
-  }
-  const auto& [knot, from, seconds] = into->second;
-  const float drawn = Knots::Drawn(seconds);
-  figure.position = Knots::Path(knot, from, drawn);
-  figure.dissolve = std::max(figure.dissolve, drawn * drawn);
 }
 
 void Renderer::AnimateFigures(float seconds) {
@@ -1001,30 +889,6 @@ void Renderer::AnimateFigures(float seconds) {
     weather_->Scatter(crumb.at, crumb.reach, crumb.reach, crumb.color,
                       kLimbFlakes);
   }
-}
-
-void Renderer::ComeAndGo(float seconds) {
-  for (auto& [who, swallowed] : swallowed_) {
-    swallowed.seconds += seconds;
-  }
-  std::erase_if(swallowed_, [](const auto& entry) {
-    return entry.second.seconds > 10.0f * Knots::kSwallow;
-  });
-  for (Figure& figure : leaving_) {
-    if (swallowed_.contains(Who(figure))) {
-      Pull(figure);
-    } else {
-      figure.dissolve += seconds / Animator::kCrumble;
-    }
-  }
-  for (auto& [who, age] : arriving_) {
-    age += age > 0.0f ? seconds : 0.0f;
-  }
-  std::erase_if(arriving_, [](const auto& entry) {
-    return entry.second > 2.0f * (kGathering + kForming);
-  });
-  std::erase_if(leaving_,
-                [](const Figure& figure) { return figure.dissolve >= 1.0f; });
 }
 
 std::vector<LandShare> Renderer::SharesHere() const {
@@ -1191,7 +1055,7 @@ void Renderer::Animate(float seconds) {
   tower_magic_.Update(figures_, seconds, [this](Vector3 at, Color color) {
     weather_->Scatter(at, 1.2f, 0.8f, color);
   });
-  ComeAndGo(seconds);
+  transits_.Update(seconds);
   clock_ += seconds;
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
     scene->FollowIndoors(camera_.target, seconds);
@@ -1999,7 +1863,8 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
   if (parts_.figures) {
     const auto darkness = static_cast<unsigned char>(
         std::lerp(kShadowDarkness, kContactDarkness, frame.strength));
-    for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
+    for (const std::vector<Figure>* figures :
+         {&figures_, &transits_.leaving()}) {
       for (const Figure& figure : *figures) {
         const Vector3 at = DrawnAt(figure);
         const LandScene& land = *SceneAt(at.x, at.z);
@@ -2598,7 +2463,7 @@ void Renderer::Gather() const {
   if (!parts_.figures) {
     return;
   }
-  for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
+  for (const std::vector<Figure>* figures : {&figures_, &transits_.leaving()}) {
     for (const Figure& figure : *figures) {
       gather(figure, false, [this](const Figure& posed) {
         AddFigure(posed, bodies_drawn_, &cells_drawn_);

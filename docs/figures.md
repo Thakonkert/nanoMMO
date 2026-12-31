@@ -752,14 +752,14 @@ smoothing of positions still has it where it fell.
   In the sun's shadow map the figure sinks into the ground in step with it, while the dark patch at its
   feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
-  where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
-  `client/render/renderer.h`), or goes into the magic if they stood at a gate
+  where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `Transits` in
+  `client/figures/transits.h`), or goes into the magic if they stood at a gate
   ([The magic of a gate](buildings.md#the-magic-of-a-gate)). A dead player whose body has crumbled away leaves without a trace,
   as when they respawn in town out of range, and one caught partway goes on crumbling without a
   second burst. Monsters and NPCs that drop out vanish at once, and a new land clears the players
   still crumbling.
 - A player who logs in, comes through a gate or comes back to life forms the other way round, and so
-  does a monster that comes back at its home (`Renderer::Arrive`). For 0.35 s flakes fly in from
+  does a monster that comes back at its home (`Transits::Arrive`). For 0.35 s flakes fly in from
   1.6 m around in a turning path (`Weather::Gather`), the body then forms over 1.1 s with its edges
   glowing, and the last flakes glow as they reach it. Your own waits for the loading screen to lift.
   Others form when they are first seen within 40 m of you, since one further off walked into sight.

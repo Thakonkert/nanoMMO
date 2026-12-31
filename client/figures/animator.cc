@@ -442,6 +442,12 @@ bool Going(protocol::Motion motion) {
          motion == protocol::MOTION_BACK;
 }
 
+float HeightOf(const Figure& figure) {
+  constexpr float kPerson = 1.8f;
+  return (figure.monster || figure.npc) && figure.height > 0.0f ? figure.height
+                                                                : kPerson;
+}
+
 uint64_t Who(const Figure& figure) {
   const uint64_t kind = figure.monster ? 1 : (figure.npc ? 2 : 0);
   return kind << 32 | figure.id;
