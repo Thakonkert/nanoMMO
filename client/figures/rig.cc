@@ -1,9 +1,11 @@
 #include "client/figures/rig.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <numbers>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -11,6 +13,7 @@
 
 #include "client/figures/legs.h"
 #include "client/figures/moves.h"
+#include "client/figures/rigged.h"
 #include "client/figures/wings.h"
 #include "common/content/rig.h"
 
@@ -141,7 +144,7 @@ Bend Swing(const rig::Gait& gait, float phase) {
   turn(skills::RIGHT_FOREARM, -right_elbow, 0.0f);
   turn(skills::RIGHT_HAND, right_elbow * kWrist, 0.0f);
   skills::Move move;
-  *move.add_keys() = key;
+  *move.add_keys() = std::move(key);
   Bend bend = BendAt(move, 0.0f);
   const float middle = phase - gait.stance() / 2.0f;
   bend.shift = {gait.sway() * std::cos(2.0f * kPi * middle),
@@ -316,17 +319,23 @@ float Sunk(const Model& model, const Pose& pose) {
   return any ? -lowest : 0.0f;
 }
 
-std::vector<Pose> Fall(const Poser& poser, const Model& model,
-                       const skills::Move& death) {
-  const float ms = death.keys().empty()
-                       ? 0.0f
-                       : static_cast<float>(death.keys().rbegin()->at_ms());
-  const int frames = Frames(ms);
+// The feet with a track stay on the ground, and the others follow their legs.
+std::vector<Pose> Fall(const Poser& poser, const rig::Rig& rig,
+                       const Model& model) {
+  const Rigging rigging(rig, std::nullopt, model);
+  const RiggedMove death = rigging.Of(rig.death());
+  const int frames = Frames(death.ms);
+  // Shares all but the pose with the model.
+  Model posed = model;
   std::vector<Pose> poses;
   // One more than the last key's, which the clip stops on.
   for (int frame = 0; frame <= frames + 1; ++frame) {
-    const float at = std::min(ms, frame * 1000.0f / kFramesPerSecond);
-    Pose pose = poser.Bent(BendAt(death, at));
+    const std::array played = {PlayedMove{
+        .move = &death,
+        .ms = std::min(death.ms, frame * 1000.0f / kFramesPerSecond)}};
+    Pose pose = poser.Bent(Bend());
+    posed.currentPose = pose.data();
+    rigging.Pose(played, Bend(), posed);
     const float sunk = Sunk(model, pose);
     if (sunk > 0.0f) {
       for (Transform& bone : pose) {
@@ -404,7 +413,7 @@ ModelAnimation* Bake(const rig::Rig& rig, const Model& model, int* count) {
     clips = {Clip("idle", Idle(poser, rig.idle())),
              Clip("walk", Loop(poser, rig.walk(), &Leg::walk_lands)),
              Clip("run", Loop(poser, rig.run(), &Leg::run_lands)),
-             Clip("death", Fall(poser, model, rig.death()))};
+             Clip("death", Fall(poser, rig, model))};
     if (rig.has_back()) {
       std::vector<Pose> back = Loop(poser, rig.back(), &Leg::back_lands);
       std::ranges::reverse(back);

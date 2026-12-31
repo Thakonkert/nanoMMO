@@ -34,7 +34,7 @@ builds, animates and draws them is in [Characters](figures.md#characters).
 | rig | `joints` | Each with a parent and a position in metres, arms out to the sides, and with `hinge` for a joint that moves turn about its axes in the standing pose, such as the crease of a folded wing |
 | rig | `legs` | The joints a leg bends at, from the `hip`, `knee` and `ankle` to the `ball` of the foot and the `tip` of the toes, `mirrored` for a twin on the right, `backward` for an elbow that bends back, as a front leg of a cat does, and `bend`, the way a knee points, such as up and out on a scorpion's legs |
 | rig | `height`, `name` | How tall a figure on it stands, 1.8 m when unset, and the name a monster body uses for it |
-| rig | `stance`, `idle`, `death` | Moves of keys over time, with keys turning joints, or bones by name |
+| rig | `stance`, `idle`, `death` | Moves of keys over time, with keys turning joints, or bones by name. The `death` takes `tracks` for the feet too, as the [idles](#idles) do, and a foot without one goes with the body |
 | rig | `idles` | What a standing figure does over its `idle`, as stances, fidgets and a ready stance ([Idles](#idles)) |
 | rig | `walk`, `run` | The parameters of a step, such as speed, cycle and the share of it a foot is down, with `lands`, when the legs land as shares of the cycle, and a `move` that loops over the cycle, such as a tail that sways, and `fold`, the degrees a hoof folds back while it is in the air |
 | rig | `ride` | The pose of a player on a mount, whose keys turn the legs and the arms over the standing pose |

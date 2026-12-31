@@ -217,7 +217,7 @@ message Rig {
   skills.Move idle = 4;
   Gait walk = 5;
   Gait run = 6;
-  // Stays on the last key.
+  // Stays on the last key. Feet with a track stay on the ground.
   skills.Move death = 7;
   // The id picks from this many of the first builds. 0 for all.
   uint32 builds_by_id = 8;

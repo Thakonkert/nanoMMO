@@ -425,7 +425,8 @@ as a house, which leave players be until they strike one. In the Ashlands, Magma
 legs, three down at a time, Ash Drakes spread their wings and roar, and Ash Raptors run on two legs.
 In the Crypt, Grave Spiders walk on eight long legs with a skull on their backs, Tomb Centipedes
 ripple along on eighteen legs in waves from their tails to their heads, and Plague Rats scurry with
-their sores glowing.
+their sores glowing. A Plague Rat sits down on its haunches as it dies, sinks onto its belly and lays
+its chin on the floor, with its feet on `tracks`.
 
 | Kind | Land | Rig | Legs | Swing |
 |---|---|---|---|---|
