@@ -154,7 +154,7 @@ their licenses, and the build copies them next to the client.
 | Bone | Words and icons on ink, and the line around an item's picture |
 | Cream | The paper of the maps |
 | Red | Health, damage, what's hostile, and the main button of a window |
-| Mustard | The one accent, for the tab in front, experience, gold and an item picked |
+| Mustard | The one accent, for the tab in front, experience, aurei and an item picked |
 | Ember | The light under a skill that is ready |
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the

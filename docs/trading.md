@@ -1,12 +1,12 @@
 # Trading
 
-Two players in the same land trade items and gold. `/trade` and a name, whatever its case, asks that
+Two players in the same land trade items and aurei. `/trade` and a name, whatever its case, asks that
 player within talking reach, four metres (`Trading::kReach`), and so does Trade in the
 [menu on a player](chat.md#the-menu-on-a-player). The other one gets a question for 30 seconds (`TradeAsk`) and
 a chat line with the `/trade` that accepts. Once each has asked the other, the trade window and the bag open on
 both screens.
 
-- Offers hold whole stacks and gold. Ready accepts both offers, and a change to either clears both
+- Offers hold whole stacks and aurei. Ready accepts both offers, and a change to either clears both
   readies.
 - With both ready, within four metres, the trade completes in full or not at all. If a bag lacks
   room, neither changes, both readies clear, and a chat line says why.

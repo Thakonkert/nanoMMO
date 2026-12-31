@@ -23,7 +23,7 @@ namespace nanommo {
 namespace {
 
 std::string GoldText(uint32_t gold) {
-  return absl::Substitute(TrN("$0 gold", "$0 gold", gold), gold);
+  return absl::Substitute(TrN("$0 aureus", "$0 aurei", gold), gold);
 }
 
 }  // namespace
@@ -79,7 +79,7 @@ std::optional<protocol::Buy> MerchantWindow::Build(
       if (!(enough && fits) &&
           ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
         Tooltip(enough ? Tr("Your bag is full. Make room for it first.")
-                       : Tr("You haven't that much gold."));
+                       : Tr("You haven't that many aurei."));
       }
       ImGui::PopID();
     }

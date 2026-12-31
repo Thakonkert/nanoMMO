@@ -17,7 +17,7 @@ the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders
 
 ![A Skeleton with its sword in the Ashlands](screens/skeleton.webp)
 
-| Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
+| Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Aurei |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Skeleton | 1 | 50 | 50 | 5 | 0.9 s, 0.65 s | 1.2 m | 3 m | 4 m | 3 m | 1–5 |
 | Ash Skeleton | 2 | 80 | 90 | 8 | 0.9 s, 0.65 s | 1.2 m | 4 m | 4 m | 3 m | 3–9 |
@@ -322,7 +322,7 @@ A monster has a small chance to be corrupted each time it comes up, which `creat
 | `chance` | 0.05 | the share of monsters that come up corrupted, from 0 to 1 |
 | `health` | 2.5 | times the maximum health of its kind |
 | `damage` | 1.6 | times the damage of its blows and of its skills |
-| `reward` | 2.5 | times its experience and its gold |
+| `reward` | 2.5 | times its experience and its aurei |
 
 - `World::Corrupt` (`server/world/world_monsters.cc`) rolls it with the random generator of the world. Bosses,
   the monsters that a boss calls up, and the wardens, guardians and towers of Campus Martius are left
@@ -350,7 +350,7 @@ aren't shaped as a person are in `data/monsters.txtpb`, whose schema is `common/
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `monster <id>` ([Translations](translations.md)) |
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
 | `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](movement.md#jumping-over-a-blow)). `accuracy` and `dodge` are percentage points on the chance of a [miss](combat.md#stats) |
-| `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
+| `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and aurei from `min` to `max` |
 | `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body), `barrier` (a [force field](factions.md#barriers) as wide as the `girth` of its fight) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md), or with `bones` as a skeleton on ten), the degrees that its back is bent by (`hunch`, `Hunched` in `client/figures/rig.cc`), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows ([Skills](#skills)) |
 | `phases` | both | The stages of a boss ([Bosses](#bosses)) |
@@ -366,7 +366,7 @@ with their own legs, gaits, idle and death, of the message in [the rig file](cha
 
 The Skeleton is the weakest monster of the Ashlands, at level 1 with 50 health. It holds the Sword
 (item 1) and swings with Bone Cleave (skill 42), sees players 3 m away and gives up 4 m from its home. It
-drops one to three Bones (item 3) six times in ten, and gold from 1 to 5.
+drops one to three Bones (item 3) six times in ten, and from 1 to 5 aurei.
 
 ```protobuf
 --8<-- "data/monsters.txtpb:skeleton"
@@ -602,7 +602,7 @@ The servers and the client refuse a file whose monsters break these rules
 | A telegraph shows for at least 500 ms (`kShortestTelegraph`), and the cooldown lasts at least as long | `shows for <ms> ms, too short to step out of`, `cools down in <ms> ms, before it lands` |
 | The first phase starts at 100%, and later ones below the one before and above 0 | `starts at <health>% of its health, not at 100%`, `starts at 0%, when it's dead`, `isn't below phase <i>'s` |
 | A phase uses skills of its kind and calls up a positive count of a kind in the file | `uses a skill <id> it doesn't have`, `calls up a kind <id> that isn't in the file`, `calls up no <name>s` |
-| Drop chances are above 0 and at most 1, and drop counts and gold go from less to more | `drops item <id> with a chance of <chance>`, `drops from <min> to <max>` |
+| Drop chances are above 0 and at most 1, and drop counts and aurei go from less to more | `drops item <id> with a chance of <chance>`, `drops from <min> to <max>` |
 | A fixed home leashes the monster short of the middle of its land, where players respawn | `could chase players in the middle of the <land>` |
 | A body has a unique name, and a look names a body in the file | `a body has the name "<name>", which is empty or another's`, `has a body "<name>" that isn't in the file` |
 | A rig has a unique name and adds up as the players' rig does ([Checks](characters.md#checks)), and a body names a rig in the file | `a rig has the name "<name>", which is empty or another's`, `in the rig "<name>", <what is wrong>`, `the body "<name>" is on a rig "<rig>" that isn't in the file` |

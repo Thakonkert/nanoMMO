@@ -163,7 +163,7 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
     }
     looks::DrawCoin();
     ImGui::SetNextItemWidth(Ui(110.0f));
-    ImGui::InputScalar(TrLabel("gold##yours"), ImGuiDataType_U32, &gold_);
+    ImGui::InputScalar(TrLabel("aurei##yours"), ImGuiDataType_U32, &gold_);
     typing_ = ImGui::IsItemActive();
     if (ImGui::IsItemDeactivatedAfterEdit()) {
       offer.set_gold(gold_);
@@ -192,7 +192,7 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
     }
     looks::DrawCoin();
     ImGui::TextUnformatted(
-        absl::Substitute(TrN("$0 gold", "$0 gold", theirs.gold()),
+        absl::Substitute(TrN("$0 aureus", "$0 aurei", theirs.gold()),
                          theirs.gold())
             .c_str());
     ImGui::EndGroup();

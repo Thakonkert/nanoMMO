@@ -252,7 +252,7 @@ TEST(Theme, LeavesTheGroundOfAPanelBehindIt) {
   for (const bool fades : {true, false}) {
     nanommo::BeginPanel("Trade", nullptr);
     EXPECT_EQ(nanommo::looks::GroundNow(), nanommo::looks::Ground::kSlab);
-    ImGui::TextUnformatted("10 gold");
+    ImGui::TextUnformatted("10 aurei");
     nanommo::EndPanel(fades);
     EXPECT_EQ(nanommo::looks::GroundNow(), before);
   }

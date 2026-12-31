@@ -1,7 +1,7 @@
 <x-layout>
     <h1>Shop</h1>
     <p>
-        There are no real payments here. The prices are in gold, which the world takes from the
+        There are no real payments here. The prices are in aurei, which the world takes from the
         character you pick as it hands them the item in the game, within ten seconds while they play,
         or as they next enter the world.
     </p>
@@ -12,7 +12,7 @@
             <select name="character" required>
                 @foreach ($characters as $character)
                     <option value="{{ $character->id }}" @selected(old('character') == $character->id)>
-                        {{ $character->name }} in {{ $character->world }}, with {{ number_format($character->gold ?? 0) }} gold
+                        {{ $character->name }} in {{ $character->world }}, with {{ number_format($character->gold ?? 0) }} aurei
                     </option>
                 @endforeach
             </select>
@@ -30,7 +30,7 @@
                     </span>
                     <span>
                         <span class="name">{{ $item['name'] }}</span>
-                        <span class="gold">{{ number_format($item['price']) }} gold</span>
+                        <span class="gold">{{ number_format($item['price']) }} aurei</span>
                     </span>
                     <button name="item" value="{{ $id }}" aria-label="Buy {{ $item['name'] }}">Buy</button>
                 </li>
@@ -54,8 +54,8 @@
                     <td class="whole">{{ $delivery->created_at }}</td>
                     <td>{{ $delivery->name }}</td>
                     <td class="name">{{ $items[$delivery->item]['name'] ?? $delivery->item }}</td>
-                    <td class="whole">{{ number_format($delivery->price) }} gold</td>
-                    <td class="whole">{{ $delivery->refused_at ? 'Refused, as the gold fell short' : ($delivery->delivered_at ?? 'Waiting') }}</td>
+                    <td class="whole">{{ number_format($delivery->price) }} aurei</td>
+                    <td class="whole">{{ $delivery->refused_at ? 'Refused, as the aurei fell short' : ($delivery->delivered_at ?? 'Waiting') }}</td>
                 </tr>
             @empty
                 <tr>

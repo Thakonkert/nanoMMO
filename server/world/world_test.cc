@@ -1321,7 +1321,7 @@ TEST(World, BuysFromAMerchantForGoldAndWearsAPet) {
 
   ASSERT_TRUE(world.GiveGold(1, 149).ok());
   EXPECT_EQ(world.townsfolk().Buy(1, merchant, 31).message(),
-            "The Kitten costs 150 gold, and you have less.");
+            "The Kitten costs 150 aurei, and you have less.");
   EXPECT_EQ(world.players().at(1).inventory.gold(), 149u);
   ASSERT_TRUE(world.GiveGold(1, 1).ok());
   ASSERT_TRUE(world.townsfolk().Buy(1, merchant, 31).ok());
@@ -2376,7 +2376,7 @@ TEST(World, MonstersDropGold) {
   ASSERT_EQ(notices.size(), 1u);
   EXPECT_EQ(notices[0].text,
             absl::StrCat("The Skeleton dropped 2 Bones, a Blade and ", carried,
-                         " gold."));
+                         " aurei."));
   const nanommo::protocol::Message& dropped = notices[0].message;
   EXPECT_EQ(dropped.text(), "The $0 dropped $1.");
   EXPECT_EQ(dropped.args(0).monster(), 1u);
@@ -2402,7 +2402,7 @@ TEST(World, MonstersDropGold) {
   const uint32_t coins =
       world.bags().drops().Add({.gold = 5, .expires = std::chrono::hours(1)});
   EXPECT_EQ(world.bags().PickUp(3, coins).message(),
-            "That's more gold than can be carried.");
+            "That's more aurei than can be carried.");
   EXPECT_EQ(world.players().at(3).inventory.gold(),
             nanommo::Inventory::kMostGold);
   EXPECT_EQ(world.bags().drops().Find(coins)->gold, 4u);
@@ -2744,7 +2744,7 @@ TEST(World, TurnsInAQuestToMeetPeopleForItsGold) {
   EXPECT_EQ(world.players().at(1).inventory.items().gold(), gold + 50);
   EXPECT_EQ(QuestLines(world),
             std::vector<std::string>{
-                "You've done Faces, for 100 experience and 50 gold."});
+                "You've done Faces, for 100 experience and 50 aurei."});
   EXPECT_EQ(world.quests().Take(1, people.storyteller, kFaces).message(),
             "You've done Faces already.");
 }

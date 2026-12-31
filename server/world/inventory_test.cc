@@ -384,7 +384,7 @@ TEST(Inventory, TakesSomeOffAStackAndGoldAway) {
   EXPECT_EQ(Holds(inventory, nanommo::InBag(0)), std::pair(0u, 0u));
 
   EXPECT_TRUE(inventory.TakeGold(20).ok());
-  EXPECT_EQ(inventory.TakeGold(11).message(), "You haven't that much gold.");
+  EXPECT_EQ(inventory.TakeGold(11).message(), "You haven't that many aurei.");
   EXPECT_EQ(inventory.gold(), 10u);
 }
 

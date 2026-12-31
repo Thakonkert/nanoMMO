@@ -304,13 +304,12 @@ msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090.
 msgid "There's nothing called $0."
 msgstr "Nu există nimic cu numele $0."
 
-# To check: galbeni, the old gold coins; or "$0 aur"?
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/social_page.cc client/ui/trade_window.cc server/world/world_helpers.h
-msgid "$0 gold"
-msgid_plural "$0 gold"
-msgstr[0] "$0 galben"
-msgstr[1] "$0 galbeni"
-msgstr[2] "$0 de galbeni"
+msgid "$0 aureus"
+msgid_plural "$0 aurei"
+msgstr[0] "$0 aureus"
+msgstr[1] "$0 aurei"
+msgstr[2] "$0 de aurei"
 
 #: client/ui/bag_window.cc
 msgid "damage"
@@ -449,8 +448,8 @@ msgid "Experience"
 msgstr "Experiență"
 
 #: client/ui/character_screen.cc client/ui/quest_page.cc
-msgid "Gold"
-msgstr "Galbeni"
+msgid "Aurei"
+msgstr "Aurei"
 
 #: client/ui/character_screen.cc
 msgid "damage a swing"
@@ -609,8 +608,8 @@ msgid "/give and an item's name, with how many, puts it in your bag."
 msgstr "/give, numele unui obiect și un număr pun atâtea bucăți în rucsac."
 
 #: client/ui/chat_window.cc
-msgid "/gold and a number gives you that much gold."
-msgstr "/gold și un număr dau atâția galbeni."
+msgid "/aurei and a number gives you that many aurei."
+msgstr "/aurei și un număr dau atâția aurei."
 
 #: client/ui/chat_window.cc
 msgid "/learn and a skill's name teaches it to you at once."
@@ -906,11 +905,11 @@ msgid "Disband $0, for everyone in it, for good?"
 msgstr "Se desființează breasla $0, pentru toți cei din ea, pentru totdeauna?"
 
 #: client/ui/guild_window.cc
-msgid "The $0 gold in its bank goes to you."
-msgid_plural "The $0 gold in its bank goes to you."
-msgstr[0] "Galbenul din banca ei ajunge la lider."
-msgstr[1] "Cei $0 galbeni din banca ei ajung la lider."
-msgstr[2] "Cei $0 de galbeni din banca ei ajung la lider."
+msgid "The $0 aureus in its bank goes to you."
+msgid_plural "The $0 aurei in its bank go to you."
+msgstr[0] "Aureusul din banca ei ajunge la lider."
+msgstr[1] "Cei $0 aurei din banca ei ajung la lider."
+msgstr[2] "Cei $0 de aurei din banca ei ajung la lider."
 
 #: client/ui/guild_window.cc
 msgid "Disband"
@@ -1828,8 +1827,8 @@ msgid "Your bag is full. Make room for it first."
 msgstr "Rucsacul e plin. Întâi trebuie făcut loc."
 
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
-msgid "You haven't that much gold."
-msgstr "Nu sunt destui galbeni."
+msgid "You haven't that many aurei."
+msgstr "Nu sunt destui aurei."
 
 #: client/ui/nerd_window.cc
 msgid "$0 kB a second"
@@ -2497,8 +2496,8 @@ msgid "A line that starts with /g goes to all members, wherever they are."
 msgstr "Un mesaj care începe cu /g ajunge la toți membrii, oriunde ar fi."
 
 #: client/ui/social_page.cc
-msgid "All members can put gold in the bank, and the leader takes it out."
-msgstr "Toți membrii pot depune galbeni în bancă, iar liderul îi retrage."
+msgid "All members can put aurei in the bank, and the leader takes them out."
+msgstr "Toți membrii pot depune aurei în bancă, iar liderul îi retrage."
 
 #: client/ui/social_page.cc
 msgid "The leader can take the guild to war with another one, with /war and its name."
@@ -2533,8 +2532,8 @@ msgid "Members"
 msgstr "Membri"
 
 #: client/ui/social_page.cc
-msgid "How much"
-msgstr "Cât"
+msgid "How many"
+msgstr "Câți"
 
 #: client/ui/social_page.cc
 msgid "Put in"
@@ -2545,8 +2544,8 @@ msgid "Take out"
 msgstr "Retragere"
 
 #: client/ui/social_page.cc
-msgid "Nobody has put gold in yet. All members can, and the leader takes it out."
-msgstr "Încă nu a depus nimeni galbeni. Toți membrii pot depune, iar liderul retrage."
+msgid "Nobody has put aurei in yet. All members can, and the leader takes them out."
+msgstr "Încă nu a depus nimeni aurei. Toți membrii pot depune, iar liderul îi retrage."
 
 #: client/ui/social_page.cc
 msgid "Someone who is gone"
@@ -2735,8 +2734,8 @@ msgid "You offer"
 msgstr "Oferta mea"
 
 #: client/ui/trade_window.cc
-msgid "gold"
-msgstr "galbeni"
+msgid "aurei"
+msgstr "aurei"
 
 #: client/ui/trade_window.cc
 msgid "$0 offers"
@@ -3356,15 +3355,15 @@ msgid "A guild at war can't be disbanded until the war's over."
 msgstr "O breaslă în război nu se poate desființa până nu se termină războiul."
 
 #: server/storage/guilds.cc server/world/bags.cc
-msgid "Say how much gold."
-msgstr "Lipsește suma de galbeni."
+msgid "Say how many aurei."
+msgstr "Lipsește numărul de aurei."
 
 #: server/storage/guilds.cc
-msgid "Only the leader takes gold out of the bank."
-msgstr "Doar liderul retrage galbeni din bancă."
+msgid "Only the leader takes aurei out of the bank."
+msgstr "Doar liderul retrage aurei din bancă."
 
 #: server/storage/guilds.cc
-msgid "There's $0 in the bank."
+msgid "The bank has $0."
 msgstr "În bancă sunt $0."
 
 #: server/storage/guilds.cc
@@ -3443,7 +3442,7 @@ msgstr "Obiectul acesta nu există."
 
 #: server/world/bags.cc
 msgid "A delivery of $0 from the webshop was refused, since it costs $1 and you have less."
-msgstr "Livrarea din magazinul de pe site, $0, a fost refuzată, fiindcă costă $1, iar galbenii nu ajung."
+msgstr "Livrarea din magazinul de pe site, $0, a fost refuzată, fiindcă costă $1, iar aureii nu ajung."
 
 #: server/world/bags.cc
 msgid "Your bag is full, so a delivery of $0 from the webshop waits until there's room."
@@ -3931,7 +3930,7 @@ msgstr "Prea departe de $0 pentru cumpărături."
 
 #: server/world/townsfolk.cc
 msgid "The $0 costs $1, and you have less."
-msgstr "„$0” costă $1, iar galbenii nu ajung."
+msgstr "„$0” costă $1, iar aureii nu ajung."
 
 #: server/world/townsfolk.cc
 msgid "You bought $0 for $1."
@@ -3973,16 +3972,16 @@ msgid "The items offered aren't all there any more."
 msgstr "Obiectele oferite nu mai sunt toate acolo."
 
 #: server/world/trades.cc
-msgid "The gold offered isn't all there any more."
-msgstr "Galbenii oferiți nu mai sunt toți acolo."
+msgid "The aurei offered aren't all there any more."
+msgstr "Aureii oferiți nu mai sunt toți acolo."
 
 #: server/world/trades.cc
 msgid "There isn't room for the trade in one of the bags."
 msgstr "Într-unul dintre rucsaci nu e loc pentru schimb."
 
 #: server/world/trades.cc server/world/world_helpers.h
-msgid "That's more gold than can be carried."
-msgstr "Sunt mai mulți galbeni decât se pot căra."
+msgid "That's more aurei than can be carried."
+msgstr "Sunt mai mulți aurei decât se pot căra."
 
 #: server/world/trading.cc
 msgid "You can't trade with yourself."
@@ -4171,7 +4170,6 @@ msgstr "Mai întâi trebuie părăsit locul."
 msgid "$0 and $1"
 msgstr "$0 și $1"
 
-# To check: galbeni, the old gold coins; or "$0 aur"?
 #. How long until a boss rises again.
 #: server/world/world_helpers.h
 msgid "$0 second"
@@ -6822,8 +6820,8 @@ msgstr "Înainte îmi culegeam ierburile dincolo de poartă. Săptămâna trecut
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Come and have a look, looking is free! The monsters out there carry gold, don't ask me why, and I'll happily take it off your hands."
-msgstr "Privitul e gratis! Monștrii de afară au aur la ei, nu știu de unde, iar eu îl primesc cu plăcere."
+msgid "Come and have a look, looking is free! The monsters out there carry aurei, don't ask me why, and I'll happily take them off your hands."
+msgstr "Privitul e gratis! Monștrii de afară au aurei la ei, nu știu de unde, iar eu îi primesc cu plăcere."
 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
@@ -6840,8 +6838,8 @@ msgstr "Pentru cine strânge și mai mult, am și un grifon. Cei sălbatici îș
 #. What a quest's giver says once it's done.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "There you are! Now you know who to ask when you need something, and they know your face. Here's a bit of gold to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
-msgstr "Iată și o față cunoscută! Acum e clar cine ajută cu ce, iar oamenii știu și ei cine e nou în oraș. Am și puțin aur de dat, pentru început. Când e timp, mi se pot da câteva cuvinte, iar din ele fac o poveste."
+msgid "There you are! Now you know who to ask when you need something, and they know your face. Here are a few aurei to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+msgstr "Iată și o față cunoscută! Acum e clar cine ajută cu ce, iar oamenii știu și ei cine e nou în oraș. Am și câțiva aurei de dat, pentru început. Când e timp, mi se pot da câteva cuvinte, iar din ele fac o poveste."
 
 #. A quest's name.
 #: data/quests.txtpb
@@ -7308,8 +7306,8 @@ msgstr "Toate au un preț, iar prețul ăstuia nu-l găsesc, și nu mă lasă s�
 #. What a quest's giver says once it's done.
 #: data/quests.txtpb
 msgctxt "quest 19"
-msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your gold, a deal's a deal. I'm going to lock up the table."
-msgstr "Era un pumn de pătrate negre când a ajuns pe masa mea, am văzut. Acum e o pată udă. Nu, nu, aurul rămâne cum am vorbit, înțelegerea e înțelegere. Eu mă duc să încui masa."
+msgid "It was a handful of black squares when you put it on my table, I saw it. Now it's a wet spot. No, no, you get your aurei, a deal's a deal. I'm going to lock up the table."
+msgstr "Era un pumn de pătrate negre când a ajuns pe masa mea, am văzut. Acum e o pată udă. Nu, nu, aureii rămân cum am vorbit, înțelegerea e înțelegere. Eu mă duc să încui masa."
 
 #. A quest's name.
 #: data/quests.txtpb

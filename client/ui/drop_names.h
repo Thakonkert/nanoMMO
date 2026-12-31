@@ -15,7 +15,7 @@
 
 namespace nanommo {
 
-/// Such as "2 Bones" or "5 gold".
+/// Such as "2 Bones" or "5 aurei".
 std::string NameOfDrop(const LyingDrop& drop, const ItemTable& items);
 
 /// Moves the boxes up until none overlaps, the lowest first.

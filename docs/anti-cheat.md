@@ -18,7 +18,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | Item actions | Applied by the bag rules on the server (`server/world/inventory.h`), or refused | [Items](items.md#on-the-server) |
 | Trades | Checked against the bags, with the offered slots locked and a revision per change | [Trading](trading.md) |
 | Guild founding | The server reserves the fee from the character's bag and accepts one founding request per character until MySQL answers | [Guilds](guilds.md) |
-| Gold for a guild's bank | A deposit up to the gold in the bag. A withdrawal by the leader, up to the gold in the bank, with the rank and the gold read under a lock on the guild | [The bank](guilds.md#the-bank) |
+| Aurei for a guild's bank | A deposit up to the aurei in the bag. A withdrawal by the leader, up to the aurei in the bank, with the rank and the balance read under a lock on the guild | [The bank](guilds.md#the-bank) |
 | A friend by name | Refused unless a character of the world has the name, for the player's own, for one listed already and past 100. A list shows whether someone plays and their land, which a player can't opt out of | [Friends](friends.md) |
 | A seat to sit down on | Refused past 2 m or behind a wall, on a seat that somebody has, and for a player who rides, flies, swims or uses a skill | [Sitting down](movement.md#sitting-down) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
@@ -132,5 +132,5 @@ master can `/kick`, `/mute` and `/ban`, and the login server turns a banned acco
 | [28](decisions/0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | How a trade is checked and saved |
 | [31](decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md) | A character plays on one instance at a time |
 | [34](decisions/0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md) | Why the server believes a client up to 200 ms back |
-| [74](decisions/0074-gold-for-a-guilds-bank-travels-in-the-bag-until-mysql-has-it.md) | How gold moves between a bag and a guild's bank |
+| [74](decisions/0074-gold-for-a-guilds-bank-travels-in-the-bag-until-mysql-has-it.md) | How aurei move between a bag and a guild's bank |
 | [42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md) | A victim scores once per five minutes |

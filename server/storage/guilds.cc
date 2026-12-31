@@ -459,7 +459,7 @@ absl::StatusOr<Left> Guilds::Disband(uint32_t from) {
 absl::StatusOr<Membership> Guilds::Withdraw(uint32_t from, uint32_t gold) {
   if (gold == 0) {
     return Refusal(absl::StatusCode::kInvalidArgument,
-                   Msg("Say how much gold."));
+                   Msg("Say how many aurei."));
   }
   Membership membership;
   const absl::Status done = database_.Transaction([&]() -> absl::Status {
@@ -469,7 +469,7 @@ absl::StatusOr<Membership> Guilds::Withdraw(uint32_t from, uint32_t gold) {
     }
     if (leading->rank != protocol::RANK_LEADER) {
       return Refusal(absl::StatusCode::kPermissionDenied,
-                     Msg("Only the leader takes gold out of the bank."));
+                     Msg("Only the leader takes aurei out of the bank."));
     }
     const absl::StatusOr<uint32_t> held = GoldIn(database_, leading->guild);
     if (!held.ok()) {
@@ -477,7 +477,7 @@ absl::StatusOr<Membership> Guilds::Withdraw(uint32_t from, uint32_t gold) {
     }
     if (gold > *held) {
       return Refusal(absl::StatusCode::kFailedPrecondition,
-                     Msg("There's $0 in the bank.", Gold(*held)));
+                     Msg("The bank has $0.", Gold(*held)));
     }
     membership = *leading;
     const absl::StatusOr<Result> taken = database_.Run(

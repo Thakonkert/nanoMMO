@@ -180,7 +180,7 @@ void CharacterScreen::DrawNumbers(const MenuPage& page, const Figure& you,
   number(Tr("Health"), absl::StrCat(you.health, " / ", you.max_health));
   number(Tr("Experience"),
          absl::StrCat(world.experience(), " / ", world.next_level()));
-  number(Tr("Gold"), absl::StrCat(bag.gold()));
+  number(Tr("Aurei"), absl::StrCat(bag.gold()));
 }
 
 void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,

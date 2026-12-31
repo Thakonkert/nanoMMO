@@ -278,7 +278,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   if (quest.gold() > 0) {
     const std::string gold = absl::StrCat(quest.gold());
     looks::Say(draw, fonts.number, number, {x, y}, looks::kChalk, gold);
-    looks::Say(draw, fonts.text, label, {x, under}, looks::kAsh, Tr("Gold"));
+    looks::Say(draw, fonts.text, label, {x, under}, looks::kAsh, Tr("Aurei"));
     x += looks::Extent(fonts.number, number, gold).x +
          Ui(page.small ? 40.0f : 80.0f);
   }

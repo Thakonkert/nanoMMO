@@ -89,7 +89,7 @@ absl::Status Trades::Offer(uint32_t id, const Inventory& bag,
   }
   if (offer.gold() > bag.gold()) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
-                   Msg("You haven't that much gold."));
+                   Msg("You haven't that many aurei."));
   }
   offered.set_gold(offer.gold());
   side->second.offer = std::move(offered);
@@ -139,8 +139,9 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
       }
     }
     if (!after[side].TakeGold(offers[side]->gold()).ok()) {
-      return refuse(Refusal(absl::StatusCode::kFailedPrecondition,
-                            Msg("The gold offered isn't all there any more.")));
+      return refuse(
+          Refusal(absl::StatusCode::kFailedPrecondition,
+                  Msg("The aurei offered aren't all there any more.")));
     }
   }
   for (std::size_t side = 0; side < 2; ++side) {
@@ -154,7 +155,7 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
     }
     if (to.AddGold(offers[side]->gold()) > 0) {
       return refuse(Refusal(absl::StatusCode::kResourceExhausted,
-                            Msg("That's more gold than can be carried.")));
+                            Msg("That's more aurei than can be carried.")));
     }
   }
   bag = std::move(after[0]);

@@ -3,8 +3,8 @@
 G opens the Guild tab of the menu. A guild belongs to one world, like its characters,
 and a character is in one guild at most.
 
-Founding a guild costs 500 gold, set by `founding_gold` in `data/guilds.txtpb`.
-The guild page shows the price beside the founding button. The button requires enough gold in
+Founding a guild costs 500 aurei, set by `founding_gold` in `data/guilds.txtpb`.
+The guild page shows the price beside the founding button. The button requires enough aurei in
 the character's bag. A failed founding costs nothing, including when the name is taken and the
 character signs out before the request finishes. Town bots pay the same fee. Joining an
 existing guild is free. If the world server stops after MySQL commits the guild but before the
@@ -13,9 +13,9 @@ founder's bag is saved, the guild survives and the founder can keep the fee.
 | Who | Can |
 |---|---|
 | Anyone in no guild | Found one, with a name of 3 to 24 letters, one space between words, which nobody else in the world has, whatever its case |
-| The leader | Make a member an officer, or an officer a member, remove anyone, take gold out of the [bank](#the-bank), disband the guild, after a question, and take it to war with another, with `/war` (see [Guild wars](#guild-wars)) |
+| The leader | Make a member an officer, or an officer a member, remove anyone, take aurei out of the [bank](#the-bank), disband the guild, after a question, and take it to war with another, with `/war` (see [Guild wars](#guild-wars)) |
 | Officers | Ask someone in, by the name of a character playing in the world, whatever its case, and remove members |
-| Anyone in a guild | Talk to it, with `/g` and a space before the line, see its roster, put gold in its bank, read the log of the bank, and leave it |
+| Anyone in a guild | Talk to it, with `/g` and a space before the line, see its roster, put aurei in its bank, read the log of the bank, and leave it |
 
 - The roster is sent again as a member joins or leaves the guild or the world.
 - An invitation waits a minute. A player holds one at a time, and a second guild asking meanwhile is
@@ -38,26 +38,26 @@ founder's bag is saved, the guild survives and the founder can keep the fee.
 
 ## The bank
 
-A guild has a bank for gold, on the Bank side of its page.
+A guild has a bank for aurei, on the Bank side of its page.
 
 | | |
 |---|---|
-| Put in | All members, up to the gold in their bag |
-| Take out | The leader, up to the gold in the bank and what still fits in a purse |
-| Most gold | 1,000,000,000 (`Inventory::kMostGold`), as in a bag |
+| Put in | All members, up to the aurei in their bag |
+| Take out | The leader, up to the aurei in the bank and what still fits in a purse |
+| Most aurei | 1,000,000,000 (`Inventory::kMostGold`), as in a bag |
 | Log | The last 30 moves (`Guilds::kBankLog`), with who, how much and when, for all members |
 
 - A deposit is on its way for up to about five seconds, until the saver has written the bag that it came
   from, and the log says that meanwhile. The leader can take it out from then on.
 - What the leader takes out is announced in the guild chat.
-- Disbanding pays the gold in the bank out to the leader, and the question before it says how much that is.
-  A last member who leaves gets it as well. When the leader leaves and others stay, the gold stays in the
+- Disbanding pays the aurei in the bank out to the leader, and the question before it says how many those are.
+  A last member who leaves gets them as well. When the leader leaves and others stay, the aurei stay in the
   bank.
 - A deposit that reaches a guild that has just ended goes back to the player who made it.
-- Gold that doesn't fit in the purse waits, with a line in the chat, and arrives once there is room for all
+- Aurei that don't fit in the purse wait, with a line in the chat, and arrive once there is room for all
   of it.
 
-[Gold in a guild's bank](saving.md#gold-in-a-guilds-bank) has how the gold survives a server that stops
+[Aurei in a guild's bank](saving.md#aurei-in-a-guilds-bank) has how they survive a server that stops
 halfway.
 
 ## Guild wars
@@ -126,7 +126,7 @@ a victim scores once per five minutes, and nobody leaves a war is
 
 | Field | Unit | Meaning |
 |---|---|---|
-| `founding_gold` | gold | Taken from the founder when the guild is founded; above 0 |
+| `founding_gold` | aurei | Taken from the founder when the guild is founded; above 0 |
 
 ```protobuf
 --8<-- "data/guilds.txtpb"

@@ -178,7 +178,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
          Ui(18.0f);
     const uint32_t fee = rules_.founding_gold();
     const std::string price =
-        absl::Substitute(TrN("$0 gold", "$0 gold", fee), fee);
+        absl::Substitute(TrN("$0 aureus", "$0 aurei", fee), fee);
     const float room =
         page.wide() - looks::Extent(fonts.text, Ui(19.0f), price).x - Ui(12.0f);
     const bool beside = room >= Ui(120.0f);
@@ -201,8 +201,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                           "wherever they are."),
                        {left, y}, lines);
       y += SayWithIcon("coin",
-                       Tr("All members can put gold in the bank, and the "
-                          "leader takes it out."),
+                       Tr("All members can put aurei in the bank, and the "
+                          "leader takes them out."),
                        {left, y}, lines);
       SayWithIcon("sword",
                   Tr("The leader can take the guild to war with another one, "
@@ -300,14 +300,14 @@ std::optional<protocol::GuildAction> GuildWindow::BuildBank(
   float y = page.min.y;
   const uint32_t held = yours.bank().gold();
   y += looks::Say(draw, fonts.bold, Ui(24.0f), {left, y}, looks::kChalk,
-                  absl::Substitute(TrN("$0 gold", "$0 gold", held), held)) +
+                  absl::Substitute(TrN("$0 aureus", "$0 aurei", held), held)) +
        Ui(page.small ? 6.0f : 14.0f);
   const float field = Ui(page.small ? 130.0f : 170.0f);
   const float button = Ui(page.small ? 110.0f : 130.0f);
   const float gap = Ui(12.0f);
   ImGui::SetCursorScreenPos({left, y});
   ImGui::SetNextItemWidth(field);
-  TextBox("##gold", Tr("How much"), gold_, ImGuiInputTextFlags_CharsDecimal);
+  TextBox("##gold", Tr("How many"), gold_, ImGuiInputTextFlags_CharsDecimal);
   const std::optional<uint32_t> typed = TypedGold(gold_.data());
   ImGui::SetCursorScreenPos({left + field + gap, y});
   if (GameButton("Put in", button, false, typed.has_value()) && typed) {
@@ -335,8 +335,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildBank(
   if (yours.bank().log().empty()) {
     at.y += looks::Say(
         inner, fonts.text, Ui(18.0f), at, looks::kAsh,
-        Tr("Nobody has put gold in yet. All members can, and the leader takes "
-           "it out."),
+        Tr("Nobody has put aurei in yet. All members can, and the leader "
+           "takes them out."),
         wide);
   }
   for (const protocol::BankEntry& entry : yours.bank().log()) {

@@ -220,7 +220,7 @@ The elders of Kindlewick sat down to talk about the Fault for three evenings, an
 didn't know what it was. People had been calmer before that.
 
 The heralds had an answer by the next morning, or rather they had three. Concordia wants the warp gates shut and
-people sitting up at night again, in all the lands, until somebody understands what's going on. Fortuna pays gold for
+people sitting up at night again, in all the lands, until somebody understands what's going on. Fortuna pays aurei for
 a piece of the corruption that is still there in the morning, and hasn't had to pay yet. The Herald of Victoria said
 that you don't study an enemy, you burn it, and took torches out to the pasture with the whole square following. The fire
 went out one square at a time.

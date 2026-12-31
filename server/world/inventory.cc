@@ -49,7 +49,7 @@ absl::Status Nothing() {
 
 absl::Status NotThatMuchGold() {
   return Refusal(absl::StatusCode::kFailedPrecondition,
-                 Msg("You haven't that much gold."));
+                 Msg("You haven't that many aurei."));
 }
 
 uint32_t StackSizeOf(const ItemTable& table, uint32_t id) {

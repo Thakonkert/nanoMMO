@@ -511,12 +511,12 @@ that to the two who accepted, and checks the rest as it does a trade.
 
 | Message | Field | What |
 |---|---|---|
-| `GuildAction` | `deposit`, 12 | Gold to put in the bank, once, over TCP |
-| `GuildAction` | `withdraw`, 13 | Gold for the leader to take out, once, over TCP |
-| `Guild` | `bank`, 5 | A `GuildBank`, with the `gold` as MySQL has it and the `log`, newest first. An entry has the name of the player, the gold, above 0 for a deposit, and `at` in seconds since the epoch, which is 0 for a deposit on its way |
+| `GuildAction` | `deposit`, 12 | Aurei to put in the bank, once, over TCP |
+| `GuildAction` | `withdraw`, 13 | Aurei for the leader to take out, once, over TCP |
+| `Guild` | `bank`, 5 | A `GuildBank`, with the `gold` as MySQL has it and the `log`, newest first. An entry has the name of the player, the aurei, above 0 for a deposit, and `at` in seconds since the epoch, which is 0 for a deposit on its way |
 
-The guild comes again as gold moves. `Inventory.bank_moves`, 5, is for saving and left out of the bag that a
-player gets ([Gold in a guild's bank](saving.md#gold-in-a-guilds-bank)).
+The guild comes again as aurei move. `Inventory.bank_moves`, 5, is for saving and left out of the bag that a
+player gets ([Aurei in a guild's bank](saving.md#aurei-in-a-guilds-bank)).
 
 ## A war's messages
 
@@ -768,7 +768,7 @@ It holds its English, which is its key, with `$0` to `$9`, and its args.
 | `Message` | `text`, 1 | The English, with a placeholder per arg, or a plural's English for one |
 | `Message` | `plural`, 2, and `count`, 3 | A plural's English for other counts, and the count, which picks its form |
 | `Message` | `args`, 4 | An `Arg` per placeholder, in order |
-| `Arg` | `number`, 1, `name`, 2, or `phrase`, 3 | A number, a name a player gave or a version, as it is, or a nested `Message`, such as an amount of gold or the rest of a list |
+| `Arg` | `number`, 1, `name`, 2, or `phrase`, 3 | A number, a name a player gave or a version, as it is, or a nested `Message`, such as an amount of aurei or the rest of a list |
 | `Arg` | `item`, 4, `monster`, 5, `npc`, 6, `quest`, 7, `skill`, 8, `slot`, 9, or `faction`, 11 | Content by its id, a kind of monster or of NPC by its kind, or a bag slot, which the client names in its player's language |
 | `Arg` | `count`, 10 | With an item or a monster, a quantity, "a Bone" or "3 Bones". Absent, the name alone |
 | `Chat` | `message`, 4 | A line from nobody, in place of `text`, which is what players say |

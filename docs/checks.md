@@ -9,7 +9,7 @@ sentences) and each language file are up to date, and that the client can show e
 ([Translations](translations.md#the-workflow)), and `scripts/layers.py` ([Layers](#layers)).
 
 The same stage runs `scripts/shop.py`. It checks every id and name in `web/config/shop.php`
-against `data/items.txtpb`. For items the Merchant also sells, the price in gold must match
+against `data/items.txtpb`. For items the Merchant also sells, the price in aurei must match
 `data/npcs.txtpb`. The shop can sell items the Merchant doesn't carry.
 
 clang-format sorts the includes too, in the guide's blocks of the file's own header, C system

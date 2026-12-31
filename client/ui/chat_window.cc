@@ -101,7 +101,7 @@ constexpr std::array<const char*, 17> kGameMasterHelp = {
     N_("/weather and rain, storm or auto sets the weather."),
     N_("/wind and a speed and north or degrees turns the wind."),
     N_("/give and an item's name, with how many, puts it in your bag."),
-    N_("/gold and a number gives you that much gold."),
+    N_("/aurei and a number gives you that many aurei."),
     N_("/learn and a skill's name teaches it to you at once."),
     N_("/kick and a name sends that player out of the world."),
     N_("/mute, a name and minutes from 1 to 1440 keeps that player from "
@@ -115,7 +115,7 @@ constexpr std::array<std::string_view, 13> kCommands = {
     "/invite", "/leave", "/war", "/report", "/help", "/loc"};
 constexpr std::array<std::string_view, 17> kGameMasterCommands = {
     "/tp",     "/summon", "/side",    "/restart", "/invisible", "/invincible",
-    "/battle", "/time",   "/weather", "/wind",    "/give",      "/gold",
+    "/battle", "/time",   "/weather", "/wind",    "/give",      "/aurei",
     "/learn",  "/kick",   "/mute",    "/ban",     "/unban"};
 
 std::optional<std::string> NameAfter(std::string_view typed,
@@ -527,7 +527,7 @@ std::optional<protocol::Give> GiveLine(std::string_view typed) {
 }
 
 std::optional<uint32_t> GoldAmount(std::string_view typed) {
-  constexpr std::string_view kCommand = "/gold ";
+  constexpr std::string_view kCommand = "/aurei ";
   uint32_t gold = 0;
   if (!typed.starts_with(kCommand) ||
       !absl::SimpleAtoi(typed.substr(kCommand.size()), &gold) || gold == 0) {
