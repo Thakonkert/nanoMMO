@@ -92,7 +92,7 @@ fills these two before the passes, which then draw the groups that they have in 
 
 | Class | Has | Drawn by |
 |---|---|---|
-| `BodyBatch` (`client/render/body_batch.h`) | The figures, pets and mounts, with the cells of the corrupted ones. The depth pass can't dissolve a figure, which is why one that crumbles is in it twice, with a whole one sinking into the ground for its shadow | The shadow map, the reflection, the view, and the silhouettes of swimmers under the sea |
+| `BodyBatch` (`client/render/body_batch.h`) | The figures, pets and mounts, with the cells of the corrupted ones. The depth pass can't dissolve a figure, which is why one that crumbles is in it twice, with a whole one sinking into the ground for its shadow | The shadow map, the reflection, the view, and what of the swimmers is under the sea |
 | `CubeBatch` (`client/render/cube_batch.h`) | The cubes of the gates and lands. Those with a texture take a call each | The shadow map, the reflection and the view |
 
 `SpiderBodies` (`client/figures/spider_bodies.h`) has the meshes that spiders are put together from, and

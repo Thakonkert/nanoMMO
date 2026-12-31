@@ -457,7 +457,7 @@ class Renderer {
   void DrawGroundMarks(const RenderFrame& frame) const;
   /// Shafts of light too if the camera is below the surface.
   void DrawSea(const RenderFrame& frame) const;
-  /// Draws the silhouettes of swimmers over the sea of a land.
+  /// Draws what of the swimmers is under the sea of a land, over it.
   void DrawSubmerged(const LandScene& land, const RenderFrame& frame) const;
   void DrawWeather(const RenderFrame& frame) const;
   void DrawEffects(const RenderFrame& frame) const;
