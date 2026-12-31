@@ -435,6 +435,30 @@ msgstr "vs"
 msgid "Cleared"
 msgstr "Terminat"
 
+#: client/ui/character_looks.cc
+msgid "Build"
+msgstr "Statură"
+
+#: client/ui/character_looks.cc
+msgid "Skin"
+msgstr "Piele"
+
+#: client/ui/character_looks.cc
+msgid "Eyes"
+msgstr "Ochi"
+
+#: client/ui/character_looks.cc
+msgid "Mouth"
+msgstr "Gură"
+
+#: client/ui/character_looks.cc
+msgid "Hair"
+msgstr "Păr"
+
+#: client/ui/character_looks.cc
+msgid "Hair color"
+msgstr "Culoarea părului"
+
 #: client/ui/character_screen.cc
 msgid "Level $0, of $1"
 msgstr "Nivelul $0, din breasla $1"
@@ -1469,30 +1493,6 @@ msgstr "Într-o lume încap cel mult $0."
 #: client/ui/login_screen.cc
 msgid "Their name"
 msgstr "Numele personajului"
-
-#: client/ui/login_screen.cc
-msgid "Build"
-msgstr "Statură"
-
-#: client/ui/login_screen.cc
-msgid "Skin"
-msgstr "Piele"
-
-#: client/ui/login_screen.cc
-msgid "Eyes"
-msgstr "Ochi"
-
-#: client/ui/login_screen.cc
-msgid "Mouth"
-msgstr "Gură"
-
-#: client/ui/login_screen.cc
-msgid "Hair"
-msgstr "Păr"
-
-#: client/ui/login_screen.cc
-msgid "Hair color"
-msgstr "Culoarea părului"
 
 #: client/ui/login_screen.cc client/ui/skill_creator.cc
 msgid "Create"

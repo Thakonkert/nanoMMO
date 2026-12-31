@@ -292,6 +292,7 @@ add_library(nanommo_client_core
   ui/battle_board.cc
   ui/boss_bar.cc
   ui/bubbles.cc
+  ui/character_looks.cc
   ui/character_screen.cc
   ui/chat_window.cc
   ui/cinema_screen.cc
@@ -319,6 +320,7 @@ add_library(nanommo_client_core
   ui/key_prompt.cc
   ui/layout.cc
   ui/loading.cc
+  ui/login_form.cc
   ui/login_screen.cc
   ui/logo.cc
   ui/map.cc

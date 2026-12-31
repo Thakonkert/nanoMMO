@@ -76,6 +76,12 @@ writes the picture that the client shows over the login and on the loading scree
 steps in a column of 420 points, which starts at 41% of the height of the window, or higher where a step
 needs the room.
 
+| File in `client/ui/` | Holds |
+|---|---|
+| `login_screen.{h,cc}` | The steps, the lists of the server and the requests to it |
+| `login_form.{h,cc}` | The parts that the steps are built from, such as fields, the main button and rows of links |
+| `character_looks.{h,cc}` | The presets and the rows for the looks of a new character |
+
 ![The login after a wrong password, with the error in a box between the logo and the form](screens/login-error.webp)
 
 - An error is in a box over the form (`LoginScreen::BuildError`), which stays where it is, and the field

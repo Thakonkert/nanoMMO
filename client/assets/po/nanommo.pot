@@ -423,6 +423,30 @@ msgstr ""
 msgid "Cleared"
 msgstr ""
 
+#: client/ui/character_looks.cc
+msgid "Build"
+msgstr ""
+
+#: client/ui/character_looks.cc
+msgid "Skin"
+msgstr ""
+
+#: client/ui/character_looks.cc
+msgid "Eyes"
+msgstr ""
+
+#: client/ui/character_looks.cc
+msgid "Mouth"
+msgstr ""
+
+#: client/ui/character_looks.cc
+msgid "Hair"
+msgstr ""
+
+#: client/ui/character_looks.cc
+msgid "Hair color"
+msgstr ""
+
 #: client/ui/character_screen.cc
 msgid "Level $0, of $1"
 msgstr ""
@@ -1449,30 +1473,6 @@ msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "Their name"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Build"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Skin"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Eyes"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Mouth"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Hair"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Hair color"
 msgstr ""
 
 #: client/ui/login_screen.cc client/ui/skill_creator.cc
