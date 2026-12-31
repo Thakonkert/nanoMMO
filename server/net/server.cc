@@ -402,7 +402,7 @@ int Server::HandOver(const std::string& host, uint16_t port) {
   actions_.Stop();
   std::error_code ignored;
   acceptor_.close(ignored);
-  held_.SaveChanged();
+  held_.SaveAll();
   const std::vector<uint32_t> everyone = clients_.Ids();
   const Sentence off =
       Msg("The duel's off, as the world moves to its next instance.");
@@ -447,7 +447,7 @@ void Server::Tick() {
   const std::vector<Event> happened = copies_.TakeEvents();
   RecordEvents(happened);
   CountUnits();
-  held_.SaveChanged(scored);
+  held_.SaveTick(scored);
   held_.RenewLeases();
   SendNews(happened);
   metrics_.ObserveTick(std::chrono::steady_clock::now() - start);

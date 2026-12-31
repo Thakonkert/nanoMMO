@@ -1,14 +1,19 @@
 # Saving players and migrations
 
-After each tick the game server saves the players whose position, experience or health changed into
-Redis, one hash per player and world, `player:<world>:<character id>`, and adds the key to the set
-`players:unsaved` (see [Worlds](worlds.md)). The save is one round trip, a Lua script that checks the
-players' leases and runs the commands as a unit, which Redis keeps whole or not at all
-(`Redis::TransactionIf`, see [One instance at a time](#one-instance-at-a-time)). It takes a few
-milliseconds a tick with hundreds of players, and the server holds as many players as it did
-without saving. Writing each change to MySQL as a statement instead
-pushes the tick past its 50 ms at around 50 players, since a save then takes two round trips, prepare
-and run, plus a commit that waits for the disk.
+After each tick the game server saves the players who changed into Redis, one hash per player and world,
+`player:<world>:<character id>`, and adds the key to the set `players:unsaved` (see
+[Worlds](worlds.md)). The save is one round trip, a Lua script that checks the players' leases and runs
+the commands as a unit, which Redis keeps whole or not at all (`Redis::TransactionIf`, see [One instance
+at a time](#one-instance-at-a-time)). It takes a few milliseconds a tick with hundreds of players, and
+the server holds as many players as it did without saving. Writing each change to MySQL as a statement
+instead pushes the tick past its 50 ms at around 50 players, since a save then takes two round trips,
+prepare and run, plus a commit that waits for the disk.
+
+| Change | Saved |
+|---|---|
+| Experience, health, items, skills, quests, the faction or the land | After the tick it happened in, with the player's place |
+| The place within a land alone, as of a player who walks | Once in 20 ticks (`HeldPlayers::kPlaceTicks`), with the turns of the players spread over the ticks |
+| All of it | When the player leaves, moves to another instance or completes a trade |
 
 <!-- diagram: saving -->
 
@@ -116,10 +121,10 @@ Deleting a character keeps their trades.
 After each flush the saver counts serials shared by more than one `player_items` row, which finds
 [copied items](anti-cheat.md#copied-items).
 
-Redis writes its append-only file to disk once a second, which bounds a crash's loss at about a
-second, and a game server crash leaves Redis with the players as of the last tick. On join the game
-server reads a player from Redis first, as it is newer, then from `players`, and the bag from Redis or
-else `player_items`.
+Redis writes its append-only file to disk once a second, which bounds a crash's loss at about a second.
+A crash of the game server leaves Redis with the players as of the last tick, except that those who
+walked stand where they were up to a second before. On join the game server reads a player from Redis
+first, as it is newer, then from `players`, and the bag from Redis or else `player_items`.
 
 ```bash
 docker compose exec redis redis-cli HGETALL player:Ember:1
