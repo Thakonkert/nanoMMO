@@ -169,6 +169,31 @@ vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
   return mix(vec3(1.0), worn, near);
 }
 
+// The strands of hair in two tones, which multiply its color `own`. `at` and
+// `away` are as FlatWear takes them, and `lock` is the color of the lock as a
+// share of the hair's mean.
+vec3 FlatHair(vec3 own, vec3 at, float lock, float away) {
+  // Each color has other strands, some straight and some in waves.
+  float seed = dot(own, vec3(61.0, 37.0, 23.0));
+  float waves = mix(0.05, 0.17, fract(seed * 0.37));
+  // They run down on all sides from the crown, a bit behind the middle.
+  vec2 spread = at.xz + vec2(0.0, 0.035);
+  float wide = length(spread);
+  vec2 way = spread / max(wide, 1e-3);
+  float bend = sin(at.y * 23.0 + 5.0 * way.x + seed) +
+               0.4 * sin(at.y * 51.0 + 9.0 * way.y);
+  way += waves * bend * vec2(-way.y, way.x);
+  float strand = 0.65 * StyleNoise(vec3(way * 6.0, at.y * 2.4 + seed)) +
+                 0.35 * StyleNoise(vec3(way * 17.0, at.y * 5.0 + seed));
+  float near = (1.0 - smoothstep(10.0, 24.0, away)) *
+               smoothstep(0.015, 0.05, wide);
+  float dark = 1.0 - smoothstep(0.39, 0.42, strand);
+  float pale = smoothstep(0.59, 0.62, strand);
+  vec3 tone = vec3(1.0) - vec3(0.2, 0.21, 0.15) * dark +
+              vec3(0.12, 0.11, 0.07) * pale;
+  return mix(vec3(1.0), tone, near) * mix(1.0, lock, 0.5);
+}
+
 // Of the hue of leaves and turf, how much their ink keeps.
 const float kOwnHue = 0.6;
 
@@ -492,8 +517,8 @@ float FlatStack(vec2 from, float radius) {
   float edge = 1.0;
   for (int i = 0; i < 2; ++i) {
     float lean = (mod(nth, 2.0) - 0.5) * 0.5 * min(nth, 1.0);
-    vec2 out_of = from + vec2(lean * radius, nth * apart);
-    edge = min(edge, length(out_of) - radius * min(1.0 + 0.1 * nth, 1.5));
+    vec2 spreadof = from + vec2(lean * radius, nth * apart);
+    edge = min(edge, length(spreadof) - radius * min(1.0 + 0.1 * nth, 1.5));
     nth += 1.0;
   }
   return edge;
@@ -638,10 +663,10 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   return color;
 }
 
-// A cumulus over the land, in the tones of the banks. `out_of` is its normal,
+// A cumulus over the land, in the tones of the banks. `spreadof` is its normal,
 // `view` the way to the eye, and `under` a light from below, which the shade
 // takes the most of.
-vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 out_of, vec3 view,
+vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 spreadof, vec3 view,
                vec3 toward) {
   vec3 bright;
   vec3 shade;
@@ -650,7 +675,7 @@ vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 out_of, vec3 view,
   vec2 beside = toward.xz / max(length(toward.xz), 1e-3);
   vec3 light = normalize(vec3(0.8 * beside.x, 0.7, 0.8 * beside.y));
   // The tops alone would be in one tone from above.
-  float lit = dot(normalize(out_of), light) + 0.12 - 0.9 * max(view.y, 0.0);
+  float lit = dot(normalize(spreadof), light) + 0.12 - 0.9 * max(view.y, 0.0);
   float soft = max(fwidth(lit), 1e-4);
   return mix(shade + 0.2 * under, bright + 0.05 * under,
              smoothstep(-soft, soft, lit));

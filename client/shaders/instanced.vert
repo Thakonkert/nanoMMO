@@ -39,8 +39,9 @@ void main() {
   // place of a 2. A cloak, whose corners move each frame, has a place on its
   // cut there, with a 4, a 5 or a 6.
   bool cloth = vertexTangent.w > 3.5;
-  wears = vertexTangent.w > 1.5 && vertexTangent.w < 2.5 ? 0.0
-                                                         : InstanceTexel(3).w;
+  massed = Massed(vertexColor.rgb);
+  bool skin = vertexTangent.w > 1.5 && vertexTangent.w < 2.5 && massed.a < 0.5;
+  wears = skin ? 0.0 : InstanceTexel(3).w;
   rest = cloth && wears > 0.0 ? vertexTangent.xyz : rest;
   upward = cloth ? 0.0 : Rounded(vertexNormal).y;
   bool figure = traits.w < 0.0;
@@ -49,7 +50,6 @@ void main() {
   vec3 size = figure ? vec3(1.0) : PlaceSize(place);
   normal = PlaceNormal(place, size, vertexNormal);
   rounded = PlaceNormal(place, size, Rounded(vertexNormal));
-  massed = Massed(vertexColor.rgb);
   color = vertexColor;
   local = figure ? vec3(0.0) : vertexPosition;
   extent = figure ? vec3(0.0) : sqrt(size);
