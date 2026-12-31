@@ -68,6 +68,7 @@ message Interface {
   reserved "look";
   // Skill ids in slot order, ten to a row, with 0 for an empty slot.
   repeated uint32 slots = 13;
+  optional bool compass = 14;
 }
 
 message Servers {

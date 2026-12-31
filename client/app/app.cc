@@ -170,7 +170,10 @@ void App::Frame() {
       LayOut({static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
              TouchScreen(),
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
-             now_.board, Lands()[land_].minimap, PixelsPerPoint());
+             {.board = now_.board,
+              .minimap = Lands()[land_].minimap,
+              .compass = settings_.ui.compass},
+             PixelsPerPoint());
   input_.Read(now_.layout.controls);
   const double began = GetTime();
   ReadTextFields(input_);

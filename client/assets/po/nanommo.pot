@@ -2086,6 +2086,10 @@ msgid "Minimap"
 msgstr ""
 
 #: client/ui/settings_page.cc
+msgid "Compass"
+msgstr ""
+
+#: client/ui/settings_page.cc
 msgid "Events window"
 msgstr ""
 

@@ -11,9 +11,16 @@ namespace nanommo {
 /// What the board at the top left counts, see battle_board.h.
 enum class Board { kNone, kBattle, kGuildWar, kDungeon };
 
+/// What the HUD has to find room for.
+struct HudParts {
+  Board board = Board::kNone;
+  /// Of the land. Its room stays free when the player turns it off.
+  bool minimap = true;
+  bool compass = true;
+};
+
 /// Positions of the HUD elements in screen coordinates, scaled by the interface
-/// scale. In a wide window on a computer, where mapped lands have the minimap
-/// instead of the compass, they are as follows.
+/// scale. In a wide window on a computer they are as follows.
 ///
 /// ```
 ///  +----------------------------------------------------------------+
@@ -67,7 +74,7 @@ struct Layout {
 };
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              Board board, bool mapped = true, float pixels_per_point = 1.0f);
+              const HudParts& parts = {}, float pixels_per_point = 1.0f);
 
 /// Full-screen prompt to rotate the phone. time in seconds.
 void DrawSideways(float time);
