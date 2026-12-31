@@ -402,6 +402,11 @@ absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
           emote.needs_pet() ? " emote doesn't name the pet, as $1"
                             : " emote names a pet, which it doesn't need"));
     }
+    if (emote.seated() != skills::Emote::NOWHERE &&
+        emote.ending() != skills::Emote::HOLD) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", emote.name(), " emote is for a seat, and has to HOLD"));
+    }
     uint32_t last = 0;
     for (const skills::Key& key : emote.move().keys()) {
       if (key.at_ms() < last) {
@@ -416,6 +421,14 @@ absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
     }
   }
   return by_id;
+}
+
+uint32_t SeatedEmote(const std::map<uint32_t, skills::Emote>& emotes,
+                     skills::Emote::Seated seated) {
+  const auto found = std::ranges::find_if(emotes, [seated](const auto& emote) {
+    return emote.second.seated() == seated;
+  });
+  return found != emotes.end() ? found->first : 0;
 }
 
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {

@@ -48,6 +48,7 @@ add_library(nanommo_content
   rig.proto
   roads.cc
   scatter.cc
+  seats.cc
   skills.cc
   skills.proto
   sky_islands.cc
@@ -150,6 +151,7 @@ add_executable(nanommo_content_tests
   plants_test.cc
   quests_test.cc
   resources_test.cc
+  seats_test.cc
   skills_test.cc
   sky_islands_test.cc
   trees_test.cc

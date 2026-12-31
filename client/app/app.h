@@ -58,6 +58,7 @@
 #include "client/ui/threshold.h"
 #include "client/ui/viewer_window.h"
 #include "common/content/content.h"
+#include "common/content/seats.h"
 #include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/ground.h"
@@ -250,9 +251,12 @@ class App {
   void DrawTouchControls(float dash_cooling) const;
   /// Nameplates, speech bubbles, damage numbers and names of drops.
   void DrawOverWorld(Link& connection, const Terrain& terrain);
-  /// Gates, standing glass, devices of a dungeon, drops, NPCs, and plants and
-  /// crystals share the F key, in this order.
+  /// Gates, standing glass, devices of a dungeon, drops, the closer one of an
+  /// NPC and a seat, and plants and crystals share the F key, in this order.
   void OfferKey(Link& connection, const Terrain& terrain);
+  /// The closest one that is free, for the F key. Null in a fight, in the water
+  /// and for one who sits.
+  const Seat* SeatBeside(const protocol::World& world) const;
   /// The NPC beside you for the F key. Null in a fight, in a conversation and
   /// with drops in reach.
   const Figure* NpcBeside() const;
@@ -350,6 +354,7 @@ class App {
   int land_ = 0;
   // Its content, around the middle of terrain_.
   world::Land own_land_;
+  std::vector<Seat> seats_;
   // The own player has arrived in terrain_.
   bool arrived_ = false;
   std::optional<Lobby> lobby_;

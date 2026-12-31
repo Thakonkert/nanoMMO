@@ -185,7 +185,9 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     std::vector<std::string> emotes;
     emotes.reserve(content.emotes.size());
     for (const auto& [id, emote] : content.emotes) {
-      emotes.push_back(emote.name());
+      if (emote.seated() == skills::Emote::NOWHERE) {
+        emotes.push_back(emote.name());
+      }
     }
     chat.set_emotes(std::move(emotes));
   }

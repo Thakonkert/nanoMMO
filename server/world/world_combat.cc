@@ -99,8 +99,9 @@ void World::UseSkill(uint32_t id, uint32_t skill) {
   if (found == scene_.players().end()) {
     return;
   }
+  // One who sits gets up for it.
   if (const absl::Status stands = Stands(ground(), found->second);
-      skill != 0 && !stands.ok()) {
+      skill != 0 && found->second.sitting.seat == 0 && !stands.ok()) {
     scene_.Refuse(id, SentenceOf(stands));
     return;
   }

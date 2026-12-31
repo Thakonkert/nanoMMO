@@ -167,6 +167,8 @@ message Input {
   // Device of the current stage in reach, from 1.
   uint32 use = 73;
   FriendAction friends = 74;
+  // Id of the Seat to sit down on, see common/content/seats.h.
+  uint32 sit = 75;
   // Name of the character whose quests start over.
   string start_over = 76;
 }
@@ -670,6 +672,9 @@ message World {
   Harvesting harvesting = 49;
   // TLS, on change.
   Friends friends = 62;
+  // Id of the Seat that the player sits on, sits down on or gets up from, in
+  // each datagram. The client leaves out its prediction meanwhile.
+  uint32 seat = 63;
 }
 
 enum Weather {

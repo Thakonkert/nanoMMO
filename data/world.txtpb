@@ -695,7 +695,7 @@ lands {
     buildings {
       x: 12.51 z: -8.54
       facing: 292
-      automaton { name: "chess player" across: 1.1 deep: 2.2 }
+      automaton { name: "chess player" across: 1.1 deep: 2.2 chair { ahead: 0.82 height: 0.46 } }
     }
     # Over the northern lane, in view of the streets from the other gates.
     buildings {

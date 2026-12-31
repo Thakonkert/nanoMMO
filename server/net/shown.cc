@@ -175,6 +175,7 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
     you.set_acked(*acked);
   }
   you.set_steered(player.steered);
+  you.set_seat(player.sitting.seat);
   you.set_jumps(player.air.presses);
   you.set_tired(player.air.tired);
   const Air& air = player.air;

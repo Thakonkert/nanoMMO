@@ -29,7 +29,7 @@ constexpr std::chrono::seconds kRenewEvery{1};
 }  // namespace
 
 Progress ProgressOf(const Player& player, const Return* back) {
-  const Position at = InLand(player.land, At(player));
+  const Position at = InLand(player.land, FeetOf(player));
   Progress progress{.x = at.x,
                     .z = at.z,
                     .experience = player.experience,

@@ -28,6 +28,7 @@ TokenBucket BucketFor(Limit limit) {
     case Limit::kFriends:
     case Limit::kDuel:
     case Limit::kCraft:
+    case Limit::kSit:
     case Limit::kWatch:
       return {3, std::chrono::seconds(1)};
     case Limit::kReport:

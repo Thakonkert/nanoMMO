@@ -239,6 +239,9 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.harvest() != 0) {
     done.Update(DoHarvest(*world_, kYou, input.harvest()));
   }
+  if (input.sit() != 0) {
+    done.Update(DoSit(*world_, kYou, input.sit()));
+  }
   if (input.use() != 0) {
     done.Update(DoUse(*world_, kYou, input.use()));
   }

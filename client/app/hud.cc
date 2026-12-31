@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <fstream>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -40,6 +41,8 @@
 #include "common/content/grip.h"
 #include "common/content/items.h"
 #include "common/content/resources.h"
+#include "common/content/seats.h"
+#include "common/content/skills.h"
 #include "common/protocol/drops.h"
 #include "common/terrain/lands.h"
 #include "server/world/inventory.h"
@@ -56,6 +59,19 @@ constexpr float kPromptFades = 0.5f;
 
 // Meters to an NPC for the F key. The server takes kTalkReach.
 constexpr float kGreetReach = 3.0f;
+
+std::string NameOf(const Seat& seat) {
+  switch (seat.kind) {
+    case Seat::Kind::kChair:
+      // Translators: The F key beside a chair at a table, after "Sit".
+      return Tr("Chair");
+    case Seat::Kind::kThrone:
+      return Tr("Throne");
+    case Seat::Kind::kBench:
+      break;
+  }
+  return Tr("Bench");
+}
 
 }  // namespace
 
@@ -291,6 +307,19 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   ReachForNode(connection);
   ReachForAnimal(connection);
   const Figure* npc = !to && !near && device == 0 ? NpcBeside() : nullptr;
+  const Seat* seat = !to && !near && device == 0 && now_.reached.empty()
+                         ? SeatBeside(connection.world())
+                         : nullptr;
+  if (seat != nullptr && npc != nullptr) {
+    const auto away = [this](float x, float z) {
+      return std::hypot(x - now_.here.x, z - now_.here.z);
+    };
+    if (away(npc->position.x, npc->position.z) < away(seat->at.x, seat->at.z)) {
+      seat = nullptr;
+    } else {
+      npc = nullptr;
+    }
+  }
   uint32_t offered = 0;
   if (to) {
     const Gate* gate = GateBetween(land_, *to);
@@ -334,6 +363,16 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
     if (DrawKeyPrompt("Npc", verb, npc->name, over, layout.touch) || pressed) {
       Greet(connection, *npc);
     }
+  } else if (seat != nullptr) {
+    // Translators: The F key beside a place to sit, whose name follows.
+    const std::string verb = Tr("Sit");
+    if (DrawKeyPrompt("Seat", verb, NameOf(*seat), over, layout.touch) ||
+        pressed) {
+      protocol::Input sit = sent_;
+      sit.set_sit(seat->id);
+      connection.Send(sit);
+      destination_.reset();
+    }
   } else if (now_.reached.empty() && !now_.dead) {
     offered = OfferHarvest(connection, pressed);
   }
@@ -342,6 +381,26 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
   } else if (now_.pointed_node && now_.pointed_node->node != offered) {
     NameNode(connection, *now_.pointed_node, /*key=*/false);
   }
+}
+
+const Seat* App::SeatBeside(const protocol::World& world) const {
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (you == figures.end() || now_.dead || world.seat() != 0 || target_ != 0 ||
+      target_player_ != 0 || you->riding || you->harvesting != 0 || swims_ ||
+      prediction_.flies()) {
+    return nullptr;
+  }
+  std::set<uint32_t> taken;
+  for (const Figure& figure : figures) {
+    if (Sits(content_.emotes, figure.emote)) {
+      taken.insert(SeatAt(seats_,
+                          {.x = figure.position.x, .z = figure.position.z},
+                          figure.storey));
+    }
+  }
+  return NearestSeat(seats_, {.x = now_.here.x, .z = now_.here.z}, you->storey,
+                     kSeatReach, taken);
 }
 
 const Figure* App::NpcBeside() const {

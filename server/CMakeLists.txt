@@ -35,6 +35,7 @@ add_library(nanommo_world
   world/monsters.cc
   world/npcs.cc
   world/professions.cc
+  world/seating.cc
   world/quests.cc
   world/scene.cc
   world/strolls.cc
@@ -201,6 +202,7 @@ add_executable(nanommo_server_tests
   world/seams_test.cc
   world/stories_test.cc
   world/strolls_test.cc
+  world/seating_test.cc
   world/swimming_test.cc
   world/tick_test.cc
   world/trades_test.cc
