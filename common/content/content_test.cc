@@ -678,18 +678,22 @@ TEST(Content, PicksEachPlayersFeaturesFromTheFigures) {
   EXPECT_EQ(none.hair, -1);
 }
 
-TEST(Content, PicksAllKindsOfFacesByIdUnlessTheyWereChosen) {
+TEST(Content, PicksAFaceWithAMouthByIdUnlessItWasChosen) {
   const nanommo::figures::Figures figures =
       nanommo::ReadContent(NANOMMO_CONTENT)->figures;
   std::set<nanommo::FacePick> picks;
   for (uint32_t id = 100; id < 124; ++id) {
-    picks.insert(nanommo::FaceOf(figures, {}, id));
+    const nanommo::FacePick pick = nanommo::FaceOf(figures, {}, id);
+    EXPECT_FALSE(figures.mouths(pick.mouth).outline().empty()) << id;
+    picks.insert(pick);
   }
-  EXPECT_EQ(picks.size(), 24u);
+  EXPECT_EQ(picks.size(), 18u);
 
   const nanommo::Features chosen{.eyes = 1, .eye_lines = 1, .mouth = 2};
   EXPECT_EQ(nanommo::FaceOf(figures, chosen, 7),
             (nanommo::FacePick{.eyes = 1, .lines = 1, .mouth = 2}));
+  const nanommo::Features blank{.mouth = 0};
+  EXPECT_EQ(nanommo::FaceOf(figures, blank, 7).mouth, 0);
   const nanommo::Features past{.eyes = 255, .eye_lines = 255, .mouth = 255};
   EXPECT_EQ(nanommo::FaceOf(figures, past, 7),
             (nanommo::FacePick{.eyes = 0, .lines = 1, .mouth = 3}));

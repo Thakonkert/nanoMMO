@@ -54,9 +54,9 @@ looks are indices into these lists, which means new entries go at the end, since
 removing one changes the looks of all characters who chose a later entry. Characters from before
 looks could be chosen, and the NPCs' builds, are picked by id from the first `skins_by_id` skins
 and `builds_by_id` builds, which keeps them as they were when entries are added. The faces of characters from
-before their choice, and those of the NPCs, go round all sets of `eyes`, `eye_lines` and `mouths` by id
-(`FaceOf` in `common/content/figures.h`), which gives 24 ids in a row 24 faces. An entry added to one of the
-lists changes theirs.
+before their choice, and those of the NPCs, go round the sets of `eyes`, `eye_lines` and `mouths` by id
+(`FaceOf` in `common/content/figures.h`). An id that lands on the empty mouth takes one of the others, which
+gives 24 ids in a row 18 faces, all with a mouth. An entry added to one of the lists changes theirs.
 
 The `presets` of the figures file are whole looks offered at the top of the character creation as small
 busts. Each names an entry in the lists above, a new character starts from one of them, and all of its
