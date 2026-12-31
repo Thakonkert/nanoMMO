@@ -59,6 +59,7 @@
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
+#include "client/scenery/firework_shows.h"
 #include "client/scenery/fireworks.h"
 #include "client/scenery/flames.h"
 #include "client/scenery/knots.h"
@@ -162,8 +163,9 @@ class Renderer {
   std::vector<Plunge> plunges() const { return lands_.plunges(); }
   /// Loops of the clockwork figures and the fountains.
   std::vector<Playing> playing() const { return lands_.PlayingAt(clock_); }
-  /// Seconds since the Unix epoch, which keep the clockwork figures of all
-  /// clients in step. Without it they start with the land.
+  /// Seconds since the Unix epoch, which keep the clockwork figures and the
+  /// fireworks of all clients in step. Without it the figures start with the
+  /// land, and there are no shows.
   void set_wall_clock(double seconds) { wall_clock_ = seconds; }
 
   const Camera3D& camera() const { return camera_; }
@@ -377,6 +379,8 @@ class Renderer {
   /// Adds the light of a lightning flash to the atmosphere. The bolt casts no
   /// shadows, since a moved light would redraw all shades for a moment.
   void Strike();
+  /// Launches the shells that are due over the lands that are drawn.
+  void LaunchShows();
   /// Disables shadows, cloud shadows and point lights, for previews.
   void LightAlone(std::span<const Shader> shaders) const;
   void BeginPreview(const Camera3D& camera, bool lit = true) const;
@@ -555,6 +559,9 @@ class Renderer {
   std::vector<Contact> contacts_;
   std::unique_ptr<Fx> fx_;
   std::unique_ptr<Fireworks> fireworks_;
+  FireworkShows shows_;
+  /// Seconds since the Unix epoch up to which the shows have launched.
+  double launched_until_ = 0.0;
   std::unique_ptr<Fires> fires_;
   Reactions reactions_;
   HeldPoses held_poses_;

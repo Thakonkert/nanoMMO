@@ -185,7 +185,8 @@ winter { snow: 0xEEF0F5FF crowns: 0.55 day_paper: [0.91, 0.95, 1] dusk_paper: [0
 
 `Fireworks` (`client/scenery/fireworks.h`) draws shells that climb, burst and burn out, from the kinds
 in `data/fireworks.txtpb`. `Renderer::fireworks().Launch` takes a `Rocket` with a kind, the place of the
-launch and of the burst, a size and a seed. The [cinema tool](cinema.md#shots) launches them so far.
+launch and of the burst, a size and a seed. The [shows](#shows-over-the-lands) and the
+[cinema tool](cinema.md#shots) launch them.
 
 <!-- diagram: fireworks -->
 
@@ -217,3 +218,25 @@ A kind has a radius, the seconds of its climb and one or more layers of stars.
 - The water shows them in its reflections. Fog starts three times as far from them as from the land.
 - A file is refused with more than 240 stars in a kind, which bounds a kind to about 9,000 triangles.
 - Their sounds are on the page about [sound](sound.md#fireworks).
+
+### Shows over the lands
+
+A `shows` entry in `data/fireworks.txtpb` launches volleys over a land from 31 December to 6 January, by
+the date in UTC. `ShellsOf` (`client/scenery/firework_shows.h`) derives the shells from the entry and the
+wall clock alone, which shows all players the same ones without a message from the server.
+
+![The digits 2027 in golden sparks over the clock tower of Kindlewick at night, seen from the square with the fountain](screens/firework-show.webp)
+
+| | Kindlewick | Campus Martius |
+|---|---|---|
+| When | at night, with `Darkness` over 0.6 | at all hours, since its sky is dark |
+| A show | 45 s in 150 s | 45 s in 120 s |
+| Shells | 2 per 1.8 s | 3 per 1.8 s |
+| Finale | the digits of the year in the middle, two willows and a peony | two willows and a palm |
+| Middle | 95 m north of the town, behind the clock tower as seen from the square | the middle of the land |
+| Bursts | up to 36 m from there, 40 to 60 m up | 15 to 105 m from there, 36 to 50 m up |
+
+- A client that enters a land, or whose picture stopped for over a second, starts with the next volley.
+- The digits face the camera of each player.
+- With the lightning turned off in the settings, or with less motion, the bursts don't light up the sky and
+  the land around the player.

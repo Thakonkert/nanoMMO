@@ -17,6 +17,13 @@ std::string Shell(const std::string& layer, const std::string& more = "") {
          layer + " } } " + more;
 }
 
+std::string Show(const std::string& more) {
+  return Shell("stars: 9",
+               "shows { land: \"Meadows\" every: 60 lasts: 20 apart: 2 "
+               "volley: 2 outer: 50 low: 30 high: 40 " +
+                   more + " }");
+}
+
 }  // namespace
 
 TEST(Fireworks, ReadsTheGamesOwn) {
@@ -48,4 +55,18 @@ TEST(Fireworks, RefusesANameTwice) {
   const auto twice = ParseFireworks(Shell("stars: 9", Shell("stars: 9")));
   ASSERT_FALSE(twice.ok());
   EXPECT_NE(twice.status().message().find("taken"), std::string::npos);
+}
+
+TEST(Fireworks, AShowNamesFireworksThatExist) {
+  EXPECT_TRUE(ParseFireworks(Show("kinds: \"a\"")).ok());
+  EXPECT_TRUE(ParseFireworks(Show("kinds: \"a\" finale: \"a\"")).ok());
+  EXPECT_FALSE(ParseFireworks(Show("")).ok());
+  EXPECT_FALSE(ParseFireworks(Show("kinds: \"b\"")).ok());
+  EXPECT_FALSE(ParseFireworks(Show("kinds: \"a\" finale: \"b\"")).ok());
+}
+
+TEST(Fireworks, AShowHasDaysOfAYear) {
+  EXPECT_TRUE(ParseFireworks(Show("kinds: \"a\" first: 1231 last: 106")).ok());
+  EXPECT_FALSE(ParseFireworks(Show("kinds: \"a\" first: 1231")).ok());
+  EXPECT_FALSE(ParseFireworks(Show("kinds: \"a\" first: 1331 last: 106")).ok());
 }

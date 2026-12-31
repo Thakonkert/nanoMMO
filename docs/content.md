@@ -21,7 +21,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md#the-campus-file) |
 | `corruption.txtpb` | `corruption.proto` | how often a monster comes up corrupted and how strong it is then, and the corrupted patches of ground per land | [Corrupted monsters](monsters.md#corrupted-monsters), [Corrupted ground](gameplay.md#corrupted-ground) |
 | `automatons.txtpb` | `automatons.proto` | clockwork figures of the town and a bard in the castle, their pieces, moves and programs | [Automatons](world.md#automatons) |
-| `fireworks.txtpb` | `fireworks.proto` | kinds of fireworks, with the shape, the colors and the timing of their stars | [Fireworks](sky.md#fireworks) |
+| `fireworks.txtpb` | `fireworks.proto` | kinds of fireworks, with the shape, the colors and the timing of their stars, and the shows over the lands | [Fireworks](sky.md#fireworks) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 | `guilds.txtpb` | `guilds.proto` | the price of founding a guild | [The guilds file](guilds.md#the-guilds-file) |

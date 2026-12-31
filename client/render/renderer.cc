@@ -272,6 +272,7 @@ Renderer::Renderer(const Content& content)
       fx_(std::make_unique<Fx>(content.skills, content.items,
                                content.rig.leaps().dust())),
       fireworks_(std::make_unique<Fireworks>(content.fireworks)),
+      shows_(content.fireworks),
       fires_(std::make_unique<Fires>()),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
@@ -306,6 +307,7 @@ void Renderer::Reload(const Content& content) {
                              content.rig.leaps().dust());
   FitSpots();
   fireworks_ = std::make_unique<Fireworks>(content.fireworks);
+  shows_ = FireworkShows(content.fireworks);
   monsters_.clear();
   limbs_.Forget();
   npc_looks_.clear();
@@ -906,7 +908,24 @@ void Renderer::Animate(float seconds) {
   AnimateScenery(seconds);
   UpdateAtmosphere(seconds);
   Strike();
-  fireworks_->Shine(camera_.target, atmosphere_);
+  LaunchShows();
+  if (motion_.lightning > 0.0f) {
+    fireworks_->Shine(camera_.target, atmosphere_);
+  }
+}
+
+void Renderer::LaunchShows() {
+  if (!wall_clock_) {
+    return;
+  }
+  const double from = std::exchange(launched_until_, *wall_clock_);
+  for (const LandScene& scene : lands_.all()) {
+    shows_.Update(from, launched_until_,
+                  {.land = Lands()[scene.land()].name,
+                   .terrain = scene.terrain(),
+                   .darkness = skies_.DarknessIn(scene.land())},
+                  camera_.position, *fireworks_);
+  }
 }
 
 void Renderer::Strike() {

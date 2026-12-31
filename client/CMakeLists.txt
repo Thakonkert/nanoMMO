@@ -190,6 +190,7 @@ add_library(nanommo_client_core
   scenery/doors.cc
   scenery/falls.cc
   scenery/far_land.cc
+  scenery/firework_shows.cc
   scenery/fireworks.cc
   scenery/firs.cc
   scenery/fish.cc
@@ -794,6 +795,7 @@ add_executable(nanommo_client_tests
   scenery/daylight_test.cc
   scenery/doors_test.cc
   scenery/falls_test.cc
+  scenery/firework_shows_test.cc
   scenery/fireworks_test.cc
   scenery/flames_test.cc
   scenery/flocks_test.cc
