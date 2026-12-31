@@ -218,7 +218,7 @@ events, delivered once each, which the client floats over their unit as combat t
   1.5 s.
 - The font is rasterized at six sizes for hits, and the vertices are scaled for the landing.
 
-  ![Two white numbers and a larger gold one beside a stag that a player strikes with a sword](screens/damage-numbers.webp)
+  ![Two white numbers under the larger orange one of a critical hit, beside a stag that a player strikes with a sword](screens/damage-numbers.webp)
 
 - A dead monster loses its nameplate, and a bot hunting it thinks again as soon as its world shows it
   dead, which stops it swinging at the body.
