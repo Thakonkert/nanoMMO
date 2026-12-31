@@ -118,10 +118,10 @@ legs {
 # See builds_by_id for the default build of a player.
 builds {
   name: "Slight"
-  shifts { joint: "Hips" by { y: 0.14 } }
-  shifts { joint: "LeftLeg" by { y: -0.07 } }
-  shifts { joint: "LeftFoot" by { y: -0.07 } }
-  shifts { joint: "Spine1" by { y: 0.03 } }
+  shifts { joint: "Hips" by { y: 0.2 } }
+  shifts { joint: "LeftLeg" by { y: -0.1 } }
+  shifts { joint: "LeftFoot" by { y: -0.1 } }
+  shifts { joint: "Spine1" by { y: 0.06 } }
   shifts {
     joint: "LeftUpLeg"
     by { x: -0.014 }
@@ -129,10 +129,10 @@ builds {
 }
 builds {
   name: "Broad"
-  shifts { joint: "Hips" by { y: 0.14 } }
-  shifts { joint: "LeftLeg" by { y: -0.07 } }
-  shifts { joint: "LeftFoot" by { y: -0.07 } }
-  shifts { joint: "Spine1" by { y: 0.03 } }
+  shifts { joint: "Hips" by { y: 0.2 } }
+  shifts { joint: "LeftLeg" by { y: -0.1 } }
+  shifts { joint: "LeftFoot" by { y: -0.1 } }
+  shifts { joint: "Spine1" by { y: 0.06 } }
   shifts {
     joint: "LeftArm"
     by { x: 0.03 }
@@ -144,10 +144,10 @@ builds {
 }
 builds {
   name: "Strong"
-  shifts { joint: "Hips" by { y: 0.14 } }
-  shifts { joint: "LeftLeg" by { y: -0.07 } }
-  shifts { joint: "LeftFoot" by { y: -0.07 } }
-  shifts { joint: "Spine1" by { y: 0.03 } }
+  shifts { joint: "Hips" by { y: 0.2 } }
+  shifts { joint: "LeftLeg" by { y: -0.1 } }
+  shifts { joint: "LeftFoot" by { y: -0.1 } }
+  shifts { joint: "Spine1" by { y: 0.06 } }
   shifts {
     joint: "LeftArm"
     by { x: 0.06 }
@@ -161,10 +161,10 @@ builds {
 }
 builds {
   name: "Heavy"
-  shifts { joint: "Hips" by { y: 0.14 } }
-  shifts { joint: "LeftLeg" by { y: -0.07 } }
-  shifts { joint: "LeftFoot" by { y: -0.07 } }
-  shifts { joint: "Spine1" by { y: 0.03 } }
+  shifts { joint: "Hips" by { y: 0.2 } }
+  shifts { joint: "LeftLeg" by { y: -0.1 } }
+  shifts { joint: "LeftFoot" by { y: -0.1 } }
+  shifts { joint: "Spine1" by { y: 0.06 } }
   shifts {
     joint: "LeftArm"
     by { x: 0.04 }
@@ -255,6 +255,7 @@ tread {
     turns { joint: LEFT_LEG pitch: -14 roll: 10 }
     turns { joint: LEFT_KNEE pitch: 22 }
     turns { bone: "LeftFoot" pitch: 48 }
+    lift: -0.09
   }
   keys {
     at_ms: 500
@@ -270,7 +271,7 @@ tread {
     turns { joint: LEFT_LEG pitch: -30 roll: 12 }
     turns { joint: LEFT_KNEE pitch: 66 }
     turns { bone: "LeftFoot" pitch: 42 }
-    lift: 0.03
+    lift: -0.06
   }
   keys {
     at_ms: 1000
@@ -286,6 +287,7 @@ tread {
     turns { joint: LEFT_LEG pitch: -62 roll: 26 }
     turns { joint: LEFT_KNEE pitch: 92 }
     turns { bone: "LeftFoot" pitch: 20 yaw: 25 }
+    lift: -0.09
   }
   keys {
     at_ms: 1500
@@ -301,7 +303,7 @@ tread {
     turns { joint: LEFT_LEG pitch: -40 roll: 32 }
     turns { joint: LEFT_KNEE pitch: 44 }
     turns { bone: "LeftFoot" pitch: 10 yaw: 30 }
-    lift: 0.03
+    lift: -0.06
   }
   keys {
     at_ms: 2000
@@ -317,6 +319,7 @@ tread {
     turns { joint: LEFT_LEG pitch: -14 roll: 10 }
     turns { joint: LEFT_KNEE pitch: 22 }
     turns { bone: "LeftFoot" pitch: 48 }
+    lift: -0.09
   }
 }
 
@@ -1289,7 +1292,7 @@ death {
       joint: RIGHT_HAND
       pitch: 40
     }
-    lift: -0.62
+    lift: -0.68
     ahead: -0.3
   }
   keys {
@@ -1348,7 +1351,7 @@ death {
       joint: RIGHT_HAND
       pitch: 60
     }
-    lift: -0.92
+    lift: -0.98
     ahead: -0.62
   }
   keys {
@@ -1400,7 +1403,7 @@ death {
       joint: RIGHT_HAND
       pitch: 80
     }
-    lift: -0.95
+    lift: -1.01
     ahead: -0.7
   }
   keys {
@@ -1451,7 +1454,7 @@ death {
       joint: RIGHT_HAND
       pitch: 85
     }
-    lift: -0.95
+    lift: -1.01
     ahead: -0.72
   }
 }

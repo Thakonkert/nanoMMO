@@ -449,7 +449,7 @@ bool Going(protocol::Motion motion) {
 }
 
 float HeightOf(const Figure& figure) {
-  constexpr float kPerson = 1.8f;
+  constexpr float kPerson = 1.9f;
   return (figure.monster || figure.npc) && figure.height > 0.0f ? figure.height
                                                                 : kPerson;
 }

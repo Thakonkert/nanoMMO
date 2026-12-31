@@ -130,7 +130,8 @@ a joint the rig lacks.
 - `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
   distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
   bone, and exponents that flatten the top, the face and the chin. Its `size` scales the head about its joint, with
-  the ears, hair and hats, and `raise` lengthens the neck, which makes a person six heads tall. `HeadShape` in `client/figures/head.cc` is a
+  the ears, hair and hats, and `raise` lengthens the neck. With the longer legs of the builds in `rig.txtpb`, a
+  person stands a little over six heads tall. `HeadShape` in `client/figures/head.cc` is a
   map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
   and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
   hats are therefore made for a ball and fit all outlines.

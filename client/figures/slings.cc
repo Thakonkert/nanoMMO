@@ -11,9 +11,9 @@ namespace nanommo {
 namespace {
 
 // In meters, on the rig as it stands.
-constexpr float kChest = 1.38f;
-constexpr float kWaist = 1.08f;
-constexpr float kShoulder = 1.57f;
+constexpr float kChest = 1.47f;
+constexpr float kWaist = 1.14f;
+constexpr float kShoulder = 1.66f;
 constexpr float kPastShoulder = 0.055f;
 constexpr float kGap = 0.012f;
 // How thick the cloth of a cloak lies, and how far back its mantle goes.
@@ -31,7 +31,7 @@ constexpr float kSlant = 34.0f * DEG2RAD;
 constexpr float kLeaning = 42.0f * DEG2RAD;
 // Height of a shield's middle on a back, and its place on an arm, from the
 // elbow to the wrist and off the bone and the knuckles.
-constexpr float kShieldAt = 1.08f;
+constexpr float kShieldAt = 1.16f;
 constexpr float kArmAt = 0.6f;
 constexpr float kArmOff = 0.03f;
 constexpr float kHand = 0.1f;
@@ -144,11 +144,11 @@ Rear RearOf(const Mesh& mesh) {
   for (const Vector3& corner : std::span(corners, mesh.vertexCount)) {
     // Out to the sides of a tail of hair, and short of the arms.
     const float across = std::abs(corner.x);
-    if (across > 0.17f || corner.y > 1.75f || corner.y < 0.8f) {
+    if (across > 0.17f || corner.y > 1.84f || corner.y < 0.86f) {
       continue;
     }
-    float& reach = corner.y > 1.5f    ? rear.head
-                   : corner.y > 1.25f ? rear.high
+    float& reach = corner.y > 1.59f   ? rear.head
+                   : corner.y > 1.33f ? rear.high
                                       : rear.low;
     reach = std::max(reach, -corner.z);
   }
@@ -166,7 +166,7 @@ Matrix OnBack(const Sling& sling, const Rear& rear, float side) {
   const float down = std::cos(sling.slant);
   const float along = sling.upright ? 1.0f : -1.0f;
   const float end = sling.upright ? sling.foot - sling.take : sling.tip;
-  const float low = std::clamp(kShoulder + along * end * down, 0.85f, kWaist);
+  const float low = std::clamp(kShoulder + along * end * down, 0.91f, kWaist);
   const float high = sling.guard > kPastHead
                          ? std::max(rear.high, rear.head) + kPastElbow
                          : rear.high;

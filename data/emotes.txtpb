@@ -221,7 +221,7 @@ emotes {
   move {
     keys {
       at_ms: 450
-      lift: -0.45
+      lift: -0.476
       turns { joint: CHEST pitch: 20 }
       turns { joint: RIGHT_ARM pitch: -40 }
       turns { joint: LEFT_ARM pitch: -40 }
@@ -232,7 +232,7 @@ emotes {
     }
     keys {
       at_ms: 1000
-      lift: -0.86
+      lift: -0.91
       turns { joint: CHEST pitch: -8 }
       turns { joint: HEAD pitch: 5 }
       turns { joint: RIGHT_ARM pitch: -55 roll: -10 }
@@ -257,7 +257,7 @@ emotes {
   move {
     keys {
       at_ms: 550
-      lift: -0.43
+      lift: -0.46
       turns { joint: CHEST pitch: 20 yaw: 14 }
       turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
       turns { joint: RIGHT_ARM pitch: -41 }
@@ -271,7 +271,7 @@ emotes {
     }
     keys {
       at_ms: 950
-      lift: -0.43
+      lift: -0.46
       turns { joint: CHEST pitch: 20 yaw: 14 }
       turns { joint: HEAD pitch: 12 yaw: -7 roll: 8 }
       turns { joint: RIGHT_ARM pitch: -55 }
@@ -285,7 +285,7 @@ emotes {
     }
     keys {
       at_ms: 1350
-      lift: -0.43
+      lift: -0.46
       turns { joint: CHEST pitch: 20 yaw: 14 }
       turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
       turns { joint: RIGHT_ARM pitch: -37 }
@@ -299,7 +299,7 @@ emotes {
     }
     keys {
       at_ms: 1750
-      lift: -0.43
+      lift: -0.46
       turns { joint: CHEST pitch: 20 yaw: 14 }
       turns { joint: HEAD pitch: 12 yaw: -7 roll: 8 }
       turns { joint: RIGHT_ARM pitch: -55 }
@@ -313,7 +313,7 @@ emotes {
     }
     keys {
       at_ms: 2150
-      lift: -0.43
+      lift: -0.46
       turns { joint: CHEST pitch: 20 yaw: 14 }
       turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
       turns { joint: RIGHT_ARM pitch: -37 }
@@ -327,7 +327,7 @@ emotes {
     }
     keys {
       at_ms: 2550
-      lift: -0.43
+      lift: -0.46
       turns { joint: CHEST pitch: 20 yaw: 14 }
       turns { joint: HEAD pitch: 12 yaw: -7 roll: 8 }
       turns { joint: RIGHT_ARM pitch: -55 }
@@ -341,7 +341,7 @@ emotes {
     }
     keys {
       at_ms: 2850
-      lift: -0.43
+      lift: -0.46
       turns { joint: CHEST pitch: 20 yaw: 14 }
       turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
       turns { joint: RIGHT_ARM pitch: -41 }
@@ -368,7 +368,7 @@ emotes {
   move {
     keys {
       at_ms: 300
-      lift: -0.42
+      lift: -0.44
       turns { joint: CHEST pitch: 22 }
       turns { joint: HEAD pitch: 6 }
       turns { joint: RIGHT_ARM pitch: -24 }
@@ -382,7 +382,7 @@ emotes {
     }
     keys {
       at_ms: 620
-      lift: -0.915
+      lift: -0.96
       turns { joint: CHEST pitch: 2 }
       turns { joint: HEAD pitch: 2 }
       turns { joint: RIGHT_ARM pitch: -14 roll: 5 }
@@ -407,7 +407,7 @@ emotes {
   move {
     keys {
       at_ms: 300
-      lift: -0.42
+      lift: -0.44
       turns { joint: CHEST pitch: 22 }
       turns { joint: HEAD pitch: 6 }
       turns { joint: RIGHT_ARM pitch: -24 }
@@ -421,7 +421,7 @@ emotes {
     }
     keys {
       at_ms: 620
-      lift: -0.915
+      lift: -0.96
       turns { joint: CHEST pitch: 9 }
       turns { joint: HEAD pitch: -2 }
       turns { joint: RIGHT_ARM pitch: -34 roll: 6 }
@@ -446,7 +446,7 @@ emotes {
   move {
     keys {
       at_ms: 300
-      lift: -0.42
+      lift: -0.44
       turns { joint: CHEST pitch: 22 }
       turns { joint: HEAD pitch: 6 }
       turns { joint: RIGHT_ARM pitch: -24 }
@@ -460,7 +460,7 @@ emotes {
     }
     keys {
       at_ms: 620
-      lift: -0.915
+      lift: -0.96
       turns { joint: CHEST pitch: -5 }
       turns { joint: HEAD pitch: 4 }
       turns { joint: RIGHT_ARM pitch: -8 roll: -22 }

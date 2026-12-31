@@ -283,8 +283,8 @@ std::vector<SkinCorner> BaldricRound(std::span<const SkinSpot> torso,
                                      float side, int layer) {
   // On the rig as it stands, where the strap goes over a shoulder and past the
   // hip under the other arm.
-  const Vector3 shoulder = {side * 0.115f, 1.5f, 0.0f};
-  const Vector3 hip = {side * -0.16f, 1.02f, 0.0f};
+  const Vector3 shoulder = {side * 0.115f, 1.59f, 0.0f};
+  const Vector3 hip = {side * -0.16f, 1.08f, 0.0f};
   const Vector3 down = Vector3Normalize(Vector3Subtract(hip, shoulder));
   const std::vector<StrapPlace> places =
       TautRound(torso, {.middle = Vector3Lerp(shoulder, hip, 0.5f),
@@ -298,7 +298,7 @@ std::vector<SkinCorner> BaldricRound(std::span<const SkinSpot> torso,
   }
   LayStrap(places, kWide, kThick, kLeather, figures::LEATHER, corners, true);
   // On the chest, below the collarbone.
-  constexpr float kBuckleAt = 1.33f;
+  constexpr float kBuckleAt = 1.42f;
   const auto buckled =
       std::ranges::min_element(places, {}, [&](const StrapPlace& place) {
         return std::abs(place.spot.at.y - kBuckleAt) +

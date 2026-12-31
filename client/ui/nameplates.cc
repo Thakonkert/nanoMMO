@@ -28,7 +28,7 @@ float Above(const Figure& figure) {
   if (figure.barrier) {
     return kInAForceField;
   }
-  return figure.monster ? std::max(1.9f, figure.height + 0.3f) : 2.35f;
+  return figure.monster ? std::max(1.9f, figure.height + 0.3f) : 2.45f;
 }
 
 std::optional<Color> FactionMark(const Figure& figure) {

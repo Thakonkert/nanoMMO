@@ -424,7 +424,7 @@ TEST(Limbs, ThePiecesOfTheGamesSkeletonStartWhereItsBonesAreDrawn) {
   const nanommo::Placing at_rest = skeleton.BoneAt(standing, head);
   EXPECT_NEAR(at_rest.at.x, 10.0f, 0.05f);
   EXPECT_GT(at_rest.at.y, 2.0f + 1.2f);
-  EXPECT_LT(at_rest.at.y, 2.0f + 1.6f);
+  EXPECT_LT(at_rest.at.y, 2.0f + 1.7f);
   EXPECT_NEAR(at_rest.at.z, -4.0f, 0.1f);
   EXPECT_NEAR(std::fabs(at_rest.turn.w), 1.0f, 0.05f);
 

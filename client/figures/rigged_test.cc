@@ -234,7 +234,7 @@ TEST(Rigging, KeepsAHandOnTheBodyOfATallerBuild) {
         return Vector3Subtract(stage.At(move, ms, track.joint().c_str()),
                                stage.At(move, ms, on.c_str()));
       };
-      EXPECT_LT(Vector3Distance(from_joint(plain), from_joint(taller)), 0.03f)
+      EXPECT_LT(Vector3Distance(from_joint(plain), from_joint(taller)), 0.04f)
           << idle.name() << " " << track.joint();
     }
   }

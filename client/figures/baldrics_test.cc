@@ -87,7 +87,7 @@ TEST(TautRound, IsEmptyAwayFromTheTriangles) {
 
 TEST(Baldric, GoesFromTheShoulderOfItsHandToTheOtherHip) {
   std::vector<SkinSpot> torso;
-  AddBox({0.0f, 1.2f, 0.0f}, {0.17f, 0.35f, 0.11f}, 4, torso);
+  AddBox({0.0f, 1.28f, 0.0f}, {0.17f, 0.36f, 0.11f}, 4, torso);
   const std::vector<SkinCorner> right = nanommo::BaldricRound(torso, -1.0f, 0);
   const std::vector<SkinCorner> left = nanommo::BaldricRound(torso, 1.0f, 1);
   ASSERT_FALSE(right.empty());
@@ -102,7 +102,7 @@ TEST(Baldric, GoesFromTheShoulderOfItsHandToTheOtherHip) {
   const auto front = [](const std::vector<SkinCorner>& strap) {
     float reach = 0.0f;
     for (const SkinCorner& corner : strap) {
-      if (std::abs(corner.at.y - 1.15f) < 0.05f) {
+      if (std::abs(corner.at.y - 1.24f) < 0.05f) {
         reach = std::max(reach, corner.at.z);
       }
     }
