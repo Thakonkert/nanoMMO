@@ -183,7 +183,12 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
     Block(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
           seed + 1u, edge, lean);
   }
-  Block(draw, min, max, seed, kInk, lean);
+  const bool hollow = face.on_wood && face.figure.icon == 0;
+  if (hollow) {
+    Hollow(draw, min, max, seed, kEmptyLight);
+  } else {
+    Block(draw, min, max, seed, kInk, lean);
+  }
   if (Ready(face)) {
     const float in = Ui(2.0f);
     FootLight(draw, {min.x + in, min.y + in}, {max.x - in, max.y - in},
@@ -197,7 +202,7 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
     DrawKeyCap(draw, {min.x - Ui(4.0f), min.y - Ui(6.0f)}, face.key, seed + 9u);
   }
   const bool cooling = face.cooling > 0.0f && !face.waits;
-  if (!cooling && (edge & IM_COL32_A_MASK) == 0) {
+  if (!hollow && !cooling && (edge & IM_COL32_A_MASK) == 0) {
     // A quiet slot with a skill stays readable over cobbles and grass.
     const float quiet = face.figure.icon == 0 ? 0.25f : 0.88f;
     const float busy = face.figure.icon == 0 ? 0.55f : 1.0f;

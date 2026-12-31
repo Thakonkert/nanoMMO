@@ -173,7 +173,7 @@ left.
 | Tab | Key | What it shows |
 |---|---|---|
 | Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's own sums) |
-| Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab |
+| Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab with its empty slots as hollows in the wood |
 | Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
 | Crafting | K | The recipes, with what each takes and what you have of it |
@@ -191,8 +191,9 @@ left.
 - Cmd or Ctrl with a number goes to that tab from the top (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
   held leaves the hotbar alone. A page in a browser gets these keys in full screen, as the browser has them for its
   own tabs otherwise.
-- The world goes on behind it, darkened and blurred by `PostProcess::set_veil`. The HUD, the chat and
-  the announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
+- It lies on the charred wood of the [other windows](#windows-over-the-world) (`GameMenu::DrawBoard`). The world
+  goes on behind the wood, and the client leaves out drawing it (`GameMenu::covers`). The HUD, the chat and the
+  announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
 - A blow leaves the menu open, as a weak creature would otherwise close a map you're reading or
   lose a name you're typing. A cut of a brush crosses the screen under the page for 0.95 s, broader for a blow
   that takes a larger share of the health (`looks::DrawCut`), with the health it took at the foot. Your health stays up for 4 s after it. Dying and the start of a trade close the menu,

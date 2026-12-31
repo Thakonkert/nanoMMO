@@ -100,12 +100,12 @@ class GameMenu {
   bool helps() const { return helps_; }
   void set_helps(bool helps) { helps_ = helps; }
 
-  /// Strength of the blur behind the menu, [0, 1].
-  float veil() const;
-  /// Keeps the right side unblurred, to preview graphics settings.
+  /// Whether the board hides the whole world, which needs no drawing then.
+  bool covers() const {
+    return open_ && shown_ >= 1.0f && !view_ && viewed_ <= 0.0f;
+  }
+  /// Leaves the world in sight at the right, to preview graphics settings.
   void set_view(bool view) { view_ = view; }
-  /// Width of the blurred area as a fraction of the screen, from the left.
-  float veiled() const;
 
   /// nullopt while closed. If set, call End() after drawing the content.
   std::optional<MenuPage> Begin(const MenuHealth& health);
@@ -116,6 +116,8 @@ class GameMenu {
  private:
   /// Sets column_ and page_ for the size of the screen.
   void Arrange();
+  /// The charred wood behind the page and the tabs.
+  void DrawBoard() const;
   void DrawTabs();
   void DrawHealth(const MenuPage& page);
   /// A cut across the screen and what the blow took, at the foot of it.
