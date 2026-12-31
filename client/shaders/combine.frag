@@ -15,6 +15,8 @@ uniform vec3 gamma;
 uniform vec3 gain;
 uniform float vibrance;
 uniform float contrast;
+// How much darker the corners of the frame are, from 0 to 1.
+uniform float corners;
 // From 0 to 1, a heavy blow's jolt.
 uniform float jolt;
 // Tones of an impact frame, with its strength in alpha.
@@ -73,6 +75,9 @@ void main() {
   vec2 off = (fragTexCoord - 0.5) * vec2(aspect, 1.0);
   float edge = smoothstep(0.35, 0.95, length(off));
   color *= mix(vec3(1.0), vec3(0.3, 0.08, 0.06), jolt * edge);
+  // The blue goes last, which cools them.
+  color *= 1.0 - corners * vec3(1.0, 0.92, 0.7) *
+                     smoothstep(0.42, 1.05, length(off));
   color = Finished(color, at, texture(texture0, at).a);
   if (flash_light.a > 0.0) {
     float tone = dot(color, vec3(0.3, 0.59, 0.11));

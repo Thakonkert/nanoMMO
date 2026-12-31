@@ -51,7 +51,7 @@ TEST(Renderer, DrawsACubeInTheMiddle) {
   target.Render(renderer);
 
   const nanommo::Pixel middle = target.ReadPixel(32, 32);
-  EXPECT_GT(middle.r, 30);
+  EXPECT_GT(middle.r, 20);
   EXPECT_EQ(middle.g, 0);
   EXPECT_EQ(middle.b, 0);
   EXPECT_EQ(target.ReadPixel(0, 0), (nanommo::Pixel{30, 144, 255, 255}));
@@ -84,7 +84,7 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
       sky = beside;
     }
   }
-  EXPECT_GT(sky.b, sky.r + 100);
+  EXPECT_GT(sky.b, sky.r + 50);
   EXPECT_NE(sky, (nanommo::Pixel{30, 144, 255, 255}));
   EXPECT_NE(target.ReadPixel(32, 48), sky);
   EXPECT_GT(renderer.work().draws, 1);

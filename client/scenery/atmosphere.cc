@@ -18,6 +18,12 @@ std::array<float, 3> Rgb(const google::protobuf::RepeatedField<float>& rgb) {
   return {rgb[0], rgb[1], rgb[2]};
 }
 
+std::array<std::array<float, 3>, 8> InksOf(const world::Inks& inks) {
+  return {Rgb(inks.paper()),  Rgb(inks.key()),     Rgb(inks.ground()),
+          Rgb(inks.earth()),  Rgb(inks.foliage()), Rgb(inks.shadow()),
+          Rgb(inks.accent()), Rgb(inks.sky())};
+}
+
 }  // namespace
 
 Atmosphere AtmosphereOf(const world::Sky& sky,
@@ -31,7 +37,9 @@ Atmosphere AtmosphereOf(const world::Sky& sky,
                   .zenith = Rgb(sky.zenith()),
                   .disc = Rgb(sky.disc()),
                   .clouds = Rgb(sky.clouds()),
-                  .stars = sky.stars()};
+                  .stars = sky.stars(),
+                  .lamplight = sky.lamps(),
+                  .pools = sky.pools()};
   if (sky.has_disc_across()) {
     a.disc_size = sky.disc_across();
   }
@@ -39,19 +47,22 @@ Atmosphere AtmosphereOf(const world::Sky& sky,
     a.cloudiness = sky.cloudiness();
   }
   if (sky.has_inks()) {
-    const world::Inks& inks = sky.inks();
-    a.inks = {Rgb(paper.empty() ? inks.paper() : paper),
-              Rgb(inks.key()),
-              Rgb(inks.ground()),
-              Rgb(inks.earth()),
-              Rgb(inks.foliage()),
-              Rgb(inks.shadow()),
-              Rgb(inks.accent()),
-              Rgb(inks.sky())};
+    a.inks = InksOf(sky.inks());
+    if (!paper.empty()) {
+      a.inks[0] = Rgb(paper);
+    }
     a.inks_by_day = a.inks;
     a.inked = 1.0f;
   }
   return a;
+}
+
+Atmosphere DayOf(const world::Biome& biome) {
+  Atmosphere day = AtmosphereOf(biome.day(), biome.winter().day_paper());
+  if (biome.has_hues()) {
+    day.inks_by_day = InksOf(biome.hues());
+  }
+  return day;
 }
 
 Belts BeltsOf(int land) {
@@ -98,7 +109,7 @@ Look LookOf(int land) {
   liquid.bubbles = crust.bubbles();
   liquid.haze = crust.haze();
   const world::Winter& winter = biome.winter();
-  return {.atmosphere = AtmosphereOf(biome.day(), winter.day_paper()),
+  return {.atmosphere = DayOf(biome),
           .sand = GetColor(biome.sand()),
           .grass = GetColor(biome.grass()),
           .rock = GetColor(biome.rock()),

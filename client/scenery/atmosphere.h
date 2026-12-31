@@ -65,12 +65,15 @@ struct Atmosphere {
   std::array<float, 3> strike = {0.0f, 1.0f, 0.0f};
   /// How far the lamps and the windows are lit, from 0 to 1.
   float lamplight = 0.0f;
+  /// How far sun and shade are apart under broken clouds, from 0 to 1.
+  float pools = 0.0f;
   /// From 0 by day to 1 at night.
   float darkness = 0.0f;
   /// From dry at 0 to soaked at 1.
   float wetness = 0.0f;
-  /// A print's colors at this hour and by day, in the order of Ink in
-  /// client/render/style.h, with `inked` at 0 for a land without them.
+  /// A print's colors at this hour and those that the land's are matched to, in
+  /// the order of Ink in client/render/style.h, with `inked` at 0 for a land
+  /// without them.
   std::array<std::array<float, 3>, 8> inks = {};
   std::array<std::array<float, 3>, 8> inks_by_day = {};
   float inked = 0.0f;
@@ -170,6 +173,9 @@ struct Look {
 /// `paper` replaces the paper ink, unless it's empty.
 Atmosphere AtmosphereOf(const world::Sky& sky,
                         const google::protobuf::RepeatedField<float>& paper);
+
+/// The sky by day, with the hues that the land's colors are matched to.
+Atmosphere DayOf(const world::Biome& biome);
 
 /// The land is a place in Lands().
 Look LookOf(int land);

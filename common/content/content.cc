@@ -1172,6 +1172,7 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_floor();
     biome.clear_flyers();
     biome.clear_winter();
+    biome.clear_hues();
     if (biome.has_sea()) {
       biome.mutable_sea()->clear_crust();
     }

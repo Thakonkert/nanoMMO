@@ -3139,26 +3139,28 @@ biomes {
   name: "meadows"
   climate: CLIMATE_TEMPERATE
   day {
-    horizon: [0.6, 0.77, 0.92]
-    fog_near: 80
-    fog_far: 360
+    horizon: [0.46, 0.57, 0.64]
+    fog_near: 40
+    fog_far: 300
     sun: [0.55, 0.75, 0.35]
     sunlight: [0.86, 0.75, 0.55]
     ambient: [0.38, 0.45, 0.57]
-    zenith: [0.3, 0.5, 0.84]
+    zenith: [0.19, 0.32, 0.47]
     disc: [4, 3.7, 3.1]
     disc_across: 3
-    clouds: [1, 1, 1]
-    cloudiness: 0.55
+    clouds: [0.78, 0.8, 0.84]
+    cloudiness: 0.7
+    lamps: 0.45
+    pools: 1
     inks {
-      paper: [0.99, 0.93, 0.78]
+      paper: [0.79, 0.78, 0.71]
       key: [0.16, 0.14, 0.34]
-      ground: [0.4, 0.55, 0.25]
-      earth: [0.9, 0.62, 0.34]
-      foliage: [0.1, 0.5, 0.36]
-      shadow: [0.38, 0.28, 0.64]
-      accent: [0.92, 0.3, 0.16]
-      sky: [0.12, 0.42, 0.8]
+      ground: [0.3, 0.4, 0.23]
+      earth: [0.71, 0.51, 0.32]
+      foliage: [0.1, 0.36, 0.29]
+      shadow: [0.3, 0.24, 0.52]
+      accent: [0.71, 0.26, 0.16]
+      sky: [0.16, 0.3, 0.44]
     }
   }
   dawn {
@@ -3185,14 +3187,14 @@ biomes {
     clouds: [1, 0.64, 0.5]
     cloudiness: 0.5
     inks {
-      paper: [0.98, 0.87, 0.74]
+      paper: [0.9, 0.8, 0.69]
       key: [0.16, 0.11, 0.25]
-      ground: [0.46, 0.52, 0.43]
-      earth: [0.66, 0.45, 0.42]
-      foliage: [0.17, 0.28, 0.35]
+      ground: [0.42, 0.48, 0.4]
+      earth: [0.6, 0.42, 0.39]
+      foliage: [0.16, 0.26, 0.32]
       shadow: [0.34, 0.28, 0.52]
       accent: [0.93, 0.4, 0.26]
-      sky: [0.33, 0.29, 0.6]
+      sky: [0.3, 0.27, 0.54]
     }
   }
   night {
@@ -3217,6 +3219,16 @@ biomes {
       accent: [0.98, 0.78, 0.36]
       sky: [0.06, 0.11, 0.3]
     }
+  }
+  hues {
+    paper: [0.99, 0.93, 0.78]
+    key: [0.16, 0.14, 0.34]
+    ground: [0.4, 0.55, 0.25]
+    earth: [0.9, 0.62, 0.34]
+    foliage: [0.1, 0.5, 0.36]
+    shadow: [0.38, 0.28, 0.64]
+    accent: [0.92, 0.3, 0.16]
+    sky: [0.12, 0.42, 0.8]
   }
   sand: 0xD6C48CFF
   grass: 0x5C9244FF
@@ -3429,17 +3441,19 @@ biomes {
   name: "ashlands"
   climate: CLIMATE_VOLCANIC
   day {
-    horizon: [0.62, 0.47, 0.37]
-    fog_near: 60
-    fog_far: 280
+    horizon: [0.45, 0.32, 0.25]
+    fog_near: 45
+    fog_far: 260
     sun: [0.6, 0.45, -0.4]
-    sunlight: [0.94, 0.83, 0.69]
-    ambient: [0.38, 0.36, 0.37]
-    zenith: [0.2, 0.17, 0.18]
+    sunlight: [0.79, 0.7, 0.58]
+    ambient: [0.31, 0.3, 0.3]
+    zenith: [0.16, 0.14, 0.14]
     disc: [4, 1.4, 0.5]
     disc_across: 5
-    clouds: [0.42, 0.36, 0.35]
+    clouds: [0.26, 0.21, 0.19]
     cloudiness: 0.8
+    lamps: 0.45
+    pools: 1
   }
   dawn {
     horizon: [0.5, 0.36, 0.3]
@@ -3821,17 +3835,19 @@ biomes {
   name: "highlands"
   climate: CLIMATE_TEMPERATE
   day {
-    horizon: [0.66, 0.76, 0.86]
-    fog_near: 90
-    fog_far: 380
+    horizon: [0.47, 0.54, 0.61]
+    fog_near: 45
+    fog_far: 310
     sun: [0.62, 0.55, 0.5]
-    sunlight: [0.86, 0.76, 0.6]
-    ambient: [0.38, 0.42, 0.5]
-    zenith: [0.27, 0.45, 0.74]
+    sunlight: [0.72, 0.64, 0.5]
+    ambient: [0.31, 0.34, 0.41]
+    zenith: [0.15, 0.25, 0.39]
     disc: [4, 3.6, 2.9]
     disc_across: 3
-    clouds: [1, 0.99, 0.97]
+    clouds: [0.36, 0.38, 0.42]
     cloudiness: 0.6
+    lamps: 0.45
+    pools: 1
   }
   dawn {
     horizon: [0.92, 0.7, 0.62]

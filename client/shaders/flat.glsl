@@ -78,22 +78,26 @@ float FlatPatch(vec2 at) {
                     0.085 * (1.0 - smoothstep(0.52, 0.54, broad)));
 }
 
-// A color in the light at a place, under thin clouds that pass the moon. Silver
-// pools some 30 m wide drift over a land in deep blue, and snow and plaster get
-// no brighter than kMost in them. No change while the sun is up.
-vec3 FlatMoonlight(vec3 light, vec2 at) {
-  const float kMost = 0.8;
-  if (stylePrint.w <= 0.0) {
+// A color in the light at a place, under broken clouds that drift over the
+// land, with pools of light some 30 m wide between them. The sun comes through
+// in warm ones, and the moon in silver over a land in deep blue. Snow and
+// plaster get no brighter than `most` in them.
+vec3 FlatPools(vec3 light, vec2 at) {
+  if (stylePools.x + stylePools.y <= 0.0) {
     return light;
   }
   vec2 over = at - styleClock * vec2(0.55, 0.25);
   float broad =
       0.7 * FlatNoise(over / 34.0) + 0.3 * FlatNoise(over / 11.0 + 7.0);
-  vec3 drawn = mix(vec3(0.6, 0.68, 0.84), vec3(1.0),
-                   smoothstep(0.36, 0.46, broad));
-  drawn = mix(drawn, vec3(1.62, 1.6, 1.5), smoothstep(0.54, 0.6, broad));
-  float most = max(1.0, kMost / max(max(light.r, light.g), max(light.b, 0.01)));
-  return light * mix(vec3(1.0), min(drawn, vec3(most)), stylePrint.w);
+  vec3 sunny = mix(vec3(0.66, 0.75, 0.86), vec3(1.17, 1.11, 1.0),
+                   smoothstep(0.42, 0.52, broad));
+  vec3 silver = mix(vec3(0.6, 0.68, 0.84), vec3(1.0),
+                    smoothstep(0.36, 0.46, broad));
+  silver = mix(silver, vec3(1.62, 1.6, 1.5), smoothstep(0.54, 0.6, broad));
+  float most = mix(0.95, 0.8, stylePrint.w);
+  most = max(1.0, most / max(max(light.r, light.g), max(light.b, 0.01)));
+  return light * mix(vec3(1.0), min(sunny, vec3(most)), stylePools.x) *
+         mix(vec3(1.0), min(silver, vec3(most)), stylePools.y);
 }
 
 // How much hue a color of the ground has, from 0 for stone and planks, which
@@ -385,9 +389,9 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   }
   light *= worn;
   shade *= worn;
-  if (stylePrint.w > 0.0) {
+  if (stylePools.x + stylePools.y > 0.0) {
     // A figure takes less of it, and stays readable in the dark.
-    light = mix(light, FlatMoonlight(light, at.xz), kind == kFigure ? 0.3 : 1.0);
+    light = mix(light, FlatPools(light, at.xz), kind == kFigure ? 0.3 : 1.0);
   }
   if (level > 0.0) {
     vec3 ground = mix(vec3(1.0), FlatGround(own, at.xz, edges, away), level);
@@ -507,7 +511,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
       light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
       shade = PrintHue(shade, mass.rgb, kFoliage, kOwnHue * leafy);
     }
-    return mix(FlatShade(shade, light), FlatMoonlight(light, where), tone) +
+    return mix(FlatShade(shade, light), FlatPools(light, where), tone) +
            mass.rgb * FlatGlow(lamps);
   }
   vec3 turf = mass.rgb * FlatPatch(where);
@@ -542,7 +546,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
     }
 #endif
   }
-  return mix(FlatShade(shade, light), FlatMoonlight(light, where), tone) +
+  return mix(FlatShade(shade, light), FlatPools(light, where), tone) +
          own * FlatGlow(lamps);
 }
 
