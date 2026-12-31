@@ -125,8 +125,7 @@ Vector3 Steepest(Vector3 p) {
 
 void AddBone(std::vector<SkinCorner>& to) {
   auto [points, faces] =
-      ContourOf([](Vector3 p) { return -Bone(p); }, {-1.3f, -0.8f, -1.45f},
-                {1.3f, 2.2f, 1.45f}, kCell);
+      ContourOf(Bone, {-1.3f, -0.8f, -1.45f}, {1.3f, 2.2f, 1.45f}, kCell);
   for (Vector3& p : points) {
     for (int step = 0; step < 4; ++step) {
       const Vector3 out = Steepest(p);

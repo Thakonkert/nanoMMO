@@ -338,15 +338,14 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& given,
       solids.begin(), solids.end(), [blend](const Solid& solid) {
         return blend > 0.0f && Thickness(solid) > kThin * blend;
       });
-  const std::vector<Solid> flesh(solids.begin(), details);
-  for (const SkinCorner& corner : Skin(flesh, blend)) {
+  const Flesh flesh({solids.begin(), details}, blend);
+  for (const SkinCorner& corner : flesh.Skin()) {
     out.Add(corner);
   }
   for (const Solid& solid : std::span(details, solids.end())) {
     if (solid.ball) {
-      const Vector3 at = Density(flesh, solid.start, blend) > 1.0f
-                             ? OntoSkin(flesh, solid.start, blend)
-                             : solid.start;
+      const Vector3 at =
+          flesh.Covers(solid.start) ? flesh.OntoSkin(solid.start) : solid.start;
       const bool face = head.Shapes(at);
       AddBall(out, at, solid.size, solid.color, solid.bone, face ? 2 : 1,
               face ? half : std::nullopt);
@@ -389,13 +388,17 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   if (radius <= 0.0f) {
     return {};
   }
-  std::vector<Solid> solids = SolidsOf(model, body, metre);
-  std::erase_if(solids, [&](const Solid& s) { return s.bone == head; });
+  std::vector<SolidField> fields;
+  for (const Solid& solid : SolidsOf(model, body, metre)) {
+    if (solid.bone != head) {
+      fields.emplace_back(solid);
+    }
+  }
   auto inside = [&](Vector3 p) {
     const Vector3 at = Vector3Add(middle, Vector3Scale(p, radius));
     float d = 1e9f;
-    for (const Solid& solid : solids) {
-      d = std::min(d, Distance(solid, at));
+    for (const SolidField& field : fields) {
+      d = std::min(d, field.At(at).distance);
     }
     return d / radius;
   };

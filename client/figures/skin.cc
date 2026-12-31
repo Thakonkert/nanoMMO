@@ -19,93 +19,110 @@ namespace {
 
 constexpr int kTriangles = 6000;
 
-Vector3 Outward(const std::vector<Solid>& solids, Vector3 p, float blend) {
-  auto along = [&](Vector3 way) {
-    const Vector3 step = Vector3Scale(way, 0.1f * blend);
-    return 5.0f * std::log(Density(solids, Vector3Subtract(p, step), blend) /
-                           Density(solids, Vector3Add(p, step), blend));
-  };
-  return {along({1, 0, 0}), along({0, 1, 0}), along({0, 0, 1})};
+}  // namespace
+
+Flesh::Flesh(const std::vector<Solid>& solids, float blend) : blend_(blend) {
+  if (solids.empty()) {
+    return;
+  }
+  low_ = high_ = solids[0].start;
+  for (const Solid& solid : solids) {
+    parts_.push_back({.field = SolidField(solid),
+                      .color = ColorNormalize(solid.color),
+                      .bone = solid.bone});
+    const float r = 1.5f * std::max(solid.flatten, 1.0f) *
+                    std::max({solid.size.x, solid.size.y, solid.size.z});
+    const Vector3 by = Vector3AddValue({r, r, r}, 4.0f * blend);
+    for (const Vector3& end : {solid.start, solid.end}) {
+      low_ = Vector3Min(low_, Vector3Subtract(end, by));
+      high_ = Vector3Max(high_, Vector3Add(end, by));
+    }
+  }
 }
 
-SkinCorner CornerAt(const std::vector<Solid>& solids, Vector3 p, float blend) {
-  std::array<float, 128> pull{};
+Flesh::Reading Flesh::At(Vector3 p) const {
+  Reading sum;
+  for (const Part& part : parts_) {
+    const SolidField::Reading reading = part.field.At(p);
+    const float pull = std::exp(-reading.distance / blend_);
+    sum.density += pull;
+    sum.outward = Vector3Add(sum.outward, Vector3Scale(reading.slope, pull));
+  }
+  sum.outward = Vector3Scale(sum.outward, 1.0f / sum.density);
+  return sum;
+}
+
+Vector3 Flesh::OntoSkin(Vector3 p) const {
+  for (int step = 0; step < 3; ++step) {
+    const auto [density, outward] = At(p);
+    const float deep = blend_ * std::log(density);
+    p = Vector3Add(p, Vector3Scale(outward, deep / Vector3LengthSqr(outward)));
+  }
+  return p;
+}
+
+SkinCorner Flesh::CornerAt(Vector3 p) const {
+  std::array<float, 128> pulls{};
+  Vector3 outward{};
   Vector4 color{};
   float colors = 0.0f;
-  for (const Solid& solid : solids) {
-    const float d = Distance(solid, p) / blend;
-    pull[solid.bone] += std::exp(-d);
-    const float share = std::exp(-8.0f * d);
-    color = Vector4Add(color, Vector4Scale(ColorNormalize(solid.color), share));
+  for (const Part& part : parts_) {
+    const auto [distance, slope] = part.field.At(p);
+    const float pull = std::exp(-distance / blend_);
+    pulls[part.bone] += pull;
+    outward = Vector3Add(outward, Vector3Scale(slope, pull));
+    const float share = std::exp(-8.0f * distance / blend_);
+    color = Vector4Add(color, Vector4Scale(part.color, share));
     colors += share;
   }
   std::array<unsigned char, 128> bones{};
   std::iota(bones.begin(), bones.end(), 0);
   std::ranges::partial_sort(bones, bones.begin() + 4, std::greater(),
-                            [&](int bone) { return pull[bone]; });
+                            [&](int bone) { return pulls[bone]; });
   SkinCorner corner{
       .at = p,
-      .normal = Vector3Normalize(Outward(solids, p, blend)),
+      .normal = Vector3Normalize(outward),
       .color = ColorFromNormalized(Vector4Scale(color, 1.0f / colors))};
   float total = 0.0f;
   for (int i = 0; i < 4; ++i) {
     corner.bones[i] = bones[i];
-    total += pull[bones[i]];
+    total += pulls[bones[i]];
   }
   for (int i = 0; i < 4; ++i) {
-    corner.weights[i] = pull[bones[i]] / total;
+    corner.weights[i] = pulls[bones[i]] / total;
   }
   return corner;
 }
 
-}  // namespace
-
-float Density(const std::vector<Solid>& solids, Vector3 p, float blend) {
-  float sum = 0.0f;
-  for (const Solid& solid : solids) {
-    sum += std::exp(-Distance(solid, p) / blend);
-  }
-  return sum;
-}
-
-Vector3 OntoSkin(const std::vector<Solid>& solids, Vector3 p, float blend) {
-  for (int step = 0; step < 3; ++step) {
-    const Vector3 out = Outward(solids, p, blend);
-    const float deep = blend * std::log(Density(solids, p, blend));
-    p = Vector3Add(p, Vector3Scale(out, deep / Vector3LengthSqr(out)));
-  }
-  return p;
-}
-
-std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
-  if (solids.empty()) {
+std::vector<SkinCorner> Flesh::Skin() const {
+  if (parts_.empty()) {
     return {};
   }
-  const float cell = 0.75f * blend;
-  Vector3 low = solids[0].start;
-  Vector3 high = low;
-  for (const Solid& solid : solids) {
-    const float r = 1.5f * std::max(solid.flatten, 1.0f) *
-                    std::max({solid.size.x, solid.size.y, solid.size.z});
-    const Vector3 by = Vector3AddValue({r, r, r}, 4.0f * blend);
-    for (const Vector3& end : {solid.start, solid.end}) {
-      low = Vector3Min(low, Vector3Subtract(end, by));
-      high = Vector3Max(high, Vector3Add(end, by));
-    }
+  float steepest = 1.0f;
+  for (const Part& part : parts_) {
+    steepest = std::max(steepest, part.field.steepest());
   }
-  auto [points, faces] =
-      ContourOf([&](Vector3 p) { return Density(solids, p, blend) - 1.0f; },
-                low, high, cell);
+  auto [points, faces] = ContourOf(
+      [&](Vector3 p) { return -blend_ * std::log(At(p).density) / steepest; },
+      low_, high_, 0.75f * blend_);
   Spread(static_cast<int>(points.size()),
-         [&](int i) { points[i] = OntoSkin(solids, points[i], blend); });
+         [&](int i) { points[i] = OntoSkin(points[i]); });
   faces.resize(meshopt_simplify(
       faces.data(), faces.data(), faces.size(), &points[0].x, points.size(),
       sizeof(Vector3), std::min<std::size_t>(faces.size(), 3 * kTriangles),
       0.01f));
+  points.resize(meshopt_optimizeVertexFetch(points.data(), faces.data(),
+                                            faces.size(), points.data(),
+                                            points.size(), sizeof(Vector3)));
 
-  std::vector<SkinCorner> skin(faces.size());
-  Spread(static_cast<int>(faces.size()),
-         [&](int i) { skin[i] = CornerAt(solids, points[faces[i]], blend); });
+  std::vector<SkinCorner> corners(points.size());
+  Spread(static_cast<int>(points.size()),
+         [&](int i) { corners[i] = CornerAt(points[i]); });
+  std::vector<SkinCorner> skin;
+  skin.reserve(faces.size());
+  for (const unsigned int corner : faces) {
+    skin.push_back(corners[corner]);
+  }
   return skin;
 }
 
