@@ -147,6 +147,8 @@ class LandScene {
   const Sea& sea() const { return *sea_; }
   /// Null without a castle or a hall.
   const Castle* castle() const { return castle_.get(); }
+  /// Its castle or hall, and its forts.
+  std::vector<const Castle*> Stonework() const;
   const std::vector<Plunge>& plunges() const { return falls_->plunges(); }
   /// Where water leaves the roofs of its castle in the rain, and which way.
   std::vector<Ray> spouts() const;
@@ -338,6 +340,8 @@ class LandScene {
   Blight blight_;
   std::unique_ptr<Panes> panes_;
   std::unique_ptr<Castle> castle_;
+  /// nullptr in a land without forts.
+  std::unique_ptr<Castle> forts_;
   /// Whether castle_ is from set_hall().
   bool hall_ = false;
   bool buried_ = false;

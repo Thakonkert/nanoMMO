@@ -65,9 +65,10 @@ LocalConnection::LocalConnection(const Content& content, std::string name,
   }
   MoveTo(you, InWorld(land_, {}));
   if (Lands()[land_].battle && !content_->campus.bases().empty()) {
-    you.x = content_->campus.bases(0).x();
-    you.z = content_->campus.bases(0).z();
     you.faction = content_->campus.bases(0).faction();
+    if (const auto base = BaseOf(content_->campus, you.faction)) {
+      MoveTo(you, *base);
+    }
   }
   world_->Join(kYou, std::move(you));
   std::cout << "nanommo client: offline, with " << world_->monsters().size()

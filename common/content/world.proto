@@ -1087,6 +1087,37 @@ message Dais {
   float pillar_height = 6;
 }
 
+// A direction, which stays as it is where a land is moved.
+message Direction {
+  float x = 1;
+  float z = 2;
+}
+
+// The walled home of a faction. The rock closes its sides and its back, and a
+// wall with a gate its front. Meters. See common/terrain/fort.h for a plan.
+message Fort {
+  // Out of the gate, of a length above 0.
+  Direction ahead = 1;
+  // Between the inner faces of the walls, across and along `ahead`.
+  float wide = 2;
+  float length = 3;
+  // Of the front wall.
+  float thick = 4;
+  float tall = 5;
+  // Width of the gate, and its height up to the lintel.
+  float gate = 6;
+  float lintel = 7;
+  // Side and height of the two square towers beside the gate.
+  float tower = 8;
+  float tower_tall = 9;
+  // Height and depth of the platform along the back.
+  float rise = 10;
+  float deep = 11;
+  // Width of the stairs up to it, and their length.
+  float stairs = 12;
+  float run = 13;
+}
+
 // Unset fields take the whole message from World.defaults.
 // Ways and courts cut into a plateau of rock, which nobody gets onto.
 message Canyons {
@@ -1108,11 +1139,13 @@ message Canyons {
     float radius = 3;
     // Round and level, without the noise.
     bool even = 4;
-    // Of a faction, whose base this is, with a wall, arches and flags.
+    // Of the faction whose fort this is, with its flags.
     factions.Emblem emblem = 5;
     uint32 cloth = 6;
     uint32 stone = 7;
     Dais dais = 8;
+    // Replaces the radius.
+    Fort fort = 9;
   }
   repeated Court courts = 6;
   // Columns that cover the walls, with a glint on some of their tops.

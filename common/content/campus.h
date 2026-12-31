@@ -8,6 +8,7 @@
 #include "absl/status/statusor.h"
 
 #include "common/content/campus.pb.h"
+#include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -35,7 +36,8 @@ int64_t NextOpening(const campus::Campus& campus, int64_t now);
 
 const campus::Point* PointOf(const campus::Campus& campus, uint32_t id);
 
-std::optional<Place> BaseOf(const campus::Campus& campus, uint32_t faction);
+/// Where a faction starts and comes back.
+std::optional<Position> BaseOf(const campus::Campus& campus, uint32_t faction);
 
 /// On a polygon whose sides are a meter from its middle, by the share of the
 /// way round it from the middle of the side towards +z.

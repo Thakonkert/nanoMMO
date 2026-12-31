@@ -43,7 +43,7 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
 | Respawn | at your base, at full health, 10 s after death |
 | Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |
 
-![The base of Concordia in Campus Martius from above, with its wall, arches, flags and towers among the canyons](screens/campus-martius.webp)
+![The base of Concordia in Campus Martius from above, with its walls, gate, yard, platform and towers among the canyons](screens/campus-martius.webp)
 
 ```
                  Concordia
@@ -56,12 +56,15 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
                \   Horse   /
 ```
 
-A base is a round court 50 m across, behind a wall with an arch over each of its three ways out. A
-main canyon goes from it to the Eagle in the middle, and one on each side to the boss that it shares
-with the next base. From those bosses, narrow passes lead to the Eagle as well. The walls are too steep to climb,
-and riding, flight and gates are off here, which leaves the canyons as the way for everyone. At a run
-it takes about 40 s from a base to the Eagle. The field lies under a blue sun in a dark sky, by day as
-by night, and its floor is of the same volcanic glass as its walls.
+A base is a walled [fort](island.md#forts) of 44 by 40 m, whose gate faces the middle of the land. Its yard is
+open ground with two of its [towers](#towers). Stairs lead from there to a platform 2 m higher over the back of the
+fort, with the other three and the place where its dead come back.
+
+The three canyons of a base meet in front of its gate. One goes to the Eagle in the middle, and one on each
+side to the boss that it shares with the next base. From those bosses, narrow passes lead to the Eagle as well. The
+walls are too steep to climb, and riding, flight and gates are off here, which leaves the canyons as the way for
+everyone. At a run it takes about 40 s from a base to the Eagle. The field lies under a blue sun in a dark sky, by
+day as by night, and its floor is of the same volcanic glass as its walls.
 
 Campus Martius opens with its lobbies, which hold the players of each faction in a separate room,
 away from the field and the other factions, while they gather. A herald sends its own sworn
@@ -243,9 +246,9 @@ along a side, with those at a corner folded round it. The tiles are one mesh and
 
 ### Towers
 
-Five towers stand in each base (`towers` in `campus.txtpb`), two by the front arch, one by each side
-arch and one in front of the place where the base's dead come back to defend them. A tower has 9,000
-health and takes damage from other factions' players alone, by a swing or a skill. It heals fully 60 s (`kMends`)
+Five towers stand in each base (`towers` in `campus.txtpb`), two in the yard on both sides of the way to the
+stairs, and three on the platform (`storey: 1`) around the place where the base's dead come back to defend them. A
+tower has 9,000 health and takes damage from other factions' players alone, by a swing or a skill. It heals fully 60 s (`kMends`)
 after its last hit. Once its health runs out it falls to the faction that dealt the most damage since it was last
 whole, with the standards' tie rule, and stays a stump until the next opening. The client drops stones off it on the
 way there ([Buildings](buildings.md#towers-of-campus-martius)). The last tower to fall breaks its base, which adds to

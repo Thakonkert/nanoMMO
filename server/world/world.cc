@@ -153,12 +153,13 @@ void World::Respawn(uint32_t id) {
       player.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
-  const Place middle = ground().At(At(player)).middle();
-  const Place back =
+  const Position middle = PositionOf(ground().At(At(player)).middle());
+  const std::optional<Place> stage = delve_.back();
+  const Position back =
       Lands()[player.land].battle && scene_.built().walls.empty()
           ? BaseOf(scene_.content().campus, player.faction).value_or(middle)
-          : delve_.back().value_or(middle);
-  SetDown(player, PositionOf(back));
+          : (stage ? PositionOf(*stage) : middle);
+  SetDown(player, back);
   player.motion = Motion::kIdle;
   player.health = MaxHealthOf(player);
 }

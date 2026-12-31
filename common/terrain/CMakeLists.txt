@@ -3,6 +3,7 @@ add_library(nanommo_terrain
   bridges.cc
   dais.cc
   dunes.cc
+  fort.cc
   ground.cc
   groves.cc
   height_field.cc
@@ -26,6 +27,7 @@ add_executable(nanommo_terrain_tests
   bridges_test.cc
   coordinate_test.cc
   dais_test.cc
+  fort_test.cc
   ground_test.cc
   hexagon_test.cc
   house_rooms_test.cc

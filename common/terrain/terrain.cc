@@ -202,10 +202,8 @@ Cut CutAt(uint32_t seed, const Canyons& canyons, LocalPlace at) {
   float ragged = std::numeric_limits<float>::max();
   float even = ragged;
   for (const Canyons::Court& court : canyons.courts) {
-    const float dx = x - court.middle.x;
-    const float dz = z - court.middle.z;
     float& out = court.even ? even : ragged;
-    out = std::min(out, std::sqrt(dx * dx + dz * dz) - court.radius);
+    out = std::min(out, court.Away({.x = x, .z = z}));
   }
   for (const Canyons::Way& way : canyons.ways) {
     ragged = std::min(ragged, FromRoute(way.through, x, z).first - way.half);
@@ -592,6 +590,11 @@ float HighestUnder(const Terrain& terrain, const Footprint& footprint) {
   return highest;
 }
 
+void Move(Place& place, Place by) {
+  place.x += by.x;
+  place.z += by.z;
+}
+
 template <typename Part>
 void MoveEach(std::vector<Part>& parts, Place by) {
   for (Part& part : parts) {
@@ -625,8 +628,10 @@ void Move(IslandShape& shape, Place by) {
     MoveEach(way.through, by);
   }
   for (Canyons::Court& court : shape.canyons.courts) {
-    court.middle.x += by.x;
-    court.middle.z += by.z;
+    Move(court.middle, by);
+    if (court.yard) {
+      Move(court.yard->middle, by);
+    }
   }
   MoveEach(shape.pads, by);
   shape.crossing.x += by.x;
@@ -648,6 +653,13 @@ void Move(IslandShape& shape, Place by) {
 }
 
 }  // namespace
+
+float Canyons::Court::Away(Place at) const {
+  return yard ? yard->Away(at)
+              : std::sqrt((at.x - middle.x) * (at.x - middle.x) +
+                          (at.z - middle.z) * (at.z - middle.z)) -
+                    radius;
+}
 
 uint32_t TreeSeed(LocalPlace at) {
   return (std::bit_cast<uint32_t>(at.x) * 73856093u) ^

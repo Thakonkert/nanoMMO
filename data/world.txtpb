@@ -2481,73 +2481,79 @@ lands {
     sides: 0x1A191FFF
     tops: 0x26242DFF
     fires { apart: 13 height: 3.3 flame: 1.2 color: 0xFFA03CFF }
-    # From the bases to the Eagle.
+    # From the forts to the Eagle.
     ways {
       width: 15
-      through { x: 0 z: -110 }
-      through { x: 0 z: -73.3 }
+      through { x: 0 z: -98 }
+      through { x: 0 z: -72 }
       through { x: -11.4 z: -48.9 }
       through { x: 10.3 z: -24.4 }
       through { x: 0 z: 0 }
     }
     ways {
       width: 15
-      through { x: 95.3 z: 55 }
-      through { x: 63.5 z: 36.7 }
+      through { x: 84.9 z: 49 }
+      through { x: 62.4 z: 36 }
       through { x: 48 z: 14.6 }
       through { x: 16 z: 21.1 }
       through { x: 0 z: 0 }
     }
     ways {
       width: 15
-      through { x: -95.3 z: 55 }
-      through { x: -63.5 z: 36.7 }
+      through { x: -84.9 z: 49 }
+      through { x: -62.4 z: 36 }
       through { x: -36.7 z: 34.3 }
       through { x: -26.3 z: 3.3 }
       through { x: 0 z: 0 }
     }
-    # From the bases to the bosses between them.
+    # From the forts to the bosses between them.
     ways {
       width: 12
-      through { x: 0 z: -110 }
-      through { x: 33 z: -93.9 }
-      through { x: 56.2 z: -70.2 }
-      through { x: 67.3 z: -38.9 }
-    }
-    ways {
-      width: 12
-      through { x: 0 z: -110 }
-      through { x: -33 z: -93.9 }
-      through { x: -56.2 z: -70.2 }
+      through { x: 0 z: -75 }
+      through { x: -24 z: -79 }
+      through { x: -44 z: -75 }
+      through { x: -58 z: -62 }
       through { x: -67.3 z: -38.9 }
     }
     ways {
       width: 12
-      through { x: 95.3 z: 55 }
-      through { x: 64.9 z: 75.5 }
-      through { x: 32.7 z: 83.7 }
-      through { x: 0 z: 77.7 }
-    }
-    ways {
-      width: 12
-      through { x: 95.3 z: 55 }
-      through { x: 97.8 z: 18.4 }
-      through { x: 88.8 z: -13.6 }
+      through { x: 0 z: -75 }
+      through { x: 24 z: -79 }
+      through { x: 44 z: -75 }
+      through { x: 58 z: -62 }
       through { x: 67.3 z: -38.9 }
     }
     ways {
       width: 12
-      through { x: -95.3 z: 55 }
-      through { x: -97.8 z: 18.4 }
-      through { x: -88.8 z: -13.6 }
-      through { x: -67.3 z: -38.9 }
+      through { x: 65 z: 37.5 }
+      through { x: 80.4 z: 18.7 }
+      through { x: 87 z: -0.6 }
+      through { x: 82.7 z: -19.2 }
+      through { x: 67.3 z: -38.9 }
     }
     ways {
       width: 12
-      through { x: -95.3 z: 55 }
-      through { x: -64.9 z: 75.5 }
-      through { x: -32.7 z: 83.7 }
+      through { x: 65 z: 37.5 }
+      through { x: 56.5 z: 60.3 }
+      through { x: 43 z: 75.6 }
+      through { x: 24.7 z: 81.2 }
       through { x: 0 z: 77.7 }
+    }
+    ways {
+      width: 12
+      through { x: -65 z: 37.5 }
+      through { x: -56.5 z: 60.3 }
+      through { x: -43 z: 75.6 }
+      through { x: -24.7 z: 81.2 }
+      through { x: 0 z: 77.7 }
+    }
+    ways {
+      width: 12
+      through { x: -65 z: 37.5 }
+      through { x: -80.4 z: 18.7 }
+      through { x: -87 z: -0.6 }
+      through { x: -82.7 z: -19.2 }
+      through { x: -67.3 z: -38.9 }
     }
     # From those bosses to the Eagle.
     ways {
@@ -2591,34 +2597,65 @@ lands {
       x: -67.3 z: -38.9 radius: 23
       dais { half: 13 rise: 2 stairs: 8 run: 4 pillar: 3.2 pillar_height: 12 }
     }
-    # The bases, in the colors and at the places of data/factions.txtpb and
+    # Before the gates of the forts.
+    courts { x: 11 z: -75 radius: 15 }
+    courts { x: -11 z: -75 radius: 15 }
+    courts { x: 0 z: -72 radius: 15 }
+    courts { x: 59.5 z: 47 radius: 15 }
+    courts { x: 70.5 z: 28 radius: 15 }
+    courts { x: 62.4 z: 36 radius: 15 }
+    courts { x: -70.5 z: 28 radius: 15 }
+    courts { x: -59.5 z: 47 radius: 15 }
+    courts { x: -62.4 z: 36 radius: 15 }
+    # The forts, in the colors and at the places of data/factions.txtpb and
     # data/campus.txtpb.
     courts {
       x: 0
       z: -110
-      radius: 25
-      even: true
       emblem: EMBLEM_OLIVE
       cloth: 0x4A90E2FF
-      stone: 0xB9A27EFF
+      stone: 0x7E7468FF
+      fort {
+        ahead { x: 0 z: 110 }
+        wide: 44 length: 40
+        thick: 2.4 tall: 8
+        gate: 8 lintel: 6.2
+        tower: 4.6 tower_tall: 12
+        rise: 2 deep: 16
+        stairs: 10 run: 5
+      }
     }
     courts {
       x: 95.3
       z: 55
-      radius: 25
-      even: true
       emblem: EMBLEM_WHEEL
       cloth: 0xE8C547FF
-      stone: 0xB9A27EFF
+      stone: 0x7E7468FF
+      fort {
+        ahead { x: -95.3 z: -55 }
+        wide: 44 length: 40
+        thick: 2.4 tall: 8
+        gate: 8 lintel: 6.2
+        tower: 4.6 tower_tall: 12
+        rise: 2 deep: 16
+        stairs: 10 run: 5
+      }
     }
     courts {
       x: -95.3
       z: 55
-      radius: 25
-      even: true
       emblem: EMBLEM_LAUREL
       cloth: 0xD93A49FF
-      stone: 0xB9A27EFF
+      stone: 0x7E7468FF
+      fort {
+        ahead { x: 95.3 z: -55 }
+        wide: 44 length: 40
+        thick: 2.4 tall: 8
+        gate: 8 lintel: 6.2
+        tower: 4.6 tower_tall: 12
+        rise: 2 deep: 16
+        stairs: 10 run: 5
+      }
     }
   }
   stones {
@@ -3737,6 +3774,7 @@ biomes {
 biomes {
   name: "campus"
   climate: CLIMATE_CALM
+  # Its star leaves the land dark at all hours, for which the lamps stay lit.
   day {
     horizon: [0.17, 0.23, 0.4]
     fog_near: 45
@@ -3750,6 +3788,7 @@ biomes {
     clouds: [0.12, 0.15, 0.26]
     cloudiness: 0.5
     stars: 0.5
+    lamps: 1
   }
   dawn {
     horizon: [0.24, 0.25, 0.44]
@@ -3763,6 +3802,7 @@ biomes {
     clouds: [0.15, 0.15, 0.27]
     cloudiness: 0.55
     stars: 0.6
+    lamps: 1
   }
   dusk {
     horizon: [0.25, 0.2, 0.42]
@@ -3776,6 +3816,7 @@ biomes {
     clouds: [0.15, 0.13, 0.26]
     cloudiness: 0.55
     stars: 0.6
+    lamps: 1
   }
   night {
     horizon: [0.1, 0.14, 0.27]

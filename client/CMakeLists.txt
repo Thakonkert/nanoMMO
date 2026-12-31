@@ -257,6 +257,7 @@ add_library(nanommo_client_core
   scenery/castle/courts.cc
   scenery/castle/devices.cc
   scenery/castle/fittings.cc
+  scenery/castle/forts.cc
   scenery/castle/gargoyle.cc
   scenery/castle/graves.cc
   scenery/castle/hearth.cc
@@ -846,6 +847,7 @@ add_executable(nanommo_client_tests
   scenery/castle/atrium_test.cc
   scenery/castle/castle_test.cc
   scenery/castle/court_trees_test.cc
+  scenery/castle/forts_test.cc
   scenery/castle/ivy_test.cc
   scenery/castle/shades_test.cc
   scenery/castle/worn_floor_test.cc
