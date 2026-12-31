@@ -10,6 +10,7 @@
 
 #include "common/protocol/nanommo.pb.h"
 #include "server/net/clients.h"
+#include "server/net/guild_service.h"
 #include "server/world/copies.h"
 #include "server/world/parties.h"
 
@@ -18,7 +19,8 @@ namespace nanommo {
 /// Party actions, and the party frames sent to the members.
 class PartyService {
  public:
-  PartyService(std::string world, Copies& copies, Clients& clients);
+  PartyService(std::string world, Copies& copies, Clients& clients,
+               const GuildService& guilds);
 
   /// Adds players to the leader's party at login.
   void SetLiveParty(std::string leader) { live_leader_ = std::move(leader); }
@@ -41,10 +43,13 @@ class PartyService {
   void Quit(uint32_t id);
   /// Puts players who share a dungeon in one party until its copy is gone.
   void ShareDungeons();
+  /// Puts the members of each guild at war in one party until the war is over.
+  void MusterGuilds();
 
   std::string world_;
   Copies& copies_;
   Clients& clients_;
+  const GuildService& guilds_;
   Parties parties_;
   std::string live_leader_;
   uint32_t live_party_ = 0;

@@ -15,7 +15,8 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
 - A party shares one copy of a dungeon, with the same monsters for all its players (see
   [Worlds and lands](worlds.md#lands)).
 - Players who share a copy of a dungeon without a party are put in one
-  ([In a dungeon](#in-a-dungeon)).
+  ([In a dungeon](#in-a-dungeon)), and the members of a guild at war in one of the guild
+  ([In a guild war](#in-a-guild-war)).
 - Parties live in the memory of the world server (`server/world/parties.h`) while their players stay
   logged in, which means a handover to the next instance or a march to Campus Martius drops them.
 - A row has the player's cloak in its color, the name, with a crown for the leader and faint while
@@ -54,9 +55,31 @@ second, which shows them the name and health of the others beside the time that 
 | A player goes out by the gate | They keep the party, and find the same copy when they return |
 | The copy closes or goes | The players it put in a party leave it, and a party from before the dungeon stays |
 | An invisible game master is inside | They stay out |
+| The party of a guild at war is inside | The others don't join it, and get one among themselves |
 
 These joins and leaves aren't told in the chat, as a crowd would fill it. `Parties::Share`, `StayOut` and
 `Finished` (`server/world/parties.h`) hold the rules.
+
+## In a guild war
+
+`PartyService::MusterGuilds` puts the members of a guild that is at war in one party, five times a second, whether
+the war began in the game or was read from MySQL. They see the health of the others at the left and their places on
+the [maps](interface.md#the-map-and-the-minimap).
+
+![A member of a guild at war who has just logged in, in the party of the guild](screens/guild-party.webp)
+
+| Case | What happens |
+|---|---|
+| One member is online | They have no party |
+| Two or more are online | They get a party led by the highest rank among them, and a line tells each |
+| A member is in another party | They leave that one, whose players read that they left, and don't return to it after the war |
+| A member logs in during the war | They join |
+| The guild has more than 40 members online | The highest ranks go first, and the rest join as places become free |
+| A member leaves the party | They stay out of it until the war is over or they log in again |
+| A member is in Campus Martius | They stay out, since players are anonymous there |
+| The war is over | The members leave the party |
+
+`Parties::Called`, `Muster`, `StayHome` and `Discharged` hold the rules.
 
 ## The party of a stream
 

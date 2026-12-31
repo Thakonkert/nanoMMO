@@ -2715,6 +2715,60 @@ TEST_F(ServerTest, AWarStartedElsewhereTakesEffectUntilItsTimeIsUp) {
   EXPECT_TRUE(RunUntil(ended) || RunUntil(ended));
 }
 
+TEST_F(ServerTest, AGuildAtWarSharesAPartyWithWhoeverLogsInLater) {
+  const uint32_t carol_id = NewAccount();
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  auto bob = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
+                                          Token(bob_));
+  TestPlayer carol(io_, *client_tls_, server_->port(), Token(carol_id));
+  ASSERT_TRUE(
+      RunUntil([&] { return alice.guild() && bob->guild() && carol.guild(); }));
+  nanommo::protocol::Input input;
+  input.mutable_guild()->set_create("Iron Wolves");
+  alice.Send(input);
+  input.mutable_guild()->set_create("Stone Bears");
+  carol.Send(input);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.guild()->name() == "Iron Wolves" &&
+           carol.guild()->name() == "Stone Bears";
+  }));
+  input.mutable_guild()->set_invite(names_[bob_]);
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return bob->invite().has_value(); }));
+  input.mutable_guild()->set_accept(true);
+  bob->Send(input);
+  ASSERT_TRUE(RunUntil([&] { return bob->guild()->name() == "Iron Wolves"; }));
+
+  ASSERT_TRUE(guilds_->AskToWar(world_, alice_, "Stone Bears").ok());
+  const absl::StatusOr<nanommo::War> war =
+      guilds_->AskToWar(world_, carol_id, "Iron Wolves");
+  ASSERT_TRUE(war.ok()) << war.status();
+  const auto together = [&] {
+    return alice.party().members_size() == 2 &&
+           bob->party().members_size() == 2;
+  };
+  ASSERT_TRUE(RunUntil(together) || RunUntil(together));
+  EXPECT_EQ(bob->party().members(0).name(), names_[alice_]);
+  EXPECT_EQ(carol.party().members_size(), 0);
+
+  bob.reset();
+  ASSERT_TRUE(RunUntil([&] { return alice.party().members_size() == 0; }));
+  bob = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
+                                     Token(bob_));
+  ASSERT_TRUE(RunUntil(together));
+
+  ASSERT_TRUE(database_
+                  ->Run("UPDATE guild_wars SET ends_at = NOW() - INTERVAL 1 "
+                        "SECOND WHERE id = ?",
+                        {absl::StrCat(war->id)})
+                  .ok());
+  const auto apart = [&] {
+    return alice.party().members_size() == 0 &&
+           bob->party().members_size() == 0;
+  };
+  EXPECT_TRUE(RunUntil(apart) || RunUntil(apart));
+}
+
 TEST_F(ServerTest, AppliesNumberedInputsOneATickInOrder) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));

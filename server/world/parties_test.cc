@@ -103,4 +103,84 @@ TEST(Parties, ADungeonFillsOneParty) {
   EXPECT_EQ(parties.Of(crowd.back()), 0u);
 }
 
+constexpr uint32_t kGuild = 5;
+
+// As PartyService::MusterGuilds().
+void Muster(nanommo::Parties& parties, const std::vector<uint32_t>& members) {
+  for (const uint32_t player : parties.Called(kGuild, members)) {
+    parties.Leave(player);
+    parties.Muster(kGuild, player);
+  }
+}
+
+TEST(Parties, AGuildAtWarIsInOnePartyUntilTheWarIsOver) {
+  nanommo::Parties parties;
+  Muster(parties, {kBen});
+  EXPECT_EQ(parties.Of(kBen), 0u);
+
+  Muster(parties, {kBen, kAnna});
+  Muster(parties, {kAnna, kBen, kCleo});
+  const uint32_t party = parties.Of(kBen);
+  ASSERT_NE(party, 0u);
+  EXPECT_EQ(parties.all().at(party).members, (std::vector{kBen, kAnna, kCleo}));
+  EXPECT_TRUE(parties.Called(kGuild, std::vector{kAnna, kBen, kCleo}).empty());
+
+  EXPECT_TRUE(parties.Discharged({kGuild}).empty());
+  EXPECT_EQ(parties.Discharged({}), (std::vector{kAnna, kBen, kCleo}));
+  for (const uint32_t player : {kAnna, kBen, kCleo}) {
+    parties.Leave(player);
+  }
+  EXPECT_TRUE(parties.all().empty());
+  EXPECT_TRUE(parties.Discharged({}).empty());
+}
+
+TEST(Parties, AWarTakesMembersOutOfThePartyTheyWereIn) {
+  constexpr uint32_t kDora = 4;
+  nanommo::Parties parties;
+  ASSERT_TRUE(parties.Invite(kAnna, kDora, kNow).ok());
+  ASSERT_TRUE(parties.Accept(kDora, kNow).ok());
+  Muster(parties, {kAnna, kBen});
+  EXPECT_EQ(parties.Of(kAnna), parties.Of(kBen));
+  EXPECT_EQ(parties.Of(kDora), 0u);
+}
+
+TEST(Parties, WhoeverLeavesThePartyOfAWarStaysOutOfItUntilTheNext) {
+  nanommo::Parties parties;
+  const std::vector<uint32_t> members{kAnna, kBen, kCleo};
+  Muster(parties, members);
+  parties.StayHome(kCleo, kGuild);
+  parties.Leave(kCleo);
+  Muster(parties, members);
+  EXPECT_EQ(parties.Of(kCleo), 0u);
+  EXPECT_NE(parties.Of(kAnna), 0u);
+
+  for (const uint32_t player : parties.Discharged({})) {
+    parties.Leave(player);
+  }
+  Muster(parties, members);
+  EXPECT_EQ(parties.Of(kCleo), parties.Of(kAnna));
+}
+
+TEST(Parties, AnEnemyInTheSameDungeonStaysOutOfThePartyOfAWar) {
+  nanommo::Parties parties;
+  Muster(parties, {kAnna, kBen});
+  parties.Share(kDungeon, std::vector{kAnna, kCleo});
+  EXPECT_EQ(parties.Of(kCleo), 0u);
+}
+
+TEST(Parties, AWarFillsOnePartyWithTheFirstOfTheGuild) {
+  nanommo::Parties parties;
+  std::vector<uint32_t> crowd(nanommo::kMaxParty + 5);
+  std::iota(crowd.begin(), crowd.end(), 1u);
+  Muster(parties, crowd);
+  Muster(parties, crowd);
+  ASSERT_EQ(parties.all().size(), 1u);
+  EXPECT_EQ(parties.all().begin()->second.members.size(), nanommo::kMaxParty);
+  EXPECT_NE(parties.Of(crowd.front()), 0u);
+  EXPECT_EQ(parties.Of(crowd.back()), 0u);
+
+  parties.Leave(crowd.front());
+  EXPECT_EQ(parties.Called(kGuild, crowd), std::vector{crowd.front()});
+}
+
 }  // namespace

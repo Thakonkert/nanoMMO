@@ -3170,6 +3170,14 @@ msgstr "$0 a refuzat invitația în grup."
 msgid "$0 left the party."
 msgstr "$0 a ieșit din grup."
 
+#: server/net/party_service.cc
+msgid "Your guild is at war, and you've left your party for the guild's."
+msgstr "Breasla e în război, iar grupul ei îl înlocuiește pe cel de până acum."
+
+#: server/net/party_service.cc
+msgid "Your guild is at war, and you're in its party."
+msgstr "Breasla e în război, iar membrii ei sunt acum în același grup."
+
 #: server/net/player_actions.cc
 msgid "I can't think of a story right now."
 msgstr "Acum nu-mi vine în minte nicio poveste."

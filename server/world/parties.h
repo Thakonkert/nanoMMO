@@ -50,7 +50,8 @@ class Parties {
   uint32_t Decline(uint32_t player);
 
   /// Puts the players of a dungeon who are in no party in the one that somebody
-  /// there is in, or in a new one led by the first, up to kMaxParty.
+  /// there is in, or in a new one led by the first, up to kMaxParty. The party
+  /// of a guild at war takes nobody in that way.
   void Share(uint32_t dungeon, std::span<const uint32_t> players);
 
   /// Whether Share() put the player in their party.
@@ -62,6 +63,24 @@ class Parties {
   /// Returns the players in a party for a dungeon that isn't in `open`.
   std::vector<uint32_t> Finished(const std::set<uint32_t>& open);
 
+  /// The members of a guild at war who have yet to come to its party, as many
+  /// as it has room for. Empty for one member alone.
+  std::vector<uint32_t> Called(uint32_t guild,
+                               std::span<const uint32_t> members) const;
+
+  /// Puts a player without a party in that of their guild at war. The first one
+  /// leads.
+  void Muster(uint32_t guild, uint32_t player);
+
+  /// Whether Muster() put the player in their party.
+  bool Musters(uint32_t player) const { return mustered_.contains(player); }
+
+  /// Called() leaves the player out until the war of the guild is over.
+  void StayHome(uint32_t player, uint32_t guild);
+
+  /// Returns the players in the party of a guild that isn't in `at_war`.
+  std::vector<uint32_t> Discharged(const std::set<uint32_t>& at_war);
+
   /// Disbands a party of one, unless it's kept. Returns its id, or 0.
   uint32_t Leave(uint32_t player);
 
@@ -72,6 +91,9 @@ class Parties {
   std::vector<uint32_t> Expire(Time now);
 
  private:
+  /// Of a guild at war, or 0.
+  uint32_t PartyOf(uint32_t guild) const;
+
   struct Invitation {
     uint32_t from = 0;
     Time until;
@@ -83,6 +105,12 @@ class Parties {
   /// Dungeon ids by player.
   std::map<uint32_t, uint32_t> shared_;
   std::map<uint32_t, uint32_t> out_;
+  /// Parties of the guilds at war, which end before the war with their last two
+  /// members.
+  std::map<uint32_t, uint32_t> of_guild_;
+  /// Guild ids by player.
+  std::map<uint32_t, uint32_t> mustered_;
+  std::map<uint32_t, uint32_t> home_;
   uint32_t next_ = 1;
   uint32_t kept_ = 0;
 };
