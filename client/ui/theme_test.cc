@@ -260,6 +260,36 @@ TEST(Theme, LeavesTheGroundOfAPanelBehindIt) {
   ImGui::DestroyContext(context);
 }
 
+TEST(Theme, KeepsScrolledContentBelowTheTitleOfAPanel) {
+  ImGuiContext* context = ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  float top = 0.0f;
+  float clipped = 0.0f;
+  for (int frame = 0; frame < 4; ++frame) {
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos({400.0f, 100.0f});
+    ImGui::SetNextWindowSize({400.0f, 300.0f});
+    if (frame == 2) {
+      ImGui::SetNextWindowScroll({0.0f, 200.0f});
+    }
+    nanommo::BeginPanel("Guard", nullptr);
+    top = frame == 0 ? ImGui::GetCursorScreenPos().y : top;
+    clipped = ImGui::GetWindowDrawList()->GetClipRectMin().y;
+    if (frame < 2) {
+      EXPECT_LT(clipped, top);
+    }
+    ImGui::Dummy({100.0f, 900.0f});
+    nanommo::EndPanel();
+    ImGui::Render();
+  }
+  EXPECT_FLOAT_EQ(clipped, top);
+  ImGui::DestroyContext(context);
+}
+
 TEST(Theme, HasTheLettersOfTheLanguagesInEachFont) {
   ImGuiContext* context = ImGui::CreateContext();
   ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures;

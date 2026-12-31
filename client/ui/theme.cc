@@ -369,17 +369,24 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                      looks::GroundNow() != looks::Ground::kInk || alpha > 0.5f);
     ImGui::SetCursorPos(saved);
   }
+  float top = min.y;
   if (!title.empty()) {
     const bool airy = looks::GroundNow() == looks::Ground::kSlab;
-    ImGui::SetCursorPosY(std::max(
-        ImGui::GetCursorPosY(), airy ? Ui(64.0f) : TitleHeight() + Ui(10.0f)));
+    const float below = airy ? Ui(64.0f) : TitleHeight() + Ui(10.0f);
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), below));
+    // The title stays in place while the content scrolls.
+    if (ImGui::GetScrollY() > 0.0f) {
+      top += below;
+    }
   } else if (untitled) {
     ImGui::SetCursorPosY(TitleHeight());
   }
+  ImGui::PushClipRect({min.x, top}, max, true);
   return shown;
 }
 
 void EndPanel(bool fades) {
+  ImGui::PopClipRect();
   looks::Reink(ImGui::GetCurrentWindow(), looks::GroundNow());
   if (fades) {
     FadeWhenLeftAlone();
