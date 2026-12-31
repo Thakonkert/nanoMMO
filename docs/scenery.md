@@ -152,6 +152,11 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
   color times its `glow`, which the bloom spreads.
 - A harvested plant shrinks to the `stub` of its resource in 0.35 s, and grows back in 1.5 s
   (`Undergrowth::set_harvested`). In a land that a player just entered, it has its size at once.
+- A bush is four lumps under leaves of two triangles each, which lie over each other from the top down
+  (`AddLeavesOf` in `client/scenery/plants.cc`). `plants.vert` picks the lit or the shaded ink for a leaf by how it
+  stands to the light, as `foliage.vert` does for the leaves of a tree, and the leaf darkens toward its foot. A berry
+  bush takes about 670 triangles, and gorse 900 with a small blossom on seven leaves in ten. Their plainer meshes have
+  two lumps under fewer and larger leaves, in about 90 and 120 triangles.
 - Logs and stumps keep one mesh at all distances. A trunk has ten sides and seven rings with random radii,
   tapers to its broken end, and mixes moss into its bark by how far a side faces up.
 

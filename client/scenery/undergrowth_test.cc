@@ -364,7 +364,7 @@ TEST(Plants, GrowWithinTheirSizeAndMakeDoWithLessFromAfar) {
         ASSERT_FALSE(far.empty()) << plant.name();
         EXPECT_EQ(near.size() % 3, 0u) << plant.name();
         EXPECT_LE(far.size(), near.size()) << plant.name();
-        EXPECT_LT(near.size() / 3, 700u) << plant.name();
+        EXPECT_LT(near.size() / 3, 1000u) << plant.name();
         const float room =
             1.6f * std::max(nanommo::UsualSize(plant), plant.litter().across());
         for (const nanommo::PlantCorner& corner : near) {
