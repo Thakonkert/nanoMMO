@@ -12,14 +12,13 @@
 #include <raymath.h>
 
 #include "client/figures/solids.h"
+#include "client/figures/straps.h"
 #include "client/render/steps.h"
 
 namespace nanommo {
 
 namespace {
 
-// Faces that turn by less share a smooth normal.
-constexpr float kCrease = 40.0f * DEG2RAD;
 constexpr float kSegment = 30.0f * DEG2RAD;
 constexpr float kThinnest = 0.0005f;
 constexpr unsigned int kDullSilver = 0x9A9DA6FF;
@@ -42,22 +41,6 @@ struct Section {
   Color color{};
   std::vector<Pull> pulls;
 };
-
-struct Spot {
-  Vector3 at{};
-  // Unit vector away from the axis.
-  Vector3 out{};
-  std::array<unsigned char, 4> bones{};
-  std::array<float, 4> weights{};
-};
-
-Color Shaded(Color color, float by) {
-  const auto part = [by](unsigned char value) {
-    return static_cast<unsigned char>(
-        std::clamp(static_cast<float>(value) * by, 0.0f, 255.0f));
-  };
-  return {part(color.r), part(color.g), part(color.b), color.a};
-}
 
 float Eased(float from, float to, float value) {
   const float t = std::clamp((value - from) / (to - from), 0.0f, 1.0f);
@@ -140,7 +123,7 @@ class Surface {
   Vector3 MiddleAt(float along) const { return Blend(along).middle; }
 
   // `off` is a distance from the surface.
-  Spot At(float turn, float along, int lame, float off) const {
+  SkinSpot At(float turn, float along, int lame, float off) const {
     const float long_each = length() / static_cast<float>(lames());
     const float share =
         std::clamp(along / long_each - static_cast<float>(lame), 0.0f, 1.0f);
@@ -156,10 +139,10 @@ class Surface {
     const float depth = std::max(blended.depth + off, kThinnest * metre_);
     const Vector3 beside = Vector3Add(Vector3Scale(u, width * std::cos(angle)),
                                       Vector3Scale(v, depth * std::sin(angle)));
-    Spot spot{.at = Vector3Add(
-                  Vector3Add(blended.middle, beside),
-                  Vector3Scale(blended.axis, blended.tilt * std::cos(turn))),
-              .out = Vector3Normalize(beside)};
+    SkinSpot spot{.at = Vector3Add(Vector3Add(blended.middle, beside),
+                                   Vector3Scale(blended.axis,
+                                                blended.tilt * std::cos(turn))),
+                  .out = Vector3Normalize(beside)};
     Bind(along, beside.x / width, &spot);
     return spot;
   }
@@ -261,7 +244,7 @@ class Surface {
   }
 
   // `side` is from -1 on the right to 1 on the left.
-  void Bind(float along, float side, Spot* spot) const {
+  void Bind(float along, float side, SkinSpot* spot) const {
     const std::size_t i = SegmentOf(along);
     const float t = std::clamp(
         (along - starts_[i]) / (starts_[i + 1] - starts_[i]), 0.0f, 1.0f);
@@ -302,78 +285,6 @@ class Surface {
   std::vector<float> starts_;
   float base_ = 0.0f;
   float way_ = 1.0f;
-};
-
-// Faces that share their corners.
-class Sheet {
- public:
-  int Add(const Spot& spot) {
-    spots_.push_back(spot);
-    around_.emplace_back();
-    return static_cast<int>(spots_.size()) - 1;
-  }
-
-  // Wound to face toward `out`.
-  void Add(int a, int b, int c, Vector3 out, Color color) {
-    const Vector3 cross =
-        Vector3CrossProduct(Vector3Subtract(spots_[b].at, spots_[a].at),
-                            Vector3Subtract(spots_[c].at, spots_[a].at));
-    const float area = Vector3Length(cross);
-    if (area < 1e-10f) {
-      return;
-    }
-    const bool turned = Vector3DotProduct(cross, out) < 0.0f;
-    if (turned) {
-      std::swap(b, c);
-    }
-    for (const int corner : {a, b, c}) {
-      around_[corner].push_back(static_cast<int>(faces_.size()));
-    }
-    faces_.push_back(
-        {.corners = {a, b, c},
-         .normal = Vector3Scale(cross, (turned ? -1.0f : 1.0f) / area),
-         .area = area,
-         .color = color});
-  }
-
-  void Add(int a, int b, int c, int d, Vector3 out, Color color) {
-    Add(a, b, c, out, color);
-    Add(a, c, d, out, color);
-  }
-
-  void Take(std::vector<SkinCorner>* corners) const {
-    const float alike = std::cos(kCrease);
-    for (const Face& face : faces_) {
-      for (const int corner : face.corners) {
-        Vector3 normal{};
-        for (const int other : around_[corner]) {
-          const Face& beside = faces_[other];
-          if (Vector3DotProduct(face.normal, beside.normal) >= alike) {
-            normal =
-                Vector3Add(normal, Vector3Scale(beside.normal, beside.area));
-          }
-        }
-        const Spot& spot = spots_[corner];
-        corners->push_back({.at = spot.at,
-                            .normal = Vector3Normalize(normal),
-                            .color = face.color,
-                            .bones = spot.bones,
-                            .weights = spot.weights});
-      }
-    }
-  }
-
- private:
-  struct Face {
-    std::array<int, 3> corners;
-    Vector3 normal;
-    float area;
-    Color color;
-  };
-
-  std::vector<Spot> spots_;
-  std::vector<std::vector<int>> around_;
-  std::vector<Face> faces_;
 };
 
 struct Lines {
@@ -473,7 +384,7 @@ class Tailor {
     const int down = static_cast<int>(rows.at.size());
     const int across = static_cast<int>(columns.at.size());
     const int around = surface_.closed() ? across - 1 : across;
-    const auto lay = [&](Sheet& sheet, float under) {
+    const auto lay = [&](SkinSheet& sheet, float under) {
       std::vector<int> grid;
       for (int row = 0; row < down; ++row) {
         for (int column = 0; column < around; ++column) {
@@ -529,7 +440,7 @@ class Tailor {
       return Vector3Scale(turned(row, column), way);
     };
 
-    Sheet outer;
+    SkinSheet outer;
     const std::vector<int> grid = lay(outer, 0.0f);
     for (int row = 0; row + 1 < down; ++row) {
       for (int column = 0; column + 1 < across; ++column) {
@@ -548,12 +459,12 @@ class Tailor {
         }
       }
     }
-    outer.Take(&corners_);
+    outer.Take(corners_);
     if (thick <= 0.0f) {
       return;
     }
 
-    Sheet inner;
+    SkinSheet inner;
     const std::vector<int> under = lay(inner, thick);
     const std::vector<float>& rings = surface_.starts();
     for (int row = 0; row + 1 < down; ++row) {
@@ -573,9 +484,9 @@ class Tailor {
                   Vector3Negate(facing(row, column)), lined);
       }
     }
-    inner.Take(&corners_);
+    inner.Take(corners_);
 
-    Sheet edges;
+    SkinSheet edges;
     const std::vector<int> over = lay(edges, 0.0f);
     const std::vector<int> below = lay(edges, thick);
     const auto ending = [&](int row, float way) {
@@ -604,17 +515,10 @@ class Tailor {
         }
       }
     }
-    edges.Take(&corners_);
+    edges.Take(corners_);
   }
 
-  struct Place {
-    Spot spot;
-    Vector3 normal;
-    Vector3 along;
-    Vector3 side;
-  };
-
-  Place OnStrap(const figures::Strap& strap, float share) const {
+  StrapPlace OnStrap(const figures::Strap& strap, float share) const {
     const auto turn = [&](float at) {
       return std::lerp(strap.from_turn(), strap.to_turn(), at) * DEG2RAD;
     };
@@ -625,9 +529,9 @@ class Tailor {
       return surface_.At(turn(at), along, surface_.LameAt(along), 0.0f);
     };
     const float along = std::lerp(from, to, share);
-    Place place{.spot = spot(share),
-                .normal = surface_.NormalAt(turn(share), along,
-                                            surface_.LameAt(along))};
+    StrapPlace place{.spot = spot(share),
+                     .normal = surface_.NormalAt(turn(share), along,
+                                                 surface_.LameAt(along))};
     place.along = Vector3Normalize(
         Vector3Subtract(spot(share + 0.01f).at, spot(share - 0.01f).at));
     place.side =
@@ -661,121 +565,28 @@ class Tailor {
     return shares;
   }
 
-  static Spot Moved(Spot spot, Vector3 by) {
-    spot.at = Vector3Add(spot.at, by);
-    return spot;
-  }
-
   void Fasten(const figures::Strap& strap) {
     const float width = strap.width() * metre_;
     const float height = strap.height() * metre_;
-    const Color color = GetColor(strap.color());
     const Color metal =
         GetColor(strap.metal() != 0 ? strap.metal() : kDullSilver);
     if (width > 0.0f) {
-      Sheet sheet;
-      std::vector<std::array<int, 4>> rows;
-      std::vector<Place> places;
+      std::vector<StrapPlace> places;
       for (const float share : Crossings(strap)) {
-        const Place place = OnStrap(strap, share);
-        const Vector3 aside = Vector3Scale(place.side, 0.5f * width);
-        const Vector3 up = Vector3Scale(place.normal, height);
-        const Vector3 sunk = Vector3Scale(place.normal, -0.5f * height);
-        rows.push_back(
-            {sheet.Add(Moved(place.spot, Vector3Add(aside, sunk))),
-             sheet.Add(Moved(place.spot, Vector3Add(aside, up))),
-             sheet.Add(Moved(place.spot, Vector3Subtract(up, aside))),
-             sheet.Add(Moved(place.spot, Vector3Subtract(sunk, aside)))});
-        places.push_back(place);
+        places.push_back(OnStrap(strap, share));
       }
-      const Color flank = Shaded(color, 0.7f);
-      for (std::size_t i = 0; i + 1 < rows.size(); ++i) {
-        const auto& a = rows[i];
-        const auto& b = rows[i + 1];
-        const Place& place = places[i];
-        sheet.Add(a[1], a[2], b[2], b[1], place.normal, color);
-        sheet.Add(a[0], a[1], b[1], b[0], place.side, flank);
-        sheet.Add(a[2], a[3], b[3], b[2], Vector3Negate(place.side), flank);
-      }
-      const auto& first = rows.front();
-      const auto& last = rows.back();
-      sheet.Add(first[0], first[1], first[2], first[3],
-                Vector3Negate(places.front().along), flank);
-      sheet.Add(last[0], last[1], last[2], last[3], places.back().along, flank);
-      sheet.Take(&corners_);
+      LayStrap(places, width, height, GetColor(strap.color()), corners_);
     }
     for (const float share : strap.buckles()) {
-      Buckle(OnStrap(strap, share), width, height, metal);
+      AddBuckle(OnStrap(strap, share), width, height, metre_, metal, corners_);
     }
     for (uint32_t i = 0; i < strap.studs(); ++i) {
       const float share =
           (static_cast<float>(i) + 0.5f) / static_cast<float>(strap.studs());
       const float radius =
           strap.stud() > 0.0f ? strap.stud() * metre_ : 0.006f * metre_;
-      Stud(OnStrap(strap, share), radius, height, metal);
+      AddStud(OnStrap(strap, share), radius, height, metal, corners_);
     }
-  }
-
-  void Stud(const Place& place, float radius, float height, Color color) {
-    constexpr int kCorners = 6;
-    Sheet sheet;
-    const int tip = sheet.Add(
-        Moved(place.spot, Vector3Scale(place.normal, height + 0.7f * radius)));
-    std::vector<int> ring;
-    for (int i = 0; i < kCorners; ++i) {
-      const float turn = 2.0f * PI * static_cast<float>(i) / kCorners;
-      ring.push_back(sheet.Add(Moved(
-          place.spot,
-          Vector3Add(
-              Vector3Scale(place.normal, 0.8f * height),
-              Vector3Add(Vector3Scale(place.along, radius * std::cos(turn)),
-                         Vector3Scale(place.side, radius * std::sin(turn)))))));
-    }
-    for (int i = 0; i < kCorners; ++i) {
-      sheet.Add(tip, ring[i], ring[(i + 1) % kCorners], place.normal, color);
-    }
-    sheet.Take(&corners_);
-  }
-
-  // A frame across the strap, with a prong.
-  void Buckle(const Place& place, float width, float height, Color color) {
-    const float bar = std::max(0.24f * width, 0.0035f * metre_);
-    const float across = 0.5f * width + bar;
-    const float along = 0.42f * width + bar;
-    const float top = height + std::max(0.2f * width, 0.004f * metre_);
-    Sheet sheet;
-    const auto corner = [&](float x, float y, float up) {
-      return sheet.Add(Moved(
-          place.spot, Vector3Add(Vector3Scale(place.normal, up),
-                                 Vector3Add(Vector3Scale(place.along, x),
-                                            Vector3Scale(place.side, y)))));
-    };
-    constexpr std::array<std::array<float, 2>, 4> kTurns = {
-        {{1.0f, 1.0f}, {-1.0f, 1.0f}, {-1.0f, -1.0f}, {1.0f, -1.0f}}};
-    std::array<std::array<int, 4>, 4> posts{};
-    for (std::size_t i = 0; i < posts.size(); ++i) {
-      const auto [x, y] = kTurns[i];
-      posts[i] = {corner(x * along, y * across, 0.0f),
-                  corner(x * along, y * across, top),
-                  corner(x * (along - bar), y * (across - bar), top),
-                  corner(x * (along - bar), y * (across - bar), 0.0f)};
-    }
-    const Color flank = Shaded(color, 0.7f);
-    for (std::size_t i = 0; i < posts.size(); ++i) {
-      const auto& a = posts[i];
-      const auto& b = posts[(i + 1) % posts.size()];
-      const Vector3 out = Vector3Add(
-          Vector3Scale(place.along, kTurns[i][0] + kTurns[(i + 1) % 4][0]),
-          Vector3Scale(place.side, kTurns[i][1] + kTurns[(i + 1) % 4][1]));
-      sheet.Add(a[1], b[1], b[2], a[2], place.normal, color);
-      sheet.Add(a[0], b[0], b[1], a[1], out, flank);
-      sheet.Add(a[2], b[2], b[3], a[3], Vector3Negate(out), flank);
-    }
-    const float slim = 0.4f * bar;
-    sheet.Add(corner(-along, slim, top), corner(along, slim, top),
-              corner(along, -slim, top), corner(-along, -slim, top),
-              place.normal, color);
-    sheet.Take(&corners_);
   }
 
   const Surface& surface_;

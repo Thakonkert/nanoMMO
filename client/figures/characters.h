@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_FIGURES_CHARACTERS_H_
 
 #include <array>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -184,6 +185,15 @@ class Characters {
     Rear hood_rear;
   };
 
+  /// A hand, how many straps lie under its own, and the garments under them.
+  struct StrapKey {
+    std::size_t hand = 0;
+    int layer = 0;
+    std::vector<const Garment*> over;
+
+    auto operator<=>(const StrapKey&) const = default;
+  };
+
   struct Hair {
     Mesh mesh{};
     Rear rear;
@@ -264,6 +274,9 @@ class Characters {
     std::map<int, Piece> pieces;
     /// Corruption cells by variant, built when first drawn.
     mutable std::map<uint32_t, Mesh> cells;
+    /// The straps of weapons over what is worn, by side and the straps under
+    /// it, made when first drawn.
+    mutable std::map<StrapKey, Mesh> straps;
     /// Moves of skills with tracks of the hands, built when first played.
     mutable std::map<uint32_t, RiggedMove> grips;
   };
@@ -285,6 +298,16 @@ class Characters {
   /// Null for a face without eyes and a mouth.
   const Mesh* FaceOn(const Character& character, const FacePick& pick) const;
 
+  /// What the figure has on, with plain clothes where it wears none.
+  static std::vector<const Garment*> WornBy(const Character& character,
+                                            const Figure& figure);
+
+  /// Null without a weapon that the hand hangs on the back.
+  const Mesh* StrapOf(const Character& character, const Figure& figure,
+                      std::size_t hand,
+                      const std::vector<const Garment*>& worn) const;
+
+  static void ClearStraps(Character& character);
   static void Unload(Character& character);
 
   /// How much slower than its clip a gait plays.
@@ -379,6 +402,8 @@ class Characters {
     std::optional<Model> glow;
     /// What its picture shows in the model's place.
     std::optional<Model> picture;
+    /// Leather around it while it hangs on the back, in meters from its grip.
+    std::optional<Mesh> bands;
     float light = 0.0f;
     /// From the model's own units to meters from its grip, and from there to
     /// each of the hands.
@@ -393,6 +418,8 @@ class Characters {
     float lean;
     float shown = 1.0f;
   };
+
+  static void Unload(const Weapon& weapon);
 
   /// `glows` lights the gem and shows wear, as in the world and not in a
   /// picture.
