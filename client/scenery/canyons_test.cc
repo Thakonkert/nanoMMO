@@ -11,7 +11,7 @@
 
 #include "client/render/camera.h"
 #include "client/render/triangles.h"
-#include "client/scenery/buildings.h"
+#include "client/scenery/castle/forts.h"
 #include "client/scenery/lobby.h"
 #include "common/content/content.h"
 #include "common/content/world.h"
@@ -79,11 +79,11 @@ TEST_F(CanyonsTest, PavesTheFootOfItsWallsWithTheirGlass) {
     }
     for (const nanommo::world::Canyons::Court& court :
          land_.canyons().courts()) {
-      if (court.emblem() == nanommo::factions::EMBLEM_NONE) {
-        continue;
+      if (court.has_fort()) {
+        EXPECT_GT(nanommo::FromMasonry(nanommo::FortOf(court),
+                                       {.x = plate.at.x, .z = plate.at.z}),
+                  1.0f);
       }
-      EXPECT_GT(std::hypot(plate.at.x - court.x(), plate.at.z - court.z()),
-                court.radius());
     }
   }
   EXPECT_GT(amid, 50);
@@ -108,45 +108,6 @@ TEST_F(CanyonsTest, KeepsItsColumnsUnderTheFloorOfTheLobby) {
   EXPECT_GT(under, 100);
 }
 
-TEST_F(CanyonsTest, OpensEachBaseToThreeWays) {
-  int bases = 0;
-  for (const auto& court : land_.canyons().courts()) {
-    if (court.emblem() == nanommo::factions::EMBLEM_NONE) {
-      continue;
-    }
-    ++bases;
-    const std::vector<nanommo::Gateway> gateways =
-        nanommo::GatewaysOf(terrain_, court);
-    ASSERT_EQ(gateways.size(), 3u);
-    for (const nanommo::Gateway& gateway : gateways) {
-      const float wide = 2.0f * court.radius() * std::sin(gateway.half);
-      EXPECT_GT(wide, 8.0f);
-      EXPECT_LT(wide, 24.0f);
-      const float x = court.x() + court.radius() * std::sin(gateway.middle);
-      const float z = court.z() - court.radius() * std::cos(gateway.middle);
-      EXPECT_TRUE(terrain_.Walkable(x, z));
-    }
-  }
-  EXPECT_EQ(bases, 3);
-}
-
-TEST_F(CanyonsTest, BuildsNothingInTheWaysBelowTheArches) {
-  for (const nanommo::CanyonPiece& piece :
-       nanommo::Strongholds(terrain_, land_.canyons())) {
-    for (const nanommo::Face& face : piece.faces) {
-      const Vector3 middle{(face.a.x + face.b.x + face.c.x) / 3.0f,
-                           (face.a.y + face.b.y + face.c.y) / 3.0f,
-                           (face.a.z + face.b.z + face.c.z) / 3.0f};
-      const float over = middle.y - land_.canyons().floor();
-      if (over < 0.3f || over > 4.0f) {
-        continue;
-      }
-      EXPECT_GT(terrain_.FromCanyons(middle.x, middle.z), -0.8f)
-          << middle.x << ", " << middle.z;
-    }
-  }
-}
-
 TEST_F(CanyonsTest, KeepsTheCameraBackFromAPlayerAtTheRock) {
   std::vector<Vector2> middles;
   for (const auto& way : land_.canyons().ways()) {
@@ -154,7 +115,9 @@ TEST_F(CanyonsTest, KeepsTheCameraBackFromAPlayerAtTheRock) {
                        0.5f * (way.through(0).z() + way.through(1).z())});
   }
   for (const auto& court : land_.canyons().courts()) {
-    middles.push_back({court.x(), court.z()});
+    if (!court.has_fort()) {
+      middles.push_back({court.x(), court.z()});
+    }
   }
   const float floor = land_.canyons().floor();
   int close = 0;
@@ -212,16 +175,5 @@ TEST_F(CanyonsTest, KeepsTheCameraOutOfTheRock) {
           far - 0.6f)
           << from.x << ", " << from.z;
     }
-  }
-}
-
-TEST_F(CanyonsTest, HangsTheColorsOfEachFactionInItsBase) {
-  const std::vector<nanommo::Mover> flags =
-      nanommo::StrongholdFlags(terrain_, land_.canyons());
-  EXPECT_GE(flags.size(), 12u);
-  for (const nanommo::Mover& flag : flags) {
-    EXPECT_EQ(flag.kind, nanommo::Mover::Kind::kHung);
-    EXPECT_NE(flag.emblem, nanommo::factions::EMBLEM_NONE);
-    EXPECT_GT(flag.at.y - flag.drop, land_.canyons().floor() + 2.0f);
   }
 }

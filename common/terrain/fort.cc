@@ -105,6 +105,9 @@ StoreyPlan PlanOf(const Fort& fort, float floor) {
     const auto [left, right] = std::minmax({side * gate, side * tower});
     box(left, right, middle - fort.tower / 2.0f, middle + fort.tower / 2.0f,
         low, floor + fort.tower_tall, false);
+    const auto [aside, along] = fort.Post(side);
+    box(aside - Fort::kPost, aside + Fort::kPost, along - Fort::kPost,
+        along + Fort::kPost, top, top + Fort::kPostTall, false);
   }
   box(-gate, gate, inner, outer, floor + fort.lintel, floor + fort.tall, false);
 

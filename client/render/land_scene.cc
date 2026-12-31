@@ -29,6 +29,7 @@
 #include "client/scenery/canyon_fires.h"
 #include "client/scenery/canyons.h"
 #include "client/scenery/castle/court_trees.h"
+#include "client/scenery/castle/forts.h"
 #include "client/scenery/footbridge.h"
 #include "client/scenery/fountain.h"
 #include "client/scenery/ground.h"
@@ -240,7 +241,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   }
   const Lamplight lamplight(town.pieces, still);
   if (own.has_canyons()) {
-    std::ranges::move(StrongholdFlags(terrain, own.canyons()),
+    std::ranges::move(FortFlags(own.canyons()),
                       std::back_inserter(town.movers));
   }
   doors_ = std::make_unique<Doors>(std::move(doors), lamplight, surface);
@@ -285,6 +286,13 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
     mechanisms_ = std::make_unique<Mechanisms>(own, castle_->lamps());
   }
   built("castle");
+  if (const auto fort = std::ranges::find_if(own.canyons().courts(),
+                                             &world::Canyons::Court::has_fort);
+      fort != own.canyons().courts().end()) {
+    forts_ = std::make_unique<Castle>(FortsOf(own.canyons()), LookOf(*fort),
+                                      own.canyons().floor());
+  }
+  built("forts");
   sea_ = std::make_unique<Sea>(terrain, water_);
   thrown_ =
       std::make_unique<Splashes>(look_.sea, own.liquid().has_burn(), surface);
@@ -435,6 +443,14 @@ Look LandScene::LookAt(Vector3 at) const {
   if (castle_ && castle_->StoreyAt(at)) {
     return UnderStones(look, castle_->floor());
   }
+  if (forts_ &&
+      std::ranges::any_of(
+          terrain_.shape().canyons.courts, [&at](const Canyons::Court& court) {
+            return court.yard &&
+                   court.yard->Away({.x = at.x, .z = at.z}) < 0.0f;
+          })) {
+    return UnderStones(look, forts_->floor());
+  }
   return paved_.Inside(at.x, at.z) > 0.0f &&
                  at.y < terrain_.Height(at.x, at.z) + kNear
              ? UnderStones(look, cobbles_)
@@ -446,8 +462,21 @@ Vector3 LandScene::WaterAt(float x, float z, float clock) const {
 }
 
 std::vector<Shader> LandScene::WorldShaders() const {
-  return castle_ ? std::vector<Shader>{castle_->shader()}
-                 : std::vector<Shader>();
+  std::vector<Shader> shaders;
+  for (const Castle* stones : Stonework()) {
+    shaders.push_back(stones->shader());
+  }
+  return shaders;
+}
+
+std::vector<const Castle*> LandScene::Stonework() const {
+  std::vector<const Castle*> all;
+  for (const Castle* stones : {castle_.get(), forts_.get()}) {
+    if (stones != nullptr) {
+      all.push_back(stones);
+    }
+  }
+  return all;
 }
 
 std::vector<Ray> LandScene::spouts() const {
@@ -820,9 +849,9 @@ void LandScene::Lights(const Atmosphere& atmosphere, Vector3 target,
 void LandScene::CastleLights(const Atmosphere& atmosphere, Vector3 target,
                              float clock,
                              std::vector<PointLight>& lights) const {
-  if (castle_) {
-    castle_->Lights(target, indoors_, storey_, atmosphere.lamplight, clock,
-                    lights);
+  for (const Castle* stones : Stonework()) {
+    stones->Lights(target, indoors_, storey_, atmosphere.lamplight, clock,
+                   lights);
   }
   if (mechanisms_) {
     mechanisms_->Lights(target, clock, lights);
@@ -894,18 +923,18 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
       }
       ResetExtras();
     }
-    if (castle_) {
+    for (const Castle* stones : Stonework()) {
       // Skips glass and flames.
-      const int casting = GetShaderLocation(castle_->shader(), "casting");
+      const int casting = GetShaderLocation(stones->shader(), "casting");
       constexpr float kOn = 1.0f;
       constexpr float kOff = 0.0f;
-      SetShaderValue(castle_->shader(), casting, &kOn, SHADER_UNIFORM_FLOAT);
-      castle_->Draw(target, kCastleShadesFine, true, casts,
-                    [&draws](const Mesh& mesh, const Material& material) {
-                      DrawMesh(mesh, material, MatrixIdentity());
-                      ++draws;
-                    });
-      SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
+      SetShaderValue(stones->shader(), casting, &kOn, SHADER_UNIFORM_FLOAT);
+      stones->Draw(target, kCastleShadesFine, true, casts,
+                   [&draws](const Mesh& mesh, const Material& material) {
+                     DrawMesh(mesh, material, MatrixIdentity());
+                     ++draws;
+                   });
+      SetShaderValue(stones->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
     }
     if (!blight_.empty()) {
       draws += blight_.Draw(frame.shading.cells, casts) > 0;
@@ -944,12 +973,12 @@ void LandScene::DrawMirrored(const RenderFrame& frame, const Mirror& mirror) {
       }
     }
   }
-  if (castle_) {
-    castle_->Draw(mirror.camera.position, 0.0f, false, shows,
-                  [&draws](const Mesh& mesh, const Material& material) {
-                    DrawMesh(mesh, material, MatrixIdentity());
-                    ++draws;
-                  });
+  for (const Castle* stones : Stonework()) {
+    stones->Draw(mirror.camera.position, 0.0f, false, shows,
+                 [&draws](const Mesh& mesh, const Material& material) {
+                   DrawMesh(mesh, material, MatrixIdentity());
+                   ++draws;
+                 });
   }
 }
 
@@ -1139,11 +1168,11 @@ void LandScene::DrawLand(const RenderFrame& frame) {
     const auto shown = [&frame](const BoundingBox& box) {
       return frame.InView(box);
     };
-    if (castle_) {
-      castle_->Draw(frame.steady.position, kCastleFine, false, shown,
-                    [&frame](const Mesh& mesh, const Material& material) {
-                      DrawCounted(frame, mesh, material);
-                    });
+    for (const Castle* stones : Stonework()) {
+      stones->Draw(frame.steady.position, kCastleFine, false, shown,
+                   [&frame](const Mesh& mesh, const Material& material) {
+                     DrawCounted(frame, mesh, material);
+                   });
     }
     if (mechanisms_) {
       mechanisms_->Draw(castle_->material(), shown,
@@ -1531,8 +1560,8 @@ void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
       fires.Add(flame);
     }
   }
-  if (castle_) {
-    for (const Flame& flame : castle_->fires()) {
+  for (const Castle* stones : Stonework()) {
+    for (const Flame& flame : stones->fires()) {
       if (Vector3Distance(flame.at, frame.camera.position) < kCastleFine) {
         fires.Add(flame);
       }

@@ -6,7 +6,6 @@
 #include <raylib.h>
 
 #include "client/render/triangles.h"
-#include "client/scenery/buildings.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -40,17 +39,6 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
 std::vector<CanyonPiece> CanyonPlates(const Terrain& terrain,
                                       const world::Canyons& canyons);
 
-/// Middle and half width of a gap in the wall of a court, in radians clockwise
-/// from north.
-struct Gateway {
-  float middle = 0.0f;
-  float half = 0.0f;
-};
-
-/// The ways into a court.
-std::vector<Gateway> GatewaysOf(const Terrain& terrain,
-                                const world::Canyons::Court& court);
-
 /// The height to draw the ground at. The slope of the rock would stick out
 /// between the columns, whose first row starts at its foot.
 ///
@@ -61,20 +49,13 @@ std::vector<Gateway> GatewaysOf(const Terrain& terrain,
 ///   _/_______|_|_|       the slope that stops a walker
 ///    0       columns
 /// ```
+///
+/// Under a fort, whose cobbles are as high as the floor, it is a bit lower.
 float UnderColumns(const Terrain& terrain, float x, float z, float height);
 
 /// The ground between and behind the columns, in their colors.
 Color BesideColumns(const Terrain& terrain, const world::Canyons& canyons,
                     float x, float z, Color ground);
-
-/// Of the courts with an emblem, the bases of the factions. A wall with
-/// battlements, an arch over each gateway and the emblem in the floor.
-std::vector<CanyonPiece> Strongholds(const Terrain& terrain,
-                                     const world::Canyons& canyons);
-
-/// Their flags, one in each arch and some along the wall.
-std::vector<Mover> StrongholdFlags(const Terrain& terrain,
-                                   const world::Canyons& canyons);
 
 }  // namespace nanommo
 

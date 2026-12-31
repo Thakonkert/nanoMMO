@@ -43,6 +43,10 @@ struct TurnedBox {
 /// The rock of the canyons closes the sides and the back.
 struct Fort {
   static constexpr int kStorey = 1;
+  /// Of the posts beside the head of the stairs, half the side and the height
+  /// over the platform.
+  static constexpr float kPost = 0.42f;
+  static constexpr float kPostTall = 1.15f;
 
   /// Between the inner faces of the walls.
   TurnedBox yard;
@@ -68,6 +72,10 @@ struct Fort {
   float front() const { return yard.half_deep + thick / 2.0f; }
   /// The right gate tower, from the middle of the gate.
   float beside() const { return (gate + tower) / 2.0f; }
+  /// {aside, along} of the post on the left, for -1, or on the right, for 1.
+  std::pair<float, float> Post(float side) const {
+    return {side * (stairs / 2.0f + 0.6f), edge() - kPost};
+  }
 };
 
 /// `floor` is the height of the level ground in the yard.

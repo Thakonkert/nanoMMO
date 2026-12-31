@@ -51,13 +51,13 @@ std::vector<Frame> FiresOf(const Terrain& terrain,
     }
   };
   const auto in_court = [&](Vector2 at) {
-    return std::ranges::any_of(canyons.courts(), [&](const auto& court) {
-      return Vector2Distance(at, {court.x(), court.z()}) <
-             court.radius() + kWander;
-    });
+    return std::ranges::any_of(
+        terrain.shape().canyons.courts, [&](const Canyons::Court& court) {
+          return court.Away({.x = at.x, .z = at.y}) < kWander;
+        });
   };
   for (const world::Canyons::Court& court : canyons.courts()) {
-    if (court.emblem() != factions::EMBLEM_NONE) {
+    if (court.has_fort()) {
       continue;
     }
     const int count =

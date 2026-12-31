@@ -968,9 +968,7 @@ std::vector<Shader> Renderer::SharedShaders() const {
 std::vector<Shader> Renderer::WorldShaders() const {
   std::vector<Shader> shaders = SharedShaders();
   for (const LandScene& scene : lands_.all()) {
-    if (scene.castle() != nullptr) {
-      shaders.push_back(scene.castle()->shader());
-    }
+    std::ranges::copy(scene.WorldShaders(), std::back_inserter(shaders));
   }
   return shaders;
 }
@@ -1596,8 +1594,8 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
   }
   LightFigures(here->OnFigures(frame.seen));
   for (const LandScene& scene : lands_.all()) {
-    if (scene.castle() != nullptr) {
-      ShadeLand(scene.castle()->shader(), scene, Over(scene, frame).seen);
+    for (const Shader& shader : scene.WorldShaders()) {
+      ShadeLand(shader, scene, Over(scene, frame).seen);
     }
   }
   Enter(*here, frame);
