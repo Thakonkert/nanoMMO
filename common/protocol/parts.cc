@@ -440,6 +440,7 @@ void Parts::Add(const protocol::World& part) {
   respawn_ = part.respawn();
   acked_ = part.acked();
   steered_ = part.steered();
+  seat_ = part.seat();
   air_ = part.has_air() ? std::optional(part.air()) : std::nullopt;
   jumps_ = part.jumps();
   tired_ = part.tired();
@@ -541,6 +542,7 @@ protocol::World Parts::world() const {
   world.set_respawn(respawn_);
   world.set_acked(acked_);
   world.set_steered(steered_);
+  world.set_seat(seat_);
   if (air_) {
     *world.mutable_air() = *air_;
   }

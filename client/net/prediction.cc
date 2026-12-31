@@ -42,6 +42,9 @@ void Prediction::Step(const WorldGround& ground, Position& at, Air& air,
 
 void Prediction::Walk(const WorldGround& ground, uint32_t sequence,
                       const Keys& keys, float seconds) {
+  if (held_) {
+    return;
+  }
   pending_.push_back({sequence, keys});
   if (pending_.size() > kMostPending) {
     pending_.pop_front();
@@ -53,7 +56,7 @@ void Prediction::Walk(const WorldGround& ground, uint32_t sequence,
 
 void Prediction::Correct(const WorldGround& ground, Position at, uint32_t acked,
                          float seconds, const Air& air) {
-  while (!pending_.empty() && pending_.front().sequence <= acked) {
+  while (!pending_.empty() && (held_ || pending_.front().sequence <= acked)) {
     pending_.pop_front();
   }
   const Position was = at_;
@@ -172,7 +175,8 @@ void Prediction::HoldDrawn() {
 void Prediction::Lead(const WorldGround& ground, const Keys& keys,
                       float seconds) {
   LookAhead(ground, keys, seconds);
-  backs_ = dash_.left <= 0.0f && Backs(ground, at_, air_, keys, pace_);
+  backs_ =
+      !held_ && dash_.left <= 0.0f && Backs(ground, at_, air_, keys, pace_);
   drawn_x_ = shown_x();
   drawn_z_ = shown_z();
 }
@@ -182,9 +186,9 @@ void Prediction::LookAhead(const WorldGround& ground, const Keys& keys,
   lead_x_ = lead_z_ = lead_height_ = 0.0f;
   lead_storey_ = 0;
   const bool pressed = std::exchange(led_, keys.jumps) != keys.jumps;
-  aloft_ = Aloft(at_, air_);
+  aloft_ = !held_ && Aloft(at_, air_);
   const uint32_t dashes = dash_.count;
-  if (!placed_ ||
+  if (!placed_ || held_ ||
       (keys.x == 0.0f && keys.z == 0.0f && !aloft_ &&
        keys.jumps == air_.presses && keys.dashes == air_.dash.presses &&
        air_.dash.left <= 0.0f && !ground.At(at_).Swims(at_))) {

@@ -110,6 +110,8 @@ C++ and platforms
   removed.
 - The public compile flags of a library reach the code that links it. The SSE4.2 flag of Jolt changed `absl::Hash`
   between the game and protobuf, and is off for that reason.
+- A field of `World` that goes out in each datagram needs a member in `Parts` (`common/protocol/parts.h`) too, which
+  puts the datagrams together and leaves out what it doesn't know. The client then reads the default without an error.
 - Two types with one name in `namespace nanommo` share the template code made for them. The linker on Linux keeps one
   copy of `std::span<const Note>::operator[]`, which reads the other `Note` with the wrong size in a build without
   optimization. A type in a header gets a name that no other header has, and one for a single file goes in an

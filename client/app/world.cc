@@ -144,8 +144,7 @@ void App::SendKeys(Link& connection) {
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
     attack_due_ = false;
-    // The server holds who sits.
-    if (arrived_ && ground_ && connection.world().seat() == 0) {
+    if (arrived_ && ground_) {
       prediction_.Walk(*ground_, sequence_, keys_, kInputTick);
     }
   }
@@ -409,6 +408,7 @@ void App::Correct(const protocol::World& world) {
       sits_ = Sits(content_.emotes, player.emote());
       led_ = world.steered() && player.motion() == protocol::MOTION_RUN;
       const auto [at, air] = OwnIn(world, player);
+      prediction_.set_held(world.seat() != 0);
       prediction_.Correct(*ground_, at, world.acked(), kInputTick, air);
       if (std::exchange(turn_due_, false)) {
         // The server turned the player too, unless the gate has no facing.
