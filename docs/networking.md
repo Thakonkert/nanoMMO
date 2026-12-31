@@ -451,8 +451,9 @@ client's world now works to a budget, as Ryzom Core's frontend does
 - With room for all, all go. Otherwise the places most owed, which `Fit` finds by
   [selection](https://algs4.cs.princeton.edu/25applications/), go first, for three quarters of what the
   fight leaves, and then the units whose name or rest is most owed go whole until the budget is spent.
-  The last of them may overrun it, which lets a unit of whatever size go. At the full budget that is
-  about 260 places a tick, and with less than a quarter waiting to go whole, places take up the slack.
+  Those come off a heap, since a crowd owes hundreds and about twenty fit. The last of them may overrun
+  it, which lets a unit of whatever size go. At the full budget that is about 260 places a tick, and
+  with less than a quarter waiting to go whole, places take up the slack.
 - The player's fight goes regardless of the budget and is counted against it first. That covers the
   player's own unit, the monster and player they've picked, a monster coming for them, a player who
   has picked them, and a monster using a skill whose shape reaches them, which lets them see it in
