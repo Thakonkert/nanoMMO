@@ -85,7 +85,7 @@ a joint the rig lacks.
   of the thigh, and a limb from the shoulder joint to the upper arm closes the gap between the arm and the
   chest.
 - A hand is a shell with flat sides for the palm and four fingers, and two limbs for the thumb. Gloves have
-  the same shape 5 mm larger. The four fingers bend as one at two joints, `Fingers` and `Fingertips`, with
+  the same shape 4 mm larger. The four fingers bend as one at two joints, `Fingers` and `Fingertips`, with
   the `Thumb` as a third (`client/figures/fingers.h`). The rings of the shell go to the joint that is nearest
   along the hand when the model is built (`OntoFingers`), which covers the gloves of `items.txtpb` and the
   bones of a skeleton as well. `Curl` closes the fingers from 16 and 24 degrees at ease to 88 and 92 round

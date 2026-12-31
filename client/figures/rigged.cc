@@ -21,7 +21,7 @@ namespace nanommo {
 namespace {
 
 // Meters from the wrist to the middle of the left fist.
-constexpr Vector3 kFist = {0.06f, -0.01f, 0.0f};
+constexpr Vector3 kFist = {0.052f, -0.009f, 0.0f};
 
 // Share of the way ahead at which the body has arrived.
 constexpr float kArrives = 0.9f;

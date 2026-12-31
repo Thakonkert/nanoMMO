@@ -66,7 +66,7 @@ TEST_F(FingerJoints, KeepTheirPlacesInTheBindPose) {
         EXPECT_NEAR(model_.skeleton.bindPose[hands_[1].tips].translation.x +
                         ring.at().x() -
                         model_.skeleton.bindPose[hands_[1].hand].translation.x,
-                    0.168f, 0.01f);
+                    0.144f, 0.01f);
       }
     }
   }
@@ -78,9 +78,9 @@ TEST_F(FingerJoints, CloseTowardThePalmOnBothSides) {
     Curl(bones, hand, 0.0f, model_);
     const Vector3 eased = At(bones.tips);
     Curl(bones, hand, 1.0f, model_);
-    EXPECT_LT(At(bones.tips).y, eased.y - 0.02f);
+    EXPECT_LT(At(bones.tips).y, eased.y - 0.017f);
     EXPECT_LT(std::abs(At(bones.tips).x - At(bones.hand).x),
-              std::abs(eased.x - At(bones.hand).x) - 0.02f);
+              std::abs(eased.x - At(bones.hand).x) - 0.017f);
   }
 }
 

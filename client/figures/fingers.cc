@@ -18,14 +18,14 @@ namespace {
 
 // Meters from the wrist along the hand, where the fingers and their tips start
 // and stop to share the motion of what's before them.
-constexpr float kKnuckles = 0.055f;
-constexpr float kFingers = 0.138f;
-constexpr float kMiddle = 0.108f;
-constexpr float kTips = 0.163f;
+constexpr float kKnuckles = 0.047f;
+constexpr float kFingers = 0.119f;
+constexpr float kMiddle = 0.093f;
+constexpr float kTips = 0.14f;
 
 // Of a limb. A thumb starts beside the palm.
-constexpr float kFingerFrom = 0.045f;
-constexpr float kThumbFrom = 0.026f;
+constexpr float kFingerFrom = 0.039f;
+constexpr float kThumbFrom = 0.022f;
 
 // Degrees, at ease and round a grip.
 constexpr Vector2 kFingersBend = {16.0f, 88.0f};

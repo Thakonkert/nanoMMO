@@ -137,7 +137,7 @@ constexpr std::string_view kRightHand = "RightHand";
 constexpr std::string_view kLeftHand = "LeftHand";
 
 // In meters from the wrist.
-constexpr Vector3 kFist = {-0.066f, -0.03f, 0.0f};
+constexpr Vector3 kFist = {-0.057f, -0.026f, 0.0f};
 
 // Of a blade below the way it points in a hand at rest, in radians.
 constexpr float kLowered = 50.0f * DEG2RAD;

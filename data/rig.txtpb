@@ -59,19 +59,19 @@ joints {
 joints {
   name: "LeftFingers"
   parent: "LeftHand"
-  at { x: 0.812 y: 1.415 z: -0.05 }
+  at { x: 0.799 y: 1.416 z: -0.05 }
   mirrored: true
 }
 joints {
   name: "LeftFingertips"
   parent: "LeftFingers"
-  at { x: 0.855 y: 1.407 z: -0.05 }
+  at { x: 0.836 y: 1.409 z: -0.05 }
   mirrored: true
 }
 joints {
   name: "LeftThumb"
   parent: "LeftHand"
-  at { x: 0.75 y: 1.416 z: -0.005 }
+  at { x: 0.746 y: 1.417 z: -0.011 }
   mirrored: true
 }
 joints {
