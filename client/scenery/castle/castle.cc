@@ -99,7 +99,8 @@ Castle::Castle(const castle::Castle& castle, Place middle, const Look& look)
 Castle::Castle(CastleModel model, const castle::Look& look, float courts)
     : shader_(LoadGlslFiles("castle.vert", "castle.frag")),
       noise_(Noise()),
-      material_(LoadMaterialDefault()) {
+      material_(LoadMaterialDefault()),
+      floor_(GetColor(look.flags())) {
   material_.shader = shader_;
   material_.maps[MATERIAL_MAP_METALNESS].texture = noise_;
   SetShaderValue(shader_, GetShaderLocation(shader_, "courts"), &courts,

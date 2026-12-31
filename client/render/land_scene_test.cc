@@ -239,6 +239,19 @@ TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
   EXPECT_EQ(renderer_->plunges().size(), plunges);
 }
 
+TEST_F(LandSceneTest, GivesSkillsTheStoneOfASquareAndTheTurfBesideIt) {
+  renderer_->set_terrain(Land(kMeadows), kMeadows);
+  Add(kAshlands);
+  const auto grass = [this](float x, float z) {
+    const nanommo::LandScene& scene = *renderer_->lands().At(x, z);
+    return scene.LookAt({x, scene.terrain().Height(x, z), z}).grass;
+  };
+  const Color square = grass(0.6f, -6.4f);
+  const Color meadow = grass(0.0f, -62.0f);
+  EXPECT_LT(square.g - square.r, 10);
+  EXPECT_GT(meadow.g - meadow.r, 30);
+}
+
 TEST_F(LandSceneTest, ComesInTheOrderOfItsDistance) {
   renderer_->set_terrain(Land(kMeadows), kMeadows);
   Add(kAshlands);
