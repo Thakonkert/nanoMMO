@@ -16,6 +16,7 @@
 #include "client/ui/chat_window.h"
 #include "client/ui/craft_window.h"
 #include "client/ui/duel_window.h"
+#include "client/ui/friends_page.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/herald_window.h"
@@ -93,6 +94,7 @@ struct Windows {
   TradeWindow trade;
   DuelWindow duel;
   PartyWindow party;
+  FriendsPage friends;
   ChatWindow chat;
   PersonMenu person;
   TalkWindow talk;

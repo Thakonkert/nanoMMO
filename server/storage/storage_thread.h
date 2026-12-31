@@ -10,6 +10,7 @@
 
 #include "server/login/tokens.h"
 #include "server/storage/database.h"
+#include "server/storage/friends.h"
 #include "server/storage/players.h"
 #include "server/storage/redis.h"
 #include "server/telemetry/metrics.h"
@@ -23,6 +24,7 @@ struct Stores {
   PlayerCache cache;
   Players players;
   Guilds guilds;
+  Friends friends;
 };
 
 /// Runs the calls to MySQL, and the logins, so that the tick waits for neither.

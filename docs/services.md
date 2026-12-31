@@ -16,6 +16,7 @@ them call each other directly and work without locks.
 | `HeldPlayers` | Saves the players who changed after a tick, renews their leases once a second and passes a player to another instance | The leases, the progress saved last, and where a player goes back to after Campus Martius | [One instance at a time](saving.md#one-instance-at-a-time) |
 | `ChatService` | Takes the lines of all channels, whispers, emotes, dice, item links and map marks, sends the earlier lines at login, and passes on what the other instances of the world said | The lines of the tick, and who is muted until when | [Chat](chat.md), [between instances](chat.md#between-instances) |
 | `GuildService` | Founds, joins, leaves and disbands guilds, moves gold in and out of their banks, starts wars between them and sends members their guild | The guilds of the players here, and the wars of the world | [Guilds](guilds.md), [guild wars](guilds.md#guild-wars) |
+| `FriendService` | Adds friends to a player's list and removes them, and tells players which of them come and go | The friends lists of the players here | [Friends](friends.md) |
 | `PartyService` | Invites to parties, and sends members the health and level of the others | The parties, and the message each party got last | [Parties](parties.md) |
 | `PlayerActions` | Takes what players do with NPCs, items and each other, which covers shops, quests, trades, duels, crafting, fishing and the deliveries from the website | The deliveries that wait for room in a bag | [Trading](trading.md), [quests](quests.md) |
 | `CampusMartius` | Opens and closes the battlefield on the server that runs it, and sends players there from the other worlds | The opening hours, the countdown and the kills by faction | [Campus Martius](factions.md#campus-martius) |
@@ -38,8 +39,8 @@ them the monsters, the storage and the programs that run beside the worlds.
    [the parts of a world](#the-parts-of-a-world).
 4. The notices that came out of the step go to their players, and the events go to Redis.
 5. `HeldPlayers::SaveChanged` saves the players who changed, and `RenewLeases` keeps them on this instance.
-6. `Snapshots` sends the units in view, before the messages of `Updates`, `ChatService`, `GuildService` and
-   `PartyService`, because a client has to know a unit before it hears of what happened to it.
+6. `Snapshots` sends the units in view, before the messages of `Updates`, `ChatService`, `GuildService`,
+   `FriendService` and `PartyService`, because a client has to know a unit before it hears of what happened to it.
 
 A message from a client is handled between two ticks, by `Server::HandleInput`, which hands it to the
 service it's meant for.

@@ -18,7 +18,7 @@ msgstr "Grafica a fost redusă"
 msgid "Quest complete"
 msgstr "Misiune încheiată"
 
-#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/windows.cc client/figures/combat_text.cc client/ui/character_screen.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -76,7 +76,7 @@ msgstr "Nu am putut ajunge la server: $0"
 msgid "Lost the connection to the server."
 msgstr "S-a pierdut legătura cu serverul."
 
-#: client/app/session.cc client/ui/login_screen.cc
+#: client/app/session.cc client/ui/friends_page.cc client/ui/login_screen.cc
 msgid "Offline"
 msgstr "Offline"
 
@@ -186,6 +186,10 @@ msgstr "Conținutul din $0 a fost reîncărcat."
 #: client/net/local_connection.cc
 msgid "Guilds are kept by the servers, so there are none offline."
 msgstr "Breslele sunt ținute de servere, așa că offline nu există."
+
+#: client/net/local_connection.cc
+msgid "A friends list is kept by the servers, so there is none offline."
+msgstr "Lista de prieteni e ținută de servere, așa că offline nu există."
 
 #: client/net/local_connection.cc
 msgid "The gates lead to the servers' other lands, and there are none offline."
@@ -715,6 +719,30 @@ msgstr "[Breaslă] $0"
 #: client/ui/events_window.cc
 msgid "Events"
 msgstr "Evenimente"
+
+#: client/ui/friends_page.cc
+msgid "Playing"
+msgstr "În joc"
+
+#: client/ui/friends_page.cc client/ui/game_menu.cc
+msgid "Friends"
+msgstr "Prieteni"
+
+#: client/ui/friends_page.cc
+msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
+msgstr "Un prieten se adaugă aici, după nume, sau cu un clic pe un jucător din lume. Poate fi și offline și nu primește niciun mesaj."
+
+#: client/ui/friends_page.cc client/ui/social_page.cc
+msgid "$0 of $1 playing now."
+msgstr "$0 din $1 joacă acum."
+
+#: client/ui/friends_page.cc
+msgid "Name of a player"
+msgstr "Numele unui jucător"
+
+#: client/ui/friends_page.cc client/ui/person_menu.cc
+msgid "Add to friends"
+msgstr "Adăugare la prieteni"
 
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Character"
@@ -1966,6 +1994,10 @@ msgid "Invite to the guild"
 msgstr "Invitație în breaslă"
 
 #: client/ui/person_menu.cc
+msgid "Remove from friends"
+msgstr "Ștergere din prieteni"
+
+#: client/ui/person_menu.cc
 msgid "Report"
 msgstr "Raportare"
 
@@ -2368,10 +2400,6 @@ msgstr "Personajul nu e în nicio breaslă. Se poate întemeia una, cu un nume d
 #: client/ui/social_page.cc
 msgid "Found the guild"
 msgstr "Întemeierea breslei"
-
-#: client/ui/social_page.cc
-msgid "$0 of $1 playing now."
-msgstr "$0 din $1 joacă acum."
 
 #: client/ui/social_page.cc
 msgid "At war with $0"
@@ -2875,7 +2903,7 @@ msgstr "N-a mers. Se poate încerca din nou."
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr "$0 nu e în joc și va primi șoapta la intrare, dacă intră într-o zi."
 
-#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/net/player_actions.cc
+#: server/net/chat_service.cc server/net/friend_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc server/net/player_actions.cc
 msgid "You're doing that too fast."
 msgstr "Asta se face prea repede."
 
@@ -2889,6 +2917,26 @@ msgid_plural "You're muted for $0 more minutes."
 msgstr[0] "Mesajele nu ajung la nimeni încă $0 minut."
 msgstr[1] "Mesajele nu ajung la nimeni încă $0 minute."
 msgstr[2] "Mesajele nu ajung la nimeni încă $0 de minute."
+
+#: server/net/friend_service.cc server/net/guild_service.cc
+msgid "$0 came online."
+msgstr "$0 a intrat în joc."
+
+#: server/net/friend_service.cc server/net/guild_service.cc
+msgid "$0 went offline."
+msgstr "$0 a ieșit din joc."
+
+#: server/net/friend_service.cc server/storage/players.cc
+msgid "Nobody in $0 is called that."
+msgstr "Nu e nimeni cu acest nume în $0."
+
+#: server/net/friend_service.cc
+msgid "$0 is on your friends list now."
+msgstr "$0 e acum în lista de prieteni."
+
+#: server/net/friend_service.cc
+msgid "$0 is off your friends list."
+msgstr "$0 nu mai e în lista de prieteni."
 
 #: server/net/game_masters.cc
 msgid "You've summoned $0."
@@ -3022,14 +3070,6 @@ msgid "The war between $0 and $1 is over."
 msgstr "Războiul dintre $0 și $1 s-a încheiat."
 
 #: server/net/guild_service.cc
-msgid "$0 came online."
-msgstr "$0 a intrat în joc."
-
-#: server/net/guild_service.cc
-msgid "$0 went offline."
-msgstr "$0 a ieșit din joc."
-
-#: server/net/guild_service.cc
 msgid "Nobody else in your guild is online."
 msgstr "Din breaslă nu mai e nimeni în joc acum."
 
@@ -3112,9 +3152,20 @@ msgstr "Se recoltează prea repede."
 msgid "The duel's off, as the world moves to its next instance."
 msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
 
-#: server/storage/players.cc
-msgid "Nobody in $0 is called that."
-msgstr "Nu e nimeni cu acest nume în $0."
+#: server/storage/friends.cc
+msgid "You can't add yourself to your friends."
+msgstr "Propriul personaj nu poate fi adăugat la prieteni."
+
+#: server/storage/friends.cc
+msgid "Your friends list is full, with $0 friend."
+msgid_plural "Your friends list is full, with $0 friends."
+msgstr[0] "Lista de prieteni e plină, cu $0 prieten."
+msgstr[1] "Lista de prieteni e plină, cu $0 prieteni."
+msgstr[2] "Lista de prieteni e plină, cu $0 de prieteni."
+
+#: server/storage/friends.cc
+msgid "They're on your friends list already."
+msgstr "Jucătorul e deja în lista de prieteni."
 
 #: server/world/bags.cc
 msgid "You can't, while it's offered in your trade."

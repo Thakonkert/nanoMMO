@@ -26,7 +26,8 @@ enum class Limit {
   kDuel,
   kCraft,
   kReport,
-  kWatch
+  kWatch,
+  kFriends
 };
 
 /// The logged-in clients by player id, with their sessions and rate limits.

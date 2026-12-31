@@ -18,6 +18,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | Item actions | Applied by the bag rules on the server (`server/world/inventory.h`), or refused | [Items](items.md#on-the-server) |
 | Trades | Checked against the bags, with the offered slots locked and a revision per change | [Trading](trading.md) |
 | Gold for a guild's bank | A deposit up to the gold in the bag. A withdrawal by the leader, up to the gold in the bank, with the rank and the gold read under a lock on the guild | [The bank](guilds.md#the-bank) |
+| A friend by name | Refused unless a character of the world has the name, for the player's own, for one listed already and past 100. A list shows whether someone plays and their land, which a player can't opt out of | [Friends](friends.md) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
 | Commands of a game master, such as `teleport`, `give` and `ban` | Dropped silently unless the character is one of the world's game masters (`GameMasters::Act`) | [Game masters](game-masters.md) |
 | Hello to Campus Martius with a token from the login server | Turned away with its lease released unless the character is sworn to a faction. A sworn one lands at its faction's base, as a march would put it, and is saved by its herald | [Campus Martius](networking.md#campus-martiuss-messages) |
@@ -38,6 +39,7 @@ the player is told in the chat. Logins have two buckets on the login server.
 | Chat lines, whispers and rolls | 5 | one per 2 s |
 | Item actions and trade actions, from one bucket | 10 | 10 a second |
 | Guild actions, the bank included | 3 | one a second |
+| Friends added, removed or looked up | 3 | one a second |
 | Duel and party actions, from one bucket | 3 | one a second |
 | Crafting, fishing, harvesting and the [devices of a dungeon](dungeons.md#devices), from one bucket | 3 | one a second |
 | The start and the end of [cinematics](cinematics.md#while-it-plays) | 3 | one a second |

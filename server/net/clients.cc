@@ -23,8 +23,9 @@ TokenBucket BucketFor(Limit limit) {
       return {1, std::chrono::seconds(10)};
     case Limit::kItem:
       return {10, std::chrono::milliseconds(100)};
-    // A MySQL transaction per guild action, on the storage thread.
+    // MySQL per action on a guild or a friends list, on the storage thread.
     case Limit::kGuild:
+    case Limit::kFriends:
     case Limit::kDuel:
     case Limit::kCraft:
     case Limit::kWatch:

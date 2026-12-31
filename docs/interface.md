@@ -159,7 +159,7 @@ their licenses, and the build copies them next to the client.
 
 ### The menu
 
-`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with a column of eight tabs at its
+`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with a column of nine tabs at its
 left.
 
 ![The column of tabs beside the map of the Meadows](screens/menu.webp)
@@ -175,16 +175,16 @@ left.
 | Crafting | K | The recipes, with what each takes and what you have of it |
 | Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone |
 | Guild | G | The roster of your [guild](guilds.md) or its bank, and what your rank can do |
+| Friends | L | Your [friends](friends.md), those who play first with the land they are in, and a field to add someone |
 | Settings | O, or H for the help | The settings, the help, Log out and Quit |
 
-- The column is as wide as its longest name (`StackTabs`), each with an icon. A screen that is too low for eight
+- The column is as wide as its longest name (`StackTabs`), each with an icon. A screen that is too low for nine
   tabs makes them smaller. One that would leave the page less than 960 points, or 760 on a touch screen, has the
   icons alone, with the names in tooltips.
 - Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
   it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
   ends. W, A, S and D close it at once, since they walk.
-- Cmd or Ctrl with a number goes to that tab from the top, and with 9 to the last one, as in a browser
-  (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
+- Cmd or Ctrl with a number goes to that tab from the top (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
   held leaves the hotbar alone. A page in a browser gets these keys in full screen, as the browser has them for its
   own tabs otherwise.
 - The world goes on behind it, darkened and blurred by `PostProcess::set_veil`. The HUD, the chat and

@@ -112,6 +112,7 @@ class Viewer final : public Link {
   const protocol::Trade& trade() const override { return trade_; }
   const protocol::Duel& duel() const override { return duel_; }
   const protocol::Party& party() const override { return party_; }
+  const protocol::Friends& friends() const override { return friends_; }
   const SeenDrops& drops() const override { return drops_; }
   std::vector<SeenDrops::Taken> TakeTaken() override { return {}; }
   const SeenHarvests& harvests() const override { return harvests_; }
@@ -182,6 +183,7 @@ class Viewer final : public Link {
   protocol::Trade trade_;
   protocol::Duel duel_;
   protocol::Party party_;
+  protocol::Friends friends_;
   SeenDrops drops_;
   SeenHarvests harvests_;
 };

@@ -27,6 +27,7 @@
 #include "server/net/campus_martius.h"
 #include "server/net/chat_service.h"
 #include "server/net/clients.h"
+#include "server/net/friend_service.h"
 #include "server/net/game_masters.h"
 #include "server/net/guild_service.h"
 #include "server/net/held_players.h"
@@ -68,7 +69,8 @@ namespace nanommo {
 ///  |                     EVAL leases, 1 s --> Redis           |
 ///  | Snapshots           units in view, UDP -> clients        |
 ///  | Updates             bags, quests, TCP --> clients        |
-///  | ChatService, GuildService, PartyService -> clients       |
+///  | ChatService, GuildService, FriendService,                |
+///  | PartyService                    news, TCP --> clients    |
 ///  +----------------------------------------------------------+
 /// ```
 ///
@@ -173,6 +175,7 @@ class Server {
     std::string lease;
     Player player;
     absl::StatusOr<Membership> guild;
+    absl::StatusOr<FriendService::List> friends;
   };
 
   /// Redeems the token, takes the lease and loads the player on the storage
@@ -234,6 +237,7 @@ class Server {
   Clients clients_;
   HeldPlayers held_;
   GuildService guilds_;
+  FriendService friends_;
   ChatService chat_;
   PartyService parties_;
   CampusMartius campus_;

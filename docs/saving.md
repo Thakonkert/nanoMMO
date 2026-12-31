@@ -206,6 +206,17 @@ docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM gu
 docker compose exec redis redis-cli KEYS 'guild_invite:*'
 ```
 
+## Friends
+
+A friends list is in MySQL alone, as the guilds are.
+
+| Table | Has |
+|---|---|
+| `friends` (V26) | A row per friend of a character, `player` and `friend`, which are the primary key together, and `added_at`. A deleted character's rows go with it on both sides |
+
+`Friends` (`server/storage/friends.h`) reads a list with a join on `players`, for the names and the levels as the
+saver wrote them last. A world server reads it at login and after each change.
+
 ## Gold in a guild's bank
 
 The gold of a player is in their bag, which the world server holds in memory and saves through Redis, and

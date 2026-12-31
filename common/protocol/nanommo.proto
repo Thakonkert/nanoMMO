@@ -166,6 +166,7 @@ message Input {
   optional uint32 watch = 63;
   // Device of the current stage in reach, from 1.
   uint32 use = 73;
+  FriendAction friends = 74;
 }
 
 // Exact state of a player for their own prediction, see Air in
@@ -665,6 +666,8 @@ message World {
   Harvests harvests = 48;
   // In each datagram while the player harvests.
   Harvesting harvesting = 49;
+  // TLS, on change.
+  Friends friends = 62;
 }
 
 enum Weather {
@@ -951,6 +954,30 @@ message FishAction {
     Position cast = 1;
     bool reel = 2;
   }
+}
+
+// Names of characters, in either case for `add`.
+message FriendAction {
+  oneof action {
+    string add = 1;
+    string remove = 2;
+    // Reads the list again, for the friends on other instances.
+    bool look = 3;
+  }
+}
+
+message Friend {
+  uint32 id = 1;
+  string name = 2;
+  uint32 level = 3;
+  bool online = 4;
+  // Unset for a friend who is offline or on another instance of the world.
+  optional uint32 land = 5;
+}
+
+// Sorted by name.
+message Friends {
+  repeated Friend friends = 1;
 }
 
 message PartyAction {

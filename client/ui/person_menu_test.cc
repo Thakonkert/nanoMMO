@@ -13,9 +13,9 @@ namespace {
 
 using Action = nanommo::PersonMenu::Action;
 
-std::set<Action> ClickedThrough(bool recruits) {
+std::set<Action> ClickedThrough(const nanommo::PersonMenu::Standing& standing) {
   std::set<Action> clicked;
-  for (float y = 10.0f; y < 320.0f; y += 12.0f) {
+  for (float y = 10.0f; y < 360.0f; y += 12.0f) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = {1280.0f, 720.0f};
@@ -28,7 +28,7 @@ std::set<Action> ClickedThrough(bool recruits) {
       io.AddMousePosEvent(mouse.x, mouse.y);
       io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
       ImGui::NewFrame();
-      if (const std::optional<Action> action = menu.Build(recruits)) {
+      if (const std::optional<Action> action = menu.Build(standing)) {
         clicked.insert(*action);
       }
       ImGui::Render();
@@ -57,6 +57,10 @@ TEST(PersonMenu, FillsTheRequestOfAnAction) {
   EXPECT_EQ(input.party().invite(), "Ada");
   EXPECT_TRUE(nanommo::PersonMenu::Ask(Action::kGuild, "Ada", input));
   EXPECT_EQ(input.guild().invite(), "Ada");
+  EXPECT_TRUE(nanommo::PersonMenu::Ask(Action::kBefriend, "Ada", input));
+  EXPECT_EQ(input.friends().add(), "Ada");
+  EXPECT_TRUE(nanommo::PersonMenu::Ask(Action::kUnfriend, "Ada", input));
+  EXPECT_EQ(input.friends().remove(), "Ada");
 }
 
 TEST(PersonMenu, LeavesTheWordsToThePlayer) {
@@ -68,8 +72,15 @@ TEST(PersonMenu, LeavesTheWordsToThePlayer) {
 }
 
 TEST(PersonMenu, OffersTheGuildToThoseWhoRecruit) {
-  EXPECT_EQ(ClickedThrough(false),
-            (std::set<Action>{Action::kWhisper, Action::kTrade, Action::kDuel,
-                              Action::kInvite, Action::kReport}));
-  EXPECT_TRUE(ClickedThrough(true).contains(Action::kGuild));
+  EXPECT_EQ(
+      ClickedThrough({}),
+      (std::set<Action>{Action::kWhisper, Action::kTrade, Action::kDuel,
+                        Action::kInvite, Action::kBefriend, Action::kReport}));
+  EXPECT_TRUE(ClickedThrough({.recruits = true}).contains(Action::kGuild));
+}
+
+TEST(PersonMenu, OffersAFriendWhoIsAwayWhatWaitsForThem) {
+  EXPECT_EQ(
+      ClickedThrough({.recruits = true, .listed = true, .away = true}),
+      (std::set<Action>{Action::kWhisper, Action::kUnfriend, Action::kReport}));
 }
