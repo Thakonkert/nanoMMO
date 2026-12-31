@@ -15,6 +15,7 @@
 #include "client/figures/bamboo.h"
 #include "client/figures/blasts.h"
 #include "client/figures/moon.h"
+#include "client/figures/rays.h"
 #include "client/figures/showpieces.h"
 #include "client/figures/sigil.h"
 #include "client/figures/thunder.h"
@@ -1328,6 +1329,9 @@ void PaintLine(Canvas& canvas, std::span<const Vector3> points,
 
 void DrawArt(const Moment& m, Canvas& canvas) {
   switch (m.fx.kind()) {
+    case skills::Fx::LIGHT:
+      DrawRays(m, canvas);
+      break;
     case skills::Fx::SPLASH:
       DrawSplash(m, canvas);
       break;

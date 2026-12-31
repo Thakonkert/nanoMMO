@@ -617,7 +617,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, as a `STONE` has without a color, and a `SCRAP` burns with a tail | `blasts.cc` |
 | `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
 | `SHELL`, `GEODE` | Plates of stone that rise out of the ground and close into a ball, and the ball broken open, with the bands of an agate in its edges and `count` crystals standing in it | `geode.cc` |
-| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day | `fx.cc` |
+| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day, with the [rays](#rays) of a heavy blow | `fx.cc`, `rays.cc` |
 | `FLASH` | An impact frame for the caster alone, the whole picture in `color` and the first of the `shades` for `for_ms`, as strong as the Heavy blows setting, and left out at 0% | `combine.frag` |
 
 - An art goes on for `for_ms` and then has `stay_ms` to settle and dissolve. A cast is kept until its
@@ -658,6 +658,21 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 - The strokes of a letter are polylines in a box a unit tall, from `common/content/glyphs.cc`, which has
   Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω. A letter turns sharply where the pen is lifted, and a straight stroke
   bows a little, as a wrist does. `ParseSkills` refuses a letter that the table hasn't got.
+
+#### Rays
+
+A heavy blow throws out light that reaches past its own art (`client/figures/rays.h`), which is what a group sees of
+each other across a fight. It comes from the `LIGHT` art of the skill, in its color and at its place, as the light
+peaks. How heavy the blow is follows from the `stay_ms` in which the light goes out.
+
+| Part | With a `stay_ms` from | What it is | Lasts |
+|---|---|---|---|
+| Rays | 280 | 8 to 18 straight needles in all directions above the ground, 11 m long at the most, with a white core that stays wider than a pixel from afar | 0.4 s |
+| Ribbons | 330 | Two strokes of a brush that swing out to 4.3 m on opposite slopes | 0.55 s |
+| Pillar | 450 | A column of 7.5 to 10 m in two flat tones that narrows to a thread, with five thin ones beside it | 0.55 s |
+
+Thrust, Strike and Overhead Cut stay below these times, since they land about once a second. In a crowd the
+casts of other players throw fewer rays, as their arts have fewer pieces.
 
 #### Hits
 
