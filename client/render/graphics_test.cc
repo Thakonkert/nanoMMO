@@ -92,6 +92,16 @@ TEST(Graphics, ArePickedAgainAtAnotherDensity) {
   EXPECT_EQ(AtDensityOf(page, GraphicsSettings()), GraphicsSettings());
 }
 
+TEST(Graphics, MoveTheScreenByTheirShareOrNotAtAll) {
+  const GraphicsSettings half{.heavy_blows = 0.5f};
+  EXPECT_EQ(
+      MotionOf(half, false),
+      (nanommo::ScreenMotion{.blows = 0.5f, .zoom = 1.0f, .lightning = 1.0f}));
+  EXPECT_EQ(
+      MotionOf(half, true),
+      (nanommo::ScreenMotion{.blows = 0.0f, .zoom = 0.0f, .lightning = 0.0f}));
+}
+
 TEST(Graphics, AreAmongTheChoicesHoweverLowTheyGo) {
   std::optional<GraphicsSettings> graphics = GraphicsSettings();
   int steps = 0;

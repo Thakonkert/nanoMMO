@@ -1,6 +1,7 @@
 #include "client/ui/settings.h"
 
 #include <fstream>
+#include <optional>
 #include <string>
 
 #include <raylib.h>
@@ -31,7 +32,8 @@ TEST(Settings, KeepsThemBetweenRuns) {
              .chat_height = 260.0f,
              .chat_times = true,
              .hotbar = {3, 1, 2},
-             .language = "ro"}};
+             .language = "ro"},
+      .access = {.less_motion = false}};
   ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
   const absl::Status again = nanommo::SaveSettings(path, settings);
   ASSERT_TRUE(again.ok()) << again;
@@ -72,6 +74,15 @@ TEST(Settings, TakesTheDefaultsForWhatTheFileLeavesOut) {
 
   std::ofstream(path) << "sound { musik: 0.25 }";
   EXPECT_FALSE(nanommo::LoadSettings(path).ok());
+}
+
+TEST(Settings, KeepsWhetherTheSystemDecides) {
+  const std::string path = TestPath("system.txtpb");
+  ASSERT_TRUE(nanommo::SaveSettings(path, nanommo::Settings()).ok());
+  EXPECT_EQ(nanommo::LoadSettings(path)->access.less_motion, std::nullopt);
+
+  std::ofstream(path) << "access { less_motion: true }";
+  EXPECT_EQ(nanommo::LoadSettings(path)->access.less_motion, true);
 }
 
 TEST(Settings, SkipsTheSwitchesOfAnOlderFile) {

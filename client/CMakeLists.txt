@@ -120,6 +120,7 @@ add_library(nanommo_client_core
   platform/mouse_buttons.cc
   platform/page_keys.cc
   platform/page_storage.cc
+  platform/system_preferences.cc
   platform/text_bar.cc
   platform/text_field.cc
   platform/touch.cc

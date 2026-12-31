@@ -72,6 +72,21 @@ struct GraphicsSettings {
 
 Drawing DrawingOf(const GraphicsSettings& graphics);
 
+/// Shares of what moves or lights up the whole picture, [0, 1].
+struct ScreenMotion {
+  /// The shake, the flash and the split colors of a heavy blow.
+  float blows = 1.0f;
+  /// The camera's way in and out during a skill.
+  float zoom = 1.0f;
+  /// The light of a storm. Its thunder and its rain stay.
+  float lightning = 1.0f;
+
+  bool operator==(const ScreenMotion&) const = default;
+};
+
+/// less turns all of it off, whatever the graphics say.
+ScreenMotion MotionOf(const GraphicsSettings& graphics, bool less);
+
 /// The client's pick for a machine that nobody has chosen for.
 ///
 /// ```

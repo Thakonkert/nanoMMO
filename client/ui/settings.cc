@@ -157,6 +157,10 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   shown.players = plates.has_players() ? plates.players() : shown.players;
   shown.npcs = plates.has_npcs() ? plates.npcs() : shown.npcs;
   shown.yours = plates.has_yours() ? plates.yours() : shown.yours;
+  const settings::Access& access = file.access();
+  if (access.has_less_motion()) {
+    loaded.access.less_motion = access.less_motion();
+  }
   if (file.servers().has_last()) {
     loaded.servers.last = file.servers().last();
   }
@@ -206,6 +210,10 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   plates.set_players(shown.players);
   plates.set_npcs(shown.npcs);
   plates.set_yours(shown.yours);
+  settings::Access& access = *file.mutable_access();
+  if (player.access.less_motion) {
+    access.set_less_motion(*player.access.less_motion);
+  }
   if (!player.servers.last.empty()) {
     file.mutable_servers()->set_last(player.servers.last);
   }

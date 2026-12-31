@@ -71,6 +71,11 @@ message Interface {
   optional bool compass = 14;
 }
 
+message Access {
+  // Unset follows the system, see SystemPreferences.
+  optional bool less_motion = 1;
+}
+
 message Servers {
   // Address of the last successful login.
   optional string last = 1;
@@ -87,4 +92,5 @@ message Settings {
   Servers servers = 4;
   // The scenes before the first login have played.
   optional bool prologue_seen = 5;
+  Access access = 6;
 }

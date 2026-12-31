@@ -910,7 +910,7 @@ void Renderer::Animate(float seconds) {
 }
 
 void Renderer::Strike() {
-  const float flash = weather_->flash();
+  const float flash = motion_.lightning * weather_->flash();
   if (flash <= 0.0f) {
     return;
   }
@@ -1489,10 +1489,11 @@ void Renderer::GatherEffects(Fx& fx, const Fx::Scene& scene,
 Camera3D Renderer::ShakenCamera() const {
   Camera3D camera = camera_;
   const Vector3 toward = Vector3Subtract(camera_.target, camera_.position);
-  const float zoom = std::min(fx_->Zoom(), 0.6f * Vector3Length(toward));
+  const float zoom =
+      motion_.zoom * std::min(fx_->Zoom(), 0.6f * Vector3Length(toward));
   camera.position =
       Vector3Add(camera.position, Vector3Scale(Vector3Normalize(toward), zoom));
-  const Vector3 shake = Vector3Scale(fx_->Shake(), heavy_blows_);
+  const Vector3 shake = Vector3Scale(fx_->Shake(), motion_.blows);
   camera.position = Vector3Add(camera.position, shake);
   camera.target = Vector3Add(camera.target, shake);
   return camera;

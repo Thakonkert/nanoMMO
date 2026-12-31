@@ -43,6 +43,7 @@ nav:
       - Overview: client.md
       - A frame of the client: frame.md
       - The interface: interface.md
+      - Accessibility: accessibility.md
       - Sound: sound.md
       - Cinematics: cinematics.md
       - Cinema: cinema.md

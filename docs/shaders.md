@@ -300,4 +300,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | [Grass](scenery.md#grass) (Off, Low, Medium or High) | High, and Low on phones and in the browser |
 | Heavy blows (the dark edges and split colors of a heavy blow, and the camera shake of skills) | 100% |
 
+Less motion on the Accessibility page takes the heavy blows away and more
+([Motion and flashes](accessibility.md#motion-and-flashes)).
+
 The client keeps them with the sound settings in `settings.txtpb` (see [Music](sound.md#music)).

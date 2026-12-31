@@ -93,6 +93,13 @@ GraphicsSettings GraphicsFor(const Machine& machine) {
   return graphics;
 }
 
+ScreenMotion MotionOf(const GraphicsSettings& graphics, bool less) {
+  if (less) {
+    return {.blows = 0.0f, .zoom = 0.0f, .lightning = 0.0f};
+  }
+  return {.blows = graphics.heavy_blows};
+}
+
 GraphicsSettings AtDensityOf(const Machine& machine,
                              const GraphicsSettings& graphics) {
   if (graphics.by == GraphicsSettings::By::kNobody ||

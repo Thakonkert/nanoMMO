@@ -25,6 +25,7 @@
 #include "client/platform/full_screen.h"
 #include "client/platform/input.h"
 #include "client/platform/machine.h"
+#include "client/platform/system_preferences.h"
 #include "client/platform/text_field.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/graphics_rows.h"
@@ -143,6 +144,19 @@ void App::FollowFullScreen() {
   }
 }
 
+void App::FollowSystem() {
+  // The settings of the system are another window, or another tab.
+  const bool focused = IsWindowFocused();
+  if (focused && !focused_) {
+    system_ = ReadSystemPreferences();
+  }
+  focused_ = focused;
+}
+
+bool App::LessMotion() const {
+  return settings_.access.less_motion.value_or(system_.less_motion);
+}
+
 Board App::ShownBoard() const {
   const Link* connection = session_.connection();
   if (connection == nullptr) {
@@ -164,6 +178,7 @@ void App::Frame() {
   now_ = Now();
   window_.set_rate(settings_.graphics.frame_rate);
   FollowFullScreen();
+  FollowSystem();
   now_.board = ShownBoard();
   const float height = static_cast<float>(GetScreenHeight());
   now_.layout =
@@ -349,16 +364,17 @@ void App::Draw() {
     renderer_.set_grass(drawing.grass);
     renderer_.set_leaves(drawing.leaves);
     renderer_.set_sight(drawing.sight);
-    renderer_.set_heavy_blows(graphics.heavy_blows);
+    const ScreenMotion motion = MotionOf(graphics, LessMotion());
+    renderer_.set_motion(motion);
     renderer_.set_clear(login_scene_ ? 1.0f : loading_.clear());
     post_.Begin(drawing);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
     post_.set_aloft(renderer_.Aloft());
     post_.set_wires(renderer_.wires());
-    post_.set_jolt(renderer_.jolt() * graphics.heavy_blows);
+    post_.set_jolt(renderer_.jolt() * motion.blows);
     const std::optional<Fx::Impact> flash = renderer_.flash();
     post_.set_flash(flash ? flash->light : WHITE, flash ? flash->dark : BLACK,
-                    flash ? graphics.heavy_blows : 0.0f);
+                    flash ? motion.blows : 0.0f);
     renderer_.set_heat(post_.heat());
     renderer_.Draw();
     post_.End();
