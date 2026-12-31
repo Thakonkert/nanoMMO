@@ -103,7 +103,7 @@ class App {
   // State of the current frame, set by its early steps for the later ones.
   struct Now {
     Layout layout;
-    bool board = false;
+    Board board = Board::kNone;
     bool escape = false;
     // The own player has arrived and the terrain matches its world.
     bool in_world = false;
@@ -140,6 +140,8 @@ class App {
   // Lowers the client's own pick while frames are slow.
   void EaseGraphics();
   void FollowFullScreen();
+  // A phone has room for the board of Campus Martius alone.
+  Board ShownBoard() const;
   // Builds the terrain and its models, unless they're of this seed and land
   // already. Blocks for tenths of a second.
   const Terrain& Settle(uint32_t seed, int land, bool joined);

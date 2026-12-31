@@ -290,7 +290,8 @@ events have windows over the world as well.
   ![The foot of the screen, with the chat, the hotbar and the events at one height](screens/hud-foot.webp)
 
 - The board at the top left (`client/ui/battle_board.cc`) has a title in ochre and a countdown. A phone
-  shows the board of Campus Martius alone.
+  shows the board of Campus Martius alone. `LayOut` keeps 76 points of height free for that one, 150 for a guild
+  war and 232 for a dungeon, whose goal can take two lines, and moves the announcements and the party under it.
 
   | Where | Title | Under it |
   |---|---|---|
