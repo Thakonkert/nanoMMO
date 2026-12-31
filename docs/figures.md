@@ -588,7 +588,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `BRUSH` | The way of the blade as one stroke of a brush, `angle` degrees round the player, which dries into its bristles | `arts.cc` |
 | `CUT` | A stroke across the place, slanted by `angle` | `arts.cc` |
 | `BURST` | `count` splinters of light out of a blow, full for a frame or two and then drawn out from the middle | `arts.cc` |
-| `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade, with two circles of air that spread from it. The spikes the way of the blow are the longest | `arts.cc` |
+| `STARBURST` | A star of `count` spikes out of the hit in all directions, `size` across, whose sides are lit or in shade. The spikes the way of the blow are the longest | `arts.cc` |
 | `SWELL` | A wave that stands up behind the path of the blade, `size` meters tall, and breaks outward over `stay_ms`, with `count` pieces thrown off its crest | `arts.cc` |
 | `CRESCENT` | An arc of air that leaves the blade, tilted by `angle`, and flies `size` meters ahead with two fainter ones behind it. It bends the picture behind it and dissolves over `stay_ms`, from its ends inward | `arts.cc` |
 | `SCATTER` | `count` of a `piece` thrown out to `size`, which float like petals and feathers or fall and settle like stones. A `STONE` without a color and `shades` has four tones of the land's rock, mixed with the ground at the place (`StoneOn`) | `arts.cc` |
