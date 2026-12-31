@@ -89,6 +89,8 @@ uniform highp sampler2D groundMap;
 uniform float landHalf;
 uniform vec2 landMiddle;
 uniform vec3 seaGlow;
+// The share of the light of lamps, fires and spells that this gets.
+uniform vec3 nearShare;
 uniform vec3 fogColor;
 uniform vec3 zenith;
 uniform float fogNear;
@@ -585,7 +587,7 @@ void main() {
   float lamps = abs(still.x) * burns;
   float dimmed = max(1.0 - 1.125 * lamps, 0.25);
   // What the fires, the lamps and the surface's glow add.
-  vec3 near = Nearby(facing);
+  vec3 near = Nearby(facing) * nearShare;
   vec3 lamped = emission + kLantern * lamps + near;
   // What an ember, a window, a bulb or a star shines with.
   vec3 aglow = ember * 4.0 * burning + kCoals * coals;

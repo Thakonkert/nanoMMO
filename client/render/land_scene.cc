@@ -826,7 +826,7 @@ void LandScene::CastleLights(const Atmosphere& atmosphere, Vector3 target,
   }
 }
 
-Atmosphere LandScene::Indoors(Atmosphere atmosphere) const {
+Atmosphere LandScene::OnFigures(Atmosphere atmosphere) const {
   constexpr float kAmbient = 0.42f;
   constexpr float kSun = 0.15f;
   constexpr std::array<float, 3> kTorches{0.86f, 0.57f, 0.35f};
@@ -843,6 +843,15 @@ Atmosphere LandScene::Indoors(Atmosphere atmosphere) const {
   }
   for (float& light : atmosphere.sunlight) {
     light *= std::lerp(1.0f, kSun, indoors_);
+  }
+  // The hall of a lobby is lit by its colors and not by those of the land.
+  const auto& share = BiomeOf(land_).figure_light();
+  if (!hall_ && !share.empty()) {
+    for (int c = 0; c < share.size(); ++c) {
+      atmosphere.ambient[c] *= share[c];
+      atmosphere.sunlight[c] *= share[c];
+      atmosphere.near_share[c] *= share[c];
+    }
   }
   return atmosphere;
 }

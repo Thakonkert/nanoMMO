@@ -222,8 +222,9 @@ class LandScene {
   /// Adds those of the castle, on the storey of the player.
   void CastleLights(const Atmosphere& atmosphere, Vector3 target, float clock,
                     std::vector<PointLight>& lights) const;
-  /// Dims the light on figures in the castle.
-  Atmosphere Indoors(Atmosphere atmosphere) const;
+  /// The light on figures, dimmed in the castle and in a land that is painted
+  /// in dark colors.
+  Atmosphere OnFigures(Atmosphere atmosphere) const;
   float indoors() const { return indoors_; }
 
   void DrawShadows(const RenderFrame& frame);

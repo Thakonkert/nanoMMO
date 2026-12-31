@@ -3235,7 +3235,7 @@ biomes {
   rock: 0x807870FF
   snow: 0xEEF0F5FF
   trees: 0xFFFFFFFF
-  glow { rim: 0.45 bloom: 0.3 soft_bloom: 0.3 bloom_reach: 1.4 haze: 0.3 haze_height: 3 }
+  glow { bloom: 0.3 soft_bloom: 0.3 bloom_reach: 1.4 haze: 0.3 haze_height: 3 }
   flakes { shape: LEAF colors: [0x7FA83EFF, 0xA8B848FF, 0xC9963AFF] edge: 0xFFD98AFF count: 36 size: 0.07 }
   grade { lift: [0.004, 0.006, 0.014] gain: [1.02, 1, 0.98] vibrance: 0.14 contrast: 0.07 }
   night_grade { lift: [0.006, 0.012, 0.03] gain: [1, 1, 1.04] vibrance: 0.05 contrast: 0.05 }
@@ -3500,7 +3500,7 @@ biomes {
   # Over the crests of the dunes, which leaves the slopes of the volcano.
   rock_from: 15.5
   snow_from: 19.5
-  glow { rim: 0.45 bloom: 0.35 soft_bloom: 0.2 bloom_reach: 1.6 haze: 0.5 haze_height: 4 under: [0.42, 0.11, 0.03] }
+  glow { bloom: 0.35 soft_bloom: 0.2 bloom_reach: 1.6 haze: 0.5 haze_height: 4 under: [0.42, 0.11, 0.03] }
   flakes { shape: ASH colors: [0x3A3432FF, 0x5A504CFF, 0x8C8078FF] edge: 0xFF7A2EFF count: 60 size: 0.045 }
   grade { lift: [0.01, 0.009, 0.01] gain: [1.02, 1, 0.97] vibrance: 0.12 contrast: 0.12 }
   night_grade { lift: [0.014, 0.009, 0.016] gain: [1, 0.98, 0.98] vibrance: 0.12 contrast: 0.06 }
@@ -3661,7 +3661,8 @@ biomes {
   rock: 0x686270FF
   snow: 0x9692A0FF
   trees: 0x464050FF
-  glow { rim: 0.3 bloom: 0.3 soft_bloom: 0.25 bloom_reach: 1.3 haze: 0.55 haze_height: 2 }
+  figure_light: [0.72, 0.75, 0.82]
+  glow { bloom: 0.3 soft_bloom: 0.25 bloom_reach: 1.3 haze: 0.55 haze_height: 2 }
   flakes { shape: DUST colors: [0x8E8A9CB0, 0x6E6A7AB0] edge: 0x96F0BEFF count: 44 size: 0.08 }
   grade { lift: [0.004, 0.008, 0.026] gain: [0.98, 1, 1.04] vibrance: 0.3 contrast: 0.12 }
   aurora { low: [0.16, 0.95, 0.55] high: [0.42, 0.2, 0.85] strength: 0.9 }
@@ -3794,7 +3795,8 @@ biomes {
   rock: 0x38322DFF
   snow: 0xECE4D2FF
   trees: 0xCEC4A0FF
-  glow { rim: 0.4 bloom: 0.28 soft_bloom: 0.2 bloom_reach: 1.3 haze: 0.25 haze_height: 3 }
+  figure_light: [0.52, 0.55, 0.66]
+  glow { bloom: 0.28 soft_bloom: 0.2 bloom_reach: 1.3 haze: 0.25 haze_height: 3 }
   flakes { shape: DUST colors: [0x4A5AA0B0, 0x3A3868B0] edge: 0x8CB4FFFF count: 40 size: 0.07 }
   grade { lift: [0.002, 0.004, 0.02] gain: [1, 1, 1.02] contrast: 0.1 }
   night_grade { lift: [0.002, 0.008, 0.026] gain: [1, 1, 1.02] contrast: 0.06 }
@@ -3893,7 +3895,7 @@ biomes {
   trees: 0xC8D8C8FF
   rock_from: 46
   snow_from: 90
-  glow { rim: 0.35 bloom: 0.3 soft_bloom: 0.2 bloom_reach: 1.2 haze: 0.35 haze_height: 5 }
+  glow { bloom: 0.3 soft_bloom: 0.2 bloom_reach: 1.2 haze: 0.35 haze_height: 5 }
   flakes { shape: LEAF colors: [0x8AA860C0, 0xC8B060C0] edge: 0xFFE0A0FF count: 40 size: 0.08 }
   grade { lift: [0, 0.005, 0.02] gamma: [1, 1, 1.02] gain: [1, 1, 1.01] }
   night_grade { lift: [0, 0.01, 0.035] gamma: [0.96, 1, 1.05] gain: [0.9, 0.97, 1.08] }

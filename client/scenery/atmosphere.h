@@ -65,6 +65,8 @@ struct Atmosphere {
   std::array<float, 3> strike = {0.0f, 1.0f, 0.0f};
   /// How far the lamps and the windows are lit, from 0 to 1.
   float lamplight = 0.0f;
+  /// The share of the light of lamps, fires and spells that a surface gets.
+  std::array<float, 3> near_share{1.0f, 1.0f, 1.0f};
   /// How far sun and shade are apart under broken clouds, from 0 to 1.
   float pools = 0.0f;
   /// From 0 by day to 1 at night.

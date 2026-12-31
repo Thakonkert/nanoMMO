@@ -144,11 +144,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   night, and the ground's is warm with the sunlight it bounces up, which colors the shadows.
   `Paint` in `client/scenery/daylight.h` warms the sunlight as the sun gets low, and the
   sun's light wraps a little past the side turned to it, which softens where light turns to shade.
-- Figures, monsters and trees have a rim of light along their edges, in the colour of the sun and the
-  sky, strongest with the sun behind them, at the strength of the biome's `glow.rim`. A low sun and the
-  moon give two and a half times as much of it as a high sun, which keeps a dark cloak apart from the
-  woods at night. Figures and monsters also have a soft shine where the sun comes off them to the eye.
-  Leaves and a fir's needles are marked by an alpha of 252 and bark by 253, which the shader reads.
+- Leaves and a fir's needles are marked by an alpha of 252 and bark by 253, which the shader reads.
 - A haze lies in hollows, thinning out to a third at the biome's `haze_height` over the sea and
   gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
   towards the sun, which gives distance layers of depth. The haze is up to two and a half times as thick
@@ -171,8 +167,6 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   it. The world shader takes up to 25% of the sky's fill off flat ground under cover and 15% off what
   stands on it, fading from 1 m to 4.5 m over the ground, and darkens the foot of whatever stands up. That
   grounds trees, walls and figures without a screen-space pass.
-- All of it works with cel shading, which puts the rim and the shine in flat bands like the sun's
-  light.
 - Lava and ooze add emission to the sun's light, strongest at wave tops, which takes them past white
   to bloom, as the fx do. A colour past white is scaled down to white by its brightest channel,
   since clipping channels apart turns a bright orange yellow.

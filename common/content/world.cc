@@ -619,7 +619,8 @@ absl::Status CheckLight(const world::Biome& biome) {
     }
   }
   for (const auto& [rgb, field] :
-       {std::pair{&biome.glow().under(), "glow.under"},
+       {std::pair{&biome.figure_light(), "figure_light"},
+        std::pair{&biome.glow().under(), "glow.under"},
         std::pair{&biome.grade().lift(), "grade.lift"},
         std::pair{&biome.grade().gamma(), "grade.gamma"},
         std::pair{&biome.grade().gain(), "grade.gain"},
