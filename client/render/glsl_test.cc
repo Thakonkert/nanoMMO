@@ -1,16 +1,76 @@
 #include "client/render/glsl.h"
 
+#include <cstddef>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include <raylib.h>
 #include <rlgl.h>
+#include "absl/strings/str_cat.h"
+#include "absl/strings/str_split.h"
 #include "gtest/gtest.h"
 
 #include "client/platform/window.h"
 
 namespace {
+
+std::vector<std::string> ShaderNames() {
+  const FilePathList files = LoadDirectoryFiles(NANOMMO_SHADERS);
+  std::vector<std::string> names;
+  for (unsigned int i = 0; i < files.count; ++i) {
+    names.emplace_back(GetFileName(files.paths[i]));
+  }
+  UnloadDirectoryFiles(files);
+  return names;
+}
+
+std::string WithoutComments(std::string_view glsl) {
+  std::string code;
+  for (const std::string_view line : absl::StrSplit(glsl, '\n')) {
+    absl::StrAppend(&code, line.substr(0, line.find("//")), "\n");
+  }
+  return code;
+}
+
+std::set<std::string> StructsOf(std::string_view code) {
+  std::set<std::string> names;
+  const std::vector<std::string_view> parts = absl::StrSplit(code, "struct ");
+  for (std::size_t i = 1; i < parts.size(); ++i) {
+    names.emplace(parts[i].substr(0, parts[i].find_first_of(" {")));
+  }
+  return names;
+}
+
+// The variables declared like `Pane pane = a ? b : c;`, which WebGL refuses.
+std::vector<std::string> ChosenStructs(std::string_view code,
+                                       const std::set<std::string>& structs) {
+  std::vector<std::string> found;
+  for (const std::string_view statement :
+       absl::StrSplit(code, absl::ByAnyChar(";{}"))) {
+    const std::size_t is = statement.find('=');
+    const std::vector<std::string> words = absl::StrSplit(
+        statement.substr(0, is), absl::ByAnyChar(" \n"), absl::SkipEmpty());
+    if (is == std::string_view::npos || words.size() != 2 ||
+        !structs.contains(words[0])) {
+      continue;
+    }
+    int depth = 0;
+    bool chosen = false;
+    for (const char c : statement.substr(is)) {
+      depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+      chosen |= c == '?' && depth == 0;
+    }
+    if (chosen) {
+      found.push_back(words[1]);
+    }
+  }
+  return found;
+}
+
 TEST(Glsl, TheBuildEmbedsEachShaderFileAsItIs) {
   std::ifstream file(NANOMMO_SHADERS "/world.frag", std::ios::binary);
   std::stringstream text;
@@ -74,14 +134,26 @@ TEST(Glsl, DiscardsInTheShaderOfWhatPartsAlone) {
             world.rfind("#endif", discards));
 }
 
+TEST(Glsl, NoStructIsChosenByATernary) {
+  std::string code;
+  for (const std::string& name : ShaderNames()) {
+    code += WithoutComments(nanommo::EmbeddedGlsl(name));
+  }
+  const std::set<std::string> structs = StructsOf(code);
+  ASSERT_TRUE(structs.contains("Pane"));
+  EXPECT_EQ(
+      ChosenStructs("Pane a = b ? c : d; Pane e = Pane(b ? 1 : 2);", structs),
+      std::vector<std::string>{"a"});
+
+  EXPECT_EQ(ChosenStructs(code, structs), std::vector<std::string>());
+}
+
 TEST(Glsl, EachShaderCompiles) {
   const auto window = nanommo::Window::Create(
       "test", 64, 64, nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
-  const FilePathList files = LoadDirectoryFiles(NANOMMO_SHADERS);
   int compiled = 0;
-  for (unsigned int i = 0; i < files.count; ++i) {
-    const std::string name = GetFileName(files.paths[i]);
+  for (const std::string& name : ShaderNames()) {
     const bool fragment = name.ends_with(".frag");
     if (!fragment && !name.ends_with(".vert")) {
       continue;
@@ -95,7 +167,6 @@ TEST(Glsl, EachShaderCompiles) {
     rlUnloadShader(shader);
     ++compiled;
   }
-  UnloadDirectoryFiles(files);
   EXPECT_GT(compiled, 40);
 }
 
