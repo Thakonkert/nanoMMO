@@ -58,6 +58,7 @@ addToLibrary({
       const bar = nanommoText.bar;
       bar.type = field.password ? 'password' : 'text';
       bar.placeholder = field.hint;
+      bar.ariaLabel = field.hint;
       bar.value = field.text;
       bar.hidden = false;
       nanommoText.editing = field.id;

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content"
     />
     <title>nanoMMO</title>
     <style>
@@ -18,7 +18,11 @@
         overflow: hidden;
         background: #000;
       }
-      /* A dense screen has more pixels in the canvas than points. */
+      main {
+        height: 100%;
+      }
+      /* A dense screen has more pixels in the canvas than points. The canvas
+         takes each touch, and a pinch zooms the camera in place of the page. */
       canvas {
         display: block;
         width: 100%;
@@ -142,7 +146,17 @@
           display: none;
         }
       }
+      /* Leaves the download and the shop beside the button that closes it. */
+      @media (max-width: 480px) {
+        #banner {
+          padding-left: 8px !important;
+        }
+        #banner a:nth-of-type(n + 3) {
+          display: none;
+        }
+      }
       #banner a {
+        padding: 4px 0;
         color: #ffd34d;
       }
       #banner a:first-of-type {
@@ -177,24 +191,34 @@
       <a href="https://nanommo.github.io/" target="_blank" rel="noopener">Docs</a>
       <button type="button" aria-label="Close">×</button>
     </div>
-    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-    <div id="status">Loading…</div>
-    <div id="stopped" role="alert" hidden>
-      <p></p>
-      <button type="button" onclick="location.reload()">Reload</button>
-    </div>
-    <div id="focus" class="spoken" aria-live="assertive" aria-atomic="true"></div>
-    <div id="news" class="spoken" role="log" aria-label="News"></div>
-    <div id="safe-area"></div>
-    <input
-      id="text-bar"
-      hidden
-      autocomplete="off"
-      autocapitalize="off"
-      autocorrect="off"
-      spellcheck="false"
-      enterkeyhint="done"
-    />
+    <main>
+      <h1 class="spoken">nanoMMO</h1>
+      <canvas
+        id="canvas"
+        tabindex="0"
+        role="application"
+        aria-label="The game. Tab goes into its windows, and the settings can read them aloud."
+        oncontextmenu="event.preventDefault()"
+      ></canvas>
+      <div id="status" role="status">Loading…</div>
+      <div id="stopped" role="alert" hidden>
+        <p></p>
+        <button type="button" onclick="location.reload()">Reload</button>
+      </div>
+      <div id="focus" class="spoken" aria-live="assertive" aria-atomic="true"></div>
+      <div id="news" class="spoken" role="log" aria-label="News"></div>
+      <div id="safe-area"></div>
+      <input
+        id="text-bar"
+        hidden
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="done"
+        aria-label="Text"
+      />
+    </main>
     <script>
       // The Play page of the website shows this page in a frame and has the same greeting.
       if (window === window.top) {

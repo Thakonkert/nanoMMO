@@ -452,6 +452,22 @@ jobs:
           path: site
           retention-days: 3
 
+  # The docs and the page of the browser client, against WCAG 2.2.
+  accessibility:
+    needs: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: docs
+          path: site
+      - name: Check the pages with axe
+        run: |
+          npm ci --prefix tools/accessibility
+          node tools/accessibility/check.mjs site
+
   # Compiles all of the code again, with Clang's counters.
   coverage:
     needs: gate

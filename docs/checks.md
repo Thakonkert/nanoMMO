@@ -286,6 +286,21 @@ brew install doxygen  # or apt install doxygen
 ~/.venvs/mkdocs/bin/mkdocs serve
 ```
 
+### Accessibility
+
+The `accessibility` job of CI checks the built docs and the page of the browser client against WCAG 2.2 A and AA with
+[axe](https://github.com/dequelabs/axe-core), in light and dark, on a computer and on a phone.
+
+```bash
+npm ci --prefix tools/accessibility
+node tools/accessibility/check.mjs site   # CHROME=/path/to/chrome for another browser
+```
+
+It prints the element and the reason of each finding. A diagram of `docs/theme/diagrams.py` and a new color in
+`theme.css` are the usual causes, with a contrast under 4.5:1.
+
+### Where it is deployed
+
 The website is deployed from a repository of its own,
 [nanoMMO/nanommo.github.io](https://github.com/nanoMMO/nanommo.github.io), because GitHub serves an
 organization's main address from there. Three branches of it hold the parts of the website.
