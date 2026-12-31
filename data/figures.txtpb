@@ -52,35 +52,35 @@ body {
   shell {
     facing { y: 0.92 z: 0.39 }
     sides: 8
-    rings { at { x: -0.03 } width: 0.042 }
-    rings { at { x: 0.012 y: 0.003 } width: 0.052 depth: 0.038 }
-    rings { at { x: 0.055 y: 0.008 } width: 0.066 depth: 0.038 }
-    rings { at { x: 0.1 y: 0.005 } width: 0.066 depth: 0.037 }
-    rings { at { x: 0.138 y: -0.008 } width: 0.063 depth: 0.034 }
-    rings { at { x: 0.163 y: -0.024 } width: 0.056 depth: 0.028 }
-    rings { at { x: 0.172 y: -0.03 } width: 0.036 depth: 0.016 }
-    rings { at { x: 0.173 y: -0.031 } width: 0.001 }
+    rings { at { x: -0.026 } width: 0.036 }
+    rings { at { x: 0.01 y: 0.003 } width: 0.045 depth: 0.033 }
+    rings { at { x: 0.047 y: 0.007 } width: 0.057 depth: 0.033 }
+    rings { at { x: 0.086 y: 0.004 } width: 0.057 depth: 0.032 }
+    rings { at { x: 0.119 y: -0.007 } width: 0.054 depth: 0.029 }
+    rings { at { x: 0.14 y: -0.021 } width: 0.048 depth: 0.024 }
+    rings { at { x: 0.148 y: -0.026 } width: 0.031 depth: 0.014 }
+    rings { at { x: 0.149 y: -0.027 } width: 0.001 }
   }
 }
 body {
   shape: SHAPE_LIMB
   bone: "LeftHand"
-  from_offset { x: 0.025 y: -0.004 z: 0.04 }
+  from_offset { x: 0.022 y: -0.003 z: 0.034 }
   to: "LeftHand"
-  to_offset { x: 0.062 y: -0.014 z: 0.088 }
-  start_radius: 0.028
-  end_radius: 0.026
+  to_offset { x: 0.053 y: -0.012 z: 0.076 }
+  start_radius: 0.024
+  end_radius: 0.022
   color: 0xFFFFFFFF
   mirrored: true
 }
 body {
   shape: SHAPE_LIMB
   bone: "LeftHand"
-  from_offset { x: 0.062 y: -0.014 z: 0.088 }
+  from_offset { x: 0.053 y: -0.012 z: 0.076 }
   to: "LeftHand"
-  to_offset { x: 0.108 y: -0.026 z: 0.092 }
-  start_radius: 0.026
-  end_radius: 0.022
+  to_offset { x: 0.093 y: -0.022 z: 0.079 }
+  start_radius: 0.022
+  end_radius: 0.019
   color: 0xFFFFFFFF
   mirrored: true
 }
