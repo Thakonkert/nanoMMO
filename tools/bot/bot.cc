@@ -648,10 +648,9 @@ bool Bot::Fight() {
   }
   if (fighting) {
     // walk_to finds the way through the canyons.
-    if (now - walked_ >= kMarchAgain) {
+    if (ground && now - walked_ >= kMarchAgain) {
       protocol::Input march;
-      const Place to = ground ? ground->at : Place{};
-      *march.mutable_walk_to() = ToProtocol({.x = to.x, .z = to.z});
+      *march.mutable_walk_to() = ToProtocol(ground->at);
       walked_ = now;
       Send(march);
     }

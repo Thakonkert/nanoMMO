@@ -73,7 +73,8 @@ uint32_t NearestTower(const Content& content, uint32_t faction,
                       float within = kAnywhere);
 
 struct Ground {
-  Place at;
+  /// On the platform of a standard, since the ground under it is solid.
+  Position at;
   /// An enemy's base with towers left, instead of a standard.
   bool storm = false;
 };

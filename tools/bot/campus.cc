@@ -122,19 +122,19 @@ bool IsBarrier(const Content& content, const protocol::Monster& monster) {
 // The base with the fewest towers left, or the next one after the faction's of
 // those with as few. The whole faction comes to the same one, since a tower
 // outlasts the few bots that come alone.
-std::optional<Place> BaseToStorm(const Content& content, uint32_t faction,
-                                 const protocol::World& seen) {
+std::optional<Position> BaseToStorm(const Content& content, uint32_t faction,
+                                    const protocol::World& seen) {
   const auto& bases = content.campus.bases();
   const auto own = std::ranges::find(bases, faction, &campus::Base::faction);
   const auto start = own - bases.begin();
-  std::optional<Place> weakest;
+  std::optional<Position> weakest;
   uint32_t fewest = 0;
   for (int k = 1; k < bases.size(); ++k) {
     const campus::Base& base = bases[(start + k) % bases.size()];
     const auto standing = seen.battle().towers().find(base.faction());
     if (standing != seen.battle().towers().end() && standing->second > 0 &&
         (!weakest || standing->second < fewest)) {
-      weakest = Place{.x = base.x(), .z = base.z()};
+      weakest = Position{.x = base.x(), .z = base.z()};
       fewest = standing->second;
     }
   }
@@ -157,17 +157,18 @@ std::optional<Ground> NextGround(const Content& content, uint32_t faction,
       return Ground{.at = *base, .storm = true};
     }
   }
-  std::vector<Place> standards;
+  std::vector<Position> standards;
   for (const campus::Point& point : content.campus.points()) {
     const auto held = seen.battle().points().find(point.id());
     if (held == seen.battle().points().end() || held->second != faction) {
-      standards.push_back({.x = point.x(), .z = point.z()});
+      standards.push_back(
+          {.x = point.x(), .z = point.z(), .storey = point.storey()});
     }
   }
   if (standards.empty()) {
     return std::nullopt;
   }
-  std::ranges::stable_sort(standards, {}, [&home](const Place& at) {
+  std::ranges::stable_sort(standards, {}, [&home](const Position& at) {
     return std::hypot(at.x - home->x, at.z - home->z);
   });
   // The one across the field is left to the others until it's the last.
