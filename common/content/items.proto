@@ -27,6 +27,10 @@ enum Stat {
   STAT_ARMOUR = 3;
   // Percentage points on the chance of a critical hit.
   STAT_CRITICAL = 4;
+  // Percentage points off the chance that a blow of the player misses.
+  STAT_ACCURACY = 5;
+  // Percentage points on the chance that a blow at the player misses.
+  STAT_DODGE = 6;
 }
 
 message Modifier {

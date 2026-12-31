@@ -184,6 +184,8 @@ class App {
   /// Ends the walk to destination_ on arrival, and goes through a gate at its
   /// end. `you` is nullptr before the first snapshot with the player.
   void KeepWalking(Link& connection, const Figure* you);
+  /// On the figures.
+  void ShowBlow(const protocol::Event& event);
   /// Damage numbers and the camera's shake.
   void ShowBlows(Link& connection, const Figure* you);
   /// The other players that this one may attack.

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <map>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -232,8 +233,8 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
                                          static_cast<float>(blow.damage()) /
                                          static_cast<float>(effect.damage())))
           : total / blows + (index == blows - 1 ? total % blows : 0);
-  const auto rolled = [&] {
-    return RollBlow(scene_.content().combat, player.stats, damage,
+  const auto roll = [&](std::optional<int> dodge) {
+    return RollBlow(scene_.content().combat, player.stats, dodge, damage,
                     scene_.rng());
   };
   // Skip evading monsters, or they could be killed from outside their leash.
@@ -282,6 +283,11 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   }
   for (auto& [monster_id, monster] : monsters_) {
     if (strikes(aimed_at, monster_id, At(monster)) && open(monster)) {
+      const RolledBlow rolled = roll(monster.dodge);
+      if (rolled.result == protocol::HIT_MISSED) {
+        Hurt(id, player, monster_id, monster, rolled);
+        continue;
+      }
       // No crowd control on bosses, or a group could push one out of its leash.
       if (!monster.boss()) {
         // The target stands in the middle of its blast, and goes back.
@@ -296,7 +302,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         monster.burn = static_cast<int>(effect.burn());
         monster.burning = std::chrono::milliseconds(effect.burn_ms());
       }
-      Hurt(id, player, monster_id, monster, rolled());
+      Hurt(id, player, monster_id, monster, rolled);
     }
   }
   if (battlefield_.field() != nullptr) {
@@ -307,7 +313,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
                   Contest& contest) {
           if (strikes(aimed_at, unit.id, At(boss)) &&
               guards(side, boss, unit.id)) {
-            Wound(id, player, unit.id, boss, contest, rolled());
+            Wound(id, player, unit.id, boss, contest, roll(boss.dodge));
           }
         });
     battlefield_.field()
@@ -316,7 +322,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
           if (strikes(aimed_at, unit.id, At(tower)) && towers(side, tower)) {
-            Wound(id, player, unit.id, tower, contest, rolled());
+            Wound(id, player, unit.id, tower, contest, roll(std::nullopt));
           }
         });
   }
@@ -332,7 +338,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     const Position seen = Seen(player, other);
     if (strikes(player.target_player, other, seen) &&
         scene_.Reaches(middle, seen, reach)) {
-      Hurt(id, other, them, rolled());
+      Hurt(id, other, them, roll(them.stats.dodge));
     }
   }
 }
@@ -451,7 +457,8 @@ bool World::Fly(Monster& monster, std::chrono::nanoseconds time) {
 void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
                  Monster& monster, const RolledBlow& blow) {
   const int taken = std::min(blow.damage, monster.health);
-  monster.threat[id] += taken;
+  // A miss provokes it too.
+  monster.threat[id] += std::max(taken, 1);
   monster.health -= taken;
   Event& hit = scene_.Record(Event::Kind::kHit, id, player);
   hit.monster = monster.kind;
@@ -541,7 +548,7 @@ void World::AnnounceLast(const Monster& boss, const Player* most, int helped) {
 void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
                   Contest& contest, const RolledBlow& blow) {
   const int taken = std::min(blow.damage, boss.health);
-  boss.threat[id] += taken;
+  boss.threat[id] += std::max(taken, 1);
   boss.health -= taken;
   Credit(id, player, unit, boss.kind, contest, taken, blow);
   if (boss.health > 0) {
@@ -596,6 +603,12 @@ void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
 void World::Hurt(uint32_t from, uint32_t id, Player& player,
                  const RolledBlow& blow) {
   if (player.Unharmed()) {
+    return;
+  }
+  if (blow.result == protocol::HIT_MISSED) {
+    Event& missed = scene_.Record(Event::Kind::kHurt, id, player);
+    missed.striker = from;
+    missed.result = blow.result;
     return;
   }
   scene_.Interrupt(id, player);

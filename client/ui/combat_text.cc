@@ -12,6 +12,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <raymath.h>
+#include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
@@ -52,6 +53,8 @@ constexpr float kYourOther = 47.0f;
 constexpr float kTheirSize = 29.0f;
 constexpr float kYourCritical = 92.0f;
 constexpr float kTheirCritical = 38.0f;
+constexpr float kMissed = 42.0f;
+constexpr float kTheirMissed = 25.0f;
 
 // Points. How far your hits rise.
 constexpr float kYoursRise = 62.0f;
@@ -73,6 +76,7 @@ constexpr float kNewest = 0.2f;
 constexpr ImU32 kUsualInk = IM_COL32(252, 246, 232, 255);
 constexpr ImU32 kLevelInk = IM_COL32(255, 196, 72, 255);
 constexpr ImU32 kCriticalInk = IM_COL32(255, 176, 40, 255);
+constexpr ImU32 kMissInk = IM_COL32(204, 198, 184, 255);
 constexpr ImU32 kHurtInk = IM_COL32(226, 74, 58, 255);
 constexpr ImU32 kHealInk = IM_COL32(150, 206, 104, 255);
 
@@ -80,7 +84,19 @@ bool Critical(const Popup& popup) {
   return popup.result == protocol::HIT_CRITICAL;
 }
 
+bool Missed(const Popup& popup) { return popup.result == protocol::HIT_MISSED; }
+
+// The amount, or a word for a miss.
+std::string Written(const protocol::Event& event, const char* sign) {
+  return event.result() == protocol::HIT_MISSED
+             ? std::string(Tr("Miss"))
+             : absl::StrCat(sign, event.amount());
+}
+
 ImU32 InkOf(const Popup& popup) {
+  if (Missed(popup)) {
+    return kMissInk;
+  }
   if (ColorIsEqual(popup.color, kHurt)) {
     return kHurtInk;
   }
@@ -94,6 +110,9 @@ ImU32 InkOf(const Popup& popup) {
 }
 
 float SizeOf(const Popup& popup) {
+  if (Missed(popup)) {
+    return popup.scale < 1.0f ? kTheirMissed : kMissed;
+  }
   if (popup.scale < 1.0f) {
     return Critical(popup) ? kTheirCritical : kTheirSize;
   }
@@ -218,7 +237,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
         AddYourHit(std::move(popup), event);
         return;
       }
-      popup.text = std::to_string(event.amount());
+      popup.text = Written(event, "");
       popup.color = kHit;
       popup.turn = theirs_++;
       break;
@@ -227,7 +246,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
         AddYourHit(std::move(popup), event);
         return;
       }
-      popup.text = "-" + std::to_string(event.amount());
+      popup.text = Written(event, "-");
       popup.color = kHurt;
       break;
     case protocol::EVENT_HEAL:
@@ -246,7 +265,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
 }
 
 void CombatText::AddYourHit(Popup popup, const protocol::Event& event) {
-  popup.text = std::to_string(event.amount());
+  popup.text = Written(event, "");
   popup.hit = true;
   popup.color = kHit;
   popup.scale = 1.0f;

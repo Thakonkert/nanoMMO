@@ -33,6 +33,12 @@ void Add(Stats& stats, const items::Modifier& modifier) {
     case items::STAT_CRITICAL:
       stats.critical += modifier.amount();
       break;
+    case items::STAT_ACCURACY:
+      stats.accuracy += modifier.amount();
+      break;
+    case items::STAT_DODGE:
+      stats.dodge += modifier.amount();
+      break;
     default:
       break;
   }

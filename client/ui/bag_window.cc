@@ -100,9 +100,11 @@ std::string GoldLine(const protocol::Inventory& bag) {
 }
 
 std::string Added(const items::Modifier& modifier) {
+  const bool percent = modifier.stat() == items::STAT_CRITICAL ||
+                       modifier.stat() == items::STAT_ACCURACY ||
+                       modifier.stat() == items::STAT_DODGE;
   return absl::StrCat(modifier.amount() >= 0 ? "+" : "", modifier.amount(),
-                      modifier.stat() == items::STAT_CRITICAL ? "% " : " ",
-                      StatName(modifier.stat()));
+                      percent ? "% " : " ", StatName(modifier.stat()));
 }
 
 void ItemTooltip(uint32_t item, std::vector<std::string> lines,
@@ -154,6 +156,10 @@ const char* StatName(items::Stat stat) {
       return Tr("armor");
     case items::STAT_CRITICAL:
       return Tr("chance of a critical hit");
+    case items::STAT_ACCURACY:
+      return Tr("accuracy");
+    case items::STAT_DODGE:
+      return Tr("dodge");
     default:
       return Tr("nothing");
   }

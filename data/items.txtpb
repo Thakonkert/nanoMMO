@@ -470,6 +470,7 @@ items {
   equip {
     slot: SLOT_FEET
     modifiers { stat: STAT_ARMOUR amount: 1 }
+    modifiers { stat: STAT_DODGE amount: 2 }
   }
   look {
     tint: 0xA0703CFF
@@ -728,7 +729,10 @@ items {
     hit_ms: 900
     damage: 16
   }
-  equip { slot: SLOT_MAIN_HAND }
+  equip {
+    slot: SLOT_MAIN_HAND
+    modifiers { stat: STAT_ACCURACY amount: 5 }
+  }
   look {
     polearm {
       head: HEAD_LEAF
@@ -2597,6 +2601,7 @@ items {
     slot: SLOT_BODY
     modifiers { stat: STAT_ARMOUR amount: 1 }
     modifiers { stat: STAT_HEALTH amount: 25 }
+    modifiers { stat: STAT_DODGE amount: 3 }
   }
   look {
     tint: 0x201E18FF

@@ -27,12 +27,27 @@ absl::StatusOr<combat::Combat> ParseCombat(std::string_view text) {
         absl::StrCat("a critical hit does ", critical.damage(),
                      " times the damage, which is less than a normal one"));
   }
+  const combat::Miss& miss = rules.miss();
+  if (miss.least() > miss.chance() || miss.chance() > miss.most() ||
+      miss.most() + critical.most() > 100) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("misses need least <= chance <= most, and have ",
+                     miss.least(), ", ", miss.chance(), " and ", miss.most(),
+                     ", which with the critical hits is at most 100"));
+  }
   return rules;
 }
 
 float CriticalChance(const combat::Critical& rules, int added) {
   const int percent = std::clamp(static_cast<int>(rules.chance()) + added, 0,
                                  static_cast<int>(rules.most()));
+  return static_cast<float>(percent) / 100.0f;
+}
+
+float MissChance(const combat::Miss& rules, int accuracy, int dodge) {
+  const int percent = std::clamp(
+      static_cast<int>(rules.chance()) + dodge - accuracy,
+      static_cast<int>(rules.least()), static_cast<int>(rules.most()));
   return static_cast<float>(percent) / 100.0f;
 }
 

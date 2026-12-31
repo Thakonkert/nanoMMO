@@ -12,7 +12,8 @@
 
 namespace nanommo {
 
-/// A number that rises over a unit, such as a hit's damage.
+/// A number that rises over a unit, such as a hit's damage, or the word of a
+/// miss.
 struct Popup {
   std::string text;
   /// A monster's id, or else a player's.
@@ -24,7 +25,7 @@ struct Popup {
   Color color = WHITE;
   float scale = 1.0f;
   /// From 0 for a hit like your usual ones or lighter to 1 for one that's more
-  /// than twice as hard. Critical hits stay at 0.
+  /// than twice as hard. Critical hits and misses stay at 0.
   float heavy = 0.0f;
   /// Counts the hits, which take turns at where they rise.
   uint32_t turn = 0;

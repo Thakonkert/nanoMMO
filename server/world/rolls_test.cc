@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <random>
 #include <utility>
 #include <vector>
@@ -34,7 +35,7 @@ int CriticalOf(const nanommo::combat::Combat& rules, int added, int blows) {
   int critical = 0;
   for (int i = 0; i < blows; ++i) {
     const nanommo::RolledBlow blow =
-        nanommo::RollBlow(rules, {.critical = added}, 15, random);
+        nanommo::RollBlow(rules, {.critical = added}, 0, 15, random);
     const bool harder = blow.result == nanommo::protocol::HIT_CRITICAL;
     EXPECT_EQ(blow.damage, harder ? 23 : 15);
     critical += harder ? 1 : 0;
@@ -42,7 +43,15 @@ int CriticalOf(const nanommo::combat::Combat& rules, int added, int blows) {
   return critical;
 }
 
-std::shared_ptr<const nanommo::Content> Always() {
+nanommo::combat::Combat Missing() {
+  nanommo::combat::Combat rules;
+  rules.mutable_miss()->set_chance(100);
+  rules.mutable_miss()->set_most(100);
+  return rules;
+}
+
+std::shared_ptr<const nanommo::Content> Always(
+    const nanommo::combat::Combat& rules = Rules(100, 100)) {
   nanommo::Content content = *nanommo::testing::With(nanommo::testing::Sword(),
                                                      *nanommo::ParseSkills(R"pb(
                                                        skills {
@@ -59,7 +68,7 @@ std::shared_ptr<const nanommo::Content> Always() {
                                                          }
                                                        }
                                                      )pb"));
-  content.combat = Rules(100, 100);
+  content.combat = rules;
   return std::make_shared<const nanommo::Content>(std::move(content));
 }
 
@@ -91,9 +100,10 @@ TEST(Rolls, LeavesTheRandomNumbersAloneWithoutAChance) {
   std::mt19937 random(7);
   const std::mt19937 before = random;
   const nanommo::RolledBlow blow =
-      nanommo::RollBlow({}, {.critical = 50}, 15, random);
+      nanommo::RollBlow({}, {.critical = 50}, 50, 15, random);
   EXPECT_EQ(blow.damage, 15);
   EXPECT_EQ(blow.result, nanommo::protocol::HIT_NORMAL);
+  EXPECT_FALSE(nanommo::RollMiss({}, 0, 50, random));
   EXPECT_EQ(random, before);
 }
 
@@ -130,4 +140,83 @@ TEST(Rolls, HitsADuelistHarder) {
   EXPECT_EQ(hurt[0].amount, 23u);
   EXPECT_EQ(hurt[0].result, nanommo::protocol::HIT_CRITICAL);
   EXPECT_EQ(world.players().at(2).health, 100 - 23);
+}
+
+TEST(Rolls, MissesAsOftenAsAccuracyAndDodgeSay) {
+  constexpr int kBlows = 20000;
+  nanommo::combat::Combat rules = Rules(5, 30);
+  rules.mutable_miss()->set_chance(5);
+  rules.mutable_miss()->set_most(40);
+  const auto share = [&](int accuracy, std::optional<int> dodge) {
+    std::mt19937 random(7);
+    int missed = 0;
+    int critical = 0;
+    for (int i = 0; i < kBlows; ++i) {
+      const nanommo::RolledBlow blow =
+          nanommo::RollBlow(rules, {.accuracy = accuracy}, dodge, 15, random);
+      missed += blow.result == nanommo::protocol::HIT_MISSED ? 1 : 0;
+      critical += blow.result == nanommo::protocol::HIT_CRITICAL ? 1 : 0;
+      EXPECT_EQ(blow.damage == 0, blow.result == nanommo::protocol::HIT_MISSED);
+    }
+    EXPECT_NEAR(critical, 0.05 * kBlows, 150);
+    return static_cast<double>(missed) / kBlows;
+  };
+  EXPECT_NEAR(share(0, 0), 0.05, 0.01);
+  EXPECT_NEAR(share(3, 10), 0.12, 0.01);
+  EXPECT_NEAR(share(0, 1000), 0.4, 0.01);
+  EXPECT_EQ(share(5, 0), 0.0);
+  EXPECT_EQ(share(0, std::nullopt), 0.0);
+}
+
+TEST(Rolls, AMissDoesNothingToAMonsterButProvokeIt) {
+  nanommo::World world(1, nanommo::Terrain(), Always(Missing()));
+  world.Join(1, {.skills = {1}});
+  nanommo::monsters::Kind kind = nanommo::testing::Skeleton();
+  kind.mutable_fight()->set_sight(0.0f);
+  const uint32_t skeleton = world.Spawn(nanommo::MonsterOf(kind, 1.0f, 0.0f));
+  world.Pick(1, skeleton);
+  world.UseSkill(1, 1);
+  const std::vector<nanommo::Event> hits =
+      Hits(world, nanommo::Event::Kind::kHit, std::chrono::milliseconds(600));
+  ASSERT_EQ(hits.size(), 1u);
+  EXPECT_EQ(hits[0].result, nanommo::protocol::HIT_MISSED);
+  EXPECT_EQ(hits[0].amount, 0u);
+  const nanommo::Monster& monster = world.monsters().at(skeleton);
+  EXPECT_EQ(monster.health, 50);
+  EXPECT_EQ(monster.burning, std::chrono::nanoseconds::zero());
+  EXPECT_EQ(monster.chilled, std::chrono::nanoseconds::zero());
+  EXPECT_FLOAT_EQ(monster.push_x, 0.0f);
+  EXPECT_EQ(monster.prey, 1u);
+}
+
+TEST(Rolls, AMonsterMissesAPlayerWithoutAnInterruption) {
+  nanommo::World world(1, nanommo::Terrain(), Always(Missing()));
+  world.Join(1, {});
+  world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
+  const std::vector<nanommo::Event> hurt =
+      Hits(world, nanommo::Event::Kind::kHurt, std::chrono::seconds(3));
+  ASSERT_FALSE(hurt.empty());
+  for (const nanommo::Event& event : hurt) {
+    EXPECT_EQ(event.result, nanommo::protocol::HIT_MISSED);
+    EXPECT_EQ(event.amount, 0u);
+  }
+  EXPECT_EQ(world.players().at(1).health,
+            nanommo::MaxHealthOf(world.players().at(1)));
+}
+
+TEST(Rolls, ADuelistMissesAnother) {
+  nanommo::World world(1, nanommo::Terrain(), Always(Missing()));
+  world.Join(1, {.name = "alice"});
+  world.Join(2, {.name = "bob", .x = 1.0f});
+  ASSERT_TRUE(world.dueling().Ask(1, "bob").ok());
+  ASSERT_TRUE(world.dueling().Answer(2, true).ok());
+  Hits(world, nanommo::Event::Kind::kHurt, nanommo::Duels::kCountdown);
+  world.Pick(1, 0, 2);
+  world.SetInput(1, 0.0f, 0.0f, false, true);
+  const std::vector<nanommo::Event> hurt =
+      Hits(world, nanommo::Event::Kind::kHurt, std::chrono::seconds(1));
+  ASSERT_EQ(hurt.size(), 1u);
+  EXPECT_EQ(hurt[0].striker, 1u);
+  EXPECT_EQ(hurt[0].result, nanommo::protocol::HIT_MISSED);
+  EXPECT_EQ(world.players().at(2).health, 100);
 }

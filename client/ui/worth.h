@@ -21,6 +21,9 @@ struct Worth {
   int health = 0;
   /// Chance of a critical hit, [0, 1].
   float critical = 0.0f;
+  /// Percentage points, see items::Stat.
+  int accuracy = 0;
+  int dodge = 0;
   /// m/s, with the mount if there is one.
   float runs = 0.0f;
   bool rides = false;

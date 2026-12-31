@@ -27,6 +27,9 @@ message Fight {
   // Radius of the body, to whose edge a player's reach is measured. 0 for one
   // as slim as a person.
   float girth = 12;
+  // Percentage points, as STAT_ACCURACY and STAT_DODGE in items.proto.
+  sint32 accuracy = 13;
+  sint32 dodge = 14;
 }
 
 // Surface that a hit sounds on.

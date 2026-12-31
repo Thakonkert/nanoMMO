@@ -32,6 +32,12 @@ Worth WorthOf(const Content& content, int level,
       case items::STAT_CRITICAL:
         critical += modifier.amount();
         break;
+      case items::STAT_ACCURACY:
+        worth.accuracy += modifier.amount();
+        break;
+      case items::STAT_DODGE:
+        worth.dodge += modifier.amount();
+        break;
       default:
         break;
     }

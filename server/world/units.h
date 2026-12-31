@@ -30,8 +30,10 @@ struct Stats {
   int damage = 0;
   int health = 0;
   int armour = 0;
-  /// Percentage points on the chance of a critical hit.
+  /// Percentage points, see items::Stat.
   int critical = 0;
+  int accuracy = 0;
+  int dodge = 0;
   const items::Weapon* weapon = nullptr;
   skills::Skill::Grip grip = skills::Skill::ANY;
   Pace pace;
@@ -232,6 +234,9 @@ struct Monster {
   float low = 0.0f;
   /// Radius of the body, added to the reach of a player.
   float girth = 0.0f;
+  /// See monsters::Fight.
+  int accuracy = 0;
+  int dodge = 0;
   float sight = 0.0f;
   float leash = 0.0f;
   float wander = 0.0f;

@@ -495,6 +495,8 @@ kinds {
     wander: 4
     walk_speed: 1.2
     run_speed: 5.8
+    accuracy: 3
+    dodge: 10
   }
   look {
     body: "cat"
@@ -694,6 +696,7 @@ kinds {
     wander: 3
     walk_speed: 0.35
     run_speed: 0.8
+    dodge: -5
   }
   look {
     body: "tortoise"

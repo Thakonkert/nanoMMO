@@ -495,6 +495,23 @@ void App::KeepWalking(Link& connection, const Figure* you) {
   renderer_.set_swallowed(threshold_.taken());
 }
 
+void App::ShowBlow(const protocol::Event& event) {
+  const bool missed = event.result() == protocol::HIT_MISSED;
+  if (event.kind() == protocol::EVENT_HIT) {
+    if (missed) {
+      renderer_.Missed(event.player(), event.monster(), true);
+    } else {
+      renderer_.Struck(event.monster(), event.player());
+    }
+  } else if (event.kind() == protocol::EVENT_HURT) {
+    if (!missed) {
+      renderer_.Hurt(event.player(), event.amount());
+    } else if (event.striker() != 0) {
+      renderer_.Missed(event.striker(), event.player(), false);
+    }
+  }
+}
+
 void App::ShowBlows(Link& connection, const Figure* you) {
   const uint32_t own = you != nullptr ? you->id : connection.world().you();
   for (const protocol::Event& event :
@@ -512,12 +529,7 @@ void App::ShowBlows(Link& connection, const Figure* you) {
         renderer_.Jolt(std::min(0.4f + 1.2f * (share - kHeavy), 1.0f));
       }
     }
-    if (event.kind() == protocol::EVENT_HIT) {
-      renderer_.Struck(event.monster(), event.player());
-    }
-    if (event.kind() == protocol::EVENT_HURT) {
-      renderer_.Hurt(event.player(), event.amount());
-    }
+    ShowBlow(event);
   }
   combat_text_.Update(step_);
 }

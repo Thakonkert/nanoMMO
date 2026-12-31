@@ -26,6 +26,20 @@ TEST(Combat, ReadsTheCriticalHits) {
   EXPECT_FLOAT_EQ(rules->critical().damage(), 1.5f);
 }
 
+TEST(Combat, RefusesMissesOutOfOrder) {
+  const std::string critical = "critical { chance: 5 most: 30 damage: 1.5 } ";
+  EXPECT_TRUE(
+      nanommo::ParseCombat(critical + "miss { chance: 5 least: 1 most: 70 }")
+          .ok());
+  for (const std::string wrong :
+       {"miss { chance: 5 least: 6 most: 40 }", "miss { chance: 5 most: 4 }",
+        "miss { chance: 5 most: 71 }"}) {
+    EXPECT_TRUE(absl::IsInvalidArgument(
+        nanommo::ParseCombat(critical + wrong).status()))
+        << wrong;
+  }
+}
+
 TEST(Combat, RefusesChancesOutOfOrderAndWeakCriticalHits) {
   for (const std::string wrong :
        {"critical { chance: 40 most: 30 damage: 1.5 }",
@@ -44,6 +58,18 @@ TEST(Combat, AddsItemsToTheChanceUpToTheHighest) {
   EXPECT_FLOAT_EQ(nanommo::CriticalChance(Rules(), 1000), 0.3f);
   EXPECT_FLOAT_EQ(nanommo::CriticalChance(Rules(), -10), 0.0f);
   EXPECT_FLOAT_EQ(nanommo::CriticalChance({}, 1000), 0.0f);
+}
+
+TEST(Combat, KeepsTheChanceOfAMissWithinItsLimits) {
+  nanommo::combat::Miss rules;
+  rules.set_chance(5);
+  rules.set_least(1);
+  rules.set_most(40);
+  EXPECT_FLOAT_EQ(nanommo::MissChance(rules, 0, 0), 0.05f);
+  EXPECT_FLOAT_EQ(nanommo::MissChance(rules, 3, 10), 0.12f);
+  EXPECT_FLOAT_EQ(nanommo::MissChance(rules, 1000, 0), 0.01f);
+  EXPECT_FLOAT_EQ(nanommo::MissChance(rules, 0, 1000), 0.4f);
+  EXPECT_FLOAT_EQ(nanommo::MissChance({}, 0, 1000), 0.0f);
 }
 
 TEST(Combat, RoundsTheDamageOfACriticalHit) {

@@ -162,6 +162,7 @@ void Fx::Raise(const skills::Fx& dust, Vector3 at, float wait) {
 }
 
 void Fx::Update(const std::vector<Figure>& figures, float seconds) {
+  misses_.Update(seconds);
   anglers_.clear();
   for (const Figure& figure : figures) {
     if (figure.fishing && !figure.monster && !figure.npc) {
@@ -250,6 +251,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
           .rivals =
               RivalsStruckBy(skill, weapon, cast.figure, figures,
                              static_cast<int>(cast.landed.size()), battle_)};
+      misses_.TakeFrom(contact);
       cast.struck.insert(contact.struck.begin(), contact.struck.end());
       cast.rivals.insert(contact.rivals.begin(), contact.rivals.end());
       cast.landed.push_back(!contact.struck.empty() || !contact.rivals.empty());

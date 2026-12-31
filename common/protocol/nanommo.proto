@@ -511,6 +511,8 @@ enum EventKind {
 enum HitResult {
   HIT_NORMAL = 0;
   HIT_CRITICAL = 1;
+  // `amount` is 0.
+  HIT_MISSED = 2;
 }
 
 // Combat event for floating text. Sent once over TLS, unlike snapshot state.
