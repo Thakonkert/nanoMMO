@@ -44,7 +44,7 @@ class ItemPreviews {
   /// For content read again, whose previews are made afresh.
   void Reload(ItemTable items);
 
-  /// Makes a few of those that Of() was asked for.
+  /// Makes some of those that Of() was asked for, for about 4 ms a frame.
   void Render(const Renderer& renderer);
 
   /// Nothing until a frame after the first call for it.
@@ -67,6 +67,7 @@ class ItemPreviews {
   RenderTexture2D Print(const Renderer& renderer, const Figure& you,
                         uint32_t id) const;
   void Clear();
+  std::optional<uint32_t> FirstIn(items::Slot slot) const;
   /// The picture of an item, made if it's missing.
   Texture2D Make(const Renderer& renderer, const Figure& you, uint32_t id);
 
