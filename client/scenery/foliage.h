@@ -15,6 +15,7 @@
 #include "client/render/graphics.h"
 #include "client/render/parting.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/breeze.h"
 #include "client/scenery/leafage.h"
 
 namespace nanommo {
@@ -56,8 +57,7 @@ class Foliage {
   /// For the light and the fog, as Grass::shader(), and for Parting.
   Shader shader() const { return shader_; }
 
-  /// The wind is in m/s, east and south.
-  void Update(float seconds, Vector2 wind);
+  void set_breeze(const Breeze& breeze) { breeze_ = breeze; }
 
   /// As Grass::set_lift().
   void set_lift(std::function<float(float, float)> lift) {
@@ -120,10 +120,7 @@ class Foliage {
   /// The steps from afar, and then those up close.
   std::array<Pile, 2 * kSteps> shown_;
   std::vector<Instance> upload_;
-  float clock_ = 0.0f;
-  Vector2 way_{0.8f, 0.6f};
-  float force_ = 0.0f;
-  Vector2 drift_{};
+  Breeze breeze_;
   int draws_ = 0;
   int triangles_ = 0;
 };

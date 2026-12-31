@@ -100,13 +100,15 @@ class GrassTest : public testing::Test {
 
   void Blow(Vector2 wind, const std::vector<nanommo::Foot>& feet = {}) {
     for (int i = 0; i < 30; ++i) {
-      grass_->Update(1.0f / 60.0f, wind, {kX, kZ}, feet);
+      breeze_.Update(1.0f / 60.0f, wind);
+      grass_->Update(1.0f / 60.0f, breeze_, {kX, kZ}, feet);
     }
   }
 
   std::unique_ptr<nanommo::Window> window_;
   std::unique_ptr<nanommo::Terrain> terrain_;
   std::unique_ptr<nanommo::Grass> grass_;
+  nanommo::Breeze breeze_;
 };
 
 }  // namespace

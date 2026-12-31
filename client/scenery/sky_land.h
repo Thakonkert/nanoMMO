@@ -9,6 +9,7 @@
 
 #include "client/render/triangles.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/breeze.h"
 #include "client/scenery/foliage.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground.h"
@@ -51,8 +52,8 @@ class SkyLand {
   SkyLand(const SkyLand&) = delete;
   SkyLand& operator=(const SkyLand&) = delete;
 
-  /// The wind is in m/s, +x and +z. `feet` press the grass around `middle`.
-  void Update(float seconds, Vector2 wind, Vector2 middle,
+  /// `feet` press the grass around `middle`.
+  void Update(float seconds, const Breeze& breeze, Vector2 middle,
               std::span<const Foot> feet);
 
   /// Vertical offset of the nearest island. See BobOf().

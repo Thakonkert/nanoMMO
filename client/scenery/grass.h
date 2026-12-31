@@ -17,6 +17,7 @@
 #include "client/render/graphics.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
+#include "client/scenery/breeze.h"
 #include "client/scenery/brooks.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/meadow.h"
@@ -46,9 +47,8 @@ class Grass {
   /// gives them.
   Shader shader() const { return shader_; }
 
-  /// The wind is in m/s, east and south, and the feet press the grass within
-  /// 16 m of the middle.
-  void Update(float seconds, Vector2 wind, Vector2 middle,
+  /// The feet press the grass within 16 m of the middle.
+  void Update(float seconds, const Breeze& breeze, Vector2 middle,
               std::span<const Foot> feet);
 
   /// Vertical offset of the ground at x, z, for floating islands that move.
@@ -116,10 +116,7 @@ class Grass {
   std::array<unsigned int, 4> treads_{};
   std::size_t tread_ = 0;
   Vector2 middle_{};
-  Vector2 way_{0.8f, 0.6f};
-  float force_ = 0.0f;
-  Vector2 drift_{};
-  float clock_ = 0.0f;
+  Breeze breeze_;
   /// By the index in turfs_, the blades' shape, and how many a tile has.
   std::map<std::tuple<int, int, int>, Batch> batches_;
   int draws_ = 0;

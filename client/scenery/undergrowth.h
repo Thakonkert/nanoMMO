@@ -18,6 +18,7 @@
 #include "client/render/graphics.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
+#include "client/scenery/breeze.h"
 #include "client/scenery/survey.h"
 #include "client/scenery/tread.h"
 #include "common/content/resources.h"
@@ -128,8 +129,7 @@ class Undergrowth {
   /// For the light, the shadow map and the fog, as Grass::shader.
   Shader shader() const { return shader_; }
 
-  /// The wind is in m/s, east and south.
-  void Update(float seconds, Vector2 wind);
+  void Update(float seconds, const Breeze& breeze);
 
   /// As Grass::set_lift().
   void set_lift(std::function<float(float, float)> lift) {
@@ -233,10 +233,7 @@ class Undergrowth {
   int turn_ = 0;
   std::vector<Instance> upload_;
   std::array<int, 3> attributes_{};
-  float clock_ = 0.0f;
-  Vector2 way_{1.0f, 0.0f};
-  float force_ = 0.0f;
-  float drift_ = 0.0f;
+  Breeze breeze_;
   int draws_ = 0;
   int triangles_ = 0;
 };

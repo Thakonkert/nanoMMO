@@ -53,10 +53,6 @@ uniform vec3 heads[3];
 uniform vec3 head;
 #endif
 
-// The way it blows, and from 0 to 1, how hard.
-uniform vec3 wind;
-uniform vec2 drift;
-
 // These are as in world.frag.
 uniform highp sampler2DShadow shadowMap;
 uniform mat4 lightSpace;
@@ -114,6 +110,8 @@ out vec2 placed;
 const float kTile = 8.0;
 const float kCell = 2.0;
 const float kTread = 32.0;
+
+#include "gusts.glsl"
 
 vec3 Unpacked(float color) {
   return vec3(floor(color / 65536.0), mod(floor(color / 256.0), 256.0),
@@ -276,9 +274,7 @@ void main() {
 
   float facing = 6.2831853 * own.z + quarter * 1.5707963;
   vec2 way = vec2(cos(facing), sin(facing));
-  vec4 waves = textureLod(noise, (at - drift) / 72.0, 0.0);
-  vec4 ruffles = textureLod(noise, (at - 2.0 * drift) / 24.0, 0.0);
-  float gust = smoothstep(0.35, 0.95, 0.7 * waves.r + 0.3 * ruffles.g);
+  float gust = Gust(at);
   float sway = clock * (2.6 + 3.0 * wind.z) + 6.2831853 * dice +
                dot(at, vec2(0.7, 0.5));
   vec2 bend = way * blade.y * (0.5 + Dice(dice, 2.0));
@@ -306,7 +302,7 @@ void main() {
 
   // Heads sit on top of thinner blades.
   bool headed = head.x > 0.0 &&
-                Dice(dice, 3.0) < 2.0 * head.x * smoothstep(0.3, 0.8, waves.a);
+                Dice(dice, 3.0) < 2.0 * head.x * smoothstep(0.3, 0.8, patches.g);
   float t = vertexPosition.y;
   float across = vertexPosition.x * 0.5 * blade.x * mix(1.0, 1.35, tall) *
                  (0.75 + 0.5 * Dice(dice, 4.0)) * thins.w *

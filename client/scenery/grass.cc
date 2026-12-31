@@ -35,8 +35,7 @@ constexpr int kBlades = kBladesWide * kBladesHigh;
 constexpr int kTilesADraw = 48;
 constexpr float kThinning = 1.7f;
 
-// In meters across the noise, which repeats, and in pixels.
-constexpr float kNoiseAcross = 72.0f;
+// In pixels across the noise, which repeats.
 constexpr int kNoise = 64;
 
 // The first index and the number of them, for near, middling and far blades.
@@ -368,22 +367,10 @@ void Grass::Set(const char* name, const void* value, int type, int count) {
   SetShaderValueV(shader_, place->second, value, type, count);
 }
 
-void Grass::Update(float seconds, Vector2 wind, Vector2 middle,
+void Grass::Update(float seconds, const Breeze& breeze, Vector2 middle,
                    std::span<const Foot> feet) {
-  clock_ += seconds;
+  breeze_ = breeze;
   middle_ = middle;
-  const float speed = Vector2Length(wind);
-  if (speed > 0.05f) {
-    way_ = Vector2Scale(wind, 1.0f / speed);
-  }
-  force_ = 1.0f - std::exp(-speed / 3.5f);
-  // Kept as a sum, since a turn of the wind would throw clock * wind about.
-  const float pace = speed > 0.05f ? 1.0f + 1.3f * speed : 0.0f;
-  const auto wrapped = [](float at) {
-    return at - kNoiseAcross * std::floor(at / kNoiseAcross);
-  };
-  drift_ = {wrapped(drift_.x + way_.x * pace * seconds),
-            wrapped(drift_.y + way_.y * pace * seconds)};
   trodden_.Update(seconds, middle, feet);
   if (trodden_.changed()) {
     tread_ = (tread_ + 1) % treads_.size();
@@ -490,10 +477,12 @@ void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
   const float pixel = 2.0f * std::tan(0.5f * camera.fovy * DEG2RAD) /
                       static_cast<float>(std::max(TargetHeight(), 1));
   Set("pixel", &pixel, SHADER_UNIFORM_FLOAT);
-  Set("clock", &clock_, SHADER_UNIFORM_FLOAT);
-  const Vector3 wind{way_.x, way_.y, force_};
+  const float clock = breeze_.clock();
+  Set("clock", &clock, SHADER_UNIFORM_FLOAT);
+  const Vector3 wind = breeze_.wind();
   Set("wind", &wind, SHADER_UNIFORM_VEC3);
-  Set("drift", &drift_, SHADER_UNIFORM_VEC2);
+  const Vector2 drift = breeze_.drift();
+  Set("drift", &drift, SHADER_UNIFORM_VEC2);
   Set("middle", &middle_, SHADER_UNIFORM_VEC2);
   SetShaderValueMatrix(shader_, GetShaderLocation(shader_, "mvp"),
                        view_projection);
