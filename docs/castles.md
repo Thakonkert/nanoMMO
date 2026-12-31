@@ -160,6 +160,9 @@ off, a dark pane stands in each doorway in their place.
   the land loads (`Bake` in `client/scenery/castle/rooms.cc`). A torch then costs a pixel two numbers,
   where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
   the part inside it (`BakeWithin`).
+- The stones of courts, gates and forts keep the light of the torches and lanterns beside them in the same
+  way (`BakeNight`). It shows while the lamps of the land are lit, and up to three quarters of the moonlight give way to
+  it, as on the walls of a town ([Lamplight](buildings.md#lamplight)).
 - Tables, benches, shelves, beds, thrones, barrels, pillars and statues shade the light that is worked out this way
   (`client/scenery/castle/shades.h`). `BlockersOf` makes boxes and upright cylinders of them, and `Shadow` has
   those round a light in 64 directions, with the share of the light that passes them. The table has the numbers.

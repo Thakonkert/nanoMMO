@@ -992,7 +992,7 @@ void BakeNight(Masonry& masonry, const std::vector<Lamp>& lamps) {
         const float turned =
             Vector3DotProduct(masonry.NormalAt(k), way) / std::max(far, 0.01f);
         masonry.Warm(k, lamp.power * fall * fall *
-                            (0.15f + 0.85f * std::max(turned, 0.0f)));
+                            (0.4f + 0.6f * std::max(turned, 0.0f)));
       }
     }
   }
