@@ -39,33 +39,6 @@ std::vector<Face> Spindle(int sides, float waist, float belly) {
   return faces;
 }
 
-// Six uneven sides up to a slanted point, as ice breaks.
-std::vector<Face> Crystal() {
-  constexpr int kSides = 6;
-  constexpr std::array<float, kSides> kOut = {0.5f,  0.38f, 0.47f,
-                                              0.36f, 0.5f,  0.4f};
-  constexpr std::array<float, kSides> kShoulder = {0.62f, 0.78f, 0.7f,
-                                                   0.56f, 0.66f, 0.74f};
-  const Vector3 tip{0.06f, 1.0f, -0.05f};
-  const Vector3 inside{0.0f, 0.4f, 0.0f};
-  std::vector<Face> faces;
-  for (int i = 0; i < kSides; ++i) {
-    const auto corner = [&](int j, float share, float y) {
-      const float turn = 2.0f * PI * static_cast<float>(j) / kSides;
-      return Vector3{share * kOut[j % kSides] * std::sin(turn), y,
-                     share * kOut[j % kSides] * std::cos(turn)};
-    };
-    const Vector3 a = corner(i, 0.72f, 0.0f);
-    const Vector3 b = corner(i + 1, 0.72f, 0.0f);
-    const Vector3 c = corner(i, 1.0f, kShoulder[i]);
-    const Vector3 d = corner(i + 1, 1.0f, kShoulder[(i + 1) % kSides]);
-    AddFacing(faces, a, b, c, inside, WHITE);
-    AddFacing(faces, b, d, c, inside, WHITE);
-    AddFacing(faces, c, d, tip, inside, WHITE);
-  }
-  return faces;
-}
-
 // A blade along z from -0.5 to 0.5, with half widths at the shares between.
 std::vector<Face> Blade(std::span<const Vector2> widths, float fold) {
   std::vector<Face> faces;
@@ -182,6 +155,66 @@ std::vector<Pieces::Corner> Pieces::Corners(std::span<const Face> faces,
   return corners;
 }
 
+struct Pieces::Ring {
+  Vector3 middle;
+  float wide = 0.0f;
+};
+
+struct Pieces::Spike {
+  std::vector<Ring> rings;
+  Vector3 tip;
+  int sides = 5;
+  /// From 0 to 1, how much its sides differ in width.
+  float rough = 0.35f;
+};
+
+std::vector<Pieces::Corner> Pieces::Ice(std::span<const Spike> spikes) {
+  std::vector<Corner> corners;
+  for (const Spike& spike : spikes) {
+    const auto on = [&](std::size_t ring, int side) {
+      const Ring& at = spike.rings[ring];
+      const int j = side % spike.sides;
+      const float turn = 2.0f * PI * static_cast<float>(j) / spike.sides +
+                         0.35f * static_cast<float>(ring);
+      const auto step = static_cast<float>((j * 2 + ring * 3) % 5) / 4.0f;
+      const float out = at.wide * (1.0f - spike.rough * step);
+      return Vector3{at.middle.x + out * std::sin(turn),
+                     at.middle.y + (ring == 0 ? 0.0f : 0.12f * (step - 0.5f)),
+                     at.middle.z + out * std::cos(turn)};
+    };
+    // The ridge runs from a to b.
+    const auto add = [&](Vector3 a, Vector3 b, Vector3 across, Vector3 inside) {
+      const Vector3 middle =
+          Vector3Scale(Vector3Add(Vector3Add(a, b), across), 1.0f / 3.0f);
+      if (Vector3DotProduct(FaceNormal(a, b, across),
+                            Vector3Subtract(middle, inside)) < 0.0f) {
+        std::swap(a, b);
+      }
+      const Vector3 normal = FaceNormal(a, b, across);
+      corners.push_back(
+          {.at = a, .normal = normal, .along = a.y, .off_ridge = 0.0f});
+      corners.push_back(
+          {.at = b, .normal = normal, .along = b.y, .off_ridge = 0.0f});
+      corners.push_back({.at = across, .normal = normal, .along = across.y});
+    };
+    for (std::size_t r = 0; r < spike.rings.size(); ++r) {
+      const bool last = r + 1 == spike.rings.size();
+      const Vector3 inside =
+          Vector3Lerp(spike.rings[r].middle,
+                      last ? spike.tip : spike.rings[r + 1].middle, 0.4f);
+      for (int j = 0; j < spike.sides; ++j) {
+        if (last) {
+          add(on(r, j), spike.tip, on(r, j + 1), inside);
+        } else {
+          add(on(r, j), on(r + 1, j), on(r, j + 1), inside);
+          add(on(r, j + 1), on(r + 1, j + 1), on(r + 1, j), inside);
+        }
+      }
+    }
+  }
+  return corners;
+}
+
 std::vector<VertexStream::Attribute> Pieces::Attributes() {
   return {{RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 3, RL_FLOAT,
            offsetof(Vertex, at)},
@@ -214,8 +247,31 @@ Pieces::Pieces()
       Vector2{0.2f, 0.36f}, {0.7f, 0.42f}, {1.0f, 0.1f}};
   constexpr std::array<Vector2, 2> kSplinter = {Vector2{0.25f, 0.12f},
                                                 {1.0f, 0.0f}};
+  const std::array<Spike, 4> crystal = {
+      Spike{.rings = {{{0.0f, 0.0f, 0.0f}, 0.4f},
+                      {{0.05f, 0.34f, -0.03f}, 0.31f}},
+            .tip = {-0.04f, 1.0f, 0.06f}},
+      {.rings = {{{0.24f, 0.0f, 0.08f}, 0.19f}},
+       .tip = {0.52f, 0.56f, 0.2f},
+       .sides = 3},
+      {.rings = {{{-0.2f, 0.0f, 0.16f}, 0.2f}},
+       .tip = {-0.5f, 0.42f, 0.3f},
+       .sides = 3},
+      {.rings = {{{-0.06f, 0.0f, -0.24f}, 0.18f}},
+       .tip = {-0.14f, 0.68f, -0.46f},
+       .sides = 3}};
+  const std::array<Spike, 1> icicle = {Spike{
+      .rings = {{{0.0f, 0.0f, 0.0f}, 0.42f}, {{0.08f, 0.38f, 0.05f}, 0.26f}},
+      .tip = {-0.1f, 1.0f, 0.04f},
+      .sides = 3}};
+  const std::array<Spike, 1> shard = {Spike{
+      .rings = {{{0.0f, 0.0f, 0.0f}, 0.02f}, {{0.06f, 0.36f, 0.0f}, 0.4f}},
+      .tip = {-0.12f, 1.0f, 0.1f},
+      .sides = 3}};
   shapes_ = {Corners(Spindle(5, 0.5f, 1.0f), true),
-             Corners(Crystal(), true),
+             Ice(crystal),
+             Ice(icicle),
+             Ice(shard),
              Corners(Blade(kPetal, 0.45f), false),
              Corners(Blade(kLeaf, 0.5f), false),
              Corners(Blade(kFeather, 0.35f), false),
@@ -247,12 +303,14 @@ void Pieces::Add(Shape shape, const Matrix& place, Color root, Color tip,
   }
   for (const Corner& corner : corners) {
     const Vector3& n = corner.normal;
+    Color color = ColorLerp(root, tip, std::clamp(corner.along, 0.0f, 1.0f));
+    color.a = Byte(corner.off_ridge);
     into.push_back(
         {.at = Vector3Transform(corner.at, place),
          .normal = {turned.m0 * n.x + turned.m4 * n.y + turned.m8 * n.z,
                     turned.m1 * n.x + turned.m5 * n.y + turned.m9 * n.z,
                     turned.m2 * n.x + turned.m6 * n.y + turned.m10 * n.z},
-         .color = ColorLerp(root, tip, std::clamp(corner.along, 0.0f, 1.0f)),
+         .color = color,
          .how = bytes});
   }
 }
@@ -270,11 +328,16 @@ void Pieces::Add(const std::array<Vector3, 3>& corners,
                  const std::array<Color, 3>& colors,
                  const std::array<How, 3>& hows) {
   const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
+  const bool clear = hows[0].clear > 0.0f;
+  if (clear) {
+    panes_.push_back({.at = corners[0], .first = clear_.size(), .count = 3});
+  }
+  std::vector<Vertex>& into = clear ? clear_ : corners_;
   for (int i = 0; i < 3; ++i) {
-    corners_.push_back({.at = corners[i],
-                        .normal = normal,
-                        .color = colors[i],
-                        .how = Bytes(hows[i])});
+    into.push_back({.at = corners[i],
+                    .normal = normal,
+                    .color = colors[i],
+                    .how = Bytes(hows[i])});
   }
 }
 
@@ -310,19 +373,20 @@ void Pieces::Draw(bool blended) const {
   rlDisableBackfaceCulling();
   DrawStream(stream_);
   if (!clear_.empty() && blended) {
-    // The far walls of the ice first. The near ones leave their depth, which
-    // the outlines are drawn from. The frame's alpha marks the grass, which
-    // goes without outlines, and adds up here to stay clear of that.
-    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE,
-                              RL_ONE, RL_FUNC_ADD, RL_FUNC_ADD);
+    // The far walls of the ice first. Neither leaves its depth, from which the
+    // frame draws outlines, since the ridges are lines already. The frame's
+    // alpha is the strength of the outlines, which the ice lowers for what is
+    // behind it.
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
+                              RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
     rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
     rlEnableBackfaceCulling();
     rlSetCullFace(RL_CULL_FACE_FRONT);
     rlDisableDepthMask();
     DrawStream(clear_stream_);
     rlSetCullFace(RL_CULL_FACE_BACK);
-    rlEnableDepthMask();
     DrawStream(clear_stream_);
+    rlEnableDepthMask();
     rlSetBlendMode(RL_BLEND_ALPHA);
   } else if (!clear_.empty()) {
     DrawStream(clear_stream_);

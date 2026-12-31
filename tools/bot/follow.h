@@ -2,6 +2,7 @@
 #define NANOMMO_TOOLS_BOT_FOLLOW_H_
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -43,6 +44,18 @@ struct Gait {
 /// nullptr. A dungeon counts with `together` alone, for the player's party,
 /// which shares a copy.
 const Gate* GateTaken(int land, float x, float z, bool together = false);
+
+/// Bots that follow a player into a dungeon at a time. Its corridors are 5 m
+/// wide.
+inline constexpr std::size_t kMostDelvers = 9;
+
+/// Where the town's keeper sends a follower that lost the player.
+enum class Rejoins { kPlayer, kTown, kWaits };
+
+/// `delves` for the kMostDelvers that go into dungeons. `seen_in` is the land
+/// where a bot sees the player, or nullopt. The others wait for that, since a
+/// player who is out of sight may be in a dungeon.
+Rejoins RejoinsAt(bool delves, std::optional<int> seen_in);
 
 /// State after walk_to, which arrives at running speed.
 KeepingUp AtARun(Place place, float x, float z);

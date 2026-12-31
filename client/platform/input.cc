@@ -182,6 +182,12 @@ void Input::Read(const TouchControls& controls) {
                   GetFrameTime());
   ground_clicked_ =
       ground_.Update(GetMousePosition(), IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+  if (!TouchScreen() && !ImGui::GetIO().WantCaptureMouse &&
+      IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+    right_.Start(GetMousePosition());
+  }
+  menu_clicked_ =
+      right_.Update(GetMousePosition(), IsMouseButtonDown(MOUSE_BUTTON_RIGHT));
 #ifdef __EMSCRIPTEN__
   if (listening_) {
     wheel_ = std::exchange(turned_, 0.0f);

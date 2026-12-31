@@ -68,6 +68,9 @@ absl::Status DoFish(World& land, uint32_t id,
 
 absl::Status DoHarvest(World& land, uint32_t id, uint32_t node);
 
+/// Uses a device of the dungeon, from 1.
+absl::Status DoUse(World& land, uint32_t id, uint32_t device);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_SERVER_WORLD_INPUTS_H_

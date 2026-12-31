@@ -253,6 +253,19 @@ void App::Arrive(Link& connection) {
   }
   now_.in_world =
       arrived && arrived_ && terrain_ && terrain_->seed() == world.seed();
+  if (now_.in_world && !own_land_.stages().empty()) {
+    OpenDoors(world.dungeon());
+  }
+}
+
+void App::OpenDoors(const protocol::Dungeon& dungeon) {
+  renderer_.set_dungeon(dungeon);
+  const auto cleared = static_cast<int>(dungeon.cleared());
+  if (tiles_.size() == 1 && cleared != opened_) {
+    // In place, since ground_ and terrain_ refer to it.
+    tiles_.front() = tiles_.front().Opened(cleared);
+    opened_ = cleared;
+  }
 }
 
 const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
@@ -274,6 +287,7 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
     ground_.reset();
     coming_.clear();
     tiles_.clear();
+    opened_ = 0;
     windows_.land_map.Clear();
     if (joined) {
       tiles_ = JoinedTerrainsOf(world, of_world);
@@ -697,6 +711,19 @@ void App::Click(Link& connection, const Terrain& terrain) {
   if (open && input_.ClickedWorld()) {
     input_.PressGround();
   }
+  // Enemies are targets, which `monster` has. A battle has no names.
+  const Figure* person = open && !Lands()[land_].battle
+                             ? PickPlayer(renderer_.figures(), drawn, now_.here)
+                             : nullptr;
+  if (person != nullptr) {
+    now_.pointing = Pointing::kNpc;
+    // In a fight, a click beside the target lets go of it first.
+    const bool idle = target_ == 0 && target_player_ == 0;
+    if (input_.ClickedMenu() || (idle && input_.ClickedGround())) {
+      windows_.Meet(*person);
+      return;
+    }
+  }
   if (input_.ClickedGround()) {
     const std::optional<Vector3> water =
         rod ? PickWater(terrain, ray) : std::nullopt;
@@ -748,7 +775,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
       windows_.Open(*npc, connection.quests());
     }
   }
-  if (open && input_.WalkHere()) {
+  if (open && person == nullptr && input_.WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       const Vector3 wet = PickWater(terrain, ray).value_or(*ground);

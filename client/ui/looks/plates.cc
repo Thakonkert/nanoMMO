@@ -25,6 +25,7 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/scroll.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
@@ -308,12 +309,15 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       CarvedOver(draw, "chat", {at.x, top - side * 0.62f}, side,
                  {.body = Faded(kOchre, plate.shown), .cut = block}, Ui(3.4f));
     } else if (figure.npc && figure.mark != 0) {
-      const std::string mark(1, figure.mark);
-      const float tall = Ui(46.0f);
-      const ImVec2 extent = Extent(GetFonts().title, tall, mark);
-      WriteCut(draw, GetFonts().title, tall,
-               {at.x - extent.x / 2.0f, top - extent.y * 0.92f},
-               Faded(kOchre, plate.shown), block, Ui(4.0f), mark);
+      const float ahead = Vector3DotProduct(
+          Vector3Subtract(figure.position, camera.position), forward);
+      // Each sways at a different moment.
+      const float seconds_on =
+          static_cast<float>(std::fmod(ImGui::GetTime(), 3600.0)) +
+          2.1f * static_cast<float>(figure.id % 16);
+      DrawScroll(draw, {at.x, top - Ui(7.0f)},
+                 Ui(1.15f) * std::clamp(16.0f / ahead, 0.7f, 1.15f),
+                 figure.mark, seconds_on, plate.shown);
     }
   }
 }

@@ -40,7 +40,7 @@ the player is told in the chat. Logins have two buckets on the login server.
 | Item actions and trade actions, from one bucket | 10 | 10 a second |
 | Guild actions, the bank included | 3 | one a second |
 | Duel and party actions, from one bucket | 3 | one a second |
-| Crafting, fishing and harvesting, from one bucket | 3 | one a second |
+| Crafting, fishing, harvesting and the [devices of a dungeon](dungeons.md#devices), from one bucket | 3 | one a second |
 | The start and the end of [cinematics](cinematics.md#while-it-plays) | 3 | one a second |
 | Reports | 3 | one a minute |
 | Stories | 1 | one per 10 s |

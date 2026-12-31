@@ -11,7 +11,10 @@
 #include <vector>
 
 #include <raylib.h>
+#include "absl/strings/str_cat.h"
+#include "absl/strings/substitute.h"
 
+#include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/ui/events_window.h"
@@ -108,6 +111,13 @@ void Windows::OpenTrade(const Figure& npc) {
   }
 }
 
+void Windows::Meet(const Figure& player) {
+  const std::string level = absl::Substitute(Tr("Level $0"), player.level);
+  person.Open(player.name, player.guild.empty()
+                               ? level
+                               : absl::StrCat(level, ", ", player.guild));
+}
+
 uint32_t Windows::TalksTo() const {
   for (const uint32_t npc :
        {talk.npc(), trainer.npc(), merchant.npc(), quest.npc(), herald.npc()}) {
@@ -199,6 +209,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   }
   if (!under) {
     BuildMeetings(connection, sent, figures);
+    BuildPersonMenu(connection, sent);
   }
   // Includes actions the server hasn't acked yet.
   const protocol::Inventory shown =
@@ -241,7 +252,8 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     connection.Send(ask);
   }
   if (const std::optional<protocol::TradeAction> asked =
-          trade.Build(connection.trade())) {
+          trade.Build(connection.trade(), connection.chat(),
+                      static_cast<int64_t>(std::time(nullptr)))) {
     protocol::Input ask = sent;
     *ask.mutable_trade() = *asked;
     connection.Send(ask);
@@ -270,6 +282,24 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     }
   }
   return choice;
+}
+
+void Windows::BuildPersonMenu(Link& connection, const protocol::Input& sent) {
+  if (std::optional<std::string> name = chat.TakeNamedPlayer()) {
+    person.Open(*std::move(name));
+  }
+  const protocol::Guild& yours = connection.guild();
+  const std::optional<PersonMenu::Action> action = person.Build(
+      !yours.name().empty() && yours.rank() != protocol::RANK_MEMBER);
+  if (!action) {
+    return;
+  }
+  protocol::Input ask = sent;
+  if (PersonMenu::Ask(*action, person.name(), ask)) {
+    connection.Send(ask);
+  } else {
+    chat.Begin(PersonMenu::Begun(*action, person.name()));
+  }
 }
 
 void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,

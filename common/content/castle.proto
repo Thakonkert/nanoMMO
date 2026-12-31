@@ -87,6 +87,18 @@ message Wing {
   float flying = 13;
   int32 dormers = 14;
   int32 chimneys = 15;
+  // Ribbed vault of a hall in a buried castle. Unset for the vaults that the
+  // partitions and pillars make.
+  message Vault {
+    // Sides of a bay.
+    float x = 1;
+    float z = 2;
+    // Height over the floor at which the ribs leave the walls.
+    float spring = 3;
+  }
+  Vault vault = 16;
+  // A cave with a floor of rock, on which the plants of the biome grow.
+  bool wild = 17;
 }
 
 message Tower {
@@ -171,6 +183,8 @@ message Door {
   float width = 5;
   float height = 6;
   Kind kind = 7;
+  // Shut until this many stages of the land are cleared. 0 for an open door.
+  uint32 after = 8;
 }
 
 // Interior wall, repeated on `floors` storeys.
@@ -236,6 +250,13 @@ message Fitting {
     CELL = 20;
     // Clockwork figure of the automatons file, on its feet or its seat.
     AUTOMATON = 21;
+    TOMB = 22;
+    // Burial niches in a wall.
+    NICHES = 23;
+    // Heap of bones on the floor.
+    BONES = 24;
+    // Always burning. Those that players light are in dungeon.Stage.
+    BRAZIER = 25;
   }
   Kind kind = 1;
   float x = 2;
@@ -296,4 +317,7 @@ message Castle {
   repeated Cloister cloisters = 13;
   repeated Fitting fittings = 14;
   Look look = 15;
+  // Under the ground. The client draws the rooms alone, without the land, the
+  // sky and the weather around them.
+  bool buried = 16;
 }

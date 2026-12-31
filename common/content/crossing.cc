@@ -74,6 +74,10 @@ GateAxes AxesOf(const world::Crossing& crossing, const world::Gate& gate) {
 
 std::optional<float> FacingOf(const world::Land& land,
                               const world::Gate& gate) {
+  if (gate.has_facing()) {
+    const float facing = Radians(gate.facing());
+    return std::atan2(std::sin(facing), -std::cos(facing));
+  }
   const world::Crossing& crossing = land.crossing();
   if (!AtCrossing(crossing, gate)) {
     return std::nullopt;

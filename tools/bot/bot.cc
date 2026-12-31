@@ -91,6 +91,10 @@ constexpr auto kByPath = std::chrono::seconds(3);
 constexpr uint32_t kFighters = 12;
 constexpr float kBesides = 10.0f;
 constexpr auto kSitAgain = std::chrono::seconds(90);
+// How long a trade can rest before a bot cancels it, and how long a bot
+// follows who asked it into a party.
+constexpr auto kPatience = std::chrono::seconds(60);
+constexpr auto kInCompany = std::chrono::minutes(10);
 
 // Of a bot that goes about. Meters.
 constexpr float kPrey = 16.0f;
@@ -198,6 +202,7 @@ Bot::Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
       random_(seed),
       udp_(udp),
       content_(content),
+      prices_(Prices(content.npcs)),
       side_(std::move(side)),
       crowd_(seed),
       escort_(seed),
@@ -331,6 +336,11 @@ void Bot::Receive(std::string_view bytes) {
       assist_.Hurt(std::chrono::steady_clock::now());
     }
   }
+  for (const protocol::Chat& line : world.chat()) {
+    if (std::string name = AsksToTrade(line); !name.empty()) {
+      trader_ = std::move(name);
+    }
+  }
   if (!joins_.empty()) {
     for (const protocol::Chat& line : world.chat()) {
       if (std::string guild = AsksToWar(line); !guild.empty()) {
@@ -370,6 +380,11 @@ void Bot::Receive(std::string_view bytes) {
   }
   if (world.has_party()) {
     party_ = world.party();
+    return;
+  }
+  if (world.has_trade()) {
+    trade_ = world.trade();
+    trading_until_ = std::chrono::steady_clock::now() + kPatience;
     return;
   }
   if (world.has_drops()) {
@@ -489,6 +504,10 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
+  if (AnswerPeople()) {
+    WanderIn(std::chrono::milliseconds(500));
+    return;
+  }
   if (escort_.flies()) {
     // Tick() steers. The crowd's places are out of date after the landing.
     crowd_.Leave();
@@ -539,6 +558,36 @@ void Bot::AnswerGuild() {
     *keys.mutable_guild() = *action;
     Send(keys);
   }
+}
+
+bool Bot::AnswerPeople() {
+  protocol::Input input;
+  if (!party_.invited_by().empty()) {
+    input.mutable_party()->set_accept(true);
+    if (stroll_ && following_.empty()) {
+      Follow(party_.invited_by(),
+             std::chrono::steady_clock::now() + kInCompany);
+    }
+    party_.clear_invited_by();
+    Send(input);
+    return false;
+  }
+  if (const std::string trader = std::exchange(trader_, {}); !trader.empty()) {
+    input.mutable_trade()->set_ask(trader);
+    Send(input);
+    return true;
+  }
+  if (trade_.partner().empty()) {
+    return false;
+  }
+  if (std::chrono::steady_clock::now() >= trading_until_) {
+    input.mutable_trade()->set_cancel(true);
+  } else if (std::optional<protocol::TradeAction> action =
+                 Barter(prices_, bag_, trade_)) {
+    *input.mutable_trade() = *std::move(action);
+  }
+  Send(input);
+  return true;
 }
 
 bool Bot::Charges(const Side& side) {
@@ -1122,10 +1171,10 @@ void Bot::Stroll() {
     }
     if (!lost_since_) {
       lost_since_ = now;
-      if (const Gate* gate =
-              GateTaken(static_cast<int>(land_), last_seen_.x, last_seen_.z,
-                        std::ranges::contains(party_.members(), followed_,
-                                              &protocol::PartyMember::id));
+      if (const Gate* gate = GateTaken(
+              static_cast<int>(land_), last_seen_.x, last_seen_.z,
+              delves_ && std::ranges::contains(party_.members(), followed_,
+                                               &protocol::PartyMember::id));
           gate != nullptr && followed_ != 0) {
         trip_ = GateTrip(*gate);
       }

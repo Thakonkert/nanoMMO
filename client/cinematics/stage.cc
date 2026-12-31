@@ -188,6 +188,10 @@ Spot Dashed(const Player& player, const DashRules& rules, float game) {
 
 int LandOf(const Shot& shot) { return LandNamed(shot.land()); }
 
+bool HasBattle(const Shot& shot) {
+  return shot.battle() || Lands()[LandOf(shot)].battle;
+}
+
 Terrain TerrainOf(const world::World& world, int land) {
   return Terrain(kWorldSeed + Lands()[land].seed, ShapeOf(world, land));
 }
@@ -563,7 +567,9 @@ protocol::World Stage::At(float game) {
   world.set_land(land);
   for (int i = 0; i < shot_.players_size(); ++i) {
     const Player& who = shot_.players(i);
-    Spot spot = Dashed(who, dash_, game);
+    const bool dead = who.dies() > 0.0f && game >= who.dies();
+    // The dead stay where they fell.
+    Spot spot = Dashed(who, dash_, dead ? who.dies() : game);
     protocol::Player* player = world.add_players();
     player->set_dashes(static_cast<uint32_t>(std::ranges::count_if(
         who.dashes(), [game](const Dash& dash) { return dash.at() <= game; })));
@@ -573,7 +579,7 @@ protocol::World Stage::At(float game) {
     player->set_level(level);
     // Same formula as the server's levels.
     player->set_max_health(100 + 20 * (level - 1));
-    player->set_health(player->max_health());
+    player->set_health(dead ? 0 : player->max_health());
     player->set_weapon(who.weapon());
     if (who.has_looks()) {
       *player->mutable_looks() = who.looks();
@@ -589,6 +595,16 @@ protocol::World Stage::At(float game) {
         }
       }
     };
+    const auto facing_rival = [&](uint32_t id) {
+      for (int rival = 0; rival < shot_.players_size(); ++rival) {
+        const Player& other = shot_.players(rival);
+        if (other.id() == id) {
+          const Vector2 at = PlayerAt(
+              rival, other.dies() > 0.0f ? std::min(game, other.dies()) : game);
+          spot.yaw = std::atan2(at.x - spot.at.x, at.y - spot.at.y);
+        }
+      }
+    };
     if (spot.motion == protocol::MOTION_IDLE && who.face() != 0) {
       facing(who.face());
     }
@@ -599,7 +615,7 @@ protocol::World Stage::At(float game) {
     }
     uint32_t casts = 0;
     for (const Cast& cast : who.casts()) {
-      if (cast.at() > game) {
+      if (cast.at() > game || (dead && cast.at() > who.dies())) {
         continue;
       }
       ++casts;
@@ -607,7 +623,9 @@ protocol::World Stage::At(float game) {
         spot.motion = protocol::MOTION_SKILL;
         player->set_skill(cast.skill());
         player->set_target(cast.target());
+        player->set_target_player(cast.target_player());
         facing(cast.target());
+        facing_rival(cast.target_player());
       }
     }
     casts += static_cast<uint32_t>(std::ranges::count_if(
@@ -621,7 +639,7 @@ protocol::World Stage::At(float game) {
     player->set_drawn_x(spot.at.x);
     player->set_drawn_z(spot.at.y);
     player->set_yaw(spot.yaw);
-    player->set_motion(spot.motion);
+    player->set_motion(dead ? protocol::MOTION_DEAD : spot.motion);
   }
   if (shot_.players_size() > 0) {
     world.set_you(shot_.players(0).id());

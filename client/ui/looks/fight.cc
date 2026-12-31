@@ -511,7 +511,7 @@ void DrawMember(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
         : face.share < kHurt ? kVermilion
                              : kChalk,
         name);
-  if (face.share < 1.0f && !dead) {
+  if (!dead) {
     const float y = at.y + Ui(3.0f) + Extent(font, size, name).y + Ui(2.0f);
     BloodMeter(draw, {at.x, y},
                {at.x + Ui(kMemberWide) - Ui(24.0f), y + Ui(9.0f)}, face.share,

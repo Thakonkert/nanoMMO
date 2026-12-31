@@ -100,7 +100,8 @@ docker build --target docs --output site .  # the docs site, which fails on a br
 
 C++ and platforms
 
-- GCC rejects designated initializers that are out of declaration order, while Clang gives a warning.
+- GCC rejects designated initializers that are out of declaration order. The build has Clang refuse them too
+  (`-Werror=reorder-init-list`).
 - `windows.h` defines macros such as `VOID` and `near`, which break enum values and variables with those names.
 - Compilers evaluate the arguments of a call in different orders. Calls with side effects go in separate statements.
 - `IdMap`, which holds the players and the monsters of a world, invalidates references when a unit is added or

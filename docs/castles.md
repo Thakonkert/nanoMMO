@@ -3,8 +3,8 @@
 A land can have a castle, which is a plan in the land's entry of [the world file](world.md) with its
 schema in `common/content/castle.proto`. `PlanOf` (`common/content/castle.h`) turns it into walls,
 doorways, floors and stairs, which the servers walk players through and the clients build their meshes
-from. Candlemere is the one land with a castle for now, a school on a crag over a lake, reached from
-the Meadows.
+from. Candlemere has one, a school on a crag over a lake, reached from the Meadows. The
+[Crypt](dungeons.md) is another, under the ground.
 
 ![The castle of Candlemere, at the end of its bridge](screens/castle.webp)
 
@@ -28,11 +28,12 @@ courts, up from 1 and down from -1.
 | Part | What it is |
 |---|---|
 | `crag` | The rock it stands on, whose top is leveled for the courts, with a cliff down into a lake. The terrain takes it from `CragOf` and puts outcrops on the cliff |
-| `wings` | Rectangles of rooms under a roof each, with floors, windows, buttresses, dormers and chimneys. A wing with a `hall` is one room up to its roof |
+| `wings` | Rectangles of rooms under a roof each, with floors, windows, buttresses, dormers and chimneys. A wing with a `hall` is one room up to its roof, whose ceiling can have a ribbed `vault` with bays of a chosen size, and one that is `wild` is a cave with a floor of rock |
 | `towers` | Round, under a cone or behind battlements, with a spiral stair along the wall between the storeys `from` and `to`. With `rooms` each storey has a floor inside the stair, and without them the stair turns round an open well with a rail |
 | `ramparts` | Thick walls with a walk along their tops |
 | `bridge` | From the land to the gate, on arches |
-| `doors` | Cut through the walls at a place and a storey, open, with wooden leaves or a portcullis |
+| `doors` | Cut through the walls at a place and a storey, open, with wooden leaves or a portcullis. One with an `after` is shut until that many [stages](dungeons.md#stages) are cleared |
+| `buried` | Puts the castle under the ground, where the client draws the rooms alone, without outer walls, roofs and the land around them |
 | `partitions`, `slabs`, `steps` | Walls between rooms, galleries and holes in floors, and straight flights |
 | `cloisters` | Lean-to roofs on arches along a court |
 | `fittings` | What stands in the rooms and the courts, one at a time or in rows and grids. Tables, beds, statues and the like block the way with the size they show. An `AUTOMATON` has the `name` of a clockwork figure ([Automatons](world.md#automatons)), such as the bard in the great court |
@@ -234,8 +235,12 @@ by less than the noise of the measurement.
 
 The camera looks for a clear way from the player's chest to where it wants to be (`Storeys::Clear`), and
 comes in at once to 20 cm short of the first wall, floor or roof on it. It goes back out over about a
-second once there's room (`FollowCamera::Update` in `client/render/camera.cc`). With the player's back to
-a wall it ends up in their head, and the player is left out of the picture from 1.1 m. A ceiling fades
+second once there's room (`FollowCamera::Update` in `client/render/camera.cc`). Where a wall would leave
+it less than 4 m, it first rises in steps of 4 degrees up to 58, and takes the lowest one with 4 m or the
+one with the most room (`FollowCamera::Indoors`). In the maze of the Crypt, whose corridors are 5 m wide
+under a ceiling of 5.4 m, that keeps it 3.4 m or more from a player in the middle of a corridor. With the
+player's back to a wall under a low roof it still ends up in their head, and the player is left out of the
+picture from 1.1 m. A ceiling fades
 out in some games instead, which shows a room from above and hides what makes it one.
 
 ## Tests

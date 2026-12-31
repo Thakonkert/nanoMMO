@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <optional>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@
 #include "client/ui/bag_window.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
+#include "common/protocol/messages.h"
 
 namespace nanommo {
 
@@ -49,12 +51,60 @@ protocol::TradeOffer OfferOf(const protocol::TradeSide& side) {
   return offer;
 }
 
-std::optional<protocol::TradeAction> TradeWindow::Build(
-    const protocol::Trade& trade) {
-  if (trade.partner().empty()) {
-    typing_ = false;
+const protocol::Chat* TradeAsk(const std::deque<protocol::Chat>& chat,
+                               int64_t now) {
+  constexpr int64_t kLife = 30;
+  for (auto line = chat.rbegin();
+       line != chat.rend() && now - line->at() < kLife; ++line) {
+    if (!AsksToTrade(*line).empty()) {
+      return &*line;
+    }
+  }
+  return nullptr;
+}
+
+std::optional<protocol::TradeAction> TradeWindow::BuildQuestion(
+    const std::deque<protocol::Chat>& chat, int64_t now) {
+  const protocol::Chat* ask = TradeAsk(chat, now);
+  if (ask == nullptr || ask->at() <= answered_) {
     return std::nullopt;
   }
+  const std::string name = AsksToTrade(*ask);
+  const ImVec2 display = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.3f},
+                          ImGuiCond_Always, {0.5f, 0.5f});
+  bool open = true;
+  std::optional<protocol::TradeAction> action;
+  BeginPanel("Trade?", &open,
+             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                 ImGuiWindowFlags_NoSavedSettings);
+  ImGui::TextUnformatted(
+      absl::Substitute(Tr("$0 asks to trade."), name).c_str());
+  ImGui::Spacing();
+  if (GameButton("Trade", Ui(150.0f), true)) {
+    action.emplace().set_ask(name);
+    open = false;
+  }
+  ImGui::SameLine();
+  if (GameButton("Not now", Ui(150.0f))) {
+    open = false;
+  }
+  EndPanel();
+  if (!open) {
+    answered_ = ask->at();
+  }
+  return action;
+}
+
+std::optional<protocol::TradeAction> TradeWindow::Build(
+    const protocol::Trade& trade, const std::deque<protocol::Chat>& chat,
+    int64_t now) {
+  if (trade.partner().empty()) {
+    typing_ = false;
+    return BuildQuestion(chat, now);
+  }
+  // A request that this trade came from is answered.
+  answered_ = std::max(answered_, now);
   const protocol::TradeSide& yours = trade.yours();
   const protocol::TradeSide& theirs = trade.theirs();
   const char* partner = trade.partner().c_str();

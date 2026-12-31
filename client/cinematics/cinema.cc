@@ -64,8 +64,9 @@ cinema::ShotView& Cinema::Open(int shot) {
     animator_.emplace(*content_);
   }
   animator_->Forget();
-  animator_->set_battle(
-      Lands()[cinema::LandOf(reel_.cinematic().shots(shot))].battle);
+  const bool battle = cinema::HasBattle(reel_.cinematic().shots(shot));
+  animator_->set_battle(battle);
+  renderer_.set_battle(battle);
   renderer_.set_arrivals(false);
   shot_ = shot;
   return view_.emplace(reel_.cinematic().shots(shot), *content_,

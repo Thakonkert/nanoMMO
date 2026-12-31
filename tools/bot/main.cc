@@ -659,10 +659,18 @@ class Swarm {
       return;
     }
     const auto now = std::chrono::steady_clock::now();
-    if (std::ranges::any_of(bots_, [this](const auto& bot) {
-          return bot->connected() && bot->Sees(streamer_);
-        })) {
-      seen_ = now;
+    std::optional<int> seen_in;
+    std::size_t delvers = 0;
+    for (std::size_t i = 0; i < bots_.size(); ++i) {
+      nanommo::Bot& bot = *bots_[i];
+      if (bot.connected() && bot.Sees(streamer_)) {
+        seen_in = static_cast<int>(bot.land());
+        seen_ = now;
+      }
+      // The viewers' characters come first in the list.
+      bot.set_delves(i > 0 && bot.connected() && !bot.marches() &&
+                     delvers < nanommo::kMostDelvers);
+      delvers += bot.delves() ? 1 : 0;
     }
     const bool away = now - seen_ >= kAwayAfter;
     for (std::size_t i = 1; i < bots_.size(); ++i) {
@@ -680,6 +688,18 @@ class Swarm {
         } else {
           to = bot.land() != 0 ? InTown() : "";
           summon = !to.empty();
+        }
+      } else if (summon) {
+        switch (nanommo::RejoinsAt(bot.delves(), seen_in)) {
+          case nanommo::Rejoins::kPlayer:
+            break;
+          case nanommo::Rejoins::kTown:
+            to = bot.land() != 0 ? InTown() : "";
+            summon = !to.empty();
+            break;
+          case nanommo::Rejoins::kWaits:
+            summon = false;
+            break;
         }
       }
       const std::size_t guild = guilds_.empty() ? 0 : GuildOf(i);

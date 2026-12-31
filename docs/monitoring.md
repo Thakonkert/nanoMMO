@@ -182,6 +182,11 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   moves to another place in the lines after 3 s, and charge at the same moment, for 31 of each 40
   seconds by the clock. Enemies outside the field let each other pass, since both guilds return to life
   in the square.
+- A bot takes a trade from anyone who asks within reach, and gives the stack of its bag that is worth the
+  most without being worth more than what it gets, by the prices of the merchants (`Barter`,
+  `tools/bot/barter.h`). It stands still meanwhile and cancels after 60 s without a change. An invitation to a
+  party is accepted too, and a bot that follows nobody goes with who invited it for 10 minutes. A duel is
+  accepted at the next step of its stroll.
 - The bots of the town join a faction battle through their herald from three minutes before its fight
   (`Calls` in `tools/bot/campus.h`), and fight there like the bots of `campus`.
 - While the player fights a monster, the followers fight too, with their swing and, one look in four,
@@ -214,6 +219,8 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   player with `/side` as they come in. It summons a follower to their side with `/summon` once the
   follower has lost sight of them for 5 s while alive and out of a hunt, a duel or a turn elsewhere,
   at most once in 20 s per character, which fetches it from another land as well (`Swarm::Gather`).
+  Nine go along into a dungeon (`kMostDelvers`, `tools/bot/follow.h`), the viewers' characters first. The
+  others wait until a bot sees the player outside, or go back to the town.
   Once the player has been out of everybody's sight for a minute, as after a logout, the keeper
   summons those in other lands back to the town, and one character looks for the player every 20 s.
 - With `NANOMMO_TOWN_GUILD` set, the keeper founds a guild of that name and leads it, then asks the

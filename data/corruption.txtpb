@@ -24,15 +24,3 @@ grounds {
   hurts_ms: 1000
   fog: 0.35
 }
-# The halls are narrow.
-grounds {
-  lands: "Crypt"
-  most: 1
-  radius { least: 4 most: 5.5 }
-  rests_s { least: 90 most: 300 }
-  rises_s: 9
-  stays_s { least: 90 most: 200 }
-  clear { roads: 2 gates: 12 buildings: 4 spawns: 8 }
-  hurts: 0.07
-  hurts_ms: 1000
-}

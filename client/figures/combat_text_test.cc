@@ -66,7 +66,6 @@ TEST(CombatText, WeighsAHitAgainstYourUsualOnes) {
 
 TEST(CombatText, LandsLargeSettlesAndThenRises) {
   nanommo::Popup hurt{.text = "-20"};
-  EXPECT_FALSE(nanommo::YourHit(hurt));
   EXPECT_NEAR(nanommo::PoseOf(hurt).scale, 1.25f, 0.001f);
   hurt.age = 0.18f;
   EXPECT_NEAR(nanommo::PoseOf(hurt).scale, 1.0f, 0.01f);
@@ -77,19 +76,31 @@ TEST(CombatText, LandsLargeSettlesAndThenRises) {
   EXPECT_LT(nanommo::PoseOf(hurt).shown, 0.1f);
 }
 
-TEST(CombatText, TellsYourHitsOnMonstersFromTheRest) {
+TEST(CombatText, TellsYourHitsOnMonstersAndPlayersFromTheRest) {
   nanommo::CombatText text;
   text.Add(Happened(nanommo::protocol::EVENT_HIT, 1, 15, 7), 1);
   text.Add(Happened(nanommo::protocol::EVENT_HIT, 2, 15, 7), 1);
   text.Add(Happened(nanommo::protocol::EVENT_HURT, 1, 15), 1);
-  ASSERT_EQ(text.popups().size(), 3u);
-  EXPECT_TRUE(nanommo::YourHit(text.popups()[0]));
-  EXPECT_FALSE(nanommo::YourHit(text.popups()[1]));
-  EXPECT_FALSE(nanommo::YourHit(text.popups()[2]));
+  nanommo::protocol::Event rival =
+      Happened(nanommo::protocol::EVENT_HURT, 7, 20);
+  rival.set_striker(1);
+  text.Add(rival, 1);
+  rival.set_striker(2);
+  text.Add(rival, 1);
+  ASSERT_EQ(text.popups().size(), 5u);
+  EXPECT_TRUE(text.popups()[0].hit);
+  EXPECT_FALSE(text.popups()[1].hit);
+  EXPECT_FALSE(text.popups()[2].hit);
+  EXPECT_TRUE(text.popups()[3].hit);
+  EXPECT_EQ(text.popups()[3].text, "20");
+  EXPECT_EQ(text.popups()[3].unit, 7u);
+  EXPECT_FALSE(text.popups()[3].monster);
+  EXPECT_FALSE(text.popups()[4].hit);
+  EXPECT_EQ(text.popups()[4].text, "-20");
 }
 
 TEST(CombatText, LandsYourHitAndLetsItRiseUntilItIsGone) {
-  nanommo::Popup hit{.text = "20", .monster = true};
+  nanommo::Popup hit{.text = "20", .monster = true, .hit = true};
   EXPECT_NEAR(nanommo::PoseOf(hit).scale, 1.5f, 0.001f);
   EXPECT_EQ(nanommo::PoseOf(hit).rise, 0.0f);
   hit.age = 0.13f;

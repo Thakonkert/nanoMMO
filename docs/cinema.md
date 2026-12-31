@@ -39,6 +39,7 @@ a land, a length and a camera.
 | `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
 | `patches` | corrupted ground, with a place, a `radius`, `fog` for loose cubes over it, and the times `spreads_at` and `spread_at` between which it grows |
 | `fireworks` | shells of a `kind` from `data/fireworks.txtpb`, by the game time at which they burst (`bursts`) and the place, with an optional launch place (`from`), `size`, `colors` by layer and `yaw` for the side a drawing shows, which is toward the camera without it |
+| `battle` | players of different factions fight each other in the uniforms of Campus Martius, in a land of any kind |
 | `lobby` | the hall in which a faction waits for a battle in Campus Martius, with the flags of `lobby_faction` |
 
 - A `sky` can set a time of day and weather as the server sends them (see
@@ -73,6 +74,8 @@ hands the client's animator the world as the server would send it.
 - Players walk or run at the server's speeds and cast skills at given times. A blow lands at the
   skill's `hit_ms` with the server's reach, arc and push, felling monsters in reach at their last hit
   and knocking them back.
+- A cast with a `target_player` turns the player to that rival. In a `battle` the blow shows on the rival, who takes no
+  damage from it. A player falls at the game time in `dies` and stays there, and later casts of theirs are left out.
 - A leg with an `up` goes through the air, where a mount with wings opens them, and `speed` sets its m/s.
 - `gestures` play emotes by their id in `emotes.txtpb`, for `lasts` seconds or until the next leg or gesture.
 - `corrupted` gives a monster the cells and the glow of a [corrupted one](monsters.md#corrupted-monsters).

@@ -194,6 +194,7 @@ TEST(Duels, DuelistsHitEachOther) {
   for (const nanommo::Event& event : world.TakeEvents()) {
     if (event.kind == nanommo::Event::Kind::kHurt) {
       EXPECT_EQ(event.amount, 15u);
+      EXPECT_EQ(event.striker, event.player_id == 1 ? 2u : 1u);
       ++hurt;
     }
   }

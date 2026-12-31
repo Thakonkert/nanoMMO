@@ -358,7 +358,10 @@ class Frost {
                    .tall = 0.95f * wide + 0.02f * tip};
       }
       AddRelief(canvas_.pieces, line, IceSection(color, deep),
-                {.glow = 0.12f + 0.4f * gleam, .gloss = 0.6f, .left = left});
+                {.glow = 0.12f + 0.4f * gleam,
+                 .gloss = 0.6f,
+                 .left = left,
+                 .clear = 0.55f});
       if (front < 1.0f) {
         // The end that grows shines.
         const Vector3 at = Laid(Vector2Scale(way, front * m_.fx.size()), 0.14f);
@@ -402,16 +405,16 @@ class Frost {
                .side = side,
                .wide = 0.0f,
                .tall = 0.0f}};
-          AddRelief(canvas_.pieces, line, IceSection(color, deep),
-                    {.glow = 0.1f, .gloss = 0.5f, .left = left});
+          AddRelief(
+              canvas_.pieces, line, IceSection(color, deep),
+              {.glow = 0.1f, .gloss = 0.5f, .left = left, .clear = 0.55f});
         }
       }
     }
   }
 
-  /// Plates of ice between the arms, broken off along the edge of the hexagon.
+  /// Plates of ice between the arms, which end in a broken line.
   void DrawRime(Color color, Color deep, float left) const {
-    constexpr int kSteps = 6;
     const auto corner = [&](int k, int a, int b) {
       const float along = static_cast<float>(a) / kSteps;
       const float aside = static_cast<float>(b) / kSteps;
@@ -421,10 +424,7 @@ class Frost {
                               grown_[(k + 1) % kArms] - aside - 1.75f * along),
               0.0f, 1.0f) *
           left;
-      const Vector2 off =
-          Vector2Scale(Vector2Add(Vector2Scale(Way(k), along),
-                                  Vector2Scale(Way(k + 1), aside)),
-                       m_.fx.size());
+      const Vector2 off = Off(k, a, b);
       // Level along the arms, where the next sector meets it.
       const float rises =
           a == 0 || b == 0
@@ -440,10 +440,14 @@ class Frost {
       }
       const Color tone =
           ColorLerp(deep, color, 0.3f + 0.4f * m_.Random(which, 91));
+      // The ground shows through, and some plates have a crack along a side.
       const auto finish = [](const Plate& one) {
-        return Finish{.glow = 0.05f, .gloss = 0.75f, .left = one.there};
+        return Finish{
+            .glow = 0.05f, .gloss = 0.75f, .left = one.there, .clear = 0.62f};
       };
-      canvas_.pieces.Add({a.at, b.at, c.at}, {tone, tone, tone},
+      const bool cracked = m_.Random(which, 94) < 0.45f;
+      const Color line = cracked ? Fade(tone, 0.0f) : tone;
+      canvas_.pieces.Add({a.at, b.at, c.at}, {line, line, tone},
                          {finish(a), finish(b), finish(c)});
     };
     for (int k = 0; k < kArms; ++k) {
@@ -465,38 +469,51 @@ class Frost {
  private:
   /// In meters, how far the ice is over the ground.
   static constexpr float kBase = 0.05f;
+  /// Plates along an arm.
+  static constexpr int kSteps = 6;
 
   struct Plate {
     Vector3 at;
     float there = 0.0f;
   };
 
-  // The thick edge from one corner of the hexagon to the next.
+  // A corner of the plates of a sector, `a` steps along its first arm and `b`
+  // along the next. The outer ones between the arms jut out and fall back by
+  // turns.
+  Vector2 Off(int k, int a, int b) const {
+    const Vector2 even = Vector2Scale(
+        Vector2Add(Vector2Scale(Way(k), static_cast<float>(a)),
+                   Vector2Scale(Way(k + 1), static_cast<float>(b))),
+        m_.fx.size() / kSteps);
+    if (a == 0 || b == 0 || a + b < kSteps) {
+      return even;
+    }
+    const float dice = m_.Random(static_cast<uint32_t>(k * 16 + b), 93);
+    return Vector2Scale(even,
+                        b % 2 == 0 ? 1.0f + 0.3f * dice : 0.94f - 0.26f * dice);
+  }
+
+  // The thick edge from the end of one arm to the next.
   void DrawRim(int k, Color color, Color deep, float left) const {
-    constexpr int kParts = 7;
     const float reach = m_.fx.size();
     const Vector2 out = Vector2Normalize(Vector2Add(Way(k), Way(k + 1)));
-    std::array<Station, kParts + 1> line;
+    std::array<Station, kSteps + 1> line;
     float most = 0.0f;
-    for (int j = 0; j <= kParts; ++j) {
-      const float aside = static_cast<float>(j) / kParts;
+    for (int j = 0; j <= kSteps; ++j) {
+      const float aside = static_cast<float>(j) / kSteps;
       const float along = 1.0f - aside;
       const float there = std::clamp(
           3.0f * std::max(grown_[k] - along - 1.75f * aside,
                           grown_[(k + 1) % kArms] - aside - 1.75f * along),
           0.0f, 1.0f);
       most = std::max(most, there);
-      const Vector2 off =
-          Vector2Scale(Vector2Add(Vector2Scale(Way(k), along),
-                                  Vector2Scale(Way(k + 1), aside)),
-                       reach);
-      const bool ends = j == 0 || j == kParts;
+      const bool ends = j == 0 || j == kSteps;
       const float rough = m_.Random(static_cast<uint32_t>(k * 16 + j), 92);
       line[j] = {
-          .at = Laid(off, 0.0f),
+          .at = Laid(Off(k, kSteps - j, j), 0.0f),
           .side = {out.x, 0.0f, out.y},
           .wide = reach * (0.02f + (ends ? 0.0f : 0.012f * rough)) * there,
-          .tall = (ends ? 0.1f : 0.1f + 0.09f * rough) * there};
+          .tall = (ends ? 0.06f : 0.05f + 0.09f * rough) * there};
     }
     if (most <= 0.0f) {
       return;
@@ -507,7 +524,7 @@ class Frost {
         {-0.5f, 1.0f, ColorLerp(deep, color, 0.55f)},
         {-1.6f, 0.4f}};
     AddRelief(canvas_.pieces, line, section,
-              {.glow = 0.08f, .gloss = 0.8f, .left = left});
+              {.glow = 0.08f, .gloss = 0.8f, .left = left, .clear = 0.5f});
   }
 
   Vector2 Way(int arm) const {
@@ -631,7 +648,7 @@ void DrawShards(const Moment& m, Canvas& canvas, const Standing& crystal,
       continue;
     }
     canvas.pieces.Add(
-        Pieces::Shape::kCrystal,
+        Pieces::Shape::kShard,
         Laid(at, Vector3RotateByAxisAngle(crystal.across, axis, spin),
              Vector3RotateByAxisAngle(crystal.up, axis, spin),
              {small * 0.8f * crystal.wide,
@@ -710,17 +727,17 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
       }
       const float crumbles =
           std::clamp(1.7f * gone - 0.7f * (1.0f - far), 0.0f, 1.0f);
-      const float tall = (twig.depth == 0   ? std::lerp(1.35f, 0.5f, far)
-                          : twig.depth == 1 ? 0.62f
-                                            : 0.3f) *
-                         (0.75f + 0.5f * m.Random(one, 2)) *
+      const float tall = (twig.depth == 0   ? std::lerp(1.6f, 0.7f, far)
+                          : twig.depth == 1 ? 0.72f
+                                            : 0.36f) *
+                         (0.6f + 1.25f * m.Random(one, 2) * m.Random(one, 2)) *
                          std::sqrt(reach / 4.0f) *
                          Overshoot(std::min(t / 0.15f, 1.0f));
-      const float wide = (twig.depth == 2 ? 0.12f : 0.16f + 0.1f * tall) *
+      const float wide = (twig.depth == 2 ? 0.09f : 0.16f + 0.1f * tall) *
                          (0.8f + 0.5f * m.Random(one, 3));
       const Vector2 out = Vector2Normalize(at);
-      const float lean = 0.25f + 0.35f * m.Random(one, 4);
-      const float aside = 0.5f * (m.Random(one, 5) - 0.5f);
+      const float lean = 0.1f + 0.75f * m.Random(one, 4);
+      const float aside = 0.8f * (m.Random(one, 5) - 0.5f);
       const Vector3 way = Vector3Normalize(
           {lean * out.x - aside * out.y, 1.0f, lean * out.y + aside * out.x});
       const Vector3 turned = Vector3Normalize(
@@ -741,12 +758,13 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
                    one, shards, broken);
         continue;
       }
-      canvas.pieces.Add(Pieces::Shape::kCrystal,
-                        Laid(foot, turned, way, {wide, tall, wide}), deep, pale,
-                        {.glow = 0.1f + 0.3f * gleam,
-                         .gloss = 1.0f,
-                         .left = m.fx.count() > 0 ? 1.0f : 1.0f - crumbles,
-                         .clear = 1.0f});
+      canvas.pieces.Add(
+          twig.depth == 2 ? Pieces::Shape::kIcicle : Pieces::Shape::kCrystal,
+          Laid(foot, turned, way, {wide, tall, wide}), deep, pale,
+          {.glow = 0.1f + 0.3f * gleam,
+           .gloss = 1.0f,
+           .left = m.fx.count() > 0 ? 1.0f : 1.0f - crumbles,
+           .clear = 1.0f});
     }
   }
 }

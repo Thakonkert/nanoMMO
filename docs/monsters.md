@@ -24,6 +24,8 @@ the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders
 | Crypt Skeleton | 3 | 120 | 150 | 11 | 0.9 s, 0.65 s | 1.2 m | 5 m | 6 m | 2 m | 6–14 |
 | Bone Colossus | 10 | 6000 | 800 | 18 | 1.6 s, 1.0 s | 3 m | 8 m | 20 m | 2 m | 40–90 |
 | Spider | 1 | 40 | 40 | 4 | 0.9 s, 0.6 s | 1.6 m | 3 m | 4 m | 4 m | 1–4 |
+| Bell Ringer | 7 | 1500 | 900 | 22 | 2.2 s, 1.375 s | 3.2 m | 11 m | 15 m | 2 m | 40–80 |
+| Buried King | 9 | 3000 | 2400 | 28 | 2.0 s, 1.25 s | 3.8 m | 13 m | 30 m | 1 m | 120–220 |
 | Brood Mother | 10 | 4000 | 600 | 16 | 1.4 s, 0.9 s | 3.5 m | 8 m | 20 m | 2 m | 30–70 |
 | Wild Griffin | 5 | 340 | 260 | 19 | 1.4 s, 0.76 s | 2.4 m | 6 m | 12 m | 9 m | 20–45 |
 
@@ -38,7 +40,7 @@ monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places th
 |---|---|---|
 | Meadows | the Brood Mother, and 9 Wild Griffins and 6 Grove Stags on the [floating islands](island.md#floating-islands) | 58 of Spiders, 23 of Wildcats, 19 of Grove Stags, 19 of Tusked Boars, 16 of Wild Horses, 14 of Blade Mantises, 12 of Mossback Tortoises, 6 of Woolly Mammoths |
 | Ashlands | 3 Ash Skeletons round the middle, the Bone Colossus | 56 of Ash Skeletons, 28 of Skeletons, 16 of Cinder Scorpions, 16 of Ember Salamanders, 14 of Magma Beetles, 14 of Ash Raptors, 12 of Ash Drakes |
-| Crypt | | 36 of Crypt Skeletons, 16 of Bone Hounds, 16 of Plague Rats, 14 of Grave Spiders, 12 of Tomb Centipedes |
+| Crypt | 32 Crypt Skeletons, 15 Plague Rats, 9 Grave Spiders, 8 Tomb Centipedes and 7 Bone Hounds in the [rooms](dungeons.md#the-crypt), the Bell Ringer and the Buried King | |
 | Candlemere | 8 Living Armors and 6 Sleepless Scholars in the castle | |
 
 Skeletons live in the Ashlands, the Crypt and Candlemere, while the Meadows are left to animals and spiders,
@@ -57,8 +59,7 @@ the creatures in camps, 26 m from its home and a reach of 1.8 m, which leaves a 
 gate out of reach of them all, while their wandering ends 12 m from home or sooner.
 
 The counts in the table are what a kind asks for, and a land holds as many camps as it has room for. The
-Meadows place 121 of their 167 on world seed 1 and 118 on seed 2, while the Ashlands place all 156 and
-the Crypt all 94 on both.
+Meadows place 121 of their 167 on world seed 1 and 118 on seed 2, while the Ashlands place all 156 on both.
 
 In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
 Sleepless Scholars in the cellar, a study and the top of the great tower. Both have the skeleton's body in
@@ -280,7 +281,7 @@ Bone Storm first.
   (`kBossBarReach`), with health, phase marks and the current phase, which worlds send as
   `Monster.phase`. Beside another target, its row stands under the target's in one panel, with bars of
   the same width. The mouse box of a monster scales with the height of its kind.
-- The bots go for a boss within 60 m (`kJoinTheFight` in `tools/bot/quests.h`), as the Colossus is
+- The bots go for a boss within 60 m (`kJoinTheFight` in `tools/bot/quests.h`, 12 m in a dungeon), as the Colossus is
   of the middle of the Ashlands, before other goals, and back to it after a skill they run out of
   and after dying, which brings the bots of a world to it together.
 

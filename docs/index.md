@@ -50,6 +50,8 @@ paths:
         page: checks.md
       - label: Ask on Discord
         url: https://discord.gg/VN4FYCXth5
+      - label: Ask on Reddit
+        url: https://www.reddit.com/r/nanoMMO/
   - title: I want to run a server
     summary: Start a world locally, then learn how to deploy and monitor it.
     links:

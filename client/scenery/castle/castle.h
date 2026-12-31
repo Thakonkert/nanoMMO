@@ -42,6 +42,8 @@ class Castle {
 
   /// The world's own with masonry.glsl, for the light and the fog.
   Shader shader() const { return shader_; }
+  /// For pieces that move in it.
+  const Material& material() const { return material_; }
 
   /// The parts that `shown` takes, with their details within `fine` meters.
   /// Shadows leave the flat ones out.

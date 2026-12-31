@@ -42,6 +42,11 @@ Scene::Scene(uint32_t seed, Tiles tiles, std::shared_ptr<const Content> content)
       content_(std::move(content)),
       random_(seed) {}
 
+void Scene::Change(Tiles tiles) {
+  tiles_ = std::move(tiles);
+  ground_ = WorldGround(std::span(*tiles_));
+}
+
 bool Scene::Reaches(Position from, Position to, float reach) const {
   return DistanceBetween(ground_.At(from).Within(from),
                          ground_.At(to).Within(to)) <= reach &&

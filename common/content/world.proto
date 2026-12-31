@@ -3,6 +3,7 @@ syntax = "proto3";
 package nanommo.world;
 
 import "common/content/castle.proto";
+import "common/content/dungeon.proto";
 import "common/content/factions.proto";
 
 // Lengths are in meters and colors 0xRRGGBBAA, unless noted.
@@ -707,6 +708,9 @@ message Gate {
     Ruin ruin = 6;
     Banners banners = 7;
   }
+  // Degrees clockwise from north that a player who arrives here looks. Defaults
+  // to the way out of the crossing, or to where they looked before.
+  optional float facing = 8;
 }
 
 // Columns, some with molten tops.
@@ -1171,6 +1175,8 @@ message Land {
   // Of a dungeon. Seconds from the first player who goes in until it closes and
   // puts everyone out at its gate. 0 for a dungeon that stays open.
   uint32 open_s = 64;
+  // Of a dungeon with a castle, in order.
+  repeated dungeon.Stage stages = 66;
 }
 
 // Same values as protocol.Weather.

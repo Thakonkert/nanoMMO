@@ -1005,7 +1005,7 @@ TEST(Content, ReadsTheCatsRig) {
   ASSERT_EQ(eight.size(), 8u);
   EXPECT_EQ(eight[7].hip(), "RightLeg4");
   EXPECT_GT(eight[7].bend().y(), 0.0f);
-  for (const std::string land : {"Meadows", "Ashlands", "Crypt"}) {
+  for (const std::string land : {"Meadows", "Ashlands"}) {
     EXPECT_TRUE(std::ranges::any_of(
         content.monsters.camps,
         [&](const nanommo::monsters::Camps& camp) {
@@ -1471,10 +1471,17 @@ TEST(Content, RefusesMonstersThatDontAddUp) {
   EXPECT_FALSE(nanommo::ParseMonsters("kinds { id: 1 } "
                                       "spawns { kind: 2 land: \"Meadows\" }")
                    .ok());
-  EXPECT_FALSE(
-      nanommo::ParseMonsters("kinds { id: 1 fight { leash: 6 } } "
-                             "spawns { kind: 1 land: \"Meadows\" x: 5 }")
-          .ok());
+
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::monsters::Spawn home;
+  home.set_kind(1);
+  home.set_land("Meadows");
+  home.set_x(5.0f);
+  content.monsters.kinds.at(1).mutable_fight()->set_leash(6.0f);
+  content.monsters.spawns.push_back(home);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Skeleton at 5, 0 could chase players in the middle of the "
+            "Meadows");
 }
 
 TEST(Content, RefusesBodiesThatDontAddUp) {
@@ -1644,7 +1651,7 @@ TEST(Content, StandsTheBossesOnOpenGround) {
       }
     }
   }
-  EXPECT_EQ(bosses, 2);
+  EXPECT_EQ(bosses, 4);
 }
 
 TEST(Content, KeepsSkeletonsOutOfTheMeadows) {

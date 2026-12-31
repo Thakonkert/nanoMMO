@@ -64,6 +64,17 @@ const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
   });
 }
 
+const Figure* PickPlayer(const std::vector<Figure>& figures, const Ray& ray,
+                         Vector3 you) {
+  constexpr float kFar = 30.0f;
+  return Pick(figures, ray, [you](const Figure& figure) {
+    return !figure.you && !figure.monster && !figure.npc &&
+           !figure.name.empty() &&
+           std::hypot(figure.position.x - you.x, figure.position.z - you.z) <=
+               kFar;
+  });
+}
+
 bool Ours(const Figure& figure, uint32_t rival_of) {
   return figure.monster && rival_of != 0 && figure.faction == rival_of;
 }

@@ -107,3 +107,14 @@ TEST(Messages, NameTheGuildThatAsksForAWar) {
   line.mutable_message()->set_text("$0 and $1 are at war, for $2 minutes.");
   EXPECT_EQ(nanommo::AsksToWar(line), "");
 }
+
+TEST(Messages, NameThePlayerWhoAsksForATrade) {
+  nanommo::protocol::Chat line;
+  EXPECT_EQ(nanommo::AsksToTrade(line), "");
+  line.mutable_message()->set_text(
+      "$0 asks to trade. Type /trade $0 to say yes.");
+  line.mutable_message()->add_args()->set_name("Ada");
+  EXPECT_EQ(nanommo::AsksToTrade(line), "Ada");
+  line.mutable_message()->set_text("You asked $0 to trade.");
+  EXPECT_EQ(nanommo::AsksToTrade(line), "");
+}

@@ -25,6 +25,7 @@
 #include "client/ui/menu.h"
 #include "client/ui/merchant_window.h"
 #include "client/ui/party_window.h"
+#include "client/ui/person_menu.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/settings.h"
 #include "client/ui/skill_creator.h"
@@ -55,6 +56,9 @@ struct Windows {
   /// Leaves out quests, unless the NPC has only those.
   void OpenTrade(const Figure& npc);
 
+  /// Opens the menu on another player.
+  void Meet(const Figure& player);
+
   /// NPC whose window is open, or 0.
   uint32_t TalksTo() const;
 
@@ -75,6 +79,8 @@ struct Windows {
                          bool* reset_hotbar, Hotbar& hotbar,
                          const Input& input);
 
+  void BuildPersonMenu(Link& connection, const protocol::Input& sent);
+
   void BuildMeetings(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures);
 
@@ -88,6 +94,7 @@ struct Windows {
   DuelWindow duel;
   PartyWindow party;
   ChatWindow chat;
+  PersonMenu person;
   TalkWindow talk;
   TrainerWindow trainer;
   MerchantWindow merchant;

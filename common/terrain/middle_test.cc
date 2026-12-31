@@ -180,7 +180,8 @@ TEST_P(MiddleTest, HasTheSameFloorsAndTops) {
       floors += storey != 0 ? 1 : 0;
     }
   });
-  EXPECT_EQ(floors > 0, home_.storeys() != nullptr);
+  EXPECT_EQ(floors > 0,
+            home_.storeys() != nullptr && !Lands()[GetParam()].dungeon);
 }
 
 TEST_P(MiddleTest, HasTheSameSkyIslands) {

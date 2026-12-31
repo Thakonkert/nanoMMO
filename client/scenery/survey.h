@@ -65,6 +65,8 @@ class Survey {
   void Around(float x, float z, float reach, const Visit& visit);
   static bool Nearer(uint8_t& kept, float meters);
   void Take(float x, float z, float reach);
+  // What isn't open rock floor in a castle that lies buried.
+  void TakeRooms(const castle::Castle& castle, Place middle);
 
   Place corner_;
   int side_ = 0;

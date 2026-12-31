@@ -9,6 +9,8 @@
 
 #include "client/platform/touch.h"
 #include "common/content/content.h"
+#include "common/content/dungeon.pb.h"
+#include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -41,8 +43,12 @@ void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
 /// Hours, minutes and seconds, as 00:18:42.
 std::string HoursLeft(uint32_t seconds);
 
-/// `land` is the name of the dungeon in the content.
-void DrawDungeonBoard(const protocol::Dungeon& dungeon, const std::string& land,
+/// How far a stage of a dungeon is, as "2 / 4", or empty for a single step.
+std::string ProgressOf(const dungeon::Stage& stage,
+                       const protocol::Dungeon& dungeon);
+
+/// The time left, and the goal of the current stage.
+void DrawDungeonBoard(const protocol::Dungeon& dungeon, const world::Land& land,
                       const Box& place);
 
 }  // namespace nanommo
