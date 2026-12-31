@@ -43,6 +43,9 @@ void GameMasters::Act(uint32_t id, const protocol::Input& input) {
   if (input.has_side()) {
     SideWith(id, input.side());
   }
+  if (!input.start_over().empty()) {
+    StartOver(id, input.start_over());
+  }
   if (input.vanish()) {
     copies_.WorldOf(id)->Vanish(id);
   }
@@ -142,6 +145,21 @@ void GameMasters::SideWith(uint32_t id, const protocol::Side& side) {
   clients_.Notify(
       id, Msg("You've sworn $0 to $1.", Name(sided_name), Of(faction->second)));
   LOG(INFO) << sided_name << " joined faction " << theirs;
+}
+
+void GameMasters::StartOver(uint32_t id, const std::string& name) {
+  const uint32_t whose = copies_.PlayerNamed(name);
+  if (whose == 0) {
+    clients_.Refuse(
+        id, Msg("Nobody of that name is playing in $0 now.", Name(world_)));
+    return;
+  }
+  World& land = *copies_.WorldOf(whose);
+  land.quests().StartOver(whose);
+  const std::string& whose_name = land.players().at(whose).name;
+  clients_.Notify(id, Msg("The quests of $0 start over.", Name(whose_name)));
+  LOG(INFO) << copies_.PlayerOf(id).name << " started the quests of "
+            << whose_name << " over";
 }
 
 void GameMasters::CallBattle(uint32_t id, uint32_t minutes,

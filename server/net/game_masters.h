@@ -43,6 +43,7 @@ class GameMasters {
   void Teleport(uint32_t id, const protocol::Position& to);
   void Summon(uint32_t id, const protocol::Summon& summon);
   void SideWith(uint32_t id, const protocol::Side& side);
+  void StartOver(uint32_t id, const std::string& name);
   /// minutes of 0 takes the duration from the content.
   void CallBattle(uint32_t id, uint32_t minutes, std::optional<uint32_t> lobby);
   void GiveItem(uint32_t id, const protocol::Give& give);

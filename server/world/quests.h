@@ -34,6 +34,10 @@ class Quests {
   /// NotFound if the player isn't on it.
   absl::Status GiveUp(uint32_t id, uint32_t quest);
 
+  /// Forgets the quests, done or not, with the flags that they set, and gives
+  /// those with `starts` again. The prizes stay.
+  void StartOver(uint32_t id);
+
   /// Counts a kill for the quests that ask for it.
   void Count(uint32_t id, Player& player, const Monster& monster);
 

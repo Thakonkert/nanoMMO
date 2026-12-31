@@ -270,6 +270,24 @@ absl::Status Quests::GiveUp(uint32_t id, uint32_t quest) {
   return absl::OkStatus();
 }
 
+void Quests::StartOver(uint32_t id) {
+  const auto found = scene_.players().find(id);
+  if (found == scene_.players().end()) {
+    return;
+  }
+  Player& player = found->second;
+  for (const auto& [quest, each] : scene_.content().quests) {
+    player.flags.erase(absl::StrCat("offered_", quest));
+    for (const std::string& flag : each.sets()) {
+      player.flags.erase(flag);
+    }
+  }
+  player.quests.clear();
+  player.quests_done.clear();
+  ++player.quests_revision;
+  GiveStarting(id, player);
+}
+
 void Quests::Count(uint32_t id, Player& player, const Monster& monster) {
   const auto kind = scene_.content().monsters.kinds.find(monster.kind);
   for (auto& [quest, kills] : player.quests) {

@@ -1657,6 +1657,43 @@ TEST_F(ServerTest, SendsWhoAPlayerHasMetForTheQuestTheyStartWith) {
   EXPECT_EQ(alice.notices().back(), "You've met 1 of 3 for Faces.");
 }
 
+TEST_F(ServerTest, AGameMasterStartsTheQuestsOfAPlayerOver) {
+  nanommo::Content content{.items = nanommo::testing::Gear(),
+                           .npcs = nanommo::testing::Townsfolk(),
+                           .quests = nanommo::testing::Faces()};
+  nanommo::npcs::Spawn& spawn = content.npcs.spawns.emplace_back();
+  spawn.set_kind(5);
+  spawn.set_land("Meadows");
+  spawn.set_x(1.0f);
+  absl::StatusOr<std::unique_ptr<nanommo::Server>> settled =
+      Create(content, Services());
+  ASSERT_TRUE(settled.ok()) << settled.status();
+  (*settled)->SetGameMasters({names_[bob_]});
+  TestPlayer alice(io_, *client_tls_, (*settled)->port(), Token(alice_),
+                   content);
+  TestPlayer bob(io_, *client_tls_, (*settled)->port(), Token(bob_), content);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.quests().has_value() && alice.quests()->on().contains(4) &&
+           bob.Sees(alice_);
+  }));
+  nanommo::protocol::Input hear;
+  hear.mutable_hear()->set_npc(1);
+  hear.mutable_hear()->set_quest(4);
+  alice.Send(hear);
+  ASSERT_TRUE(RunUntil([&] { return alice.quests()->on().at(4) == 1u; }));
+
+  nanommo::protocol::Input over;
+  over.set_start_over(names_[alice_]);
+  alice.Send(over);
+  Settle();
+  EXPECT_EQ(alice.quests()->on().at(4), 1u);
+  bob.Send(over);
+  ASSERT_TRUE(RunUntil([&] { return alice.quests()->on().at(4) == 0u; }));
+  ASSERT_TRUE(RunUntil([&] { return !bob.notices().empty(); }));
+  EXPECT_EQ(bob.notices().back(),
+            absl::StrCat("The quests of ", names_[alice_], " start over."));
+}
+
 TEST_F(ServerTest, RemembersACinematicThatAPlayerHasWatched) {
   nanommo::Content content;
   content.cinematics = *nanommo::ParseCinematics(R"pb(

@@ -73,6 +73,27 @@ TEST_F(LocalConnectionTest, GivesThePlayerALookOfTheDesigner) {
   EXPECT_EQ(looks.mouth(), preset.mouth());
 }
 
+TEST_F(LocalConnectionTest, StartsTheQuestsOverOffline) {
+  LocalConnection link(GamesContent(), "Ada");
+  Run(link, 2);
+  const auto starting = std::ranges::find_if(
+      GamesContent().quests,
+      [](const auto& each) { return each.second.starts(); });
+  ASSERT_NE(starting, GamesContent().quests.end());
+  ASSERT_TRUE(link.quests().on().contains(starting->first));
+  protocol::Input input;
+  input.set_give_up(starting->first);
+  link.Send(input);
+  Run(link, 2);
+  ASSERT_FALSE(link.quests().on().contains(starting->first));
+
+  input.Clear();
+  input.set_start_over("Ada");
+  link.Send(input);
+  Run(link, 2);
+  EXPECT_TRUE(link.quests().on().contains(starting->first));
+}
+
 TEST_F(LocalConnectionTest, DesignsASkillOutOfMovesOffline) {
   LocalConnection link(GamesContent(), "Ada");
   Run(link, 2);

@@ -86,12 +86,13 @@ constexpr std::array<const char*, 15> kHelp = {
        "pins it on the map."),
     N_("/help shows these again."),
 };
-constexpr std::array<const char*, 16> kGameMasterHelp = {
+constexpr std::array<const char*, 17> kGameMasterHelp = {
     N_("/tp and two numbers takes you there."),
     N_("/summon and a name brings that player to you, or after to and another "
        "name, to that player."),
     N_("/side, a name, with and another name puts the first player in the "
        "faction of the second."),
+    N_("/restart and a name starts that player's quests over."),
     N_("/invisible hides you from monsters and players."),
     N_("/invincible keeps you from harm, or lets you be hurt again."),
     N_("/battle and minutes for the lobbies and the fight opens Campus "
@@ -112,10 +113,10 @@ constexpr std::array<const char*, 16> kGameMasterHelp = {
 constexpr std::array<std::string_view, 13> kCommands = {
     "/s",      "/roll",  "/g",   "/w",      "/r",    "/trade", "/duel",
     "/invite", "/leave", "/war", "/report", "/help", "/loc"};
-constexpr std::array<std::string_view, 16> kGameMasterCommands = {
-    "/tp",   "/summon",  "/side", "/invisible", "/invincible", "/battle",
-    "/time", "/weather", "/wind", "/give",      "/gold",       "/learn",
-    "/kick", "/mute",    "/ban",  "/unban"};
+constexpr std::array<std::string_view, 17> kGameMasterCommands = {
+    "/tp",     "/summon", "/side",    "/restart", "/invisible", "/invincible",
+    "/battle", "/time",   "/weather", "/wind",    "/give",      "/gold",
+    "/learn",  "/kick",   "/mute",    "/ban",     "/unban"};
 
 std::optional<std::string> NameAfter(std::string_view typed,
                                      std::string_view command) {
@@ -573,6 +574,8 @@ bool GameMasterLine(std::string_view typed, protocol::Input& input) {
     *input.mutable_summon() = *std::move(summon);
   } else if (std::optional<protocol::Side> side = SideLine(typed)) {
     *input.mutable_side() = *std::move(side);
+  } else if (std::optional<std::string> whose = NameAfter(typed, "/restart")) {
+    input.set_start_over(*std::move(whose));
   } else if (VanishLine(typed)) {
     input.set_vanish(true);
   } else if (ShieldLine(typed)) {

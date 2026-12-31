@@ -102,7 +102,7 @@ message Input {
   uint32 enlist = 24;
   // NPC id of the herald, to travel to Campus Martius.
   uint32 march = 25;
-  // Fields 26 to 38 and 42 to 44 are for game masters, ignored from others.
+  // Fields 26 to 38, 42 to 44 and 76 are for game masters, ignored from others.
   // From the center of the player's land, in a joined world too.
   Position teleport = 26;
   bool vanish = 27;
@@ -167,6 +167,8 @@ message Input {
   // Device of the current stage in reach, from 1.
   uint32 use = 73;
   FriendAction friends = 74;
+  // Name of the character whose quests start over.
+  string start_over = 76;
 }
 
 // Exact state of a player for their own prediction, see Air in

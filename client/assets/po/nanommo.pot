@@ -529,6 +529,10 @@ msgid "/side, a name, with and another name puts the first player in the faction
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "/restart and a name starts that player's quests over."
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "/invisible hides you from monsters and players."
 msgstr ""
 
@@ -2962,6 +2966,10 @@ msgstr ""
 
 #: server/net/game_masters.cc
 msgid "You've sworn $0 to $1."
+msgstr ""
+
+#: server/net/game_masters.cc
+msgid "The quests of $0 start over."
 msgstr ""
 
 #: server/net/game_masters.cc
