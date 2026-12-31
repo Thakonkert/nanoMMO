@@ -126,6 +126,8 @@ const int kReads = 16;
 const vec3 kLantern = vec3(1.9, 1.1, 0.5);
 // Of lamplight by day, for the lamps in a house.
 const float kIndoors = 0.5;
+// The alpha at the far edge of a lock of hair, as in figures.cc.
+const float kHairAcross = 180.0;
 // What water leaves of the color of hair and cloth, and what lava leaves.
 const vec3 kDamp = vec3(0.6, 0.64, 0.74);
 const vec3 kCoal = vec3(0.1, 0.07, 0.09);
@@ -632,7 +634,8 @@ void main() {
 #ifdef INSTANCED
   float sheen = rooted ? 0.0 : massed.a * color.g / max(massed.g, 0.01);
   if (wears != 0.0 && sheen > 0.0) {
-    worn = FlatHair(massed.rgb, rest * abs(wears), clamp(sheen, 0.6, 1.3),
+    worn = FlatHair(massed.rgb, rest * abs(wears), clamp(sheen, 0.4, 1.4),
+                    clamp(color.a * 255.0 / kHairAcross, 0.0, 1.0),
                     distance(eye, world));
     sheen = 0.0;
   } else if (wears != 0.0) {

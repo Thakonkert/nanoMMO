@@ -177,6 +177,15 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
             absl::StrCat("a way to wear the hair: ", checked.message()));
       }
     }
+    for (const figures::Layer& layer : hair.locks().layers()) {
+      if (layer.count() < 2 || layer.width() <= 0.0f ||
+          layer.thickness() <= 0.0f) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the locks of the hair ", hair.name(),
+                         " need a count of two or more, a width and a "
+                         "thickness"));
+      }
+    }
   }
   if (const figures::Head& head = file.head(); file.has_head()) {
     if (std::min({head.width(), head.jaw(), head.top(), head.chin(),

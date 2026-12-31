@@ -12,9 +12,11 @@ namespace {
 
 using nanommo::HeadShape;
 
-HeadShape Shape() {
-  return {nanommo::ReadContent(NANOMMO_CONTENT)->figures.head(),
-          {.middle = {0.0f, 2.0f, 0.0f}, .radius = 0.5f}};
+constexpr nanommo::HeadBall kBall{
+    .middle = {0.0f, 2.0f, 0.0f}, .radius = 0.5f, .joint = {0.0f, 1.6f, 0.0f}};
+
+nanommo::figures::Head TheHead() {
+  return nanommo::ReadContent(NANOMMO_CONTENT)->figures.head();
 }
 
 }  // namespace
@@ -27,26 +29,27 @@ TEST(HeadShape, MovesNothingWithoutAHeadInTheContent) {
 }
 
 TEST(HeadShape, IsTallerThanWideAndNarrowerAtTheJaw) {
-  const HeadShape shape = Shape();
+  nanommo::figures::Head head = TheHead();
+  head.clear_size();
+  head.clear_raise();
+  const HeadShape shape(head, kBall);
   const float top = shape.At({0.0f, 2.5f, 0.0f}).y - 2.0f;
   const float side = shape.At({0.5f, 2.0f, 0.0f}).x;
   EXPECT_GT(top, 1.2f * side);
   const Vector3 cheek = shape.At({0.3f, 1.6f, 0.0f});
   const Vector3 temple = shape.At({0.3f, 2.4f, 0.0f});
-  EXPECT_LT(cheek.x, 0.9f * temple.x);
+  EXPECT_LT(cheek.x, 0.95f * temple.x);
 }
 
 TEST(HeadShape, FlattensTheChinAndLeavesTheTop) {
-  nanommo::figures::Head head =
-      nanommo::ReadContent(NANOMMO_CONTENT)->figures.head();
+  nanommo::figures::Head head = TheHead();
   ASSERT_GT(head.flat_chin(), 2.0f);
-  const nanommo::HeadBall ball{.middle = {0.0f, 2.0f, 0.0f}, .radius = 0.5f};
-  const HeadShape flat(head, ball);
+  const HeadShape flat(head, kBall);
   head.clear_flat_chin();
-  const HeadShape round(head, ball);
+  const HeadShape round(head, kBall);
   const Vector3 under = Vector3Add(
-      ball.middle,
-      Vector3Scale(Vector3Normalize({0.35f, -1.0f, 0.35f}), ball.radius));
+      kBall.middle,
+      Vector3Scale(Vector3Normalize({0.35f, -1.0f, 0.35f}), kBall.radius));
   EXPECT_LT(flat.At(under).y, round.At(under).y - 0.01f);
   const Vector3 lowest{0.0f, 1.5f, 0.0f};
   EXPECT_NEAR(flat.At(lowest).y, round.At(lowest).y, 1e-3f);
@@ -55,7 +58,8 @@ TEST(HeadShape, FlattensTheChinAndLeavesTheTop) {
 }
 
 TEST(HeadShape, KeepsTheOrderOfPointsAlongARayAndLeavesTheShouldersAlone) {
-  const HeadShape shape = Shape();
+  const HeadShape shape(TheHead(), kBall);
+  const Vector3 middle = shape.At(kBall.middle);
   for (int i = 0; i < 40; ++i) {
     const float turn = 0.157f * static_cast<float>(i);
     const Vector3 way = Vector3Normalize(
@@ -63,9 +67,9 @@ TEST(HeadShape, KeepsTheOrderOfPointsAlongARayAndLeavesTheShouldersAlone) {
     float before = 0.0f;
     for (float away = 0.05f; away < 2.2f; away += 0.05f) {
       const Vector3 p =
-          Vector3Add({0.0f, 2.0f, 0.0f}, Vector3Scale(way, 0.5f * away));
+          Vector3Add(kBall.middle, Vector3Scale(way, 0.5f * away));
       const Vector3 at = shape.At(p);
-      const float now = Vector3Distance(at, {0.0f, 2.0f, 0.0f});
+      const float now = Vector3DotProduct(Vector3Subtract(at, middle), way);
       EXPECT_GT(now, before);
       before = now;
       if (away > HeadShape::kEnd) {
@@ -75,17 +79,35 @@ TEST(HeadShape, KeepsTheOrderOfPointsAlongARayAndLeavesTheShouldersAlone) {
   }
 }
 
+TEST(HeadShape, SizesTheHeadAboutItsJointAndRaisesIt) {
+  nanommo::figures::Head head = TheHead();
+  head.set_size(0.8f);
+  head.set_raise(0.1f);
+  const HeadShape sized(head, kBall);
+  head.clear_size();
+  head.clear_raise();
+  const HeadShape plain(head, kBall);
+  for (const Vector3 p :
+       {Vector3{0.0f, 2.4f, 0.0f}, {0.4f, 2.0f, 0.1f}, {0.0f, 1.9f, 0.45f}}) {
+    const Vector3 smaller = Vector3Add(
+        kBall.joint,
+        Vector3Scale(Vector3Subtract(plain.At(p), kBall.joint), 0.8f));
+    const Vector3 at = sized.At(p);
+    EXPECT_NEAR(at.x, smaller.x, 1e-4f);
+    EXPECT_NEAR(at.y, smaller.y + 0.1f * kBall.radius, 1e-4f);
+    EXPECT_NEAR(at.z, smaller.z, 1e-4f);
+  }
+}
+
 TEST(HeadShape, BringsTheMiddleOfTheFaceForward) {
-  nanommo::figures::Head head =
-      nanommo::ReadContent(NANOMMO_CONTENT)->figures.head();
+  nanommo::figures::Head head = TheHead();
   ASSERT_GT(head.ridge(), 0.0f);
-  const nanommo::HeadBall ball{.middle = {0.0f, 2.0f, 0.0f}, .radius = 0.5f};
-  const HeadShape split(head, ball);
+  const HeadShape split(head, kBall);
   head.clear_ridge();
-  const HeadShape smooth(head, ball);
+  const HeadShape smooth(head, kBall);
   const auto forward = [&](Vector3 way) {
     const Vector3 at = Vector3Add(
-        ball.middle, Vector3Scale(Vector3Normalize(way), ball.radius));
+        kBall.middle, Vector3Scale(Vector3Normalize(way), kBall.radius));
     return split.At(at).z - smooth.At(at).z;
   };
   const float nose = forward({0.0f, -0.1f, 1.0f});
@@ -101,7 +123,7 @@ TEST(HeadShape, BringsTheMiddleOfTheFaceForward) {
 }
 
 TEST(HeadShape, TurnsNormalsWithTheSurface) {
-  const HeadShape shape = Shape();
+  const HeadShape shape(TheHead(), kBall);
   const auto on_ball = [](float up, float round) {
     return Vector3{std::cos(up) * std::cos(round), std::sin(up),
                    std::cos(up) * std::sin(round)};

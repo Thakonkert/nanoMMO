@@ -187,13 +187,24 @@ body {
   color: 0xFFFFFFFF
 }
 
+# Ears, inside of the hair of most styles.
+body {
+  shape: SHAPE_BALL
+  bone: "Head"
+  from_offset { x: 0.174 y: 0.098 z: 0.012 }
+  size { x: 0.02 y: 0.042 z: 0.028 }
+  color: 0xFFFFFFFF
+  mirrored: true
+}
+
 # Taller than wide, with a flat top, face and chin, and narrower at the jaw.
 head {
-  width: 0.86 jaw: 0.64
-  top: 1.2 chin: 1.08
-  face: 0.86 back: 1 nape: 0.62
-  flat_top: 3 flat_face: 2.9 flat_chin: 4.5
-  ridge: 0.1
+  width: 0.84 jaw: 0.72
+  top: 1.12 chin: 1.02
+  face: 0.89 back: 1.01 nape: 0.78
+  flat_top: 2.4 flat_face: 2.8 flat_chin: 4
+  ridge: 0.11
+  size: 0.84 raise: 0.12
 }
 
 face {
@@ -276,58 +287,254 @@ hair_colors: 0xE2BA5CFF
 hair_colors: 0x969696FF
 
 # Looks offered for a new character.
-presets { build: 0 skin: 1 hair_color: 2 hair: 1 eyes: 0 eye_lines: 1 mouth: 1 }
-presets { build: 1 skin: 4 hair_color: 0 hair: 0 eyes: 1 eye_lines: 1 mouth: 2 }
-presets { build: 2 skin: 2 hair_color: 1 hair: 0 eyes: 2 eye_lines: 1 mouth: 1 }
+presets { build: 0 skin: 1 hair_color: 2 hair: 9 eyes: 0 eye_lines: 1 mouth: 1 }
+presets { build: 1 skin: 4 hair_color: 0 hair: 11 eyes: 1 eye_lines: 1 mouth: 2 }
+presets { build: 2 skin: 2 hair_color: 1 hair: 10 eyes: 2 eye_lines: 1 mouth: 1 }
 presets { build: 3 skin: 0 hair_color: 2 hair: 3 eyes: 1 eye_lines: 0 mouth: 3 }
-presets { build: 0 skin: 7 hair_color: 0 hair: 2 eyes: 0 eye_lines: 0 mouth: 2 }
+presets { build: 0 skin: 7 hair_color: 0 hair: 6 eyes: 0 eye_lines: 0 mouth: 2 }
 presets { build: 1 skin: 5 hair_color: 1 hair: 1 eyes: 2 eye_lines: 0 mouth: 3 }
 presets { build: 2 skin: 9 hair_color: 0 hair: 5 eyes: 1 eye_lines: 1 mouth: 1 }
 presets { build: 3 skin: 3 hair_color: 4 hair: 4 eyes: 2 eye_lines: 1 mouth: 0 }
 
-# Heights in head radii, with 1 at the crown and 0 at its middle.
+# Heights and lengths in head radii, with 1 at the crown and 0 at its middle.
 
 # --8<-- [start:short]
 hairs {
   name: "Short"
   locks {
-    line_front: 0.5 line_temple: 0.32 line_side: -0.05 line_back: -0.55
-    end_front: 0.36 end_temple: 0.12 end_side: -0.25 end_back: -0.65
-    gravity: 0.06 width: 0.26 thickness: 0.085 taper: 1 min_length: 0.45
-    volume: 0.05 hug: 0.1 roots: 110 triangles: 800
+    front { x: 0.4 y: 0.8 z: 0.5 } crown { x: 0.1 y: 1 z: -0.45 }
+    line { front: 0.55 temple: 0.38 side: 0 back: -0.5 }
+    volume: 0.08 hug: 0.1
+    layers {
+      count: 20 at: 0.86 width: 0.15 thickness: 0.045 taper: 0.35 from: 48 to: 312
+      ends { front: 0.4 temple: 0.05 side: -0.2 back: -0.68 }
+      uneven: 0.07 gravity: 0.12 clump: 0.5
+    }
+    layers {
+      count: 18 at: 0.5 width: 0.19 thickness: 0.06 taper: 0.4 from: 40 to: 320
+      ends { front: 0.4 temple: 0.24 side: 0.02 back: -0.42 }
+      uneven: 0.08 lift: 0.03 gravity: 0.1 clump: 0.6
+    }
+    layers {
+      count: 9 at: 0.62 width: 0.19 thickness: 0.07 taper: 0.4 from: -62 to: 62
+      ends { front: 0.44 temple: 0.3 }
+      uneven: 0.08 lift: 0.05 gravity: 0.07 sweep: -58 clump: 0.5 length: 0.8
+    }
+    layers {
+      count: 18 at: 0.1 width: 0.24 thickness: 0.09 taper: 0.45
+      ends { front: 0.5 temple: 0.4 side: 0.26 back: -0.1 }
+      uneven: 0.1 lift: 0.08 gravity: 0.08 sweep: -50 flick: 0.06 clump: 0.5
+    }
   }
 }
 # --8<-- [end:short]
 hairs {
   name: "Long"
   locks {
-    line_front: 0.5 line_temple: 0.32 line_side: -0.05 line_back: -0.55
-    end_front: 0.36 end_temple: -0.4 end_side: -1.05 end_back: -1.8
-    gravity: 0.2 flare: 0.04 width: 0.27 thickness: 0.095 taper: 0.75
-    min_length: 0.4 volume: 0.08 hug: -0.35 roots: 130 triangles: 1400
+    front { x: 0.22 y: 0.66 z: 0.8 } crown { x: 0.08 y: 1 z: -0.4 }
+    line { front: 0.56 temple: 0.36 side: -0.02 back: -0.5 }
+    volume: 0.09 hug: -0.1
+    layers {
+      count: 24 at: 0.85 width: 0.21 thickness: 0.06 taper: 0.5 from: 40 to: 320
+      ends { temple: -1.2 side: -1.6 back: -1.95 }
+      uneven: 0.12 gravity: 0.16 wave: 0.05 waves: 1.2 clump: 0.4
+    }
+    layers {
+      count: 22 at: 0.5 width: 0.24 thickness: 0.07 taper: 0.5 from: 14 to: 346
+      ends { front: -0.7 temple: -0.9 side: -1.3 back: -1.65 }
+      uneven: 0.15 lift: 0.04 gravity: 0.12 apart: 75 wave: 0.07 waves: 1.3
+      clump: 0.5
+    }
+    layers {
+      count: 20 at: 0.08 width: 0.26 thickness: 0.09 taper: 0.5
+      ends { front: -0.4 temple: -0.5 side: -0.8 back: -1.1 }
+      uneven: 0.2 lift: 0.09 gravity: 0.1 apart: 70 wave: 0.07 waves: 1.2
+      clump: 0.5
+    }
   }
 }
 hairs {
   name: "Tied back"
   locks {
-    line_front: 0.55 line_temple: 0.35 line_side: 0.0 line_back: -0.4
-    end_front: 0.2 end_temple: 0.0 end_side: -0.2 end_back: -0.5
-    gravity: 0.02 width: 0.3 thickness: 0.06 taper: 1 min_length: 0.5
-    volume: 0.05 hug: -1 roots: 90 triangles: 900 tail: 1.3
+    front { z: 1 } crown { y: 1 }
+    line { front: 0.6 temple: 0.61 side: -0.02 back: -0.45 }
+    volume: 0.07
+    layers { count: 36 width: 0.13 thickness: 0.05 taper: 0.8 lift: 0.02 tied: true }
+    tail {
+      at { y: 0.42 z: -0.9 } count: 11 length: 1.9 width: 0.15 thickness: 0.08
+      spread: 0.4 gravity: 0.12 lift: 0.35 wave: 0.05
+    }
   }
 }
 hairs {
   name: "Short, with a beard"
   locks {
-    line_front: 0.5 line_temple: 0.32 line_side: -0.05 line_back: -0.55
-    end_front: 0.36 end_temple: 0.12 end_side: -0.25 end_back: -0.65
-    gravity: 0.06 width: 0.26 thickness: 0.085 taper: 1 min_length: 0.45
-    volume: 0.05 hug: 0.1 roots: 110 triangles: 800
-    beard: 0.08
+    front { x: 0.4 y: 0.8 z: 0.5 } crown { x: 0.1 y: 1 z: -0.45 }
+    line { front: 0.55 temple: 0.38 side: 0 back: -0.5 }
+    volume: 0.08 hug: 0.1
+    layers {
+      count: 20 at: 0.86 width: 0.15 thickness: 0.045 taper: 0.35 from: 48 to: 312
+      ends { front: 0.4 temple: 0.05 side: -0.2 back: -0.68 }
+      uneven: 0.07 gravity: 0.12 clump: 0.5
+    }
+    layers {
+      count: 18 at: 0.5 width: 0.19 thickness: 0.06 taper: 0.4 from: 40 to: 320
+      ends { front: 0.4 temple: 0.24 side: 0.02 back: -0.42 }
+      uneven: 0.08 lift: 0.03 gravity: 0.1 clump: 0.6
+    }
+    layers {
+      count: 9 at: 0.62 width: 0.19 thickness: 0.07 taper: 0.4 from: -62 to: 62
+      ends { front: 0.44 temple: 0.3 }
+      uneven: 0.08 lift: 0.05 gravity: 0.07 sweep: -58 clump: 0.5 length: 0.8
+    }
+    layers {
+      count: 18 at: 0.1 width: 0.24 thickness: 0.09 taper: 0.45
+      ends { front: 0.5 temple: 0.4 side: 0.26 back: -0.1 }
+      uneven: 0.1 lift: 0.08 gravity: 0.08 sweep: -50 flick: 0.06 clump: 0.5
+    }
+    beard {
+      cheek: -0.12 chin: -0.72 thickness: 0.05 length: 0.3 count: 11
+      moustache: true
+    }
   }
 }
 hairs {
   name: "Bald, with a beard"
-  locks { bald: true beard: 0.08 triangles: 300 }
+  locks {
+    beard {
+      cheek: -0.12 chin: -0.72 thickness: 0.05 length: 0.6 count: 11
+      moustache: true
+    }
+  }
 }
 hairs { name: "Bald" }
+hairs {
+  name: "Bob"
+  locks {
+    front { x: -0.2 y: 0.72 z: 0.7 } crown { x: -0.08 y: 1 z: -0.4 }
+    line { front: 0.56 temple: 0.36 side: -0.02 back: -0.5 }
+    volume: 0.09 hug: -0.2
+    layers {
+      count: 20 at: 0.6 width: 0.22 thickness: 0.06 taper: 0.75 from: 44 to: 316
+      ends { temple: -0.72 side: -0.8 back: -0.86 }
+      uneven: 0.05 lift: 0.02 gravity: 0.16 flick: -0.14 clump: 0.3
+    }
+    layers {
+      count: 9 at: 0.7 width: 0.17 thickness: 0.06 taper: 0.7 from: -44 to: 44
+      ends { front: 0.18 temple: 0.1 }
+      uneven: 0.04 lift: 0.03 gravity: 0.1 sweep: 24 clump: 0.4
+    }
+    layers {
+      count: 20 at: 0.1 width: 0.25 thickness: 0.08 taper: 0.72 from: 34 to: 326
+      ends { temple: -0.6 side: -0.7 back: -0.72 }
+      uneven: 0.06 lift: 0.06 gravity: 0.12 flick: -0.16 clump: 0.35
+    }
+    layers {
+      count: 7 at: 0.12 width: 0.2 thickness: 0.07 taper: 0.6 from: -40 to: 40
+      ends { front: 0.24 temple: 0.16 }
+      uneven: 0.05 lift: 0.07 gravity: 0.1 sweep: 30 clump: 0.4
+    }
+  }
+}
+hairs {
+  name: "Swept back"
+  locks {
+    front { z: 1 } crown { y: 1 }
+    line { front: 0.6 temple: 0.61 side: -0.02 back: -0.45 }
+    volume: 0.12
+    layers { count: 28 width: 0.17 thickness: 0.05 taper: 0.9 lift: 0.02 tied: true }
+    tail {
+      at { y: -0.3 z: -1 } count: 13 length: 0.9 width: 0.17 thickness: 0.07
+      spread: 0.2 fan: 0.62 gravity: 0.2 lift: -0.5 wave: 0.04 loose: true
+    }
+  }
+}
+hairs {
+  name: "Topknot"
+  locks {
+    front { z: 1 } crown { y: 1 }
+    line { front: 0.6 temple: 0.6 side: 0.02 back: -0.42 }
+    volume: 0.07
+    layers { count: 32 width: 0.145 thickness: 0.05 taper: 0.8 lift: 0.02 tied: true }
+    tail {
+      at { y: 0.9 z: -0.6 } count: 11 length: 1 width: 0.19 thickness: 0.1
+      spread: 0.12 gravity: 0.24 lift: 0.9
+    }
+  }
+}
+hairs {
+  name: "Plait"
+  locks {
+    front { z: 1 } crown { y: 1 }
+    line { front: 0.58 temple: 0.58 side: -0.02 back: -0.5 }
+    volume: 0.07
+    layers { count: 30 width: 0.16 thickness: 0.05 taper: 0.8 lift: 0.03 tied: true }
+    layers {
+      count: 2 at: 0.7 width: 0.12 thickness: 0.05 taper: 0.4 from: 52 to: 70
+      ends { temple: -0.55 side: -0.6 }
+      lift: 0.05 gravity: 0.1 flick: -0.05
+    }
+    tail {
+      at { y: -0.12 z: -1 } count: 11 length: 1.9 width: 0.26 thickness: 0.12
+      gravity: 0.14 lift: -0.2 plait: true
+    }
+  }
+}
+hairs {
+  name: "Spiky"
+  locks {
+    front { x: 0.25 y: 0.8 z: 0.6 } crown { y: 1 z: -0.5 }
+    line { front: 0.56 temple: 0.4 side: 0.02 back: -0.45 }
+    volume: 0.1 hug: 0.45
+    layers {
+      count: 20 at: 0.84 width: 0.17 thickness: 0.06 taper: 0.35 from: 44 to: 316
+      ends { front: 0.4 temple: 0.05 side: -0.3 back: -0.75 }
+      uneven: 0.1 gravity: 0.08 flick: 0.06 clump: 0.6
+    }
+    layers {
+      count: 15 at: 0.5 width: 0.24 thickness: 0.09 taper: 0.3 from: 30 to: 330
+      ends { front: 0.4 temple: 0.2 side: -0.1 back: -0.45 }
+      uneven: 0.12 lift: 0.06 gravity: 0.06 flick: 0.12 clump: 0.7
+    }
+    layers {
+      count: 7 at: 0.55 width: 0.2 thickness: 0.08 taper: 0.3 from: -50 to: 50
+      ends { front: 0.3 temple: 0.24 }
+      uneven: 0.14 lift: 0.08 gravity: 0.06 sweep: -40 clump: 0.6 length: 0.85
+    }
+    layers {
+      count: 12 at: 0.12 width: 0.27 thickness: 0.12 taper: 0.3
+      ends { front: 0.5 temple: 0.4 side: 0.25 back: 0.05 }
+      uneven: 0.12 lift: 0.1 gravity: 0.05 sweep: -40 flick: 0.16 clump: 0.7
+      length: 0.95
+    }
+  }
+}
+hairs {
+  name: "Curls"
+  locks {
+    front { x: -0.2 y: 0.8 z: 0.6 } crown { x: 0.05 y: 1 z: -0.1 }
+    line { front: 0.56 temple: 0.38 side: -0.02 back: -0.5 }
+    volume: 0.11 hug: 0.15
+    layers {
+      count: 24 at: 0.8 width: 0.17 thickness: 0.1 taper: 0.8 from: 44 to: 316
+      ends { temple: -0.3 side: -0.55 back: -0.8 }
+      uneven: 0.14 lift: 0.03 gravity: 0.12 wave: 0.11 waves: 2.1
+    }
+    layers {
+      count: 22 at: 0.45 width: 0.19 thickness: 0.12 taper: 0.8 from: 26 to: 334
+      ends { front: 0.2 temple: -0.05 side: -0.3 back: -0.5 }
+      uneven: 0.16 lift: 0.08 gravity: 0.1 apart: 25 wave: 0.12 waves: 1.9
+    }
+    layers {
+      count: 20 at: 0.1 width: 0.21 thickness: 0.15 taper: 0.8
+      ends { front: 0.42 temple: 0.3 side: 0.05 back: -0.15 }
+      uneven: 0.16 lift: 0.1 gravity: 0.1 apart: 25 wave: 0.12 waves: 1.7
+    }
+    layers {
+      count: 9 width: 0.22 thickness: 0.16 taper: 0.55
+      ends { front: 0.7 temple: 0.62 side: 0.5 back: 0.35 }
+      uneven: 0.12 lift: 0.2 gravity: 0.12 apart: 10 wave: 0.12 waves: 1.4
+      length: 0.8
+    }
+  }
+}

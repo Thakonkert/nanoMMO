@@ -1768,9 +1768,9 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Guard wears an item 99 that isn't in the items file");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  content.npcs.kinds.at(1).mutable_look()->set_hair(9);
+  content.npcs.kinds.at(1).mutable_look()->set_hair(99);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "the Guard has a hair 9 that isn't in the figures file");
+            "the Guard has a hair 99 that isn't in the figures file");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.npcs.kinds.at(1).mutable_look()->set_build(9);
   EXPECT_EQ(nanommo::CheckContent(content).message(),

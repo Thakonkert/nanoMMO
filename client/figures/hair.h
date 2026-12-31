@@ -12,24 +12,42 @@
 
 namespace nanommo {
 
-/// In head units from its middle, x to the figure's left, y up and z forward.
-struct Grown {
-  std::vector<Vector3> points;
-  std::vector<Vector3> normals;
+/// In head radii from its middle, x to the figure's left, y up and z forward.
+struct Haircut {
+  struct Corner {
+    Vector3 at{};
+    Vector3 normal{};
+    /// As a share of the hair's color.
+    float shade = 1.0f;
+    /// From 0 at one edge of its lock to 1 at the other.
+    float across = 0.5f;
+  };
+
+  std::vector<Corner> corners;
+  /// Counterclockwise from outside.
   std::vector<std::array<int, 3>> triangles;
-  /// From 0 to 1, as a share of the hair's color.
-  std::vector<float> shades;
-  /// The lock that a triangle is on, or -1 for none.
+  /// The lock that a triangle is on, or -1 for what lies under them.
   std::vector<int> locks;
 };
 
-/// body is the rest of the figure, as a distance that's negative inside.
-Grown Grow(const figures::Locks& style,
-           const std::function<float(Vector3)>& body);
+/// Lays the locks of a style, layer by layer.
+///
+/// ```
+///        crown                 a root is a share `at` of the way from the
+///    front ._._. parting       parting to the hairline, and its lock goes on
+///      .-'  | | '-.            that way, down over the locks under it
+///     /  \  | |  / \
+///    |    v v v v   |  hairline
+/// ```
+///
+/// `body` is the rest of the figure, as a distance that's negative inside,
+/// which the locks keep out of.
+Haircut Grow(const figures::Locks& style,
+             const std::function<float(Vector3)>& body);
 
-/// The shades with light on a stretch of some of the locks. `way` picks which
-/// locks, how high up and how much of them.
-std::vector<float> Lit(const Grown& grown, uint32_t way);
+/// The brightness of a lock, which differs by `way` for people with the same
+/// style.
+float ToneOf(int lock, uint32_t way);
 
 }  // namespace nanommo
 

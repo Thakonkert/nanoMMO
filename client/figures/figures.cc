@@ -37,6 +37,14 @@ constexpr float kPi = std::numbers::pi_v<float>;
 constexpr int kSides = 8;
 constexpr float kCapAngle = 55.0f * DEG2RAD;
 
+// The color of hair among its neighbors as a share of its full one, which
+// leaves room for locks that are lighter.
+constexpr float kHairMean = 0.82f;
+
+// Alpha at the far edge of a lock, below those that mark materials in
+// world.frag.
+constexpr float kHairAcross = 180.0f;
+
 template <typename T>
 T* Copy(const std::vector<T>& values) {
   // UnloadMesh frees it, which calls for raylib's allocator.
@@ -384,7 +392,9 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
               const figures::Locks& style, float metre, const HeadShape& shape,
               float most, uint32_t way) {
   const int head = BoneNamed(model, "Head");
-  const auto [middle, radius] = HeadBallOf(model, body, metre);
+  const HeadBall ball = HeadBallOf(model, body, metre);
+  const Vector3 middle = ball.middle;
+  const float radius = ball.radius;
   if (radius <= 0.0f) {
     return {};
   }
@@ -395,7 +405,8 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
     }
   }
   auto inside = [&](Vector3 p) {
-    const Vector3 at = Vector3Add(middle, Vector3Scale(p, radius));
+    // Where the lock ends up, on a head of its size.
+    const Vector3 at = shape.At(Vector3Add(middle, Vector3Scale(p, radius)));
     float d = 1e9f;
     for (const SolidField& field : fields) {
       d = std::min(d, field.At(at).distance);
@@ -403,37 +414,39 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
     return d / radius;
   };
   // Grown once a style, as the builds differ too little below the head.
-  static absl::NoDestructor<std::map<std::string, Grown>> grown_before;
+  static absl::NoDestructor<std::map<std::string, Haircut>> grown_before;
   const std::string key = style.SerializeAsString();
   auto found = grown_before->find(key);
   if (found == grown_before->end()) {
     found = grown_before->emplace(key, Grow(style, inside)).first;
   }
-  const Grown& grown = found->second;
-  const std::vector<float> lit = Lit(grown, way);
+  const Haircut& cut = found->second;
   Builder out(shape);
-  float shades = 0.0f;
-  for (const float shade : lit) {
-    shades += shade;
-  }
-  const auto mean = static_cast<unsigned char>(
-      std::lround(255.0f * shades / std::max<float>(lit.size(), 1.0f)));
-  out.Bend(middle, 0.55f, {mean, mean, mean, 255});
-  for (size_t i = 0; i < grown.triangles.size(); ++i) {
-    const auto& [a, b, c] = grown.triangles[i];
-    auto place = [&](int corner) {
-      Vector3 at = grown.points[corner];
+  constexpr auto kMean = static_cast<unsigned char>(255.0f * kHairMean);
+  out.Bend(middle, 0.5f, {kMean, kMean, kMean, 255});
+  for (std::size_t i = 0; i < cut.triangles.size(); ++i) {
+    const float tone = ToneOf(cut.locks[i], way);
+    std::array<SkinCorner, 3> corners;
+    for (std::size_t k = 0; k < 3; ++k) {
+      const Haircut::Corner& corner = cut.corners[cut.triangles[i][k]];
+      Vector3 at = corner.at;
       const float off = Vector3Length(at) - 1.0f;
       if (most > 0.0f && off > 0.0f) {
         // Keeps the order of the layers.
         const float pressed = most * (1.0f - std::exp(-off / most));
         at = Vector3Scale(at, (1.0f + pressed) / (1.0f + off));
       }
-      return Vector3Add(middle, Vector3Scale(at, radius));
-    };
-    const auto shade = static_cast<unsigned char>(std::lround(lit[i] * 255.0f));
-    out.Add(place(a), place(b), place(c), grown.normals[a], grown.normals[b],
-            grown.normals[c], {shade, shade, shade, 255}, head);
+      const auto shade = static_cast<unsigned char>(std::lround(
+          255.0f * std::clamp(corner.shade * tone * kHairMean, 0.0f, 1.0f)));
+      corners[k] = {.at = Vector3Add(middle, Vector3Scale(at, radius)),
+                    .normal = corner.normal,
+                    .color = {shade, shade, shade,
+                              static_cast<unsigned char>(
+                                  std::lround(kHairAcross * corner.across))},
+                    .bones = {static_cast<unsigned char>(head), 0, 0, 0},
+                    .weights = {1.0f, 0.0f, 0.0f, 0.0f}};
+    }
+    out.Add(corners);
   }
   return out.Upload();
 }
@@ -446,7 +459,9 @@ Mesh DrawFace(const Model& model, const std::vector<figures::Part>& body,
   constexpr float kOff = 0.022f;
   constexpr float kLineOff = 0.028f;
   const int bone = BoneNamed(model, "Head");
-  const auto [middle, radius] = HeadBallOf(model, body, metre);
+  const HeadBall ball = HeadBallOf(model, body, metre);
+  const Vector3 middle = ball.middle;
+  const float radius = ball.radius;
   if (radius <= 0.0f) {
     return {};
   }

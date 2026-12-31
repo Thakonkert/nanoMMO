@@ -537,14 +537,14 @@ void DrawBust(ImDrawList* draw, ImVec2 min, float size,
       paint(figures.hair_colors(static_cast<int>(preset.hair_color())));
   const figures::Hair& style = figures.hairs(static_cast<int>(preset.hair()));
   const figures::Locks& locks = style.locks();
-  const bool bald = !style.has_locks() || locks.bald();
+  const bool bald = locks.layers().empty();
   const ImVec2 head{min.x + 0.5f * size, min.y + 0.43f * size};
   const float radius = 0.22f * size;
   const float broad = 0.25f + 0.035f * static_cast<float>(preset.build());
   // How far down the hair falls at the back, in head radii.
-  const float fall = bald ? 0.0f : -locks.end_back();
+  const float fall = bald ? 0.0f : -locks.layers(0).ends().back();
   draw->PushClipRect(min, {min.x + size, min.y + size}, true);
-  if (locks.tail() > 0.0f) {
+  if (locks.has_tail()) {
     draw->AddCircleFilled({head.x + 1.05f * radius, head.y - 0.5f * radius},
                           0.42f * radius, hair);
   }
@@ -573,7 +573,7 @@ void DrawBust(ImDrawList* draw, ImVec2 min, float size,
   }
   DrawPieces(draw, {head.x, head.y - figures.face().mouth().y() * radius},
              radius, 1.0f, MouthPieces(figures, pick), bare);
-  if (locks.beard() > 0.0f) {
+  if (locks.has_beard()) {
     draw->PathArcTo(head, 1.06f * radius, 0.16f * PI, 0.84f * PI);
     draw->PathFillConvex(hair);
   }

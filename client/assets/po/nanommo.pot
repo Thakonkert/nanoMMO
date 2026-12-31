@@ -7463,6 +7463,42 @@ msgctxt "hair"
 msgid "Bald"
 msgstr ""
 
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Bob"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Swept back"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Topknot"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Plait"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Spiky"
+msgstr ""
+
+#. A way to wear the hair.
+#: data/figures.txtpb
+msgctxt "hair"
+msgid "Curls"
+msgstr ""
+
 #. A build, a character's shape.
 #: data/rig.txtpb
 msgctxt "build"

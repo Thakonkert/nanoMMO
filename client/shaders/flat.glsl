@@ -234,28 +234,24 @@ vec3 FlatWear(vec3 own, vec3 at, float up, bool bone, bool creature,
 }
 
 // The strands of hair in two tones, which multiply its color `own`. `at` and
-// `away` are as FlatWear takes them, and `lock` is the color of the lock as a
-// share of the hair's mean.
-vec3 FlatHair(vec3 own, vec3 at, float lock, float away) {
-  // Each color has other strands, some straight and some in waves.
+// `away` are as FlatWear takes them, `lock` is the brightness of the lock there
+// and `across` goes from 0 at one edge of the lock to 1 at the other.
+vec3 FlatHair(vec3 own, vec3 at, float lock, float across, float away) {
   float seed = dot(own, vec3(61.0, 37.0, 23.0));
-  float waves = mix(0.05, 0.17, fract(seed * 0.37));
-  // They run down on all sides from the crown, a bit behind the middle.
-  vec2 spread = at.xz + vec2(0.0, 0.035);
-  float wide = length(spread);
-  vec2 way = spread / max(wide, 1e-3);
-  float bend = sin(at.y * 23.0 + 5.0 * way.x + seed) +
-               0.4 * sin(at.y * 51.0 + 9.0 * way.y);
-  way += waves * bend * vec2(-way.y, way.x);
-  float strand = 0.65 * StyleNoise(vec3(way * 6.0, at.y * 2.4 + seed)) +
-                 0.35 * StyleNoise(vec3(way * 17.0, at.y * 5.0 + seed));
-  float near = (1.0 - smoothstep(10.0, 24.0, away)) *
-               smoothstep(0.015, 0.05, wide);
-  float dark = 1.0 - smoothstep(0.39, 0.42, strand);
-  float pale = smoothstep(0.59, 0.62, strand);
-  vec3 tone = vec3(1.0) - vec3(0.2, 0.21, 0.15) * dark +
-              vec3(0.12, 0.11, 0.07) * pale;
-  return mix(vec3(1.0), tone, near) * mix(1.0, lock, 0.5);
+  // They keep their place in a lock, which bends them as it bends.
+  float strand =
+      0.6 * StyleNoise(vec3(across * 5.0 + seed, at.y * 3.1, at.x * 4.0)) +
+      0.4 * StyleNoise(vec3(across * 15.0 + seed, at.y * 5.3, at.z * 6.0));
+  float near = 1.0 - smoothstep(10.0, 24.0, away);
+  float dark = 1.0 - smoothstep(0.38, 0.42, strand);
+  float pale = smoothstep(0.6, 0.64, strand);
+  // The edges of a lock are drawn, which tells it from the next.
+  float edge = min(across, 1.0 - across);
+  float line = 1.0 - smoothstep(0.03, 0.09, edge);
+  vec3 tone = vec3(1.0) - vec3(0.16, 0.17, 0.12) * dark +
+              vec3(0.1, 0.09, 0.06) * pale;
+  tone *= 1.0 - 0.3 * line;
+  return mix(vec3(1.0), tone, near) * lock;
 }
 
 // Of the hue of leaves and turf, how much their ink keeps.

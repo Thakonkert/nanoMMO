@@ -63,7 +63,7 @@ kinds {
     color: 0x5BC46BFF
     skin: 0xFAD6B4FF
     hair_color: 0xE2BA5CFF
-    hair: 2
+    hair: 9
     build: 0
     wearing: [80, 9, 10]
     eyes: 0
@@ -112,7 +112,7 @@ kinds {
     color: 0xC8CCD4FF
     skin: 0x80543AFF
     hair_color: 0x1C181AFF
-    hair: 0
+    hair: 11
     weapon: 1
     build: 2
     wearing: [43, 44, 42]
@@ -187,7 +187,7 @@ kinds {
     color: 0x3A4A6BFF
     skin: 0xE8BE98FF
     hair_color: 0xC9C6C0FF
-    hair: 1
+    hair: 6
     wearing: [86, 81, 9, 10]
   }
 }
@@ -252,7 +252,7 @@ kinds {
     color: 0x4F8A5BFF
     skin: 0xEBC09AFF
     hair_color: 0x8A8078FF
-    hair: 2
+    hair: 8
     build: 0
     eyes: 2
     eye_lines: 0

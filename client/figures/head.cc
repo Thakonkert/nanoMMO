@@ -43,9 +43,9 @@ HeadBall HeadBallOf(const Model& model, const std::vector<figures::Part>& body,
         part.from().empty() && part.size().x() * metre > ball.radius) {
       ball.radius = part.size().x() * metre;
       const figures::Offset& off = part.from_offset();
-      ball.middle =
-          Vector3Add(model.skeleton.bindPose[head].translation,
-                     {off.x() * metre, off.y() * metre, off.z() * metre});
+      ball.joint = model.skeleton.bindPose[head].translation;
+      ball.middle = Vector3Add(
+          ball.joint, {off.x() * metre, off.y() * metre, off.z() * metre});
     }
   }
   return ball;
@@ -85,18 +85,30 @@ Vector3 HeadShape::At(Vector3 p) const {
   }
   const Vector3 from = Vector3Subtract(p, ball_.middle);
   const float away = Vector3Length(from) / ball_.radius;
-  if (away < 1e-3f || away >= kEnd) {
+  if (away >= kEnd) {
     return p;
   }
+  const float pull = 1.0f - Smooth(1.0f, kEnd, away);
+  if (away < 1e-3f) {
+    return Sized(p, pull);
+  }
   const Vector3 way = Vector3Normalize(from);
-  const float share = std::min(away, 1.0f) * (1.0f - Smooth(1.0f, kEnd, away));
+  const float share = std::min(away, 1.0f) * pull;
   // Lower on the forehead, which the hair lies on.
   const float ridge =
       head_.ridge() * std::max(1.0f - std::fabs(way.x) / kRidge, 0.0f) *
       Smooth(0.0f, 0.6f, way.z) * (1.0f - 0.7f * Smooth(0.1f, 0.7f, way.y));
   const Vector3 by =
       Vector3Add(Vector3Scale(way, Reach(way) - 1.0f), {0.0f, 0.0f, ridge});
-  return Vector3Add(p, Vector3Scale(by, share * ball_.radius));
+  return Sized(Vector3Add(p, Vector3Scale(by, share * ball_.radius)), pull);
+}
+
+Vector3 HeadShape::Sized(Vector3 p, float pull) const {
+  const float size = head_.size() > 0.0f ? head_.size() : 1.0f;
+  const Vector3 by =
+      Vector3Add(Vector3Scale(Vector3Subtract(p, ball_.joint), size - 1.0f),
+                 {0.0f, head_.raise() * ball_.radius, 0.0f});
+  return Vector3Add(p, Vector3Scale(by, pull));
 }
 
 bool HeadShape::Creases(Vector3 p) const {
