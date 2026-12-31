@@ -64,12 +64,12 @@
 }
 
 body {
-  display: grid;
-  grid-template: "menu page" 1fr "menu foot" auto / 15rem minmax(0, 56rem);
-  gap: 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   min-height: 100vh;
   margin: 0;
-  padding: 0 2rem 0 3rem;
+  padding: 0 2rem;
   background: #1b1626;
   color: var(--chalk);
   font: 400 1rem/1.5 var(--text);
@@ -83,8 +83,8 @@ body::before {
   inset: 0;
   height: 100lvh;
   background:
-    linear-gradient(90deg, rgb(22 17 15 / 0.9), rgb(22 17 15 / 0.72) 14rem, rgb(22 17 15 / 0) 34rem),
-    url("../images/town.webp") 75% 60% / cover;
+    linear-gradient(rgb(22 17 15 / 0.9), rgb(22 17 15 / 0.62) 7rem, rgb(22 17 15 / 0.05) 22rem),
+    url("../images/town.webp") 50% 60% / cover;
 }
 
 a {
@@ -103,16 +103,17 @@ a:hover {
 /* ─── Menu ─────────────────────────────────────────────────────────────────── */
 
 header {
-  grid-area: menu;
-  position: sticky;
-  top: 0;
-  align-self: start;
-  padding: 3rem 0 2rem;
+  display: flex;
+  align-items: center;
+  gap: 2.75rem;
+  width: 100%;
+  max-width: 74rem;
+  padding: 1.75rem 0 0;
 }
 
 .logo {
-  display: block;
-  margin-bottom: 2.5rem;
+  flex: none;
+  width: 13rem;
 }
 .logo img {
   display: block;
@@ -120,22 +121,25 @@ header {
   height: auto;
 }
 
+nav {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 0.25rem 1.75rem;
+}
 nav ul {
-  display: grid;
-  justify-items: start;
-  gap: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: inherit;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-nav ul + ul {
-  margin-top: 2.25rem;
 }
 nav li {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.2rem 0.75rem 0.55rem 0;
+  padding: 0.2rem 0 0.55rem;
   background: var(--stroke-tab) 0 100% / 0 0.45rem no-repeat;
   color: var(--ash);
   font: 600 1.35rem/1.2 var(--title);
@@ -171,24 +175,23 @@ nav form {
 }
 /* Links without an icon. */
 nav .plain {
-  padding-block: 0 0.3rem;
   font: 400 1rem/1.4 var(--text);
 }
 nav .plain::before {
   display: none;
 }
 nav .who {
-  max-width: 100%;
+  max-width: 16rem;
   overflow-wrap: anywhere;
 }
 
 /* ─── Window ───────────────────────────────────────────────────────────────── */
 
 main {
-  grid-area: page;
-  align-self: start;
   position: relative;
-  margin: 3rem 0 0;
+  width: 100%;
+  max-width: 60rem;
+  margin: 2.25rem 0 0;
   padding: 1.9rem 2.25rem 2.5rem;
 }
 main.narrow {
@@ -265,8 +268,9 @@ p {
 }
 
 footer {
-  grid-area: foot;
+  margin-top: auto;
   padding: 1.75rem 0 2rem;
+  text-align: center;
 }
 footer small {
   display: inline-block;
@@ -479,9 +483,23 @@ tbody tr:has(mark) {
 
 /* ─── Small windows ────────────────────────────────────────────────────────── */
 
+/* The menu goes under the logo. */
+@media (max-width: 70rem) {
+  header {
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+  }
+  nav {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  nav ul {
+    display: contents;
+  }
+}
 @media (max-width: 60rem) {
   body {
-    display: block;
     padding: 0 1rem;
   }
   body::before {
@@ -489,41 +507,19 @@ tbody tr:has(mark) {
       linear-gradient(rgb(22 17 15 / 0.82), rgb(22 17 15 / 0.5) 14rem, rgb(22 17 15 / 0.1) 24rem),
       url("../images/town.webp") 82% 60% / cover;
   }
-  header {
-    position: static;
-    padding: 1.5rem 0 0;
-  }
-  .logo {
-    width: 13rem;
-    margin: 0 auto 1.25rem;
-  }
   nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.25rem 1.5rem;
-  }
-  nav ul {
-    display: contents;
+    column-gap: 1.5rem;
   }
   nav li {
-    padding-right: 0;
     font-size: 1.2rem;
   }
   nav li::before {
     width: 1.1rem;
     height: 1.1rem;
   }
-  nav .plain {
-    align-items: center;
-    padding-block: 0.2rem 0.55rem;
-  }
   main {
     margin-top: 1.5rem;
     padding: 1.4rem 1.15rem 1.75rem;
-  }
-  main.narrow {
-    margin-inline: auto;
   }
   th,
   td {

@@ -17,9 +17,9 @@ docker compose up -d --build web
 
 ## The look
 
-The website has the look of [the interface](interface.md), with a menu on the left and a window of charred wood
-over the town of the login screen. Its CSS is plain, which leaves the site without an npm build, and all files come
-from `web/public`, which lets it work without the internet.
+The website has the look of [the interface](interface.md), with a menu at the top and a centered window
+of charred wood over the town of the login screen. Its CSS is plain, which leaves the site without an
+npm build, and all files come from `web/public`, which lets it work without the internet.
 
 | File | What it has | Where it comes from |
 |---|---|---|
@@ -38,7 +38,7 @@ from `web/public`, which lets it work without the internet.
     ```
 
 - An item of the shop without a picture shows an empty place.
-- Below 60 rem the menu goes over the window, and wide tables scroll sideways.
+- Below 70 rem the menu goes under the logo, and wide tables scroll sideways.
 
 ## Pages
 
