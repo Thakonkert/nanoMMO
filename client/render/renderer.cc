@@ -24,6 +24,7 @@
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"
 #include "client/figures/strides.h"
+#include "client/figures/summons.h"
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
@@ -103,55 +104,18 @@ constexpr float kDip = 0.12f;
 // Fog distance multiplier in the reflection.
 constexpr float kMistier = 0.7f;
 
-// Radians, of an animal that swims.
-constexpr float kNoseUp = 0.2f;
-// Depth in meters from which a mount swims, which keeps its head and its back
-// out of the water.
-constexpr float kMountSwims = 0.8f;
-
 // Meters above the terrain from which a position counts as a floor.
 constexpr float kOnTheGround = 0.01f;
 
-// A pet's hop after its owner's take-off, in seconds and meters.
-constexpr float kHopsAfter = 0.12f;
-constexpr float kHopLasts = 0.42f;
-constexpr float kHopHigh = 0.4f;
-
-// Seconds. Particles gather first, then the figure fades in.
-constexpr float kGathering = 0.35f;
+// Seconds in which an arriving figure fades in, after kGathering.
 constexpr float kForming = 1.1f;
-// Meters from the camera's target.
-constexpr float kNearBy = 40.0f;
 
-// Seconds. A rider gets on once enough of the mount has formed.
-constexpr float kMountForming = 0.9f;
-constexpr float kGettingOnFrom = 0.3f;
-constexpr float kGettingOn = 0.4f;
-constexpr float kGettingOff = 0.35f;
-// Seconds. A mount has formed by then.
-constexpr float kMounted = 2.0f * (kGathering + kMountForming);
-// Meters. Radius and height of a mount's petals, and how far a rider rises over
-// the way to the saddle.
-constexpr float kMountWide = 0.6f;
-constexpr float kMountTall = 1.5f;
-constexpr float kSwingOver = 0.25f;
-// Meters. Radius and height of a pet's petals.
-constexpr float kPetWide = 0.3f;
-constexpr float kPetTall = 0.6f;
 // Minimum Loading::clear() before arrival particles show.
 constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
 constexpr float kLimbFlakes = 0.25f;
 
 constexpr float kHalfBody = 0.5f;
-constexpr float kSaddle = 0.24f;
-
-// Meters. Radius of a mount's back, which a rider's cloak rests on.
-constexpr float kBarrel = 0.335f;
-constexpr float kBarrelBelow = 0.07f;
-// With wings, whose feathers the cloak lies on.
-constexpr float kWingedBarrel = 0.8f;
-constexpr float kWingedBelow = 0.02f;
 
 // A disc that is drawn out by `thrown` on the side away from the light. `over`
 // is how far it is over the ground, against z-fighting.
@@ -290,11 +254,6 @@ bool Crumbles(const Figure& figure) {
          });
 }
 
-float HopAfter(const Leap& leap) {
-  const float t = std::clamp((leap.up - kHopsAfter) / kHopLasts, 0.0f, 1.0f);
-  return leap.count > 0 ? 4.0f * kHopHigh * t * (1.0f - t) : 0.0f;
-}
-
 float SlopeUnder(const Figure& figure, const Terrain& terrain) {
   const float x = kHalfBody * std::sin(figure.yaw);
   const float z = kHalfBody * std::cos(figure.yaw);
@@ -385,9 +344,8 @@ void Renderer::Reload(const Content& content) {
   monsters_.clear();
   limbs_.Forget();
   npc_looks_.clear();
-  pet_looks_.clear();
-  mount_looks_.clear();
-  saddled_.clear();
+  pets_.Forget();
+  mounts_.Forget();
   content_ = content;
   Dress();
 }
@@ -473,14 +431,14 @@ void Renderer::Dress() {
   for (const auto& [id, item] : content_.items.by_id) {
     const items::Pet& pet = item.look().pet();
     if (content_.monsters.bodies.contains(pet.body())) {
-      pet_looks_.Add(id, [this, pet] {
+      pets_.Learn(id, [this, pet] {
         return LooksOf(content_.monsters.bodies.at(pet.body()), pet.height(),
                        kWalkSpeed, kRunSpeed, true);
       });
     }
     const items::Mount& mount = item.mount();
     if (content_.monsters.bodies.contains(mount.body())) {
-      mount_looks_.Add(id, [this, mount] {
+      mounts_.Learn(id, [this, mount] {
         return LooksOf(content_.monsters.bodies.at(mount.body()),
                        mount.height(), mount.walk(), mount.run());
       });
@@ -677,7 +635,7 @@ void Renderer::Empty() {
   figures_.clear();
   leaving_.clear();
   arriving_.clear();
-  saddled_.clear();
+  mounts_.Clear();
   swallowed_.clear();
   knots_->Clear();
   tower_magic_.Clear();
@@ -799,12 +757,11 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       figure.slope = SlopeUnder(figure, land->terrain()) + figure.leap.tilt;
     }
   }
-  mounts_.clear();
-  saddles_.clear();
-  for (Figure& figure : figures) {
-    Ride(figure);
-  }
-  Dismount();
+  mounts_.Seat(figures, figures_,
+               {.clock = clock_,
+                .target = camera_.target,
+                .people = *characters_,
+                .weather = *weather_});
   figures_ = std::move(figures);
 }
 
@@ -819,116 +776,6 @@ void Renderer::Float(std::vector<Figure>& figures) const {
       figure.position.y += share * wave.y;
     }
   }
-}
-
-uint32_t Renderer::MountOf(const Figure& rider) const {
-  if (rider.to == protocol::MOTION_DEAD) {
-    return 0;
-  }
-  const auto worn = std::ranges::find_if(rider.wearing, [this](uint32_t item) {
-    return mount_looks_.contains(item);
-  });
-  return worn == rider.wearing.end() ? 0 : *worn;
-}
-
-void Renderer::Ride(Figure& rider) {
-  const uint64_t who = Who(rider);
-  const uint32_t item = MountOf(rider);
-  auto saddled = saddled_.find(who);
-  if (item == 0) {
-    if (saddled == saddled_.end()) {
-      return;
-    }
-    Saddled& last = saddled->second;
-    const float off = (clock_ - last.left.value_or(clock_)) / kGettingOff;
-    if (off < 1.0f && rider.to != protocol::MOTION_DEAD) {
-      Figure under = last.mount;
-      under.position = rider.position;
-      under.yaw = rider.yaw;
-      Seat(rider, last.item, under, 1.0f - Eased(off));
-    }
-    return;
-  }
-  if (saddled == saddled_.end() || saddled->second.item != item ||
-      saddled->second.left) {
-    // Riders who come into view are in the saddle already.
-    const bool known = std::ranges::contains(figures_, who, Who);
-    saddled = saddled_
-                  .insert_or_assign(
-                      who, Saddled{.item = item,
-                                   .since = known ? clock_ : clock_ - kMounted})
-                  .first;
-    if (known && Vector3Distance(rider.position, camera_.target) < kNearBy) {
-      weather_->Gather(rider.position, kMountWide, kMountTall, rider.color);
-    }
-  }
-  Saddled& own = saddled->second;
-  own.seen = true;
-  const float formed = clock_ - own.since - kGathering;
-  if (formed <= 0.0f) {
-    return;
-  }
-  // In the saddle until the mount is gone.
-  rider.afloat = 0.0f;
-  rider.position.y += std::max(rider.depth - kMountSwims, 0.0f);
-  rider.slope =
-      std::lerp(rider.slope, kNoseUp,
-                std::clamp(1.6f * rider.depth / kMountSwims, 0.0f, 1.0f));
-  own.mount = rider;
-  own.mount.dissolve =
-      std::max(rider.dissolve, 1.0f - std::min(formed / kMountForming, 1.0f));
-  mounts_.emplace_back(item, own.mount);
-  if (formed > kGettingOnFrom) {
-    Seat(rider, item, own.mount,
-         Eased(std::min((formed - kGettingOnFrom) / kGettingOn, 1.0f)));
-  }
-}
-
-void Renderer::Seat(Figure& rider, uint32_t item, const Figure& mount,
-                    float seated) {
-  const Characters* looks = mount_looks_.Find(item);
-  if (looks == nullptr) {
-    return;
-  }
-  const Torso back = looks->TorsoOf(mount);
-  if (seated >= 1.0f) {
-    const float barrel = looks->winged() ? kWingedBarrel : kBarrel;
-    const float below = looks->winged() ? kWingedBelow : kBarrelBelow;
-    const Vector3 lower{0.0f, kBarrel - below - barrel, 0.0f};
-    saddles_[Who(rider)] = {back.hips + lower, back.neck + lower, barrel};
-  }
-  const Vector3 seat = Vector3Lerp(back.hips, back.neck, 0.45f);
-  rider.riding = true;
-  rider.seated = seated;
-  const Vector3 hips = characters_->TorsoOf(rider).hips;
-  const Vector3 up{0.0f, kSaddle, 0.0f};
-  rider.position = rider.position + Vector3Scale(seat - hips + up, seated);
-  // Over its back.
-  rider.position.y += kSwingOver * std::sin(PI * seated);
-}
-
-void Renderer::Dismount() {
-  for (auto& [who, last] : saddled_) {
-    if (!last.seen && !last.left) {
-      last.left = clock_;
-      if (last.mount.dissolve <= 0.0f) {
-        weather_->Scatter(last.mount.position, kMountWide, kMountTall,
-                          last.mount.color);
-      }
-    }
-    if (last.left) {
-      Figure mount = last.mount;
-      mount.dissolve += (clock_ - *last.left) / Animator::kCrumble;
-      if (mount.dissolve < 1.0f) {
-        mounts_.emplace_back(last.item, mount);
-      }
-    }
-    last.seen = false;
-  }
-  std::erase_if(saddled_, [this](const auto& entry) {
-    const std::optional<float>& left = entry.second.left;
-    return left && clock_ - *left > Animator::kCrumble;
-  });
 }
 
 void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
@@ -1004,13 +851,14 @@ void Renderer::Arrive(std::vector<Figure>& figures) {
     const uint64_t who = Who(figure);
     const auto was = before.find(who);
     const bool alive = figure.dissolve <= 0.0f && !figure.npc;
-    // Beyond kNearBy the figure walked into view.
+    // Beyond kPetalsShow the figure walked into view.
     const bool came =
         was == before.end()
             ? !figure.monster &&
                   (figure.you ||
                    (!new_land_ &&
-                    Vector3Distance(figure.position, camera_.target) < kNearBy))
+                    Vector3Distance(figure.position, camera_.target) <
+                        kPetalsShow))
             : was->second >= 1.0f && !arriving_.contains(who);
     if (alive && came) {
       arriving_[who] = 0.0f;
@@ -1155,153 +1003,6 @@ void Renderer::AnimateFigures(float seconds) {
   }
 }
 
-uint32_t Renderer::PetWornBy(const Figure& owner) const {
-  const auto worn = std::ranges::find_if(owner.wearing, [this](uint32_t item) {
-    return pet_looks_.contains(item);
-  });
-  return worn == owner.wearing.end() ? 0 : *worn;
-}
-
-const Figure* Renderer::PetOf(uint32_t player) const {
-  const auto found = pets_.find(Who(Figure{.id = player}));
-  return found == pets_.end() || found->second.item == 0 ||
-                 found->second.figure.dissolve >= 1.0f
-             ? nullptr
-             : &found->second.figure;
-}
-
-void Renderer::MovePets(float seconds) {
-  std::map<uint64_t, Pet> pets;
-  std::set<uint32_t> petted;
-  for (Figure& owner : figures_) {
-    if (owner.monster) {
-      continue;
-    }
-    const uint64_t who = Who(owner);
-    const auto was = pets_.find(who);
-    // Players who come into view have their pet with them already.
-    const bool known = was != pets_.end();
-    Pet pet = known ? std::move(was->second) : Pet{};
-    const Figure* animal = PettedBy(owner, figures_);
-    if (animal != nullptr) {
-      petted.insert(animal->id);
-      pet.turned = TurnToPet(owner, *animal, pet.turned, seconds);
-      // Their own pet isn't called.
-      owner.pets = false;
-    }
-    // From the first petals of the mount until its rider is on the ground.
-    const bool rides = MountOf(owner) != 0 || owner.riding ||
-                       (owner.leap.aloft && pet.item == 0);
-    const bool stays = !rides && PetWades(pet.item != 0, DepthBy(owner, pet));
-    const uint32_t item = stays ? PetWornBy(owner) : 0;
-    const auto petals = [this, &pet, &owner](bool gather) {
-      if (Vector3Distance(pet.figure.position, camera_.target) >= kNearBy) {
-        return;
-      }
-      if (gather) {
-        weather_->Gather(pet.figure.position, kPetWide, kPetTall, owner.color);
-      } else {
-        weather_->Scatter(pet.figure.position, kPetWide, kPetTall, owner.color);
-      }
-    };
-    if (pet.left && clock_ - *pet.left > Animator::kCrumble) {
-      pet = Pet{};
-    }
-    if (pet.item == 0 && item != 0) {
-      pet = {.item = item, .since = known ? clock_ : clock_ - kMounted};
-      Follow(pet.figure, owner, 0.0f);
-      if (known) {
-        petals(true);
-      }
-    } else if (pet.item != item && !pet.left) {
-      pet.left = clock_;
-      if (pet.figure.dissolve < 1.0f) {
-        petals(false);
-      }
-    }
-    if (pet.left) {
-      pet.figure.dissolve += seconds / Animator::kCrumble;
-    } else if (pet.item != 0) {
-      const float formed = clock_ - pet.since - kGathering;
-      if (formed > 0.0f) {
-        Follow(pet.figure, owner, seconds);
-      }
-      pet.figure.dissolve = std::max(
-          owner.dissolve, 1.0f - Clamp(formed / kMountForming, 0.0f, 1.0f));
-      SendHearts(pet.figure, pet_looks_.Find(pet.item), pet.hearts);
-    }
-    if (animal == nullptr) {
-      pet.turned = TurnToPet(owner, pet.figure, pet.turned, seconds);
-    }
-    owner.yaw += pet.turned;
-    pets.emplace(who, std::move(pet));
-  }
-  pets_ = std::move(pets);
-  RaiseAnimals(petted, seconds);
-}
-
-void Renderer::RaiseAnimals(const std::set<uint32_t>& petted, float seconds) {
-  std::map<uint32_t, Petting> pettings;
-  for (Figure& figure : figures_) {
-    const auto was = pettings_.find(figure.id);
-    if (!figure.animal ||
-        (was == pettings_.end() && !petted.contains(figure.id))) {
-      continue;
-    }
-    Petting& petting = pettings[figure.id];
-    if (was != pettings_.end()) {
-      petting = was->second;
-    }
-    RaiseToHand(figure, petting, petted.contains(figure.id), seconds);
-    SendHearts(figure, npc_looks_.Find(figure.kind), petting.hearts);
-  }
-  pettings_ = std::move(pettings);
-}
-
-void Renderer::SendHearts(const Figure& animal, const Characters* looks,
-                          int& hearts) {
-  // Seconds from the first stroke.
-  constexpr float kFirst = 0.6f;
-  constexpr float kApart = 0.26f;
-  constexpr int kMost = 9;
-  if (!animal.petted) {
-    hearts = 0;
-    return;
-  }
-  if (hearts >= kMost ||
-      animal.to_time < kFirst + kApart * static_cast<float>(hearts)) {
-    return;
-  }
-  ++hearts;
-  const float height = looks != nullptr ? looks->height() : 0.0f;
-  weather_->Heart(Vector3Add(animal.position, {0.0f, 1.05f * height, 0.0f}));
-}
-
-float Renderer::DepthBy(const Figure& owner, const Pet& pet) const {
-  const auto depth = [this, &owner](Vector3 at) {
-    const Terrain* terrain = TerrainAt(at.x, at.z);
-    return terrain != nullptr
-               ? terrain->Depth({.x = at.x, .z = at.z, .storey = owner.storey})
-               : 0.0f;
-  };
-  return std::max(depth(owner.position),
-                  depth(pet.item != 0 ? pet.figure.position : HeelOf(owner)));
-}
-
-void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
-  Heel(pet, owner, seconds);
-  const Vector3& at = owner.position;
-  pet.position.y = at.y;
-  const Terrain* ground = TerrainAt(at.x, at.z);
-  const Terrain* own = TerrainAt(pet.position.x, pet.position.z);
-  if (ground != nullptr &&
-      (owner.elevation > 0.0f ||
-       at.y <= ground->HeightUnder(at.x, at.y, at.z) + kOnTheGround)) {
-    pet.position.y = own->HeightUnder(pet.position.x, at.y, pet.position.z);
-  }
-  pet.position.y += HopAfter(owner.leap);
-}
-
 void Renderer::ComeAndGo(float seconds) {
   for (auto& [who, swallowed] : swallowed_) {
     swallowed.seconds += seconds;
@@ -1379,7 +1080,7 @@ std::vector<Passer> Renderer::Passers() const {
 }
 
 void Renderer::AnimateScenery(float seconds) {
-  cloaks_->Update(figures_, *characters_, saddles_, camera_,
+  cloaks_->Update(figures_, *characters_, mounts_.backs(), camera_,
                   {shown_.wind_x(), 0, shown_.wind_z()}, seconds);
   if (scenes_.empty()) {
     return;
@@ -1478,7 +1179,14 @@ void Renderer::Animate(float seconds) {
   }
   wires_.Update(seconds);
   AnimateFigures(seconds);
-  MovePets(seconds);
+  pets_.Update(figures_,
+               {.clock = clock_,
+                .seconds = seconds,
+                .target = camera_.target,
+                .ground = [this](float x, float z) { return TerrainAt(x, z); },
+                .mounts = mounts_,
+                .animals = npc_looks_,
+                .weather = *weather_});
   knots_->Update(seconds, camera_.target);
   tower_magic_.Update(figures_, seconds, [this](Vector3 at, Color color) {
     weather_->Scatter(at, 1.2f, 0.8f, color);
@@ -1829,7 +1537,7 @@ std::vector<Foot> Renderer::Feet() const {
       feet.push_back({.at = at, .radius = kPlayer, .weight = kLean});
     }
   }
-  for (const auto& [item, mount] : mounts_) {
+  for (const auto& [item, mount] : mounts_.all()) {
     if (mount.leap.aloft) {
       continue;
     }
@@ -1841,14 +1549,11 @@ std::vector<Foot> Renderer::Feet() const {
                       .weight = kLean});
     }
   }
-  for (const auto& [owner, pet] : pets_) {
-    if (pet.item == 0 || pet.figure.dissolve >= 1.0f) {
-      continue;
-    }
-    feet.push_back({.at = {pet.figure.position.x, pet.figure.position.z},
+  pets_.ForEach([&feet](uint32_t /*item*/, const Figure& pet) {
+    feet.push_back({.at = {pet.position.x, pet.position.z},
                     .radius = 0.3f,
                     .weight = 0.5f * kLean});
-  }
+  });
   for (const LyingDrop& drop : drops_) {
     if (drop.lies) {
       feet.push_back({.at = {drop.at.x, drop.at.z},
@@ -2584,9 +2289,9 @@ void Renderer::DrawUnlit(const Figure& figure, const Camera3D& camera,
 
 void Renderer::DrawUnlit(uint32_t item, const Camera3D& camera) const {
   BeginPreview(camera, false);
-  if (const Characters* pet = pet_looks_.Find(item)) {
+  if (const Characters* pet = pets_.LooksOf(item)) {
     pet->Draw(Figure{}, WHITE);
-  } else if (const Characters* mount = mount_looks_.Find(item)) {
+  } else if (const Characters* mount = mounts_.LooksOf(item)) {
     mount->Draw(Figure{}, WHITE);
   } else {
     characters_->DrawItem(item);
@@ -2639,8 +2344,8 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
 }
 
 Characters::ItemFaces Renderer::FacesOf(uint32_t item) const {
-  for (const auto* looks : {&pet_looks_, &mount_looks_}) {
-    if (const Characters* body = looks->Find(item)) {
+  for (const Characters* body : {pets_.LooksOf(item), mounts_.LooksOf(item)}) {
+    if (body != nullptr) {
       return {.faces = body->BodyFaces()};
     }
   }
@@ -2905,13 +2610,13 @@ void Renderer::Gather() const {
       looks.Draw(posed, WHITE, bodies_drawn_);
     });
   };
-  for (const auto& [owner, pet] : pets_) {
-    if (const Characters* looks = pet_looks_.Find(pet.item)) {
-      add_pet(*looks, pet.figure);
+  pets_.ForEach([&](uint32_t item, const Figure& pet) {
+    if (const Characters* looks = pets_.LooksOf(item)) {
+      add_pet(*looks, pet);
     }
-  }
-  for (const auto& [item, horse] : mounts_) {
-    if (const Characters* looks = mount_looks_.Find(item)) {
+  });
+  for (const auto& [item, horse] : mounts_.all()) {
+    if (const Characters* looks = mounts_.LooksOf(item)) {
       add_pet(*looks, horse);
     }
   }

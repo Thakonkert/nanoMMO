@@ -46,7 +46,7 @@ website shop sells them at the same prices.
   appears, and forms again beside them once they are off the mount and on the ground. A pet can't swim either,
   and it leaves in the same way at the water's edge, once the water at its player or at the pet is 25 cm deep,
   and comes back where it is less than 10 cm (`PetWades`). Putting it on and taking it off looks the same, in
-  the times of a mount (`MovePets`, `client/render/renderer.cc`).
+  the times of a mount (`Pets`, `client/figures/pets.h`).
 
 ![A Drakeling turns to petals on the grass as a horse forms under its owner](screens/pet-petals.webp)
 
@@ -74,10 +74,10 @@ gold at the Merchant and in the website shop. It walks at 2.2 m/s, as a player d
 
 Getting on takes a little over a second on the clients, while the speed on the server changes at once.
 
-| Step | Time | Constant in `client/render/renderer.cc` |
+| Step | Time | Constant in `client/figures/summons.h` and `mounts.cc` |
 |---|---|---|
 | Petals gather round the rider's feet | 0.35 s | `kGathering` |
-| The mount forms from them under the rider | 0.9 s | `kMountForming` |
+| The mount forms from them under the rider | 0.9 s | `Summons::kForming` |
 | The rider rises into the saddle | 0.3 s after the mount starts to form, for 0.4 s | `kGettingOnFrom`, `kGettingOn` |
 | On the way off, the rider comes down as the mount crumbles into petals | 0.35 s | `kGettingOff` |
 

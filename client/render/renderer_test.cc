@@ -117,8 +117,8 @@ TEST(Renderer, FormsAMountUnderItsRiderAndLeavesItBehind) {
   };
 
   step({you, rider});
-  ASSERT_EQ(renderer.mounts().size(), 1u);
-  EXPECT_EQ(renderer.mounts()[0].second.dissolve, 0.0f);
+  ASSERT_EQ(renderer.mounts().all().size(), 1u);
+  EXPECT_EQ(renderer.mounts().all()[0].second.dissolve, 0.0f);
   EXPECT_EQ(renderer.figures()[1].seated, 1.0f);
   const float ground = renderer.figures()[0].position.y;
   const float saddle = renderer.figures()[1].position.y;
@@ -127,13 +127,13 @@ TEST(Renderer, FormsAMountUnderItsRiderAndLeavesItBehind) {
   you.wearing = {mount->first};
   step({you, rider});
   EXPECT_FALSE(renderer.figures()[0].riding);
-  EXPECT_EQ(renderer.mounts().size(), 1u);
+  EXPECT_EQ(renderer.mounts().all().size(), 1u);
   float formed = 1.0f;
   for (int frame = 0; frame < 40; ++frame) {
     step({you, rider});
-    if (renderer.mounts().size() > 1) {
-      EXPECT_LE(renderer.mounts()[0].second.dissolve, formed);
-      formed = renderer.mounts()[0].second.dissolve;
+    if (renderer.mounts().all().size() > 1) {
+      EXPECT_LE(renderer.mounts().all()[0].second.dissolve, formed);
+      formed = renderer.mounts().all()[0].second.dissolve;
     }
   }
   EXPECT_EQ(formed, 0.0f);
@@ -148,13 +148,13 @@ TEST(Renderer, FormsAMountUnderItsRiderAndLeavesItBehind) {
   }
   EXPECT_FALSE(renderer.figures()[0].riding);
   EXPECT_NEAR(renderer.figures()[0].position.y, ground, 0.3f);
-  ASSERT_EQ(renderer.mounts().size(), 2u);
-  EXPECT_NEAR(renderer.mounts()[1].second.position.x, 0.0f, 1e-4f);
-  EXPECT_GT(renderer.mounts()[1].second.dissolve, 0.3f);
+  ASSERT_EQ(renderer.mounts().all().size(), 2u);
+  EXPECT_NEAR(renderer.mounts().all()[1].second.position.x, 0.0f, 1e-4f);
+  EXPECT_GT(renderer.mounts().all()[1].second.dissolve, 0.3f);
   for (int frame = 0; frame < 20; ++frame) {
     step({you, rider});
   }
-  EXPECT_EQ(renderer.mounts().size(), 1u);
+  EXPECT_EQ(renderer.mounts().all().size(), 1u);
 }
 
 TEST(Renderer, HidesThePetOfARiderUntilTheyAreOnTheGround) {
@@ -188,60 +188,60 @@ TEST(Renderer, HidesThePetOfARiderUntilTheyAreOnTheGround) {
   };
 
   step(1);
-  EXPECT_EQ(renderer.PetOf(1), nullptr);
-  ASSERT_NE(renderer.PetOf(2), nullptr);
-  EXPECT_EQ(renderer.PetOf(2)->dissolve, 0.0f);
+  EXPECT_EQ(renderer.pets().Of(1), nullptr);
+  ASSERT_NE(renderer.pets().Of(2), nullptr);
+  EXPECT_EQ(renderer.pets().Of(2)->dissolve, 0.0f);
 
   you.wearing = {pet->first};
   step(1);
-  EXPECT_EQ(renderer.PetOf(1), nullptr);
+  EXPECT_EQ(renderer.pets().Of(1), nullptr);
   step(12);
-  ASSERT_NE(renderer.PetOf(1), nullptr);
-  EXPECT_GT(renderer.PetOf(1)->dissolve, 0.0f);
+  ASSERT_NE(renderer.pets().Of(1), nullptr);
+  EXPECT_GT(renderer.pets().Of(1)->dissolve, 0.0f);
   step(30);
-  EXPECT_EQ(renderer.PetOf(1)->dissolve, 0.0f);
+  EXPECT_EQ(renderer.pets().Of(1)->dissolve, 0.0f);
 
   you.leap.aloft = true;
   you.elevation = 0.5f;
   step(2);
-  EXPECT_EQ(renderer.PetOf(1)->dissolve, 0.0f);
+  EXPECT_EQ(renderer.pets().Of(1)->dissolve, 0.0f);
   you.leap = {};
   you.elevation = 0.0f;
 
   you.wearing = {pet->first, mount->first};
   step(1);
-  const float left_at = renderer.PetOf(1)->position.x;
+  const float left_at = renderer.pets().Of(1)->position.x;
   for (int frame = 0; frame < 10; ++frame) {
     you.position.x += 0.5f;
     step(1);
   }
-  ASSERT_NE(renderer.PetOf(1), nullptr);
-  EXPECT_GT(renderer.PetOf(1)->dissolve, 0.3f);
-  EXPECT_EQ(renderer.PetOf(1)->position.x, left_at);
+  ASSERT_NE(renderer.pets().Of(1), nullptr);
+  EXPECT_GT(renderer.pets().Of(1)->dissolve, 0.3f);
+  EXPECT_EQ(renderer.pets().Of(1)->position.x, left_at);
   step(40);
   EXPECT_TRUE(renderer.figures()[0].riding);
-  EXPECT_EQ(renderer.PetOf(1), nullptr);
-  EXPECT_NE(renderer.PetOf(2), nullptr);
+  EXPECT_EQ(renderer.pets().Of(1), nullptr);
+  EXPECT_NE(renderer.pets().Of(2), nullptr);
 
   you.wearing = {pet->first};
   you.leap.aloft = true;
   you.elevation = 3.0f;
   step(40);
   EXPECT_FALSE(renderer.figures()[0].riding);
-  EXPECT_EQ(renderer.PetOf(1), nullptr);
+  EXPECT_EQ(renderer.pets().Of(1), nullptr);
   you.leap = {};
   you.elevation = 0.0f;
   step(40);
-  ASSERT_NE(renderer.PetOf(1), nullptr);
-  EXPECT_EQ(renderer.PetOf(1)->dissolve, 0.0f);
-  EXPECT_NEAR(renderer.PetOf(1)->position.x, you.position.x, 2.0f);
+  ASSERT_NE(renderer.pets().Of(1), nullptr);
+  EXPECT_EQ(renderer.pets().Of(1)->dissolve, 0.0f);
+  EXPECT_NEAR(renderer.pets().Of(1)->position.x, you.position.x, 2.0f);
 
   you.wearing.clear();
   step(10);
-  ASSERT_NE(renderer.PetOf(1), nullptr);
-  EXPECT_GT(renderer.PetOf(1)->dissolve, 0.3f);
+  ASSERT_NE(renderer.pets().Of(1), nullptr);
+  EXPECT_GT(renderer.pets().Of(1)->dissolve, 0.3f);
   step(20);
-  EXPECT_EQ(renderer.PetOf(1), nullptr);
+  EXPECT_EQ(renderer.pets().Of(1), nullptr);
 }
 
 TEST(Renderer, HasThoseWhoComeInFormOnceTheLoadingScreenLifts) {
