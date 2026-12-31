@@ -206,6 +206,31 @@ On an M4 Pro at 1920 by 1080, beside another program on the same graphics card, 
 The CPU spends about 0.1 ms of a frame on them. The table compares the leaves alone, with everything else of High in
 all columns.
 
+## Rock on the hills
+
+Rock takes over from turf 12 m over the sea, or from the biome's `rock_from`, and on slopes of more
+than 37° at all heights. `crag.glsl` draws it in blocks and parts it from the turf by a ragged edge.
+
+![A hill of the Meadows, with moss in the cracks of its rock](screens/crags.webp)
+
+| Step | Where | What it does |
+|---|---|---|
+| Paint | `GroundPaint`, `client/scenery/ground_paint.h` | Gives a corner of the land two colors, the turf's and the rock's, and the share of rock (`Slope`) |
+| Mesh | `AddGround`, `client/scenery/ground.cc` | Puts the rock into the color of the corner, the share into its alpha (186 for turf to 246 for rock) and the turf into the second color of the [rounded normals](art-styles.md#rounded-normals) |
+| Edge | `CragAt`, `client/shaders/crag.glsl` | Adds noise to the share, which ends the turf in tongues some meters long |
+| Blocks | The same | Cuts the rock into cells of 3.4 by 1.7 by 2.6 m around random points, which lean at random and take the sun's light as a whole |
+
+- The cells are cut from the space around the hill, not from its surface, which keeps them in place
+  on a slope of any direction and without a seam where it turns.
+- On level rock the turf grows along the cracks, up to 25 cm wide near a patch of turf and narrower
+  away from it. A steep side has dark cracks of 1 to 5 cm.
+- Triangles without rock keep one color a corner and skip the shader's part for it.
+- Blades of grass, dust and stones off the ground go by the mix of both colors (`GroundPaint::At`), as they
+  did before.
+
+A frame at 1920 by 1080 with rock over half of it takes 0.7 ms longer on an Apple M4 Pro than with the
+flat color.
+
 ## Where wood and stone meet the ground
 
 A trunk set on a plain ends in a straight line, and on a slope one side of it hangs in the air. The

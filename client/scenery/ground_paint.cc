@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -38,7 +39,8 @@ Color Toward(Color color, Color other, float share) {
 }  // namespace
 
 GroundPaint::GroundPaint(const Terrain& terrain, const Look& look)
-    : across_(terrain.cells() + 1) {
+    : across_(terrain.cells() + 1),
+      slopes_(static_cast<std::size_t>(across_) * across_) {
   colors_.reserve(static_cast<std::size_t>(across_) * across_);
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
@@ -82,16 +84,21 @@ class FloorPaint {
 
   // Color of the ground at `at`, where `up` is the y of its normal. `floored`
   // leaves out what's under the sea or past the edge of an island.
-  Color At(Vector3 at, float up, bool floored) const {
-    const Color color = PatchyGroundColor(terrain_, origin_, look_, at, up);
-    return floored ? Over(color, at, up) : color;
+  Color At(Vector3 at, float up, bool floored, Layer layer) const {
+    const Color color =
+        PatchyGroundColor(terrain_, origin_, look_, at, up, layer);
+    return floored ? Over(color, at, up, layer) : color;
+  }
+
+  float Bare(Vector3 at, float up) const {
+    return BareShare(BeltHeight(terrain_, at.y), up, look_.belts);
   }
 
  private:
-  Color Over(Color color, Vector3 at, float up) const {
+  Color Over(Color color, Vector3 at, float up, Layer layer) const {
     const float height = BeltHeight(terrain_, at.y);
     const LocalPlace own = origin_.Local(at.x, at.z);
-    const float grassy = GrassShare(height, up, look_.belts);
+    const float grassy = GrassShare(height, up, look_.belts, layer);
     color = Toward(color, soil_, floor_.soil_share() * grassy);
     if (floor_.patches_share() > 0.0f) {
       const float patch = Fractal(origin_.seed + 5601, own.x / floor_.patch(),
@@ -168,12 +175,18 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
       const auto [x, z] = terrain.CornerAt(i, j);
       const Vector3 at{x, height, z};
       const float up = GroundNormal(terrain, i, j).y;
-      Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
-      if (floored) {
-        color = own.At(at, up, true);
-      }
+      const float road = 1.0f - Ramp(survey.ToRoad(x, z), -0.9f, 1.3f);
+      const std::size_t corner = static_cast<std::size_t>(j) * across_ + i;
       const uint32_t earth = floored ? survey.earth(x, z) : 0;
       Color dust = ColorOf(earth, 255);
+      float bare = floored ? own.Bare(at, up) : 0.0f;
+      struct Beside {
+        const FloorPaint& north;
+        const FloorPaint& south;
+        float next;
+      };
+      // Of the neighbors, whose grounds take over from ours.
+      std::optional<Beside> beside;
       for (std::size_t k = 0; k < floors.size(); ++k) {
         const Borderland::Neighbor& next = borderland.neighbors()[k];
         const float share = borderland.Share(next, x, z);
@@ -182,14 +195,33 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
         }
         const Borderland::Mix mix =
             Borderland::MixAt(next, borderland.South(next, x, z));
-        color = Toward(floors[k][mix.north].At(at, up, floored),
-                       floors[k][mix.north + 1].At(at, up, floored), mix.next);
+        beside.emplace(floors[k][mix.north], floors[k][mix.north + 1],
+                       mix.next);
         dust = Toward(dust, ColorOf(next.road, 255), share);
       }
-      const float road = 1.0f - Ramp(survey.ToRoad(x, z), -0.9f, 1.3f);
-      if (floored && road > 0.0f && BeltHeight(terrain, height) > -0.2f) {
-        color = Toward(color, dust, 0.92f * road);
+      if (floored && beside) {
+        bare = std::lerp(beside->north.Bare(at, up), beside->south.Bare(at, up),
+                         beside->next);
       }
+      const auto painted = [&](Layer layer) {
+        Color color = floored ? own.At(at, up, true, layer) : colors_[corner];
+        if (beside) {
+          color =
+              Toward(beside->north.At(at, up, floored, layer),
+                     beside->south.At(at, up, floored, layer), beside->next);
+        }
+        if (floored && road > 0.0f && BeltHeight(terrain, height) > -0.2f) {
+          color = Toward(color, dust, 0.92f * road);
+        }
+        return color;
+      };
+      bare *= 1.0f - road;
+      if (bare > 0.0f) {
+        slopes_[corner] = {.turf = painted(Layer::kTurf),
+                           .rock = painted(Layer::kRock),
+                           .bare = bare};
+      }
+      colors_[corner] = painted(Layer::kMixed);
     }
   }
   if (!terrain.shape().join.empty()) {
@@ -245,9 +277,12 @@ void GroundPaint::AddDykes(const Terrain& terrain) {
             Ramp(Fractal(seed + 6311, x / kPatch, z / kPatch, 2), -0.1f, 0.2f);
         const Color basalt =
             ColorLerp(kBasalt, kBasaltTop, 0.6f * level + 0.4f * patch);
-        Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
-        color =
-            Toward(color, basalt, Ramp(static_cast<float>(near), 0.0f, 5.0f));
+        const std::size_t corner = static_cast<std::size_t>(j) * across_ + i;
+        const float share = Ramp(static_cast<float>(near), 0.0f, 5.0f);
+        for (Color* color :
+             {&colors_[corner], &slopes_[corner].turf, &slopes_[corner].rock}) {
+          *color = Toward(*color, basalt, share);
+        }
       }
     }
   }
@@ -257,9 +292,12 @@ void GroundPaint::AddRock(const Terrain& terrain,
                           const world::Canyons& canyons) {
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
-      Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
+      const std::size_t corner = static_cast<std::size_t>(j) * across_ + i;
       const auto [x, z] = terrain.CornerAt(i, j);
-      color = BesideColumns(terrain, canyons, x, z, color);
+      for (Color* color :
+           {&colors_[corner], &slopes_[corner].turf, &slopes_[corner].rock}) {
+        *color = BesideColumns(terrain, canyons, x, z, *color);
+      }
     }
   }
 }

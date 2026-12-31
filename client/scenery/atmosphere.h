@@ -149,7 +149,7 @@ struct Belts {
   static constexpr float kEverywhere = -1000.0f;
 
   float rock = 12.0f;
-  float snow = 19.0f;
+  float snow = 40.0f;
 };
 
 struct Look {

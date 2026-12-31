@@ -174,6 +174,22 @@ TEST_F(Rounded, APartOfABallLooksOutOfItsMiddleInItsColor) {
   UnloadMesh(mesh);
 }
 
+TEST_F(Rounded, TurfOverRockIsTheSecondColorOfItsCorners) {
+  constexpr Color kRock{128, 120, 112, 200};
+  constexpr Color kTurf{106, 162, 70, 255};
+  nanommo::Triangles triangles;
+  triangles.Add({0, 0, 0}, {0, 0, 1}, {1, 0, 0}, kTurf);
+  triangles.Add({1, 0, 0}, {0, 0, 1}, {1, 0, 1}, kRock);
+  triangles.Cover({kTurf, kTurf, kTurf});
+  const Mesh mesh = triangles.Upload();
+  for (int corner = 0; corner < 6; ++corner) {
+    EXPECT_EQ(ColorToInt(Painted(mesh.texcoords2 + 2 * corner)),
+              ColorToInt(kTurf));
+  }
+  EXPECT_EQ(mesh.colors[4 * 3 + 3], kRock.a);
+  UnloadMesh(mesh);
+}
+
 TEST_F(Rounded, OnlyBarkHasAPlaceOnItsLimb) {
   nanommo::Triangles triangles;
   triangles.Add({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f},

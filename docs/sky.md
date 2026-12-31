@@ -120,7 +120,7 @@ which also covers the low sky (`veil` in `sky.frag`), brown under ash and red un
   the camera to the ground, with their landing place per round from a hash of their number and the
   round. Frames keep no state, and the box follows the camera by wrapping.
 - Rain falls at 10 m/s as wind-slanted streaks, leaving rings where drops land, wider on water.
-  Above 19 m, where the ground is white, it falls as slow, swaying snow.
+  Above 40 m, or the biome's `snow_from`, where the ground is white, it falls as slow, swaying snow.
 - In a biome with a `winter` all rain falls as snow, over water and on sky islands too. The ground stays
   dry, storms have neither lightning nor thunder, and wind takes the place of the sound of rain.
   `world.frag` turns leaves white where they face up, with an uneven edge, and `plants.vert` dusts the
