@@ -1097,7 +1097,7 @@ bool Bot::Accompany(std::chrono::steady_clock::time_point now) {
     presses.set_jumps(keys_.jumps());
     presses.set_dashes(keys_.dashes());
     presses.set_dash_yaw(keys_.dash_yaw());
-    keys_ = presses;
+    keys_ = std::move(presses);
   } else if (sight.riding && --hold_ < 0) {
     keys_.set_jump(false);
   }
