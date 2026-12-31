@@ -148,6 +148,64 @@ heights and slopes give, it lays the biome's `floor`, the `blush` of the drifts 
 through them, which the survey, the ground, the grass and the lanterns follow. Each
 lantern joins the lights of the world at its flame.
 
+## Leaves on the trees
+
+![Oaks, a birch and firs in the Meadows, with leaves on their crowns](screens/leaves.webp)
+
+A crown is a few lumps of twenty faces in the mesh of the land, which is what the shadow map and the
+[land seen from above](#floating-islands) draw. Within 120 m of the camera, `Foliage`
+(`client/scenery/foliage.h`) covers those lumps with leaves. A leaf has two or four triangles, and the
+graphics card works out where each one goes.
+
+```
+GrowTree, AddFir     LeafClump      an ellipsoid of a crown, or a cone for a tier of a fir
+      |
+Foliage              Instance       64 bytes for a clump, made once as the land loads
+      |
+Foliage::Gather                     the clumps in sight, with a number of leaves by their distance
+      |
+foliage.vert                        puts leaf k of the pattern on the clump and turns it in the wind
+      |
+foliage.frag         FlatLeaf       two tones, a crease and a dark foot, in the inks of the land
+```
+
+- All clumps share one pattern of 1,024 leaves on a unit ball, in the order of the R2 sequence of Martin
+  Roberts. The first leaves of that sequence are spread as evenly as all of them, which lets a clump far away
+  draw the first 40 leaves of the pattern and still be covered all round.
+- A clump has 1.5 layers of leaves up close. From 18 m on it has fewer, by the distance to the power of 1.25,
+  and they grow by the root of what is missing, which keeps the area that they cover. Leaves shrink away over
+  the last fifth of the distance, where the lumps alone carry the crown.
+- The clumps are sorted into 12 steps by their number of leaves, once for leaves of two triangles and once for
+  the rounder ones of four, which a crown keeps up to 34 times the length of its leaves away, or 20 m on an
+  oak. A step is one instanced draw, and a forest takes up to 21 of them.
+- A low wave over the surface of a clump pushes leaves out in tufts about a meter across. The same number lights
+  them, which leaves the tufts bright and the hollows dark. The lumps under the leaves are darker
+  near the camera (`leafed` in `world.frag`), as the inside of a crown is.
+- On a fir the pattern runs down the cone of a tier as sprays of needles, longer than they are wide, out to a
+  rim that follows the ends of the boughs.
+- A leaf that shows its edge turns toward the camera, where it would be a dark line of a pixel. The
+  [outlines](art-styles.md#lines) go round single leaves up to 14 m away and thin out by 45 m.
+- Leaves flutter with the wind and lean with its gusts, by a few centimeters. Between the camera and the player
+  they give way together with the crown ([What gives way to the camera](buildings.md#what-gives-way-to-the-camera)).
+
+| Quality | Leaves up close | Fewer from | Ends at |
+|---|---|---|---|
+| Low | None | | |
+| Medium, the default in browsers and on phones | 55% | 12 m | 60 m |
+| High | 100% | 18 m | 120 m |
+
+On an M4 Pro at 1920 by 1080, beside another program on the same graphics card, the fastest of 60 frames took
+
+| View | No leaves | Medium | High | Triangles that High adds |
+|---|---|---|---|---|
+| The Meadows from the ground | 6.7 ms | 6.6 ms | 7.0 ms | 210,000 on 1.25 million |
+| The Meadows from 34 m up | 6.0 ms | 6.2 ms | 6.3 ms | 190,000 on 0.89 million |
+| The forest of Candlemere from 8 m up | 7.2 ms | 7.2 ms | 7.8 ms | 700,000 on 1.57 million |
+| The forest of Candlemere from the ground | 7.5 ms | 7.4 ms | 8.0 ms | 650,000 on 1.81 million |
+
+The CPU spends about 0.1 ms of a frame on them. The table compares the leaves alone, with everything else of High in
+all columns.
+
 ## Where wood and stone meet the ground
 
 A trunk set on a plain ends in a straight line, and on a slope one side of it hangs in the air. The
@@ -236,7 +294,7 @@ mesh in the world shader, with these parts.
 | Rock below | `SkyUnderside` | Eleven rings from the edge in to the lowest tip, with ribs from noise and ledges that dip to one side. Rings have different numbers of corners and are joined as a zipper, which keeps the faces uneven. The rock is half as bright below an uneven border, from about a third of the way down |
 | Crags | `AddCrag` | A leaning, tapered rock with seven sides under each spur |
 | Roots and loose rocks | `AddRoot`, `GrowRock` | Roots out of the earth about every 4.5 m along the edge, one in four of them thick and up to 40% as long as the island is deep, and a few boulders that hang beside the island |
-| Trees and rocks | `AddWildTree`, `GrowRock` | The species that grow wild on the land. Their bark is at the front of the mesh and drawn with the shader for bark, as in a chunk ([Bark](#bark)) |
+| Trees and rocks | `GrowWildTree`, `GrowRock` | The species that grow wild on the land. Their bark is at the front of the mesh and drawn with the shader for bark, as in a chunk ([Bark](#bark)) |
 
 `Terrain::hovering()` marks the ground of the islands, which `Grass` and `Undergrowth` take in place
 of a land for a second set of tiles. They keep off the edge and the streams, and follow the grass

@@ -33,6 +33,7 @@
 #include "client/scenery/chunks.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/far_land.h"
+#include "client/scenery/foliage.h"
 #include "client/scenery/gate.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
@@ -2006,6 +2007,7 @@ RenderFrame Renderer::StartFrame() const {
                     .heat = heat_,
                     .clock = clock_,
                     .grass = grass_detail_,
+                    .leaves = leaf_detail_,
                     .parts = parts_,
                     .shading = {.surface = cube_shader_,
                                 .bark = bark_shader_,
@@ -2137,7 +2139,10 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
   }
   CastLights(frame);
   const float below = frame.underwater ? LightUnder(frame.atmosphere) : 0.0f;
+  const float leafed = LeavesReach(frame.leaves);
   for (const Shader& shader : world) {
+    SetShaderValue(shader, GetShaderLocation(shader, "leafed"), &leafed,
+                   SHADER_UNIFORM_FLOAT);
     glow_map_->Shade(shader);
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
