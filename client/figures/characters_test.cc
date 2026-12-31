@@ -555,8 +555,8 @@ TEST(Characters, DrawsAFaceForEachPickOfEyes) {
   const auto face = [&](const nanommo::Renderer& renderer,
                         const nanommo::Features& features) {
     target.RenderPreview(renderer, {.id = 1, .features = features},
-                         {.position = {0.0f, 1.7f, 1.2f},
-                          .target = {0.0f, 1.7f, 0.0f},
+                         {.position = {0.0f, 1.8f, 1.2f},
+                          .target = {0.0f, 1.8f, 0.0f},
                           .up = {0.0f, 1.0f, 0.0f},
                           .fovy = 20.0f,
                           .projection = CAMERA_PERSPECTIVE});
