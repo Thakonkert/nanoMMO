@@ -230,6 +230,7 @@ std::vector<uint32_t> QuestsInOrder(const Content& content,
   }
   std::ranges::stable_sort(shown, {}, &std::pair<State, uint32_t>::first);
   std::vector<uint32_t> ordered;
+  ordered.reserve(shown.size());
   for (const auto& [state, id] : shown) {
     ordered.push_back(id);
   }
