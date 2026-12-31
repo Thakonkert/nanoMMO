@@ -142,6 +142,9 @@ class Parts {
 
   const protocol::Battle& battle() const { return battle_; }
 
+  /// Milliseconds by skill, as in World.cooldowns.
+  const std::map<uint32_t, uint32_t>& cooldowns() const { return cooldowns_; }
+
   /// The player's own, or nullopt on foot.
   const std::optional<protocol::Air>& air() const { return air_; }
 

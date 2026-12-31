@@ -28,6 +28,7 @@
 #include "common/terrain/ground.h"
 #include "common/terrain/terrain.h"
 #include "tools/bot/barter.h"
+#include "tools/bot/bout.h"
 #include "tools/bot/campus.h"
 #include "tools/bot/crowd.h"
 #include "tools/bot/escort.h"
@@ -178,8 +179,13 @@ class Bot {
   void TakeWhatLies();
   /// The own player, or nullptr before the first snapshot.
   const protocol::Player* me() const;
+  /// Attacks the target of the input, with a skill or a step around it at
+  /// times, until the next decision after `wait`.
+  void Engage(protocol::Input input, std::chrono::milliseconds wait);
   /// With a probability of kUseASkill.
   void UseASkill(protocol::Input& input);
+  /// With the target of the input, if it's in sight.
+  std::optional<Bout> BoutWith(const protocol::Input& input) const;
   void Send(const protocol::Input& input);
   /// Emote to show now, or 0. Without `others` it's the one for the pet alone.
   uint32_t Gesture(bool others, std::chrono::steady_clock::time_point now);
