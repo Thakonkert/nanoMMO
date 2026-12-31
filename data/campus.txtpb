@@ -40,7 +40,7 @@ towers { faction: 3 x: -81.3 z: 37.7 kind: 7 }
 towers { faction: 3 x: -82.8 z: 73.4 kind: 7 }
 towers { faction: 3 x: -105 z: 35 kind: 7 }
 towers { faction: 3 x: -90.1 z: 52 kind: 7 }
-tower_look { stone: 0x8E765EFF cut: 1 }
+tower_look { stone: 0x8E765EFF }
 lobby {
   sides: 4
   size: 51

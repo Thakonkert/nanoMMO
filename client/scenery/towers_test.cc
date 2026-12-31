@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <iterator>
+#include <map>
 #include <vector>
 
 #include <raylib.h>
@@ -34,7 +35,7 @@ TEST(Towers, AreStonesInTheirFactionsColoursAndAStumpOnceDown) {
                         .tower = true,
                         .position = {3.0f, 1.0f, 4.0f}};
   const auto pointed = [](const std::vector<nanommo::Cube>& cubes) {
-    return std::ranges::count(cubes, nanommo::Shape::kSpire,
+    return std::ranges::count(cubes, nanommo::Shape::kTip,
                               &nanommo::Cube::shape);
   };
 
@@ -43,7 +44,7 @@ TEST(Towers, AreStonesInTheirFactionsColoursAndAStumpOnceDown) {
   EXPECT_EQ(pointed(standing), 4);
   float around = 0.0f;
   for (const nanommo::Cube& cube : standing) {
-    if (cube.shape == nanommo::Shape::kSpire) {
+    if (cube.shape == nanommo::Shape::kTip) {
       EXPECT_EQ(cube.color.b, 226);
       around += cube.position.x - 3.0f;
     }
@@ -63,7 +64,7 @@ TEST(Towers, AreDrawnWithoutTheStonesTheyHaveLost) {
       nanommo::TowerStones(tower.color, GRAY);
   const auto tip = std::ranges::find(stones, 75u, &nanommo::TowerStone::health);
   ASSERT_NE(tip, stones.end());
-  EXPECT_EQ(tip->cube.shape, nanommo::Shape::kSpire);
+  EXPECT_EQ(tip->cube.shape, nanommo::Shape::kTip);
   const auto drawn = [&] {
     return std::ranges::count_if(
         nanommo::TowerCubes(tower, GRAY), [&](const nanommo::Cube& cube) {
@@ -79,26 +80,37 @@ TEST(Towers, AreDrawnWithoutTheStonesTheyHaveLost) {
   EXPECT_EQ(drawn(), 1);
 }
 
-TEST(Towers, StonesOfACourseFillIt) {
-  const std::vector<nanommo::TowerStone> stones =
-      nanommo::TowerStones(BLUE, GRAY);
-  const nanommo::Figure tower{.monster = true, .tower = true};
-  float cut = 0.0f;
-  for (int i = 4; i < 20; ++i) {
-    const Vector3 size = stones[i].cube.size;
-    cut += size.x * size.y * size.z;
+TEST(Towers, StandInWholeCoursesOnTheirStumps) {
+  constexpr Vector3 kFoot{0.0f, 0.0f, 0.0f};
+  nanommo::Figure tower{.monster = true, .tower = true, .position = kFoot};
+  const auto courses = [&] {
+    std::map<float, std::vector<nanommo::Cube>> found;
+    for (const nanommo::Cube& cube : nanommo::TowerCubes(tower, GRAY)) {
+      if (cube.shape == nanommo::Shape::kRingStone) {
+        found[cube.position.y - cube.size.y / 2].push_back(cube);
+      }
+    }
+    return found;
+  };
+  EXPECT_EQ(courses().size(), 8u);
+  float up = courses().begin()->first;
+  for (const auto& [foot, stones] : courses()) {
+    EXPECT_GE(foot, up - 0.001f);
+    EXPECT_EQ(std::ssize(stones), nanommo::kRingStones);
+    Vector3 middle{};
+    for (const nanommo::Cube& stone : stones) {
+      middle = middle + Vector3{stone.position.x, 0.0f, stone.position.z};
+    }
+    EXPECT_NEAR(Vector3Length(middle), 0.0f, 0.001f);
+    up = foot + stones.front().size.y;
   }
-  EXPECT_NEAR(cut, 1.9f * 1.25f * 1.9f + 1.7f * 1.2f * 1.7f, 0.001f);
-  const std::vector<nanommo::Cube> whole = nanommo::TowerCubes(tower, GRAY);
-  const auto course = std::ranges::find_if(whole, [](const auto& cube) {
-    return cube.size.x == 1.9f && cube.size.y == 1.25f;
-  });
-  ASSERT_NE(course, whole.end());
-  float middle = 0.0f;
-  for (int i = 4; i < 12; ++i) {
-    middle += stones[i].cube.position.y / 8.0f;
+
+  tower.to = nanommo::protocol::MOTION_DEAD;
+  int whole = 0;
+  for (const auto& [foot, stones] : courses()) {
+    whole += std::ssize(stones) == nanommo::kRingStones ? 1 : 0;
   }
-  EXPECT_NEAR(middle, course->position.y, 0.001f);
+  EXPECT_EQ(whole, 4);
 }
 
 TEST(Towers, FallOffTheirStumpsAndLieAroundThem) {

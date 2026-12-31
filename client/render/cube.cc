@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <span>
 #include <utility>
 
 #include <raylib.h>
@@ -25,14 +26,63 @@ constexpr float kNarrow = 0.38f;
 
 // Orients the triangle away from the center, which works for convex shapes.
 void AddOutward(Triangles& triangles, Vector3 a, Vector3 b, Vector3 c,
-                Vector3 middle) {
+                Vector3 middle, Color color = WHITE) {
   const Vector3 centre =
       Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3);
   if (Vector3DotProduct(FaceNormal(a, b, c), Vector3Subtract(centre, middle)) <
       0.0f) {
     std::swap(b, c);
   }
-  triangles.Add(a, b, c, WHITE);
+  triangles.Add(a, b, c, color);
+}
+
+void AddOutward(Triangles& triangles, Vector3 a, Vector3 b, Vector3 c,
+                Vector3 d, Vector3 middle, Color color = WHITE) {
+  AddOutward(triangles, a, b, c, middle, color);
+  AddOutward(triangles, a, c, d, middle, color);
+}
+
+// Of a claw, across it at a height.
+struct Ring {
+  float y = 0.0f;
+  float z = 0.0f;
+  float half = 0.0f;
+};
+
+// A six-sided body through rings, with an edge ahead. A ring without a width is
+// a point.
+Triangles Loft(std::span<const Ring> rings) {
+  constexpr int kEdges = 6;
+  Triangles loft;
+  const auto corner = [](const Ring& ring, int k) {
+    const float turn = 2.0f * PI * static_cast<float>(k % kEdges) / kEdges;
+    return Vector3{ring.half * std::sin(turn), ring.y,
+                   ring.z + ring.half * std::cos(turn)};
+  };
+  for (std::size_t i = 0; i + 1 < rings.size(); ++i) {
+    const Ring& low = rings[i];
+    const Ring& high = rings[i + 1];
+    const Vector3 middle{0.0f, (low.y + high.y) / 2.0f,
+                         (low.z + high.z) / 2.0f};
+    for (int k = 0; k < kEdges; ++k) {
+      AddOutward(loft, corner(low, k), corner(low, k + 1), corner(high, k + 1),
+                 middle);
+      if (high.half > 0.0f) {
+        AddOutward(loft, corner(low, k), corner(high, k + 1), corner(high, k),
+                   middle);
+      }
+    }
+  }
+  for (const Ring& end : {rings.front(), rings.back()}) {
+    if (end.half <= 0.0f) {
+      continue;
+    }
+    for (int k = 1; k + 1 < kEdges; ++k) {
+      AddOutward(loft, corner(end, 0), corner(end, k), corner(end, k + 1),
+                 {0.0f, 0.0f, 0.0f});
+    }
+  }
+  return loft;
 }
 
 }  // namespace
@@ -118,6 +168,141 @@ Triangles Crystal() {
     AddOutward(crystal, next_low, low, bottom, middle);
   }
   return crystal;
+}
+
+Triangles RingStone() {
+  constexpr float kInner = 0.3f;
+  constexpr float kBevel = 0.028f;
+  constexpr float kBevelUp = 0.07f;
+  constexpr float kHalfTurn = PI / kRingStones;
+  constexpr float kFront = kHalfTurn - 2.0f * kBevel;
+  const Vector3 middle{0.0f, 0.0f, 0.0f};
+  const auto at = [](float turn, float out, float y) {
+    return Vector3{out * std::sin(turn), y, out * std::cos(turn) - kRingMiddle};
+  };
+  // The edges of the front are back by the bevel.
+  constexpr std::array<float, 5> kTurns = {-kHalfTurn, -kFront, 0.0f, kFront,
+                                           kHalfTurn};
+  constexpr std::array<float, 4> kRows = {-0.5f, -0.5f + kBevelUp,
+                                          0.5f - kBevelUp, 0.5f};
+  const auto front = [&](std::size_t column, std::size_t row) {
+    const bool edge = column == 0 || column + 1 == kTurns.size() || row == 0 ||
+                      row + 1 == kRows.size();
+    return at(kTurns[column], edge ? 0.5f - kBevel : 0.5f, kRows[row]);
+  };
+  Triangles stone;
+  for (std::size_t row = 0; row + 1 < kRows.size(); ++row) {
+    for (std::size_t column = 0; column + 1 < kTurns.size(); ++column) {
+      AddOutward(stone, front(column, row), front(column + 1, row),
+                 front(column + 1, row + 1), front(column, row + 1), middle);
+    }
+  }
+  const auto back = [&](float side, float y) {
+    return at(side * kHalfTurn, kInner, y);
+  };
+  for (const std::size_t row : {std::size_t{0}, kRows.size() - 1}) {
+    const float y = kRows[row];
+    AddOutward(stone, back(-1.0f, y), back(1.0f, y),
+               front(kTurns.size() - 1, row), middle);
+    for (std::size_t column = 0; column + 1 < kTurns.size(); ++column) {
+      AddOutward(stone, back(-1.0f, y), front(column, row),
+                 front(column + 1, row), middle);
+    }
+  }
+  for (const float side : {-1.0f, 1.0f}) {
+    const std::size_t column = side < 0.0f ? 0 : kTurns.size() - 1;
+    AddOutward(stone, back(side, -0.5f), front(column, 0),
+               front(column, kRows.size() - 1), back(side, 0.5f), middle);
+  }
+  AddOutward(stone, back(-1.0f, -0.5f), back(1.0f, -0.5f), back(1.0f, 0.5f),
+             back(-1.0f, 0.5f), middle);
+  return stone;
+}
+
+Triangles Horn() {
+  constexpr int kRings = 4;
+  std::array<Ring, kRings> rings;
+  for (int k = 0; k < kRings; ++k) {
+    const float up = static_cast<float>(k) / (kRings - 1);
+    rings[k] = {.y = up - 0.5f,
+                .z = kHornOut * std::sin(0.5f * PI * up),
+                .half = 0.5f * std::lerp(1.0f, kHornHead, up)};
+  }
+  return Loft(rings);
+}
+
+Triangles HornTip() {
+  constexpr int kRings = 5;
+  std::array<Ring, kRings> rings;
+  for (int k = 0; k < kRings; ++k) {
+    const float up = static_cast<float>(k) / (kRings - 1);
+    rings[k] = {.y = up - 0.5f,
+                .z = -kTipIn * up * up,
+                .half = 0.5f * std::sqrt(1.0f - up)};
+  }
+  return Loft(rings);
+}
+
+Triangles Swallowtail() {
+  constexpr float kNotch = -0.34f;
+  // Of the share of the outline that the cloth inside the hem has.
+  constexpr float kInside = 0.8f;
+  constexpr Color kHem{150, 150, 150, 255};
+  const Vector3 middle{0.0f, 0.0f, 0.0f};
+  const std::array<Vector2, 5> outline = {{{-0.5f, 0.5f},
+                                           {-0.5f, -0.5f},
+                                           {0.0f, kNotch},
+                                           {0.5f, -0.5f},
+                                           {0.5f, 0.5f}}};
+  const auto at = [](Vector2 point, float z) {
+    return Vector3{point.x, point.y, z};
+  };
+  const auto within = [&](std::size_t k) {
+    return Vector2Scale(outline[k % outline.size()], kInside);
+  };
+  Triangles banner;
+  for (const float side : {-0.5f, 0.5f}) {
+    AddOutward(banner, at(within(0), side), at(within(1), side),
+               at(within(2), side), middle);
+    AddOutward(banner, at(within(0), side), at(within(2), side),
+               at(within(4), side), middle);
+    AddOutward(banner, at(within(2), side), at(within(3), side),
+               at(within(4), side), middle);
+  }
+  for (std::size_t k = 0; k < outline.size(); ++k) {
+    const Vector2 a = outline[k];
+    const Vector2 b = outline[(k + 1) % outline.size()];
+    AddOutward(banner, at(a, -0.5f), at(b, -0.5f), at(b, 0.5f), at(a, 0.5f),
+               middle, kHem);
+    for (const float side : {-0.5f, 0.5f}) {
+      AddOutward(banner, at(a, side), at(b, side), at(within(k + 1), side),
+                 at(within(k), side), middle, kHem);
+    }
+  }
+  return banner;
+}
+
+Triangles MeshOf(Shape shape) {
+  switch (shape) {
+    case Shape::kDisc:
+      return Disc();
+    case Shape::kSpire:
+      return Spire();
+    case Shape::kCrystal:
+      return Crystal();
+    case Shape::kRingStone:
+      return RingStone();
+    case Shape::kHorn:
+      return Horn();
+    case Shape::kTip:
+      return HornTip();
+    case Shape::kBanner:
+      return Swallowtail();
+    case Shape::kBox:
+    case Shape::kRock:
+      break;
+  }
+  return Block();
 }
 
 Matrix PlaceOf(const Cube& cube, float seconds) {

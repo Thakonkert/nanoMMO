@@ -2139,14 +2139,13 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
   if (figure.tower) {
     const Color rock =
         TowerRock(lands_.At(figure.position.x, figure.position.z));
-    const float cut = content_.campus.tower_look().cut();
-    for (const Cube& cube : TowerCubes(figure, rock, cut)) {
+    for (const Cube& cube : TowerCubes(figure, rock)) {
       cubes_drawn_.Add(cube, PlaceOf(cube, clock_), figure.dissolve, into);
     }
     if (figure.loose.empty()) {
       return;
     }
-    const std::vector<TowerStone> stones = TowerStones(figure.color, rock, cut);
+    const std::vector<TowerStone> stones = TowerStones(figure.color, rock);
     for (const Loose& loose : figure.loose) {
       const float dissolve = std::max(figure.dissolve, loose.dissolve);
       if (dissolve >= 1.0f) {

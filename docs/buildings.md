@@ -327,9 +327,24 @@ A player on the way through a gate is drawn into the knot over 0.6 s and dissolv
 
 ### Towers of Campus Martius
 
-`TowerCubes` (`client/scenery/towers.cc`) builds a [tower](factions.md#towers) from cubes, with three courses of
-stone that narrow toward the top, banners and crystals in the faction's color, and four claws round the place of
-its magic.
+`TowerCubes` (`client/scenery/towers.cc`) builds a [tower](factions.md#towers) from 92 instances of the shapes in
+`client/render/cube.h`, 7.3 m high.
+
+```
+      ,|     |,        four tips and horns, which hold the magic
+     //  /\   \\       crystal
+    [__|__|__|__]      rim, 2.9 m across
+      \_______/        collar and a hoop in the faction's color
+      |__|__|_|        three courses that come off
+      |_|__|__|
+     [_|__|__|_]       two courses that stay as the stump
+   [___|___|____]      two courses of the foot, 3.6 m across
+```
+
+- A course is a ring of eight beveled stones (`RingStone`), half a stone round from the one below. Each has a
+  shade by its place, and about two in five are warmer or cooler than the rest, as in the walls of a town.
+- The horns lean out from the rim and the tips lean back in, to 1 m from the middle.
+- Banners with two tails hang on the four sides, and glowing crystals stand on the foot and in the wall between them.
 
 A tower comes apart as it is hurt. `TowerStones` lists its stones with the share of its health at which each
 one comes off, and `Limbs` drops them as rigid bodies, as it does the
@@ -337,15 +352,15 @@ one comes off, and `Limbs` drops them as rigid bodies, as it does the
 
 | Health left | What comes off |
 |---|---|
-| 75%, 65%, 55% and 45% | The point of a claw |
+| 75%, 65%, 55% and 45% | A tip |
 | 50% and 30% | A crystal at the foot |
-| 35% and 25% | The middle stone of a claw |
-| 0 | The rest, which is the courses in four stones a layer, the cap in four, the banners with their rods, and what is left of the claws and crystals |
+| 35% and 25% | A horn |
+| 0 | The rest, which is the stones of three courses and the rim, the hoop, the collar, the banners with their rods, and what is left of the claws and crystals |
 
 - At 0 the stones start with the velocity of a tower that tips over at 0.8 rad/s about its foot, away from the
   last blow, and 0.9 m/s outward, which has the top land farthest out.
-- The step, the base and the lowest meter of the first course stay as the stump. `StumpShapes` makes static
-  bodies of them, which the stones land on and roll off.
+- The foot and the two courses on it stay as the stump, 1.75 m high, with four broken stones on top. `StumpShapes`
+  makes static bodies of the courses, which the stones land on and roll off.
 - The stones lie for 20 s (`Limbs::kRubbleLies`) and crumble.
 - Dust in the color of the stone rolls out at the foot as the tower gives way and 1.1 s later where its top comes
   down, 3.5 m away (`Fx::Raise`), which is the `PUFFS` art that a hard landing of a player raises.
