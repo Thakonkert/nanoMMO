@@ -21,7 +21,6 @@
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
-#include "client/figures/corruption.h"
 #include "client/figures/drop_models.h"
 #include "client/figures/fx.h"
 #include "client/figures/held_poses.h"
@@ -31,11 +30,14 @@
 #include "client/figures/mounts.h"
 #include "client/figures/pets.h"
 #include "client/figures/reactions.h"
+#include "client/figures/spider_bodies.h"
 #include "client/figures/spiders.h"
 #include "client/figures/telegraphs.h"
 #include "client/figures/transits.h"
+#include "client/render/body_batch.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
+#include "client/render/cube_batch.h"
 #include "client/render/depth_layer.h"
 #include "client/render/glow.h"
 #include "client/render/graphics.h"
@@ -372,26 +374,12 @@ class Renderer {
   /// Disables shadows, cloud shadows and point lights, for previews.
   void LightAlone() const;
   void BeginPreview(const Camera3D& camera, bool lit = true) const;
-  const Model& ModelOf(const Cube& cube) const;
-  Matrix PlaceOf(const Cube& cube) const;
-  void DrawTextured(const Cube& cube) const;
   /// Outside of a frame's passes, for a preview.
   void DrawFigure(const Figure& figure) const;
-  void AddCube(const Cube& cube, float dissolve, Instances& into) const;
   void AddFigure(const Figure& figure, Instances& into,
                  Instances* cells = nullptr) const;
-  const Mesh& MeshOf(const SpiderPart& part) const;
-  void AddSpiderCells(const Figure& figure, std::span<const SpiderPart> parts,
-                      Instances& into) const;
   /// Fills bodies_drawn_ and cubes_drawn_ for the passes of a frame.
   void Gather() const;
-  /// Draws the cubes in the view. Returns their number.
-  int DrawCubes(
-      Shader shader,
-      const std::function<bool(Vector3 at, float reach)>& shown) const;
-  /// Draws figures, pets and mounts. Returns the number of figures.
-  int DrawBodies(Shader shader, bool shadows,
-                 const std::function<bool(const Figure&)>& shown) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
   /// The steps of Animate().
   void AnimateFigures(float seconds);
@@ -511,23 +499,9 @@ class Renderer {
   mutable Work work_;
   Parts parts_;
   Wires wires_;
-  /// A group of bodies_drawn_.
-  struct Body {
-    const Figure* figure = nullptr;
-    bool pet = false;
-    /// The depth pass can't dissolve a figure. One that crumbles has a second
-    /// body for its shadow, whole and lowered into the ground.
-    bool seen = true;
-    bool casts = true;
-  };
-  mutable std::vector<Body> bodies_;
-  mutable Instances bodies_drawn_;
-  /// Corruption cells, in the groups of bodies_drawn_.
-  mutable Instances cells_drawn_;
-  mutable Instances cubes_drawn_;
-  /// By the groups of cubes_drawn_.
-  mutable std::vector<const Cube*> cubes_added_;
-  mutable std::vector<const Cube*> textured_;
+  /// Filled by Gather(), which is const as Draw() is.
+  mutable BodyBatch bodies_drawn_;
+  mutable CubeBatch cubes_drawn_;
   mutable Instances alone_;
 
   Shader cube_shader_;
@@ -537,9 +511,6 @@ class Renderer {
   Shader submerged_shader_;
   /// For the cells of figures and for still ones.
   std::array<Shader, 2> cell_shaders_;
-  /// By kind and variant, built when first drawn.
-  mutable std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<PartCells>>
-      spider_cells_;
   Vector3 hairline_{0.85f, 1.0f, 0.9f};
   /// world.frag with bark.glsl, for the bark at the front of a chunk's mesh.
   /// The other surfaces go without its cost.
@@ -551,17 +522,6 @@ class Renderer {
   bool soft_light_ = true;
   bool reflections_on_ = true;
   float sight_ = std::numeric_limits<float>::infinity();
-  Model cube_;
-  Model disc_;
-  Model spire_;
-  /// Unit sphere, and unit cylinder with y from 0 to 1.
-  Model ball_;
-  Model rock_;
-  Model crystal_;
-  Model limb_;
-  Model skull_;
-  Model taper_;
-  Model abdomen_;
   std::vector<std::unique_ptr<LandScene>> scenes_;
   /// Of scenes_, in their order.
   Grounds grounds_;
@@ -594,6 +554,7 @@ class Renderer {
   HeldPoses held_poses_;
   Limbs limbs_;
   Spiders spiders_;
+  SpiderBodies spider_bodies_;
   std::unique_ptr<Sky> sky_dome_;
   std::unique_ptr<Weather> weather_;
   /// Render targets are updated by Draw(), which is const.

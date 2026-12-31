@@ -43,7 +43,6 @@
 #include "common/content/continent.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
-#include "common/terrain/noise.h"
 #include "common/terrain/place.h"
 #include "common/terrain/tiles.h"
 #include "server/world/duels.h"
@@ -239,14 +238,6 @@ bool IsBy(const Terrain& tile, Vector3 at, float reach) {
          tile.half_size() + reach;
 }
 
-// Whether the figure or a detached limb is partly dissolved.
-bool Crumbles(const Figure& figure) {
-  return figure.dissolve > 0.0f ||
-         std::ranges::any_of(figure.loose, [](const Loose& loose) {
-           return loose.dissolve > 0.0f && loose.dissolve < 1.0f;
-         });
-}
-
 float SlopeUnder(const Figure& figure, const Terrain& terrain) {
   const float x = kHalfBody * std::sin(figure.yaw);
   const float z = kHalfBody * std::cos(figure.yaw);
@@ -277,16 +268,6 @@ Renderer::Renderer(const Content& content)
       cell_shaders_(LoadCellShaders()),
       bark_shader_(LoadGlslFiles("bark.vert", "bark.frag")),
       parting_shader_(LoadGlslFiles("bark.vert", "parting.frag")),
-      cube_(LoadModelFromMesh(Block().Upload())),
-      disc_(LoadModelFromMesh(Disc().Upload())),
-      spire_(LoadModelFromMesh(Spire().Upload())),
-      ball_(LoadModelFromMesh(GenMeshSphere(1.0f, 8, 10))),
-      rock_(LoadModelFromMesh(GenMeshSphere(0.5f, 5, 7))),
-      crystal_(LoadModelFromMesh(Crystal().Upload())),
-      limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
-      skull_(LoadModelFromMesh(SkullFaces().Upload())),
-      taper_(LoadModelFromMesh(TaperFaces().Upload())),
-      abdomen_(LoadModelFromMesh(AbdomenFaces().Upload())),
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
       cloaks_(std::make_unique<Cloaks>(content.items)),
@@ -311,9 +292,7 @@ std::array<Shader, 2> Renderer::LoadCellShaders() {
 }
 
 void Renderer::UseShaders() {
-  for (Model* model : {&cube_, &disc_, &spire_, &rock_, &crystal_}) {
-    model->materials[0].shader = cube_shader_;
-  }
+  cubes_drawn_.set_shader(cube_shader_);
   for (const Shader& shader :
        {cube_shader_, character_shader_, bark_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
@@ -490,16 +469,6 @@ std::unique_ptr<Characters> Renderer::LooksOf(const monsters::Body& body,
 // UnloadModel() keeps the shader, since models can share it.
 Renderer::~Renderer() {
   scenes_.clear();
-  UnloadModel(cube_);
-  UnloadModel(disc_);
-  UnloadModel(spire_);
-  UnloadModel(ball_);
-  UnloadModel(skull_);
-  UnloadModel(taper_);
-  UnloadModel(abdomen_);
-  UnloadModel(rock_);
-  UnloadModel(crystal_);
-  UnloadModel(limb_);
   UnloadShader(character_shader_);
   UnloadShader(depth_shader_);
   UnloadShader(submerged_shader_);
@@ -1174,7 +1143,7 @@ void Renderer::DrawShadowMap(const RenderFrame& frame) const {
     scene->DrawShadows(frame);
   }
   if (parts_.props) {
-    work_.shadow_draws += DrawCubes(
+    work_.shadow_draws += cubes_drawn_.Draw(
         depth_shader_,
         [&map](Vector3 at, float reach) { return map.Covers(at, reach); });
     work_.shadow_draws +=
@@ -1191,9 +1160,10 @@ void Renderer::DrawShadowMap(const RenderFrame& frame) const {
   }
   if (parts_.figures) {
     work_.shadow_draws +=
-        DrawBodies(depth_shader_, true, [&](const Figure& figure) {
-          return map.Covers(DrawnAt(figure), kFigureReach);
-        });
+        bodies_drawn_.Draw(depth_shader_, cell_shaders_[0],
+                           BodyBatch::Pass::kShadow, [&](const Figure& figure) {
+                             return map.Covers(DrawnAt(figure), kFigureReach);
+                           });
   }
   map.End();
 }
@@ -1264,13 +1234,14 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
       return Stands(land, at) && mirror.shows_near(at, reach);
     };
     if (parts_.props) {
-      work_.reflected_draws += DrawCubes(character_shader_, shown);
+      work_.reflected_draws += cubes_drawn_.Draw(character_shader_, shown);
       work_.reflected_draws +=
           land->DrawAutomatons(character_shader_, mirror.shows_near).calls;
     }
     if (parts_.figures) {
-      work_.reflected_draws +=
-          DrawBodies(character_shader_, false, [&](const Figure& figure) {
+      work_.reflected_draws += bodies_drawn_.Draw(
+          character_shader_, cell_shaders_[0], BodyBatch::Pass::kColor,
+          [&](const Figure& figure) {
             return shown(DrawnAt(figure), kFigureReach);
           });
     }
@@ -1712,7 +1683,7 @@ void Renderer::DrawProps(const RenderFrame& frame) const {
     entered_ = nullptr;
   }
   ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
-    DrawCubes(character_shader_, [&](Vector3 at, float reach) {
+    cubes_drawn_.Draw(character_shader_, [&](Vector3 at, float reach) {
       return Stands(land, at) && frame.InView(at, reach);
     });
   });
@@ -1734,8 +1705,12 @@ void Renderer::DrawProps(const RenderFrame& frame) const {
     if (const LandScene* land = SceneAt(flag_->x, flag_->z)) {
       Enter(*land, frame);
     }
-    DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
-                {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
+    cubes_drawn_.DrawAlone(
+        {.position = {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
+         .size = kPole,
+         .color = kFlag,
+         .shape = Shape::kSpire},
+        clock_);
   }
 }
 
@@ -1750,8 +1725,9 @@ void Renderer::DrawFigures(const RenderFrame& frame) const {
                                            ? land->Indoors(over.seen)
                                            : over.seen);
     }
-    work_.draws +=
-        DrawBodies(character_shader_, false, [&](const Figure& figure) {
+    work_.draws += bodies_drawn_.Draw(
+        character_shader_, cell_shaders_[0], BodyBatch::Pass::kColor,
+        [&](const Figure& figure) {
           if ((figure.you && !head_shown) || !Stands(land, figure.position)) {
             return false;
           }
@@ -2150,71 +2126,6 @@ Characters::ItemFaces Renderer::FacesOf(uint32_t item) const {
   return characters_->FacesOf(item);
 }
 
-const Model& Renderer::ModelOf(const Cube& cube) const {
-  return cube.shape == Shape::kDisc      ? disc_
-         : cube.shape == Shape::kSpire   ? spire_
-         : cube.shape == Shape::kRock    ? rock_
-         : cube.shape == Shape::kCrystal ? crystal_
-                                         : cube_;
-}
-
-Matrix Renderer::PlaceOf(const Cube& cube) const {
-  const Vector3& at = cube.position;
-  const Matrix size = MatrixScale(cube.size.x, cube.size.y, cube.size.z);
-  if (!cube.drifts) {
-    return size * MatrixRotateY(cube.yaw * DEG2RAD) *
-           MatrixTranslate(at.x, at.y, at.z);
-  }
-  const uint32_t seed =
-      Hash(static_cast<uint32_t>(std::lround(cube.position.x * 10.0f)),
-           static_cast<int32_t>(std::lround(cube.position.z * 10.0f)), 7);
-  const auto roll = [seed](int die, int round) {
-    return static_cast<float>(Hash(seed, die, round) & 0xffff) / 65535.0f;
-  };
-  const float t = clock_;
-  const float way = roll(1, 0) < 0.5f ? -1.0f : 1.0f;
-  const float spin = way * (40.0f + 30.0f * roll(2, 0)) * t + cube.yaw;
-  float rise = 0.3f + 0.1f * std::sin(1.1f * t + 6.2832f * roll(0, 0));
-  const float whiles = t * (0.1f + 0.06f * roll(3, 0)) + roll(4, 0);
-  const int now = static_cast<int>(std::floor(whiles));
-  float flip = 0.0f;
-  Vector3 level{1.0f, 0.0f, 0.0f};
-  if (roll(5, now) < 0.5f) {
-    const float s = std::clamp((whiles - static_cast<float>(now) - 0.7f) / 0.3f,
-                               0.0f, 1.0f);
-    const float eased = s * s * (3.0f - 2.0f * s);
-    flip = (roll(6, now) < 0.5f ? -360.0f : 360.0f) * eased;
-    const float across = 6.2832f * roll(7, now);
-    level = {std::cos(across), 0.0f, std::sin(across)};
-    rise += 0.2f * std::sin(PI * eased);
-  }
-  const Quaternion turn = QuaternionMultiply(
-      QuaternionFromAxisAngle(level, flip * DEG2RAD),
-      QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, spin * DEG2RAD));
-  return size * QuaternionToMatrix(turn) *
-         MatrixTranslate(at.x, at.y + rise, at.z);
-}
-
-void Renderer::DrawTextured(const Cube& cube) const {
-  const Model& model = ModelOf(cube);
-  Material& material = model.materials[0];
-  material.maps[MATERIAL_MAP_DIFFUSE].color = cube.color;
-  Texture2D& diffuse = material.maps[MATERIAL_MAP_DIFFUSE].texture;
-  const Texture2D plain = std::exchange(diffuse, cube.texture);
-  const auto set = [this](const char* name, float value) {
-    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, name), &value,
-                   SHADER_UNIFORM_FLOAT);
-  };
-  set("tile", cube.tile);
-  set("stone", cube.stone);
-  set("emission", cube.glow);
-  DrawMesh(model.meshes[0], material, PlaceOf(cube));
-  for (const char* name : {"tile", "stone", "emission"}) {
-    set(name, 0.0f);
-  }
-  diffuse = plain;
-}
-
 void Renderer::DrawFigure(const Figure& figure) const {
   if (figure.dissolve >= 1.0f) {
     return;
@@ -2223,15 +2134,6 @@ void Renderer::DrawFigure(const Figure& figure) const {
   AddFigure(figure, alone_);
   alone_.Send();
   alone_.Draw(character_shader_);
-}
-
-void Renderer::AddCube(const Cube& cube, float dissolve,
-                       Instances& into) const {
-  into.Add(ModelOf(cube).meshes[0], PlaceOf(cube),
-           {.color = cube.color,
-            .emission = cube.glow,
-            .dissolve = dissolve,
-            .stone = cube.stone});
 }
 
 Color Renderer::TowerRock(const LandScene* land) const {
@@ -2250,7 +2152,7 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
     const Color rock = TowerRock(SceneAt(figure.position.x, figure.position.z));
     const float cut = content_.campus.tower_look().cut();
     for (const Cube& cube : TowerCubes(figure, rock, cut)) {
-      AddCube(cube, figure.dissolve, into);
+      cubes_drawn_.Add(cube, PlaceOf(cube, clock_), figure.dissolve, into);
     }
     if (figure.loose.empty()) {
       return;
@@ -2263,28 +2165,16 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
       }
       const Cube& cube = stones[loose.bone].cube;
       const Vector3& at = loose.where.at;
-      into.Add(ModelOf(cube).meshes[0],
-               MatrixScale(cube.size.x, cube.size.y, cube.size.z) *
-                   QuaternionToMatrix(loose.where.turn) *
-                   MatrixTranslate(at.x, at.y, at.z),
-               {.color = cube.color,
-                .emission = cube.glow,
-                .dissolve = dissolve,
-                .stone = cube.stone});
+      cubes_drawn_.Add(cube,
+                       MatrixScale(cube.size.x, cube.size.y, cube.size.z) *
+                           QuaternionToMatrix(loose.where.turn) *
+                           MatrixTranslate(at.x, at.y, at.z),
+                       dissolve, into);
     }
     return;
   }
   if (figure.spider) {
-    const std::vector<SpiderPart> parts = spiders_.Parts(figure);
-    for (const SpiderPart& part : parts) {
-      into.Add(MeshOf(part), part.transform,
-               {.color = part.color,
-                .emission = part.glow,
-                .dissolve = figure.dissolve});
-    }
-    if (figure.corrupted && cells != nullptr) {
-      AddSpiderCells(figure, parts, *cells);
-    }
+    spider_bodies_.Add(figure, spiders_.Parts(figure), into, cells);
     return;
   }
   const Characters* looks = LooksFor(figure);
@@ -2297,165 +2187,47 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
     return;
   }
   const Vector3& at = figure.position;
-  AddCube({.position = {at.x, at.y + 0.5f, at.z},
-           .size = {1.0f, 1.0f, 1.0f},
-           .color = color},
-          figure.dissolve, into);
-}
-
-const Mesh& Renderer::MeshOf(const SpiderPart& part) const {
-  switch (part.shape) {
-    case SpiderPart::Shape::kLimb:
-      return limb_.meshes[0];
-    case SpiderPart::Shape::kSkull:
-      return skull_.meshes[0];
-    case SpiderPart::Shape::kTaper:
-      return taper_.meshes[0];
-    case SpiderPart::Shape::kAbdomen:
-      return abdomen_.meshes[0];
-    case SpiderPart::Shape::kBall:
-      break;
-  }
-  return ball_.meshes[0];
-}
-
-void Renderer::AddSpiderCells(const Figure& figure,
-                              std::span<const SpiderPart> parts,
-                              Instances& into) const {
-  std::vector<RigidPart> rigid;
-  rigid.reserve(parts.size());
-  for (const SpiderPart& part : parts) {
-    rigid.push_back({.mesh = &MeshOf(part), .transform = part.transform});
-  }
-  constexpr uint32_t kVariants = 3;
-  constexpr float kAcross = 2.0f;
-  const uint32_t variant = figure.id % kVariants;
-  std::unique_ptr<PartCells>& cells = spider_cells_[{figure.kind, variant}];
-  if (cells == nullptr) {
-    cells = std::make_unique<PartCells>(rigid, figure.position,
-                                        kAcross * figure.height, variant + 1);
-  }
-  cells->Add(rigid, CellLook(figure.id, figure.dissolve), into);
+  const Cube block{.position = {at.x, at.y + 0.5f, at.z}, .color = color};
+  cubes_drawn_.Add(block, PlaceOf(block, clock_), figure.dissolve, into);
 }
 
 void Renderer::Gather() const {
-  cubes_drawn_.Clear();
-  cubes_added_.clear();
-  textured_.clear();
-  std::vector<const std::vector<Cube>*> added = {&cubes_};
+  std::vector<const std::vector<Cube>*> cubes = {&cubes_};
   for (const std::unique_ptr<LandScene>& scene : scenes_) {
-    added.push_back(&scene->stones());
+    cubes.push_back(&scene->stones());
   }
-  for (const std::vector<Cube>* cubes : added) {
-    for (const Cube& cube : *cubes) {
-      if (cube.texture.id != 0) {
-        textured_.push_back(&cube);
-        continue;
-      }
-      cubes_drawn_.Group();
-      cubes_added_.push_back(&cube);
-      AddCube(cube, 0.0f, cubes_drawn_);
-    }
-  }
-  cubes_drawn_.Send();
+  cubes_drawn_.Gather(cubes, clock_);
 
   bodies_drawn_.Clear();
-  cells_drawn_.Clear();
-  bodies_.clear();
-  const auto gather = [this](const Figure& figure, bool pet, const auto& add) {
-    if (figure.dissolve >= 1.0f) {
-      return;
-    }
-    const bool crumbles = Crumbles(figure);
-    bodies_drawn_.Group();
-    cells_drawn_.Group();
-    bodies_.push_back({.figure = &figure, .pet = pet, .casts = !crumbles});
-    add(figure);
-    if (!crumbles) {
-      return;
-    }
-    const float tall = HeightOf(figure);
-    Figure whole = figure;
-    whole.dissolve = 0.0f;
-    for (Loose& loose : whole.loose) {
-      if (loose.dissolve < 1.0f) {
-        loose.where.at.y -= tall * loose.dissolve;
-        loose.dissolve = 0.0f;
-      }
-    }
-    bodies_drawn_.Group();
-    cells_drawn_.Group();
-    bodies_.push_back({.figure = &figure, .pet = pet, .seen = false});
-    const float lowered = 1.2f * tall * figure.dissolve;
-    bodies_drawn_.set_lowered(lowered);
-    cells_drawn_.set_lowered(lowered);
-    add(whole);
-    bodies_drawn_.set_lowered(0.0f);
-    cells_drawn_.set_lowered(0.0f);
-  };
   if (!parts_.figures) {
     return;
   }
   for (const std::vector<Figure>* figures : {&figures_, &transits_.leaving()}) {
     for (const Figure& figure : *figures) {
-      gather(figure, false, [this](const Figure& posed) {
-        AddFigure(posed, bodies_drawn_, &cells_drawn_);
-      });
+      bodies_drawn_.Add(
+          figure, BodyBatch::Kind::kFigure,
+          [this](const Figure& posed, Instances& bodies, Instances& cells) {
+            AddFigure(posed, bodies, &cells);
+          });
     }
   }
-  const auto add_pet = [&](const Characters& looks, const Figure& figure) {
-    gather(figure, true, [&](const Figure& posed) {
-      looks.Draw(posed, WHITE, bodies_drawn_);
-    });
+  const auto add_pet = [this](const Characters* looks, const Figure& pet) {
+    if (looks == nullptr) {
+      return;
+    }
+    bodies_drawn_.Add(
+        pet, BodyBatch::Kind::kPet,
+        [looks](const Figure& posed, Instances& bodies, Instances&) {
+          looks->Draw(posed, WHITE, bodies);
+        });
   };
   pets_.ForEach([&](uint32_t item, const Figure& pet) {
-    if (const Characters* looks = pets_.LooksOf(item)) {
-      add_pet(*looks, pet);
-    }
+    add_pet(pets_.LooksOf(item), pet);
   });
   for (const auto& [item, horse] : mounts_.all()) {
-    if (const Characters* looks = mounts_.LooksOf(item)) {
-      add_pet(*looks, horse);
-    }
+    add_pet(mounts_.LooksOf(item), horse);
   }
   bodies_drawn_.Send();
-  cells_drawn_.Send();
-}
-
-int Renderer::DrawCubes(
-    Shader shader,
-    const std::function<bool(Vector3 at, float reach)>& shown) const {
-  int drawn = 0;
-  const auto counts = [&](const Cube& cube) {
-    const bool counted = shown(cube.position, Vector3Length(cube.size));
-    drawn += counted ? 1 : 0;
-    return counted;
-  };
-  cubes_drawn_.Draw(shader,
-                    [&](int group) { return counts(*cubes_added_[group]); });
-  for (const Cube* cube : textured_) {
-    if (counts(*cube)) {
-      DrawTextured(*cube);
-    }
-  }
-  return drawn;
-}
-
-int Renderer::DrawBodies(
-    Shader shader, bool shadows,
-    const std::function<bool(const Figure&)>& shown) const {
-  const auto in_pass = [&](int group) {
-    const Body& body = bodies_[group];
-    return (shadows ? body.casts : body.seen) && shown(*body.figure);
-  };
-  int drawn = 0;
-  cells_drawn_.Draw(cell_shaders_[0], in_pass);
-  bodies_drawn_.Draw(shader, [&](int group) {
-    const bool counted = in_pass(group);
-    drawn += counted && !bodies_[group].pet ? 1 : 0;
-    return counted;
-  });
-  return drawn;
 }
 
 void Renderer::DrawSubmerged(const LandScene& land,
@@ -2482,16 +2254,11 @@ void Renderer::DrawSubmerged(const LandScene& land,
   rlDisableDepthMask();
   rlSetBlendFactors(RL_ONE, RL_ONE, RL_MIN);
   BeginBlendMode(BLEND_CUSTOM);
-  bodies_drawn_.Draw(
-      submerged_shader_,
-      [&](int group) {
-        const Body& body = bodies_[group];
-        const Figure& figure = *body.figure;
-        return body.seen && swims(figure) &&
-               frame.InView(figure.position,
-                            std::max(kFigureReach, 1.5f * figure.height));
-      },
-      Instances::Blending::kCallers);
+  bodies_drawn_.DrawBlended(submerged_shader_, [&](const Figure& figure) {
+    return swims(figure) &&
+           frame.InView(figure.position,
+                        std::max(kFigureReach, 1.5f * figure.height));
+  });
   EndBlendMode();
   rlEnableDepthMask();
 }
