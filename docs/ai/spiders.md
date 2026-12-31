@@ -91,11 +91,16 @@ five feet on the ground at a walk.
 ## Cost
 
 `nanommo_spiders_bench` (`tools/bench/spiders`) walks a crowd of spiders after figures going round in
-circles, as the client does, and prints what they cost a frame.
+circles on level ground, as the client does, and prints the time on one core per frame for the steps
+(`Spiders::Update`) and for the legs with their inverse kinematics and the other parts to draw (`Spiders::Parts`).
 
 ```sh
 ./build/bin/nanommo_spiders_bench 16
 ```
 
-Eighteen spiders walking over the island took about 3 µs a frame together on an M4 Pro, measured
-outside the client while the controller was written.
+These are the means on an M4 Pro with a release build.
+
+| Spiders | Parts | Steps | Parts to draw | Per spider |
+|---|---|---|---|---|
+| 16 | 1,312 | 1.6 µs | 23 µs | 1.5 µs |
+| 24 | 1,968 | 2.3 µs | 35 µs | 1.5 µs |

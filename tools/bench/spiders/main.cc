@@ -4,16 +4,43 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <iostream>
 #include <numbers>
+#include <numeric>
+#include <string_view>
 #include <vector>
 
 #include "absl/strings/numbers.h"
 
 #include "client/figures/animator.h"
 #include "client/figures/spiders.h"
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+double MicrosecondsSince(Clock::time_point start) {
+  return std::chrono::duration<double, std::micro>(Clock::now() - start)
+      .count();
+}
+
+void Print(std::string_view what, std::vector<double> times, int spiders) {
+  std::ranges::sort(times);
+  const double mean = std::accumulate(times.begin(), times.end(), 0.0) /
+                      static_cast<double>(times.size());
+  const auto at = [&times](double share) {
+    return times[static_cast<std::size_t>(share * (times.size() - 1))];
+  };
+  std::cout << std::format(
+      "{:<8} mean {:8.2f} us   p50 {:8.2f} us   p99 {:8.2f} us   "
+      "a spider {:.2f} us\n",
+      what, mean, at(0.5), at(0.99), mean / spiders);
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
   int count = 16;
@@ -32,7 +59,9 @@ int main(int argc, char** argv) {
   constexpr float kFrame = 1.0f / 60;
   constexpr int kWarmUp = 120;
   constexpr int kFrames = 60 * 30;
-  std::vector<double> times;
+  std::vector<double> steps;
+  std::vector<double> bodies;
+  std::size_t parts = 0;
   for (int frame = -kWarmUp; frame < kFrames; ++frame) {
     const float t = static_cast<float>(frame + kWarmUp) * kFrame;
     for (int i = 0; i < count; ++i) {
@@ -42,24 +71,20 @@ int main(int argc, char** argv) {
                              radius * std::cos(angle)};
       figures[i].yaw = angle + std::numbers::pi_v<float> / 2;
     }
-    const auto start = std::chrono::steady_clock::now();
+    const Clock::time_point start = Clock::now();
     spiders.Update(figures, kFrame);
-    const std::chrono::duration<double, std::milli> took =
-        std::chrono::steady_clock::now() - start;
-    if (frame >= 0) times.push_back(took.count());
+    const double stepped = MicrosecondsSince(start);
+    parts = 0;
+    for (const nanommo::Figure& figure : figures) {
+      parts += spiders.Parts(figure).size();
+    }
+    const double built = MicrosecondsSince(start) - stepped;
+    if (frame < 0) continue;
+    steps.push_back(stepped);
+    bodies.push_back(built);
   }
-  std::ranges::sort(times);
-  const auto percentile = [&times](double share) {
-    return times[static_cast<std::size_t>(share * (times.size() - 1))];
-  };
-  double total = 0.0;
-  for (const double time : times) total += time;
-  const double mean = total / static_cast<double>(times.size());
-  std::cout << std::format(
-      "spiders {}, walking {}\n"
-      "a frame      mean {:.2f} ms   p50 {:.2f} ms   p99 {:.2f} ms\n"
-      "a spider     {:.3f} ms a frame, {:.1f}% of a frame at 60 fps\n",
-      count, spiders.walking(), mean, percentile(0.5), percentile(0.99),
-      mean / spiders.walking(), 100.0 * mean / spiders.walking() / 16.667);
+  std::cout << std::format("{} spiders, {} parts to draw\n", count, parts);
+  Print("steps", steps, count);
+  Print("parts", bodies, count);
   return 0;
 }
