@@ -1,4 +1,4 @@
-// JavaScript side of client/platform/text_field.h and page_keys.h.
+// JavaScript side of client/platform/text_field.h, page_keys.h and voice.h.
 
 addToLibrary({
   $nanommoText: {
@@ -404,4 +404,34 @@ addToLibrary({
       byCommand();
     }
   },
+
+  // #news and #focus are live regions, which a screen reader reads as their
+  // text changes.
+  nanommo_voice_speak: (text, language, speed, aloud, urgent) => {
+    const words = UTF8ToString(text);
+    const lang = UTF8ToString(language);
+    const region = document.getElementById(urgent ? 'focus' : 'news');
+    const line = document.createElement('p');
+    line.lang = lang;
+    line.textContent = words;
+    if (urgent) {
+      region.replaceChildren(line);
+    } else {
+      region.append(line);
+      setTimeout(() => line.remove(), 10000);
+    }
+    if (aloud && window.speechSynthesis) {
+      const spoken = new SpeechSynthesisUtterance(words);
+      spoken.lang = lang;
+      spoken.rate = speed;
+      window.speechSynthesis.speak(spoken);
+    }
+  },
+
+  nanommo_voice_speaking: () => {
+    const voice = window.speechSynthesis;
+    return voice && (voice.speaking || voice.pending) ? 1 : 0;
+  },
+
+  nanommo_voice_hush: () => window.speechSynthesis?.cancel(),
 });

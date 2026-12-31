@@ -37,6 +37,7 @@
 #include "client/ui/looks/slab.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 #include "common/content/figures.h"
 #include "common/content/looks.h"
 #include "common/protocol/limits.h"
@@ -696,6 +697,7 @@ void LoginScreen::BuildError(ImVec2 form, float wide, float ceiling) {
   looks::Glyph(draw, ICON_FA_EXCLAMATION,
                {(at.x + sign) / 2.0f, (at.y + max.y) / 2.0f}, Ui(27.0f),
                kChalk);
+  TellTalk(error_);
   looks::Say(draw, GetFonts().text, text, {sign + Ui(kRoom), at.y + room},
              kChalk, error_, wrap);
   draw->PopClipRect();

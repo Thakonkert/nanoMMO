@@ -17,6 +17,7 @@
 #include "absl/strings/ascii.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_replace.h"
 #include "absl/strings/str_split.h"
 #include "absl/strings/substitute.h"
 #include "absl/time/clock.h"
@@ -75,6 +76,19 @@ std::string SpeakerOf(const protocol::Chat& line, const Content& content) {
                                           : Tr("something");
 }
 
+/// With the channel, and a colon.
+std::string Speaker(const protocol::Chat& line, const Content& content) {
+  const std::string speaker = SpeakerOf(line, content);
+  if (line.channel() == protocol::CHANNEL_GUILD) {
+    return absl::Substitute(Tr("[Guild] $0:"), speaker);
+  }
+  if (line.channel() == protocol::CHANNEL_WHISPER) {
+    return line.to().empty() ? absl::Substitute(Tr("From $0:"), speaker)
+                             : absl::Substitute(Tr("To $0:"), line.to());
+  }
+  return absl::StrCat(speaker, ":");
+}
+
 const items::Item* FindItem(const ItemTable& items, uint32_t id) {
   const auto found = items.by_id.find(id);
   return found != items.by_id.end() ? &found->second : nullptr;
@@ -120,9 +134,8 @@ void Words(std::string_view text, bool spaced) {
   }
 }
 
-std::optional<protocol::Mark> DrawLinked(std::string_view text,
-                                         const protocol::Chat& line,
-                                         const ItemTable& items) {
+/// The marks stand at the end of a line without them.
+std::string WithMarks(std::string_view text, const protocol::Chat& line) {
   std::string rest(text);
   if (line.has_item() && !rest.contains(kLinkMark)) {
     absl::StrAppend(&rest, " ", kLinkMark);
@@ -130,6 +143,13 @@ std::optional<protocol::Mark> DrawLinked(std::string_view text,
   if (line.has_mark() && !rest.contains(kPlaceMark)) {
     absl::StrAppend(&rest, " ", kPlaceMark);
   }
+  return rest;
+}
+
+std::optional<protocol::Mark> DrawLinked(std::string_view text,
+                                         const protocol::Chat& line,
+                                         const ItemTable& items) {
+  const std::string rest = WithMarks(text, line);
   std::optional<protocol::Mark> clicked;
   std::string_view left = rest;
   bool spaced = true;
@@ -423,6 +443,22 @@ void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
   }
 }
 
+std::string SpokenLine(const protocol::Chat& line, const Content& content) {
+  std::string text = WithMarks(
+      line.has_message() ? Translated(line.message(), content) : line.text(),
+      line);
+  if (line.has_item()) {
+    absl::StrReplaceAll({{kLinkMark, Bracketed(content.items, line.item())}},
+                        &text);
+  }
+  if (line.has_mark()) {
+    absl::StrReplaceAll({{kPlaceMark, MarkName(line.mark())}}, &text);
+  }
+  return line.name().empty() && line.npc() == 0
+             ? text
+             : absl::StrCat(Speaker(line, content), " ", text);
+}
+
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
                                const std::optional<protocol::Chat>& seen,
                                bool events) {
@@ -475,18 +511,11 @@ void ChatWindow::DrawLine(const protocol::Chat& line, const Content& content) {
                           guild ? kGuild : (whisper ? kWhisper : kNearby));
   }
   ImGui::PushFont(GetFonts().bold, 0.0f);
-  const std::string speaker = SpeakerOf(line, content);
-  if (guild) {
-    ImGui::TextUnformatted(
-        absl::Substitute(Tr("[Guild] $0:"), speaker).c_str());
-  } else if (whisper && !line.to().empty()) {
-    ImGui::TextUnformatted(absl::Substitute(Tr("To $0:"), line.to()).c_str());
-  } else if (whisper) {
-    ImGui::TextUnformatted(absl::Substitute(Tr("From $0:"), speaker).c_str());
-  } else if (nearby) {
-    ImGui::Text("%s:", speaker.c_str());
+  const std::string speaker = Speaker(line, content);
+  if (guild || whisper || nearby) {
+    ImGui::TextUnformatted(speaker.c_str());
   } else {
-    ImGui::TextColored(kName, "%s:", speaker.c_str());
+    ImGui::TextColored(kName, "%s", speaker.c_str());
   }
   ImGui::PopFont();
   const std::string& who =

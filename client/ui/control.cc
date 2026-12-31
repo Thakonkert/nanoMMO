@@ -6,11 +6,15 @@
 #include <imgui_internal.h>
 
 #include "client/platform/input.h"
+#include "client/ui/told.h"
 
 namespace nanommo {
 
 bool Control(const char* id, ImVec2 size) {
-  return ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav);
+  const bool pressed =
+      ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav);
+  TellControl();
+  return pressed;
 }
 
 int Nudged() {

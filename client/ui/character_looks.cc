@@ -9,6 +9,7 @@
 #include <imgui.h>
 #include <raylib.h>
 #include "absl/strings/str_cat.h"
+#include "absl/strings/substitute.h"
 #include "google/protobuf/repeated_ptr_field.h"
 
 #include "client/figures/face.h"
@@ -19,6 +20,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 #include "common/content/figures.h"
 #include "common/content/looks.h"
 
@@ -80,6 +82,8 @@ void FaceSwatches(
     if (Control("##face", {step, row.tall})) {
       *at = i;
     }
+    TellAbout(Tr(label));
+    TellAbout(absl::StrCat(i + 1));
     ImGui::PopStyleColor();
     const bool picked = *at == i;
     const ImVec2 middle{from.x + step * (static_cast<float>(i) + 0.5f),
@@ -183,6 +187,9 @@ const figures::Preset* Presets(const figures::Figures& figures,
     if (Control("##preset", {size, size})) {
       clicked = &preset;
     }
+    // Translators: Read aloud on a face that sets all looks at once. $0 is its
+    // place in the row.
+    TellAbout(absl::Substitute(Tr("Face $0"), i + 1));
     ImGui::PopStyleColor();
     const bool picked = looks.build() == preset.build() &&
                         looks.skin() == preset.skin() &&

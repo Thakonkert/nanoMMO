@@ -27,6 +27,7 @@
 #include "client/ui/looks/slab.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo {
 
@@ -273,6 +274,7 @@ std::optional<MenuPage> GameMenu::Begin(const MenuHealth& health) {
                    ImGuiWindowFlags_NoScrollWithMouse |
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
   ImGui::PopStyleVar();
+  TellWindow(Tr(kTabs[static_cast<std::size_t>(tab_)].name));
   if (map_held_) {
     ImGui::SetKeyOwner(ImGuiKey_Tab, ImGui::GetID("map"));
   }
@@ -351,6 +353,7 @@ void GameMenu::DrawTabs() {
       Open(tab);
     }
     ImGui::PopID();
+    TellAbout(name);
     const bool hovered = ImGui::IsItemHovered();
     if (hovered) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -383,6 +386,7 @@ void GameMenu::DrawTabs() {
   if (Control("##close", {2.0f * reach, 2.0f * reach})) {
     Close();
   }
+  TellAbout(Tr("Close"));
   looks::DrawCross(draw, close, Ui(kCross) / 2.0f, ImGui::IsItemHovered(),
                    true);
 }

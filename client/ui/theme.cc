@@ -23,6 +23,7 @@
 #include "client/ui/looks/parts.h"
 #include "client/ui/looks/slab.h"
 #include "client/ui/page_letters.h"
+#include "client/ui/told.h"
 #include "client/ui/ui_state.h"
 
 namespace nanommo {
@@ -372,6 +373,9 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
                     looks::GroundNow());
 
   draw->PopClipRect();
+  if ((flags & ImGuiWindowFlags_NoFocusOnAppearing) == 0) {
+    TellWindow(title);
+  }
 
   if (open != nullptr) {
     // Outside the padding it would enlarge the window each frame.
@@ -387,6 +391,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
     if (Control("##close", {button, button})) {
       *open = false;
     }
+    TellAbout(Tr("Close"));
     ImGui::PopItemFlag();
     const bool hovered = ImGui::IsItemHovered();
     const ImVec2 middle{corner.x + button / 2.0f, corner.y + button / 2.0f};
@@ -506,6 +511,7 @@ bool GameButton(const char* label, float width, bool primary, bool enabled) {
     text_size *= room / extent.x;
     extent = font->CalcTextSizeA(text_size, FLT_MAX, 0.0f, text.c_str());
   }
+  TellAbout(text);
   draw->AddText(font, text_size,
                 {(face.min.x + face.max.x - extent.x) / 2.0f,
                  (face.min.y + face.max.y - extent.y) / 2.0f},
@@ -514,6 +520,7 @@ bool GameButton(const char* label, float width, bool primary, bool enabled) {
 }
 
 void SpokenText(const std::string& words) {
+  TellTalk(words);
   ImGui::PushFont(GetFonts().speech, 22.0f);
   ImGui::TextWrapped("%s", words.c_str());
   ImGui::PopFont();
@@ -565,6 +572,7 @@ class SlabTooltip {
 
 void Tooltip(const std::string& text) {
   const SlabTooltip slab;
+  TellWords({}, text);
   ImGui::TextUnformatted(text.c_str());
 }
 
@@ -572,6 +580,10 @@ void CentredTooltip(const std::string& title,
                     const std::vector<std::string>& lines, ImTextureID picture,
                     float picture_size) {
   const SlabTooltip slab;
+  TellWords({}, title);
+  for (const std::string& line : lines) {
+    TellWords({}, line);
+  }
   ImFont* title_font = GetFonts().title;
   const float title_size = 27.0f;
   ImGui::PushFont(title_font, title_size);

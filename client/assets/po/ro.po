@@ -31,7 +31,7 @@ msgstr "Bancă"
 msgid "Quest complete"
 msgstr "Misiune încheiată"
 
-#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/reading.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr "Nivelul $0"
 
@@ -100,6 +100,16 @@ msgstr "E nevoie de $0"
 #: client/app/hud.cc client/ui/player_frame.cc
 msgid "$0, level $1"
 msgstr "$0, nivelul $1"
+
+#. Read aloud in a fight. $0 is the name of the target, $1 its health in percent.
+#: client/app/reading.cc
+msgid "$0 is at $1%"
+msgstr "$0 mai are $1%"
+
+#. Read aloud in a fight. $0 is in percent.
+#: client/app/reading.cc
+msgid "Your health is at $0%"
+msgstr "Viața e la $0%"
 
 #: client/app/session.cc
 msgid "Traveller"
@@ -393,9 +403,17 @@ msgstr "Împărțire"
 msgid "Drop"
 msgstr "Lăsare pe jos"
 
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "Empty"
+msgstr "Gol"
+
 #: client/ui/bag_window.cc
 msgid "Offered in the trade"
 msgstr "Oferit la schimb"
+
+#: client/ui/bag_window.cc client/ui/menu.cc
+msgid "Your bag"
+msgstr "Rucsacul"
 
 #: client/ui/bag_window.cc
 msgid "Drop?"
@@ -434,6 +452,12 @@ msgstr "vs"
 #: client/ui/battle_board.cc
 msgid "Cleared"
 msgstr "Terminat"
+
+# The lands' names are titles already, with their articles.
+#. Read aloud on a face that sets all looks at once. $0 is its place in the row.
+#: client/ui/character_looks.cc
+msgid "Face $0"
+msgstr "Fața $0"
 
 #: client/ui/character_looks.cc
 msgid "Build"
@@ -498,10 +522,6 @@ msgstr "metri pe secundă, călare"
 #: client/ui/character_screen.cc
 msgid "meters a second, running"
 msgstr "metri pe secundă, în fugă"
-
-#: client/ui/character_screen.cc
-msgid "Empty"
-msgstr "Gol"
 
 #: client/ui/character_screen.cc
 msgid "In your bag, to wear"
@@ -656,6 +676,18 @@ msgid "Server"
 msgstr "Server"
 
 #: client/ui/chat_window.cc
+msgid "[Guild] $0:"
+msgstr "[Breaslă] $0:"
+
+#: client/ui/chat_window.cc
+msgid "From $0:"
+msgstr "De la $0:"
+
+#: client/ui/chat_window.cc
+msgid "To $0:"
+msgstr "Către $0:"
+
+#: client/ui/chat_window.cc
 msgid "Pin it on the map"
 msgstr "Fixare pe hartă"
 
@@ -666,18 +698,6 @@ msgstr "undeva"
 #: client/ui/chat_window.cc
 msgid "[Guild]"
 msgstr "[Breaslă]"
-
-#: client/ui/chat_window.cc
-msgid "[Guild] $0:"
-msgstr "[Breaslă] $0:"
-
-#: client/ui/chat_window.cc
-msgid "To $0:"
-msgstr "Către $0:"
-
-#: client/ui/chat_window.cc
-msgid "From $0:"
-msgstr "De la $0:"
 
 #: client/ui/chat_window.cc
 msgid "Chat (Enter)"
@@ -870,6 +890,10 @@ msgstr "Grup"
 #: client/ui/game_menu.cc client/ui/menu.cc
 msgid "Settings"
 msgstr "Setări"
+
+#: client/ui/game_menu.cc client/ui/theme.cc
+msgid "Close"
+msgstr "Închide"
 
 #: client/ui/graphics_rows.cc
 msgid "Quality"
@@ -1687,10 +1711,6 @@ msgid "Your character"
 msgstr "Personajul"
 
 #: client/ui/menu.cc
-msgid "Your bag"
-msgstr "Rucsacul"
-
-#: client/ui/menu.cc
 msgid "Your skills"
 msgstr "Abilitățile"
 
@@ -2475,6 +2495,22 @@ msgstr "Culori"
 #: client/ui/settings_page.cc
 msgid "Names, numbers and chat lines get colors that stay apart if red and green, or blue and yellow, look alike to you."
 msgstr "Numele, numerele și replicile din chat primesc culori care se deosebesc și pentru cine vede la fel roșul și verdele sau albastrul și galbenul."
+
+#: client/ui/settings_page.cc
+msgid "Read aloud"
+msgstr "Citire cu voce"
+
+#: client/ui/settings_page.cc
+msgid "Reads the control that Tab or the arrows have reached, what people tell you, your target and the news. Ctrl stops a line."
+msgstr "Citește elementul la care au ajuns Tab sau săgețile, vorbele personajelor, ținta și veștile. Ctrl oprește un rând."
+
+#: client/ui/settings_page.cc
+msgid "Reading speed"
+msgstr "Viteza citirii"
+
+#: client/ui/settings_page.cc
+msgid "Read the chat"
+msgstr "Citirea chatului"
 
 #: client/ui/settings_page.cc
 msgid "Interface"

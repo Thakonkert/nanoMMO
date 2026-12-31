@@ -31,6 +31,7 @@
 #include "client/platform/input.h"
 #include "client/platform/page_storage.h"
 #include "client/platform/system_preferences.h"
+#include "client/platform/voice.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"
 #include "client/render/graphics.h"
@@ -54,6 +55,7 @@
 #include "client/ui/loading.h"
 #include "client/ui/login_screen.h"
 #include "client/ui/looks/crystal.h"
+#include "client/ui/narrator.h"
 #include "client/ui/nerd_window.h"
 #include "client/ui/player_frame.h"
 #include "client/ui/settings.h"
@@ -154,6 +156,13 @@ class App {
   const Terrain& Settle(uint32_t seed, int land, bool joined);
   void Draw();
   void DrawLoading();
+
+  // reading.cc
+  /// Call after all windows of the frame.
+  void ReadAloud();
+  void ReadWorld(const Link& connection);
+
+  // app.cc
   void KeepSettings();
 
   // world.cc
@@ -334,6 +343,9 @@ class App {
   Tips loading_tips_{LoadingTips()};
   DeathScreen death_screen_;
   Announcements announcements_;
+  Narrator narrator_{SystemVoice()};
+  // Of the chat, the last line that ReadWorld() has seen.
+  std::optional<protocol::Chat> read_;
   Milestones milestones_;
   WarNews war_news_;
   TownGate town_gate_;

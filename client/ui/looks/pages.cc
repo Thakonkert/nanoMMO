@@ -24,6 +24,7 @@
 #include "client/ui/looks/parts.h"
 #include "client/ui/looks/slab.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo::looks {
 
@@ -164,6 +165,7 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
   if (text.empty()) {
     return 0.0f;
   }
+  TellTalk(text);
   const Fonts& fonts = GetFonts();
   const float side = StorySide();
   const std::string first(text, 0, FirstLetter(text));

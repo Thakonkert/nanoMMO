@@ -16,6 +16,7 @@
 #include "client/platform/device.h"
 #include "client/platform/full_screen.h"
 #include "client/platform/input.h"
+#include "client/platform/voice.h"
 #include "client/ui/control.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/graphics_rows.h"
@@ -24,6 +25,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/menu.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo {
 
@@ -47,7 +49,9 @@ class Rows {
              Ui(8.0f);
   }
 
+  /// About the row above it.
   void Note(const char* text) {
+    TellAbout(Tr(text));
     at_.y += Ui(8.0f);
     at_.y += looks::Say(ImGui::GetWindowDrawList(), GetFonts().text, Ui(16.0f),
                         at_, looks::kAsh, Tr(text), wide_) +
@@ -118,6 +122,8 @@ class Rows {
     const float middle = at_.y + tall_ / 2.0f;
     ImGui::SetCursorScreenPos({from - Ui(10.0f), at_.y});
     Control(name, {line + Ui(20.0f), tall_});
+    TellAbout(Tr(name));
+    TellAbout(word);
     hovered_ = ImGui::IsItemHovered() || ImGui::IsItemActive();
     if (ImGui::IsItemActive() && !Navigating()) {
       share = std::clamp((ImGui::GetMousePos().x - from) / line, 0.0f, 1.0f);
@@ -304,6 +310,21 @@ void BuildAccess(Rows& rows, AccessSettings& access) {
   rows.Note(
       N_("Names, numbers and chat lines get colors that stay apart if red "
          "and green, or blue and yellow, look alike to you."));
+  if (!HasVoice()) {
+    return;
+  }
+  ChooseOrFollow(rows, N_("Read aloud"), access.read_aloud);
+  rows.Note(
+      N_("Reads the control that Tab or the arrows have reached, what people "
+         "tell you, your target and the news. Ctrl stops a line."));
+  constexpr float kRange = kFastestVoice - kSlowestVoice;
+  constexpr float kStep = 0.05f;
+  float share = (access.read_speed - kSlowestVoice) / kRange;
+  rows.Slide(N_("Reading speed"), share, Percent(access.read_speed),
+             2.0f * kStep / kRange);
+  access.read_speed =
+      std::round((kSlowestVoice + share * kRange) / kStep) * kStep;
+  rows.Switch(N_("Read the chat"), access.read_chat);
 }
 
 }  // namespace
@@ -366,6 +387,7 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   const float left = page.min.x + page.wide() * (page.small ? 0.36f : 0.32f);
   const char* title = *helps ? kHelpPages[static_cast<std::size_t>(help_)]
                              : kPages[static_cast<std::size_t>(page_)];
+  TellWindow(Tr(title));
   float y = page.min.y;
   if (!page.small) {
     y += looks::Say(ImGui::GetWindowDrawList(), fonts.title, Ui(60.0f),

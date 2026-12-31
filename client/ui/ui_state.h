@@ -16,6 +16,7 @@
 #include "client/ui/looks/palette.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 #include "common/content/items.pb.h"
 
 namespace nanommo {
@@ -89,6 +90,8 @@ struct UiState {
   /// Nameplates fade behind walls.
   looks::Seen seen;
   int seen_frame = 0;
+
+  Telling telling;
 
   TextFields fields;
   /// Shown on Android alone.

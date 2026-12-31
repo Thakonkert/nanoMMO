@@ -23,6 +23,7 @@
 
 #include "client/platform/files.h"
 #include "client/platform/key_table.h"
+#include "client/platform/voice.h"
 #include "client/settings.pb.h"
 #include "common/content/text.h"
 
@@ -167,6 +168,14 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
     loaded.access.more_contrast = access.more_contrast();
   }
   loaded.access.colors = static_cast<looks::ColorSet>(access.colors());
+  if (access.has_read_aloud()) {
+    loaded.access.read_aloud = access.read_aloud();
+  }
+  if (access.has_read_speed()) {
+    loaded.access.read_speed =
+        std::clamp(access.read_speed(), kSlowestVoice, kFastestVoice);
+  }
+  loaded.access.read_chat = access.read_chat();
   const settings::Controls& controls = file.controls();
   if (controls.has_camera_speed() && !std::isnan(controls.camera_speed())) {
     loaded.controls.camera_speed =
@@ -237,6 +246,11 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
     access.set_more_contrast(*player.access.more_contrast);
   }
   access.set_colors(static_cast<settings::Colors>(player.access.colors));
+  if (player.access.read_aloud) {
+    access.set_read_aloud(*player.access.read_aloud);
+  }
+  access.set_read_speed(player.access.read_speed);
+  access.set_read_chat(player.access.read_chat);
   settings::Controls& controls = *file.mutable_controls();
   controls.set_camera_speed(player.controls.camera_speed);
   controls.set_tilt_turned(player.controls.tilt_turned);

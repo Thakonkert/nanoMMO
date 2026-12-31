@@ -5,6 +5,7 @@
 
 #include <imgui.h>
 #include <raymath.h>
+#include "absl/strings/str_cat.h"
 
 #include "client/platform/key_table.h"
 #include "client/ui/key_names.h"
@@ -12,6 +13,7 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo {
 
@@ -51,6 +53,7 @@ void DrawNodeName(const NodeName& node, const Camera3D& camera) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const int first = draw->VtxBuffer.Size;
   if (node.key) {
+    TellHint(absl::StrCat(key, ", ", node.name));
     looks::DrawKeyCap(draw, {x, y + (name.y - letter.y) / 2.0f}, key, 533);
     x += cap;
   }

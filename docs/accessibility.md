@@ -170,3 +170,51 @@ it (`client/ui/control.h`).
 
 A walk that goes on this way (`StayingKeys`) follows the camera, which Q and E turn, and lasts while you write in the
 chat. It ends as the menu opens, as you die, and with a click on another place to walk to.
+
+## Read aloud
+
+The interface is drawn on the graphics card, where a screen reader finds one window without words. Read aloud on the
+Accessibility page makes the game speak through the voice of the system. It helps people with low vision, and those who
+read slowly. Somebody who is blind still can't find the way, since the game has no sound for a road or a wall.
+
+| Setting | Values | What it does |
+|---|---|---|
+| Read aloud | As the system, On, Off | As the system turns it on while VoiceOver runs on macOS, or a screen reader on Windows |
+| Reading speed | 50% to 300%, 100% at the start | macOS reads no slower than about 90% |
+| Read the chat | Off at the start | Adds what other players write |
+
+![Read aloud, Reading speed and Read the chat on the Accessibility page, with the focus on its name in the list](screens/read-aloud.webp)
+
+| What is read | When |
+|---|---|
+| The window, and the control in it with its value and its tooltip | Tab or the arrows reach it, or the value changes. This cuts off the line before |
+| What an NPC says, the text of a quest, and an error of the login | It appears |
+| The target with its level, and its health | R or a click picks it, and at 75, 50, 25 and 10% |
+| Your health | At 50, 25 and 10% |
+| The key that does something here, as "F, Talk to Storyteller" | You come into reach |
+| Places, levels, finished quests, what you pick up and what the server refuses | They happen |
+
+Ctrl stops the line, as it does in the usual screen readers.
+
+```
+  Control(), Write(), Tooltip(), ...     client/ui/told.h
+        |  the words inside the outline of the focus
+        v
+  App::ReadAloud()                       client/app/reading.cc, with the target, the health and the news
+        |  Follow() for what changes, Say() for what happens once
+        v
+  Narrator                               client/ui/narrator.h, one line after the other
+        |  a newer line about the target takes the place of the one that waits
+        v
+  Voice                                  client/platform/voice.h
+        +--> macOS      AVSpeechSynthesizer
+        +--> Windows    SAPI
+        +--> Linux      spd-say, which speech-dispatcher brings
+        +--> browser    speechSynthesis, and two live regions in the page
+```
+
+- A browser gets the lines in two ARIA live regions with the setting on or off, and NVDA, VoiceOver or TalkBack reads
+  them from there with the voice that the player knows. Read aloud adds the voice of the browser, for those who have no
+  screen reader running.
+- Text goes to the voice as the player sees it, in the language of the interface. A password is left out.
+- The Android client has no voice yet ([#612](https://github.com/nanoMMO/nanoMMO/issues/612)).

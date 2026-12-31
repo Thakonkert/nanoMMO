@@ -55,6 +55,10 @@ struct AccessSettings {
   std::optional<bool> less_motion;
   std::optional<bool> more_contrast;
   looks::ColorSet colors = looks::ColorSet::kUsual;
+  std::optional<bool> read_aloud;
+  /// Times the usual speed, kSlowestVoice to kFastestVoice.
+  float read_speed = 1.0f;
+  bool read_chat = false;
 
   bool operator==(const AccessSettings&) const = default;
 };

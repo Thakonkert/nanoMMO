@@ -28,7 +28,7 @@ msgstr ""
 msgid "Quest complete"
 msgstr ""
 
-#: client/app/hud.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
+#: client/app/hud.cc client/app/reading.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
 msgstr ""
 
@@ -95,6 +95,16 @@ msgstr ""
 #. $0 is a profession, as "Mining".
 #: client/app/hud.cc client/ui/player_frame.cc
 msgid "$0, level $1"
+msgstr ""
+
+#. Read aloud in a fight. $0 is the name of the target, $1 its health in percent.
+#: client/app/reading.cc
+msgid "$0 is at $1%"
+msgstr ""
+
+#. Read aloud in a fight. $0 is in percent.
+#: client/app/reading.cc
+msgid "Your health is at $0%"
 msgstr ""
 
 #: client/app/session.cc
@@ -382,8 +392,16 @@ msgstr ""
 msgid "Drop"
 msgstr ""
 
+#: client/ui/bag_window.cc client/ui/character_screen.cc
+msgid "Empty"
+msgstr ""
+
 #: client/ui/bag_window.cc
 msgid "Offered in the trade"
+msgstr ""
+
+#: client/ui/bag_window.cc client/ui/menu.cc
+msgid "Your bag"
 msgstr ""
 
 #: client/ui/bag_window.cc
@@ -421,6 +439,11 @@ msgstr ""
 #. On the board of a dungeon whose bosses are all defeated.
 #: client/ui/battle_board.cc
 msgid "Cleared"
+msgstr ""
+
+#. Read aloud on a face that sets all looks at once. $0 is its place in the row.
+#: client/ui/character_looks.cc
+msgid "Face $0"
 msgstr ""
 
 #: client/ui/character_looks.cc
@@ -485,10 +508,6 @@ msgstr ""
 
 #: client/ui/character_screen.cc
 msgid "meters a second, running"
-msgstr ""
-
-#: client/ui/character_screen.cc
-msgid "Empty"
 msgstr ""
 
 #: client/ui/character_screen.cc
@@ -644,6 +663,18 @@ msgid "Server"
 msgstr ""
 
 #: client/ui/chat_window.cc
+msgid "[Guild] $0:"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "From $0:"
+msgstr ""
+
+#: client/ui/chat_window.cc
+msgid "To $0:"
+msgstr ""
+
+#: client/ui/chat_window.cc
 msgid "Pin it on the map"
 msgstr ""
 
@@ -653,18 +684,6 @@ msgstr ""
 
 #: client/ui/chat_window.cc
 msgid "[Guild]"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "[Guild] $0:"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "To $0:"
-msgstr ""
-
-#: client/ui/chat_window.cc
-msgid "From $0:"
 msgstr ""
 
 #: client/ui/chat_window.cc
@@ -856,6 +875,10 @@ msgstr ""
 
 #: client/ui/game_menu.cc client/ui/menu.cc
 msgid "Settings"
+msgstr ""
+
+#: client/ui/game_menu.cc client/ui/theme.cc
+msgid "Close"
 msgstr ""
 
 #: client/ui/graphics_rows.cc
@@ -1668,10 +1691,6 @@ msgid "Your character"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Your bag"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Your skills"
 msgstr ""
 
@@ -2446,6 +2465,22 @@ msgstr ""
 
 #: client/ui/settings_page.cc
 msgid "Names, numbers and chat lines get colors that stay apart if red and green, or blue and yellow, look alike to you."
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Read aloud"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Reads the control that Tab or the arrows have reached, what people tell you, your target and the news. Ctrl stops a line."
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Reading speed"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Read the chat"
 msgstr ""
 
 #: client/ui/settings_page.cc

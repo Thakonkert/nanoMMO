@@ -14,6 +14,7 @@
 #include <imgui.h>
 #include <raylib.h>
 #include <rlgl.h>
+#include "absl/strings/str_cat.h"
 
 #include "client/render/glsl.h"
 #include "client/ui/theme.h"
@@ -140,6 +141,15 @@ const std::string& Announcements::showing() const {
   static const std::string none;
   return notices_.empty() || !notices_.front().since ? none
                                                      : notices_.front().title;
+}
+
+std::string Announcements::Words() const {
+  if (showing().empty()) {
+    return "";
+  }
+  const Notice& notice = notices_.front();
+  return notice.under.empty() ? notice.title
+                              : absl::StrCat(notice.title, ", ", notice.under);
 }
 
 void Announcements::Clear() { notices_.clear(); }
