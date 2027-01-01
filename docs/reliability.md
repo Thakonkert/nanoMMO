@@ -37,6 +37,21 @@ saves. Since `rate()` divides by its whole window, a fresh Prometheus would read
 as nearly all ticks missed, which is why a world's minute counts once it has a minute of samples and
 a longer window once Prometheus has watched half of it.
 
+The share $\varepsilon$ of failures is computed differently for each indicator. A world owes 20 ticks a second, and the
+missing ones fail as the late ones do. The minimum is for a handover, in which two instances tick.
+
+$$
+\varepsilon_\text{ticks} = 1 - \min\left( 1,\; \frac{\text{rate}_{1\text{ min}}(\text{ticks within 50 ms})}{20} \right)
+$$
+
+$$
+\varepsilon_\text{logins} = 1 - \frac{\text{rate}_w(\text{logins answered within 5 s})}{\text{rate}_w(\text{all logins})}
+$$
+
+$\varepsilon_\text{saves}$ is 1 while the last good flush is over 30 s old or the saver is down, and 0 otherwise. For ticks and
+saves, the share over a longer window $w$ is the mean of those recorded in it. The monitoring page has the formula of
+[`rate`](monitoring.md#what-the-panels-compute).
+
 ### Alerts on how fast a budget burns
 
 With an objective $O$, the budget is the share $1 - O$ of the events. The burn rate $b$ of a window compares its share of
@@ -56,11 +71,22 @@ fires on real burning and clears soon after it stops.
 | the same | page | 6 | six hours, and the last 30 minutes | 5% in the six hours |
 | `TicksDrainingBudget` | ticket | 1 | three days, and the last six hours | 10% in the three days |
 
-- A freeze of a few seconds burns fast over five minutes but slowly over the hour, and pages nobody
-  (checked in `alerts_test.yml`).
+- When failures start at a steady share $\varepsilon$, a window of $w$ passes the burn rate $b$ after the time $t$.
+
+$$
+t = w\, \frac{b\, (1 - O)}{\varepsilon}
+$$
+
+- A world that stops has $\varepsilon = 1$, and passes 14.4 after 4 s over five minutes and after 52 s over the hour. The alert
+  needs both, and fires within two minutes, since the ticks are averaged over a minute first.
+- A freeze of 10 s is a burn rate of 33 over five minutes and of 2.8 over the hour, and pages nobody (one of six
+  seconds is checked in `alerts_test.yml`).
 - The logins' alert needs ten logins in the hour, fewer being indistinguishable from bad luck.
 - An alert's value is its burn rate and its severity a label. Alertmanager mails all to one address
   for now.
+
+The budget left of a month is $1 - \varepsilon_{30\text{ d}} / (1 - O)$, which is below 0 once it is overspent. For ticks and
+saves, days without measurements count as good.
 
 The reliability dashboard, http://localhost:3000/d/nanommo-reliability, shows budgets left this month,
 burn rates over the hour and five minutes with lines at 6 and 14.4, ticks, logins, saves, the bots'
