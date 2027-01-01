@@ -58,6 +58,43 @@ Redis](#the-queues-in-redis)). Prometheus also probes the website's health check
 `http://web:8080/up`, through the blackbox exporter (`blackbox-exporter`, job `nanommo-uptime`), and
 the nanoMMO website dashboard shows whether it is up and the check's time by phase.
 
+### What the panels compute
+
+The servers expose gauges, which go up and down, counters, which grow by one per event and start at 0 with their process,
+and histograms, which count their values into buckets (`server/telemetry/metrics.cc`). The panels and the alerts derive
+the rest from them.
+
+A window $w$ of a counter has the samples $c_1, \dots, c_n$ from the times $t_1, \dots, t_n$, which are 7 or 8 in 15 s. `rate` adds up how much the counter grew from sample to sample. A sample below the one before it comes from a new
+process, and counts in full.
+
+$$
+\text{rate}_w(c) = \frac{1}{t_n - t_1} \sum_{i=2}^{n} \begin{cases} c_i - c_{i-1} & c_i \ge c_{i-1} \\ c_i & c_i < c_{i-1} \end{cases}
+$$
+
+What a process counted after its last scrape, which is up to 2 s, is missing from the sum.
+
+A histogram has the sum and the number of its values as counters too. The mean time of the monsters, the worlds
+and the delta is the rate of one over the rate of the other.
+
+$$
+\bar{x} = \frac{\text{rate}_w(\text{sum})}{\text{rate}_w(\text{count})}
+$$
+
+For a percentile, bucket $j$ counts the values up to its bound $u_j$, including those in the buckets below it, and $u_0 = 0$. With $N_j$ for its rate, summed over the instances of a world, and $N$ for the rate of all values,
+`histogram_quantile` looks for the first bucket with $N_j \ge q N$, and places the quantile $q$ in it as if the values were
+spread evenly.
+
+$$
+x_q = u_{j-1} + (u_j - u_{j-1}) \frac{q N - N_{j-1}}{N_j - N_{j-1}}
+$$
+
+Out of 300 ticks with 290 up to 10 ms and 298 up to 20 ms, the p99 is $10 + 10 \cdot \frac{297 - 290}{298 - 290} = 18.75$ ms.
+
+- The error is smaller than the bucket, which is 10 ms wide for a tick between 10 and 50 ms.
+- A percentile above the last bound is drawn at that bound. A tick of 12 s shows as 1 s.
+- The rates of the buckets are summed before the percentile is taken, since the p99 of two instances doesn't follow from
+  the p99 of each.
+
 ### The queues in Redis
 
 What the servers pass on to each other waits in Redis, in streams and in sets of keys. The nanoMMO Redis
@@ -72,6 +109,18 @@ the commands a second and the memory.
 | `trades`, `war_kills`, streams | The worlds | The saver, into MySQL, which then removes them | `redis_stream_length` stays above zero for longer than a flush, five seconds |
 | `players:unsaved`, `items:unsaved`, `players:saving`, sets | The worlds | The saver | `redis_key_size` grows from flush to flush |
 | `chat:<world>:live`, a stream | The instances of a world | The other instances ([Between instances](chat.md#between-instances)) | `nanommo_chat_relay_duration_seconds` is far above a few milliseconds |
+
+With $\lambda$ entries a second coming in and $\mu$ that the reader takes, the length $L$ of a queue grows or shrinks by
+their difference. While it is steady, [Little's law](https://en.wikipedia.org/wiki/Little%27s_law) gives the time $W$ that
+an entry waits.
+
+$$
+L(t) = L(0) + (\lambda - \mu)\, t \qquad W = \frac{L}{\lambda}
+$$
+
+The panel of the entries added shows $\lambda$, and that of the events the recorder hasn't read shows $L$. A recorder that
+was down for $T$ seconds finds $\lambda T$ events waiting, and has caught up after $\lambda T / (\mu - \lambda)$ seconds. Once
+$\lambda T$ passes a million, the stream has dropped the oldest.
 
 The exporter reads the keys that `compose.yaml` names for it, which spares Redis a scan of all keys at a
 scrape interval of 2 s. A world with another name needs its chat stream added there.
@@ -467,9 +516,22 @@ which keeps slow and failed traces that head sampling would keep at the base rat
 | Wait from a trace's first span | 10 s, since a trade's saver half comes up to 5 s after its world half |
 | Kept | All traces with an error, all over 100 ms, and 10% of the rest by trace id |
 
-A late span, such as a hello whose token was issued 30 s before, follows its trace's decision.
-Tempo's metrics count a tenth of the quick traces, and a log line's `trace_id` opens a trace if Alloy
-kept it.
+A late span, such as a hello whose token was issued 30 s before, follows its trace's decision. A log line's `trace_id`
+opens a trace if Alloy kept it.
+
+Tempo makes its metrics from the traces that were kept, which have more slow ones among them than all traces do. With $s$
+for the share of traces that failed or took over 100 ms, $K$ is the share kept, and $s'$ that of the slow ones in it.
+
+$$
+K = s + 0.1\,(1 - s) \qquad s' = \frac{s}{K}
+$$
+
+With one slow request in a hundred, $K$ is 10.9% and $s'$ 9.2%. This changes what two panels of the traces dashboard show.
+
+- The requests a second are those of the kept traces, $K$ times the real number.
+- The 99th percentile is that of the kept traces. Where it is above 100 ms, a share of $0.01 K$ of all requests takes longer,
+  which makes it the 99.89th percentile of all requests in this example. The percentiles of all logins come from
+  `nanommo_login_duration_seconds`, on the reliability dashboard.
 
 ### Reading traces
 
