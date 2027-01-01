@@ -795,9 +795,12 @@ class ChunkBuilder {
 
   static Chunk LoadChunk(Square square, Shader shader) {
     const Mesh mesh = square.land.UploadStill();
+    // A square inside the rock of a cave has no triangles, and raylib reads
+    // the first corner of a mesh in any case.
+    const bool bare = square.land.size() == 0;
     Chunk chunk{.model = ModelWith(mesh, shader),
                 .bark = square.bark,
-                .box = GetMeshBoundingBox(mesh),
+                .box = bare ? BoundingBox{} : GetMeshBoundingBox(mesh),
                 .sketches = std::move(square.sketches),
                 .built = square.built,
                 .stands = std::move(square.stands),
@@ -808,8 +811,9 @@ class ChunkBuilder {
     }
     if (square.trim.size() > 0) {
       const auto [trim, box] = Loaded(square.trim, shader);
-      chunk.box = {Vector3Min(chunk.box.min, box.min),
-                   Vector3Max(chunk.box.max, box.max)};
+      chunk.box = bare ? box
+                       : BoundingBox{Vector3Min(chunk.box.min, box.min),
+                                     Vector3Max(chunk.box.max, box.max)};
       chunk.trim = trim;
       chunk.trims = std::move(square.trims);
     }
