@@ -201,10 +201,17 @@ A kind has a radius, the seconds of its climb and one or more layers of stars.
 | `PALM` | the upper part of the sphere, for a dozen thick limbs |
 | `DRAWING` | the points of `lines`, evenly spaced along them, which makes the heart, the star and the digits of a year |
 
-- A star is a function of its age, which lets a render start at a chosen moment. In air that slows it by
-  `k` = 2.6 per second, it has gone `1 - exp(-k t)` of its way after `t` seconds, and sinks by
-  `sinks * (t - (1 - exp(-k t)) / k)`, which tends to `sinks` meters a second.
-- Its picture is a stroke along the last `tail` seconds of the path, thin at the old end and round at the
+The place of a star is a function of its age $t$ (`StarAt`, `client/scenery/fireworks.cc`), which lets a render start at a
+chosen moment. The air slows it by $k$ = 2.6 per second (`kDrag`). With $\mathbf{w}$ for its whole way from the burst and $s$
+for the layer's `sinks` in m/s, its place seen from the burst is $\mathbf{p}$.
+
+$$
+\mathbf{p}(t) = \left( 1 - e^{-kt} \right) \mathbf{w} - s \left( t - \frac{1 - e^{-kt}}{k} \right) \hat{\mathbf{y}}
+$$
+
+A star has gone half of its way after $\ln 2 / k$ = 0.27 s and 93% after a second, and its fall tends to $s$.
+
+- The picture of a star is a stroke along the last `tail` seconds of the path, thin at the old end and round at the
   head, in two flat tones with the lighter one inside. The stroke turns from white to `color` and halfway
   through to `turns`, and shrinks as the star burns out. Far away it keeps a width of 0.0036 radians, about
   four pixels at 1080p.

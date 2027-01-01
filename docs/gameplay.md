@@ -95,6 +95,14 @@ Going up a level fills health to the new maximum, and [gold goes up around the p
 | Maximum health | 100 + 20 (level − 1), plus the health of worn items |
 | Extra weapon and skill damage | 5 (level − 1) |
 
+A character who reaches level $n$ has earned the cost of the levels before it.
+
+$$
+E(n) = \sum_{i=1}^{n-1} 100\, i = 50\, n\, (n - 1)
+$$
+
+Level 10 takes 4,500 experience in all, and level 20 takes 19,000.
+
 Experience and health are saved with the position (see [Saving players](saving.md)). A player who
 left dead comes back as a respawn would bring them, in the middle at full health, and one saved
 before health was kept joins at full health.

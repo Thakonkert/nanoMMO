@@ -25,7 +25,8 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
   default looping.
 - The Sound page has Volume (raylib's master volume), Music, Effects (steps, skills, gates and
   ambience) and Mute. Sliders span 40 dB, a tenth of the amplitude at the middle, with silence at the bottom,
-  since loudness is heard logarithmically.
+  since loudness is heard logarithmically. A slider at $s$ between 0 and 1 multiplies the amplitude by
+  $10^{2(s - 1)}$ (`Gain`, `client/sound/sound.cc`).
 - Settings are kept in `settings.txtpb` (protobuf text format), in
   `~/Library/Application Support/nanoMMO` on macOS and the XDG config folder elsewhere
   (`~/.config/nanommo` unless `XDG_CONFIG_HOME` is set). Missing fields or a missing file give the
@@ -162,8 +163,7 @@ callback of the audio device.
 - On load the client finds when each foot bone comes down near its lowest in each clip. The shared
   walk and run put the left foot down at the start of the cycle and the right halfway. `Footsteps`
   tracks each figure's clip time and plays a step at each foot's moment.
-- Sounds are full within 4 m (`kNear`) of you, fall linearly to silence at 40 m (`kFar`), and are
-  panned relative to the camera.
+- Sounds are panned relative to the camera and get quieter with the distance, as below.
 - `./build/bin/nanommo_sounds`, from `tools/sounds`, plays the sounds outside the game. Up and down
   pick one, and Space plays and draws it. With a folder, as in `nanommo_sounds /tmp/sounds`, it
   writes them there as WAV files without opening a window or the speakers. There's a reel for each pair of
@@ -172,6 +172,16 @@ callback of the audio device.
   scripted fight of six players in the Meadows, which run through the game's `Soundboard` and `Mixer`.
   `bones-grass-walk.wav` has a skeleton that walks past, and `bones-fall-skeleton.wav`, `bones-fall-hound.wav`
   and `bones-fall-colossus.wav` a combo that kills.
+
+A sound is at full volume up to $d_\text{near}$ = 4 m from the player (`kNear`). Further away its amplitude falls as one over
+the distance $d$, as it does in open air, times a factor that fades it to silence at $d_\text{far}$ = 40 m (`kFar`).
+`Hear` (`client/sound/soundscape.cc`) computes it.
+
+$$
+v(d) = \min\left( 1, \frac{d_\text{near}}{d} \right) \min\left( 1, \frac{d_\text{far} - d}{d_\text{far} - d_\text{near}} \right)
+$$
+
+That is 0.44 at 8 m, which is 7 dB down, and 0.11 at 20 m, which is 19 dB down.
 
 ### How a fight sounds
 
