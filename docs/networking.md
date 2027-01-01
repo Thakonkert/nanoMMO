@@ -81,6 +81,17 @@ Each tick, the server sends a player the players and monsters near them (interes
 Sending the whole world grows with the square of the player count, while most of it would be hidden
 in the fog.
 
+With $n$ players who get $k$ units each, $b$ bytes per unit and $f$ = 20 ticks a second, the server sends $B$ bytes a
+second.
+
+$$
+B = f\, b\, n\, k
+$$
+
+The whole world with its $m$ monsters has $k = n + m$, which gives the square. Interest management lowers $k$ to the units
+near a player, and [the budget](#a-budget-for-each-client) limits $f b k$ to 48 KB a second, past which $B$ grows with $n$
+alone.
+
 - `Cells` (`server/world/cells.h`) sorts players and monsters into 32 m cells per tick, and the NPCs as they
   spawn and when one walks into another cell. `Views` (`server/net/interest.h`) puts together what the players of a
   cell are sent. A player gets their own cell and two cells out in each direction
@@ -135,6 +146,9 @@ same machine as the server, gives these numbers.
 | Within 96 m | 1,000 players | 15.5 ticks a second | 228 KB/s |
 | Within 64 m | 1,200 players | 20, ticks of 36 ms (p50) | 135 KB/s |
 | Within 64 m, names and levels once a second | 1,200 players | 20, ticks of 26 ms (p50) | 94 KB/s |
+
+The bytes per player are $f b k$, and the first three rows send units in the same way. Their 377, 228 and 135 KB/s
+therefore mean that a player got about 60% of the units within 96 m and 36% within 64 m.
 
 On a VPS with 2 vCPUs and the bots on it too, the game server keeps 20 ticks a second up to about 700
 players, where it used to fall behind past 400.
