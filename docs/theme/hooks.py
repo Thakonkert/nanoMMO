@@ -3,6 +3,7 @@
 - Add the postmortems, the decisions and the API reference (api.py) to the navigation.
 - Replace <!-- diagram: name --> with the SVG from diagrams.py, and draw the one that a page's front matter names.
 - Point links to files outside of docs/ at GitHub, and link the paths in the text to their files there.
+- Mark the tables with the shape they take on a phone (tables.py).
 - Copy the fonts from client/assets/fonts and docs/theme/fonts."""
 
 import logging
@@ -20,6 +21,7 @@ from mkdocs.structure.files import File
 sys.path.insert(0, str(Path(__file__).parent))
 import api as reference  # noqa: E402
 import diagrams as drawings  # noqa: E402
+import tables  # noqa: E402
 
 log = logging.getLogger("mkdocs.hooks.api")
 API = None
@@ -215,7 +217,7 @@ def on_page_content(html, page, config, files):
             return match.group(0)
         return drawings.html(name, link)
 
-    return DIAGRAM.sub(draw, link_code(html))
+    return DIAGRAM.sub(draw, tables.mark(link_code(html)))
 
 
 def on_post_page(html, page, config):
